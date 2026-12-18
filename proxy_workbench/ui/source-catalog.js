@@ -284,6 +284,7 @@ async function refreshSourceCatalog(refreshBtn) {
   if (note) { note.hidden = false; note.textContent = t('cat.updating'); }
   try {
     await api('/api/sources/refresh', {});
+    let finished = false;
     for (let attempt = 0; attempt < 60; attempt += 1) {
       const job = await api('/api/sources/update-status');
       if (note) {
@@ -291,6 +292,7 @@ async function refreshSourceCatalog(refreshBtn) {
         if (job.stage === 'validating') note.textContent = t('cat.updateStage.validating');
       }
       if (!job.running) {
+        finished = true;
         if (job.error) {
           if (note) note.textContent = t('cat.updateFailed', {reason: serverText(job.error, {api:true, code:job.code})});
           toast(note ? note.textContent : '', true);
@@ -307,7 +309,7 @@ async function refreshSourceCatalog(refreshBtn) {
     }
     // The fast loop ended while the job still runs: say so instead of
     // silently re-enabling the button mid-update.
-    if (note && !note.dataset.done) {
+    if (note && !finished) {
       note.textContent = t('cat.updateStillRunning');
       toast(note.textContent, true);
     }

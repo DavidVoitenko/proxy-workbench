@@ -884,6 +884,7 @@
     'svc.empty': 'Katalogda hiçbir şey bulunamadı.',
     'svc.selected': "Seçilen hizmetler: {count}",
     'svc.cost': 'Ücret',
+    'svc.selectionCost': "Tur başına istek {requests} · En yüksek sınır {bytes} B · Ağırlık {weight}",
     'svc.applySelection': 'Seçimi uygula',
     'svc.applied': "{id} kümesi uygulandı: {targets} kontrol, {fields} alan ayarlandı. Ayarları kaydedin veya kontrol başlatın.",
     'svc.applyFailed': 'Uygulanamadı',

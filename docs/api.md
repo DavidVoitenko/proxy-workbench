@@ -1282,6 +1282,14 @@ The worker seals the member
 queue once before the first attempt. It keeps both the request digest and
 a separate digest of that ordered selection.
 
+To [review several interruptions](watch-jobs.md#inspect-recovery-for-several-jobs)
+in one read, use `GET /v1/jobs/progress?ids=job-001,job-002&recovery=true`
+with `jobs.read`. The response preserves the order of the requested IDs.
+A hidden job prevents the entire read. A wait can expire without a stored
+event, so a conditional read can return a fresh body and ETag. Read
+`recovery.stop_reason` and `recovery.status` per job. A successful read
+does not authorize a resume.
+
 With `jobs.read`, send `GET /v1/jobs/{id}?recovery=true` on its own.
 Read the `recovery` object. The operation reads the saved job without
 submitting checks or sending the service a direct request.
@@ -1289,7 +1297,7 @@ submitting checks or sending the service a direct request.
 | `status` | Meaning |
 | --- | --- |
 | `eligible` | The same paused job is eligible to resume. Use `POST /v1/jobs/{id}/resume` with `jobs.control` and a new idempotency key after reviewing the cause. The worker checks again before dispatch. |
-| `wait` | Wait until `until` (Unix seconds), then read a new report. |
+| `wait` | If present, `until` is the deadline of this job in Unix seconds. A shared wait can last longer or have no visible deadline. Read the report again before resuming. |
 | `rate` | The service returned a rate limit. Continuation through this mechanism is unavailable. |
 | `spent` | A budget ended with unfinished work. |
 | `changed` | The original selection, evidence, profile or local rules could not be verified. |

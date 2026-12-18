@@ -884,6 +884,7 @@
     'svc.empty': 'カタログに見つかったものがありません。',
     'svc.selected': "選択したサービス：{count}",
     'svc.cost': '価格',
+    'svc.selectionCost': "1 回あたりのリクエスト数 {requests} · 最大上限 {bytes} バイト · 重み {weight}",
     'svc.applySelection': '選択を適用',
     'svc.applied': "セット {id} を適用しました。チェック {targets} 件、設定済みフィールド {fields} 件。設定を保存するか、チェックを開始してください。",
     'svc.applyFailed': '適用できませんでした',

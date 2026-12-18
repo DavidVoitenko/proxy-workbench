@@ -884,6 +884,7 @@
     'svc.empty': 'Nel catalogo non è stato trovato nulla.',
     'svc.selected': "Servizi selezionati: {count}",
     'svc.cost': 'Prezzo',
+    'svc.selectionCost': "Richieste per ciclo {requests} · Limite massimo {bytes} B · Peso {weight}",
     'svc.applySelection': 'Applica la selezione',
     'svc.applied': "Set {id} applicato: {targets} verifiche, {fields} campi impostati. Salva le impostazioni o avvia una verifica.",
     'svc.applyFailed': 'Non è stato possibile applicare',

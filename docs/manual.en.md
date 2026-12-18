@@ -175,6 +175,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** To [explain an HTTPS queue](target-health.md#explain-a-saved-https-queue) in Desktop, open **Pools & Schedules → Jobs and their progress** and choose **Explain HTTPS queue** on the job. The summary uses stored evidence only. Select the job again to update the report.
 
+**After 3.2.0, from source.** In [Service catalog](guide.md#review-a-service-before-checking-it), open **Service** to check the exact request and pass conditions without sending it. Select several entries to compare requests per pass, the largest byte limit and combined weight.
+
 **After 3.2.0, from source.** To [explain an earlier HTTPS check](target-health.md#explain-a-saved-https-queue), run `service-evidence --data DIR --digest --job-id ID`. The private report gives separate counts for members, attempts and unfinished work. It sends no requests.
 
 **After 3.2.0, from source.** To [preserve an interrupted private search](target-health.md#continue-a-private-search), enable the pause option in **Results → Retry after a service interruption** before starting. Use an HTTPS profile and up to 500 entries. Once eligible, resume the same job. It retains the original queue, goal and remaining allowance.
@@ -186,6 +188,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 **After 3.2.0, from source.** In **Sources → My proxies**, [estimate a shared quota across stores](provider-budget.md#estimate-one-quota-across-stores). Select the connections billed together, set the UTC period and enter either the remaining allowance or other usage. This one-time estimate leaves active limits unchanged.
 
 **After 3.2.0, from source.** If both saved Webshare connections share one plan, [compare the copy with System](provider-replacement.md#check-a-webshare-copy-against-system) using `--system-quota DIR --confirm-same-account`. Close Workbench first. Supply the quota policy with external usage only. The report cannot verify live billing.
+
+**After 3.2.0, from source.** If you lose the reply after [importing an encrypted list](personal.md#open-an-encrypted-file), reopen the same file and check the saved rows. The whole batch is saved before the list is returned. An existing address and login pair keeps its password.
 
 **After 3.2.0, from source.** For an interrupted [Webshare Dedicated download](webshare-dedicated.md#resume-an-interrupted-dedicated-list), unlock the original file and choose **Resume from page …**. Workbench checks the plan and all earlier pages before showing the changes. For an [offline replacement review](provider-replacement.md#review-an-encrypted-copy), use `provider-replacement --file-copy` on a locked backup. The review sends no order.
 
@@ -789,6 +793,8 @@ To read fresh results without starting another check, use [the saved matches end
 
 **After 3.2.0, from source.** With `matches=true` on a single job or a batch, add `stable_only=true` to [keep stable results](watch-jobs.md#select-stable-addresses-from-saved-checks). In `watch-jobs` use `--stable-only`. A saved history can expire before a measurement does. Refresh at `history_until`, even when no rows matched.
 
+**After 3.2.0, from source.** To [check a ProxyBroker command](proxybroker.md#check-a-serve-command-before-migration) without starting a listener, run `proxybroker preflight -- proxybroker serve --types HTTP --port 8181`. Resolve any incompatible options before using the actual listener.
+
 **After 3.2.0, from source.** Use [`proxybroker find --post`](proxybroker.md#filter-by-a-saved-post) only for private collections with a saved, approved HTTP POST from a Python profile. This reads evidence locally. The adapter sends no POST and accepts no body or credentials.
 
 **After 3.2.0, from source.** To [filter private matches by stability](quick-find.md#выбрать-только-стабильные-адреса), add `--stable-only` to `quick-find --cached-only` or `--cached-batch`. In the API, use `stable_only=true` or enable the option per group. An incomplete history can leave the list short.
@@ -800,6 +806,8 @@ To read fresh results without starting another check, use [the saved matches end
 **After 3.2.0, from source.** To [compare progress](run-stream-recovery.md#проверка-прогресса-в-desktop), open **Pools and schedules → Jobs and their progress**, check **Compare** on 2–8 runs on the same page, then click **Compare forecasts**. Click again to refresh. **Progress** on one run shows the saved TXT position and any byte shortfall.
 
 **After 3.2.0, from source.** Use [`eta.staged.eta_read_s`](api.md#estimate-remaining-work) for the time left to read the TXT parts. Check `budget_shortfall_bytes` before resuming. Checks and input processing can run at the same time.
+
+**After 3.2.0, from source.** For several paused jobs, use [`watch-jobs --snapshot-recovery`](watch-jobs.md#inspect-recovery-for-several-jobs) with a `--job` for each ID. To follow changes, use `--recovery`. A shared delay can keep work on hold after the displayed deadline. Neither command starts a check.
 
 **After 3.2.0, from source.** In [job progress](api.md#poll-several-jobs-in-one-snapshot) or [`watch-jobs`](watch-jobs.md), use `staged.bytes_remaining` for the amount of TXT left to read. `candidates_remaining` counts input rows after deduplication within each file. Older lists can omit it. Read the queue separately to see how many checks finished.
 

@@ -884,6 +884,7 @@
     'svc.empty': 'Im Katalog wurde nichts gefunden.',
     'svc.selected': "Ausgewählte Dienste: {count}",
     'svc.cost': 'Preis',
+    'svc.selectionCost': "Anfragen pro Durchlauf {requests} · Höchste Grenze {bytes} B · Gewicht {weight}",
     'svc.applySelection': 'Auswahl anwenden',
     'svc.applied': "Set {id} angewendet: {targets} Prüfungen, {fields} Felder gesetzt. Speichern Sie die Einstellungen oder starten Sie eine Prüfung.",
     'svc.applyFailed': 'Konnte nicht angewendet werden',

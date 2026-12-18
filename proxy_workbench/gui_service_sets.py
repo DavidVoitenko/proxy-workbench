@@ -70,7 +70,8 @@ class ServiceSetsMixin:
         """One service as the interface shows it: what it proves and what it does not."""
         payload = preset.to_dict()
         payload['capability_title'] = catalog.capability(preset.capability).title_ru
-        payload['probes'] = [dict(probe.to_dict(), pass_condition=probe.pass_condition_ru())
+        payload['probes'] = [dict(probe.to_dict(), pass_condition=probe.pass_condition_ru(),
+                                  pass_condition_en=probe.pass_condition_en())
                              for probe in preset.probes]
         payload['in_sets'] = [item.set_id for item in catalog.service_sets
                               if preset.preset_id in item.preset_ids]

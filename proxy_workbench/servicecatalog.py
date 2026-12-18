@@ -212,6 +212,14 @@ class Probe:
             parts.append('SHA-256 тела совпадает')
         return '; '.join(parts)
 
+    def pass_condition_en(self) -> str:
+        parts = [f'HTTP {"/".join(str(code) for code in self.statuses)}']
+        if self.contains is not None:
+            parts.append(f'response contains {self.contains!r}')
+        if self.sha256 is not None:
+            parts.append('response SHA-256 matches')
+        return ' · '.join(parts)
+
     def to_dict(self) -> dict:
         return {'id': self.probe_id, 'url': self.url, 'method': self.method, 'statuses': list(self.statuses),
                 'contains': self.contains, 'sha256': self.sha256, 'headers': dict(self.headers),

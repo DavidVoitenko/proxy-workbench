@@ -884,6 +884,7 @@
     'svc.empty': '目录中什么都没找到。',
     'svc.selected': "已选服务：{count}",
     'svc.cost': '价格',
+    'svc.selectionCost': "每轮请求数 {requests} · 最大上限 {bytes} 字节 · 权重 {weight}",
     'svc.applySelection': '应用所选',
     'svc.applied': "已应用集合 {id}：{targets} 项检查，已设置 {fields} 个字段。请保存设置或开始检查。",
     'svc.applyFailed': '无法应用',

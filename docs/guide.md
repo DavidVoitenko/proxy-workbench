@@ -150,6 +150,24 @@ Use the `dashboard` address from the startup JSON for current counts. The
 [local metrics server](group-metrics.md) accepts only requests to its
 loopback address. It makes no new checks. Stop it with Ctrl+C.
 
+## Review a service before checking it
+
+**After 3.2.0, from source.** In **Scan → Service catalog → Open catalog**,
+open **Service** on one entry. Its definition already includes the method,
+URL, pass conditions and limits. Opening this panel makes no request to
+the service. A named set has its own details, combination rule and list
+of required and optional members.
+
+Select services one by one. The summary shows the number of requests per
+pass, largest byte limit and combined weight, even across search filters.
+The largest limit is the maximum of the individual values. It cannot
+predict the total traffic. **Clear** removes the selection.
+
+The separate **Source catalog** reports the result of a refresh.
+A completed update keeps its revision and counts, an unchanged response
+keeps the previous local catalog, and a failure displays its reason.
+A background notice means the refresh was still running at the last poll.
+
 ## Network filters and saved checks
 
 **After 3.2.0, from source.** To see which local country and provider

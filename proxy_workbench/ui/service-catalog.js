@@ -25,8 +25,17 @@ function serviceCatalogQuery() {
     const found = value(node);
     if (found) params.set(key, found);
   }
-  if (serviceCatalogState.selected.length) params.set('selected', serviceCatalogState.selected.join(','));
   return params.toString();
+}
+
+function serviceText(preset, key) {
+  const suffix = lang === 'ru' ? 'ru' : 'en';
+  return preset[key + '_' + suffix] || preset[key + '_en'] || preset[key + '_ru'];
+}
+
+function serviceCost(value) {
+  return t('svc.selectionCost', {requests:fmt(value.requests_per_pass), bytes:fmt(value.max_bytes),
+                                 weight:fmt(value.budget_weight)});
 }
 
 function serviceVerificationBadge(preset) {
@@ -41,11 +50,11 @@ function serviceRowHtml(preset) {
   return `<label class="svc-row${on ? ' selected' : ''}">
     <input type="checkbox" class="svc-check" data-svc-check="${esc(preset.id)}" ${on ? 'checked' : ''}>
     <span class="svc-row-main">
-      <strong>${esc(preset.title_ru)}</strong>
+      <strong>${esc(serviceText(preset, 'title'))}</strong>
       <span class="catalog-id">${esc(preset.id)} v${fmt(preset.version)}</span>
       <span class="text-muted">${esc(preset.capability_title || preset.capability)} · ${fmt(probes)} ${esc(t('svc.probes'))}</span>
       ${serviceVerificationBadge(preset)}
-      <span class="text-muted">${esc(t('svc.cost') + ': ' + fmt(preset.cost.requests_per_pass) + ' / ' + fmt(preset.cost.max_bytes) + ' B')}</span>
+      <span class="text-muted">${esc(serviceCost(preset.cost))}</span>
     </span>
     <button type="button" class="button text chip" data-svc-details="${esc(preset.id)}">${esc(t('svc.detailTitle'))}</button>
   </label>`;
@@ -104,7 +113,9 @@ function renderServiceCatalog(view) {
   if (count) count.textContent = t('cat.shown', {shown: fmt((view.presets || []).length), total: fmt(view.total || 0)});
   renderServiceSelection(view);
   bindServiceCatalogRows();
-  if (serviceCatalogState.detailId) loadServiceDetail(serviceCatalogState.detailId);
+  const detail = serviceCatalogState.detail;
+  if (detail && detail.kind !== 'update') loadServiceDetail(detail.id, detail.kind);
+  if (detail?.kind === 'update' && detail.value) renderServiceSetUpdate($('svc-detail'), detail.value, detail.id);
 }
 
 function renderServiceSelection(view) {
@@ -113,9 +124,13 @@ function renderServiceSelection(view) {
   if (count) count.textContent = t('svc.selected', {count: fmt(selected.length)});
   const cost = $('svc-selected-cost');
   if (cost) {
-    const value = (view && view.cost) || null;
-    cost.textContent = value ? t('svc.cost', {requests: fmt(value.requests_per_pass || 0),
-      bytes: fmt(value.max_bytes || 0), weight: value.budget_weight}) : '';
+    // Keep selections from other search pages. See servicecatalog.estimated_cost.
+    const costs = selected.map(id => serviceCatalogState.costs.get(id));
+    cost.textContent = costs.length && costs.every(Boolean) ? serviceCost({
+      requests_per_pass: costs.reduce((sum, item) => sum + item.requests_per_pass, 0),
+      max_bytes: Math.max(...costs.map(item => item.max_bytes)),
+      budget_weight: Number(costs.reduce((sum, item) => sum + item.budget_weight, 0).toFixed(3))
+    }) : '';
   }
   const apply = $('svc-apply');
   if (apply) apply.disabled = selected.length === 0;
@@ -128,14 +143,20 @@ function bindServiceCatalogRows() {
       box.onchange = () => {
         const id = box.dataset.svcCheck;
         const at = serviceCatalogState.selected.indexOf(id);
-        if (box.checked && at < 0) serviceCatalogState.selected.push(id);
-        if (!box.checked && at >= 0) serviceCatalogState.selected.splice(at, 1);
+        if (box.checked && at < 0) {
+          serviceCatalogState.selected.push(id);
+          serviceCatalogState.costs.set(id, serviceCatalogState.view.presets.find(item => item.id === id).cost);
+        }
+        if (!box.checked && at >= 0) {
+          serviceCatalogState.selected.splice(at, 1);
+          serviceCatalogState.costs.delete(id);
+        }
         box.closest('.svc-row')?.classList.toggle('selected', box.checked);
         renderServiceSelection(serviceCatalogState.view);
       };
     });
     list.querySelectorAll('[data-svc-details]').forEach(button => {
-      button.onclick = event => { event.preventDefault(); loadServiceDetail(button.dataset.svcDetails); };
+      button.onclick = event => { event.preventDefault(); loadServiceDetail(button.dataset.svcDetails, 'preset'); };
     });
   }
   const sets = $('svc-sets');
@@ -159,7 +180,7 @@ function renderServiceSetUpdate(node, value, setId) {
   const changes = value.changes || [];
   const changed = changes.filter(change => change.state !== 'unchanged');
   node.hidden = false;
-  serviceCatalogState.detailId = setId;
+  serviceCatalogState.detail = {id:setId, kind:'update', value};
   node.innerHTML = `
     <div class="dialog-heading">
       <h2>${esc(t('svc.update'))}: ${esc(setId)}</h2>
@@ -180,7 +201,7 @@ function renderServiceSetUpdate(node, value, setId) {
       <button class="button primary" data-svc-update-apply="${esc(setId)}">${esc(t('svc.updateApply'))}</button>
     </div>` : ''}`;
   const close = node.querySelector('[data-svc-close]');
-  if (close) close.onclick = () => { node.hidden = true; serviceCatalogState.detailId = null; };
+  if (close) close.onclick = closeServiceDetail;
   const applyBtn = node.querySelector('[data-svc-update-apply]');
   if (applyBtn) {
     applyBtn.onclick = async () => {
@@ -188,6 +209,7 @@ function renderServiceSetUpdate(node, value, setId) {
       try {
         const done = await api('/api/service-catalog/update', {set: setId, apply: true});
         toast(t('svc.updateDone', {count: fmt(done.applied || 0)}));
+        if (serviceCatalogState.detail?.value === value) closeServiceDetail();
         await reloadServiceCatalog();
       } catch (error) {
         toast(t('svc.updateFailed') + ': ' + error.message, true);
@@ -198,17 +220,29 @@ function renderServiceSetUpdate(node, value, setId) {
   }
 }
 
-async function loadServiceDetail(id) {
+function closeServiceDetail() {
+  serviceCatalogState.detail = null;
+  const node = $('svc-detail');
+  node.hidden = true;
+  node.replaceChildren();
+}
+
+async function loadServiceDetail(id, kind = 'set') {
   const node = $('svc-detail');
   if (!node) return;
-  serviceCatalogState.detailId = id;
+  const selection = serviceCatalogState.detail = {id, kind};
+  const single = kind === 'preset';
+  const preset = single && serviceCatalogState.view.presets.find(item => item.id === id);
+  if (single && !preset) return closeServiceDetail();
   node.hidden = false;
+  node.textContent = t('svc.loading');
   try {
-    const view = await api('/api/service-catalog/set?set=' + encodeURIComponent(id));
+    const view = single ? {presets:[preset]} : await api('/api/service-catalog/set?set=' + encodeURIComponent(id));
+    if (serviceCatalogState.detail !== selection) return;
     const item = view.set || {};
     const probes = (view.presets || []).map(preset => `
       <div class="svc-detail-preset">
-        <strong>${esc(preset.title_ru)}</strong>
+        <strong>${esc(serviceText(preset, 'title'))}</strong>
         <span class="catalog-id">${esc(preset.id)} v${fmt(preset.version)}</span>
         ${serviceVerificationBadge(preset)}
         <div class="hint">${esc(t('svc.maintainer'))}: ${esc(preset.maintainer)}</div>
@@ -217,29 +251,33 @@ async function loadServiceDetail(id) {
         <h4>${esc(t('svc.probes'))}</h4>
         ${(preset.probes || []).map(probe => `<div class="svc-probe">
           <code>${esc(probe.method)} ${esc(probe.url)}</code>
-          <div class="hint">${esc(t('svc.passCondition'))}: ${esc(probe.pass_condition || '')}</div>
+          <div class="hint">${esc(t('svc.passCondition'))}: ${esc(lang === 'ru' ? probe.pass_condition : probe.pass_condition_en || probe.pass_condition)}</div>
         </div>`).join('')}
-        ${(preset.not_proved_ru || []).length ? `<div class="hint"><b>${esc(t('svc.notProved'))}:</b> ${esc(preset.not_proved_ru.join('; '))}</div>` : ''}
-        ${(preset.limitations_ru || []).length ? `<div class="hint"><b>${esc(t('svc.limitations'))}:</b> ${esc(preset.limitations_ru.join('; '))}</div>` : ''}
-        <div class="hint">${esc(t('svc.cost'))}: ${fmt(preset.cost.requests_per_pass)} ${esc(t('svc.probes'))},
-          ${fmt(preset.cost.max_bytes)} B · ${esc(preset.cost.rate_limit_ru || '')}</div>
+        ${serviceText(preset, 'not_proved')?.length ? `<div class="hint"><b>${esc(t('svc.notProved'))}:</b> ${esc(serviceText(preset, 'not_proved').join('; '))}</div>` : ''}
+        ${serviceText(preset, 'limitations')?.length ? `<div class="hint"><b>${esc(t('svc.limitations'))}:</b> ${esc(serviceText(preset, 'limitations').join('; '))}</div>` : ''}
+        <div class="hint">${esc(serviceCost(preset.cost))} · ${esc(serviceText(preset.cost, 'rate_limit') || '')}</div>
       </div>`).join('');
     node.innerHTML = `
       <div class="dialog-heading">
         <h2>${esc(t('svc.detailTitle'))}: ${esc(item.title || id)}</h2>
-        <button class="button light" data-svc-close>✕</button>
+        <button class="button light" aria-label="${esc(t('common.close'))}" data-svc-close>✕</button>
       </div>
+      ${single ? (preset.in_sets?.length ? `<p class="hint">${esc(t('svc.setOf'))}: ${esc(preset.in_sets.join(', '))}</p>` : '') : `
       <p class="hint">${esc(item.description || '')}</p>
       <p class="hint">${esc(t('svc.ruleLabel', {rule: t(serviceRuleKey(item.combination)), min: fmt(item.min_passes || 0)}))}</p>
       <div class="catalog-detail-grid">
         <div><b>${esc(t('svc.required'))}</b><div>${esc((item.required || []).join(', ') || '—')}</div></div>
         <div><b>${esc(t('svc.optional'))}</b><div>${esc((item.optional || []).join(', ') || '—')}</div></div>
-      </div>
+      </div>`}
       ${probes}`;
     const close = node.querySelector('[data-svc-close]');
-    if (close) close.onclick = () => { node.hidden = true; serviceCatalogState.detailId = null; };
+    if (close) close.onclick = closeServiceDetail;
     applyI18n(node);
   } catch (error) {
-    node.innerHTML = `<p class="catalog-err">${esc(error.message)}</p>`;
+    if (serviceCatalogState.detail === selection) {
+      node.innerHTML = `<p class="catalog-err">${esc(error.message)}</p>
+        <button type="button" class="button light" data-svc-close>${esc(t('common.close'))}</button>`;
+      node.querySelector('[data-svc-close]').onclick = closeServiceDetail;
+    }
   }
 }

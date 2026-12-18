@@ -557,6 +557,7 @@ const messages = {
     'svc.notProved': 'Does not prove',
     'svc.limitations': 'Limitations',
     'svc.cost': 'Cost',
+    'svc.selectionCost': "Requests per pass {requests} · Largest byte limit {bytes} B · Weight {weight}",
     'svc.definitionChecked': 'Definition checked on',
     'svc.liveChecked': 'Live response checked on',
     'svc.verified': 'Verification',
@@ -8525,6 +8526,7 @@ const messages = {
     'svc.notProved': 'Не доказывает',
     'svc.limitations': 'Ограничения',
     'svc.cost': 'Стоимость',
+    'svc.selectionCost': "Запросов за проход {requests} · Наибольший лимит {bytes} Б · Вес {weight}",
     'svc.definitionChecked': 'Определение проверено',
     'svc.liveChecked': 'Живой ответ проверен',
     'svc.verified': 'Проверка',
@@ -24975,23 +24977,28 @@ function setupCollectionListeners() {
 // a service works because a request merely answered.  A set is a rule over
 // presets; applying one writes the complete field inventory, which is why no
 // judge or threshold of the previous set survives.
-const serviceCatalogState = {view: null, selected: [], detailId: null, timer: null};
+const serviceCatalogState = {view: null, selected: [], costs: new Map(), detail: null, timer: null, request: 0};
 async function reloadServiceCatalog() {
   const list = $('svc-list');
   if (!list) return;
+  const request = ++serviceCatalogState.request;
+  const query = serviceCatalogQuery();
   try {
-    renderServiceCatalog(await api('/api/service-catalog?' + serviceCatalogQuery()));
+    const view = await api('/api/service-catalog?' + query);
+    if (request === serviceCatalogState.request && query === serviceCatalogQuery()) renderServiceCatalog(view);
   } catch (error) {
-    list.innerHTML = `<p class="catalog-err">${esc(error.message)}</p>`;
+    if (request === serviceCatalogState.request && query === serviceCatalogQuery()) {
+      list.innerHTML = `<p class="catalog-err">${esc(error.message)}</p>`;
+    }
   }
 }
 
 async function applyServiceSet(setId) {
   const view = serviceCatalogState.view;
-  const item = ((view && view.sets) || []).find(entry => entry.id === setId);
+  const serviceSet = view?.sets?.find(entry => entry.id === setId);
   // A named set is applied as it is; a set the user is building right now is
   // sent as a selection, so the same button works before it has a name.
-  const body = item ? {set: setId} : {
+  const body = serviceSet ? {set: serviceSet.id} : {
     set: 'selection', title: t('svc.selected', {count: fmt(serviceCatalogState.selected.length)}),
     preset_ids: serviceCatalogState.selected.slice(),
     combination: ($('svc-rule') || {}).value || 'any',
@@ -25015,11 +25022,15 @@ async function applyServiceSet(setId) {
 
 async function updateServiceSet(setId) {
   const detail = $('svc-detail');
+  const review = serviceCatalogState.detail = {id:setId, kind:'update'};
   try {
     const value = await api('/api/service-catalog/update', {set: setId});
-    renderServiceSetUpdate(detail, value, setId);
+    if (serviceCatalogState.detail === review) renderServiceSetUpdate(detail, value, setId);
   } catch (error) {
-    toast(t('svc.updateFailed') + ': ' + error.message, true);
+    if (serviceCatalogState.detail === review) {
+      serviceCatalogState.detail = null;
+      toast(t('svc.updateFailed') + ': ' + error.message, true);
+    }
   }
 }
 
@@ -25061,6 +25072,7 @@ function setupServiceCatalogListeners() {
   if (clear) {
     clear.onclick = () => {
       serviceCatalogState.selected = [];
+      serviceCatalogState.costs.clear();
       renderServiceSelection(serviceCatalogState.view);
       reloadServiceCatalog();
     };

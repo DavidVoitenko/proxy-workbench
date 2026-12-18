@@ -14,6 +14,8 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 
 | Task | Guide |
 | --- | --- |
+| Understand saved jobs | [Read several interruptions](watch-jobs.md#inspect-recovery-for-several-jobs) · [Service definitions and costs](guide.md#review-a-service-before-checking-it) |
+| Review before migrating | [Check a ProxyBroker command offline](proxybroker.md#check-a-serve-command-before-migration) · [Encrypted list recovery](personal.md#open-an-encrypted-file) |
 | Use local ports from CSV | [Import in Chromium or Apache JMeter](group-csv.md#import-into-a-browser-or-jmeter) · [Browser safeguards](browser-extension.md#import-a-local-csv) |
 | Check your own nodes and hosts | [Prepare the next local node early](personal-nodes.md#prepare-the-next-node-early) · [Verify several closed sessions](ssh-port.md#verify-several-host-sessions-after-a-disconnect) |
 | Review private lists in Desktop | [Explain HTTPS checks](target-health.md#explain-a-saved-https-queue) · [Compare device files](device-bundle.md#compare-selected-bundles-in-desktop) · [Estimate shared usage](provider-budget.md#estimate-one-quota-across-stores) |

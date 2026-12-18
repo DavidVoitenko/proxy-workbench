@@ -884,6 +884,7 @@
     'svc.empty': 'W katalogu nic nie znaleziono.',
     'svc.selected': "Wybrane usługi: {count}",
     'svc.cost': 'Cena',
+    'svc.selectionCost': "Żądania na cykl {requests} · Najwyższy limit {bytes} B · Waga {weight}",
     'svc.applySelection': 'Zastosuj zaznaczenie',
     'svc.applied': "Zastosowano zestaw {id}: ustawiono {targets} kontroli i {fields} pól. Zapisz ustawienia lub rozpocznij kontrolę.",
     'svc.applyFailed': 'Nie udało się zastosować',
