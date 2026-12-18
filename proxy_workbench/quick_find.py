@@ -320,12 +320,13 @@ def _latency_hint(token):
     return None
 
 
-def _latency_order(conn, identity, members, valid_after, started, timeout, *, poll_at, max_latency_ms):
-    """Bound every possible latency winner, including expiry and address ties."""
+def _latency_fields(poll_at, *, extra_keys=()):
+    """Extract exact tokens for ordering. A NULL deadline invalidates every hint."""
     keys = ['valid_until', 'latency_ms']
     if poll_at is not None:
         keys.append('checked_at')
-    # Keep full payloads in SQLite until admission. Gate all three hints
+    keys.extend(extra_keys)
+    # Keep full payloads in SQLite until admission. Gate all hints
     # on the deadline. Escaped and repeated keys require Python decoding
     # because SQLite takes the first value and Python takes the last.
     unambiguous = ' AND '.join(f"""r.payload NOT GLOB '*"{key}"*"{key}"*'""" for key in keys)
@@ -339,22 +340,33 @@ def _latency_order(conn, identity, members, valid_after, started, timeout, *, po
                              THEN CAST(r.payload -> '$.checked_at' AS BLOB) END"""
     else:
         fields += ', NULL'
+    return fields
+
+
+def _latency_bound(token, timing, observed, valid_after, poll_at, max_latency_ms):
+    until = _time_hint(token)
+    if poll_at is not None:
+        # A future observation must reach the API validator even above the latency limit.
+        checked = _time_hint(observed)
+        if checked is None or checked > poll_at:
+            until = None
+    if until is not None and until <= valid_after:
+        return None
+    latency = _latency_hint(timing) if until is not None else None
+    if latency is not None and max_latency_ms is not None and latency > max_latency_ms:
+        return None
+    # Uncertain keys precede every real latency, including zero.
+    return (-1 if latency is None else latency, -(until or math.inf))
+
+
+def _latency_order(conn, identity, members, valid_after, started, timeout, *, poll_at, max_latency_ms):
+    """Bound every possible latency winner, including expiry and address ties."""
     ranked = []
-    rows = _hint_rows(conn, identity, members, started, timeout, fields)
+    rows = _hint_rows(conn, identity, members, started, timeout, _latency_fields(poll_at))
     for endpoint, token, timing, observed in rows:
-        until = _time_hint(token)
-        if poll_at is not None:
-            # A future observation must reach the API validator even above the latency limit.
-            checked = _time_hint(observed)
-            if checked is None or checked > poll_at:
-                until = None
-        if until is not None and until <= valid_after:
-            continue
-        latency = _latency_hint(timing) if until is not None else None
-        if latency is not None and max_latency_ms is not None and latency > max_latency_ms:
-            continue
-        # Uncertain keys precede every real latency, including zero.
-        ranked.append((-1 if latency is None else latency, -(until or math.inf), members[endpoint], endpoint))
+        bound = _latency_bound(token, timing, observed, valid_after, poll_at, max_latency_ms)
+        if bound is not None:
+            ranked.append((*bound, members[endpoint], endpoint))
     ranked.sort()
     return ranked
 
@@ -544,7 +556,11 @@ def _cached_candidates(conn, args, countries, geo, cap, defer_country=False, *, 
     return members, selected
 
 
-def _ordered_matches(members, ranked, read, want, fastest):
+def _cached_latency_key(row):
+    return row.get('latency_ms', math.inf), -row['valid_until'], row['proxy']
+
+
+def _ordered_matches(members, ranked, read, want, latency_key):
     """Yield admitted rows in order, pausing between delivery and replacements."""
     candidates = list(members) if ranked is None else [row[-1] for row in ranked]
     best = []
@@ -554,7 +570,7 @@ def _ordered_matches(members, ranked, read, want, fastest):
         step = 400
         if ranked is not None:
             bound = ranked[start][:-1]
-            if fastest:
+            if latency_key is not None:
                 # Every unread key is at least bound. A rejected row never
                 # enters the heap, and ambiguous keys are all inspected first.
                 while best and best[0][0] <= bound:
@@ -562,17 +578,16 @@ def _ordered_matches(members, ranked, read, want, fastest):
             elif len(best) == want and bound >= (-best[-1]['valid_until'], best[-1]['proxy']):
                 break
             step = min(64, max(16, want)) if start == 0 else 64
-        elif not fastest and len(best) == want:
+        elif latency_key is None and len(best) == want:
             cutoff = best[-1]['valid_until']
         rows = read(candidates[start:start + step], cutoff)
         start += step
-        if fastest:
+        if latency_key is not None:
             for row in rows:
-                key = (row.get('latency_ms', math.inf), -row['valid_until'], row['proxy'])
-                heapq.heappush(best, (key, row))
+                heapq.heappush(best, (latency_key(row), row))
         else:
             best = heapq.nsmallest(want, chain(best, rows), key=lambda row: (-row['valid_until'], row['proxy']))
-    if fastest:
+    if latency_key is not None:
         while best:
             yield heapq.heappop(best)[1]
     else:
@@ -636,7 +651,7 @@ def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=No
         # Fill countries only for the answer, including any replacements.
         # A long read must not return an address already expired at delivery.
         check_delivery = True
-        ordered = _ordered_matches(members, ranked, read, args.want, fastest)
+        ordered = _ordered_matches(members, ranked, read, args.want, _cached_latency_key if fastest else None)
         items = list(islice(ordered, args.want))
         while check_delivery:
             if defer_country:

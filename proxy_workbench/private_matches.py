@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import heapq
 import math
+import sqlite3
 from itertools import islice
 from os.path import commonprefix
 
@@ -157,6 +158,51 @@ def order(sort):
     return lambda item: (not item['reused'], item['proxy'])
 
 
+def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum):
+    """Bind each hint to the finished item's own current measurement."""
+    poll_at = now if poll is not None else None
+    # Compare the payload, as in _matches. An absent job_id means reused.
+    fields = quick_find._latency_fields(poll_at, extra_keys=('job_id',))
+    rows = conn.execute(f"""
+        SELECT e.canonical,c.country,{fields},
+               CASE WHEN json_valid(r.payload) THEN (r.payload -> '$.job_id') IS json_quote(j.job_id) END,
+               CASE WHEN json_valid(r.payload) THEN json_extract(r.payload,'$.network_id') IS ? END
+        FROM job_item j CROSS JOIN endpoints e ON e.id=j.endpoint_id
+        LEFT JOIN candidate_meta c ON c.proxy=e.canonical
+        CROSS JOIN membership m ON m.endpoint_id=j.endpoint_id
+        CROSS JOIN results r ON r.endpoint_id=j.endpoint_id
+        WHERE j.job_id=? AND j.state IN ('done','partial')
+          AND m.collection_id=? AND {condition}
+          AND r.profile_id=? AND r.profile_revision=? AND r.access_id=? AND r.access_revision=1
+          AND r.observation_id IS j.observation_id
+          {engine._KEEP_POSSIBLY_FRESH} {_KEEP_POSSIBLY_PASSING}""",
+        (identity.network_id, queue.id, *params, identity.profile_id, identity.profile_revision,
+         engine.PUBLIC_ACCESS_ID, now - 1))
+    rows.row_factory = None
+    members = {}
+    ranked = []
+    useful = False
+    for address, declared, endpoint, token, timing, observed, direct, same_network in rows:
+        # Multiple legacy items may refer to one endpoint, but the current
+        # results key guarantees a single matching observation.
+        if endpoint in members:
+            continue
+        bound = quick_find._latency_bound(token, timing, observed, now, poll_at, maximum)
+        if bound is None:
+            useful = True
+            continue
+        members[endpoint] = address, declared
+        ranked.append((bound[0], bool(direct), address, endpoint))
+        # A whole page of ambiguous payloads or a changed network
+        # makes a second scan wasteful. This probe only chooses the
+        # reader. It can never authorize or exclude an observation.
+        useful = useful or (same_network and bound[0] >= 0)
+        if len(ranked) == 32 and not useful:
+            return None
+    ranked.sort()
+    return members, ranked
+
+
 def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sort=None, max_latency_ms=None):
     """Share only request-local policy and schema checks across verified queues."""
     identity = core.Scope(job.collection_id, job.profile_id, job.profile_revision, engine.snapshot_network(config))
@@ -167,6 +213,29 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sor
     condition, params = _member_query(wb.conn, job, geo)
     fastest = sort == 'latency'
     timing = fastest or max_latency_ms is not None
+
+    def matches(queue, selected, window):
+        for row in quick_find._matches(wb, identity, selected, policy, denylist, minimum, now, window, queue.id,
+                                       poll=poll, include_latency=timing):
+            if max_latency_ms is None or row.get('latency_ms', math.inf) <= max_latency_ms:
+                yield row
+
+    def ranked_matches(queue, limit, members, ranked):
+        flags = queue.scope.filters
+
+        def read(ids, cutoff):
+            selected, endpoints = {}, []
+            for endpoint in ids:
+                address, declared = members[endpoint]
+                eligible, country = quick_find._eligible_member(
+                    endpoint, address, declared, flags['protocol'], flags['countries'], geo)
+                if eligible:
+                    selected[address] = country
+                    endpoints.append(endpoint)
+            return matches(queue, selected, (','.join('?' * len(endpoints)), endpoints))
+
+        ordered = quick_find._ordered_matches(members, ranked, read, limit, order(sort))
+        yield from islice(ordered, limit)
 
     def admitted(queue, limit):
         count = reused = 0
@@ -180,10 +249,7 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sor
         for selected, window in _windows(wb.conn, queue, geo, now, filled, rows, current):
             if timing and not current:
                 selected = _legacy_selection(wb, queue, identity, policy, now, selected, window)
-            for row in quick_find._matches(wb, identity, selected, policy, denylist, minimum, now, window, queue.id,
-                                           poll=poll, include_latency=timing):
-                if max_latency_ms is not None and row.get('latency_ms', math.inf) > max_latency_ms:
-                    continue
+            for row in matches(queue, selected, window):
                 count += 1
                 reused += row['reused']
                 yield row
@@ -195,6 +261,13 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sor
     def iterate():
         for queue in queues:
             limit = queue.scope.filters['want']
+            if (fastest and current and sqlite3.sqlite_version_info >= (3, 38)
+                    and wb.conn.execute("SELECT 1 FROM job_item WHERE job_id=? AND state IN ('done','partial') "
+                                        "LIMIT 1 OFFSET ?", (queue.id, max(32, 2 * limit) - 1)).fetchone()):
+                hints = _ranked_queue(wb.conn, queue, condition, params, identity, now, poll, max_latency_ms)
+                if hints is not None:
+                    yield from ranked_matches(queue, min(want, limit), *hints)
+                    continue
             rows = admitted(queue, limit)
             # A successor may have been approved only for the remaining shortfall.
             # Applying the global limit already covers all full-size queues.

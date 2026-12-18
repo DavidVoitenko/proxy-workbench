@@ -258,6 +258,13 @@ its goal while the filtered list still has a shortfall. Progress and the
 measurement stream cover the original queue. Keep the same latency options
 when polling with an ETag.
 
+For a short latency-ranked list from a long job, SQLite first reads the
+measurements that can affect the ranking. Workbench validates each
+potential winner against the job and the current access rules before
+delivery. It falls back to the ordinary reader for older databases or
+inconclusive timing data. The speedup affects reading saved measurements,
+not the time the proxy or service takes to respond.
+
 ### Poll the results of a private job
 
 Call `GET /v1/jobs/{id}?progress=true&matches=true` again with the exact
