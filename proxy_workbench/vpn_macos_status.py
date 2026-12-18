@@ -1,6 +1,7 @@
 """Private, read-only local observations for the macOS personal launch daemon."""
 from __future__ import annotations
 
+from contextvars import ContextVar
 import ipaddress
 import json
 import os
@@ -16,10 +17,15 @@ _DIRECTORY = '/Library/PrivilegedHelperTools/ProxyWorkbench/'
 _HELPER = _DIRECTORY + 'vpn-helper'
 _ENV = {'LC_ALL': 'C', 'PATH': '/usr/bin:/bin:/usr/sbin:/sbin'}
 _LIMIT = 65536
+# Desktop observations alone share a cancellable budget across system tools.
+_watch = ContextVar("macos_watch", default=None)
 
 
 def _read(*command):
     """Bound the combined output while reading, including diagnostics on failures."""
+    check = _watch.get()
+    if check:
+        check()
     data = bytearray()
     deadline = time.monotonic() + (15 if command[:1] == ('/usr/bin/codesign',) else 2)
     try:
@@ -30,12 +36,28 @@ def _read(*command):
                     selector.register(child.stdout, selectors.EVENT_READ)
                     while len(data) <= _LIMIT:
                         left = deadline - time.monotonic()
-                        if left <= 0 or not selector.select(left):
+                        if check:
+                            check()
+                        if left <= 0:
                             break
+                        if not selector.select(min(left, 0.2) if check else left):
+                            if not check:
+                                break
+                            continue
                         block = os.read(child.stdout.fileno(), _LIMIT + 1 - len(data))
                         if not block:
-                            code = child.wait(timeout=max(0, deadline - time.monotonic()))
-                            return code, data.decode('utf-8')
+                            while True:
+                                if check:
+                                    check()
+                                remaining = deadline - time.monotonic()
+                                if remaining <= 0:
+                                    return None, ''
+                                try:
+                                    code = child.wait(timeout=min(remaining, 0.2) if check else remaining)
+                                    return code, data.decode('utf-8')
+                                except subprocess.TimeoutExpired:
+                                    if not check:
+                                        raise
                         data.extend(block)
             finally:
                 if child.poll() is None:
@@ -144,9 +166,9 @@ def _route(family, destination):
         return 'unknown', None
     options = set(flags[1:-1].split(','))
     if 'UP' not in options or options & {'REJECT', 'BLACKHOLE'}:
-        return 'blocked', None
+        return 'blocked', interface
     if not re.fullmatch(r'utun(?:0|[1-9][0-9]{0,9})', interface):
-        return 'other', None
+        return 'other', interface
     return 'utun', interface
 
 
@@ -186,15 +208,20 @@ def _dns(shared):
     return 'same_utun' if index[1] == shared else 'other'
 
 
-def _snapshot():
-    service, job = _job()
-    core, start = _core(job[0]) if job else ('not_checked', None)
+def _snapshot(*, evidence=None):
+    installed = evidence is not None
+    service, job = _job(installed=installed)
+    core, start = _core(job[0]) if job and job[0] else ('not_checked', None)
     ipv4, link4 = _route('-inet', '192.0.2.1')
     ipv6, link6 = _route('-inet6', '2001:db8::1')
-    shared = link4 if link4 == link6 else None
+    shared = link4 if ipv4 == ipv6 == 'utun' and link4 == link6 else None
     dns = _dns(shared)
+    if installed:
+        # Keep identifiers local. Even identical public reports can describe
+        # different launches, processes or interfaces.
+        evidence.update(job=job, start=start, links=(link4, link6))
     if job:
-        service, current = _job()
+        service, current = _job(installed=installed)
         if current != job:
             if current:
                 service = 'changed'

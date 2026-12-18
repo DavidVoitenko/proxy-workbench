@@ -13,6 +13,51 @@ The basic check takes no arguments. To [prepare commands for an installed
 job](vpn-macos-service.md#control-an-installed-job), use the separate
 `installed` subcommand. Use `-h` or `--help` for usage.
 
+## Follow an administrator command in Desktop
+
+For an installed, signed Mac build, launch Desktop as an ordinary user with
+`PROXY_WORKBENCH_HOST_VPN=1` in its environment. In **Sources**, choose
+**Show VPN setup for this session** if needed, then **VPN setup → Installed
+macOS tunnel**. Opening this section starts no check. Choose one option and
+confirm the local reads.
+
+- **Check installed service** shows one snapshot of signatures, launchd,
+  the core process, IPv4, IPv6 and the first DNS resolver.
+- **Check after administrator start** waits for the loaded job to be running
+  with the expected root process and both sample routes on the same utun.
+- **Check after administrator stop** waits for the loaded job to be stopped
+  without a PID and both samples to select another interface type or have
+  no route. A different VPN can keep a utun selected. A missing route can
+  mean the computer is still offline. Check PF separately.
+
+Choose the latter two options only after the administrator has run the
+[reviewed command](vpn-macos-service.md#control-an-installed-job). Desktop
+does not accept commands, paths or profiles here. It cannot confirm which
+command ran. Each wait lasts up to 30 seconds and needs two consecutive
+matching readings. They include the installed programs, job run count,
+process identity when running, actual route interfaces, DNS summary and
+Desktop network state. A transition or changed route breaks the match.
+**Cancel**, closing the panel or hiding the tab ends observation. A timeout
+or cancellation cannot undo the administrator’s action. Check again with
+**Check installed service** before considering another command.
+
+Desktop checks the running app and the installed copy in
+`/Applications/Proxy Workbench.app` against the same Developer ID team as
+the helper. It checks the fixed launch daemon path, type and arguments.
+A change of program or unexpected installation requires administrator
+review. For an unreadable result, check the ordinary account’s read access,
+system tools and signed files. Never grant access to the protected profile.
+An unsigned build can still use the basic CLI check above.
+
+The ordinary account can only see metadata for the optional
+[pairing record](vpn-macos-service.md#pair-the-helper-with-signed-desktop).
+If the marker is absent when pairing was expected, stop and investigate.
+Only the administrator can verify the record and installed profile.
+Matching readings cannot establish interface ownership, DNS operation,
+PF state, traffic protection or successful recovery. Verify those separately.
+The Desktop workflow was tested with simulated OS responses and a local
+browser. A live signed installation remains unverified.
+
 ## Read the result
 
 The command prints one JSON object. Here is a simulated result in which the
