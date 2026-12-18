@@ -5,10 +5,82 @@ from collections import Counter
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import db, jobs, local_failures, outage_retry, proxytool
+from . import branding, db, jobs, local_failures, outage_retry, proxytool, quality
 from . import target_health as health
 from . import target_health_batch as batch
 from . import target_health_history as history
+from . import target_health_plan as plan
+
+
+def _search_goal(conn, job, execution, directory):
+    """Only the selected queue's goal. Never recompute a handoff from today's matches."""
+    from . import apiv1, collection_find, private_find_advance, quick_find_plan
+
+    store = jobs.JobStore(conn)
+    flags = job.scope.filters
+    want = flags['want']
+    saved = execution.get('interruption', {}).get('goal')
+    try:
+        if flags.get('desktop_find'):
+            chain = collection_find._chain(store, job)
+            wb = proxytool.Workbench(directory, conn=conn)
+            pointer = quick_find_plan._policy(wb, job, desktop=True)[0]
+            if collection_find._marker(store, job).get('digest') != quick_find_plan._digest(pointer):
+                raise ValueError
+            if len(chain) > 1:
+                # Desktop keeps the original want in each scope. Only a
+                # protected interruption records the actual reduced goal.
+                return saved, True
+        else:
+            marker = private_find_advance._marker(store, job.id)
+            if marker or 'find_parent' in flags:
+                for queue in private_find_advance._chain(store, job, marker):
+                    if queue.id != job.id and queue.state != 'succeeded':
+                        raise ValueError
+                private_find_advance.require_handoff(store, job, execution)
+    except (collection_find.Refusal, apiv1.ApiError, proxytool.WorkbenchError):
+        raise ValueError from None
+    if saved is not None and saved != want:
+        raise ValueError
+    return want, 'find_parent' in flags
+
+
+def _run(conn, job, config, execution, directory, total, rules):
+    """Accept only a frozen search or stored sweep with a zero-source handoff."""
+    from . import quick_find
+
+    frozen = outage_retry._stored_run(conn, job)
+    if (any(type(frozen[k]) is not int or frozen[k] != 0 for k in
+            ('requests', 'bytes', 'added', 'blocked', 'raw_rows', 'sources_total', 'sources_done'))
+            or type(frozen['collection_size']) is not int or frozen['collection_size'] < total
+            or type(frozen['collection_before']) is not int
+            or frozen['collection_before'] != frozen['collection_size']
+            or config['request_profile_digest'] != branding.profile_digest(config['request_profile'])
+            or execution.get('profile') != job.profile_id
+            or type(execution.get('scope_candidates')) is not int or execution['scope_candidates'] != total
+            or 'interruption' not in execution and jobs.JobStore(conn).has_search_pause(job.id)):
+        raise ValueError
+    addresses = conn.execute(f"""
+        SELECT e.canonical, m.added_at, {quick_find._restricted_member_sql(conn)}
+        FROM job_item i JOIN endpoints e ON e.id=i.endpoint_id
+        LEFT JOIN membership m ON m.endpoint_id=i.endpoint_id AND m.collection_id=?
+        WHERE i.job_id=?""", (job.collection_id, job.id))
+    if any(restricted or not health._timestamp(added) or added > job.created_at or rules.match(address)
+           for address, added, restricted in addresses):
+        raise ValueError
+    if not job.private_search:
+        return None
+    goal, successor = _search_goal(conn, job, execution, directory)
+    finished = jobs.JobStore(conn).queue_progress(job)['finished']
+    found = execution['found']
+    reached = execution.get('stop_reason') == 'want_reached'
+    if (execution.get('count_what') != 'endpoint'
+            or any(type(execution[k]) is not int or execution[k] != value for k, value in
+                   (('checked', finished), ('pending', total - finished)))
+            or type(found) is not int or not 0 <= found <= finished
+            or reached and (not job.terminal or not found or goal is not None and found < goal)):
+        raise ValueError
+    return dict(goal=goal, successor=successor, found=found, stopped_at_goal=reached, reused=0, reused_confirmed=0)
 
 
 def _private(conn, key, directory, now):
@@ -19,7 +91,7 @@ def _private(conn, key, directory, now):
     if (not health._timestamp(job.created_at) or job.created_at > now
             or job.terminal and (not health._timestamp(job.finished_at) or not job.created_at <= job.finished_at <= now)):
         raise ValueError
-    if job.kind not in ('check', 'recheck') or conn.execute(
+    if job.kind not in ('check', 'recheck', 'run') or job.cli_owned or conn.execute(
             "SELECT 1 FROM checkpoint WHERE job_id=? AND name=?", (key, history._CONTROL)).fetchone():
         raise ValueError
     config, _ = outage_retry._profile(conn, job)
@@ -27,7 +99,7 @@ def _private(conn, key, directory, now):
     if path.is_symlink() or path.exists() and not path.is_file():
         raise ValueError
     rules = proxytool.load_local_denylist(directory)
-    outage_retry._protected_queue(conn, job, config, rules, directory)
+    queue = outage_retry._protected_queue(conn, job, config, rules, directory)
     scope, raw = history._profile(conn, key)
     if health._decode(raw) != config:
         raise ValueError
@@ -35,7 +107,7 @@ def _private(conn, key, directory, now):
     execution = outage_retry._execution(conn, key)
     interruption = None
     if 'interruption' in execution:
-        interruption = outage_retry._continuation(conn, job, execution, rules, directory, observation_only=True)
+        interruption = outage_retry._continuation(conn, job, execution, rules, directory, observation_only=True, at=now)
         latest = interruption['windows'][-1]
         if (interruption.get('reason') == 'changed' or latest['offset'] > now - job.created_at
                 or latest['checked'] != interruption['finished']
@@ -43,7 +115,8 @@ def _private(conn, key, directory, now):
             raise ValueError
     elif job.state == 'paused':
         raise ValueError
-    return scope, config, interruption
+    search = _run(conn, job, config, execution, directory, len(queue), rules) if job.kind == 'run' else None
+    return scope, config, interruption, search
 
 
 def desktop(directory, body):
@@ -73,7 +146,7 @@ def read(directory, key, now, *, collection_id=None):
             raise ValueError
         keys = ([job['job_id'] for job in local_failures.recent(conn)['jobs']]
                 if collection_id in (None, db.PUBLIC_COLLECTION_ID) else [])
-        interruption = None
+        interruption = search = None
         try:
             if key is None or key in keys:
                 if not keys:
@@ -81,7 +154,7 @@ def read(directory, key, now, *, collection_id=None):
                 scope, raw = history._profile(conn, key or keys[0])
                 config = health._decode(raw)
             else:
-                scope, config, interruption = _private(conn, key, Path(directory), now)
+                scope, config, interruption, search = _private(conn, key, Path(directory), now)
                 keys = None  # Public controls never supplement private observations.
                 if collection_id is not None and conn.execute("""
                         SELECT 1 FROM job_item i JOIN job j ON j.id=i.job_id
@@ -94,8 +167,10 @@ def read(directory, key, now, *, collection_id=None):
                     urlsplit(t['url']).scheme != 'https' or t.get('tls_verified', True) is not True
                     for t in config['targets'])):
                 raise ValueError
-            observations = _Observations(config, now)
+            observations = _Observations(config, now, search)
             report = batch.review(conn, scope, config, now, keys=keys, digest=observations)
+            if search:
+                observations.reused(conn, scope)
             pending, = conn.execute("""SELECT count(*) FROM job_item WHERE job_id=? AND state='pending'
                                        AND observation_id IS NULL AND error_code IS NULL""",
                                     (scope['job_id'],)).fetchone()
@@ -115,15 +190,55 @@ def read(directory, key, now, *, collection_id=None):
 class _Observations:
     """Collect counts in the original job pass, before old window details roll off."""
 
-    def __init__(self, config, now):
+    def __init__(self, config, now, search):
         self.now = now
         self.config = config
+        self.search = search
         self.first = self.latest = None
         self.fresh_until = now + proxytool.TARGET_OUTAGE_WINDOW_S
         self.measured = self.complete = self.confirmed = self.fresh = 0
         self.failed_item = None
         self.services = [{'service': i, 'confirmed': 0, 'complete': 0, 'attempts': Counter(), 'repeats': 0,
                           'observations': Counter()} for i in range(1, len(config['targets']) + 1)]
+
+    def reused(self, conn, scope):
+        """Credit only the exact prior verdict pinned by this queue. Never import its requests or control."""
+        queue = plan.Queue(self.config['targets'], self.now)
+        rows = conn.execute("""
+            SELECT o.job_id, r.valid_until, i.endpoint_id, o.started_at, e.canonical, o.access_id, o.access_revision,
+                   CAST(o.verdict AS BLOB), NULL, NULL, o.finished_at
+            FROM job_item i JOIN job j ON j.id=i.job_id JOIN endpoints e ON e.id=i.endpoint_id
+            JOIN observations o ON o.id=i.observation_id AND o.endpoint_id=i.endpoint_id AND o.job_id<>j.id
+                AND o.profile_id=j.profile_id AND o.profile_revision=j.profile_revision
+                AND o.access_revision=i.access_revision AND o.finished_at<=j.created_at
+            JOIN job prior ON prior.id=o.job_id AND prior.collection_id=j.collection_id
+                AND prior.profile_id=j.profile_id AND prior.profile_revision=j.profile_revision
+                AND prior.created_at<=o.started_at
+            JOIN job_item original ON original.job_id=prior.id AND original.item_id=i.item_id
+                AND original.endpoint_id=i.endpoint_id AND original.observation_id=o.id AND original.state='done'
+                AND original.access_id=i.access_id AND original.access_revision=i.access_revision
+            JOIN accesses a ON a.id=o.access_id AND a.endpoint_id=o.endpoint_id
+                AND a.access_revision=o.access_revision AND a.mode='none' AND a.secret_ref IS NULL
+            JOIN results r ON r.observation_id=o.id AND r.endpoint_id=i.endpoint_id AND r.job_id=o.job_id
+                AND r.profile_id=j.profile_id AND r.profile_revision=j.profile_revision
+                AND r.access_id=i.access_id AND r.access_revision=i.access_revision AND r.proxy=e.canonical
+                AND r.checked_at=o.started_at AND r.valid_until>j.created_at AND r.payload=o.verdict
+            WHERE i.job_id=? AND i.state='done' AND length(CAST(o.verdict AS BLOB))<=?
+            """, (scope['job_id'], quality.VERDICT_LIMIT))
+        for source, until, *record in rows:
+            row, reports, _ = health._saved_observation(record, dict(scope, job_id=source), self.config, {}, self.now)
+            if (not row or row.get('valid_until') != until or row.get('network_id') != proxytool.snapshot_network(self.config)
+                    or row.get('mode') != self.config.get('mode', 'services')):
+                raise ValueError
+            signals, _ = batch._signals(row, reports, {}, self.config['targets'])
+            self.add(None, row, queue.reasons(row, signals, reports), reports, record[8])
+        # A foreign observation ID cannot silently become an unmeasured
+        # slot while the search still advertises its saved match count.
+        expected, = conn.execute("""
+            SELECT count(*) FROM job_item i LEFT JOIN observations o ON o.id=i.observation_id
+            WHERE i.job_id=? AND i.state='done' AND o.job_id IS NOT i.job_id""", (scope['job_id'],)).fetchone()
+        if self.search['reused'] != expected:
+            raise ValueError
 
     def add(self, position, row, reasons, reports, finished):
         at = row['checked_at']
@@ -134,25 +249,33 @@ class _Observations:
         self.fresh_until = min(self.fresh_until, row['valid_until'], at + proxytool.TARGET_OUTAGE_WINDOW_S)
         self.measured += 1
         self.fresh += self.now - at <= proxytool.TARGET_OUTAGE_WINDOW_S and proxytool.row_fresh(row, self.now)
-        self.confirmed += len(reasons.get('valid', ())) == len(reports)
+        confirmed = len(reasons.get('valid', ())) == len(reports)
+        self.confirmed += confirmed
         settled = (row.get('aborted', False) is False and type(row.get('requests')) is int
                    and row['requests'] == len(row['samples']))
         self.complete += settled and all(r['complete'] for r in reports)
-        if (all(r['finding'] == 'connection' for r in reports)
-                and all(s.get('status') is None and not s['ok'] for s in row['samples'])
-                and row.get('check_passed') is False and row.get('is_working') is False):
-            self.failed_item = position
-        for sample in health.valid_attempts(row, self.config):
-            if sample and 1 < sample.get('attempt', 0) <= self.config['attempts']:
-                self.services[sample['target']]['repeats'] += 1
+        # Reused rows have no attempt position in this job.
+        if position is None:
+            self.search['reused'] += 1
+            self.search['reused_confirmed'] += confirmed
+        else:
+            if (all(r['finding'] == 'connection' for r in reports)
+                    and all(s.get('status') is None and not s['ok'] for s in row['samples'])
+                    and row.get('check_passed') is False and row.get('is_working') is False):
+                self.failed_item = position
+            for sample in health.valid_attempts(row, self.config):
+                if sample and 1 < sample.get('attempt', 0) <= self.config['attempts']:
+                    self.services[sample['target']]['repeats'] += 1
         for reason, indices in reasons.items():
             for i in indices:
                 service = self.services[i]
                 report = reports[i]
                 service['complete'] += settled and report['complete']
                 service['confirmed'] += reason == 'valid'
-                service['attempts'].update(report['counts'])
                 service['observations'][reason] += 1
+                if position is None:
+                    continue
+                service['attempts'].update(report['counts'])
                 read = report['transfer']
                 if reason in ('repeated_interruption', 'client_limit'):
                     examples = service.setdefault('read_examples', [])
@@ -178,7 +301,16 @@ class _Observations:
             _describe(service, comparison, total)
         isolated = (self.failed_item if all(s['observations']['valid'] + s['observations']['expired'] == total - 1
                                            for s in self.services) else None)
-        result = _conclusion(report, coverage, self.services, interruption, isolated)
+        result = _conclusion(report, coverage, self.services, interruption, isolated, self.search)
+        if self.search:
+            result['search'] = self.search
+            found, goal, reused = self.search['found'], self.search['goal'], self.search['reused']
+            result['summary'] += f" At its last stop this queue had {found} {'match' if found == 1 else 'matches'}."
+            if goal is not None:
+                result['summary'] += f" The queue goal was {goal}."
+            if reused:
+                noun = 'result' if reused == 1 else 'results'
+                result['summary'] += f" The search reused {reused} earlier {noun} without new attempts."
         if interruption:
             _runs(result, interruption, self.services)
             result['last_run_age_s'] = math.ceil(self.now - interruption['created_at']
@@ -274,7 +406,7 @@ def _decision(finding, summary, recommendation, **details):
 _REVIEW = 'Compare saved attempts and service logs before changing the collection.'
 
 
-def _conclusion(report, coverage, services, interruption, isolated):
+def _conclusion(report, coverage, services, interruption, isolated, search):
     pause = report.get('service_pause')
     if (interruption and interruption.get('reason') == 'rate'
             or pause and pause['http_status'] == 429 or any(s['observations']['rate_limit'] for s in services)):
@@ -295,6 +427,9 @@ def _conclusion(report, coverage, services, interruption, isolated):
             return _decision('service_pause',
                              f"Service {last['target'] + 1} returned HTTP {last['status']}. The queue stopped.",
                              'Respect the delay and review the service and gateway logs.')
+    if search and search['stopped_at_goal'] and coverage['pending']:
+        return _decision('goal_reached', 'The search met its goal before checking the entire queue.',
+                         'Review the unexpired passes. The unchecked entries have no verdict from this search.')
     if coverage['pending'] or coverage['unavailable'] or coverage['incomplete']:
         return _decision('incomplete', 'Some entries lack a complete, usable measurement.',
                          'Review queue progress and gaps before drawing conclusions about failures.')

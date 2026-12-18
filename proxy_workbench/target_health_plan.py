@@ -20,12 +20,13 @@ class Queue:
         if position <= MAX_ITEMS:
             self.groups[reason, tuple(range(len(self.targets)))].append(position)
 
-    def add(self, position, row, signals, reports, *, digest=None, finished=None):
-        if position > MAX_ITEMS and digest is None:
-            return
+    def reasons(self, row, signals, reports):
+        """Classify a saved entry independently of which queue made the requests."""
         reasons = defaultdict(list)
         conflict = diagnosis.row_conflict(row, self.targets)
         for index, (signal, report) in enumerate(zip(signals, reports)):
+            if signal == 'incomplete' and report['complete'] and report['planned'] == 1:
+                signal = 'insufficient_attempts'
             # One full, successful attempt can still be in date. It cannot
             # corroborate an outage or supply the repeat required for recovery.
             if signal == 'insufficient_attempts' and report['finding'] == 'passed':
@@ -45,6 +46,12 @@ class Queue:
                 else:
                     signal = 'valid' if row_fresh(row, self.now) else 'expired'
             reasons[signal].append(index)
+        return reasons
+
+    def add(self, position, row, signals, reports, *, digest=None, finished=None):
+        if position > MAX_ITEMS and digest is None:
+            return
+        reasons = self.reasons(row, signals, reports)
         if digest is not None:
             digest.add(position, row, reasons, reports, finished)
         if position > MAX_ITEMS:

@@ -4325,6 +4325,9 @@ const messages = {
     'workspace.meter.invalid': "Check the provider, time range and invoice. The end cannot be in the future.",
     'workspace.meter.failed': "Could not read the usage history. Check that the selected store is available.",
     'workspace.meter.saveError': "Could not save the usage report.",
+    'workspace.digest.stopped': "The search reached its goal. The remaining entries have no new verdict.",
+    'workspace.digest.search': "At the last stop · matches in this queue {found} · queue goal {goal}",
+    'workspace.digest.reused': "Reused results · {count} · unexpired passes among them · {confirmed}. Earlier attempts are excluded.",
     'workspace.digest.open': "Explain HTTPS queue",
     'workspace.digest.scope': "Saved checks only. No requests, retries or verdict changes. Counts and ages apply at review time.",
     'workspace.digest.passes': "Unexpired passes · {count} of {total}",
@@ -12294,6 +12297,9 @@ const messages = {
     'workspace.meter.invalid': "Проверьте провайдера, даты и сумму по счёту. Конец периода не может быть в будущем.",
     'workspace.meter.failed': "Не удалось прочитать историю расхода. Проверьте доступность выбранного хранилища.",
     'workspace.meter.saveError': "Не удалось сохранить отчёт о трафике.",
+    'workspace.digest.stopped': "Цель поиска достигнута. У оставшихся записей нет нового вердикта.",
+    'workspace.digest.search': "На момент остановки в этой очереди найдено · {found} · цель очереди · {goal}",
+    'workspace.digest.reused': "Использовано прежних результатов · {count} · из них успешных с действующим сроком · {confirmed}. Прежние попытки не учитываются.",
     'workspace.digest.open': "Разобрать очередь HTTPS",
     'workspace.digest.scope': "Только сохранённые проверки. Новых запросов, повторов и изменений вердиктов нет. Числа и возраст указаны на момент разбора.",
     'workspace.digest.passes': "Успешные результаты с действующим сроком · {count} из {total}",
@@ -25999,7 +26005,9 @@ function renderJobs(view) {
       const digest = row.collection_id === 'public-base'
         ? ['check','scan','quick_test','recheck','pool_recheck','run'].includes(row.kind) &&
           ['succeeded','partial','failed','cancelled','timed_out'].includes(row.state)
-        : !row.cli_owned && ['check','recheck'].includes(row.kind) && ['paused','partial','succeeded'].includes(row.state);
+        : !row.cli_owned && ['paused','partial','succeeded'].includes(row.state) &&
+          (['check','recheck'].includes(row.kind) || row.kind === 'run' && row.collection_id !== 'legacy-collected' &&
+            progress.total > 0 && progress.total <= 500);
       const byState = Object.entries(progress.by_state || {})
         .map(([key, value]) => `<span class="badge subtle">${esc(key)} ${fmt(value)}</span>`).join(' ');
       return `<div class="catalog-row job-row" data-job-id="${esc(row.id)}">
