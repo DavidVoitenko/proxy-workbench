@@ -205,6 +205,40 @@ accepts the first request after confirmation, Desktop hides the QR and
 copy button on the next status refresh. You can still revoke the check
 while waiting for the report.
 
+#### Compare saved HTTPS checks
+
+After a restart, open **Sources → VPN setup → Compare saved HTTPS checks**.
+This section works even when HTTPS sharing is off. You need the original
+`https-checks.json` files from **Save check history (JSON)**.
+
+1. Choose **Add check history** once per file, oldest first. You can add
+   up to 12 UTF-8 files of up to 8 KiB each. The numbers beside each
+   history follow your order. File names and modification dates play no part.
+2. Check the attempted rounds and port totals. For example, a confirmed
+   reply followed by **Request received. Reply unconfirmed.** counts as
+   one lost confirmation. A confirmed reply on the next attempt counts
+   as one restoration. A change between two unconfirmed outcomes counts
+   as neither. An attempt without a report gives no verdict for any port.
+   It breaks the comparison, as does an unused or revoked link.
+3. Select **Save comparison (JSON)** to download `https-comparison.json`.
+   It contains the ordered sessions, measurements, changes and port totals.
+   Keep the originals for future comparisons. This summary cannot be added
+   as another check. **Clear inputs and results** or closing the section
+   clears the working list. Downloaded files remain.
+
+Use histories from the same server and phone. Workbench cannot verify
+their origin, the device or the order. The files have no timestamps or
+signatures. Desktop counts identical histories only once, even if saved
+under different names. It checks the attempt order, outcomes and counts,
+and requires the same ports in the same order and a matching IP family
+for started sessions. An unused link has no IP family. An invalid or
+incompatible file clears the list so no comparison can skip it silently.
+
+All file handling stays in the browser. Comparison sends no requests,
+grants no access and never selects or changes an address. A lost
+confirmation alone cannot identify a blocked port or the cause of a
+connection problem.
+
 #### Repeat a check after an interruption
 
 Keep the original tab open. The phone has up to 12 seconds from the first

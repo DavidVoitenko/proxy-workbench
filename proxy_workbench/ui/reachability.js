@@ -18,16 +18,247 @@
     return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || match[1] === '127.0.0.1';
   }
 
+  function node(tag, name = '', text = '') {
+    const element = document.createElement(tag);
+    element.className = name;
+    element.textContent = text;
+    return element;
+  }
+  function outcome(row) {
+    if (row.state !== 'failed' || typeof row.request_received !== 'boolean') return row.state;
+    return row.request_received ? 'noReturn' : 'noRequest';
+  }
+  function transition(now, before) {
+    if (before === now) return 'unchanged';
+    if (before === 'confirmed') return 'lost';
+    return now === 'confirmed' ? 'restored' : 'changed';
+  }
+  function change(now, before) {
+    const key = transition(now, before);
+    return label(key === 'changed' ? 'previous' : key, {result:label(before)});
+  }
+  const outcomes = {confirmed:'confirmed', no_return:'noReturn', no_request:'noRequest'};
+  function buildHistory({family, attempts}, state, rows) {
+    // Project onto a closed schema. Never export the owner response, check ID
+    // or link, even if the server adds new fields.
+    if (![null, 4, 6].includes(family) || rows.length < 2 ||
+        !Array.isArray(attempts) || attempts.length > 3 ||
+        (!attempts.length && !['expired','revoked'].includes(state))) throw new Error();
+    const ports = rows.map(({port}) => ({port, confirmed:0, no_return:0, no_request:0}));
+    let reports = 0;
+    const history = attempts.map(({rtt_ms, results}, i) => {
+      if (results === null && rtt_ms === null && i === attempts.length - 1 &&
+          ['pending','expired','revoked'].includes(state)) {
+        return {rtt_ms:null, results:null};
+      }
+      if (!Number.isSafeInteger(rtt_ms) || rtt_ms < 0 || rtt_ms > 20000 ||
+          !Array.isArray(results) || results.length !== ports.length || results[0] !== 'confirmed' ||
+          results.some(key => typeof key !== 'string' || !Object.hasOwn(outcomes, key))) throw new Error();
+      results.forEach((key, index) => ports[index][key]++);
+      reports++;
+      return {rtt_ms, results:[...results]};
+    });
+    return {family, state, started:attempts.length, reports,
+      missing:attempts.length - reports, ports, attempts:history};
+  }
+  function sessionReport(result, rows) {
+    const report = buildHistory(result.session, result.state, rows);
+    if (['confirmed', 'partial'].includes(result.state)) {
+      const last = report.attempts.at(-1);
+      if (last.rtt_ms !== result.rtt_ms ||
+          last.results.some((key, i) => outcomes[key] !== outcome(rows[i]))) throw new Error();
+    }
+    return report;
+  }
+
+  function downloadJSON(value, name) {
+    const file = new Blob([JSON.stringify(value, null, 2)], {type:'application/json'});
+    const download = node('a');
+    download.download = name;
+    download.href = URL.createObjectURL(file);
+    setTimeout(() => URL.revokeObjectURL(download.href), 1000);
+    download.click();
+  }
+
+  function validPorts(ports) {
+    return Array.isArray(ports) && [2, 3].includes(ports.length) &&
+      ports.every(p => Number.isInteger(p) && p >= 1024 && p <= 65535) &&
+      new Set(ports).size === ports.length;
+  }
+
+  // Compare to the bounded projection, never traverse arbitrary extra subtrees.
+  function matches(value, expected) {
+    if (expected === null || typeof expected !== 'object') return value === expected;
+    return value !== null && typeof value === 'object' && Array.isArray(value) === Array.isArray(expected) &&
+      Object.keys(value).length === Object.keys(expected).length &&
+      Object.keys(expected).every(key => Object.hasOwn(value, key) && matches(value[key], expected[key]));
+  }
+
+  function parseHistory(source) {
+    const input = JSON.parse(source);
+    if (!['confirmed', 'partial', 'expired', 'revoked'].includes(input.state) ||
+        !Array.isArray(input.ports) || !validPorts(input.ports.map(row => row.port))) throw new Error();
+    const report = buildHistory(input, input.state, input.ports);
+    const final = report.attempts.at(-1)?.results;
+    if (report.state === 'confirmed' || report.state === 'partial') {
+      if (!final || (report.state === 'confirmed') !== final.every(key => key === 'confirmed')) throw new Error();
+    } else if (report.state === 'expired' && final) throw new Error();
+    // The entire exchange shares 20 s. Three separately rounded intervals
+    // can add one millisecond. An unused link has no observed IP family.
+    if ((!report.started && report.family !== null) ||
+        report.attempts.reduce((sum, row) => sum + (row.rtt_ms ?? 0), 0) > (report.reports === 3 ? 20001 : 20000) ||
+        !matches(input, report)) throw new Error();
+    // Exported keys and values have no whitespace or escapes. A round trip
+    // catches duplicate keys and numbers silently rounded by JSON.parse.
+    if (source.replace(/[ \t\r\n]/g, '') !== JSON.stringify(input)) throw new Error();
+    return report;
+  }
+
+  function compareHistory(files) {
+    const ports = files[0].ports.map(({port}) => ({
+      port, confirmed:0, no_return:0, no_request:0, lost:0, restored:0
+    }));
+    const summary = {format:'https-check-comparison-v1', order:'user_supplied', same_device_verified:false,
+      family:files.find(file => file.started)?.family ?? null, started:0, reports:0, missing:0, ports, sessions:[]};
+    let previous = null;
+    for (const file of files) {
+      summary.started += file.started;
+      summary.reports += file.reports;
+      summary.missing += file.missing;
+      const attempts = [];
+      for (const {rtt_ms, results} of file.attempts) {
+        const changes = results?.map((key, i) => {
+          const port = ports[i];
+          port[key]++;
+          if (!previous) return null;
+          const delta = transition(key, previous[i]);
+          if (delta === 'lost' || delta === 'restored') port[delta]++;
+          return delta;
+        }) ?? null;
+        attempts.push({rtt_ms, results, changes});
+        previous = results;
+      }
+      summary.sessions.push({state:file.state, family:file.family, attempts});
+      if (['expired', 'revoked'].includes(file.state) || file.family === null) previous = null;
+    }
+    return summary;
+  }
+
+  window.pwbReachHistory = () => {
+    const panel = node('details', 'advanced-accordion');
+    panel.id = 'reach-compare';
+    const picker = node('input');
+    Object.assign(picker, {type:'file', accept:'.json,application/json', autocomplete:'off'});
+    picker.setAttribute('aria-label', label('addFile'));
+    const output = node('div', 'hint');
+    const status = node('p', 'hint');
+    status.setAttribute('role', 'status');
+    const save = node('button', 'button light', label('saveSummary'));
+    const clear = node('button', 'button light', uiLabel('exitTrust.clear'));
+    save.type = clear.type = 'button';
+    save.disabled = true;
+    const actions = node('div', 'button-row');
+    actions.append(save, clear);
+    const field = node('label', '', label('addFile'));
+    field.append(picker);
+    panel.append(node('summary', '', label('compareFiles')), node('p', 'hint', label('compareHint')),
+      field, actions, status, output);
+
+    const files = [];
+    const limit = 12;
+    let generation = 0;
+    const active = () => panel.open && panel.isConnected && !document.hidden;
+    function reset() {
+      generation++;
+      files.length = 0;
+      picker.value = status.textContent = '';
+      picker.disabled = false;
+      save.disabled = true;
+      output.replaceChildren();
+    }
+    function render() {
+      const summary = compareHistory(files);
+      const family = summary.family ? 'IPv' + summary.family : label('unknownFamily');
+      status.textContent = files.length + '/' + limit + ' · ' + family + ' · ' + label('counts', summary);
+      output.replaceChildren();
+      for (const {port, confirmed, no_return, no_request, lost, restored} of summary.ports) {
+        output.append(node('p', '', 'HTTPS ' + port + ' · ' +
+          label('portCounts', {confirmed, noReturn:no_return, noRequest:no_request}) +
+          ' · ' + label('transitions', {lost, restored})));
+      }
+      summary.sessions.forEach(({state, attempts}, index) => {
+        output.append(node('h4', '', '#' + (index + 1) + ' · ' + label(state) + ' · ' + label('counts', files[index])));
+        const list = node('ol');
+        let prior = summary.sessions[index - 1]?.attempts.at(-1)?.results;
+        attempts.forEach(({rtt_ms, results, changes}) => {
+          const row = node('li', '', results ? label('rtt', {ms:rtt_ms}) : label('noReport'));
+          results?.forEach((key, i) => {
+            const line = node('div', '', 'HTTPS ' + summary.ports[i].port + ' · ' + label(outcomes[key]));
+            if (changes[i]) {
+              line.append(node(changes[i] === 'unchanged' ? 'span' : 'strong', '',
+                ' · ' + change(outcomes[key], outcomes[prior[i]])));
+            }
+            row.append(line);
+          });
+          list.append(row);
+          prior = results;
+        });
+        output.append(list);
+      });
+      picker.disabled = files.length >= limit;
+      save.disabled = false;
+    }
+    picker.addEventListener('change', async () => {
+      const [file] = picker.files;
+      picker.value = '';
+      if (!file || picker.disabled || !active()) return;
+      const ticket = ++generation;
+      picker.disabled = save.disabled = true;
+      status.textContent = uiLabel('personal.working');
+      let error = 'badFile';
+      try {
+        if (!file.size || file.size > 8192) throw new Error();
+        const bytes = await file.arrayBuffer();
+        if (ticket !== generation) return;
+        if (!active()) return reset();
+        const next = parseHistory(new TextDecoder('utf-8', {fatal:true}).decode(bytes));
+        if (files.some(item => matches(item, next))) {
+          render();
+          status.textContent += ' · ' + uiLabel('personal.duplicate');
+          return;
+        }
+        const baseline = files.find(item => item.started);
+        if ((files.length && (files[0].ports.length !== next.ports.length ||
+            next.ports.some(({port}, i) => files[0].ports[i].port !== port))) ||
+            (baseline && next.started && (!next.family || next.family !== baseline.family))) {
+          error = 'scopeMismatch';
+          throw new Error();
+        }
+        files.push(next);
+        render();
+      } catch {
+        if (ticket !== generation) return;
+        reset();
+        if (active()) status.textContent = label(error);
+      }
+    });
+    save.addEventListener('click', () => {
+      if (save.disabled || !files.length || !active()) return;
+      try {
+        downloadJSON(compareHistory(files), 'https-comparison.json');
+      } catch {
+        status.textContent = label('saveFailed');
+      }
+    });
+    clear.addEventListener('click', reset);
+    panel.addEventListener('toggle', () => { if (!panel.open) reset(); });
+    return panel;
+  };
+
   window.pwbReachability = (deliveryRevision = null) => {
     dispose?.();
     const events = new AbortController();
     const options = {signal:events.signal};
-    function node(tag, name = '', text = '') {
-      const element = document.createElement(tag);
-      element.className = name;
-      element.textContent = text;
-      return element;
-    }
     function button(action, click) {
       const control = node('button', 'button light', label(action));
       control.type = 'button';
@@ -80,45 +311,6 @@
       checking = false;
       forgetLink();
     }
-    function outcome(row) {
-      if (row.state !== 'failed' || typeof row.request_received !== 'boolean') return row.state;
-      return row.request_received ? 'noReturn' : 'noRequest';
-    }
-    function change(now, before) {
-      if (before === now) return label('unchanged');
-      if (before === 'confirmed') return label('lost');
-      return label(now === 'confirmed' ? 'restored' : 'previous', {result:label(before)});
-    }
-    const outcomes = {confirmed:'confirmed', no_return:'noReturn', no_request:'noRequest'};
-    function sessionReport(result, rows) {
-      // Project onto a closed schema. Never export the owner response, check ID
-      // or link, even if the server adds new fields.
-      const {family, attempts} = result.session;
-      if (![null, 4, 6].includes(family) || rows.length < 2 ||
-          !Array.isArray(attempts) || attempts.length > 3 ||
-          (!attempts.length && !['expired','revoked'].includes(result.state))) throw new Error();
-      const ports = rows.map(({port}) => ({port, confirmed:0, no_return:0, no_request:0}));
-      let reports = 0;
-      const history = attempts.map(({rtt_ms, results}, i) => {
-        if (results === null && rtt_ms === null && i === attempts.length - 1 &&
-            ['pending','expired','revoked'].includes(result.state)) {
-          return {rtt_ms:null, results:null};
-        }
-        if (!Number.isSafeInteger(rtt_ms) || rtt_ms < 0 || rtt_ms > 20000 ||
-            !Array.isArray(results) || results.length !== ports.length || results[0] !== 'confirmed' ||
-            results.some(key => typeof key !== 'string' || !Object.hasOwn(outcomes, key))) throw new Error();
-        results.forEach((key, index) => ports[index][key]++);
-        reports++;
-        return {rtt_ms, results:[...results]};
-      });
-      if (['confirmed', 'partial'].includes(result.state)) {
-        const last = history.at(-1);
-        if (last.rtt_ms !== result.rtt_ms ||
-            last.results.some((key, i) => outcomes[key] !== outcome(rows[i]))) throw new Error();
-      }
-      return {family, state:result.state, started:attempts.length, reports,
-        missing:attempts.length - reports, ports, attempts:history};
-    }
     function renderHistory() {
       history.hidden = !report;
       history.replaceChildren();
@@ -147,12 +339,7 @@
     function saveHistory() {
       if (!report || phase === 'pending' || !open() || writing || reading) return;
       try {
-        const file = new Blob([JSON.stringify(report, null, 2)], {type:'application/json'});
-        const download = node('a');
-        download.download = 'https-checks.json';
-        download.href = URL.createObjectURL(file);
-        setTimeout(() => URL.revokeObjectURL(download.href), 1000);
-        download.click();
+        downloadJSON(report, 'https-checks.json');
       } catch {
         feedback.textContent = label('saveFailed');
       }
@@ -231,9 +418,7 @@
           (action === 'issue' && result.state !== 'pending')) throw new Error();
       if (action === 'status') {
         const ports = result.configured_ports ?? [];
-        if (!Array.isArray(ports) || ports.length === 1 || ports.length > 3 ||
-            ports.some(p => !Number.isInteger(p) || p < 1024 || p > 65535) ||
-            new Set(ports).size !== ports.length) throw new Error();
+        if (!Array.isArray(ports) || (ports.length && !validPorts(ports))) throw new Error();
         configured = ports;
       }
       const rows = result.entries ?? [];

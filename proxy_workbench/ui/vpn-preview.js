@@ -1985,6 +1985,7 @@
     drawRestore(status.restore);
     details.append(restores, timeZonePanel(current));
     if (window.pwbRtcReview) details.append(window.pwbRtcReview());
+    if (window.pwbReachHistory) details.append(window.pwbReachHistory());
     details.append(evidencePanel(current), evidencePanel(current, true), platformPanel(current), devices, secretLink);
     if (status.delivery?.sleeping) return;
     if (!pause && status.share === 'ready' && window.pwbReachability) {
