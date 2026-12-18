@@ -4,6 +4,11 @@ package org.proxyworkbench.vpn;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
@@ -43,11 +48,11 @@ final class UsbProtocol {
     static final String AUTH = "407 Proxy Authentication Required\r\n"
         + "Proxy-Authenticate: Basic realm=\"proxy-workbench\"";
 
-    String refusal(InputStream input, String password) throws IOException {
+    private String credentials(InputStream input) throws IOException {
         StringBuilder head = new StringBuilder();
         while (true) {
             int b = input.read();
-            if (head.length() >= 8192 || (b < 32 && b != '\r' && b != '\n') || b > 126) return FORBIDDEN;
+            if (head.length() >= 8192 || (b < 32 && b != '\r' && b != '\n') || b > 126) return null;
             head.append((char) b);
             int n = head.length();
             if (n >= 4 && b == '\n' && head.substring(n - 4).equals("\r\n\r\n")) break;
@@ -55,20 +60,54 @@ final class UsbProtocol {
         String[] lines = head.toString().split("\r\n");
         String request = "CONNECT " + host + ":443 HTTP/1.";
         if (lines.length == 0 || !(lines[0].equals(request + "1") || lines[0].equals(request + "0")))
-            return FORBIDDEN;
+            return null;
         Set<String> fields = new HashSet<>();
         String auth = "";
         for (int i = 1; i < lines.length; i++) {
             int colon = lines[i].indexOf(':');
-            if (colon <= 0 || lines[i].contains("\r") || lines[i].contains("\n")) return FORBIDDEN;
+            if (colon <= 0 || lines[i].contains("\r") || lines[i].contains("\n")) return null;
             String key = lines[i].substring(0, colon).toLowerCase(Locale.ROOT);
             if (!key.matches("[a-z0-9-]+") || !fields.add(key)
-                    || key.matches("content-length|transfer-encoding|trailer|upgrade|expect")) return FORBIDDEN;
+                    || key.matches("content-length|transfer-encoding|trailer|upgrade|expect")) return null;
             String value = lines[i].substring(colon + 1).trim();
-            if (key.equals("host") && !value.equals(host + ":443") && !value.equals(host)) return FORBIDDEN;
+            if (key.equals("host") && !value.equals(host + ":443") && !value.equals(host)) return null;
             if (key.equals("proxy-authorization")) auth = value;
         }
-        if (!fields.contains("host")) return FORBIDDEN;
+        if (!fields.contains("host")) return null;
+        return auth;
+    }
+
+    private String proof(String role, String password, String client, String server) throws IOException {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(ascii(password), "HmacSHA256"));
+            String context = "workbench-usb-v1\n" + role + "\n" + host + "\n" + address
+                + "\n443\n" + client + "\n" + server;
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(mac.doFinal(ascii(context)));
+        } catch (GeneralSecurityException ex) {
+            throw new IOException();
+        }
+    }
+
+    String refusal(InputStream input, OutputStream output, String password) throws IOException {
+        String auth = credentials(input);
+        if (auth == null) return FORBIDDEN;
+        // The dedicated checker verifies this listener before answering.
+        // A new server nonce is valid only on the same pending connection.
+        if (auth.matches("WorkbenchUSB [A-Za-z0-9_-]{43}")) {
+            String client = auth.substring("WorkbenchUSB ".length());
+            byte[] random = new byte[32];
+            new SecureRandom().nextBytes(random);
+            String nonce = Base64.getUrlEncoder().withoutPadding().encodeToString(random);
+            String signed = proof("phone", password, client, nonce);
+            output.write(ascii("HTTP/1.1 407 Proxy Authentication Required\r\n"
+                + "Proxy-Authenticate: WorkbenchUSB " + nonce + "." + signed
+                + "\r\nContent-Length: 0\r\n\r\n"));
+            output.flush();
+            String answer = credentials(input);
+            String clientProof = "WorkbenchUSB " + proof("computer", password, client, nonce);
+            return answer != null && MessageDigest.isEqual(ascii(answer), ascii(clientProof)) ? null : FORBIDDEN;
+        }
         String expected = "Basic " + Base64.getEncoder().encodeToString(ascii("workbench:" + password));
         return MessageDigest.isEqual(ascii(expected), ascii(auth)) ? null : AUTH;
     }

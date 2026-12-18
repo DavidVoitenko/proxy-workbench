@@ -18,7 +18,7 @@ Integration contract (all failures are VpnError with a fixed code):
 elsewhere. This module never approves a profile and never widens trust. Create
 a new tracker when the observer restarts: a tracker begins in `hold`, and the
 event sequence numbers must increase strictly.
-CLI: python -m proxy_workbench.trusted_networks {init,show,trust,forget,check,interactive,modems}
+CLI: python -m proxy_workbench.trusted_networks {init,show,trust,forget,check,interactive,modems,android-usb}
 """
 from __future__ import annotations
 
@@ -679,6 +679,13 @@ def _parser():
     parser = _Parser(prog='python -m proxy_workbench.trusted_networks', description=__doc__.split('\n')[0],
                      allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True, parser_class=_Parser)
+    usb = commands.add_parser('android-usb', allow_abbrev=False,
+                              help='check an approved service over a forwarded Workbench Android USB port')
+    usb.add_argument('--port', required=True, type=int, help='local port returned by adb forward')
+    usb.add_argument('--host', required=True, help='service name as approved on the phone')
+    usb.add_argument('--address', required=True, help='public IPv4 approved on the phone')
+    usb.add_argument('--password-stdin', action='store_true', help='read one session password from a private pipe')
+    usb.add_argument('--confirm-owned-service', action='store_true', help='authorize one HTTPS HEAD to your service')
     modems = commands.add_parser('modems', allow_abbrev=False, help='inspect active Linux USB modems or serve one owned HTTPS destination')
     modems.add_argument('--select', type=int, help='one-based USB profile (primary only for inspection)')
     modems.add_argument('--gateway', type=int, help='also check this metered Desktop port (owner session on stdin)')
@@ -734,6 +741,11 @@ def main(argv=None, *, stdin=None, stdout=None):
     parser = _parser()
     args = parser.parse_args(argv)
     try:
+        if args.command == 'android-usb':
+            from . import android_usb
+            result = android_usb.check(args, stdin)
+            _emit(stdout, dict(result, command='android-usb', applied=False))
+            return 0 if result['outcome'] == 'passed' else 1
         if args.command == 'modems':
             if (args.diagnostic_port is not None or args.confirm_owned_service
                     or args.seconds is not None or args.max_bytes is not None):

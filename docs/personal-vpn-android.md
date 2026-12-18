@@ -102,8 +102,12 @@ Mobile data charges can apply. No IP rotation, tethering or root is involved.
    ```
 
    ADB prints the **computer's** port. Substitute it for `PC_PORT` below
-   and use your approved domain in place of `owned.example`. Enter the
-   displayed password at the prompt. Keep certificate checks enabled.
+   and use your approved domain in place of `owned.example`. For a single
+   check use [the Workbench CLI](#verify-a-forward-from-the-computer)
+   with the exact address you approved on the phone. If you need a
+   standard HTTP proxy client, the example below sends Basic credentials
+   to the local port. Verify the forward first. Enter the displayed
+   password at the prompt and keep certificate checks enabled.
 
    ```sh
    curl -q --noproxy '' --proxy http://127.0.0.1:PC_PORT --proxy-basic \
@@ -130,6 +134,44 @@ Clients with fragmented or encrypted ClientHello are unsupported. The client
 verifies the certificate. The proxy cannot inspect encrypted HTTP headers,
 paths or redirects. Use a service you control and avoid shared endpoints
 that route other domains internally.
+
+### Verify a forward from the computer
+
+After step 3, use the **computer's** local port and your own approved
+hostname and IPv4. Replace all three placeholders. Use the current
+Android and CLI builds together.
+
+```sh
+proxy-workbench trusted-networks android-usb --port PC_PORT \
+  --host HOSTNAME --address PUBLIC_IPV4 --confirm-owned-service
+```
+
+Enter the temporary password shown by the active Android session when
+prompted. For automation, supply one line through a private pipe with
+`--password-stdin`. Keep the password out of commands, logs and files.
+The hostname and IP in the arguments can appear in the process list.
+
+This command connects only to `127.0.0.1`. The CLI and the phone prove
+knowledge of the session password using separate HMAC-SHA256 challenges
+bound to the approved name and IP. The CLI never sends the password,
+never falls back to Basic authentication, and never opens its own
+connection to the destination. An incorrect password, hostname, IP
+or incompatible listener can produce `usb_pairing_failed`. Check the
+forward and the session details on the phone before trying again.
+
+After pairing, the client verifies the service certificate and sends
+one HTTPS `HEAD /` over the tunnel. The total network deadline is
+20 seconds. There is no redirect or automatic retry. The JSON prints
+the HTTP status and elapsed milliseconds on an HTTP response. Exit 0
+means 2xx, exit 1 means another final status and exit 3 means the check
+was refused or could not complete. A certificate failure does not
+authorize disabling TLS verification. This tests an existing forward.
+Finish with step 4 even if the command fails.
+
+The Java listener and Python client exchanged an authenticated HEAD
+with a local TLS fixture. Wrong names, passwords, pins and untrusted
+certificates were refused. No physical USB or cellular interface was
+involved in that check.
 
 ## Verification scope
 

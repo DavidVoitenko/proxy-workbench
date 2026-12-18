@@ -187,6 +187,12 @@ The one allowed destination is a reviewed domain and public IPv4 on port
 443. A random 32-byte session password protects the IPv4 loopback listener.
 A session lasts at most five minutes or 8 MiB combined in both directions.
 
+Use the [paired command-line check](../../docs/personal-vpn-android.md#verify-a-forward-from-the-computer)
+to verify the forwarded session and make one request without sending
+the password to a listener. The phone and computer exchange fresh
+challenges bound to the target. Standard HTTP clients still use Basic
+authentication over the local forward.
+
 To check on your own device, cancel the review first. Verify that Wi-Fi as
 the default, an active VPN, an incorrect password and a different SNI cannot
 reach the service. Check the source in your server logs on an authorized

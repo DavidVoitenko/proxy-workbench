@@ -81,7 +81,38 @@ public class UsbProxyTest {
         } catch (IllegalArgumentException invalid) { }
     }
 
+    private static void rejectReflectedProof() throws Exception {
+        try (UsbProxy proxy = new UsbProxy(TARGET, (socket, target) -> {
+            throw new AssertionError("No connection before client authentication");
+        }, 10, 65536)) {
+            proxy.start();
+            String challenge = "A".repeat(43);
+            String response = null;
+            for (int attempt = 0; attempt < 2; attempt++) {
+                try (Socket client = open(proxy)) {
+                    String auth = REQUEST + "Proxy-Authorization: WorkbenchUSB ";
+                    client.getOutputStream().write(ascii(auth + challenge + "\r\n\r\n"));
+                    StringBuilder head = new StringBuilder();
+                    while (head.indexOf("\r\n\r\n") < 0) {
+                        int b = client.getInputStream().read();
+                        check(b >= 0 && head.length() < 512);
+                        head.append((char) b);
+                    }
+                    check(head.toString().startsWith("HTTP/1.1 407 "));
+                    check(head.indexOf(proxy.password) == -1);
+                    String[] fields = head.toString().split("\r\n")[1].split(" ")[2].split("\\.");
+                    check(fields.length == 2 && fields[0].length() == 43 && fields[1].length() == 43);
+                    if (response == null) response = fields[1];
+                    else check(!fields[1].equals(response));
+                    request(client, auth + response + "\r\n", 403);
+                    ended(client);
+                }
+            }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
+        rejectReflectedProof();
         for (String name : new String[]{"host", "127.0.0.1", "bad.local", "bad.lan", "a.internal",
                 "metadata.azure.com", "other.private", "https://owned.example", "owned.example:443"})
             reject(name, TARGET.address);

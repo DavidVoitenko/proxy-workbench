@@ -109,7 +109,7 @@ final class UsbProxy implements AutoCloseable {
         byte[] hello;
         ScheduledFuture<?> timeout = timer.schedule(() -> release(from), 5, TimeUnit.SECONDS);
         try {
-            String refusal = service.refusal(input, password);
+            String refusal = service.refusal(input, from.getOutputStream(), password);
             if (refusal != null) {
                 from.getOutputStream().write(ascii("HTTP/1.1 " + refusal
                     + "\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"));

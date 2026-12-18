@@ -321,6 +321,11 @@ A replacement modem cannot inherit consent for the same profile.
 No phone number, subscriber identifier, APN, hardware or profile identifier,
 network address or interface name appears in the report.
 
+For an Android phone with its own mobile connection, see
+[Verify a forward from the computer](personal-vpn-android.md#verify-a-forward-from-the-computer).
+The `android-usb` command uses an existing local ADB forward. It does not
+need a NetworkManager profile or change the computer's routes.
+
 ### Run a private HTTPS port per USB modem
 
 On Linux, first list the active USB slots as above. Use this separate
