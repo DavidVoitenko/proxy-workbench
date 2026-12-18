@@ -21,7 +21,10 @@ HOST = '192.0.2.23'
 
 def adapter_token(source):
     from proxy_workbench import provider_decodo, provider_iproyal_residential, provider_lists, provider_oxylabs
+    from proxy_workbench import provider_webshare_dedicated
 
+    if source == provider_webshare_dedicated.SOURCE:
+        return provider_webshare_dedicated.credentials(KEY, '1234')
     if source == provider_oxylabs.SOURCE:
         return provider_oxylabs.credentials('api_user', KEY, '210b05dd-4823-4131-9e56-fab87f793f07',
                                              'proxy_user', PASSWORD)
