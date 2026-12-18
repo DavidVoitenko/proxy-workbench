@@ -424,6 +424,8 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 **After 3.2.0, from source.** After installing a signed regional file, [compare approved subscriptions](vpn-subscription.md#compare-and-apply-an-installed-revision). Review earlier restrictions and DNS for each selected device. If a link is paused, resolve the reason before applying to the group. Closing the review keeps existing permissions for automatic updates.
 
+**After 3.2.0, from source.** You can [fetch signed regional presets](region-presets.md#automatic-remote-updates) from a public HTTPS folder you control or `github:OWNER/REPO@COMMIT`. Set up to three sources with `--mirror`. Review before enabling downloads. Restart the watcher to approve a different commit.
+
 **After 3.2.0, from source.** Before installing a [signed regional update](region-presets.md#import-a-signed-regional-update-in-desktop), check which subscriptions would pause or need a fresh DNS measurement. On Windows, [`app-routes run-windows`](app-routes-windows.md#один-https-запрос-из-дочернего-python) can test one approved HTTPS request from a child Python process. Native Windows verification is pending.
 
 **After 3.2.0, from source.** In **Advanced mode → Mobile & Clients**, choose [Check device bundles before or after copying](device-bundle.md#compare-selected-bundles-in-desktop). Supply independent hashes and the current server requirements. The report checks file integrity and version limits. Test the actual import on the client separately.
