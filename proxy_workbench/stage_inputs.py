@@ -18,9 +18,8 @@ from pathlib import Path
 
 import httpx
 
-from . import apiv1, proxytool
+from . import apiv1, corporate_bundle, proxytool
 from . import watch_jobs as watch
-from . import workspace_transfer as paths
 from .paths import regular_file, unchanged_read
 from .watch_jobs import WatchError, _require
 
@@ -65,7 +64,8 @@ def _local(name):
     if os.name == 'nt':
         from .private_storage_windows import _local as windows_path
         _require(windows_path(Path(name).absolute()), 'unsafe_path')
-    return paths._local_path(name)
+    _require(name != '-', 'unsafe_path')
+    return corporate_bundle.local_path(name)
 
 
 @contextmanager
@@ -266,7 +266,7 @@ def main(argv=None):
         error = str(exc)
     except httpx.HTTPError:
         error = 'api_unavailable'
-    except (OSError, paths.WorkspaceTransferError, ValueError, RuntimeError):
+    except (OSError, ValueError, RuntimeError):
         error = 'file_unavailable'
     except KeyboardInterrupt:
         return 130
