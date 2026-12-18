@@ -712,6 +712,7 @@ def _summarize_ids(ids: Sequence[str], limit: int = 50) -> dict:
 
 
 SCAN_BATCH_SIZE = 128
+PROTECTED_QUEUE_LIMIT = 500
 
 
 class JobStore:
@@ -1269,6 +1270,13 @@ class JobStore:
             count = self._insert_items(conn, job_id, select_items())
             checkpoint = dict(collection, queue_ready=True,
                               seconds=collection.get('seconds', 0) + (time.monotonic() - started))
+            if (job.scope.filters.get('no_sources') is True
+                    and job.scope.filters.get('reuse_fresh') is False and 0 < count <= PROTECTED_QUEUE_LIMIT):
+                # The input digest belongs to the submitted request. Bind the
+                # deferred queue separately for a protected interruption review.
+                items = conn.execute('SELECT item_id,endpoint_id,access_id,access_revision FROM job_item '
+                                     'WHERE job_id=? ORDER BY rowid', (job_id,))
+                checkpoint['queue_digest'] = _digest_rows(job.kind, job.scope, map(tuple, items))[0]
             self._put_checkpoint(conn, job_id, 'collection', checkpoint)
             self._emit(conn, job_id, 'job.progress', CODE_OK, {'queued': count, 'phase': 'check'})
             return checkpoint

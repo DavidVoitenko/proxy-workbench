@@ -226,6 +226,12 @@ open a port or change collection membership.
 proxy-workbench "$@" --confirm "${APPROVAL:?}" --resume ./morning.stage
 ```
 
+To [inspect a checkpoint locally](stage-inputs.md#check-progress-offline),
+repeat the confirmed command with `--status`. The report gives the number
+of acknowledged and remaining parts and flags an uncertain reply. The
+command rechecks the input bytes and signed metadata without contacting
+the server. Omit `--status` to finish the upload and retrieve the IDs.
+
 Save the returned `local_input_ids` in order. With the **same key** submit
 them in [step 3](#check-a-large-local-list) when you are ready to run the
 approved profile. Keep the local API and its workspace together.
@@ -835,7 +841,7 @@ Neither loads measurements, profile configurations or event bodies.
 
 If another request is already counting all the jobs you selected, your
 request can share the read when the database version and collection and
-pool access match. Each request still uses its own concurrency slot and
+pool access and the ETA option match. Each request still uses its own concurrency slot and
 returns only its selected items in the requested order, with its own
 totals and ETag. The server releases the snapshot before reusing a
 read-only connection.
@@ -868,6 +874,14 @@ Missing and inaccessible jobs produce the same entry and contribute
 nothing to `totals`. A visible job can have an empty queue. The counts
 refer to queue items, including failures and blocked items among
 `finished`. In a collecting run, the queue can still grow.
+
+For forecasts, use `GET /v1/jobs/progress?ids=job-001,job-002&eta=true`
+or [`watch-jobs --eta`](watch-jobs.md#follow-run-forecasts). Each visible
+`run` gets the [same estimate](#estimate-remaining-work) under
+`items[].eta` from one snapshot. Other jobs and 404 rows keep the previous
+shape. Reading a TXT and checking addresses can overlap. Keep `eta=true`
+on conditional requests with `If-None-Match` and `wait_s`. A saved
+checkpoint alone can change the ETag. Request `matches=true` separately.
 
 For a [staged TXT run](#check-a-large-local-list), check `items[].staged`
 even while the queue is empty. The same object appears as `staged` on
@@ -930,7 +944,7 @@ recounting the queues when the ordered selection, permissions, scope
 and SQLite database version still match a known tag. Any database
 commit triggers a fresh read, even if it leaves the response unchanged.
 The server retains only validators for these polls, never response bodies.
-Use the individual job endpoint for detailed counters or ETA.
+Use the individual job endpoint for detailed counters or a [recovery report](#inspect-a-private-interruption).
 
 ### Read private matches for several jobs together
 
@@ -1233,6 +1247,39 @@ If delivery of the response is uncertain, review **Repeat same request**.
 It keeps the original selection, expected values and request ID. It can
 complete an uncommitted request or retrieve the original outcome.
 Desktop never repeats the request automatically.
+
+### Inspect a private interruption
+
+**After 3.2.0, from source.** Enable [pause on a private HTTPS interruption](target-health.md#pause-a-private-check-when-connectivity-changes)
+for the worker. Use a private collection, an active HTTPS profile and up
+to 500 credential-free members. In addition to ordinary checks and
+rechecks, a [stored-only run](#checking-only-an-existing-collection)
+can participate when `no_sources` is true and `reuse_fresh` is explicitly
+false. Omit `want` and private search options. The worker seals the member
+queue once before the first attempt. It keeps both the request digest and
+a separate digest of that ordered selection.
+
+With `jobs.read`, send `GET /v1/jobs/{id}?recovery=true` on its own.
+Read the `recovery` object. The operation reads the saved job without
+submitting checks or sending the service a direct request.
+
+| `status` | Meaning |
+| --- | --- |
+| `eligible` | The same paused job is eligible to resume. Use `POST /v1/jobs/{id}/resume` with `jobs.control` and a new idempotency key after reviewing the cause. The worker checks again before dispatch. |
+| `wait` | Wait until `until` (Unix seconds), then read a new report. |
+| `rate` | The service returned a rate limit. Continuation through this mechanism is unavailable. |
+| `spent` | A budget ended with unfinished work. |
+| `changed` | The original selection, evidence, profile or local rules could not be verified. |
+| `history` | The job finished. Review each service’s outcomes. |
+| `not_recorded` | No saved protected interruption report is available for this job and state. |
+
+Where available, `finished` and `total` count queue entries. `remaining`
+reports known limits. `services` follows the original target order and
+contains the number of incidents, recoveries and the [observed outcomes](target-health.md#follow-one-service-across-continuations)
+in each retained window. A recovery in one service does not establish
+the availability of another service, a direct path or every earlier proxy.
+The worker never reclaims requests, bytes or active time spent before
+the interruption. Adding a member cannot enlarge the original queue.
 
 ### Retry during a service cooldown
 

@@ -152,6 +152,13 @@ loopback address. It makes no new checks. Stop it with Ctrl+C.
 
 ## Network filters and saved checks
 
+**After 3.2.0, from source.** To see which local country and provider
+databases a command uses, run `proxy-workbench geo status --json --data DIR`.
+The `data` field follows the selected directory. `country` and `provider`
+are now JSON objects with `path`, `available`, `stale`, `version` and `error`.
+Update any parser that expected a Python diagnostic string. A missing file
+reports `GEOIP_ABSENT`. The command does not download data.
+
 In **Results → Columns**, enable **Proxy address network**. The matching filter uses a [local dataset](network-facts.md) to classify the saved address. A residential label needs explicit evidence. If the file is absent, filtering for **Unknown** keeps addresses without a classification. A saved view and its fresh download use the same filter. Refresh the table if the file changes before download.
 
 In **Local check failures**, select a saved job and an attempt, then choose **Explain**. The [stage list](check-explanation.md) distinguishes elapsed time from the duration of a step. An interrupted attempt can lack a final response. Opening the report makes no new test requests. For data analysis, [export the check history](research-report.md) and keep individual measurement rows private.

@@ -21,6 +21,13 @@ custom headers, query strings and auxiliary probes. The
 [existing retry for completed refusals](outage-retry.md) is a separate
 action that creates a bounded new job.
 
+**After 3.2.0, from source.** The same setting protects a [private
+stored-only run](api.md#inspect-a-private-interruption) with `no_sources: true` and `reuse_fresh: false`. Use an ordinary HTTPS profile without
+a search goal. A saved digest binds the fixed queue to that run.
+Reopening the job checks the remaining budget, current profile and
+the original entries again. A new member will not join that queue.
+Use `GET /v1/jobs/{id}?recovery=true` to inspect it from another local client.
+
 ### Read the interruption before continuing
 
 Refresh the panel and select the original job. It considers the latest

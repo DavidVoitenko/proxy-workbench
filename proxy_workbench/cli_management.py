@@ -305,13 +305,13 @@ def _cmd_preset(workbench, args, action):
 def _cmd_geo(workbench, args, action):
     """``geo status`` -- the country and provider databases, honestly."""
     from . import geo
-    from .proxytool import _as_json, _database_phrase, emit, geoip, tr
+    from .proxytool import _database_phrase, emit, geoip, tr
 
-    layout = workbench.layout()
-    country = geo.database_status(geoip.default_path(workbench.data), 'country', now=workbench.clock())
-    provider = geo.database_status(geoip.asn_path(workbench.data), 'asn', now=workbench.clock())
-    return emit(args, {'country': _as_json(country), 'provider': _as_json(provider),
-                       'data': str(layout.data)},
+    now = workbench.clock()
+    country = geo.database_status(geoip.default_path(workbench.data), 'country', now=now)
+    provider = geo.database_status(geoip.asn_path(workbench.data), 'asn', now=now)
+    return emit(args, {'country': country.as_dict(), 'provider': provider.as_dict(),
+                       'data': str(workbench.data)},
                 tr(f'База стран: {_database_phrase(country)}; база провайдеров: {_database_phrase(provider)}',
                    f'country database: {_database_phrase(country)}; provider database: {_database_phrase(provider)}'))
 

@@ -9114,6 +9114,9 @@
                 "matches": {
                   "type": "boolean"
                 },
+                "recovery": {
+                  "type": "boolean"
+                },
                 "min_valid_seconds": {
                   "type": "integer",
                   "minimum": 0,
@@ -9227,6 +9230,97 @@
                     "staged": {
                       "$ref": "#/components/schemas/StagedProgress"
                     },
+                    "recovery": {
+                      "type": "object",
+                      "required": [
+                        "status"
+                      ],
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "not_recorded",
+                            "changed",
+                            "eligible",
+                            "history",
+                            "rate",
+                            "spent",
+                            "wait"
+                          ]
+                        },
+                        "until": {
+                          "type": "number"
+                        },
+                        "finished": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "remaining": {
+                          "type": "object",
+                          "properties": {
+                            "requests": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "bytes": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "seconds": {
+                              "type": "number",
+                              "minimum": 0
+                            }
+                          }
+                        },
+                        "services": {
+                          "type": "array",
+                          "maxItems": 20,
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "incidents",
+                              "recoveries",
+                              "windows"
+                            ],
+                            "properties": {
+                              "incidents": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "recoveries": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "windows": {
+                                "type": "array",
+                                "maxItems": 20,
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "finding",
+                                    "event"
+                                  ],
+                                  "properties": {
+                                    "finding": {
+                                      "type": "string"
+                                    },
+                                    "event": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
                     "eta": {
                       "type": "object",
                       "description": "Run forecasts in seconds with eta=true. Goal and queue estimates refer to checks. A null estimate has a reason. Staged TXT reading may overlap checks.",
@@ -9326,7 +9420,7 @@
             "bearerKey": []
           }
         ],
-        "description": "With matches=true, validators depend on current permissions and measurement validity. Omit eta for conditional match reads. With matches=true and progress=true, wait_s allows a conditional GET to wait for a change or an expiry on an active job.. Only with matches=true on a private search, sort=latency puts measured items first, fastest first, preserving reused and address order on ties. Positive max_latency_ms requires a timing at or below the limit. min_valid_seconds requires strictly more remaining validity. All three apply before each queue and overall goal"
+        "description": "Use recovery=true separately to inspect a protected private queue and saved service outcomes. No checks are sent. Eligibility is revalidated by the worker on resume. With matches=true, validators depend on current permissions and measurement validity. Omit eta for conditional match reads. With matches=true and progress=true, wait_s allows a conditional GET to wait for a change or an expiry on an active job.. Only with matches=true on a private search, sort=latency puts measured items first, fastest first, preserving reused and address order on ties. Positive max_latency_ms requires a timing at or below the limit. min_valid_seconds requires strictly more remaining validity. All three apply before each queue and overall goal"
       }
     },
     "/v1/jobs/{id}/pause": {

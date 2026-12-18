@@ -4,6 +4,18 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Recovery, monitoring and client setup
+
+- Inspect a TXT upload offline with `stage-inputs --status`. Watch several forecasts with `watch-jobs --eta`. Inspect service interruptions with `GET /v1/jobs/{id}?recovery=true`.
+- Choose stable saved addresses and export encrypted Android pools in Desktop. Check SOCKS5 to a running approved server in an isolated Linux guest. Track group failures and forecast shared traffic from readings.
+- `geo status --json` now reports the chosen directory and returns country and provider objects. Update consumers that parsed the old text values.
+
+### Восстановление, наблюдение и настройка клиентов
+
+- Для загрузки TXT доступна локальная сверка `stage-inputs --status`. Несколько прогнозов собирает `watch-jobs --eta`. Состояние сервисов после перерыва показывает `GET /v1/jobs/{id}?recovery=true`.
+- В Desktop доступны стабильные адреса и защищённый экспорт пула Android. В изолированной Linux можно проверить SOCKS5 через свой работающий сервер. История групп показывает отказы и восстановления, а показания провайдера позволяют оценить срок исчерпания общего трафика.
+- В `geo status --json` исправлена папка данных. Страна и провайдер теперь представлены объектами. Строковый разбор прежних значений потребуется обновить.
+
 ### Stable matches, device timers and private files
 
 - Require a stable history in private HTTP and CLI searches. Load verified API snapshots faster when publications change.

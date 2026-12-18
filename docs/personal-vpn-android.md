@@ -19,9 +19,10 @@ Install the [pinned desktop Mihomo](vpn-distribution.md) before checking.
 The phone has its own embedded core. The imported pool is stored on the device. It needs no
 connection to Desktop.
 
-For a password-protected transfer, use the [CLI export](#export-an-encrypted-pool)
-and a current Android build. Desktop and the CLI without the encryption
-flag still produce [plaintext TXT](#export-a-plain-text-pool).
+For a password-protected transfer, use [Desktop](personal-nodes.md#send-approved-rows-to-workbench-vpn-for-android)
+or the [CLI export](#export-an-encrypted-pool) and a current Android build.
+Select **Encrypt the Android pool (pool.pwb)** before review in Desktop.
+Without that option, both paths produce [plaintext TXT](#export-a-plain-text-pool).
 Both formats contain server credentials and omit desktop destination
 restrictions. When you allow the VPN, other apps can send traffic to any
 destination through the selected server. Use dedicated credentials and
@@ -74,6 +75,7 @@ the preview.
 `--encrypt-android-pool` from both CLI commands. Alternatively, in the
 Desktop private node panel, run a check. Choose **Android pool**, review
 the passed Trojan rows, and enter their numbers in import order, e.g. `2,1`.
+Leave encryption unchecked only if you intend to export plaintext.
 Choose **Review Android pool**. Confirm ownership, credential export and
 the broader device scope, then choose **Recheck and download pool.txt**.
 

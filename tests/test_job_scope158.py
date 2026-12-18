@@ -85,6 +85,21 @@ class JobScope(unittest.TestCase):
         self.assertEqual(self.post(job, 'pause', 'receipt').status_code, 200)
         self.assertEqual(self.post(job, 'resume', 'reopen').status_code, 200)
 
+    def test_system_stream_contains_only_events_from_visible_jobs(self):
+        first = self.submit('alpha', 'first')
+        self.submit('alpha', 'second')
+        self.submit('hidden', 'first')
+        self.submit('beta', kind='pool_recheck')
+        last = self.submit('beta')
+        response = get(self.client, '/v1/events', key=self.user.key_id)
+        self.assertEqual(response.status_code, 200)
+        frames = ''.join(response.stream)
+        self.assertIn(first, frames)
+        self.assertIn(last, frames)
+        for job in self.store.jobs():
+            if job.id not in (first, last):
+                self.assertNotIn(job.id, frames)
+
     def test_legacy_or_invalid_bindings_are_consistent(self):
         for pool in (None, 42, False, ['first']):
             identifier = self.submit('alpha', pool, 'pool_recheck')

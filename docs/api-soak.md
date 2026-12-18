@@ -10,6 +10,41 @@ The script generates two local snapshots of synthetic records, starts the servic
 
 The exit code is nonzero for invalid responses, unexpected loads, attempted external connections, a server that did not stop, or a sampled memory peak above the configured budget. Sampling can miss transient peaks. A five-minute run does not establish a long-term memory bound. These measurements cover local reads. They do not predict the response time of a remote provider or a check over the internet.
 
+## Two ten-minute runs and a thirty-minute queue
+
+A pair of longer runs on macOS ARM64 used the following command at
+`e597f5e7` and `a09079e3`. Each had four loopback clients, one initial
+load and 59 switches. The results describe local synthetic snapshots.
+Other workloads were running. Both processes released all previous views.
+
+```sh
+python packaging/benchmark_api_soak.py --seconds 600 --rows 30000 --rps 16 --switch-s 10
+```
+
+| Observation | First run | Second run |
+| --- | ---: | ---: |
+| Successful HTTP requests | 9,161 | 9,270 |
+| Errors and external attempts | 0 | 0 |
+| p50 / p95 during a load, ms | 410.48 / 1,003.70 | 371.32 / 820.20 |
+| p50 / p95 outside loads, ms | 2.08 / 9.98 | 2.30 / 13.33 |
+| Overall p50 / p95, ms | 2.11 / 16.74 | 2.35 / 19.50 |
+| Longest response, ms | 2,671.01 | 1,627.28 |
+| Peak sampled RSS, MiB | 328.39 | 235.30 |
+
+Loading a new publication still costs more than reading one again.
+The second run used less memory and had shorter reload delays. Ordinary
+reads were slightly slower. See the [separate paired experiment](api-results-performance.md#reading-a-new-publication)
+for the shorter alternating runs.
+
+In parallel, `python -m tests.soak_api --seconds 1800` on `e597f5e7`
+with the offline guard completed 450 recheck jobs and 10,800 mock checks.
+The API returned 20,611 HTTP 200 and 450 HTTP 202 responses. The p50,
+p95 and p99 were 2, 10 and 24 ms. Sampled process RSS peaked at 94.58 MiB.
+Median RSS in the second and last fifths was 51.12 and 50.22 MiB.
+SQLite observation counts, foreign keys and quick integrity checks passed.
+These measurements include the local readers and worker. Longer runs or
+other data sets may behave differently.
+
 ## Example run on macOS arm64
 
 | Measurement | Result |

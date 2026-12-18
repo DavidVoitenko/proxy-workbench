@@ -15,7 +15,7 @@ from .route_policy import unique_fields
 
 _JOB = re.compile(r'job-[0-9a-f]{16}')
 _MAX_ITEMS = 10
-_MAX_REVIEW = 500
+_MAX_REVIEW = jobs.PROTECTED_QUEUE_LIMIT
 _SERVICE = ('http_502', 'http_503', 'http_504')
 
 
@@ -65,10 +65,10 @@ def _profile(conn, job):
     return cfg, digest
 
 
-def _permitted(job, cfg):
-    # No collection runs, schedules, auxiliary probes, credentials or profile
-    # substitutions. Replay the original URL rules as one fixed private sample.
-    if (job.kind not in ('check', 'recheck') or job.cli_owned
+def _permitted(job, cfg, *, stored_run=False):
+    # A run without feeds is eligible only for same-job continuation after
+    # its private queue was sealed. It cannot authorize a separate retry.
+    if ((job.kind not in ('check', 'recheck') and not stored_run) or job.cli_owned
             or any(key in job.scope.filters for key in ('schedule_id', 'interactive_recheck', 'outage_parent'))
             or any(cfg.get(k) for k in ('anonymity', 'speedtest', 'capabilities', 'confirm_passed'))
             or (cfg.get('reputation') or {}).get('dnsbl_enabled')):
@@ -118,12 +118,27 @@ def _later_delay(conn, job, since, until):
     return until
 
 
+def _stored_run(conn, job):
+    flags = job.scope.filters
+    if (flags.get('no_sources') is not True or flags.get('reuse_fresh') is not False
+            or flags.get('check_as_collected') or flags.get('collect_budget') or flags.get('private_find')
+            or jobs._digest_rows(job.kind, job.scope, ())[0] != job.input_digest):
+        raise RetryError('profile')
+    saved = jobs.JobStore(conn).checkpoint(job.id, 'collection')
+    state = saved and saved['state']
+    if (not state or state.get('queue_ready') is not True or state.get('state') != 'complete'
+            or not state.get('queue_digest') or any(state.get(k) != 0 for k in ('requests', 'bytes', 'added'))
+            or type(state.get('seconds')) not in (int, float) or not 0 <= state['seconds'] < 2**53):
+        raise RetryError('changed')
+    return state
+
+
 def _protected_queue(conn, job, cfg, rules):
     """Validate the frozen private queue on dispatch, including Jobs → Resume."""
     if (job.collection_id in (db.PUBLIC_COLLECTION_ID, db.LEGACY_COLLECTION_ID)
             or any(job.scope.filters.get(k) for k in ('want', 'source_sample', 'reuse_fresh', 'desktop_find',
                                                        'find_request', 'local_inputs', 'require_robots'))
-            or not _permitted(job, cfg) or rules.error or rules.invalid
+            or not _permitted(job, cfg, stored_run=job.kind == 'run') or rules.error or rules.invalid
             or not conn.execute("SELECT 1 FROM collections WHERE id=? AND kind='private' AND archived_at IS NULL",
                                 (job.collection_id,)).fetchone()):
         raise RetryError('profile')
@@ -146,7 +161,8 @@ def _protected_queue(conn, job, cfg, rules):
                 or latest is not None and latest >= job.created_at or rules.match(address)):
             raise RetryError('changed')
         queue.append((item, endpoint, access, revision))
-    if not queue or jobs._digest_rows(job.kind, job.scope, queue)[0] != job.input_digest:
+    expected = _stored_run(conn, job)['queue_digest'] if job.kind == 'run' else job.input_digest
+    if not queue or jobs._digest_rows(job.kind, job.scope, queue)[0] != expected:
         raise RetryError('changed')
     return queue
 
@@ -178,6 +194,10 @@ def _continuation(conn, job, execution, rules):
         cap = job.scope.budgets.get('max_' + field)
         if field == 'seconds':
             cap = jobrunner._minimum(cap, job.scope.budgets.get('timeout_s'), job.scope.budgets.get('deadline_s'))
+            if job.kind == 'run' and cap is not None:
+                # The check clock starts after membership selection. The
+                # original deadline also paid for that single handoff.
+                cap = max(0, cap - _stored_run(conn, job)['seconds'])
         if cap is not None:
             left = max(0, cap - cost)
             recorded = (execution.get('budget_remaining') or {}).get(field)
@@ -221,6 +241,24 @@ def resume_ready(workbench, job, previous):
     except (jobs.JobError, ValueError, TypeError, KeyError, AttributeError, IndexError, sqlite3.Error,
             OSError, RuntimeError, OverflowError, RecursionError):
         return False
+
+
+def recovery_summary(service, store, job):
+    """Project only validated, per-service observations for this scoped job."""
+    if job.state not in ('paused', 'succeeded', 'partial') or job.kind not in ('run', 'check', 'recheck'):
+        return {'status': 'not_recorded'}
+    try:
+        execution = _execution(store._conn, job.id)
+        if 'interruption' not in execution:
+            return {'status': 'not_recorded'}
+        report = _continuation(store._conn, job, execution, _rules(service))
+    except (jobs.JobError, ValueError, TypeError, KeyError, AttributeError, IndexError, sqlite3.Error,
+            OSError, RuntimeError, OverflowError, RecursionError):
+        return {'status': 'changed'}
+    status = report.get('reason') or ('eligible' if 'resume_seq' in report else 'history')
+    return {'status': status, 'finished': report['finished'], 'total': report['total'],
+            'remaining': report['remaining'], 'services': report['service_history'],
+            **({'until': report['until']} if 'until' in report else {})}
 
 
 def _observations(conn, job, cfg, denylist, counts):

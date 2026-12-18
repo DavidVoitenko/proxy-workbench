@@ -137,7 +137,7 @@ MESSAGES = {
                                    'unknown field: a parameter is never ignored silently'),
     'E_VALIDATION_METHOD': ('Метод не поддерживается для этого пути.',
                             'this method is not supported for this path'),
-    'E_CONFLICT_REVISION': ('Ревзия устарела: перечитайте объект и повторите.',
+    'E_CONFLICT_REVISION': ('Ревизия устарела. Перечитайте объект и повторите.',
                             'the revision is stale: read the object again and retry'),
     'E_CONFLICT_IDEMPOTENCY': ('Idempotency-Key уже использован с другим телом.',
                                'the Idempotency-Key was already used with a different body'),
@@ -1294,6 +1294,8 @@ class Route:
                          'match_limit defaults to N. Optional min_per_job=M reserves M distinct addresses per job. '
                          'The combined minima must fit N and the effective job limits must cover the request')
         if self.operation == 'jobs.get':
+            notes.append('Use recovery=true separately to inspect a protected private queue and saved service '
+                         'outcomes. No checks are sent. Eligibility is revalidated by the worker on resume')
             out['parameters'].append({
                 'name': 'If-None-Match', 'in': 'header', 'required': False,
                 'schema': {'type': 'string'},
@@ -1334,6 +1336,20 @@ class Route:
             answer.setdefault('properties', {})['matches'] = {
                 'type': 'object', 'required': list(snapshot), 'properties': snapshot}
             answer['properties']['staged'] = {'$ref': '#/components/schemas/StagedProgress'}
+            if self.operation == 'jobs.get':
+                samples = {'type': 'object', 'required': ['finding', 'event'], 'properties': {
+                    'finding': {'type': 'string'}, 'event': {'type': ['string', 'null']}}}
+                history = {'type': 'object', 'required': ['incidents', 'recoveries', 'windows'], 'properties': {
+                    'incidents': count, 'recoveries': count,
+                    'windows': {'type': 'array', 'maxItems': 20, 'items': samples}}}
+                answer['properties']['recovery'] = {
+                    'type': 'object', 'required': ['status'],
+                    'properties': {
+                        'status': {'enum': ['not_recorded', 'changed', 'eligible', 'history', 'rate', 'spent', 'wait']},
+                        'until': {'type': 'number'}, 'finished': count, 'total': count,
+                        'remaining': {'type': 'object', 'properties': {
+                            'requests': count, 'bytes': count, 'seconds': {'type': 'number', 'minimum': 0}}},
+                        'services': {'type': 'array', 'maxItems': 20, 'items': history}}}
             seconds = {'type': ['number', 'null'], 'minimum': 0}
             reason = {'type': ['string', 'null']}
             answer['properties']['eta'] = {
@@ -1880,7 +1896,7 @@ ROUTES = (
                  Field('sort', choices=('latency',)), Field('max_latency_ms', 'float', minimum=0, maximum=600000),
                  Field('wait_s', 'float', minimum=0, maximum=PROGRESS_WAIT_MAX)), tags=('jobs',)),
     Route('GET', '/v1/jobs/{id}', 'jobs.get', 'jobs.read', 'one job with progress and scope',
-          query=(Field('progress', 'bool'), Field('eta', 'bool'), Field('matches', 'bool'),
+          query=(Field('progress', 'bool'), Field('eta', 'bool'), Field('matches', 'bool'), Field('recovery', 'bool'),
                  Field('min_valid_seconds', 'int', minimum=0, maximum=86400),
                  Field('sort', choices=('latency',)), Field('max_latency_ms', 'float', minimum=0, maximum=600000),
                  Field('wait_s', 'float', minimum=0, maximum=PROGRESS_WAIT_MAX)), tags=('jobs',)),
@@ -3002,6 +3018,9 @@ class ApiV1:
         if route.operation in ('jobs.get', 'jobs.progress'):
             selection = ('sort', 'max_latency_ms', 'min_valid_seconds', 'match_limit', 'until_unique', 'min_per_job')
             values = parse_qs(request.query, keep_blank_values=True)
+            if route.operation == 'jobs.get' and (len(values.get('recovery', ())) > 1
+                    or query.get('recovery') and set(query) != {'recovery'}):
+                raise field_error('recovery', 'request the recovery report separately')
             for name in (*selection, 'matches'):
                 if len(values.get(name, ())) > 1:
                     raise field_error(name, 'supply at most once')

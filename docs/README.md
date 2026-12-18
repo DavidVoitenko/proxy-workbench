@@ -14,6 +14,9 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 
 | Task | Guide |
 | --- | --- |
+| Follow several runs | [Read upload progress offline](stage-inputs.md#check-progress-offline) · [Watch forecasts](watch-jobs.md#follow-run-forecasts) · [Inspect recovery](api.md#inspect-a-private-interruption) |
+| Track stability | [Stable addresses in Desktop](quick-find.md#стабильность-по-сохранённой-истории) · [Group outages](group-metrics.md#working-address-stability) · [Shared allowance](provider-invoice.md#forecast-a-shared-balance-from-csv-readings) |
+| Prepare clients | [Encrypted Android file in Desktop](personal-nodes.md#send-approved-rows-to-workbench-vpn-for-android) · [Running Linux server](device-bundle.md#recheck-several-bundles-through-one-running-server) |
 | Check private lists | [Stable matches](quick-find.md#выбрать-только-стабильные-адреса) · [Webshare Dedicated](webshare-dedicated.md) · [Consecutive CSV readings](provider-invoice.md#compare-saved-counter-csvs-from-the-cli) |
 | Keep device profiles up to date | [Temporary checks for a link](vpn-personal.md#recheck-only-during-this-links-lifetime) · [Android encrypted pool](personal-vpn-android.md#export-an-encrypted-pool) · [Compare saved reports](vpn-share-tls.md#compare-saved-https-checks) |
 | Verify transfers and new results | [Confirm a restored workspace](workspace-transfer.md#verify-a-restored-workspace) · [Reading new API snapshots](api-results-performance.md#reading-a-new-publication) |

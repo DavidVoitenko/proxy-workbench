@@ -839,7 +839,9 @@ class JobRunner:
             return {'job_id': job.id, 'state': stopped.state}
         execution = store.checkpoint(job.id, 'execution')
         previous_cost = (execution or {}).get('state') or {}
-        protected = (job.kind in ('check', 'recheck') and not sample and not private_find
+        stored_check = (job.kind == 'run' and filters.get('no_sources') is True
+                        and filters.get('reuse_fresh') is False and not job.cli_owned)
+        protected = ((job.kind in ('check', 'recheck') or stored_check) and not sample and not private_find
                      and job.collection_id not in (db.PUBLIC_COLLECTION_ID, db.LEGACY_COLLECTION_ID)
                      and 'schedule_id' not in filters and self.scan is None)
         recovery = None

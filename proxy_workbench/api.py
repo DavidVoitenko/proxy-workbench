@@ -3462,17 +3462,18 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, PoolOpe
             raise apiv1.field_error('stream', tr('system или job:<id>', 'system or job:<id>'))
         after = int(call.query.get('cursor_seq') or 0)
         limit = min(int(call.query.get('limit') or 200), 1000)
-        allowed = _scope_values(call.principal, 'collections')
+        from .jobs import scope_sql
+        conditions, bindings = scope_sql(_scope_values(call.principal, 'collections'),
+                                         _scope_values(call.principal, 'pools'))
         conn = self.connection()
         items = []
         try:
             sql = ('SELECT e.rowid AS rid, e.job_id, e.seq, e.at, e.type, e.code, '
                    'e.data_json, j.collection_id FROM job_event e '
                    'LEFT JOIN job j ON j.id = e.job_id WHERE e.rowid > ?')
-            params = [after]
-            if allowed is not None:
-                sql += f' AND j.collection_id IN ({",".join("?" * len(allowed))})'
-                params.extend(sorted(allowed))
+            params = [after, *bindings]
+            if conditions:
+                sql += ' AND ' + ' AND '.join(conditions)
             sql += ' ORDER BY e.rowid LIMIT ?'
             params.append(limit)
             rows = conn.execute(sql, params).fetchall() if conn is not None else []

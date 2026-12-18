@@ -444,6 +444,9 @@ def _detail(service, call, version, poll, previous=None):
     with service._job_reader(stream=version is not None) as store:
         job = service._read_job(store, call, call.params.get('id'))
         answer = _job_dict(job)
+        if call.query.get('recovery'):
+            from . import outage_retry
+            answer['recovery'] = outage_retry.recovery_summary(service, store, job)
         if call.query.get('matches'):
             from . import private_find_api
             answer['matches'] = private_find_api.matches(

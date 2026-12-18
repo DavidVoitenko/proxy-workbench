@@ -165,6 +165,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** In **Results → Retry after a service interruption**, [follow one HTTPS service across continuations](target-health.md#follow-one-service-across-continuations). A successful later attempt on one service cannot confirm recovery on other services or untested paths.
 
+**After 3.2.0, from source.** In [saved searches in Desktop](quick-find.md#стабильность-по-сохранённой-истории), select **Use saved checks only, fastest first → Stable only**. Check any shortfall before copying results. Inspect local country and provider databases with [`geo status --json --data DIR`](guide.md#network-filters-and-saved-checks).
+
 **After 3.2.0, from source.** To connect a separate [Webshare Dedicated plan](webshare-dedicated.md#connect-a-plan), use **Sources → Providers**. Review all changes before applying them. To [compare saved usage readings](provider-invoice.md#compare-saved-counter-csvs-from-the-cli), repeat `--snapshot` in chronological order with `provider-invoice readings`.
 
 **After 3.2.0, from source.** After unlocking the original file, open **My proxies → Schedules → Saved schedules**. [Restore the selection or resume one timer](personal-schedule.md#restore-a-file-schedule). Reapprove a trusted network if required. To [continue an interrupted Oxylabs list](oxylabs.md#resume-an-interrupted-oxylabs-list), refresh the same account with the file unlocked.
@@ -381,6 +383,8 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 <a id="gateway"></a>
 
 ## Connect an application
+
+**After 3.2.0, from source.** In **Android pool**, select [Encrypt the Android pool](personal-nodes.md#send-approved-rows-to-workbench-vpn-for-android) before review. Enter the phrase twice at final confirmation. For [existing Linux client bundles](device-bundle.md#recheck-several-bundles-through-one-running-server), `--confirm-running-protocols` checks SOCKS5 alongside the required HTTP CONNECT exchange in an isolated setup.
 
 **After 3.2.0, from source.** To [transfer a pool to Android](personal-vpn-android.md#export-an-encrypted-pool), include `--encrypt-android-pool` in the preview and confirmation. Send `pool.pwb` and its passphrase separately. For a live subscription, a [temporary ten-minute timer](vpn-personal.md#recheck-only-during-this-links-lifetime) can recheck your original exits before their checks expire.
 
@@ -743,6 +747,8 @@ To read fresh results without starting another check, use [the saved matches end
 
 **After 3.2.0, from source.** A key restricted to specific pools now sees the same jobs on the [dashboard](api.md#list-jobs-for-a-status-dashboard), on individual job pages and in result streams. The same scope applies to control requests. For an offline selection, use a [saved JSON report or page](proxybroker.md#reuse-a-saved-json-report) to narrow the current results.
 
+**After 3.2.0, from source.** To [inspect a staged upload offline](stage-inputs.md#check-progress-offline), repeat the confirmed `stage-inputs` command with `--status`. For estimates across several runs use [`watch-jobs --eta`](watch-jobs.md#follow-run-forecasts). If a private check pauses, [review availability by service](api.md#inspect-a-private-interruption) before resuming.
+
 **After 3.2.0, from source.** To [filter private matches by stability](quick-find.md#выбрать-только-стабильные-адреса), add `--stable-only` to `quick-find --cached-only` or `--cached-batch`. In the API, use `stable_only=true` or enable the option per group. An incomplete history can leave the list short.
 
 **After 3.2.0, from source.** In [`stage-inputs`](api.md#stage-files-from-the-terminal), repeat `--input FILE` in order. Check the offline preview, then use `--confirm SHA256 --resume FILE` to prepare the list on the loopback API. After a lost reply, repeat the same command with the same checkpoint. Submit the returned IDs separately when ready.
@@ -914,6 +920,8 @@ Compare your version with the [published releases](https://github.com/DavidVoite
 <a id="help"></a>
 
 ## Troubleshooting
+
+**After 3.2.0, from source.** Use [saved group measurements](group-metrics.md#working-address-stability) to identify losses and recoveries. For a [traffic forecast](provider-invoice.md#forecast-a-shared-balance-from-csv-readings) enter the shared balance at the last reading and the reset time. Missing intervals can prevent a forecast.
 
 **After 3.2.0, from source.** In **Sources → VPN setup**, [compare saved HTTPS checks](vpn-share-tls.md#compare-saved-https-checks). Supply up to twelve JSON files from oldest to newest. The comparison uses your order and cannot identify the device.
 
