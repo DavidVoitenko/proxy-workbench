@@ -58,6 +58,38 @@ check the saved entry and lock it again. Session-only credentials expire
 on exit. Use `--quit` and wait for the desktop host to stop before using
 the desktop's safe eject action.
 
+### FAT32 USB drives on Linux
+
+Use a trusted drive mounted privately for your account. Check the mount
+before opening the image. For example, from the kit folder run
+
+```sh
+id -u
+findmnt -no FSTYPE,OPTIONS -T .
+stat -c '%u %a %n' . "Proxy Workbench.AppImage"
+```
+
+The tested Linux `vfat` mount was writable and executable, with `nodev`,
+`nosuid`, your UID and GID, and both `dmask=0077` and `fmask=0077`.
+The folder and image showed the account UID and mode 700. FAT32 derives
+these modes from the mount. A `chmod` on an individual file may fail or
+have no effect. If execution is disabled or other users have access, move
+the pair to private storage. Keep the operating system's protections in
+place. The launcher checks both folder permissions and newly created files.
+
+Use the encrypted vault for passwords. On Linux volumes without hard links,
+a new portable vault needs exclusive atomic rename support. Creation fails
+if the name is already in use or the operation is unsupported. Desktop
+keeps its control socket in a private temporary directory on the computer
+and removes it on shutdown. Always run `--quit` before ejecting the drive.
+
+**FAT32 stores no Linux owner or access controls.** A different mount or
+computer can expose or alter the whole profile. The vault protects its
+contents, while the database, settings and logs can still disclose private
+information. Recheck permissions and the image digest after a move. Keep
+the drive under your control. After a loss of custody, use a trusted fresh
+copy and an independent backup.
+
 ### If startup is refused
 
 * **Read-only, full drive, locking or permissions error.** Copy the program
@@ -788,6 +820,25 @@ absolute mount point. Use a different mount point on B. From a private
 working directory with an empty login home run
 `python3 -I -B /lab/test_portable215.py -v` in each guest. Unmount
 the drive cleanly after each pass. The probe skips outside this setup.
+
+The [FAT32 probe](../tests/test_portable216.py) repeated the two-guest
+move with an unsigned local arm64 build containing the portable fixes.
+A Linux USB mass storage gadget and virtual host controller exposed a
+256 MiB removable disk (`removable=1`). The guest formatted it as FAT32.
+Four ordinary Desktop launches preserved the profile and recovered the
+synthetic credential. Each verified a mode 0600 control socket in a
+mode 0700 directory, successful `--quit` and socket cleanup. The guest
+checked the filesystem after each clean unmount. The test did not cover
+physical devices, exFAT, Windows, other architectures or sudden removal.
+
+To repeat, use the USB setup above with an executable private FAT32 mount,
+copy both probes to `/lab`, set `PWB_TEST_FAT216=1` and run
+`python3 -I -B /lab/test_portable216.py -v FatTransfer`. In the isolated
+lab only, after A stops, remount the synthetic fixture with one mask at
+0022 and the other at 0077, then swap the masks. For each unsafe mount,
+set `PWB_TEST_FAT_REFUSAL` to the mask pair and repeat the probe. It
+expects exit 2 with unchanged saved files. Unset the variable and restore
+both private masks before moving to B. Never use real data for these tests.
 
 A separate offline Linux arm64 CLI check used two real AppImage builds with
 `APPIMAGE_EXTRACT_AND_RUN=1` as UID 1000. The confirmed upgrade preserved

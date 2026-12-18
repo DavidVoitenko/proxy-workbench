@@ -54,7 +54,7 @@ class _DesktopGrant(_PinnedFile, PACGrant):
     pass
 
 
-class _KerberosGrant(_PinnedFile, kerberos._WindowsGrant):
+class _KerberosGrant(_PinnedFile, kerberos.KerberosGrant):
     pass
 
 

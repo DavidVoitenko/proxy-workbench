@@ -80,6 +80,28 @@ python3 packaging/verify_release_offline.py check vVERSION ./downloads --commit 
 
 `check` rehashes the complete inventory and reruns `gh attestation verify` for every file using only the pinned proof's bundles and trust roots. Exit 0 means the saved release passed, 1 means verification failed or could not finish, and 2 means invalid syntax. Stop on failure. An old proof cannot validate a changed release. An offline check cannot detect a subsequent re-upload, tag move, repository rename or change of trust roots. To check current publication and refresh the pin, repeat `save` online with a new filename. Neither step verifies the platform publisher or file safety. Release 3.1.0 lacks these attestations.
 
+### Test the offline verifier with a public control
+
+This optional integration test uses the [github/gh-ost v1.1.11 checksum list](https://github.com/github/gh-ost/releases/tag/v1.1.11) and [GitHub attestation 41140234](https://github.com/github/gh-ost/attestations/41140234). It tests the same signed-bundle check that `save` and `check` use. **A passing test establishes no provenance for Proxy Workbench.** The release commands always require the Proxy Workbench repository and workflow.
+
+On a trusted online machine, prepare a new directory and record its trust-root SHA-256 separately. Use the complete [GitHub CLI trust-root output](https://cli.github.com/manual/gh_attestation_trusted-root).
+
+```sh
+mkdir control
+curl -q -fsSL https://github.com/github/gh-ost/releases/download/v1.1.11/SHA256SUMS -o control/SHA256SUMS
+curl -q -fsSL https://github.com/github/gh-ost/attestations/41140234/download -o control/tagged.json
+gh attestation trusted-root > control/trusted_root.jsonl
+shasum -a 256 control/trusted_root.jsonl
+```
+
+Transfer the directory and compare the root hash with the retained value. With the network disconnected and `gh` on PATH, run from a trusted checkout. No GitHub login is needed for this test.
+
+```sh
+PWB_TEST_GH_ATTESTATION_DIR="$PWD/control" python3 -m unittest -v tests.test_integrity216
+```
+
+Both tests must pass without skips. The test pins the downloaded file and bundle by SHA-256 and checks `github/gh-ost/.github/workflows/release.yml` at tag `v1.1.11` and commit `2ed192cd39d8a5173b6ef7c4beaa746a2d3bf1aa`. Changes to the file, owner, workflow, tag or commit must fail. The release CLI must also reject the foreign proof even with a matching local inventory and proof hash.
+
 ### How the common list is produced
 
 After all file jobs finish, `packaging/release_checksums.py` downloads the expected attachments, verifies their digests and attestations against the workflow commit and writes `SHA256SUMS` in sorted filename order with UTF-8 bytes and LF endings. The list excludes itself. Its own attestation and GitHub digest cover it. The final job downloads the published list again and checks it against the release. A missing list can mean an unfinished or failed run. When changing the uploaded inventory, update `asset_names` in `proxy_workbench/release_provenance.py` in the same change.

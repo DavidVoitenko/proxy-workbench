@@ -788,7 +788,10 @@ The [release resume rules](#resume-an-interrupted-pair-download) cover
 the catalog. For the archive, `--resume` also keeps untrusted partial
 bytes in a private `.part` file tied to the exact catalog, platform and
 archive hash. The archive alone permits a matching HTTP range response.
-If a server sends the whole archive instead, the transfer starts over.
+After a disconnect, Workbench can request the remaining bytes from the
+next approved mirror in the same attempt. To resume, the backup must
+return HTTP 206 with the exact remaining range and total size. A full
+HTTP 200 response restarts the transfer from byte zero.
 `resume_offset` reports the number of saved bytes at the start of the
 attempt. The complete archive and decompressed program must pass both
 size and hash checks. A mismatch stops the attempt. Check the source
@@ -860,7 +863,10 @@ data bytes are included in the release. No key is included.
 Publish only material cleared for public redistribution. Copy the contents
 of `release` unchanged into each bucket under `proxy-workbench/assets/v7/`.
 The CLI does not upload files. Serve objects directly with no redirects or
-HTTP content encoding. Never upload the private seed.
+HTTP content encoding. For catalog files, signatures and data objects, use
+a single `Content-Length` for the exact size or chunked transfer encoding.
+Sending both headers, or an unsupported transfer encoding, causes
+`asset_mismatch` and stops the download. Never upload the private seed.
 
 ## Mirror behavior
 

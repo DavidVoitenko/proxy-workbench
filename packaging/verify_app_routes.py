@@ -2,6 +2,7 @@
 import argparse
 from contextlib import ExitStack, closing, contextmanager
 import gzip
+import hashlib
 from http.client import HTTPConnection, HTTPException, HTTPResponse
 import io
 import json
@@ -311,12 +312,8 @@ def _macos_auto(directory):
         return dict(status=200, verified_owners=True, blocked='nc', direct_requests=0)
 
 
-def _child_requests(directory, core, ports, target):
-    # Both programs send the same bytes to one port. Neither gets a password.
-    head = (f'GET http://{target}/fixture HTTP/1.1\r\nHost: {target}\r\n'
-            'Connection: close\r\n').encode()
-    request = head + b'\r\n'
-    results = {}
+@contextmanager
+def _child_pair(directory, target, request, *, tunnel=False):
     with socket.socket() as listener, ExitStack() as stack:
         listener.bind((HOST, 0))
         listener.listen(2)
@@ -324,11 +321,12 @@ def _child_requests(directory, core, ports, target):
         port = listener.getsockname()[1]
         profile = vpn_app_routes_macos._CLIENT_SANDBOX.format(port=port)
         children = {}
+        route = ['--connect-to', f'::{HOST}:{port}'] if tunnel else ['--proxy', f'http://{HOST}:{port}']
         for executable, args in (
             (Path('/usr/bin/nc'), ['-n', '-w', '15', HOST, str(port)]),
             (Path('/usr/bin/curl'), ['--disable', '--silent', '--include', '--http1.1', '--max-time', '15',
                                      '--header', 'Accept:', '--header', 'User-Agent:', '--header', 'Connection: close',
-                                     '--header', 'Proxy-Connection:', '--proxy', f'http://{HOST}:{port}',
+                                     '--header', 'Proxy-Connection:', *route,
                                      f'http://{target}/fixture']),
         ):
             child = subprocess.Popen(['/usr/bin/sandbox-exec', '-D', 'LAB=' + str(directory),
@@ -343,6 +341,16 @@ def _child_requests(directory, core, ports, target):
                 child.stdin.write(request)
                 child.stdin.flush()
 
+        yield listener, children
+
+
+def _child_requests(directory, core, ports, target):
+    # Both programs send the same bytes to one port. Neither gets a password.
+    head = (f'GET http://{target}/fixture HTTP/1.1\r\nHost: {target}\r\n'
+            'Connection: close\r\n').encode()
+    request = head + b'\r\n'
+    results = {}
+    with _child_pair(directory, target, request) as (listener, children):
         while children:
             with listener.accept()[0] as client:
                 client.settimeout(5)
@@ -368,6 +376,56 @@ def _child_requests(directory, core, ports, target):
             results[app] = child.stdout.read(4096)
             del children[child]
     return results
+
+
+def _exercise_export(directory, relays, profile, digest, allowed, other):
+    request = f'GET /fixture HTTP/1.1\r\nHost: {relays.target}\r\nConnection: close\r\n\r\n'.encode()
+    results = {}
+    with _child_pair(directory, relays.target, request, tunnel=True) as (listener, children):
+        while children:
+            with listener.accept()[0] as client:
+                child, app = vpn_app_routes.verified_child(client, children)
+                try:
+                    name = vpn_app_routes_macos.route_export(
+                        directory / 'data', relays.exits[0], client, children, profile,
+                        HOST, relays.trap.server_port, sha256=digest, include_credentials=True, confirm=True)
+                except VpnError as exc:
+                    if exc.code != 'app_blocked' or app != other:
+                        raise
+                    results[app] = 'app_blocked'
+                else:
+                    if name != app or app != allowed:
+                        raise VpnError('unexpected_client_access')
+                    results[app] = 200
+            status = child.wait(timeout=4)
+            response = child.stdout.read(4097)
+            if app == allowed:
+                if (status or not response.startswith(b'HTTP/1.1 200 ')
+                        or response.partition(b'\r\n\r\n')[2] != relays.first.marker):
+                    raise VpnError('macos_delivery_failed')
+            elif response:
+                raise VpnError('unexpected_client_access')
+            del children[child]
+    if (results != {allowed: 200, other: 'app_blocked'} or not relays.first.tunnel
+            or relays.first.seen != 1 or relays.first.invalid
+            or any(s.invalid or s.seen or s.tunnel for s in (relays.trap, relays.second))):
+        raise VpnError('unexpected_fixture_traffic')
+    return results
+
+
+def _macos_export(directory):
+    if os.geteuid() == 0:
+        raise VpnError('macos_user_required')
+    checks = []
+    for allowed, other, blocked in (('curl', 'nc', True), ('nc', 'curl', False)):
+        with local_relays(True) as relays, tempfile.TemporaryDirectory(dir=directory) as home:
+            raw = vpn_app_routes.render(relays.exits[:1], [allowed], blocked_apps=[other] if blocked else []).to_bytes()
+            _check_profile(directory, raw)
+            profile = Path(home) / 'workbench-apps.yaml'
+            profile.touch(mode=0o600)
+            profile.write_bytes(raw)
+            checks.append(_exercise_export(directory, relays, profile, hashlib.sha256(raw).hexdigest(), allowed, other))
+    return dict(checks=checks, verified_owners=True, direct_requests=0, core_rule='SRC-PORT')
 
 
 def _macos_children(directory):
@@ -547,7 +605,7 @@ def _guest(directory, boot, archive):
 
 
 def run(archive, *, boot=None, linux_archive=None, macos_process=False, macos_bound=False, macos_children=False,
-        macos_auto=False, macos_native=False):
+        macos_auto=False, macos_native=False, macos_export=False):
     if (boot is None) != (linux_archive is None):
         raise VpnError('incomplete_guest_inputs')
     if sys.platform != 'darwin' or not Path('/usr/bin/sandbox-exec').exists():
@@ -564,6 +622,8 @@ def run(archive, *, boot=None, linux_archive=None, macos_process=False, macos_bo
             result['macos_native'] = _macos_native(directory)
             if any(row['missing'] for row in result['macos_native']):
                 result.update(ok=False, code='macos_process_not_found')
+        if macos_export:
+            result['macos_export'] = _macos_export(directory)
         if macos_auto:
             result['macos_auto'] = _macos_auto(directory)
         if macos_children:
@@ -584,6 +644,8 @@ def main(argv=None):
                         help='Require a local TCP request from this program to match its exported process rule.')
     parser.add_argument('--macos-native', action='store_true',
                         help='Require native PROCESS-NAME selection and rejection for system curl and nc.')
+    parser.add_argument('--macos-export', action='store_true',
+                        help='Apply two private exports to verified curl and nc sockets through Workbench.')
     parser.add_argument('--macos-auto', action='store_true',
                         help='Route this process and block a named child on the same Workbench listener.')
     parser.add_argument('--macos-children', action='store_true',

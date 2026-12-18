@@ -45,6 +45,7 @@ def verify(path):
                        'route_policy', 'vpn_leaks', 'vpn_wake', 'vpn_observe_pair',
                        'desktop_updates_download', 'export_files',
                        'corporate_pac_status', 'dev_user_check', 'dev_user_profile', 'oci_cache', 'oci_fleet',
+                       'broker_limits', 'corporate_pac_gssapi', 'exit_ip2proxy',
                        'proxybroker', 'proxybroker_serve', 'router_profile', 'router_profile_refresh',
                        'asset_catalog_panel', 'dns_gateway', 'export_events_archive', 'export_events_local',
                        'change_monitor_crawl4ai', 'change_monitor_servers',

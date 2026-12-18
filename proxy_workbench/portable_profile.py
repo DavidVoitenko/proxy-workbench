@@ -72,6 +72,12 @@ def _folder(path, rollback):
         rollback.callback(path.rmdir)  # Only our own empty directories.
     _check_folder(path)
     with tempfile.NamedTemporaryFile(dir=path, prefix='.pw-write-') as probe:
+        # On FAT, file and directory permission masks are independent.
+        if os.name == 'posix':
+            info = os.fstat(probe.fileno())
+            if info.st_uid != os.geteuid() or info.st_mode & 0o077:
+                raise ValueError(tr('Файлы профиля должны быть доступны только вам.',
+                                    'Profile files must be private to your account.'))
         probe.write(b'1')
         probe.flush()
         os.fsync(probe.fileno())

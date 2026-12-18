@@ -1447,6 +1447,7 @@ def credential_state(source):
 
 
 class Gateway:
+    _broker_quality = None  # Only on a dedicated, owner-configured private listener.
     _prefer_connect = False  # Only an explicitly configured personal HTTP(S) listener.
     _media_filter = None  # Installed only by an opted-in personal listener.
     _domain_blocklist = None  # Installed only by an opted-in personal listener.
@@ -1914,6 +1915,13 @@ class Gateway:
                 else:
                     score('response', status)
                 if head and status is not None:
+                    if self._broker_quality is not None and not self._broker_quality.accepts(status):
+                        # A single final reply. Do not send the refused head or body,
+                        # replay the request, or confuse this with upstream downtime.
+                        outcome = 'error'
+                        await self._refuse(client_writer, b'HTTP/1.1 502 Bad Gateway\r\n',
+                                           b'HTTP status outside the approved list.')
+                        return
                     if status >= 400:
                         outcome = 'error'
                     if cache_capture is not None and not cache_capture.inspect_head(status, head, proxy):

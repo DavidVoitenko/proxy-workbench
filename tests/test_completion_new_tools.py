@@ -44,5 +44,5 @@ show vpn-policy linux-guard --confirm-home-r
         lines = self.shell([shutil.which('bash'), '--noprofile', '--norc'], script.getvalue() + commands)
         self.assertEqual(lines, [
             'launch-local', '--port', '--choose-browser', '--browser', 'chrome chromium edge',
-            'chrome chromium', '', 'exit-sample', '--echo-url', '', '--confirm-owner', '', '--samples', '1', '--confirm-home-resume',
+            'chrome chromium', '', 'exit-sample', '--echo-url', '', '--confirm-owner', '', '--samples', '1 2 3', '--confirm-home-resume',
         ])

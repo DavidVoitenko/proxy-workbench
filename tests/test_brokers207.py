@@ -96,7 +96,7 @@ class Command(Tunnel, unittest.TestCase):
             self.request(self.port)
 
     def test_unsupported_values_duplicates_and_incompatible_modes(self):
-        for opts in (['--max-tries', '2'], ['--max-tries', '1', '--max-tries', '1'],
+        for opts in (['--max-tries', '4'], ['--max-tries', '1', '--max-tries', '1'],
                      ['--backlog', '0'], ['--backlog', '101'], ['--backlog', '5', '--backlog', '4'],
                      ['--prefer-connect', '--prefer-connect'], ['--prefer-connect', '--pac', 'PRIVATE'],
                      ['--backlog', '1', '--udp-target', 'PRIVATE'], ['--prefer-connect', '--verify-ssl']):

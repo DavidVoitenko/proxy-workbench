@@ -87,6 +87,9 @@ class PortalRecovery(unittest.TestCase):
         elif path == primary:
             self.assertEqual(interface, NM + '.Connection.Active')
             fields = dict(State=2, Type='802-11-wireless', Default=True, Default6=True, Devices=[device])
+        elif interface == NM + '.Device.Wireless':
+            self.assertEqual((path, key), (device, 'ActiveAccessPoint'))
+            fields = dict(ActiveAccessPoint=ROOT + '/AccessPoint/1')
         else:
             self.assertEqual((path, interface), (device, NM + '.Device'))
             fields = dict(State=100, ActiveConnection=primary, Interface='eth0',
@@ -103,7 +106,7 @@ class PortalRecovery(unittest.TestCase):
                 raise subprocess.TimeoutExpired(command, 1)
             if value == 'malformed':
                 return '{"type":"u","data":true}'
-        signature = ('o' if key in ('PrimaryConnection', 'ActiveConnection')
+        signature = ('o' if key in ('PrimaryConnection', 'ActiveConnection', 'ActiveAccessPoint')
                      else {list: 'ao', bool: 'b', str: 's', int: 'u'}[type(value)])
         return json.dumps(dict(type=signature, data=value))
 

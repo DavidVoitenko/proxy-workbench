@@ -32,7 +32,7 @@
     return control;
   }
   const hint = value => node('p', 'hint', value);
-  const medium = value => value === 'wifi' ? 'Wi-Fi' : 'Ethernet';
+  const medium = value => value === 'cellular' ? portText('mobile') : value === 'wifi' ? 'Wi-Fi' : 'Ethernet';
   const rule = value => text(value === 'optional' ? 'Optional' : 'Blocked');
   function describe(state) {
     if (state.port?.native_return && Number.isInteger(state.port.number))
@@ -129,6 +129,7 @@
     const parts = ['127.0.0.1:' + port.number];
     const list = (key, indices) => portText(key) + ' ' + indices.map(i => '#' + (i + 1)).join(', ');
     if (port.rule !== null) parts.push(text('Current') + ' #' + (port.rule + 1));
+    if (port.mobile) parts.push(portText('available') + ' ' + portText('mobile'));
     if (port.phone) parts.push(portText('phone'));
     if (port.routes?.[port.networks.indexOf(port.rule)] === 'home') parts.push(portText('home'));
     else if (port.exit) parts.push(portText('exit') + ' #' + port.exit);
@@ -179,6 +180,16 @@
         request({action:'save-exit', confirm:true, revision:state.revision, port:port.number});
       }
     }));
+    if (port.can_limit_mobile || port.can_resume_mobile) {
+      const initial = port.can_limit_mobile;
+      const key = initial ? 'mobileLimit' : 'mobileResume';
+      row.append(button(portText(key), () => {
+        if (window.confirm(portText(key + 'Confirm') + '\n' + description)) {
+          request({action:initial ? 'limit-mobile' : 'resume-mobile', confirm:true,
+            revision:state.revision, port:port.number});
+        }
+      }));
+    }
     if (port.can_limit) row.append(action('limit'));
     const resume = port.can_resume && action('resume');
     let hasHome = false;
@@ -194,7 +205,8 @@
       const label = t(port.suspended ? 'sched.resume' : 'sched.pause');
       const control = button(label, () => {
         const prompt = port.suspended
-          ? [portText('resumeSetConfirm'), description, list('returns', port.returns)]
+          ? [port.mobile ? portText('mobileResumeConfirm') : portText('resumeSetConfirm'), description,
+             port.mobile ? portText('mobile') : list('returns', port.returns)]
           : [portText('title') + ' · ' + label + '?', '127.0.0.1:' + port.number, portText('manual')];
         if (port.suspended && port.routes?.length) prompt.push(...assignments(port, port.routes));
         if (window.confirm(prompt.join('\n'))) {
@@ -208,14 +220,14 @@
     }
     if (port.revocation) row.append(action('revoke'));
     content.append(row);
-    if (port.suspended) content.append(hint(t('sched.resume') + ' · ' + list('returns', port.returns)));
+    if (port.suspended && !port.mobile) content.append(hint(t('sched.resume') + ' · ' + list('returns', port.returns)));
     if (port.can_limit) content.append(hint(portText('exitHint')));
     networkExits(state, description, selected => {
       hasHome = selected;
       updateResume();
     });
     if (port.remaining === 0) content.append(hint(portText('ended')));
-    if (port.remaining === null && !port.can_limit && !port.phone) content.append(hint(portText('watch')));
+    if (port.remaining === null && !port.can_limit && !port.can_limit_mobile && !port.phone) content.append(hint(portText('watch')));
   }
   function schedules(state) {
     if (!state.plans?.length) return;
@@ -253,7 +265,7 @@
       hint(source + text(state.watching ? 'Watching' : 'Manual')),
       controls(state), ...(state.live_available ? [hint(live('source'))] : []),
       node('h3', '', text('Current')),
-      hint([['wifi','ethernet'].includes(state.medium) ? medium(state.medium) : '', describe(state)].filter(Boolean).join(' · ')),
+      hint([['wifi','ethernet','cellular'].includes(state.medium) ? medium(state.medium) : '', describe(state)].filter(Boolean).join(' · ')),
       hint(text('LastStop') + ' · ' + text(last.get(state.interruption) || 'None')));
     if (state.live_problem) {
       message.textContent = state.live_problem === 'asleep' ? text('Sleep') :

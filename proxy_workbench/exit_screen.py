@@ -14,7 +14,7 @@ import weakref
 
 import httpx
 
-from . import db, region_qa, route_policy, tls
+from . import db, exit_ip2proxy, region_qa, route_policy, tls
 
 
 _ECHO = 'https://api64.ipify.org?format=json'
@@ -144,7 +144,7 @@ async def _lookup(ip):
                 raise ValueError
             client.cookies.clear()
         raw = await _body(client, _LOOKUP, ip=ip)
-        return _classify(raw, ip), (6 if ':' in ip else 4)
+        return _classify(raw, ip), ip
 
 
 class Screen:
@@ -203,6 +203,7 @@ class Screen:
         blocked = self.snapshot()
         self._pending.clear()
         items = []
+        entries = []
         # The token sticks to the verified row, never to its position alone.
         start = page
         cursor = None
@@ -223,6 +224,8 @@ class Screen:
             self._pending[token] = (time.monotonic() + 60, weakref.ref(view), index, ip)
             items.append(dict(position=index + 1, proxy=row['proxy'], token=token,
                               family=6 if ':' in ip else 4, paused=ip in blocked))
+            entries.append((ip, items[-1]))
+        exit_ip2proxy.annotate(app.data, entries)
         return dict(ok=True, page=page, next=cursor, items=items)
 
     def _check(self, app, payload):
@@ -250,14 +253,16 @@ class Screen:
         if len(self._attempts) >= 100:
             raise _Limit
         self._attempts.append(now)
-        verdict, family = asyncio.run(_lookup(ip))
+        verdict, ip = asyncio.run(_lookup(ip))
         if not own:
             if self._current(app) is not view:
                 raise ValueError
             if verdict == 'flagged':
                 self._pause(ip)
-        return dict(ok=True, finding=verdict, family=family,
-                    paused=not own and ip in self.snapshot())
+        result = dict(ok=True, finding=verdict, family=6 if ':' in ip else 4,
+                      paused=not own and ip in self.snapshot())
+        exit_ip2proxy.annotate(app.data, [(ip, result)])
+        return result
 
     def check(self, app, payload):
         if not self._review.acquire(blocking=False):

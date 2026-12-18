@@ -33,7 +33,7 @@ def supported():
         from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
     except (ImportError, OSError):
         return False
-    return True
+    return callable(AESGCM) and callable(Scrypt)
 
 
 def _cipher(password, salt):
@@ -75,6 +75,35 @@ def _sync_directory(path):
             os.fsync(fd)
         finally:
             os.close(fd)
+
+
+def _publish_new(tmp, target, written, parent):
+    """Keep creation exclusive even on a portable volume without hard links."""
+    try:
+        os.link(tmp, target)
+    except OSError as exc:
+        if sys.platform != 'linux' or exc.errno not in (errno.EPERM, errno.EOPNOTSUPP):
+            raise
+        from . import corporate_bundle, desktop
+        layout = desktop._portable_session
+        if layout is None or target != layout.data / FILENAME:
+            raise
+        # Pin the private directory and the file we flushed. Linux
+        # RENAME_NOREPLACE refuses even a dangling link created by a racer.
+        with corporate_bundle._directory(target.parent) as fd:
+            folder = os.fstat(fd)
+            info = os.stat(tmp.name, dir_fd=fd, follow_symlinks=False)
+            if (not os.path.samestat(folder, parent)
+                    or folder.st_uid != os.geteuid() or folder.st_mode & 0o777 != 0o700
+                    or info.st_uid != os.geteuid() or info.st_mode & 0o077
+                    or info.st_nlink != 1 or not os.path.samestat(info, written)):
+                raise VaultError('vault_changed')
+            try:
+                corporate_bundle._publish(fd, tmp.name, target.name)
+            except NotImplementedError:
+                raise VaultError('invalid_storage') from None
+    else:
+        tmp.unlink()
 
 
 class FileVault(vaults.MemoryVault):
@@ -158,9 +187,11 @@ class FileVault(vaults.MemoryVault):
             raise VaultError('vault_size')
         nonce = secrets.token_bytes(NONCE)
         encrypted = self.header + nonce + self._cipher.encrypt(nonce, raw, self.header)
+        parent = self.path.parent.lstat() if self.stamp is None else None
         tmp = None
         try:
             with tempfile.NamedTemporaryFile(dir=self.path.parent, prefix='.pwb-sealed-', delete=False) as handle:
+                created = os.fstat(handle.fileno())
                 tmp = Path(handle.name)
                 handle.write(encrypted)
                 handle.flush()
@@ -171,8 +202,7 @@ class FileVault(vaults.MemoryVault):
                 raise VaultError('vault_changed')
             if self.stamp is None:
                 # A concurrent creator must never be overwritten.
-                os.link(tmp, self.path)
-                tmp.unlink()
+                _publish_new(tmp, self.path, stat, parent)
             else:
                 os.replace(tmp, self.path)
             tmp = None
@@ -186,7 +216,12 @@ class FileVault(vaults.MemoryVault):
             self._changes = conn.total_changes
         finally:
             if tmp is not None:
-                tmp.unlink(missing_ok=True)
+                # Do not remove another writer's file after a path swap.
+                try:
+                    if os.path.samestat(tmp.lstat(), created):
+                        tmp.unlink()
+                except FileNotFoundError:
+                    pass
 
     def close(self):
         self.lock()

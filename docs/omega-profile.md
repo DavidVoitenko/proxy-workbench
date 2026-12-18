@@ -1,8 +1,9 @@
 # Export a local gateway to ZeroOmega
 
 **Restore replaces the extension’s settings with a snapshot.** In ZeroOmega,
-choose **Import/Export → Make backup** first. Keep that original in a private
-location for recovery. Changes made after the snapshot will be lost on restore.
+note which profile is active and choose **Import/Export → Make backup**.
+Keep the original file in a private location for recovery. Changes made
+after the snapshot will be lost on restore.
 
 Check that your own HTTP gateway is running on **this computer** and confirm
 its current loopback port in Workbench. A listener can change ports on restart.
@@ -25,12 +26,13 @@ in Workbench. Keep the port private and use trusted HTTPS destinations.
 3. Save `workbench-zeroomega.bak` privately. Use **Import/Export → Restore
    from file** in ZeroOmega and select **Workbench**. Localhost, `127.0.0.1`
    and `::1` bypass the profile. Check the current port again before use.
-4. Restore the original backup when you stop the gateway. To keep supported
-   settings and add a single profile, use the [CLI merge](#add-a-gateway-to-your-existing-settings).
+4. [Restore the original settings](#restore-your-previous-route) before stopping
+   the gateway. To keep supported settings and add a single profile, use
+   the [CLI merge](#add-a-gateway-to-your-existing-settings).
 
 The download was exercised in Chrome and matched the CLI file byte for
-byte. The pinned ZeroOmega parser was tested separately in memory. An
-installed extension was not changed.
+byte. Both standalone and merged CLI files were restored in a disposable
+Chrome for Testing profile.
 
 ## Add a gateway to your existing settings
 
@@ -46,7 +48,8 @@ proxy-workbench omega-profile --port 8899 --confirm-local \
 In ZeroOmega, choose **Import/Export → Restore from file** and open
 `after.bak`. Select **Workbench Local** manually. The export leaves the
 startup profile, quick switch list and existing route choices unchanged.
-To roll back, restore `before.bak`.
+To [roll back](#restore-your-previous-route), use `before.bak` and reselect
+your previous profile.
 
 If the name already exists, the command stops without writing a file. Choose
 another `--profile-name` or add `--on-conflict rename` to append the first
@@ -87,6 +90,17 @@ In either mode the new profile sends HTTP and HTTPS to the same HTTP
 listener on `127.0.0.1` and exempts `127.0.0.1`, `::1` and `localhost`.
 If the gateway requires authentication, this profile cannot supply it.
 
+## Restore your previous route
+
+1. Close tabs that should only use Workbench. Open **Import/Export → Restore
+   from file** and choose your original backup.
+2. Open the ZeroOmega toolbar menu and select your previous profile again.
+   The backup saves profile definitions and startup preferences. The active
+   choice is separate. Restoring while Workbench was selected switched
+   Chrome to the system proxy in our test.
+3. Check that the old profiles are present and that a destination you control
+   follows the expected route. Then stop the Workbench gateway.
+
 ## Format and verification
 
 The file follows ZeroOmega's [schema 2 options](https://github.com/zero-peak/ZeroOmega/blob/v3.5.2/omega-target/src/default_options.coffee)
@@ -94,17 +108,28 @@ and [local backup format](https://github.com/zero-peak/ZeroOmega/blob/v3.5.2/ome
 The new entry has type `FixedProfile`. The [restore implementation](https://github.com/zero-peak/ZeroOmega/blob/v3.5.2/omega-target/src/options.coffee#L341-L371)
 checks the first character to identify JSON.
 
-The integration tests restored both exports using the official
-[ZeroOmega v3.5.2 Chromium release](https://github.com/zero-peak/ZeroOmega/releases/tag/v3.5.2)
-in a Node.js VM with in-memory storage. They compared the extension's
-initialized defaults before and after the addition and checked the new
-profile's HTTP, HTTPS and loopback decisions with the upstream
-[profile matcher](https://github.com/zero-peak/ZeroOmega/blob/v3.5.2/omega-pac/test/profiles.coffee).
-No real browser settings or traffic were involved. Other SwitchyOmega
-versions and browser-specific behavior have not been tested.
+We tested the official [ZeroOmega v3.5.2 Chromium release](https://github.com/zero-peak/ZeroOmega/releases/tag/v3.5.2)
+in Chrome for Testing 156.0.8078.4 on macOS. The test used **Make backup**,
+imported each CLI export with **Restore from file** and selected **Workbench**
+in the extension menu. HTTP and HTTPS reached a local test endpoint through
+a running Workbench gateway. Requests to `localhost`, `127.0.0.1` and `::1`
+went directly to local servers. A second backup confirmed that the merge
+kept both original profiles and their settings. After rollback, the exported
+settings matched the original and the test browser used its previous direct
+route again. This check covers local traffic only.
 
-With a local copy of that release's `chromium-release.zip` and Node.js 26
-available, set `PROXY_WORKBENCH_TEST_ZEROOMEGA_ZIP` to the archive path
-and run `python -m unittest tests.test_omega_profile139 tests.test_omega201`.
-The tests check the pinned archive digest before using the two parser bundles
-and perform no download.
+To repeat with Python Playwright, cryptography, IPv6 loopback and local copies
+of Chrome for Testing and the release archive, run the following command.
+The test checks the archive SHA-256 before extraction and loads the extension
+in a temporary browser profile. It does not download any software.
+
+```sh
+PROXY_WORKBENCH_TEST_ZEROOMEGA_ZIP="/path/to/chromium-release.zip" \
+PWB_EXTENSION_CHROMIUM="/path/to/chrome-for-testing" \
+python -m unittest -v tests.test_omega216
+```
+
+For separate parser and [profile matcher](https://github.com/zero-peak/ZeroOmega/blob/v3.5.2/omega-pac/test/profiles.coffee)
+checks, set the same ZIP variable and run
+`python -m unittest tests.test_omega_profile139 tests.test_omega201` with
+Node.js 26 available.

@@ -162,13 +162,45 @@ def _protocols(types, strict, source):
     return requested
 
 
-def _serve_filter(types, countries, limit, max_resp_time=None):
+def _serve_protocols(types, prefer_connect):
+    # Legacy non-strict types are alternatives. A CONNECT:80 listener
+    # qualifies solely on that branch, never on an unmeasured HTTP level.
+    if prefer_connect is not True or type(types) not in (list, tuple, set, frozenset):
+        return _codes(types)
+    if not any(type(item) is str and item.upper() == 'CONNECT:80' for item in types):
+        return _codes(types)
+    schemes = {'HTTP', 'HTTPS'}
+    for value in types:
+        if type(value) is str and value.upper() == 'CONNECT:80':
+            continue
+        if (type(value) in (tuple, list) and len(value) == 2 and value[0] == 'HTTP'
+                and value[1] in ('High', 'Anonymous', 'Transparent')):
+            continue  # Unavailable alternative. Never a qualification.
+        schemes.update(_codes([value]))
+    return schemes
+
+
+def _quality_limits(min_req_proxy, max_error_rate, http_allowed_codes, max_resp_time, max_tries):
+    from .broker_limits import Limits
+    if type(max_tries) is not int or not 1 <= max_tries <= 3:
+        raise BrokerError('unsupported_mode')
+    if min_req_proxy is None and max_error_rate is None and http_allowed_codes is None and max_tries == 1:
+        return None
+    values = dict(min_req_proxy=min_req_proxy, max_error_rate=max_error_rate, http_allowed_codes=http_allowed_codes,
+                  max_resp_time=max_resp_time, max_tries=max_tries)
+    try:
+        return Limits.parse({name: value for name, value in values.items() if value is not None})
+    except ValueError:
+        raise BrokerError('unsupported_mode') from None
+
+
+def _serve_filter(types, countries, limit, max_resp_time=None, *, prefer_connect=False):
     """Apply the legacy pool cap and filters to exactly one approved upstream."""
     if type(limit) is not int or limit <= 0:
         raise BrokerError('invalid_limit')
     if max_resp_time is not None and (not _number(max_resp_time) or max_resp_time == 0):
         raise BrokerError('invalid_response_time')
-    schemes = _codes(types)
+    schemes = _serve_protocols(types, prefer_connect)
     regions = _codes(countries, countries=True)
 
     def matches(item):
@@ -1163,6 +1195,7 @@ class Broker(_QueueProducer):
 
     async def serve(self, host=_LOOPBACK, port=None, limit=100, *, types=None, countries=None, seconds=300,
                     max_resp_time=None, prefer_connect=_UNSET, backlog=None, max_tries=1,
+                    min_req_proxy=None, max_error_rate=None, http_allowed_codes=None,
                     post=False, strict=False, dnsbl=None, data=None):
         """Publish one bounded personal lease, monitor its owner, then signal None."""
         if self._lease is not None or not self.queue.empty() or type(self.queue) is not asyncio.Queue:
@@ -1180,10 +1213,10 @@ class Broker(_QueueProducer):
                 raise BrokerError('invalid_lifetime')
             if (prefer_connect is not _UNSET and type(prefer_connect) is not bool
                     or backlog is not None and (type(backlog) is not int or not 1 <= backlog <= 100)
-                    or type(max_tries) is not int or max_tries != 1
                     or post is not False or strict is not False or dnsbl is not None or data is not None):
                 raise BrokerError('unsupported_mode')
-            matches = _serve_filter(types, countries, limit, max_resp_time)
+            limits = _quality_limits(min_req_proxy, max_error_rate, http_allowed_codes, max_resp_time, max_tries)
+            matches = _serve_filter(types, countries, limit, max_resp_time, prefer_connect=prefer_connect)
             lease = self._lease = PersonalLease(port, seconds, timeout=self._timeout, max_conn=self._max_conn)
             try:
                 async with asyncio.timeout_at(lease._deadline):
@@ -1197,7 +1230,7 @@ class Broker(_QueueProducer):
                         # The owner alone configures the socket before binding it.
                         # A script may require matching settings, never alter them.
                         service = lease._binding._service
-                        if (service.attempts != max_tries
+                        if (service.attempts != 1 or getattr(lease._binding._runner, 'broker_limits', None) != limits
                                 or backlog is not None and lease._binding._runner.backlog != backlog
                                 or prefer_connect is not _UNSET and service._prefer_connect is not prefer_connect):
                             raise BrokerError('unsupported_mode')
@@ -1406,10 +1439,12 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
 
         def serve(self, host=_LOOPBACK, port=approved_port, limit=100, *, types=None, countries=None,
                   seconds=300, max_resp_time=None, prefer_connect=_UNSET, backlog=None, max_tries=1,
+                  min_req_proxy=None, max_error_rate=None, http_allowed_codes=None,
                   post=False, strict=False, dnsbl=None, data=None, **options):
             arguments = dict(host=host, port=port, limit=limit, types=types, countries=countries, seconds=seconds,
                              max_resp_time=max_resp_time, prefer_connect=prefer_connect, backlog=backlog,
-                             max_tries=max_tries, post=post, strict=strict, dnsbl=dnsbl, data=data)
+                             min_req_proxy=min_req_proxy, max_error_rate=max_error_rate,
+                             http_allowed_codes=http_allowed_codes, max_tries=max_tries, post=post, strict=strict, dnsbl=dnsbl, data=data)
             if not self._sync:
                 return self._serve(arguments, options)
             # Legacy scripts call serve() before loop.run_until_complete(),
@@ -1617,8 +1652,8 @@ def _parser() -> argparse.ArgumentParser:
                         help='Personal listener timeout in seconds (find/grab accept only the legacy default 8)')
     parser.add_argument('--max-conn', dest='global_connections', action='append', type=int,
                         help='Concurrent listener clients (find/grab accept only the legacy default 200)')
-    parser.add_argument('--max-tries', dest='global_tries', action='append', choices=('1', '3'),
-                        help='One upstream attempt for serve, legacy default 3 for offline find/grab')
+    parser.add_argument('--max-tries', dest='global_tries', action='append', choices=('1', '2', '3'),
+                        help='Pre-connection dial cap for serve, legacy default 3 for offline find/grab')
     commands = parser.add_subparsers(dest='command', required=True)
     launch = commands.add_parser('run', allow_abbrev=False,
                                  help='Run a trusted local Python script with the temporary proxybroker import')
@@ -1639,8 +1674,14 @@ def _parser() -> argparse.ArgumentParser:
                        help='Bound each handshake, upstream connection, HTTP response header and relay idle wait (1–8)')
     serve.add_argument('--max-conn', type=int, action='append', metavar='N',
                        help='Accept at most N concurrent TCP clients, including handshakes (1–24)')
-    serve.add_argument('--max-tries', action='append', choices=('1',),
-                       help='Require one upstream attempt per request')
+    serve.add_argument('--max-tries', action='append', choices=('1', '2', '3'),
+                       help='Limit pre-connection TCP dials to the same account. Never replay a request')
+    serve.add_argument('--min-req-proxy', type=int, action='append', metavar='N',
+                       help='Evaluate the selected account after at least N requests (default 5)')
+    serve.add_argument('--max-error-rate', type=float, action='append', metavar='FRACTION',
+                       help='Stop accepting clients above this fraction of failed exchanges (0–1)')
+    serve.add_argument('--http-allowed-codes', type=int, nargs='+', action='append', metavar='CODE',
+                       help='Allow only these final plain HTTP codes (200–599). TLS remains opaque')
     serve.add_argument('--backlog', type=int, action='append', metavar='N',
                        help='Requested TCP listen queue length (1–100, default 100)')
     serve.add_argument('--prefer-connect', action='count',
@@ -1745,16 +1786,25 @@ def main(argv=None, *, app=None):
         args.max_tries = _connection_value(args.global_tries, args.max_tries)
         if args.command == 'serve':
             from .proxybroker_serve import ServeError, run
-            if ((args.prefer_connect or 0) > 1 or args.max_tries not in (None, 1)
-                    or len(args.max_resp_time or ()) > 1 or len(args.backlog or ()) > 1):
+            if ((args.prefer_connect or 0) > 1 or any(len(opt or ()) > 1 for opt in (
+                    args.max_resp_time, args.backlog, args.min_req_proxy, args.max_error_rate,
+                    args.http_allowed_codes))):
                 raise BrokerError('invalid_arguments')
+            try:
+                args.limits = _quality_limits(
+                    *(opt[0] if opt else None for opt in (args.min_req_proxy, args.max_error_rate,
+                                                          args.http_allowed_codes, args.max_resp_time)),
+                    args.max_tries if args.max_tries is not None else 1)
+            except BrokerError:
+                raise BrokerError('invalid_arguments') from None
             args.backlog = args.backlog[0] if args.backlog else None
             args.prefer_connect = bool(args.prefer_connect)
             if args.list_accounts and any(value is not None for value in
                                           (args.limit, args.types, args.countries, args.max_resp_time)):
                 raise BrokerError('invalid_arguments')
             args.matches = _serve_filter(args.types, args.countries, 100 if args.limit is None else args.limit,
-                                         args.max_resp_time[0] if args.max_resp_time else None)
+                                         args.max_resp_time[0] if args.max_resp_time else None,
+                                         prefer_connect=args.prefer_connect)
             try:
                 return run(args)
             except ServeError as exc:

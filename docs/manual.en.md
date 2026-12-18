@@ -28,6 +28,8 @@ proxy-workbench
 
 This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**Source checkout.** For a [Linux AppImage on FAT32](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#fat32-usb-drives-on-linux), use a trusted volume that permits execution and keeps both directories and files private. Use `--quit` and wait for shutdown before ejecting the drive.
+
 **Source checkout.** On Linux, [check the tray at sign-in](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/platform-tray.md#x11-sign-in-check). The menu now refreshes as soon as the local interface becomes available.
 
 **Source checkout.** [Deploy or recover the LXC service](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxmox.md#развернуть-одной-командой-с-автозапуском). To see the latest saved queue status, [enable the administrative sidebar panel](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/home-assistant.md#снимок-из-lxc) in Home Assistant Supervisor.
@@ -95,6 +97,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 <a id="check"></a>
 
 ## First check
+
+**Source checkout.** [Compare measured exits with an offline PX10 file](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/connection-review.md#add-a-local-ip2proxy-snapshot) in **Gateway → Check setup**. The file needs an independent SHA-256. A match never pauses a connection on its own.
 
 **Source checkout.** In [IP review](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/connection-review.md#what-the-offline-check-covers), expired or overridden signals cannot establish the current risk. Neither signal proves someone is using your device.
 
@@ -239,6 +243,12 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** In Linux, [use an organization’s Kerberos proxy](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#pac-gateway) with a pinned PAC file. Check the proxy and direct exceptions before enabling all matching HTTPS names. A failed login blocks the request.
+
+**Source checkout.** With [NetworkManager and mobile data](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#return-on-mobile-data-and-pause-at-home-on-linux), restrict a metered port to the current mobile connection. Confirm automatic return separately. When [Linux TUN recovery](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#recover-after-a-network-change) is enabled, the supervisor also detects a completed sleep on kernels that expose the suspend counter. For [roaming within one Wi-Fi network](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#wi-fi-roaming-with-an-active-linux-tunnel), regenerate and reinstall the service kit with `--pause-on-portal`.
+
+**Source checkout.** On Mac, [use a reviewed profile for child processes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/app-routes.md#файл-desktop-на-mac). This path checks the process and socket before launch. The native Mihomo process rule failed on the tested Mac.
+
 **Source checkout.** After refreshing a [Hiddify subscription](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#check-an-import-in-hiddify), verify the actual list in the client. A successful command can still show the previous cached profile. Read the [Linux guard recovery limits](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#five-consecutive-core-crashes-on-a-protected-gateway) before enabling the system tunnel.
 
 **Source checkout.** For a private IKEv2 service on Mac, [inspect the separate Personal VPN app](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-macos.md#use-a-signed-app) with `host-vpn personal --app PATH --team-id TEAM`. It requires a provisioned build. Choose **Disconnect** before quitting if you want to stop the tunnel.
@@ -376,6 +386,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Source checkout.** For a [ProxyBroker server script](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#require-response-codes-and-stop-on-errors), set matching thresholds on the private port before running the script. Only plain HTTP status codes are visible. A rejected request is never replayed.
+
 **Source checkout.** For [self-hosted Firecrawl and Crawl4AI](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#run-the-self-hosted-http-servers-with-compose), review the pinned server images and add `--compose-server` to an approved Desktop page check. Workbench retrieves the page through one personal port. The local API receives the verified HTML. For changedetection.io, [prepare the dedicated proxy file](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#native-changedetectionio).
 
 **Source checkout.** To reuse an older Python consumer, [preserve ProxyBroker 0.3.2 output](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#keep-proxybroker-032-output) with `--legacy-output`. The adapter reads approved private results.
@@ -479,6 +491,8 @@ To export existing measurements again without a new check, use the same director
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Source checkout.** After [restoring a ZeroOmega backup](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/omega-profile.md#restore-your-previous-route), select your previous profile again. Restoring settings can leave the browser on the system proxy.
 
 **Source checkout.** For a verified personal TLS node, [export a password-protected local port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#export-a-local-port-for-mihomo-or-sing-box) for Mihomo or sing-box. Keep the output directory private. Check the client with the single approved service.
 

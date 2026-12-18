@@ -7,6 +7,7 @@ import ipaddress
 import json
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 import re
 import ssl
 import threading
@@ -16,13 +17,17 @@ from . import gateway, group_plan, personal, personal_check, personal_gateway, p
 from .corporate_pac_gateway import PACGrant
 
 
-class _WindowsGrant(PACGrant):
+class KerberosGrant(PACGrant):
     """The logged-in identity is used per handshake. No file-vault access."""
 
     def __init__(self, args, proxy):
         self._configure(args, threading.Event(), proxy, args.pac, args.confirm_sha256)
         self.ended = asyncio.Event()
-        self.require_mutual = getattr(args, 'require_kerberos_mutual', False)
+        self.use_gssapi = getattr(args, 'kerberos_gssapi', False)
+        whole = self._gateway_snapshot is not None
+        if whole and urlsplit(proxy).hostname in self.hosts:
+            raise pac.CorporatePACError('kerberos_proxy_mismatch')
+        self.require_mutual = whole or self.use_gssapi or getattr(args, 'require_kerberos_mutual', False)
         if self.hosts == self.direct:
             raise pac.CorporatePACError('proxy_route_required')
 
@@ -75,17 +80,18 @@ async def _response(reader, *, first=False):
     return success, token
 
 
-class _WindowsSlots(personal_gateway._ProviderSlots):
+class _KerberosSlots(personal_gateway._ProviderSlots):
     def set_limit(self, limit):
         # A Desktop vault refresh must never relax this independent port's cap.
         super().set_limit(4 if limit is None else min(4, limit))
 
 
-class _WindowsGateway(personal_gateway._PrivateGateway):
-    def __init__(self, data, endpoint, guard, dll, context):
+class _KerberosGateway(personal_gateway._PrivateGateway):
+    def __init__(self, data, endpoint, guard, provider, dll, context):
         super().__init__(data, gateway.Bind(port=0), endpoint, None, None, None,
-                         _WindowsSlots('', 4), grant_guard=guard,
+                         _KerberosSlots('', 4), grant_guard=guard,
                          client_token=gateway.new_gateway_token())
+        self.provider = provider
         self.dll = dll
         self.ssl_context = context
         self.require_mutual = guard.require_mutual
@@ -107,7 +113,8 @@ class _WindowsGateway(personal_gateway._PrivateGateway):
         writer.write(request + b'\r\n')
         await writer.drain()
         await _response(reader, first=True)
-        context = sspi.KerberosContext(self.dll, 'HTTP/' + self.endpoint.host, mutual=self.require_mutual)
+        context = self.provider.KerberosContext(
+            self.dll, 'HTTP/' + self.endpoint.host, mutual=self.require_mutual)
         try:
             success, incoming = False, None
             sent = 0
@@ -143,7 +150,8 @@ class _WindowsGateway(personal_gateway._PrivateGateway):
         grant = self._grant_guard
         if (self.pool.route_policy is not grant or not grant.active or self.require_mutual is not grant.require_mutual
                 or proxy != grant.proxy
-                or proxy != self.endpoint.canonical or host not in grant.hosts or port != 443 or forward):
+                or proxy != self.endpoint.canonical or not grant.allows_name(host) or port != 443 or forward
+                or self.pool.denylist.match(f'https://{host}:443')):
             raise gateway.UpstreamError('NO_PROXIES')
         if host in grant.direct:
             return await super()._tunnel(proxy, host, port, forward)
@@ -194,16 +202,26 @@ async def listen(data, endpoint, guard):
         guard.bind_rules(data, rules)
     elif guard._rules != (data, rules.digest):
         raise pac.CorporatePACError('pac_changed')
+    if guard.use_gssapi:
+        from . import corporate_pac_gssapi as provider
+    else:
+        provider = sspi
     try:
-        dll = sspi.load()
-    except (OSError, AttributeError):
-        raise pac.CorporatePACError('windows_sspi_required') from None
+        dll = provider.load()
+    except (OSError, AttributeError, ValueError):
+        code = 'mit_gssapi_required' if guard.use_gssapi else 'windows_sspi_required'
+        raise pac.CorporatePACError(code) from None
+    if guard.use_gssapi:
+        try:
+            dll.cache = provider.cache_name()
+        except OSError:
+            raise pac.CorporatePACError('kerberos_cache_required') from None
     if os.environ.get('SSLKEYLOGFILE'):
         raise pac.CorporatePACError('proxy_tls_required')
     context = tls.default_context()
     if context.verify_mode != ssl.CERT_REQUIRED or not context.check_hostname or context.keylog_filename:
         raise pac.CorporatePACError('proxy_tls_required')
-    service = _WindowsGateway(data, endpoint, guard, dll, context)
+    service = _KerberosGateway(data, endpoint, guard, provider, dll, context)
     if service.pool.denylist.digest != rules.digest:
         raise pac.CorporatePACError('blocked')
 
@@ -225,7 +243,7 @@ async def listen(data, endpoint, guard):
 
 
 async def _run(args, data, endpoint):
-    guard = _WindowsGrant(args, endpoint.canonical)
+    guard = KerberosGrant(args, endpoint.canonical)
     server = await listen(data, endpoint, guard)
     service = server.gateway
     try:

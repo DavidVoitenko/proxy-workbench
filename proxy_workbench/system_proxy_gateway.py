@@ -103,6 +103,8 @@ class _Selection:
                  and sock.fileno() == self._fd and self._fd >= 0)
         if self.personal:
             _require(service._grant_guard is self._guard and not runner.revoked)
+            quality = getattr(service, '_broker_quality', None)
+            _require(quality is None or not quality.stopped)
 
     def _availability(self):
         # No controller or listener loop waits for an unbounded desk lock.

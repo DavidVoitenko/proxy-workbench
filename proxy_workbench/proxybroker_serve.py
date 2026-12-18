@@ -26,9 +26,8 @@ class ServeError(ValueError):
 def _validate(args):
     if args.host != '127.0.0.1':
         raise ServeError('invalid_arguments')
-    if args.backlog is not None or args.prefer_connect or args.max_tries is not None:
+    if args.backlog is not None or args.prefer_connect or args.max_tries is not None or args.limits is not None:
         if (args.list_accounts or args.udp_target or args.pac or args.preview_pac
-                or args.max_tries is not None and args.max_tries != 1
                 or args.backlog is not None and not 1 <= args.backlog <= 100):
             raise ServeError('invalid_arguments')
     if args.timeout is not None or args.max_conn is not None:
@@ -126,6 +125,13 @@ def _serve(desk, args, stop):
             raise ServeError('check_first')
         if not args.matches(item) or args.prefer_connect and not item['proxy'].startswith(('http://', 'https://')):
             raise ServeError('account_filter_mismatch')
+        if args.limits is not None:
+            request['broker_limits'] = dict(min_req_proxy=args.limits.min_req_proxy,
+                                             max_error_rate=args.limits.max_error_rate,
+                                             max_resp_time=args.limits.max_resp_time,
+                                             max_tries=args.limits.max_tries)
+            if args.limits.http_allowed_codes:
+                request['broker_limits']['http_allowed_codes'] = sorted(args.limits.http_allowed_codes)
         if args.backlog is not None:
             request['backlog'] = args.backlog
         if args.prefer_connect:
@@ -172,7 +178,8 @@ def _serve(desk, args, stop):
         # port. Keep every other readiness check, including the vault guard.
         binding = system_proxy_gateway._Selection(SimpleNamespace(personal=desk), True,
                                                  require_free_slot=args.max_conn is None)
-        if args.max_tries is not None and binding._service.attempts != args.max_tries:
+        if (args.limits is not None and args.limits != desk.listener.broker_limits
+                or args.max_tries is not None and binding._service.attempts != 1):
             raise ServeError('gateway_unavailable')
         if udp is not None:
             binding.probe(binding.port)
@@ -185,6 +192,8 @@ def _serve(desk, args, stop):
         announced = False
         while not stop.is_set() and alive():
             vault.require_current(unlock)
+            if args.limits is not None and binding._service._broker_quality.stopped:
+                raise ServeError('quality_limit')
             try:
                 binding.probe(binding.port)
             except system_proxy.ProxyError:

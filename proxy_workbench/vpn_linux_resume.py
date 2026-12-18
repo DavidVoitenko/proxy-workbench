@@ -41,11 +41,21 @@ GUARD = 'proxy-workbench-guard.service'
 BINARY = Path('/usr/local/libexec/proxy-workbench/mihomo')
 START = [BINARY, '-d', '/run/proxy-workbench-tun', '-f', BASE / 'personal-default-tun.yaml']
 NET = Path('/sys/class/net')
+SUSPEND_COUNT = Path('/sys/power/suspend_stats/success')
 HOME = None
 
 
 def now():
     return time.clock_gettime(time.CLOCK_BOOTTIME)
+
+
+def suspend_count():
+    # Some s2idle systems advance both clocks while tasks are frozen.
+    # Older kernels may not expose suspend statistics in sysfs.
+    try:
+        return int(SUSPEND_COUNT.read_text(encoding='ascii'))
+    except (OSError, ValueError):
+        return None
 
 
 def query(*args, timeout=3):
@@ -148,15 +158,16 @@ def stop(child):
 
 
 def network():
+    if PORTAL:
+        return managed_network()
     wan = uplink()
-    if PORTAL and wan:
-        return managed_network(wan)
     return home_network(wan) if HOME and wan else wan
 
 
 def supervise():
     session = installed(), invocation(GUARD)
     check(session, initial=True)
+    suspends = suspend_count()
     previous = network()
     if not previous:
         if PORTAL:
@@ -174,15 +185,19 @@ def supervise():
     healthy = now()
     pending = None
     disconnected = False
-    # CLOCK_BOOTTIME includes system suspend. CLOCK_MONOTONIC excludes it.
+    # Keep the clock comparison for systems without a usable counter.
     # A resumed radio can have exactly the old name, index and gateway.
     sleep_offset = healthy - awake()
     while True:
         time.sleep(1)
         current = network()
         offset = now() - awake()
-        if offset - sleep_offset >= 1:
+        completed = suspend_count()
+        if offset - sleep_offset >= 1 or (
+                completed is not None and suspends is not None and completed != suspends):
             disconnected, pending = True, None
+        if completed is not None:
+            suspends = completed
         sleep_offset = offset
         if current == previous and not disconnected and pending is None and child.poll() is None and (
                 not HOME or tun_routes()):

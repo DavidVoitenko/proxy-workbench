@@ -413,6 +413,13 @@
       }
     }
 
+    function localSignal(local) {
+      const key = {RES:'localRes', PUB:'localPub', TOR:'localTor', WEB:'localWeb',
+        none:'localNone', ipv6:'localV6'}[local.signal];
+      if (!key) return label('localFailed');
+      return label('localRisk', {signal:label(key)}) + (local.botnet ? ' ' + label('localBotnet') : '');
+    }
+
     async function lookup(row) {
       const question = row ? row.proxy + ' · IPv' + row.family + '\n' + label('riskAsk') : label('riskOwnAsk');
       if (!active() || busy || !window.confirm(question)) return;
@@ -423,6 +430,7 @@
       const title = row ? row.proxy : label('riskOwn');
       status.textContent = title + ' · IPv' + reply.family + ' · ' + label(answers[reply.finding] || 'riskUnknown');
       if (reply.paused) status.append(' · ', label('riskPaused'), '. ', label('riskExisting'));
+      if (reply.local) status.append(' · ', localSignal(reply.local));
       clearTimeout(riskTimer);
       riskTimer = setTimeout(resetRisk, 60000);
     }
@@ -442,6 +450,14 @@
         }
         controls.append(node('label', '', node('span', '', label('riskChoose')), options),
           button('riskReview', () => lookup(result.items[options.selectedIndex])));
+        if (result.items[0].local) {
+          const note = hint();
+          note.setAttribute('role', 'status');
+          const show = () => { note.textContent = localSignal(result.items[options.selectedIndex].local); };
+          options.addEventListener('change', show);
+          show();
+          listing.append(note);
+        }
       } else {
         controls.append(hint(label('riskEmpty')));
       }

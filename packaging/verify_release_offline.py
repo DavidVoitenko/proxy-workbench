@@ -16,7 +16,6 @@ from proxy_workbench import release_provenance as origin
 from proxy_workbench import update_preflight as files
 
 MAX_PROOF = 32 * 1024 * 1024
-PREDICATE = 'https://slsa.dev/provenance/v1'
 
 
 class InvalidProof(Exception):
@@ -63,7 +62,7 @@ def download_bundle(path, digest, scratch):
     # directories for this single-threaded CLI call, never into the downloads.
     with TemporaryDirectory(dir=scratch) as dest, chdir(dest):
         origin.gh('attestation', 'download', str(path), '--repo', origin.REPOSITORY,
-                  '--predicate-type', PREDICATE, failure='attestation', name=path.name)
+                  '--predicate-type', origin.PREDICATE, failure='attestation', name=path.name)
         for separator in ('-', ':'):
             bundle = Path(f'sha256{separator}{digest}.jsonl')
             if bundle.is_file():
@@ -110,11 +109,8 @@ def verify(args):
                 if sum(map(len, proof['bundles'].values())) > MAX_PROOF:
                     raise InvalidProof('Proof too large.')
             bundle.write_bytes(proof['bundles'][path.name].encode('utf-8'))
-            origin.gh('attestation', 'verify', str(path), '--repo', origin.REPOSITORY,
-                      '--signer-workflow', origin.WORKFLOW, '--source-digest', args.commit,
-                      '--source-ref', f'refs/tags/{args.tag}', '--predicate-type', PREDICATE,
-                      '--bundle', str(bundle), '--custom-trusted-root', str(root),
-                      failure='attestation', name=path.name)
+            origin.verify_tagged_bundle(path, bundle, root, repository=origin.REPOSITORY,
+                                        workflow=origin.WORKFLOW, commit=args.commit, tag=args.tag)
 
     if saving:
         # Metadata, including the uploader and tag mapping, may have changed.

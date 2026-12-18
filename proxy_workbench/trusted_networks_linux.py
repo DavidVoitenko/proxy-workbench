@@ -16,6 +16,8 @@ from .vpn_exits import VpnError
 
 _DEVICE = nm._NM + '.Device'
 _WIRELESS = _DEVICE + '.Wireless'
+_MM = 'org.freedesktop.ModemManager1'
+_MODEM = _DEVICE + '.Modem'
 _AP = nm._NM + '.AccessPoint'
 _DEVICE_PATH = re.compile(nm._ROOT + r'/Devices/[0-9]+')
 _AP_PATH = re.compile(nm._ROOT + r'/AccessPoint/[0-9]+')
@@ -53,12 +55,12 @@ class _Reader:
         _require(identity.valid())
         return identity
 
-    def _get(self, path, interface, name, signature):
+    def _get(self, path, interface, name, signature, *, owner=None):
         # Properties.Get can read the cached connectivity result without
         # requesting CheckConnectivity, RequestScan or any connection settings.
         raw = nm._run('busctl', '--system', '--no-pager', '--json=short', '--auto-start=no',
                       '--allow-interactive-authorization=no', '--timeout=2s', 'get-property',
-                      self.identity.owner, path, interface, name, timeout=self._timeout())
+                      owner or self.identity.owner, path, interface, name, timeout=self._timeout())
         _require(len(raw) <= 4096)
         reply = json.loads(raw, object_pairs_hook=unique_fields)
         _require(type(reply) is dict and reply.get('type') == signature)
@@ -78,6 +80,9 @@ class _Reader:
         name = bytes(octets).decode('utf-8')
         _require(name.isprintable() and name.strip())
         anchor = self._get(ap, _AP, 'HwAddress', 's')
+        # The old AP can remain in NetworkManager's scan cache after roaming.
+        # Reading its properties alone does not confirm it is still associated.
+        _require(self._get(device, _WIRELESS, 'ActiveAccessPoint', 'o') == ap)
         return ap, name, anchor
 
     def _ethernet(self, device, family):
@@ -101,6 +106,56 @@ class _Reader:
                  and row.get('state') in (['REACHABLE'], ['PERMANENT']))
         return config, (iface, str(address)), row['lladdr']
 
+    def _mobile(self, primary, device, kind, families):
+        # Consent covers a single NetworkManager profile on this modem and
+        # serving network. Never request settings, phone numbers or SIM data.
+        get = self._get
+        _require(get(device, _DEVICE, 'DeviceType', 'u') == 8)  # NM_DEVICE_TYPE_MODEM
+        profile = get(primary, nm._ACTIVE, 'Uuid', 's')
+        _require(nm._UUID.fullmatch(profile) and profile.replace('-', '').strip('0'))
+        modem = get(device, _DEVICE, 'Udi', 's')
+        _require(re.fullmatch(r'/org/freedesktop/ModemManager1/Modem/[0-9]+', modem))
+        hardware = get(device, _MODEM, 'DeviceId', 's')
+        _require(re.fullmatch(r'[0-9a-f]{40}|[0-9a-f]{64}', hardware) and hardware.strip('0'))
+        owner = nm._bus('call', nm._BUS, nm._BUS_PATH, nm._BUS, 'GetNameOwner', 's', _MM,
+                        signature='s', timeout=self._timeout())
+        _require(nm.Identity(self.identity.bus, owner).valid())
+        _require(get(modem, _MM + '.Modem', 'DeviceIdentifier', 's', owner=owner) == hardware)
+        if kind == 'gsm':
+            interface = _MM + '.Modem.Modem3gpp'
+            operator = get(modem, interface, 'OperatorCode', 's', owner=owner)
+            _require(re.fullmatch(r'[0-9]{5,6}', operator) and operator[:3] != '000'
+                     and get(modem, interface, 'RegistrationState', 'u', owner=owner) in (1, 5))
+            reported = get(device, _MODEM, 'OperatorCode', 's')
+            apn = get(device, _MODEM, 'Apn', 's')
+            _require(reported in ('', operator) and re.fullmatch(r'[a-zA-Z0-9_.-]{1,100}', apn))
+            network = (operator, apn)
+        else:
+            interface = _MM + '.Modem.ModemCdma'
+            sid = get(modem, interface, 'Sid', 'u', owner=owner)
+            nid = get(modem, interface, 'Nid', 'u', owner=owner)
+            _require(0 < sid < 32768 and 0 <= nid < 65535
+                     and get(modem, interface, 'Cdma1xRegistrationState', 'u', owner=owner) in (1, 2, 3))
+            network = (sid, nid)
+        # A primary IPv4 connection can coexist with a different default
+        # IPv6 connection. Reject parallel and split default routes.
+        iface = get(device, _DEVICE, 'IpInterface', 's')
+        _require(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,14}', iface))
+        for family in (4, 6):
+            raw = nm._run('ip', '-j', f'-{family}', 'route', 'show', 'default', timeout=self._timeout())
+            _require(len(raw) <= 4096)
+            rows = json.loads(raw, object_pairs_hook=unique_fields)
+            _require(type(rows) is list and len(rows) == int(family in families))
+            if rows:
+                _require(type(rows[0]) is dict and rows[0].get('dev') == iface
+                         and rows[0].get('dst') == 'default' and 'nexthops' not in rows[0])
+        _require(get(device, _DEVICE, 'ActiveConnection', 'o') == primary
+                 and get(nm._ROOT, nm._NM, 'PrimaryConnection', 'o') == primary)
+        # Activation paths and assigned IP addresses may change on reconnect.
+        binding = (self.identity.bus, self.identity.owner, owner, modem, hardware,
+                   kind, profile, network, iface, families)
+        return hashlib.sha256(json.dumps(binding).encode('ascii')).digest()
+
     def _current(self):
         get = self._get
         primary = get(nm._ROOT, nm._NM, 'PrimaryConnection', 'o')
@@ -111,7 +166,7 @@ class _Reader:
             return (primary,), dict(medium='none', online=False, captive='unknown', name=None, anchors=[]), None
         _require(nm._SESSION.fullmatch(primary) and get(primary, nm._ACTIVE, 'State', 'u') == 2)
         kind = get(primary, nm._ACTIVE, 'Type', 's')
-        _require(kind in ('802-11-wireless', '802-3-ethernet'))
+        _require(kind in ('802-11-wireless', '802-3-ethernet', 'gsm', 'cdma'))
         devices = get(primary, nm._ACTIVE, 'Devices', 'ao')
         _require(len(devices) == 1 and type(devices[0]) is str and _DEVICE_PATH.fullmatch(devices[0]))
         device = devices[0]
@@ -132,6 +187,11 @@ class _Reader:
                 online, captive = None, 'unknown'
         wifi = kind == '802-11-wireless'
         path = None
+        if kind in ('gsm', 'cdma'):
+            if online is True:
+                path = self._mobile(primary, device, kind, families)
+            return (primary, device, kind, tuple(families)), {
+                'medium': 'cellular', 'name': None, 'anchors': [], 'captive': captive, 'online': online}, path
         if wifi:
             binding, name, anchor = self._wifi(device)
         elif online is True:

@@ -43,6 +43,31 @@ def connect_matches(snapshot, proxy, hosts, direct, *, allow_missing=False):
     return routes
 
 
+def reference_proxy(args):
+    # The independent hash pins the exact directive (including port).
+    # Preview and serve both revalidate the pin and every return branch.
+    snapshot = pac._load_program(args.pac, args.confirm_sha256, require_pin=True)
+    host = args.confirm_owned_host[0]
+    check_owned_host(host)
+    match = pac._match(*snapshot, f'https://{host}/', host)
+    if match.decision != 'proxy' or match.scheme != 'https':
+        raise pac.CorporatePACError('kerberos_proxy_mismatch')
+    return match.upstream
+
+
+def gateway_match(snapshot, proxy, host):
+    """Only a positive host-only PAC decision for the same HTTPS proxy can extend the grant."""
+    try:
+        check_owned_host(host)
+        if (host == urlsplit(proxy).hostname or proxytool._source_ip_literal(host) is not None
+                or not proxy.startswith('https://')):
+            return None
+        match = pac._match(*snapshot, f'https://{host}/', host)
+    except pac.CorporatePACError:
+        return None
+    return match if match.decision == 'proxy' and match.upstream == proxy else None
+
+
 def compare_urls(args):
     """Compare raw URL decisions with the all-or-nothing personal CONNECT policy."""
     targets = pac._read_targets(args.urls_file) if args.urls_file is not None else [(1, args.url)]
@@ -53,9 +78,13 @@ def compare_urls(args):
         raise pac.CorporatePACError('invalid_approved_proxy') from None
     hosts = args.confirm_owned_host
     direct = direct_hosts(hosts, args.confirm_direct_host)
+    whole = getattr(args, 'confirm_pac_gateway', False)
     refusal = None
     try:
         routes = connect_matches(snapshot, proxy, hosts, direct)
+        if whole and (not proxy.startswith('https://') or not set(hosts) - direct
+                      or any(host == urlsplit(proxy).hostname for host in hosts)):
+            raise pac.CorporatePACError('kerberos_proxy_mismatch')
     except pac.CorporatePACError as exc:
         # Keep the URL verdict visible even for programs the port cannot use.
         refusal = dict(route='blocked', code=exc.code, rule_line=exc.rule_line)
@@ -72,7 +101,10 @@ def compare_urls(args):
             if parts.scheme != 'https' or parts.port not in (443, None):
                 connect = dict(route='blocked', code='https_443_required')
             elif parts.hostname not in routes:
-                connect = dict(route='blocked', code='host_not_confirmed')
+                if whole and gateway_match(snapshot, proxy, parts.hostname) == match:
+                    connect = dict(route='proxy', rule_line=match.rule_line, scope='pac')
+                else:
+                    connect = dict(route='blocked', code='host_not_confirmed')
             elif routes[parts.hostname] != match:
                 connect = dict(route='blocked', code='pac_route_mismatch')
             else:
@@ -122,6 +154,7 @@ class PACGrant:
         self.path, self.proxy = path, proxy
         snapshot = pac._program_bytes(self._read(), pin, require_pin=True, only_proxy=None)
         self.digest = snapshot[1]
+        self._gateway_snapshot = snapshot if getattr(args, 'confirm_pac_gateway', False) else None
         self.hosts = frozenset(args.confirm_owned_host)
         self.direct = direct_hosts(self.hosts, getattr(args, 'confirm_direct_host', None))
         routes = connect_matches(snapshot, self.proxy, args.confirm_owned_host, self.direct)
@@ -153,9 +186,13 @@ class PACGrant:
         # The gateway uses this method for SOCKS5.
         return False
 
+    def allows_name(self, host):
+        return host in self.hosts or (self._gateway_snapshot is not None
+                                      and gateway_match(self._gateway_snapshot, self.proxy, host) is not None)
+
     def allows_http(self, authority, fields, host, port, default_port):
         if (not self.active or self.revoked or self.stop.is_set() or self.time_remaining() <= 0
-                or default_port != 443 or port != 443 or host not in self.hosts
+                or default_port != 443 or port != 443 or not self.allows_name(host)
                 or authority != f'{host}:443'):
             return False
         try:

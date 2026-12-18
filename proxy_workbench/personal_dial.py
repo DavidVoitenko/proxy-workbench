@@ -77,6 +77,7 @@ class Route:
     pair: Pair
     recheck: Callable[[], None]
     used_other: bool = False
+    dial_limit: int = 2
 
     @property
     def address(self):
@@ -110,7 +111,9 @@ class Route:
         # The gateway already bounds the entire tunnel by one deadline.
         # Separate the TCP dial from TLS: no fallback after any bytes are sent.
         loop = asyncio.get_running_loop()
+        remaining = self.dial_limit
         while True:
+            remaining -= 1
             ip = ipaddress.ip_address(self.address)
             family = socket.AF_INET if ip.version == 4 else socket.AF_INET6
             sock = None
@@ -121,8 +124,18 @@ class Route:
             except OSError as error:
                 if sock is not None:
                     sock.close()
-                if not self._advance(error):
+                if remaining <= 0:
                     raise
+                if not self.used_other:
+                    if not self._advance(error):
+                        raise
+                elif self.dial_limit != 3 or not unreachable(error, first=self.address):
+                    raise
+                # A third attempt can only revisit the last approved IP.
+                # Yield to shutdown and recheck before opening another socket.
+                if self.dial_limit > 2:
+                    await asyncio.sleep(.05)
+                    self.recheck()
                 continue
             except BaseException:
                 if sock is not None:

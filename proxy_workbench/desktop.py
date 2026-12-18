@@ -1574,8 +1574,8 @@ class ControlServer:
     request/reply pairing.  A handler that raises answers with an error instead
     of taking the channel (and with it the background work) down.
 
-    The socket is created inside the data folder with owner-only permissions, so
-    only the user who owns the installation can drive the running instance.  On
+    The owner-only socket lives inside the data folder or a private temporary
+    directory for long paths and portable Linux profiles. On
     Windows, where a named pipe needs privileges this product does not ask for,
     it is a loopback listener guarded by a token instead.
     """
@@ -1603,7 +1603,11 @@ class ControlServer:
             else:
                 # macOS permits only 104 bytes for a UNIX socket address.
                 # A normal Unicode home/data path can exceed that limit.
-                if len(os.fsencode(self.socket_path)) > 100:
+                # A portable Linux profile may be on FAT, which cannot
+                # host a UNIX socket. Keep the ephemeral endpoint on this
+                # machine, in the same private directory used for long paths.
+                if (self.platform == 'linux' and self.layout.portable
+                        or len(os.fsencode(self.socket_path)) > 100):
                     self._socket_dir = Path(tempfile.mkdtemp(
                         prefix='pw-control-', dir='/tmp' if Path('/tmp').is_dir() else None))
                     self.socket_path = self._socket_dir / 'control.sock'

@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 from contextlib import contextmanager, closing
 import ctypes
+import hashlib
 from http.client import HTTPConnection, HTTPException
 from ipaddress import IPv4Address
 import json
@@ -17,7 +18,7 @@ import sys
 import tempfile
 import time
 
-from . import vpn_app_routes, vpn_core, vpn_distribution
+from . import route_policy, vpn_app_routes, vpn_core, vpn_devices, vpn_distribution
 from .vpn_exits import VpnError
 
 
@@ -230,6 +231,60 @@ def _forward_child(client, sock, ports, host, port, verify, *, user='workbench')
     verify()
     with _tunnel(sock, ports, host, port, user=user) as tunnel:
         _exchange(client, tunnel, verify)
+
+
+def _export_rules(profile, sha256, exit_):
+    """Read one pinned, password-free Desktop export. Never run imported config."""
+    try:
+        with vpn_distribution._read(vpn_distribution._local(profile)) as (stream, info):
+            if not 0 < info.st_size <= vpn_app_routes._MAX_BYTES:
+                raise VpnError('invalid_profile')
+            raw = stream.read(info.st_size + 1)
+    except VpnError:
+        raise
+    except (OSError, TypeError, ValueError):
+        raise VpnError('invalid_profile') from None
+    if (len(raw) != info.st_size or type(sha256) is not str or not re.fullmatch('[a-fA-F0-9]{64}', sha256)
+            or hashlib.sha256(raw).hexdigest() != sha256.lower()):
+        raise VpnError('profile_mismatch')
+    try:
+        rules = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)['rules']
+        if type(rules) is not list or not 3 <= len(rules) <= vpn_app_routes.MAX_APPS + 2:
+            raise ValueError
+        allowed, blocked = [], []
+        for rule in rules[1:-1]:
+            _, name, target = rule.split(',')
+            if target == 'DIRECT':
+                raise VpnError('direct_unsupported')
+            (blocked if target == 'REJECT' else allowed).append(name)
+    except VpnError:
+        raise
+    except (AttributeError, KeyError, TypeError, ValueError, RecursionError):
+        raise VpnError('invalid_profile') from None
+    # The independent verifier checks every selector, action, fallback, exit
+    # field and ordering, including when a new digest accompanies a bad file.
+    if not vpn_app_routes.verify(raw, [exit_], allowed, blocked_apps=blocked):
+        raise VpnError('invalid_profile')
+    endpoint = exit_.entry.endpoint
+    if endpoint.host != _HOST or endpoint.port < 1024:
+        raise VpnError('local_exit_required')
+    return allowed, blocked
+
+
+def route_export(data, exit_, client, children, profile, host, port, *, sha256,
+                 include_credentials=False, confirm=False):
+    """Apply a reviewed Desktop profile to one accepted child TCP stream.
+
+    Pin sha256 at approval time. The caller supplies the currently approved
+    local exit (including any credentials), child paths and fixed destination.
+    The caller closes client on both success and refusal.
+    """
+    if sys.platform != 'darwin' or os.geteuid() == 0:
+        raise VpnError('macos_user_required')
+    vpn_devices._check_consent(include_credentials, confirm)
+    allowed, blocked = _export_rules(profile, sha256, exit_)
+    return route_child(data, exit_, client, children, allowed, host, port, blocked_apps=blocked,
+                       include_credentials=include_credentials, confirm=confirm)
 
 
 def route_child(data, exit_, client, children, apps, host, port, *, blocked_apps=None,

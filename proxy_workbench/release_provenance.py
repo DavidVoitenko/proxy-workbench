@@ -16,6 +16,7 @@ from .i18n import tr, utf8_output
 
 REPOSITORY = PROJECT_URL.removeprefix('https://github.com/')
 WORKFLOW = f'{REPOSITORY}/.github/workflows/release.yml'
+PREDICATE = 'https://slsa.dev/provenance/v1'
 INDEX = 'SHA256SUMS'
 CATALOG = 'updates.json'
 TAG = re.compile(r'v[0-9]{1,9}(?:\.[0-9]{1,9}){2}(?:(?:a|b|rc)[0-9]{1,9})?')
@@ -78,13 +79,23 @@ def gh(*args, timeout=60, failure='github', name=None):
                        and os.access(Path(p) / command, os.X_OK)), None)
     if executable is None:
         raise VerificationError('gh_missing')
-    env = dict(os.environ, GH_HOST='github.com', GH_PROMPT_DISABLED='1', GH_NO_UPDATE_NOTIFIER='1')
+    env = dict(os.environ, GH_HOST='github.com', GH_PROMPT_DISABLED='1',
+               GH_NO_UPDATE_NOTIFIER='1', GH_TELEMETRY='false')
     try:
         return subprocess.run([executable, *args], env=env, stdin=subprocess.DEVNULL,
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                               check=True, timeout=timeout).stdout
     except (OSError, subprocess.SubprocessError):
         raise VerificationError(failure, name) from None
+
+
+def verify_tagged_bundle(path, bundle, root, *, repository, workflow, commit, tag):
+    """Check one saved bundle. All policy values must come from the trusted caller."""
+    gh('attestation', 'verify', str(path.absolute()), '--repo', repository,
+       '--signer-workflow', workflow, '--source-digest', commit,
+       '--source-ref', f'refs/tags/{tag}', '--predicate-type', PREDICATE,
+       '--bundle', str(bundle), '--custom-trusted-root', str(root),
+       failure='attestation', name=path.name)
 
 
 def _api(path):

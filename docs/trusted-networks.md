@@ -212,7 +212,13 @@ System VPN, routes and DNS settings stay unchanged.
    connections and rejects new traffic when the watcher detects home.
    Check **Refresh** for the pause and the list of return networks.
 
-For example, set rules 1 and 2 to **Pause at home** and rule 3 to exit 1.
+For a two-network setup, assign **Pause at home** to rule 1 and exit 1 to
+rule 2. Once the watcher detects home, the local port stays reserved but
+rejects traffic. On returning to the second Wi-Fi, wait for the pause to
+clear and reconnect to the same port. A different access point using the
+same network name cannot resume traffic.
+
+With two home networks, set rules 1 and 2 to **Pause at home** and rule 3 to exit 1.
 Only a fresh verified match for rule 3 may resume this port using exit 1.
 Unknown networks, sign-in pages and unselected trusted networks keep the
 port paused. The original traffic and time limits and phone controls still
@@ -223,6 +229,36 @@ This setting only controls the personal loopback port. The gateway never
 falls back to a direct connection. Desktop leaves the system proxy and
 application network settings unchanged. Check each application's own
 fallback settings if it must never connect directly.
+
+### Return on mobile data and pause at home on Linux
+
+This option covers a **single mobile connection**. It pauses the personal
+gateway everywhere else, including trusted home Wi-Fi. You do not need a
+home rule. The mobile connection stays untrusted and still requires
+protection. The exception cannot authorize a schedule or turn off a VPN.
+
+1. Connect the Linux computer through its mobile modem. In **Sources →
+   Trusted networks**, start **Watch NetworkManager**. Check that the
+   current connection shows **Mobile data**. A phone hotspot seen as Wi-Fi
+   follows the Wi-Fi rules instead.
+2. In **My proxies**, start a private loopback gateway with a device grant
+   and a finite measured traffic limit. Return to **Trusted networks** and
+   select **Refresh**. Under **Personal gateway**, check the port and
+   confirm **Use this port only on this mobile connection**.
+3. Before leaving that connection, separately confirm **Allow automatic
+   return on mobile data**. Your carrier may charge for traffic. Without
+   this second confirmation the first interruption ends access for this
+   session. Neither action creates a trusted rule.
+4. Leave the watcher running. After it detects a different network, the
+   port rejects traffic. Back on the original connection, wait for two
+   matching online readings at least one second apart and a fresh grant
+   check. Use **Refresh** to check the pause status, then reconnect your
+   application to the same port. The traffic counter and original deadline
+   still apply. The session lasts at most one hour.
+
+**Pause**, **Resume** and **Withdraw consent and pause** apply as above.
+To change the mobile connection or use different exits for trusted
+networks, stop the gateway and start a new session.
 
 ### Limit an existing personal schedule to one network
 
@@ -369,8 +405,29 @@ The reader takes two matching observations from one system bus and daemon
 owner. It requires a single active device on the primary connection and an
 IPv4 or IPv6 default on that connection. Wi-Fi must be in infrastructure
 mode. Only the already associated access point supplies the SSID and BSSID.
+The reader checks that the same point is still active after reading both
+values. It uses the exact printable UTF-8 name, including case, punctuation
+and spaces. A one-byte name is valid. An empty, all-space or undecodable
+name cannot establish trust.
 No list of nearby networks, profile settings or passwords is requested.
 The reader never initiates a wireless scan or a connectivity probe.
+
+For a mobile connection, Desktop checks the active NetworkManager
+`gsm` or `cdma` profile, its modem and the serving network reported by
+ModemManager on the system bus. GSM requires the operator code and APN.
+CDMA requires a known serving system and network ID with CDMA 1x
+registration. The system `ip` utility must show a single main-table default
+route over the modem for each default IP family, with no competing default.
+An unreadable, inconsistent or ambiguous result cannot resume the port.
+
+Only an in-memory fingerprint binds the port to this profile, modem,
+serving network, data interface, default IP families and daemon instances.
+A fresh activation of the same profile can match after an IP address
+change. A different profile on the same modem, a different operator or
+a daemon restart cannot match. Desktop does not request the subscriber
+identity (IMSI), phone number, credentials or profile name. The browser
+receives no modem or profile identifiers. This check does not authenticate
+the subscriber.
 
 For Ethernet the reader also needs the system `ip` utility. It requests
 the current gateway's existing neighbour entry on that interface, without

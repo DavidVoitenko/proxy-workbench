@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Use one pinned PAC and mutual Kerberos for an authenticated HTTPS CONNECT gateway. Linux CLI supports MIT GSSAPI. Direct exceptions still require exact confirmation.
+- Keep an approved metered port on its mobile connection. Check the active access point before and after a Wi-Fi reading and recover on roaming within the same SSID. Resume Linux TUN after sleep even if both system clocks advanced together and keep the guard active when a route read fails.
+- Apply private ProxyBroker response limits and status codes. Allow bounded TCP retries on a missing route before any application bytes. Keep the port closed to new requests after a quality stop.
+- Read a pinned local IP2Proxy PX10 file for measured exits. Reuse its compact range index only after rechecking the file digest.
+- Support private AppImage storage and shutdown on FAT32 in Linux. Bind Mac client exports to approved child processes. Reject conflicting mirror response lengths and unexpected Homebrew application targets.
 - Run the pinned self-hosted Firecrawl and Crawl4AI HTTP APIs from change-monitor. Retrieve each approved page through a single personal gateway and update history only after successful cleanup.
 - Export authenticated local client ports for Mihomo and sing-box. Preserve ProxyBroker 0.3.2 output on request. Refresh tray actions when the interface becomes available and ignore expired or overridden IP risk signals.
 - Keep operator environment variables out of Proxmox container operations. Stop the Home Assistant panel cleanly during a Supervisor upgrade and preserve its settings.

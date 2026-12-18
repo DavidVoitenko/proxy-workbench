@@ -8,9 +8,7 @@ ROOT = '/org/freedesktop/NetworkManager'
 BUS = 'org.freedesktop.DBus'
 
 
-def managed_network(wan):
-    deadline = awake() + 2
-
+def managed_network():
     def read(signature, *args):
         remaining = deadline - awake()
         if remaining <= 0:
@@ -35,6 +33,12 @@ def managed_network(wan):
         return read(signature, 'get-property', owner, path, interface, name)
 
     try:
+        # Either route read can fail during a link transition. Treat both
+        # as missing connectivity, without swallowing service or guard errors.
+        wan = uplink()
+        if not wan:
+            return None
+        deadline = awake() + 2
         owner = manager()
         if not re.fullmatch(r':[0-9]+\.[0-9]+', owner):
             return None
@@ -43,23 +47,34 @@ def managed_network(wan):
         device = NM + '.Device'
         if (not re.fullmatch(ROOT + '/ActiveConnection/[0-9]+', primary)
                 or not get(ROOT, NM, 'ConnectivityCheckEnabled', 'b')
-                or get(ROOT, NM, 'Connectivity', 'u') != 4
                 or get(primary, active, 'State', 'u') != 2
-                or get(primary, active, 'Type', 's') not in ('802-11-wireless', '802-3-ethernet')
                 or not get(primary, active, 'Default', 'b')):
             return None
         path, = get(primary, active, 'Devices', 'ao')
+        if type(path) is not str or not re.fullmatch(ROOT + '/Devices/[0-9]+', path):
+            return None
+        # A roam can keep the activation, interface and gateway. Bracket
+        # connectivity reads with the current AP object, without reading SSIDs.
+        kind = get(primary, active, 'Type', 's')
+        ap = None
+        if kind == '802-11-wireless':
+            ap = get(path, device + '.Wireless', 'ActiveAccessPoint', 'o')
+            if not re.fullmatch(ROOT + '/AccessPoint/[0-9]+', ap):
+                return None
+        elif kind != '802-3-ethernet':
+            return None
         # A global FULL result can hide a portal on one address family.
-        if (type(path) is not str or not re.fullmatch(ROOT + '/Devices/[0-9]+', path)
+        if (get(ROOT, NM, 'Connectivity', 'u') != 4
                 or get(path, device, 'Interface', 's') != wan[0]
                 or get(path, device, 'State', 'u') != 100
                 or get(path, device, 'ActiveConnection', 'o') != primary
                 or get(path, device, 'Ip4Connectivity', 'u') != 4
                 or (get(primary, active, 'Default6', 'b') and get(path, device, 'Ip6Connectivity', 'u') != 4)
+                or (ap and get(path, device + '.Wireless', 'ActiveAccessPoint', 'o') != ap)
                 or get(ROOT, NM, 'PrimaryConnection', 'o') != primary or manager() != owner
                 or uplink() != wan):
             return None
-        return wan, owner, primary, path
+        return wan, owner, primary, path, ap
     except (OSError, ValueError, RecursionError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
         return None
 '''

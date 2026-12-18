@@ -92,6 +92,19 @@ The [installed Linux tunnel](vpn-linux-tun.md#recover-after-a-network-change)
 has a separate administrator option for bounded recovery. It never
 reissues local subscription links and cannot sign in to a Wi-Fi portal.
 
+With recovery enabled, the supervisor also reads the kernel's successful
+suspend count from `/sys/power/suspend_stats/success` when available. This
+lets it detect a return from suspend-to-idle even when the network stays
+the same and both clocks advance during sleep. If the count is unavailable,
+it still checks the clock difference and the uplink. A sleep without a
+change in either could then go unnoticed.
+
+On detecting a wake, the supervisor stops the previous core, keeps the
+guard active and waits for two matching network readings. The existing
+three-attempt and 120-second limits still apply. To update an older
+installation, have the administrator regenerate, review and install the
+complete service set, including the updated checksums.
+
 ## Events and limits
 
 Desktop monitors the network while the app runs, even with the browser
@@ -228,9 +241,8 @@ browser. It uses whichever services are already running and starts neither.
   You still need to review and approve a new link.
 
 If the bindings, bus or a service are unavailable at launch, the clock and
-address checks continue. Linux notification handling has been tested with
-simulated services and a local subscription server. Physical suspend and
-network switching on Linux remain unverified.
+address checks continue. Linux tests cover simulated services, a local
+subscription server and a real guest suspend described below.
 
 Coverage depends on which notifications the host receives. Without a native
 notification, polling can miss an outage between samples or a switch that
@@ -253,6 +265,18 @@ Ethernet profiles were switched and restored through NetworkManager. With
 the address poll interval set to 90 seconds, the system bus delivered
 each change and the Desktop HTTP endpoint reported a new delivery revision.
 This test did not exercise physical sleep or a radio network.
+
+In a second isolated Linux ARM64 guest, logind suspended the guest to idle
+for about six seconds. Its RTC woke it. Desktop received both
+`PrepareForSleep` signals over the system bus, changed the delivery revision
+and cleared the sleep indicator. The original NetworkManager Ethernet
+profile and activation stayed in place. The installed supervisor replaced
+the TUN under the same guard without a second start request. During the
+pause, nftables dropped direct TCP and UDP probes over IPv4 and IPv6.
+Packet capture on the virtual uplink showed no direct application traffic.
+An IPv4 TCP echo through the approved local HTTPS proxy succeeded both
+before sleep and after recovery. Physical laptop sleep and Wi-Fi roaming
+remain unverified.
 
 ## Preview API
 

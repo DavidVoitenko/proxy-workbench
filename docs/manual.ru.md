@@ -28,6 +28,8 @@ proxy-workbench
 
 Это способ установки для [задачи №3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). Если команда недоступна после установки, выполните `pipx ensurepath` и откройте новый терминал. В папке с исходниками используйте `Start.bat`, `Start.command` или `./run.sh`.
 
+**Рабочая ветка.** Для [AppImage на FAT32](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#fat32-usb-drives-on-linux) в Linux нужен доверенный том с разрешением на запуск и закрытыми для других пользователей файлами и каталогами. Перед извлечением накопителя выполните `--quit` и дождитесь завершения приложения.
+
 **Рабочая ветка.** На Linux [проверьте трей при входе](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/platform-tray.md#x11-sign-in-check). Меню теперь обновляется сразу после появления адреса локального интерфейса.
 
 **Рабочая ветка.** [Установите службу в LXC или восстановите её](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxmox.md#развернуть-одной-командой-с-автозапуском). Для просмотра последнего снимка очереди [включите административную панель](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/home-assistant.md#снимок-из-lxc) в Home Assistant Supervisor.
@@ -95,6 +97,8 @@ proxy-workbench
 <a id="check"></a>
 
 ## Первая проверка
+
+**Рабочая ветка.** В разделе «Шлюз → Проверить настройку» можно [сверить измеренные выходы с локальным файлом PX10](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/connection-review.md#add-a-local-ip2proxy-snapshot). Нужна независимо полученная сумма SHA-256. Одна отметка из файла не приостанавливает подключение.
 
 **Рабочая ветка.** При [проверке IP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/connection-review.md#what-the-offline-check-covers) истёкшие или изменённые правилами отметки не подтверждают текущий риск. Даже сочетание двух признаков не доказывает использование вашего устройства посторонними.
 
@@ -239,6 +243,12 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
 
+**Рабочая ветка.** Для [корпоративного прокси с Kerberos в Linux](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#pac-gateway) подтвердите сумму PAC. Перед разрешением всех подходящих имён HTTPS проверьте маршрут и прямые исключения. При ошибке входа запрос блокируется.
+
+**Рабочая ветка.** В Linux с NetworkManager можно [ограничить порт с лимитом трафика текущим мобильным подключением](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#return-on-mobile-data-and-pause-at-home-on-linux). Автовозврат требует отдельного согласия. Если включено [восстановление туннеля Linux](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#recover-after-a-network-change), служба также замечает пробуждение по счётчику сна ядра, когда он доступен. Для [роуминга в одной сети](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#wi-fi-roaming-with-an-active-linux-tunnel) нужен заново сформированный и установленный комплект с `--pause-on-portal`.
+
+**Рабочая ветка.** На Mac [профиль для дочерних программ](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/app-routes.md#файл-desktop-на-mac) использует проверку процесса и сокета. Встроенное правило Mihomo по имени процесса на испытанном Mac не сработало.
+
 **Рабочая ветка.** После [обновления подписки Hiddify](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#check-an-import-in-hiddify) сверьте список внутри клиента. Даже успешная команда может вернуть прежний профиль из кеша. Перед включением системного туннеля изучите [ограничения восстановления в Linux](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#five-consecutive-core-crashes-on-a-protected-gateway).
 
 **Рабочая ветка.** Для своего сервера IKEv2 на Mac [проверьте отдельное приложение Personal VPN](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-macos.md#use-a-signed-app) командой `host-vpn personal --app PATH --team-id TEAM`. Нужна сборка с разрешением Apple. Чтобы остановить туннель, нажмите **Отключить** до закрытия окна.
@@ -376,6 +386,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 При HTTP 403 проверьте права ключа и выбранную коллекцию. Если потерялся ответ на запуск задания, повторите тот же запрос с исходным ключом идемпотентности. [Описание API и примеры](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Рабочая ветка.** Для [серверного скрипта ProxyBroker](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#require-response-codes-and-stop-on-errors) перед запуском укажите такие же пороги на личном порту. Видны только коды незашифрованного HTTP. Отклонённый запрос повторно не отправляется.
+
 **Рабочая ветка.** Для [локальных серверов Firecrawl и Crawl4AI](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#run-the-self-hosted-http-servers-with-compose) проверьте список образов и добавьте `--compose-server` к согласованной проверке страницы через Desktop. Workbench получает страницу через один личный порт и передаёт серверу проверенный HTML. Для changedetection.io [подготовьте файл прокси](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/change-monitor.md#native-changedetectionio).
 
 **Рабочая ветка.** Для старого скрипта Python [сохраните формат вывода ProxyBroker 0.3.2](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#keep-proxybroker-032-output) флагом `--legacy-output`. Адаптер читает разрешённые результаты личной коллекции.
@@ -479,6 +491,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Рабочая ветка.** После [восстановления резервной копии ZeroOmega](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/omega-profile.md#restore-your-previous-route) повторно выберите прежний профиль. После возврата настроек браузер может использовать системный прокси.
 
 **Рабочая ветка.** Для проверенного личного узла TLS [выгрузите профиль локального порта с паролем](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#export-a-local-port-for-mihomo-or-sing-box) для Mihomo или sing-box. Храните файлы в закрытой папке. Проверьте подключение к выбранному разрешённому сервису.
 

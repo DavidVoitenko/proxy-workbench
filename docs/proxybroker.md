@@ -79,7 +79,7 @@ are separate. The following results apply to the temporary import on Python 3.14
 |---|---|
 | `basic.py` | Runs unchanged and prints the HTTP(S) queue. |
 | `find_and_save.py`, `only_grab.py` | Run unchanged. Each opens `proxies.txt` for writing in the current directory and can overwrite it. Use a separate empty directory. The first script builds its own scheme from the type names, which can differ from a saved tunnel's URI. |
-| `proxy_server.py` | Requires changes. Use an approved running loopback port, one attempt, matching backlog and CONNECT preference, HTTP(S) types without levels, and your own local target. Remove pool rejection thresholds and status-code lists. Its original settings are refused. |
+| `proxy_server.py` | The original server options work on a [matching private listener](#require-response-codes-and-stop-on-errors). The test changed just the assigned port and the target URL list. An ordinary listener without those settings refuses the script. |
 | `find_and_use.py` | Requires a separate pool, external providers and judges, anonymity checks and obsolete asyncio arguments. Unsupported. |
 | `proxy_smtp_port.py` | Requires SMTP, CONNECT:25 and DNS blocklist checks. Unsupported. |
 
@@ -87,8 +87,7 @@ The upstream README's `grab` flags work with a local source and a new
 output file. Its `find` and `serve` examples request `--lvl High`, which
 saved results cannot establish. The original `--log` and `-ssl` options
 are unavailable. On `serve`, `--data` selects the Workbench directory.
-There is no `--strict`, `--min-req-proxy`, `--max-error-rate` or
-`--http-allowed-codes` on that command. One account handles the traffic.
+The `serve` command does not offer strict multi-protocol checking. One account handles the traffic.
 
 To repeat the release tests from this repository, set
 `PROXY_WORKBENCH_TEST_PROXYBROKER_032` to the absolute path of the tagged
@@ -800,7 +799,7 @@ from the observation. Missing or zero reliability, future observations
 and expired measurements yield no queue item.
 
 This is a migration subset. Third-party sources, public directory lookup,
-network probes, anonymous-level filters, automatic retries and
+network probes, anonymity-level filters, replay of client requests and
 unrecognized options are unavailable. The adapter does not replace an
 empty personal selection with a public collection.
 
@@ -897,11 +896,66 @@ proxy-workbench proxybroker serve --data DATA --account ACCOUNT_ID \
   data use HTTPS. A refused CONNECT ends the request without a second
   attempt. Without this option, plain HTTP uses normal proxy forwarding.
   Client CONNECT requests retain their usual handling.
-- `--max-tries 1` requires the existing single-attempt policy. It also
-  works before `serve`. Larger values are rejected.
+- `--max-tries` works before or after `serve`. One is the ordinary
+  single-handshake policy. With two or three the listener can make
+  additional TCP dials to the same account only when the OS reports a
+  missing route or unsupported address family before TCP connects.
+  The original deadline and one vetted DNS result cover all dials.
+  A refusal, timeout, TLS failure or any bytes sent end the attempt.
 
 Supply each option once and omit all three for account listing, UDP and
 corporate PAC modes. `--prefer-connect` rejects SOCKS accounts.
+
+### Require response codes and stop on errors
+
+On a new private TCP port you can restrict final HTTP responses and stop
+accepting clients if failures persist. The command below uses the same
+account and revision as the basic `serve` command.
+
+```sh
+python -m proxy_workbench proxybroker serve --data "$DATA" \
+  --account "$ACCOUNT" --revision "$REVISION" --confirm-owner \
+  --prefer-connect --max-tries 3 --min-req-proxy 5 --max-error-rate 0.5 \
+  --max-resp-time 8 --http-allowed-codes 200 301 302
+```
+
+An explicit minimum, error fraction, code list or dial cap above one
+enables monitoring. The defaults are five completed requests, an error
+fraction of 0.5 and eight seconds. Leave out the code list to pass HTTP
+responses through normally. Each option can appear once.
+
+- A final plain HTTP code outside the list returns a local 502. The client
+  receives neither the rejected headers nor the body. A denied status never
+  initiates a retry. HTTPS remains encrypted, so only setup and arrival of
+  tunnel bytes can be assessed. The list cannot inspect HTTPS status codes.
+- After the minimum, the port stops accepting clients when either the error
+  fraction or mean time to the first response **exceeds** its threshold.
+  Measurements cover the current listener and exclude time in the slot
+  queue. A service error does not establish that the account itself is bad.
+  Review the route and start a fresh listener to reset counters.
+- Specify 1–1,000,000 requests, a fraction of 0–1, a positive number of
+  seconds up to 86,400, and distinct integer codes from 200 through 599.
+  The initial saved latency filter still applies when explicitly requested.
+
+To use the original 0.3.2 server example from an existing Python process,
+configure the port **before** launching [the script](#launch-a-server-script-from-desktop).
+
+```python
+app.personal.handle("connect", dict(
+    ids=[account_id], expected_accesses=[["file", revision]], confirm=True,
+    backlog=100, prefer_connect=True,
+    broker_limits=dict(max_tries=3, min_req_proxy=5, max_error_rate=0.5,
+                       max_resp_time=8, http_allowed_codes=[200, 301, 302]),
+))
+selected_port = app.personal.listener.port
+```
+
+Use the assigned port and your own URLs in the script. Its limits must match
+the owner's configuration. `app.personal.listener.info()["broker_quality"]`
+shows the request count, errors and stop reason. When `prefer_connect=True`
+and the list offers `CONNECT:80`, this alternative uses an HTTP(S) account
+with mandatory CONNECT. It gives no evidence about the anonymity of the
+other alternatives. A request for an anonymity level alone is rejected.
 
 ### Relay UDP to one application on your own server
 
@@ -1039,9 +1093,9 @@ Both imports accept `backlog` and `prefer_connect` on `serve` as requirements
 on the existing port. Omitting either uses its owner's setting. The usual
 Desktop settings are `backlog=100` and `prefer_connect=False`. A mismatch
 returns `unsupported_mode` before publishing a lease. Neither call changes
-the running listener. `max_tries=1` is supported on the personal broker
-constructor and on `serve`. The legacy constructor default of 3 never
-enables retries.
+the running listener. The constructor default of three never enables
+retries. Explicit limits on `serve` must match the [owner's policy](#require-response-codes-and-stop-on-errors).
+No request is sent twice.
 
 To run a script that requires different [TCP settings](#choose-the-tcp-queue-and-http-request-mode),
 the owner can start a new ordinary listener in the Desktop process with

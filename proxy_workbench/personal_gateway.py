@@ -98,6 +98,7 @@ class _Client:
     writer: asyncio.StreamWriter
     admitted: bool = False
     setup_failure: str | None = None
+    quality_started: float | None = None
 
 
 class _ProviderSlots:
@@ -377,7 +378,8 @@ class _PrivateGateway(gateway.Gateway):
         return pending
 
     def _admission_paused(self):
-        return self._phone_paused or (self.network_limit is not None and not self.network_limit.permits())
+        return (self._phone_paused or self._broker_quality is not None and self._broker_quality.stopped is not None
+                or self.network_limit is not None and not self.network_limit.permits())
 
     async def set_phone_pause(self, paused, authorized):
         """Change admission on this same listener loop. Never reset a budget or a guard."""
@@ -426,7 +428,16 @@ class _PrivateGateway(gateway.Gateway):
         await self.slots.admit(client, self.max_clients)
         if self.shutting_down or self._admission_paused() or (self._grant_guard is not None and not await self._check_grant(fresh=True)):
             raise gateway.UpstreamError('NO_PROXIES')
+        if self._broker_quality is not None:
+            client.quality_started = time.monotonic()
         return await super().connect(*args, **kwargs)
+
+    def _record_quality(self, ok):
+        if self._broker_quality is not None:
+            client = self._client.get(None)
+            if client is not None and client.quality_started is not None:
+                self._broker_quality.record(ok, time.monotonic() - client.quality_started)
+                client.quality_started = None
 
     def _handshake_failed(self, proxy, error):
         # A single private access has one attempt per client. Keep its verdict
@@ -448,10 +459,17 @@ class _PrivateGateway(gateway.Gateway):
             # Admission, local policy, shutdown or a client leaving the queue.
             exchange.finish('stopped')
         else:
+            self._record_quality(False)
             exchange.failure_cause = cause
             exchange.finish('error')
 
     def _relay_health(self, exchange, proxy, kind, status):
+        if self._broker_quality is not None:
+            # TLS payloads stay opaque. For HTTP only the final code counts.
+            good = kind == 'tunnel_bytes' if status is None else (
+                self._broker_quality.accepts(status) if self._broker_quality.limits.http_allowed_codes
+                else status < 400)
+            self._record_quality(good)
         if kind in ('closed_empty', 'no_response') or (kind == 'upstream_refused' and status is None):
             # A silent tunnel or interrupted response cannot identify the peer
             # that closed first. Preserve the byte charge and the prior streak.
@@ -590,6 +608,14 @@ class _PrivateGateway(gateway.Gateway):
             raise gateway.UpstreamError('NO_PROXIES')
         if self._admission_paused():
             raise gateway.UpstreamError('NO_PROXIES')
+        if self._broker_quality is not None:
+            # One selected account, one DNS snapshot, one successful TCP
+            # connection at most. Only an unrouteable pre-TLS dial can repeat.
+            tries = self._broker_quality.limits.max_tries
+            if isinstance(address, personal_dial.Route):
+                address.dial_limit = tries
+            elif tries > 1:
+                address = personal_dial.Route(personal_dial.Pair(address, address), recheck, dial_limit=tries)
         stream = await gateway.open_tunnel(proxy, host, port, forward, credentials=auth, connect_address=address)
         return stream, auth
 
@@ -620,12 +646,14 @@ class PersonalListener(gateway.Background):
     def __init__(self, data, endpoint, access, vault, expires, *, port=0, traffic_budget=None, provider_budget=None,
                  provider_key='', provider_limit=None, media_filter=None, domain_blocklist=None, asset_cache=None,
                  device_limit=None, grant_guard=None, upstream_dns=None, network_handoff=None, udp_associate=None,
-                 protected=False, client_timeout=None, client_limit=None, backlog=100, prefer_connect=False):
+                 protected=False, client_timeout=None, client_limit=None, backlog=100, prefer_connect=False,
+                 broker_limits=None):
         if (type(backlog) is not int or not 1 <= backlog <= 100 or type(prefer_connect) is not bool
                 or prefer_connect and endpoint.scheme not in ('http', 'https')
-                or (backlog != 100 or prefer_connect) and (protected or network_handoff is not None
+                or (backlog != 100 or prefer_connect or broker_limits is not None) and (protected or network_handoff is not None
                     or udp_associate is not None or grant_guard is not None or asset_cache is not None)):
             raise ValueError('invalid_listener_options')
+        self.broker_limits = broker_limits
         self.backlog = backlog
         self._prefer_connect = prefer_connect
         if client_timeout is not None or client_limit is not None:
@@ -644,7 +672,7 @@ class PersonalListener(gateway.Background):
         self.protected_binding = secrets.token_hex(16) if protected else None
         # Bind explicit VPN replacement consent to this ordinary listener,
         # never to a reusable TCP port. Custom modes must be stopped at source.
-        ordinary = not protected and port == 0 and not prefer_connect and backlog == 100
+        ordinary = not protected and port == 0 and not prefer_connect and backlog == 100 and broker_limits is None
         self.replace_binding = secrets.token_hex(16) if ordinary and all(
             option is None for option in (network_handoff, udp_associate, grant_guard, device_limit,
                                           upstream_dns, asset_cache, media_filter, domain_blocklist)
@@ -703,6 +731,9 @@ class PersonalListener(gateway.Background):
             # Configure the new service before binding even a predictable
             # fixed port. No already-running listener is ever modified.
             server_gateway._prefer_connect = self._prefer_connect
+            if self.broker_limits is not None:
+                from .broker_limits import Quality
+                server_gateway._broker_quality = Quality(self.broker_limits)
             if self._client_limit is not None:
                 server_gateway.max_clients = self._client_limit
             if self._client_timeout is not None:
@@ -798,6 +829,10 @@ class PersonalListener(gateway.Background):
     def info(self):
         result = dict(id=self.access_id, url=f'http://127.0.0.1:{self.port}',
                       provider_queue=self.slots.snapshot())
+        if self.broker_limits is not None:
+            result['broker_quality'] = self.gateway._broker_quality.snapshot()
+            if result['broker_quality']['stopped']:
+                result['url'] = None
         if getattr(self, 'protected_binding', None):
             result['password_required'] = True
         cache = getattr(self.gateway, 'asset_cache', None)

@@ -393,22 +393,29 @@ def _create(args):
         return _verify(root, public, args, expected=doc)
 
 
+def _read_asset(response, limit, deadline):
+    """Read one complete metadata or data object with unambiguous HTTP framing."""
+    _require(not 300 <= response.status < 400, 'download_refused')
+    _require(response.status != 206 and response.getheader('Content-Range') is None, 'asset_mismatch')
+    _require(response.status == 200, 'download_failed')
+    size = response.getheader('Content-Length')
+    transfer = response.getheader('Transfer-Encoding')
+    _require(response.getheader('Content-Encoding', 'identity').lower() == 'identity'
+             and (transfer is None or (transfer.lower() == 'chunked' and size is None))
+             and (size is None or re.fullmatch('[0-9]{1,10}', size) and int(size) <= limit),
+             'asset_mismatch')
+    raw = response.read(limit + 1)
+    dist._remaining(deadline)
+    _require(len(raw) <= limit and (size is None or size == str(len(raw))), 'asset_mismatch')
+    return raw
+
+
 def _get(source, version, name, limit, deadline):
     provider, _, bucket = source.partition(':')
     path = f'/{bucket}/proxy-workbench/assets/v{version}/{name}'
     try:
         with dist._response(dist._BUCKET_HOSTS[provider], path, deadline) as response:
-            _require(not 300 <= response.status < 400, 'download_refused')
-            _require(response.status != 206 and response.getheader('Content-Range') is None, 'asset_mismatch')
-            _require(response.status == 200, 'download_failed')
-            size = response.getheader('Content-Length')
-            _require(response.getheader('Content-Encoding', 'identity').lower() == 'identity'
-                     and (size is None or re.fullmatch('[0-9]{1,10}', size) and int(size) <= limit),
-                     'asset_mismatch')
-            raw = response.read(limit + 1)
-            dist._remaining(deadline)
-            _require(len(raw) <= limit and (size is None or size == str(len(raw))), 'asset_mismatch')
-            return raw
+            return _read_asset(response, limit, deadline)
     except VpnError:
         raise
     except IncompleteRead:

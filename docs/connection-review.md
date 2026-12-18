@@ -69,6 +69,49 @@ without a key. The local process caps attempted lookups at 100 per rolling
 earlier. Workbench never follows redirects or retries a failed request here.
 Lookup results and pauses stay in memory. The two providers may keep logs.
 
+### Add a local IP2Proxy snapshot
+
+In the Desktop data directory, place a trusted
+[IP2Proxy PX10](https://www.ip2location.com/databases/px10-ip-proxytype-country-region-city-isp-domain-usagetype-asn-lastseen-threat-residential)
+IPv4 decimal-range CSV as `ip2proxy-px10.csv`. Use the 14-column UTF-8
+format without a header, sorted by increasing, non-overlapping ranges.
+The file limit is 32 MiB. To enable the check, put the expected SHA-256
+alone, as 64 hex digits, in `ip2proxy-px10.sha256`. Use ordinary files
+without links. Verify the source separately. The digest checks the bytes
+and cannot authenticate the publisher. Remove the digest file to disable
+the check. Workbench never downloads or updates the data.
+
+Workbench validates all rows before showing any match. During the session
+it keeps at most one range index in memory. The index contains numeric
+ranges and flags. It stores no search history. Each page rechecks the
+entire file against the pin, including when reusing the index.
+
+Choose **Show measured exits** and select a row. This stays offline.
+The note refers to the measured exit, even if the proxy has another IP.
+Workbench also shows the local result after a successful **Check my IP**
+or **Check selected exit**. Both buttons still require the external
+requests described above. A file error leaves the online check available.
+
+The note distinguishes residential proxies (RES), public proxies (PUB),
+web proxies (WEB) and Tor exits (TOR). A matching row can also carry a
+separate BOTNET label from the publisher. These observations can be old.
+Neither label proves infection or lack of consent. The local file cannot
+trigger or lift a pause. A missing match, IPv6 address or failed file
+check leaves current use unknown. [IP2Proxy LITE](https://lite.ip2location.com/ip2proxy-lite)
+covers PUB, WEB and TOR. The vendor's free sample includes some RES
+records. It cannot provide current residential network coverage.
+
+To reproduce the offline comparison, download the original
+[IPv4 range and CIDR samples](https://github.com/ip2location/sample-databases/tree/9359d9eb0009cc76b26361ebef7516166ae42bb8/IP2Proxy/PX10)
+as `ip2proxy-px10-sample.ipv4.csv` and `ip2proxy-px10-sample.ipv4.cidr.csv`
+in one directory. Set `PWB_TEST_IP2PROXY` to that directory and run
+`python -m unittest -v tests.test_ipproof216`. Set
+`PROXY_WORKBENCH_TEST_CHROME=1` to include the Desktop selector in Chrome.
+The [test](../tests/test_ipproof216.py) pins both SHA-256 digests and checks
+the shared single-address entries through Desktop. The two samples agree
+on 12 RES and one PUB entry in that comparison. They cover different
+subsets from the same vendor. Agreement cannot establish current accuracy.
+
 ### What the offline check covers
 
 Run `python -m unittest -v tests.test_ipresults215 tests.test_exitscreen208`

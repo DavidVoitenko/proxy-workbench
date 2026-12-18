@@ -165,14 +165,26 @@ The supervisor reads cached NetworkManager status over the system bus.
 A manual start requires full connectivity globally and on the main IPv4
 device, including IPv6 if the connection carries its default route.
 A portal, limited access, disabled checks, missing data or a mismatched
-device stops the running core at the first such observation. Look for
-`TUN paused` in the tunnel journal. A new connection activation also
-invalidates the old core even if the gateway and interface are unchanged.
+device stops the running core at the first such observation. A failed
+main-route read or NetworkManager timeout also pauses the core and
+resets the count of matching observations. At initial startup these
+failures block the start. Look for `TUN paused` in the tunnel journal.
+A new connection activation also invalidates the old core even if the
+gateway and interface are unchanged.
 
-Recovery requires two matching full observations on the same activation
-and device, the usual service and guard checks and another connectivity
-check before and after the replacement starts. The same three-attempt
-and 120-second limits apply. The supervisor never visits a login page,
+With `--pause-on-portal`, roaming to another access point can also
+trigger recovery within a single Wi-Fi network. The supervisor compares
+NetworkManager's active access point before and after reading connectivity.
+It pauses if the association is missing or changes during a reading.
+It does not read the network name or MAC address. A roam that reverses
+between observations may go undetected. If upgrading an installed pair,
+review and install the newly generated files to update `resume.py`.
+
+Recovery requires two matching full observations on the same activation,
+device and, for Wi-Fi, access point. The supervisor rechecks the service,
+guard and connectivity before and after launching the replacement. The
+same three-attempt and 120-second limits apply, including Wi-Fi roaming.
+The supervisor never visits a login page,
 triggers a connectivity probe, submits credentials or opens a direct
 firewall path. **The guard can block NetworkManager's own checks and
 portal access.** If the cache cannot return to full, the service stays
@@ -618,6 +630,53 @@ The [supervisor tests](../tests/test_linuxresume202.py) simulate short and
 long suspension on an unchanged link, altered files, a changed firewall,
 loss of the guard and retry exhaustion. A real laptop suspend, physical
 Wi-Fi and captive-portal sign-in were outside this guest.
+
+### Captive portal and monitoring failures
+
+In a disposable Debian ARM64 guest with systemd 257 and NetworkManager
+1.52.1, the operator started the installed pair once through the Desktop
+controller. NetworkManager made periodic HTTP checks against a local test
+endpoint reached over loopback. Returning a login page in place of its
+expected response produced `portal` on the same virtual Ethernet link.
+The TUN disappeared and returned automatically when the response returned
+to normal. A NetworkManager timeout caused a second pause and recovery.
+
+For the third pause, the route reader became temporarily unavailable.
+With the portal still present after the reader returned, changing to a
+replacement interface kept the tunnel paused. Full connectivity restored
+the TUN on that interface. All three recoveries kept the original supervisor
+and guard, created a new TUN, passed both route checks and delivered a
+fresh TCP request through the test HTTPS exit. Direct TCP failed during
+the pauses. The capture on both uplinks found no unexpected IP traffic.
+
+The [route detection tests](../tests/test_wake216.py) exercise the
+generated supervisor offline, including an interrupted final check and
+the outage deadline. The guest had both IPv4 and IPv6 routes. With no
+IPv6 default in a separate run, the TUN failed its dual-route readiness
+check. The local HTTP fixture does not establish access to a public
+connectivity server through the guard or test a physical Wi-Fi login.
+
+### Wi-Fi roaming with an active Linux tunnel
+
+A separate isolated Debian ARM64 guest ran NetworkManager 1.52.1,
+wpa_supplicant, three hostapd access points and a station on simulated
+`mac80211_hwsim` radios. NetworkManager configured both default routes
+from static profiles and checked a loopback HTTP endpoint over IPv4 and
+IPv6. After one Desktop controller start, the station roamed between two
+access points with the same SSID, gateway and connection activation,
+switched to another SSID, then returned while the endpoint reported a
+portal. Direct TCP failed during the portal pause. Recovery finished
+automatically after both connectivity checks returned to full.
+
+All three transitions kept the same supervisor and guard, launched a
+new Mihomo process, created a fresh TUN and passed both route checks.
+Each delivered a new IPv4 TCP request through the test HTTPS exit.
+During repeated IPv4 and IPv6 probes to TCP port 443 and UDP ports 53
+and 443, the station capture recorded no unexpected outbound IP traffic
+and no capture drops. The [offline tests](../tests/test_tunwifi216.py)
+also cover a change during a connectivity reading and a missing association.
+The guest had no external network. This test did not cover physical radios,
+DHCP, public connectivity checks or signing in to a portal.
 
 ### Home recovery after route loss
 

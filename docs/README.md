@@ -10,6 +10,9 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | --- | --- |
 | Install the desktop app and verify a download | [Quick start](guide.md#-quick-start) · [Signatures and checksums](signing.md) |
 | Import your own proxies and connect Webshare, Proxy-Cheap, Proxy-Seller or Decodo Residential | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
+| Control a corporate gateway | [MIT Kerberos and PAC decisions](corporate-pac.md#pac-gateway) · [ProxyBroker response limits](proxybroker.md#require-response-codes-and-stop-on-errors) |
+| Use a laptop away from home | [Mobile network consent](trusted-networks.md#return-on-mobile-data-and-pause-at-home-on-linux) · [Linux suspend and resume](vpn-wake.md#events-and-limits) · [Removable FAT32](portable.md#fat32-usb-drives-on-linux) |
+| Verify local data | [IP2Proxy snapshot](connection-review.md#add-a-local-ip2proxy-snapshot) · [Offline origin check](signing.md#test-the-offline-verifier-with-a-public-control) · [Restore ZeroOmega](omega-profile.md#restore-your-previous-route) |
 | Check proxy network reports | [Check your IP or a measured exit](connection-review.md#check-my-ip-or-a-measured-exit) · [Data sent to the providers](privacy.md) |
 | Review and export saved results | [Gateway errors on a second service](target-health.md#identify-a-gateway-error-when-the-direct-check-covered-another-service) · [Export IPv6 matches](personal-history.md#export-ipv6-matches-for-your-program) · [Continue local Git history](export-events.md#continue-the-same-history) |
 | Manage access | [Stable Webshare IP](provider-allowlist.md#wait-for-a-stable-home-connection) · [Замена и возврат PAC в Desktop](corporate-pac.md#смена-и-возврат-в-desktop) · [Linux AppImage upgrade](portable.md#upgrade-a-linux-appimage-and-keep-the-previous-copy) |

@@ -1313,7 +1313,7 @@ class _SingleValue(argparse.Action):
 def _parser() -> argparse.ArgumentParser:
     parser = _PACParser(
         prog='proxy-workbench pac-review',
-        description='Review a local PAC offline or fetch one approved HTTPS PAC. Use --check-status for a request or --serve-kerberos for a temporary Windows port.',
+        description='Review a local PAC offline or fetch one approved HTTPS PAC. Use --check-status for a request or --serve-kerberos for a temporary Kerberos port.',
         allow_abbrev=False,
     )
     sources = parser.add_mutually_exclusive_group(required=True)
@@ -1344,19 +1344,31 @@ def _parser() -> argparse.ArgumentParser:
     )
     targets.add_argument(
         '--serve-kerberos', action=_SingleValue, metavar='DATA',
-        help='open a protected Windows CONNECT port using the current Kerberos session and local DATA denylist',
+        help='open a protected CONNECT port using Windows SSPI or Linux --kerberos-gssapi and local DATA denylist',
     )
     parser.add_argument(
         '--confirm-kerberos-spn', action=_SingleValue, metavar='HTTP/FQDN',
-        help='authorize Windows SSPI only for this exact approved HTTPS proxy service',
+        help='authorize Kerberos only for this exact approved HTTPS proxy service',
+    )
+    parser.add_argument(
+        '--proxy-from-pac', action='store_true',
+        help='derive the one HTTPS proxy from the pinned PAC and the first reference service in gateway mode',
+    )
+    parser.add_argument(
+        '--confirm-pac-gateway', action='store_true',
+        help='allow all HTTPS names that match the one pinned Kerberos proxy. DIRECT still requires exact consent',
+    )
+    parser.add_argument(
+        '--kerberos-gssapi', action='store_true',
+        help='use Linux MIT GSSAPI with a private KRB5CCNAME FILE ticket cache and mandatory mutual authentication',
     )
     parser.add_argument(
         '--require-kerberos-mutual', action='store_true',
-        help='require mutual Kerberos authentication by Windows SSPI on the HTTPS proxy port',
+        help='require mutual Kerberos authentication on the HTTPS proxy port (always required with --kerberos-gssapi)',
     )
     parser.add_argument(
         '--seconds', action=_SingleValue, type=int,
-        help='lifetime of the Windows Kerberos port in seconds (1-900, default 300)',
+        help='lifetime of the Kerberos port in seconds (1-900, default 300)',
     )
     parser.add_argument(
         '--expect-pac-sha256', action=_SingleValue, metavar='SHA256',
@@ -1500,13 +1512,19 @@ def main(argv=None) -> int:
         parser.error('personal PAC update options without a profile')
     serving = args.serve_kerberos is not None
     if not serving and (args.confirm_kerberos_spn is not None or args.seconds is not None
-                        or args.require_kerberos_mutual):
+                        or args.require_kerberos_mutual or args.kerberos_gssapi):
         parser.error('Kerberos options require a port')
     if serving and (not args.confirm_kerberos_spn or args.seconds is not None and not 1 <= args.seconds <= 900):
         parser.error('Kerberos port requires explicit consent and a limited duration')
+    if args.proxy_from_pac and (not args.confirm_pac_gateway or args.approved_proxy):
+        parser.error('PAC proxy selection requires gateway consent and no separate proxy address')
+    if args.confirm_pac_gateway and (not args.confirm_owned_host or args.personal_pac is not None
+                                     or not serving and args.url is None and args.urls_file is None):
+        parser.error('gateway consent requires pinned CONNECT preview or Kerberos and a reference service')
     if serving or args.personal_pac is not None or args.confirm_owned_host or args.confirm_direct_host:
         hosts = args.confirm_owned_host or ()
-        if (len(args.approved_proxy or ()) != 1 or not 1 <= len(hosts) <= 64 or len(set(hosts)) != len(hosts)
+        if (len(args.approved_proxy or ()) != (0 if args.proxy_from_pac else 1)
+                or not 1 <= len(hosts) <= 64 or len(set(hosts)) != len(hosts)
                 or args.check_status or args.reveal_proxy or args.disallow_direct and args.confirm_direct_host):
             parser.error('personal PAC requires one proxy and distinct owned service names')
         if args.personal_pac is not None:
@@ -1515,6 +1533,9 @@ def main(argv=None) -> int:
         elif args.pac is None or args.confirm_sha256 is None or args.previous_pac is not None:
             parser.error('CONNECT comparison requires one pinned local file')
     try:
+        if args.proxy_from_pac:
+            from .corporate_pac_gateway import reference_proxy
+            args.approved_proxy = [reference_proxy(args)]
         if serving:
             from .corporate_pac_kerberos import serve
             return serve(args)
