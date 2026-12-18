@@ -20,6 +20,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Resume reviewing existing Webshare jobs | [Find unfinished requests from the last selection](provider-replacement.md#resume-an-interrupted-desktop-check) |
 | Trace recurring HTTPS failures | [Compare private checks of the same paths](target-health.md#compare-private-checks-of-the-same-paths) |
 | Compare recorded exchanges | [Replay a whole test series offline in Desktop](owner-fetch.md#replay-a-whole-series-offline) |
+| Apply signed limits to a personal search | [Start and resume with the approved revision](region-presets.md#limit-a-protected-private-search) |
 | After an update | [Start from source](guide.md#start-from-source-after-an-update) · [Check a transferred vault](workspace-transfer.md#check-the-restored-personal-vault) · [Identify the client release](device-bundle.md#compare-selected-bundles-in-desktop) |
 | Review a saved search or outage | [Per-queue results](target-health.md#explain-a-saved-https-queue) · [Time to read a group](api-results-performance.md#polling-recovery-for-several-jobs) · [Replay a HAR series offline](owner-fetch.md#replay-a-whole-series-offline) |
 | Keep one mobile data limit | [Choose USB time and traffic limits](personal-vpn-android.md#mobile-proxy-over-usb) |

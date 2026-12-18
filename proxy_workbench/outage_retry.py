@@ -246,6 +246,12 @@ def save_search_receipt(store, job, execution):
 
 
 def protected_run(workbench, job, cfg, options, previous):
+    context = protected_context(workbench, job, cfg, options, previous)
+    return target_health_pause.RecoveryRun(cfg, options, **context)
+
+
+def protected_context(workbench, job, cfg, options, previous):
+    """Validate the original queue, profile and interruption history before applying any ceilings."""
     conn = workbench.conn
     profile, digest = _profile(conn, job)
     if profile != cfg:
@@ -257,8 +263,7 @@ def protected_run(workbench, job, cfg, options, previous):
             and previous['interruption']['goal'] != options['want']):
         raise RetryError('changed')
     armed = bool(windows) or target_health_pause._recent_pass(conn, job, cfg)
-    return target_health_pause.RecoveryRun(cfg, options, armed=armed, digest=digest,
-                                          previous=windows, created=job.created_at, queue=queue)
+    return {'armed': armed, 'digest': digest, 'previous': windows, 'created': job.created_at, 'queue': queue}
 
 
 def _continuation(conn, job, execution, rules, data, *, observation_only=False, at=None, snapshot=None):

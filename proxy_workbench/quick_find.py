@@ -23,6 +23,14 @@ def _parser(*, resume=False, batch=False):
     parser.add_argument('--data', required=True, help='existing local Workbench data directory')
     parser.add_argument('--json', action='store_true', help='include counters, expiry times and any shortfall')
     parser.add_argument('--output', help='create a new private file outside the data directory')
+    if not batch:
+        parser.add_argument('--region-preset', action='append', metavar='CC',
+                            help='signed check ceilings for a protected plan, separate from --country')
+        parser.add_argument('--region-key', action='append', metavar='HEX', help='trusted Ed25519 public key')
+        parser.add_argument('--region-revision', action='append', type=int, metavar='N',
+                            help='reviewed revision of the installed country preset')
+        parser.add_argument('--confirm-region', action='count',
+                            help='approve the reviewed preset for this invocation, including --resume')
     if resume:
         parser.add_argument('--resume', required=True, metavar='FILE', help='continue the saved private queue')
         parser.add_argument('--advance', metavar='JOB_ID', action='append',
@@ -192,7 +200,7 @@ def _search_limits(args, max_items):
 
 def _queue(wb, args, countries, geo, started, *, desktop=False, planned=False,
            api_request=None, idempotency_key=None, max_items=None, prepared=None, find_parent=None,
-           require_robots=False):
+           require_robots=False, region=None):
     if max_items is None:
         max_items = getattr(args, 'max_items', None)
     protect = planned and getattr(args, 'pause_on_interruption', False)
@@ -231,6 +239,12 @@ def _queue(wb, args, countries, geo, started, *, desktop=False, planned=False,
             filters['desktop_find'] = True
             if max_items is not None:
                 filters['desktop_queue'] = True
+        if region is not None:
+            if not protect:
+                raise Refusal('region_protected_plan_required')
+            filters['region'] = region
+            for name in ('workers', 'rate'):
+                limits[name] = min(limits[name], region['options'][name])
         if protect:
             filters.update(quick_find_plan=2, cli_run='quick-find-v2', pause_on_interruption=True)
         elif planned:
@@ -1065,6 +1079,10 @@ def main(argv=None):
                 raise Refusal('output_directory_missing')
         if batch:
             return _batch_file(args, data, output)
+        approved = None
+        if args.region_preset or args.region_key or args.region_revision or args.confirm_region:
+            from . import quick_find_region
+            approved = quick_find_region.approval(args, data)
         if not resume and args.cached_only:
             with closing(db.connect(data / db.DB_FILENAME, read_only=True)) as conn:
                 result = cached(engine.Workbench(data, conn=conn), args, countries, cap=args.max_items or 5000,
@@ -1079,9 +1097,12 @@ def main(argv=None):
                     'Not enough fresh results. To run checks, omit --cached-only and --min-valid-seconds.')
         elif resume or args.plan is not None:
             from . import quick_find_plan
-            result = quick_find_plan.run(args, data, countries, output)
+            result = quick_find_plan.run(args, data, countries, output, approved=approved)
         else:
             result = _find(args, data, countries)
+        if 'region' in result and (output is not None or not args.json and not result.get('planned_only')):
+            region = result['region']
+            print(f"{region['country']} r{region['revision']} — {region['warning']}", file=sys.stderr)
         if result.get('planned_only'):
             text = json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2) + '\n'
             if output is not None:
@@ -1113,6 +1134,9 @@ def main(argv=None):
             if result.get('can_resume'):
                 print(tr('Для продолжения используйте --resume с тем же файлом плана.',
                          'Continue with --resume and the same plan file.'), file=sys.stderr)
+                if 'region' in result:
+                    print(tr('Повторите параметры набора и --confirm-region.',
+                             'Repeat the preset options and --confirm-region.'), file=sys.stderr)
         return 0 if result['goal_met'] else 1
     except KeyboardInterrupt:
         return 130

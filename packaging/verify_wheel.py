@@ -116,7 +116,7 @@ def verify(path):
                        'completion', 'asset_catalog', 'delivery_signature', 'offline_delivery', 'pipx_update',
                        'pipx_mirror', 'domain_blocklist', 'filter_presets', 'gallery_repository',
                        'allowlist_from_usage', 'allowlist_from_usage_group', 'group_plan',
-                       'quick_find', 'quick_find_plan', 'personal_pair', 'private_find_plan', 'private_find_api', 'collection_find',
+                       'quick_find', 'quick_find_plan', 'quick_find_region', 'personal_pair', 'private_find_plan', 'private_find_api', 'collection_find',
                        'device_bundle', 'device_bundle_check', 'phone_control', 'phone_control_page',
                        'mcp_status', 'network_trust_panel', 'trusted_networks', 'trusted_networks_windows',
                        'trusted_networks_linux', 'trusted_networks_macos', 'host_vpn', 'host_vpn_linux',
