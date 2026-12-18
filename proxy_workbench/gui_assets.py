@@ -101,7 +101,20 @@ if not DEMO_DIR.is_dir() and (ROOT.parent / 'pyproject.toml').is_file():
     DEMO_DIR = ROOT.parent / 'docs'
 UI_ASSETS = {
     **{f'/{name}.js': (ROOT / 'ui' / f'{name}.js', 'text/javascript')
-       for name in ('bootstrap', 'source-compare', 'start-guide', 'quick-start', 'check-plan', 'quality-report', 'quality-changes', 'quality', 'compare',
+       for name in (
+                    'api-keys',
+                    'country-combobox',
+                    'desktop-status',
+                    'export-comparison',
+                    'language-menu',
+                    'local-maintenance',
+                    'pools',
+                    'result-rows',
+                    'scan-monitor',
+                    'scan-presets',
+                    'service-catalog',
+                    'source-catalog',
+                    'bootstrap', 'source-compare', 'start-guide', 'quick-start', 'check-plan', 'quality-report', 'quality-changes', 'quality', 'compare',
                     'personal', 'share-report', 'alerts', 'thresholds', 'selection', 'providers',
                     'gateway-traffic', 'gateway-connections', 'local-failures', 'gateway-lan', 'client-examples', 'developer-export', 'region-options', 'issue-report', 'version-notice', 'desktop-updates', 'glossary',
                     'group-ports', 'allowlist-from-usage', 'attempt-report', 'network-trust',
