@@ -1053,6 +1053,7 @@
   const digestDialog = document.getElementById('https-digest-dialog');
   function clearDigest() {
     if (digestDialog.open) digestDialog.close();
+    digestDialog.removeAttribute('aria-labelledby');
     digestDialog.replaceChildren();
   }
   digestDialog.addEventListener('close', () => { if (!digestDialog.open) clearDigest(); });
@@ -1072,6 +1073,7 @@
       const content = node('div', '', uiLabel('provider.loading'));
       content.setAttribute('role', 'status');
       digestDialog.replaceChildren(node('div', 'dialog-heading', title, refresh, close), content);
+      digestDialog.setAttribute('aria-labelledby', title.id);
       if (!digestDialog.open) digestDialog.showModal();
       loadDigest(content, {job_id:row.id, collection_id:row.collection_id},
         () => digestDialog.open && digestDialog.contains(content));

@@ -119,6 +119,7 @@ class Private(unittest.TestCase):
         with patch.object(target_health_digest, 'desktop', delayed):
             page.locator(f'[data-job-digest="{first}"]').click()
             self.assertTrue(ready.wait(5))
+            expect(panel).to_have_accessible_name('Explain HTTPS queue')
             page.keyboard.press('Escape')
             page.locator(f'[data-job-digest="{second}"]').click()
             expect(panel.locator('[data-digest-finding="timeout"]')).to_contain_text('Check the device connection')
@@ -130,6 +131,7 @@ class Private(unittest.TestCase):
         expect(panel).to_contain_text('No reply 3')
         page.evaluate("setLang('ru')")
         expect(panel).to_be_empty()
+        self.assertIsNone(panel.get_attribute('aria-labelledby'))
         action = page.locator(f'[data-job-digest="{first}"]')
         expect(action).to_have_text('Разобрать очередь HTTPS')
         action.click()
