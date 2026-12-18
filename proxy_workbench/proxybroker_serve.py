@@ -1,7 +1,7 @@
 """One explicitly selected personal listener for the lifetime of a CLI job."""
 from __future__ import annotations
 
-from contextlib import ExitStack, closing
+from contextlib import ExitStack, closing, contextmanager
 import getpass
 import json
 import os
@@ -236,10 +236,11 @@ def _serve(desk, args, stop):
             args.logger.info('serve: loopback listener stopped')
 
 
-def run(args):
-    _validate(args)
+@contextmanager
+def _file_desk(directory, piped):
+    """Keep both CLI readers on the same local-only vault and folder lock."""
     try:
-        data = group_plan._check_folder(corporate_bundle.local_path(args.data))
+        data = group_plan._check_folder(corporate_bundle.local_path(directory))
         lock = data / group_plan.LOCK
         _regular(lock, missing=True)
         _regular(data / file_vault.FILENAME)
@@ -249,19 +250,8 @@ def run(args):
             except RuntimeError:
                 raise ServeError('gui_or_manager_busy') from None
             desk = stack.enter_context(closing(personal.PersonalDesk(data, file_only=True)))
-            _unlock(desk, args.passphrase_stdin)
-            if args.list_accounts:
-                rows = [dict(id=row['id'], revision=row['revision'], endpoint=row['proxy'],
-                             fresh=_fresh(row)) for row in desk._items()]
-                print(json.dumps(rows, allow_nan=False))
-            else:
-                stop = threading.Event()
-                if threading.current_thread() is threading.main_thread():
-                    for number in (signal.SIGINT, signal.SIGTERM):
-                        previous = signal.signal(number, lambda *_: stop.set())
-                        stack.callback(signal.signal, number, previous)
-                _serve(desk, args, stop)
-        return 0
+            _unlock(desk, piped)
+            yield desk
     except ServeError:
         raise
     except personal.PersonalError as exc:
@@ -271,3 +261,20 @@ def run(args):
     except (OSError, ValueError, RuntimeError, sqlite3.Error, file_vault.VaultError,
             system_proxy.ProxyError):
         raise ServeError('gateway_unavailable') from None
+
+
+def run(args):
+    _validate(args)
+    with _file_desk(args.data, args.passphrase_stdin) as desk, ExitStack() as stack:
+        if args.list_accounts:
+            rows = [dict(id=row['id'], revision=row['revision'], endpoint=row['proxy'],
+                         fresh=_fresh(row)) for row in desk._items()]
+            print(json.dumps(rows, allow_nan=False))
+        else:
+            stop = threading.Event()
+            if threading.current_thread() is threading.main_thread():
+                for number in (signal.SIGINT, signal.SIGTERM):
+                    previous = signal.signal(number, lambda *_: stop.set())
+                    stack.callback(signal.signal, number, previous)
+            _serve(desk, args, stop)
+    return 0

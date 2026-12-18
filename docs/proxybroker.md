@@ -108,6 +108,8 @@ flag names. `grab` and `find` have all of them. `serve` lacks
 measurements. The original global flag names are present, with the local
 restrictions above. For example, a saved judge or TLS filter cannot apply
 to a personal port. `serve --strict` checks the single account's transport.
+Run [an offline preflight](#check-a-serve-command-before-migration) to
+see which settings and measurements your existing command would need.
 The adapter exposes no public discovery, SMTP, SOCKS4, updater, raw proxy
 connections or upstream `Provider`, `Judge`, `Checker` and `Server` objects.
 
@@ -116,7 +118,7 @@ To repeat the release tests from this repository, set
 `examples` directory and run the following command.
 
 ```sh
-python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231 tests.test_localbroker233 tests.test_broker239 tests.test_broker241 tests.test_broker243 tests.test_broker245 tests.test_broker321 tests.test_broker323 tests.test_broker_post163
+python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231 tests.test_localbroker233 tests.test_broker239 tests.test_broker241 tests.test_broker243 tests.test_broker245 tests.test_broker321 tests.test_broker323 tests.test_broker_post163 tests.test_broker_preflight166
 ```
 
 The tests check SHA-256 before running each example in temporary storage.
@@ -1441,6 +1443,77 @@ This is a migration subset. Third-party sources, public directory lookup,
 network probes, replay of client requests and
 unrecognized options are unavailable. The adapter does not replace an
 empty personal selection with a public collection.
+
+## Check a serve command before migration
+
+Put the old ProxyBroker 0.3.2 `serve` command after `--`. You can omit
+the initial `proxybroker`. This offline check requires no vault or installed
+copy of ProxyBroker. It opens no port and runs no part of the command.
+
+```sh
+proxy-workbench proxybroker preflight -- proxybroker serve --types HTTP --port 8181
+proxy-workbench proxybroker preflight -- serve --types HTTP --lvl High --dnsbl zone.example --post
+```
+
+The first report is `pending` until you select an account. The second is
+`blocked` and lists three missing measurements. The personal account has no
+HTTP level tied to a judge baseline, clear answers for the requested DNSBL
+zones or approved POST result. Its checks use GET or HEAD. A saved collection
+result for the same address cannot establish these facts for this login.
+If you require those filters, keep them on [saved results](#select-a-saved-judge).
+
+For an existing command saved in a private text file, use
+`proxy-workbench proxybroker preflight --line-stdin < command.txt`.
+Supply one line of up to 65,536 characters and 1,024 arguments, with POSIX
+quoting. The reader splits words without expanding variables, substitutions
+or wildcards. Avoid pasting untrusted commands into your shell. Keep secrets
+out of arguments and shell history. Reports omit all supplied values.
+
+To compare the proposed TCP settings with one encrypted file account, close
+Desktop and [get its ID and revision](#start-a-personal-port-from-the-cli).
+Put all four Workbench options **before** `--`. Use the hidden passphrase
+prompt or `--passphrase-stdin` with a private pipe. The latter cannot share
+stdin with `--line-stdin` or the proposed address filter `--data -`.
+
+```sh
+proxy-workbench proxybroker preflight --workbench-data DATA \
+  --account ACCOUNT_ID --revision REVISION --confirm-owner \
+  -- serve --types HTTP -s --max-resp-time 0.25 --port 8181
+```
+
+Read each `checks` entry for the option, status and local requirement.
+A supported setting can still require the account to match. The check uses
+the current account revision, freshness, quarantine and account traffic limit.
+It compares scheme, country and saved latency when requested. It inspects
+only the spelling of `--data` and `--provider` paths. Their contents and
+account membership remain pending until startup.
+
+| JSON result | CLI exit | Meaning |
+|---|---|---|
+| `matched` | 0 | All requested comparisons passed for this account at review time. |
+| `pending` | 0 | No known conflict. An account or file check remains. |
+| `blocked` | 1 | At least one conflict or missing measurement. Review all blocked options. |
+| `error` on stderr | 2 | Invalid input, a stale revision or unavailable vault. No report was issued. |
+
+Every report has `applied: false`. Port availability, the denylist and
+provider budget remain startup checks. Workbench selects a port automatically
+when you omit `--port`, even if the old client expected 8888. Starting
+[`serve`](#start-a-personal-port-from-the-cli) requires a separate command
+with a fresh owner confirmation.
+
+In Python, pass a list or tuple of arguments or a single quoted command.
+The function returns the same dictionary and raises `BrokerError` on input
+or vault errors. To compare one account, supply keyword arguments `data`,
+`account`, `revision` and `confirm_owner=True`.
+
+```python
+from proxy_workbench.proxybroker import preflight
+
+report = preflight(["serve", "--types", "HTTP", "--post"])
+for check in report["checks"]:
+    if check["status"] == "blocked":
+        print(check["option"], check["detail"])
+```
 
 ## Start a personal port from the CLI
 
