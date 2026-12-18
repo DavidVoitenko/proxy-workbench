@@ -147,6 +147,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **Source checkout.** For an offline Windows x64 computer, a maintainer can [prepare a ZIP with embedded Python](windows-embedded.md). For an antivirus warning, stop and [check the download](download-warnings.md). Keep your security software enabled.
 
+**After 3.2.0, from source.** If an update stops, [compare private data](update-preflight.md#check-what-happened-to-private-data) with the verified backup before restoring. In `user_data` check for changed or missing original records. An `unknown` result leaves the counts unconfirmed.
+
 **After 3.2.0, from source.** After cancelling a [download from several mirrors](asset-catalog.md#prepare-updates-in-desktop), keep the caches. Review the mirror order again and confirm that the publisher and release match. Workbench verifies saved bytes before resuming the installer and Mihomo downloads. Installation needs separate approval.
 
 **After 3.2.0, from source.** If the [first launch after an update](update-preflight.md#first-launch-after-an-interrupted-installation) stops, keep the installation folder and [compare the data with your encrypted backup](update-preflight.md#compare-data-after-an-interrupted-update). A [partially installed Windows portable kit](portable.md#after-an-interrupted-windows-install) stays closed until recovery. The [12-file checklist](signing.md#release-320) also covers the checksum file for 3.2.0.
@@ -369,6 +371,8 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 <a id="gateway"></a>
 
 ## Connect an application
+
+**After 3.2.0, from source.** To use a [checked personal subscription in a split tunnel](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli), choose **Split TUN** on a passed row in Desktop. Review each route, then approve the recheck and credential export. In the CLI use `--from-check` with `--tun`. Only the separate client can start this profile.
 
 **After 3.2.0, from source.** Before installing a [signed regional update](region-presets.md#import-a-signed-regional-update-in-desktop), check which subscriptions would pause or need a fresh DNS measurement. On Windows, [`app-routes run-windows`](app-routes-windows.md#один-https-запрос-из-дочернего-python) can test one approved HTTPS request from a child Python process. Native Windows verification is pending.
 
@@ -723,6 +727,8 @@ To read fresh results without starting another check, use [the saved matches end
 
 **Source checkout.** To [monitor one page you control with Crawl4AI](change-monitor.md#crawl4ai), confirm the host and ownership marker. The private gateway retrieves the page. A local container processes the verified response without network access.
 
+**After 3.2.0, from source.** A key restricted to specific pools now sees the same jobs on the [dashboard](api.md#list-jobs-for-a-status-dashboard), on individual job pages and in result streams. The same scope applies to control requests. For an offline selection, use a [saved JSON report or page](proxybroker.md#reuse-a-saved-json-report) to narrow the current results.
+
 **After 3.2.0, from source.** In [`stage-inputs`](api.md#stage-files-from-the-terminal), repeat `--input FILE` in order. Check the offline preview, then use `--confirm SHA256 --resume FILE` to prepare the list on the loopback API. After a lost reply, repeat the same command with the same checkpoint. Submit the returned IDs separately when ready.
 
 **After 3.2.0, from source.** In [job progress](api.md#poll-several-jobs-in-one-snapshot) or [`watch-jobs`](watch-jobs.md), use `staged.bytes_remaining` for the amount of TXT left to read. `candidates_remaining` counts input rows after deduplication within each file. Older lists can omit it. Read the queue separately to see how many checks finished.
@@ -840,6 +846,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 **Source checkout.** Use [telegram-profile --batch](telegram-profile.md#choose-a-saved-address) for a local list of up to 32 of your checked SOCKS5 addresses without passwords. Keep the page private. Its freshness label cannot revoke copied links.
 
 **Source checkout.** To [export your own MTProto settings](telegram-profile.md#export-your-own-mtproto-addresses), start with `telegram-profile --mtproto FILE`. Confirm the selected rows before saving. The HTML and QR codes contain unencrypted secrets. No Telegram connection is tested.
+
+**After 3.2.0, from source.** If the private GitHub snapshot loses the final reply, [check the recovery result](export-events.md#recover-a-lost-github-branch-reply). `reconciled: true` means that Workbench verified the intended commit and all five files by reading the destination again.
 
 **After 3.2.0, from source.** Under **Results**, open **Regional redirect review (HAR)** and select [**Compare two Workbench HARs**](redirect-report.md#compare-two-workbench-hars-in-desktop). Compare two matching recordings, then [inspect timing and failures](redirect-report.md#finding-slowdowns-and-failures). For a [ZeroOmega backup](omega-profile.md#download-from-desktop), keep the original file and check the new profile and port before restoring the copy.
 

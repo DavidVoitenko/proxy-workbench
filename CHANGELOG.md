@@ -4,6 +4,18 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Personal clients and saved job access
+
+- Export split routes for one approved node from pinned subscriptions or mixed inputs. Recheck all selected destinations before saving its credential.
+- Apply collection and pool permissions consistently to job pages, events, results and actions. Reuse a saved Workbench or ProxyBroker JSON page to narrow an offline selection.
+- Compare counts of original private records after an interrupted update. Verify an uncertain branch update in the private GitHub workflow without repeating the write.
+
+### Личные клиенты и доступ к заданиям
+
+- Для одного узла из закреплённой подписки или смешанного списка можно сохранить раздельные маршруты после проверки всех выбранных адресатов.
+- В списке заданий, событиях, результатах и командах действуют одинаковые права на коллекции и пулы. Сохранённая страница JSON из Workbench или ProxyBroker позволяет сузить выборку без новых запросов.
+- После прерванного обновления можно сверить количество сохранившихся личных записей. При потере ответа GitHub результат обновления закрытой ветки сверяется без повторной записи.
+
 ### Private TXT uploads and saved work
 
 - `stage-inputs` splits one or more private TXT lists, validates every part offline and resumes uploads to the local API. A lost reply can recover the original import ID.

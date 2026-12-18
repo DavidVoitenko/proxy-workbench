@@ -1476,6 +1476,30 @@ keep their existing routes. A service that changes IP may go directly.
 Stopping the client can also restore a direct route. This file is separate
 from the administrator-installed default-route service.
 
+### Linux test with private publishers
+
+After 3.2.0, the CLI was exercised in three disposable Linux ARM64 guests
+without external adapters. Each guest ran a private HTTPS publisher and
+service in a separate network namespace. The unprivileged CLI used the
+subscription URL file and pinned response digest, reviewed the list,
+checked the services, then exported each selected row separately.
+The final selection in each group included a local file with a duplicate.
+A second export using the consumed receipt and a fresh destination was refused.
+
+| Protocol | Exported profiles | Routes per profile |
+| --- | ---: | ---: |
+| VLESS, VMess and Trojan over TLS | 3 | 1 |
+| Shadowsocks AEAD and Shadowsocks 2022 | 5 | 1 |
+| Hysteria 2 and TUIC v5 | 2 | 2 |
+
+The guest administrator loaded the exact ten files in Mihomo 1.19.35.
+For each profile the approved route used the TUN interface. The server
+itself and a control address stayed on the original interface. Each
+of the twelve approved routes returned HTTP 204 over verified HTTPS.
+Stopping the client restored the original route. The Windows and macOS
+system tunnels, external publishers and public nodes were outside this test.
+The CLI itself never changed system routes.
+
 ## Verification scope
 
 The [subscription split profile tests](../tests/test_nodetun158.py) use
