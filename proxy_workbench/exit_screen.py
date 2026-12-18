@@ -14,13 +14,12 @@ import weakref
 
 import httpx
 
-from . import db, exit_ip2proxy, region_qa, route_policy, tls
+from . import db, exit_ip2proxy, exit_pauses, region_qa, route_policy, tls
 
 
 _ECHO = 'https://api64.ipify.org?format=json'
 _LOOKUP = 'https://proxycheck.io/v3/?tag=0'
 _PAGE = 32
-_HOUR = 3600
 _stores = weakref.WeakValueDictionary()
 _lock = threading.Lock()
 
@@ -31,7 +30,7 @@ def for_folder(data):
     with _lock:
         store = _stores.get(key)
         if store is None:
-            store = _stores[key] = Screen()
+            store = _stores[key] = Screen(key)
         return store
 
 
@@ -150,26 +149,22 @@ async def _lookup(ip):
 class Screen:
     """Only explicit lookups touch the network. The public pools see an immutable snapshot."""
 
-    def __init__(self):
+    def __init__(self, data):
         self._review = threading.Lock()
         self._lock = threading.Lock()
         self._attempts = deque()
-        self._until = {}
-        self._next = None
-        self.blocked = frozenset()
+        self._cache = exit_pauses.Cache(data)
         self._pending = {}
 
-    def _expire(self, now):
-        self._until = {key: deadline for key, deadline in self._until.items() if now < deadline}
-        blocked = frozenset(self._until)
-        if self.blocked != blocked:
-            self.blocked = blocked
-        self._next = min(self._until.values(), default=None)
+    @property
+    def blocked(self):
+        """Lock-free immutable snapshot for selection and admission."""
+        return self._cache.blocked
 
     def snapshot(self):
+        """Off-loop refresh for public listeners and the Desktop."""
         with self._lock:
-            if self._next is not None and time.monotonic() >= self._next:
-                self._expire(time.monotonic())
+            self._cache.refresh(time.monotonic)
             return self.blocked
 
     @staticmethod
@@ -183,9 +178,7 @@ class Screen:
 
     def _pause(self, ip):
         with self._lock:
-            now = time.monotonic()
-            self._until[ip] = now + _HOUR
-            self._expire(now)
+            self._cache.pause(ip, time.monotonic)
 
     @staticmethod
     def _current(app):

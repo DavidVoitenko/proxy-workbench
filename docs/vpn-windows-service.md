@@ -75,8 +75,68 @@ code-signing process before distribution. Never bypass Windows warnings.
 | Direct `github.com/tailscale/wf` `v0.0.0-20261217075928-a7e78b7e3968` | Pinned [WFP bindings](https://pkg.go.dev/github.com/tailscale/wf), verified module and go.mod hashes. Used for transactions, filters and app IDs. | Native enforcement and advisory applicability remain unverified. |
 | Indirect `go4.org/netipx` `v0.0.0-20260823151212-3075585bcbeb` | Pinned address conversion dependency of wf. Both hashes verified. | No separate advisory assessment. |
 
+## Offline preflight
+
+Before creating the service directory, run
+[Test-WindowsTunnel.ps1](../native/windows-tun/Test-WindowsTunnel.ps1)
+on the **target** Windows 10 or later machine. Use an ordinary, non-elevated
+64-bit PowerShell session in the root of a trusted local checkout. Use the
+same local 64-bit Python 3.13+ environment and installed project dependencies
+as for the [private kit](windows-tunnel-kit.md). Check that `python.exe` on
+PATH belongs to this environment. The script calls the local verifier with
+isolated imports and bytecode writes disabled. No download or network probe
+is needed. Keep execution policy and Windows security checks in force.
+
+Set `$serviceHash` from the approved build record and `$checksumsHash` from
+the independently retained `checksums_sha256` printed at preparation. Bring
+the separate profile approval. Never take these values from the received
+kit. Choose `arm64` for Windows on ARM, even when a desktop app runs under x64
+emulation. Use absolute paths on private fixed storage.
+
+```powershell
+$work = Join-Path $HOME 'TunnelReview'
+$arch = 'amd64'
+$kit = Join-Path $work 'kit'
+$approvalFile = Join-Path $work 'approval/profile.sha256'
+& .\native\windows-tun\Test-WindowsTunnel.ps1 -Arch $arch -Kit $kit `
+    -Approval $approvalFile -ServiceSha256 $serviceHash -ChecksumsSha256 $checksumsHash
+if ($LASTEXITCODE -ne 0) { throw 'Stop before installation' }
+```
+
+Require exit code 0 and `preflight=ok` with the expected architecture for
+Windows, the service, Mihomo and embedded Wintun. The verifier obtains
+the native OS architecture with `IsWow64Process2`, checks the complete kit
+and canonical profile, and compares the regenerated listing to the trusted
+hash. It checks the embedded Wintun DLL's PE32+ header and exact SHA-256
+inside the pinned Mihomo executable. Do not add a separate DLL. Repeat
+the review of both embedded images whenever the core pins change.
+
+On `preflight=blocked` (exit 2), stop at the first reported problem. Treat
+any other output or inability to run the script as an incomplete check.
+
+| Reason | Next check |
+| --- | --- |
+| `windows_64bit_required`, `windows_python_required`, `ordinary_user_required`, `verifier_unavailable` | Check the Windows version, non-elevated session, Python environment and trusted source tree. |
+| `unsupported_windows_arch`, `windows_arch_mismatch`, `invalid_windows_executable` | Confirm native x64 or ARM64, target choice and both console PE images. |
+| `service_mismatch`, `binary_mismatch`, `wintun_mismatch`, `invalid_wintun_image` | Review the service build record and exact release ZIP for that architecture. |
+| `profile_mismatch`, `invalid_default_tun`, `external_approval_required` | Recheck the original Windows default-route export and separate approval file. |
+| `checksums_mismatch`, `kit_mismatch`, `invalid_kit_file_size`, `missing_file`, `unexpected_file` | Recheck the independent listing hash and entire private transfer, including the target architecture and guard approval. |
+| `service_exists`, `installation_path_exists`, `adapter_exists`, `mihomo_running` | Review the previous installation, existing `pwbtun0` or running core locally. Follow recovery guidance before replacement. |
+| `base_filtering_engine_stopped`, `base_filtering_engine_unknown` | Ask the Windows administrator to check the Base Filtering Engine required by WFP. |
+| `network_changed`, `missing_ipv4_route`, `conflicting_ipv4_routes` | Check the local IPv4 routes and other tunnels. Retry on a stable network. |
+| Query or path failures | Verify local access and fixed storage. Do not assume an unreadable service, directory or adapter is absent. |
+
+This is a read-only snapshot. It never runs the kit, loads Wintun, installs
+a service, enables filters or changes routes. The IP Helper samples require
+a stable route to the approved proxy and the same interface for the IPv4
+sample `192.0.2.1`. A special route to this sample can cause a refusal.
+The service still checks actual default-route metrics and ties at start.
+Signatures, final ACLs, driver loading, existing WFP registrations, DNS,
+connectivity and recovery still need separate checks.
+
 ## Administrator installation
 
+Complete the [offline preflight](#offline-preflight) first.
 A local administrator must approve the **complete** profile and the exact
 executable bytes. The service runs as LocalSystem to manage the adapter.
 Review [service accounts](https://learn.microsoft.com/en-us/windows/win32/services/service-user-accounts)
@@ -281,7 +341,10 @@ checked approval binding, the rolling retry limit and teardown ordering.
 sleep and wake, conflicting routes, loss of a route, interface changes,
 a route change during WFP activation and a manual stop during suspension.
 Both service binaries were packed with the pinned Mihomo ZIP for their
-architecture and each kit was reverified offline. Python tests exercised [the CLI and Chrome
+architecture and each kit was reverified offline. The [preflight tests](../tests/test_wintun220.py)
+used simulated Windows APIs. Both pinned embedded DLLs were checked as data
+on macOS. PowerShell on macOS exercised the non-Windows refusal only.
+Python tests exercised [the CLI and Chrome
 controls](../tests/test_service203.py) with simulated service APIs.
 The Windows workflow includes non-mutating filter-plan, ACL and job-object tests without
 installing a service or starting a real tunnel. Those Windows tests have

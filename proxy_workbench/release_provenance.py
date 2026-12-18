@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 from . import update_preflight as files
 from .branding import PROJECT_URL
@@ -71,7 +72,7 @@ def asset_names(tag):
     return names
 
 
-def gh(*args, timeout=60, failure='github', name=None):
+def gh(*args, timeout=60, failure='github', name=None, offline=False):
     # Never implicitly search the download folder for an executable on Windows.
     command = 'gh.exe' if os.name == 'nt' else 'gh'
     executable = next((Path(p) / command for p in os.get_exec_path()
@@ -81,6 +82,15 @@ def gh(*args, timeout=60, failure='github', name=None):
         raise VerificationError('gh_missing')
     env = dict(os.environ, GH_HOST='github.com', GH_PROMPT_DISABLED='1',
                GH_NO_UPDATE_NOTIFIER='1', GH_TELEMETRY='false')
+    if offline:
+        # A saved attestation must never fall back to a live lookup. Also
+        # disable gh's background checks and block accidental HTTP requests
+        # in this child process, even if the caller configured NO_PROXY.
+        if args[:2] != ('attestation', 'verify') or not {'--bundle', '--custom-trusted-root'} <= set(args):
+            raise VerificationError('attestation', name)
+        env['GH_NO_EXTENSION_UPDATE_NOTIFIER'] = '1'
+        for key in ('HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY'):
+            env[key] = env[key.lower()] = '' if key == 'NO_PROXY' else 'http://127.0.0.1:0'
     try:
         return subprocess.run([executable, *args], env=env, stdin=subprocess.DEVNULL,
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
@@ -95,7 +105,7 @@ def verify_tagged_bundle(path, bundle, root, *, repository, workflow, commit, ta
        '--signer-workflow', workflow, '--source-digest', commit,
        '--source-ref', f'refs/tags/{tag}', '--predicate-type', PREDICATE,
        '--bundle', str(bundle), '--custom-trusted-root', str(root),
-       failure='attestation', name=path.name)
+       offline=True, failure='attestation', name=path.name)
 
 
 def _api(path):
@@ -236,18 +246,32 @@ def verify_release(tag, target, *, all_assets=False, commit=None):
 
 
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    prog = 'proxy-workbench verify-release'
+    if argv and argv[0] in ('save', 'check'):
+        from . import release_proof
+        return release_proof.main(argv, prog=prog)
     utf8_output()
-    parser = argparse.ArgumentParser(prog='proxy-workbench verify-release', description=tr(
-        'Сверить файл и SHA256SUMS по данным GitHub и проверить аттестации через gh.',
-        'Compare a download and SHA256SUMS with GitHub and verify attestations via gh.'))
+    parser = argparse.ArgumentParser(prog=prog, description=tr(
+        'Онлайн сверить файл и SHA256SUMS или весь выпуск с GitHub через gh.',
+        'Online: check one download and SHA256SUMS or the entire release with GitHub via gh.'),
+        formatter_class=argparse.RawDescriptionHelpFormatter, epilog=tr(
+            'Для полного выпуска по тегу с известным коммитом (нужен gh):\n'
+            '  proxy-workbench verify-release save --help   сохранить доказательства онлайн\n'
+            '  proxy-workbench verify-release check --help  повторить проверку офлайн по сохранённому SHA-256',
+            'For a complete tag build with an independently reviewed commit (requires gh):\n'
+            '  proxy-workbench verify-release save --help   save evidence online\n'
+            '  proxy-workbench verify-release check --help  check offline with the retained proof SHA-256'))
     parser.add_argument('tag', metavar='vVERSION')
     target = parser.add_mutually_exclusive_group(required=True)
-    target.add_argument('file', nargs='?', metavar='FILE', type=Path)
+    target.add_argument('file', nargs='?', metavar='FILE', type=Path, help=tr(
+        'файл с исходным именем рядом с SHA256SUMS', 'original filename with SHA256SUMS alongside'))
     target.add_argument('--all', metavar='DIR', type=Path, help=tr(
-        'папка со всеми вложениями выпуска', 'folder with every release asset'))
+        'все аттестованные файлы с SHA256SUMS, без updates.json',
+        'all attested assets including SHA256SUMS, excluding updates.json'))
     parser.add_argument('--commit', type=str.lower, help=tr(
         'ожидаемый коммит тега (40 символов)', 'expected full tag commit (40 hex characters)'))
-    parser.add_argument('--json', action='store_true')
+    parser.add_argument('--json', action='store_true', help=tr('отчёт JSON', 'print JSON report'))
     args = parser.parse_args(argv)
     report = verify_release(args.tag, args.file or args.all, all_assets=args.all is not None, commit=args.commit)
     if args.json:

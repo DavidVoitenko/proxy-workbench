@@ -198,7 +198,7 @@ direct HTTP 200. The other services must have passed throughout.
 | Finding | What to check |
 | --- | --- |
 | `client_limit` | All first-service reads reached the saved response ceiling. Compare `limit_bytes` with the expected size. A smaller run allowance has its own [per-attempt evidence](#interpret-failed-transfers). |
-| `path_interruption` | Only `failed_item` stopped at the same byte count on all its attempts. The other paths completed longer responses. Review that queue position and the service logs. This finding cannot locate the fault. |
+| `path_interruption` | Only `failed_item` stopped at the same byte count on all its attempts. The other paths completed longer responses. With multiple checks, read `sequence.finding` to see whether the same path stopped again. |
 | `interrupted_transfer` | Every path stopped below the ceiling. Check `service_review.sequence.finding` to see whether it happened again. |
 
 For example, two checks with six reads each stopping at 16,384 bytes
@@ -210,7 +210,7 @@ attempts in the sequence. The [same tolerance](#compare-interrupted-downloads)
 applies throughout. Three checks at 16,384, 16,500 and 16,600 bytes give
 `different_lengths` even though each adjacent pair is close.
 
-Each interrupted window includes its sequence to date. A new sequence
+Each `interrupted_transfer` window includes its sequence to date. A new sequence
 starts after any other finding or a gap over 120 seconds between window
 starts or between the nearest controls. `insufficient_control_times` and
 `paths_not_comparable` leave the repeat unconfirmed. A shared connection
@@ -218,12 +218,35 @@ failure followed by a clean window appears separately as recovery from
 `internet_connection`. A matching direct gateway error can yield
 `target`. See [the diagnosis table](#read-the-overall-diagnosis).
 
+For a single affected path, `sequence` appears from the second comparable
+check onward, including checks in the same window. For example, a proxy
+at position 1 stopped at 16,480 bytes in the first check. In the next
+check, 90 seconds later, it moved to position 3 and stopped at 16,384.
+If every other path completed at least 24,576 bytes in both checks,
+`failed_item` is 3 and `sequence.finding` can be `repeated_threshold`.
+`sequence.attempts` counts interrupted reads only. The smallest completed
+read on the other paths is `sequence.min_completed_bytes`. Stops at
+16 KiB and 20 KiB give `different_lengths` under the same tolerance.
+
+Check `sequence.finding` for `different_path` if the same queue number
+was reused by a different failing endpoint. `peer_progress_unconfirmed`
+means the other paths did not all finish beyond the highest interruption
+in the sequence. Neither finding confirms a repeat or recovery. Switching
+between one interrupted path and all interrupted paths starts a new sequence.
+
+When a window lacks a matching direct HTTP 200, check `service_review.reason`
+and `windows[].reasons` for `control_missing`, `control_unusable` (for
+example a late check) or `control_conflict`. A direct HTTP 200 confirms
+only the headers. The longer completed reads come from the other proxy
+paths. No saved control proves how many body bytes arrived directly.
+
 To confirm recovery, every completed read must exceed the **largest**
 interruption in the sequence. For example, if reads stopped at
 16,384–16,480 bytes and every later
 attempt completed with HTTP 200 and at least 16,481 bytes, the next
 clean window can show `event: recovery` and
-`recovered_from: interrupted_transfer`. The window gives
+`recovered_from: interrupted_transfer` or `recovered_from: path_interruption`
+according to the preceding window. The window gives
 `min_completed_bytes`. A single shorter response or one ending at
 16,480 leaves the event `unconfirmed`, even when the status checks passed.
 Transfer, single-path and indirect gateway recoveries require the same

@@ -17,6 +17,8 @@ macOS · `shasum -a 256 'FILE'`
 
 Для следующих выпусков с подтверждённым `SHA256SUMS` используйте доверенную установку и авторизованный GitHub CLI. Команда [`proxy-workbench verify-release vVERSION FILE`](docs/download-warnings.md#проверка-выпуска-через-github) не относится к 3.1.0.
 
+Для полной сборки по тегу [сохраните доказательства онлайн и проверьте их офлайн](docs/signing.md#repeat-the-check-offline) командами `proxy-workbench verify-release save` и `proxy-workbench verify-release check`. Храните SHA-256 доказательства и проверенный коммит отдельно.
+
 ## 🚀 Быстрый старт
 
 С Python 3.11+, Git и pipx установите стабильную версию и запустите её.

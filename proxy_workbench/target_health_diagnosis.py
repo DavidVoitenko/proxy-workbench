@@ -211,6 +211,19 @@ def _same_paths(group):
     return bool(paths) and all(r.get('endpoints') == paths for r in group)
 
 
+def _path_gap(group, bounds):
+    # Queue positions can change between jobs. Compare private endpoint IDs
+    # and require every peer to have read beyond the entire observed range.
+    if not _same_paths(group):
+        return 'paths_not_comparable'
+    if 'cut_path' not in group[0]:
+        return
+    if len({r['cut_path'][1] for r in group}) != 1:
+        return 'different_path'
+    if min(r['shortest'] for r in group) <= bounds['max_bytes']:
+        return 'peer_progress_unconfirmed'
+
+
 def _transfer_window(window, group):
     if window['reasons'] == ['client_limit'] and all('body_limit' in r for r in group):
         window.update(finding='client_limit', reasons=['body_limit'], target=0,
@@ -219,21 +232,26 @@ def _transfer_window(window, group):
     if window['reasons'] not in (['similar_interruptions'], ['inconsistent_observations']):
         return
     if not all('interruption' in r for r in group):
-        if any(r['diagnosis']['reason'] != 'similar_interruptions' for r in group):
+        if all('transfer_gap' in r or 'interruption' in r for r in group):
+            window['reasons'] = sorted({r['transfer_gap'] for r in group if 'transfer_gap' in r})
+            window['transfer_unconfirmed'] = True
+        elif any(r['diagnosis']['reason'] != 'similar_interruptions' for r in group):
             window['reasons'] = ['inconsistent_observations']
         return
     bounds = _read_range(group)
     if bounds['max_bytes'] - bounds['min_bytes'] > bounds['tolerance_bytes']:
         window.update(reasons=['different_lengths'], **bounds)
     elif any('cut_path' in r for r in group):
-        # A queue number can be reused for a different endpoint in a later job.
-        if not all('cut_path' in r for r in group) or not _same_paths(group):
+        if not all('cut_path' in r for r in group):
             return
-        shortest = min(r['shortest'] for r in group)
-        if len({r['cut_path'][1] for r in group}) == 1 and shortest > bounds['max_bytes']:
-            newest = group[window['rows'].index(max(window['rows']))]
-            window.update(finding='path_interruption', reasons=['peers_read_further'],
-                          failed_item=newest['cut_path'][0], min_completed_bytes=shortest, **bounds)
+        gap = _path_gap(group, bounds)
+        if gap:
+            window.update(reasons=[gap], **bounds)
+            return
+        newest = group[window['rows'].index(max(window['rows']))]
+        window.update(finding='path_interruption', reasons=['peers_read_further'],
+                      failed_item=newest['cut_path'][0], min_completed_bytes=min(r['shortest'] for r in group),
+                      **bounds)
     else:
         window.update(finding='interrupted_transfer', reasons=['direct_status_only'], **bounds)
 
@@ -242,7 +260,7 @@ def _sequence(windows, jobs, seconds):
     """A control shared by all paths is one observation. Never chain tolerances."""
     last = windows[-1]
     first = len(windows) - 1
-    while first and windows[first - 1]['finding'] == 'interrupted_transfer':
+    while first and windows[first - 1]['finding'] == last['finding']:
         previous, current = windows[first - 1:first + 1]
         if (current['start_offset_s'] - previous['start_offset_s'] > 2 * seconds
                 or min(c['offset_s'] for c in current['controls'])
@@ -250,16 +268,22 @@ def _sequence(windows, jobs, seconds):
             break
         first -= 1
     group = [jobs[i - 1] for w in windows[first:] for i in w['rows']]
+    single_path = last['finding'] == 'path_interruption'
+    if single_path and len(group) == 1:
+        return
     bounds = _read_range(group)
     times = len({r['direct'] for r in group})
+    gap = _path_gap(group, bounds)
     if times < 2:
         finding = 'insufficient_control_times'
-    elif not _same_paths(group):
-        finding = 'paths_not_comparable'
+    elif gap:
+        finding = gap
     elif bounds['max_bytes'] - bounds['min_bytes'] > bounds['tolerance_bytes']:
         finding = 'different_lengths'
     else:
         finding = 'repeated_threshold'
+    if single_path:
+        bounds['min_completed_bytes'] = min(r['shortest'] for r in group)
     last['sequence'] = dict(finding=finding, jobs=len(group), control_times=times,
                             start_offset_s=windows[first]['start_offset_s'], **bounds)
 
@@ -268,18 +292,23 @@ def _transition(previous, current, jobs):
     """Only adjacent, comparable windows can show a return to service."""
     failure = previous['finding']
     if current['finding'] != 'passed' or failure not in (
-            'dns_failure', 'internet_connection', 'target', 'gateway_response', 'path', 'interrupted_transfer'):
+            'dns_failure', 'internet_connection', 'target', 'gateway_response', 'path',
+            'interrupted_transfer', 'path_interruption'):
         return
-    if failure in ('path', 'gateway_response', 'interrupted_transfer'):
+    series = previous.get('sequence', previous)
+    if failure in ('path', 'gateway_response', 'interrupted_transfer', 'path_interruption'):
         # Service responses confirmed directly and device controls do not
         # depend on which proxies happened to be present in a later queue.
         group = [jobs[i - 1] for i in previous['rows'] + current['rows']]
-        if not _same_paths(group) or previous.get('sequence', {}).get('finding') == 'paths_not_comparable':
+        if not _same_paths(group) or series['finding'] == 'paths_not_comparable':
             current.update(event='unconfirmed', reasons=['paths_not_comparable'])
             return
-    if failure == 'interrupted_transfer':
+    if failure in ('interrupted_transfer', 'path_interruption'):
+        if series['finding'] in ('different_path', 'peer_progress_unconfirmed'):
+            current.update(event='unconfirmed', reasons=[series['finding']])
+            return
         shortest = min(jobs[i - 1]['shortest'] or 0 for i in current['rows'])
-        if shortest <= previous['sequence']['max_bytes']:
+        if shortest <= series['max_bytes']:
             current.update(event='unconfirmed', reasons=['read_progress_unconfirmed'])
             return
         current['min_completed_bytes'] = shortest
@@ -294,19 +323,30 @@ def _transfer_result(latest):
         return dict(result, limit_bytes=latest['limit_bytes'],
                     summary=f"Every service 1 read reached the configured {latest['limit_bytes']}-byte limit.",
                     recommendation='Check the saved body limit and expected response size.')
-    if latest['finding'] == 'path_interruption':
-        return dict(result, failed_item=latest['failed_item'],
-                    summary=f"Only path {latest['failed_item']} in the selected job had interrupted reads "
-                            f"for service 1. Every other path completed at least {latest['min_completed_bytes']} bytes.",
-                    recommendation='Review the saved path and service logs. The cause remains unknown.')
-
-    series = latest['sequence']
-    bounds = series if series['finding'] == 'repeated_threshold' else latest
+    series = latest.get('sequence')
+    if series:
+        result['sequence'] = series
+    repeated = series and series['finding'] == 'repeated_threshold'
+    bounds = series if repeated else latest
     low, high = bounds['min_bytes'], bounds['max_bytes']
     size = f'{low} to {high} bytes' if low != high else f'{low} bytes'
     if low == high and not low % 1024:
         size += f' ({low // 1024} KiB)'
-    if series['finding'] == 'repeated_threshold':
+    if latest['finding'] == 'path_interruption':
+        message = f"Service 1 reads through path {latest['failed_item']} of the selected job stopped after {size}"
+        if repeated:
+            message += f" across {series['jobs']} checks"
+        message += f". Every other path completed at least {bounds['min_completed_bytes']} bytes."
+        if series and not repeated:
+            message += ' ' + {
+                'different_path': 'The interrupted path changed between checks.',
+                'paths_not_comparable': 'The proxy lists could not be matched.',
+                'insufficient_control_times': 'The checks share one direct control time.',
+                'peer_progress_unconfirmed': 'Earlier and later peer reads do not all exceed the full range.',
+                'different_lengths': 'The byte counts across checks do not show a common threshold.',
+            }[series['finding']]
+        result.update(failed_item=latest['failed_item'])
+    elif repeated:
         message = (f"Service 1 reads repeatedly stopped at {size} across {series['jobs']} checks. "
                    f"The limit was {series['limit_bytes']} bytes.")
     elif series['finding'] == 'different_lengths':
@@ -314,7 +354,7 @@ def _transfer_result(latest):
     else:
         message = (f"Service 1 reads stopped after {size} on every measured path in the latest window. "
                    "A repeat across checks is unconfirmed.")
-    return dict(result, sequence=series, summary=message + ' Other services passed. Direct HTTP 200 confirms headers only.',
+    return dict(result, summary=message + ' Other services passed. Direct HTTP 200 confirms headers only.',
                 recommendation='Compare the byte range with saved service and gateway transfer logs. '
                                'The cause of the interruption is unknown.')
 
@@ -350,7 +390,7 @@ def service_review(records, seconds, stopped):
         if windows:
             _transition(windows[-1], window, jobs)
         windows.append(window)
-        if window['finding'] == 'interrupted_transfer':
+        if window['finding'] in ('interrupted_transfer', 'path_interruption'):
             _sequence(windows, jobs, seconds)
 
     latest = windows[-1]
@@ -362,6 +402,20 @@ def service_review(records, seconds, stopped):
     result = dict(result, latest_window_fresh=latest['latest_window_fresh'])
     if latest['finding'] in ('interrupted_transfer', 'client_limit', 'path_interruption'):
         result = _transfer_result(latest)
+    elif latest.get('transfer_unconfirmed'):
+        reason = latest['reasons'][0]
+        message = {
+            'control_missing': 'No saved direct check covers the interrupted reads.',
+            'control_unusable': 'The saved direct check cannot be paired with every read.',
+            'control_conflict': 'The saved direct check did not confirm a matching HTTP 200.',
+            'peer_progress_unconfirmed': 'The other paths did not all complete longer responses.',
+        }[reason]
+        result.update(finding='unknown', reason=reason, summary='Service 1 reads were interrupted. ' + message,
+                      recommendation='Compare the saved checks and service logs. The cause remains unknown.')
+    elif latest['finding'] == 'unknown' and latest['reasons'] == ['different_path']:
+        result.update(finding='unstable', reason='different_path',
+                      summary='Different proxy paths had interrupted reads in the same window.',
+                      recommendation='Compare the individual paths and service logs.')
     elif latest['reasons'] == ['different_lengths'] and 'min_bytes' in latest:
         result.update(summary='Service 1 reads stopped at different byte counts. No common threshold was found.',
                       recommendation='Compare the saved transfer sizes and service logs.')

@@ -6016,7 +6016,7 @@
     'workspace.connectionReview.riskPrev': "上一组出口",
     'workspace.connectionReview.riskChoose': "选择具有已测量出口的代理",
     'workspace.connectionReview.riskReview': "检查所选出口",
-    'workspace.connectionReview.riskAsk': "我有权将此已测量的出口 IP 分享给 proxycheck.io。请求将直接发送，并暴露我的网络地址。如果同时标记了代理和可能的安全受损，则在当前 Desktop 会话中暂停通过此出口建立新连接一小时。",
+    'workspace.connectionReview.riskAsk': "我有权将此已测量的出口 IP 分享给 proxycheck.io。直接请求也会暴露我的网络地址。如果同时标记了代理使用和可能遭到入侵，则在共享此数据文件夹的所有网关上暂停通过此出口建立新连接一小时。加盐的 IP 哈希和时间数据在重启后仍保留在磁盘上。",
     'workspace.connectionReview.riskEmpty': "没有当前已发布的出口测量结果。请先运行获准的出口检查。",
     'workspace.connectionReview.riskFlagged': "报告使用代理且可能存在安全受损",
     'workspace.connectionReview.riskProxy': "报告使用了代理",

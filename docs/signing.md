@@ -64,21 +64,25 @@ Exit 0 confirms the selected files and list, 1 means verification failed or coul
 
 ### Repeat the check offline
 
-For a release built from a tag, a trusted online machine can save the evidence for every file. Use a trusted checkout, the same full directory as for `--all` and GitHub CLI with `attestation download`, `trusted-root`, `--source-ref` and `--custom-trusted-root` support. Replace `vVERSION` and `COMMIT` with the exact tag and the independently reviewed 40-digit commit. Run from the checkout root with a new proof filename outside the downloads.
+For a release built from a tag, install a trusted copy of Proxy Workbench and GitHub CLI (`gh`) on both machines. Use a version of `gh` that supports `attestation download`, `trusted-root`, `--source-ref` and `--custom-trusted-root`. Use the same complete directory as for `--all`, including `SHA256SUMS` and excluding `updates.json`. Replace `vVERSION` with the exact tag and `COMMIT` with the independently reviewed 40-character hexadecimal commit ID.
+
+**Online**, authenticate `gh` and save to a new file outside the downloads. The command refuses to overwrite an existing proof.
 
 ```sh
-python3 packaging/verify_release_offline.py save vVERSION ./downloads --commit COMMIT --proof ./proof.json
+proxy-workbench verify-release save vVERSION ./downloads --commit COMMIT --proof ./proof.json
 ```
 
 This checks GitHub's tag mapping, inventory, asset digests and bot uploader before and after collecting the attestations. It reconstructs `SHA256SUMS` from the local bytes. It asks `gh` to verify each saved bundle against its file, including the list itself, with the project repository, release workflow, exact commit and `refs/tags/vVERSION`. A manual run on a branch fails this stricter policy even at the same commit.
 
-Retain the printed proof SHA-256, tag and commit independently of the files, for example in a protected release record. The proof contains the trust roots. **Never obtain its expected hash from the same untrusted copy.** Transfer the unchanged proof and downloads to the offline machine. From its trusted checkout with GitHub CLI installed, replace `HASH` with the retained proof hash and run
+Retain the printed proof SHA-256, tag and commit independently of the files, for example in a protected release record. The proof contains the trust roots. **Never obtain its expected hash from the same untrusted copy.** Transfer the unchanged proof and downloads to the offline machine. **Offline**, replace `HASH` with the independently retained 64-character SHA-256 and run the following command. No GitHub login is needed.
 
 ```sh
-python3 packaging/verify_release_offline.py check vVERSION ./downloads --commit COMMIT --proof ./proof.json --proof-sha256 HASH
+proxy-workbench verify-release check vVERSION ./downloads --commit COMMIT --proof ./proof.json --proof-sha256 HASH
 ```
 
 `check` rehashes the complete inventory and reruns `gh attestation verify` for every file using only the pinned proof's bundles and trust roots. Exit 0 means the saved release passed, 1 means verification failed or could not finish, and 2 means invalid syntax. Stop on failure. An old proof cannot validate a changed release. An offline check cannot detect a subsequent re-upload, tag move, repository rename or change of trust roots. To check current publication and refresh the pin, repeat `save` online with a new filename. Neither step verifies the platform publisher or file safety. Release 3.1.0 lacks these attestations.
+
+Add `--json` to either command for a structured report. On success it includes `proof_sha256`, `commit`, `verified_files` and `offline`. Only `check` reports `offline: true`. From a trusted checkout, `python3 packaging/verify_release_offline.py` still accepts the same `save` and `check` arguments and proof files.
 
 ### Test the offline verifier with a public control
 

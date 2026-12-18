@@ -6016,7 +6016,7 @@
     'workspace.connectionReview.riskPrev': "Uscite precedenti",
     'workspace.connectionReview.riskChoose': "Scegli un proxy con un’uscita misurata",
     'workspace.connectionReview.riskReview': "Verifica l’uscita selezionata",
-    'workspace.connectionReview.riskAsk': "Ho il permesso di condividere questo IP di uscita misurato con proxycheck.io. La richiesta è diretta e rivela il mio indirizzo di rete. Se vengono segnalati sia il proxy sia una possibile compromissione, sospendi le nuove connessioni tramite questa uscita per un’ora nella sessione Desktop corrente.",
+    'workspace.connectionReview.riskAsk': "Ho il permesso di condividere questo IP di uscita misurato con proxycheck.io. La richiesta diretta rivela anche il mio indirizzo di rete. Se vengono segnalati sia l’uso di un proxy sia una possibile compromissione, le nuove connessioni tramite questa uscita vengono sospese per un’ora su tutti i gateway che condividono questa cartella dati. Un hash dell’IP con salt e i dati temporali restano su disco anche dopo i riavvii.",
     'workspace.connectionReview.riskEmpty': "Nessuna misurazione di uscita pubblicata e attuale. Esegui prima una verifica di uscita autorizzata.",
     'workspace.connectionReview.riskFlagged': "Proxy e possibile compromissione segnalati",
     'workspace.connectionReview.riskProxy': "Uso del proxy segnalato",

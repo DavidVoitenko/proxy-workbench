@@ -20,13 +20,13 @@ class ServiceReview(unittest.TestCase):
     direct = jobs.Outages.direct
     batch = jobs.Outages.batch
 
-    def bodies(self, offset, sizes, *, cut=False, status=200, delay=10, reverse=False):
+    def bodies(self, offset, sizes, *, cut=False, cut_path=None, status=200, delay=10, reverse=False):
         def change(i, row):
             at = row['checked_at']
             for sample in row['samples']:
                 if sample['target'] == 0:
                     sample['bytes'] = sizes[i]
-                    if cut:
+                    if cut or i == cut_path:
                         sample.update(ok=False, error='RemoteProtocolError', error_code='HANDSHAKE_ERROR',
                                       error_stage='handshake', outcome='transport_error')
             mode, _ = proxytool.probe_plan(self.config)

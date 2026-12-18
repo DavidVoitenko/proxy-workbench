@@ -292,18 +292,28 @@ class _Window:
         if (self.blocker or len(self.counts) < 2
                 or any(c != {'passed': self.rows} for c in self.counts[1:])):
             return
-        if self.pairs == {'http_200': self.rows}:
-            if summary['finding'] == 'similar_interruptions':
-                evidence['interruption'] = summary['targets'][0]['interruption']
-            elif (summary['reasons'] == ['client_limit'] and self.body_limit
-                  and self.counts[0] == {'client_limit': self.rows}):
+        if summary['reasons'] == ['client_limit']:
+            if (self.pairs == {'http_200': self.rows} and self.body_limit
+                    and self.counts[0] == {'client_limit': self.rows}):
                 evidence['body_limit'] = self.body_limit
-        elif (summary['finding'] == 'unstable' and self.rows == len(self.hosts)
-              and self.counts[0] == {'repeated_interruption': 1, 'passed': self.rows - 1}
-              and self.pairs == {'http_200': 1, 'passed': self.rows - 1}):
+            return
+        isolated = (summary['finding'] == 'unstable' and self.rows == len(self.hosts)
+                    and self.counts[0] == {'repeated_interruption': 1, 'passed': self.rows - 1})
+        if not isolated and summary['finding'] != 'similar_interruptions':
+            return
+        expected = {'http_200': 1, 'passed': self.rows - 1} if isolated else {'http_200': self.rows}
+        if self.pairs != expected:
+            evidence['transfer_gap'] = ('control_missing' if 'missing' in self.pairs else
+                                        'control_unusable' if 'unusable' in self.pairs else 'control_conflict')
+        elif not isolated:
+            evidence['interruption'] = summary['targets'][0]['interruption']
+        else:
             read = self.reads[0]
-            if read['min_bytes'] == read['max_bytes'] and self.shortest > read['max_bytes']:
-                evidence.update(cut_path=self.cut_path, interruption=read)
+            if read['min_bytes'] == read['max_bytes']:
+                if self.shortest > read['max_bytes']:
+                    evidence.update(cut_path=self.cut_path, interruption=read)
+                else:
+                    evidence['transfer_gap'] = 'peer_progress_unconfirmed'
 
     def result(self, origin, target_hosts, attempts, untimed):
         reasons = self.reasons
@@ -445,13 +455,17 @@ def _job(conn, scope, config, now):
                         observed_until=max(window.end, anchor or 0),
                         dns_only=window.dns_only and window.rows == total)
         summary = windows[-1]
-        if window.rows == total and window.direct_at:
+        if window.rows == total:
             window.transfer_evidence(evidence, summary)
         # Keep the paired device checks visible even when only TCP failed,
         # or when the direct status disagreed with a partial HTTP 200.
-        if direct or 'cut_path' in evidence or (window.rows == total and window.direct_at and not window.dns_only
-                      and any(window.pairs[k] == total for k in ('device_network', 'http_200', 'http_429',
-                                                                  'http_502', 'http_503', 'http_504'))):
+        # A single interrupted path and its peers use different pair labels
+        # even when they share the same fully paired direct response.
+        transfer_pair = ('cut_path' in evidence or evidence.get('transfer_gap') in
+                         ('peer_progress_unconfirmed', 'control_conflict'))
+        if direct or (window.rows == total and window.direct_at and not window.dns_only and (
+                transfer_pair or any(window.pairs[k] == total for k in
+                                     ('device_network', 'http_200', 'http_429', 'http_502', 'http_503', 'http_504')))):
             evidence.update(control=window.control, control_at=window.direct_at, shortest=window.shortest,
                             endpoints=window.endpoints if len(window.endpoints) == total else None)
         if (window.families and window.rows == total == len(window.hosts)

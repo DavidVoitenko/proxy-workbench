@@ -6016,7 +6016,7 @@
     'workspace.connectionReview.riskPrev': "Önceki çıkışlar",
     'workspace.connectionReview.riskChoose': "Ölçülen çıkışı olan bir proxy seçin",
     'workspace.connectionReview.riskReview': "Seçili çıkışı kontrol et",
-    'workspace.connectionReview.riskAsk': "Bu ölçülen çıkış IP adresini proxycheck.io ile paylaşma iznim var. İstek doğrudandır ve ağ adresimi açığa çıkarır. Hem proxy kullanımı hem de olası bir ihlal işaretlenirse bu çıkış üzerinden yeni bağlantıları mevcut Desktop oturumunda bir saat duraklat.",
+    'workspace.connectionReview.riskAsk': "Bu ölçülen çıkış IP adresini proxycheck.io ile paylaşma iznim var. Doğrudan istek ağ adresimi de açığa çıkarır. Hem proxy kullanımı hem de olası bir güvenlik ihlali işaretlenirse bu veri klasörünü paylaşan tüm ağ geçitlerinde bu çıkış üzerinden yeni bağlantılar bir saat duraklatılır. Tuzlanmış bir IP özeti ve zamanlama verileri yeniden başlatmalardan sonra da diskte kalır.",
     'workspace.connectionReview.riskEmpty': "Güncel yayımlanmış çıkış ölçümü yok. Önce onaylı bir çıkış kontrolü çalıştırın.",
     'workspace.connectionReview.riskFlagged': "Proxy ve olası ihlal bildirildi",
     'workspace.connectionReview.riskProxy': "Proxy kullanımı bildirildi",

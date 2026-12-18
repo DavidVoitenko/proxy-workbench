@@ -6016,7 +6016,7 @@
     'workspace.connectionReview.riskPrev': "Sorties précédentes",
     'workspace.connectionReview.riskChoose': "Choisir un proxy avec une sortie mesurée",
     'workspace.connectionReview.riskReview': "Vérifier la sortie sélectionnée",
-    'workspace.connectionReview.riskAsk': "J’ai l’autorisation de partager cette IP de sortie mesurée avec proxycheck.io. La requête est directe et révèle mon adresse réseau. Si un proxy et une compromission possible sont tous deux signalés, suspendre les nouvelles connexions via cette sortie pendant une heure dans cette session Desktop.",
+    'workspace.connectionReview.riskAsk': "J’ai l’autorisation de partager cette IP de sortie mesurée avec proxycheck.io. La requête directe révèle aussi mon adresse réseau. Si l’utilisation d’un proxy et une compromission possible sont toutes deux signalées, les nouvelles connexions via cette sortie sont suspendues pendant une heure sur toutes les passerelles partageant ce dossier de données. Un hachage salé de l’IP et des données temporelles restent sur le disque après les redémarrages.",
     'workspace.connectionReview.riskEmpty': "Aucune mesure de sortie publiée à jour. Effectuez d’abord une vérification de sortie autorisée.",
     'workspace.connectionReview.riskFlagged': "Proxy et compromission possible signalés",
     'workspace.connectionReview.riskProxy': "Utilisation d’un proxy signalée",

@@ -39,6 +39,8 @@ def _names(stream):
 _LIST_INPUT = '--format= --plain= --except-file= --except-name='
 _TOOLS = {
     'verify-release': '--all= --commit= --json',
+    'verify-release/save': '--commit= --proof= --json',
+    'verify-release/check': '--commit= --proof= --proof-sha256= --json',
     'wireguard-profile': '--conf= --stdin --register-nm --connect-nm= --disconnect-nm= --export-nm= --nm-user= --confirm=',
     'vpn': '--data= --archive= --repair= --download --mirror= --status --inventory --rollback',
     'vpn-leaks': '--before= --after= --policy= --webrtc-before= --webrtc-after= --timezone',

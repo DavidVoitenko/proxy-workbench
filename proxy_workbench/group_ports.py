@@ -178,6 +178,7 @@ class _GroupPool(gateway.Pool):
     def refresh(self):
         # /status and the gateway's refresh task may run at the same time.
         with self._refresh_lock:
+            self._screen.snapshot()
             rules = proxytool.load_local_denylist(self.data)
             rows, status, stamp = [], {}, None
             snapshot = (frozenset(), 'not_applicable', None)

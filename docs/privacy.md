@@ -103,8 +103,10 @@ local results only. Confirming one selected exit sends that one measured
 IP to `proxycheck.io` directly. Both services can see your network address
 and may log requests. No API key, account details, proxy URLs or browser
 history are sent. There is no background polling. Do not confirm either
-action if this disclosure is unsuitable. The [temporary gateway pause](connection-review.md)
-is local to this Desktop process.
+action if this disclosure is unsuitable. The [one-hour pause](connection-review.md)
+applies to public gateways and group ports sharing this data folder, including
+after an app restart. `.exit-pauses` holds salted IP hashes and timestamps.
+The next pause write removes expired entries. Treat these hashes as sensitive.
 
 On macOS, **Check GitHub once** uses the GitHub release API to compare
 a verified local catalog and DMG with the published metadata. It shares

@@ -49,13 +49,28 @@ update alone cannot renew a detection. If the provider supplies no expiry,
 Workbench relies on its current flags.
 
 Only a positive result for **both** flags on a selected exit triggers a
-one-hour local pause. This affects new connections through all published entries
-with that measured IP in the common gateway and group ports in this Desktop
-process. A new gateway in the same process observes the same pause.
-Open connections, personal ports, independent processes and exported files
-are unaffected. The current report does not lift an existing pause.
-The exclusion expires on refresh after one hour or when Desktop exits.
-For a lasting exclusion use your local denylist.
+one-hour local pause. It covers new connections through all published entries
+with that measured IP in public gateways and group ports using the same local
+data folder. Listeners in the checking process apply it immediately. Other
+running processes pick it up on their next refresh (normally within two
+seconds). New listeners check before opening, including after an application
+restart. A group with no remaining eligible entry cannot start.
+
+An existing connection stays open. Personal ports, exported files and other
+data folders are unaffected. A later clear or failed check cannot cancel a
+pause. Each confirmed dual finding starts a new hour. The next refresh after
+that hour restores otherwise eligible entries. For a lasting exclusion use
+your local denylist.
+
+The private `.exit-pauses` directory contains a lock and a bounded snapshot
+of salted SHA-256 address hashes and timestamps. It stores no plain IPs,
+proxy URLs, keys or provider reports. Expired entries are ignored and removed
+on the next pause write. Protect the directory like the original measurements.
+Someone with the file can test candidate IPs against the hashes. Its checksum
+detects damage and copies from another data folder. It cannot protect against
+a local user who controls the folder. If a write fails, the check reports
+failure. A running listener keeps known pauses through read errors, but a new
+process cannot recover a missing or damaged snapshot.
 
 A flag is a reason to investigate. It cannot establish which device was
 involved, whether it was infected or whether the owner consented. Check
@@ -67,7 +82,7 @@ The integration uses the [unregistered allowance](https://proxycheck.io/api/)
 without a key. The local process caps attempted lookups at 100 per rolling
 24 hours. Other clients on a shared address can exhaust the provider's quota
 earlier. Workbench never follows redirects or retries a failed request here.
-Lookup results and pauses stay in memory. The two providers may keep logs.
+Provider reports stay in memory. The two providers may keep logs.
 
 ### Add a local IP2Proxy snapshot
 
@@ -114,7 +129,7 @@ subsets from the same vendor. Agreement cannot establish current accuracy.
 
 ### What the offline check covers
 
-Run `python -m unittest -v tests.test_ipresults215 tests.test_exitscreen208`
+Run `python -m unittest -v tests.test_ipresults215 tests.test_exitscreen208 tests.test_exitscreen220`
 with the project test dependencies. Set `PROXY_WORKBENCH_TEST_CHROME=1`
 to include the Chrome controls. [The replay test](../tests/test_ipresults215.py)
 uses fields from all nine single public IP examples in the
@@ -128,7 +143,8 @@ The examples include a proxy without an attack flag and a VPN with an
 attack flag. None contains both required flags. The [provider's dashboard
 example](https://proxycheck.io/blog/post/introducing-our-new-v3-api-and-enhanced-dashboard)
 describes that combination. A separate synthetic response exercises the
-pause and recovery through a local gateway. These checks verify how
+pause and recovery through a local gateway and a group port in a separate
+process, including a restart. These checks verify how
 Workbench interprets reports. The console uses dummy data, so current
 coverage, false positive rates and missed detections remain unmeasured.
 

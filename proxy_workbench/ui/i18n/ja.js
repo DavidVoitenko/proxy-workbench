@@ -6016,7 +6016,7 @@
     'workspace.connectionReview.riskPrev': "前の出口",
     'workspace.connectionReview.riskChoose': "測定済みの出口があるプロキシを選択",
     'workspace.connectionReview.riskReview': "選択した出口を確認",
-    'workspace.connectionReview.riskAsk': "この測定済み出口 IP を proxycheck.io と共有する許可があります。リクエストは直接送信され、私のネットワークアドレスが明らかになります。プロキシ利用と侵害の可能性の両方が報告された場合、現在の Desktop セッションでこの出口を経由する新規接続を 1 時間停止します。",
+    'workspace.connectionReview.riskAsk': "この測定済み出口 IP を proxycheck.io と共有する許可があります。直接リクエストでは私のネットワークアドレスも明らかになります。プロキシ利用と侵害の可能性の両方が報告された場合、このデータフォルダーを共有するすべてのゲートウェイで、この出口を経由する新規接続を 1 時間停止します。ソルト付き IP ハッシュと時刻データは再起動後もディスクに残ります。",
     'workspace.connectionReview.riskEmpty': "現在公開されている有効な出口測定はありません。先に承認済みの出口確認を実行してください。",
     'workspace.connectionReview.riskFlagged': "プロキシ利用と侵害の可能性が報告されました",
     'workspace.connectionReview.riskProxy': "プロキシ利用が報告されました",

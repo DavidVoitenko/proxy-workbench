@@ -6016,7 +6016,7 @@
     'workspace.connectionReview.riskPrev': "Vorherige Ausgänge",
     'workspace.connectionReview.riskChoose': "Proxy mit gemessenem Ausgang auswählen",
     'workspace.connectionReview.riskReview': "Ausgewählten Ausgang prüfen",
-    'workspace.connectionReview.riskAsk': "Ich darf diese gemessene Ausgangs-IP an proxycheck.io weitergeben. Die Anfrage erfolgt direkt und gibt meine Netzwerkadresse preis. Werden sowohl Proxy-Nutzung als auch eine mögliche Kompromittierung gemeldet, neue Verbindungen über diesen Ausgang in dieser Desktop-Sitzung für eine Stunde pausieren.",
+    'workspace.connectionReview.riskAsk': "Ich darf diese gemessene Ausgangs-IP an proxycheck.io weitergeben. Die direkte Anfrage gibt auch meine Netzwerkadresse preis. Werden sowohl Proxy-Nutzung als auch eine mögliche Kompromittierung gemeldet, werden neue Verbindungen über diesen Ausgang an allen Gateways, die diesen Datenordner gemeinsam nutzen, für eine Stunde pausiert. Ein mit Salt versehener IP-Hash und Zeitangaben bleiben auch nach Neustarts auf der Festplatte gespeichert.",
     'workspace.connectionReview.riskEmpty': "Keine aktuellen veröffentlichten Ausgangsmessungen. Führen Sie zuerst eine genehmigte Ausgangsprüfung durch.",
     'workspace.connectionReview.riskFlagged': "Proxy-Nutzung und mögliche Kompromittierung gemeldet",
     'workspace.connectionReview.riskProxy': "Proxy-Nutzung gemeldet",

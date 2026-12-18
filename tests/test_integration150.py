@@ -45,6 +45,17 @@ class IntegratedCommands(unittest.TestCase):
                     self.assertIn(option, help_text)
                     self.assertIn(option, table['flags/' + command])
 
+    def test_proof_arguments_are_local_to_their_release_action(self):
+        _, table = completion._grammar({})
+        self.assertEqual(table['after/verify-release'], ['check', 'save'])
+        for action in ('save', 'check'):
+            flags = table['flags/verify-release/' + action]
+            self.assertTrue({'--commit', '--proof', '--json'}.issubset(flags))
+            self.assertEqual('--proof-sha256' in flags, action == 'check')
+            self.assertNotIn('--all', flags)
+            self.assertIn('--proof', self.help_text('verify-release', action))
+        self.assertNotIn('--proof', table['flags/verify-release'])
+
     def test_agent_budget_status_is_local_and_non_consuming(self):
         import json
         from pathlib import Path

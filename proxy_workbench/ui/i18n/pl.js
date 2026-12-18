@@ -6016,7 +6016,7 @@
     'workspace.connectionReview.riskPrev': "Poprzednie wyjścia",
     'workspace.connectionReview.riskChoose': "Wybierz proxy ze zmierzonym wyjściem",
     'workspace.connectionReview.riskReview': "Sprawdź wybrane wyjście",
-    'workspace.connectionReview.riskAsk': "Mam zgodę na udostępnienie tego zmierzonego adresu IP wyjścia usłudze proxycheck.io. Żądanie jest bezpośrednie i ujawnia mój adres sieciowy. Jeśli zgłoszono zarówno proxy, jak i możliwe naruszenie bezpieczeństwa, wstrzymaj nowe połączenia przez to wyjście na godzinę w bieżącej sesji Desktop.",
+    'workspace.connectionReview.riskAsk': "Mam zgodę na udostępnienie tego zmierzonego adresu IP wyjścia usłudze proxycheck.io. Bezpośrednie żądanie ujawnia również mój adres sieciowy. Jeśli zgłoszono zarówno użycie proxy, jak i możliwe naruszenie bezpieczeństwa, nowe połączenia przez to wyjście zostają wstrzymane na godzinę we wszystkich bramach współdzielących ten folder danych. Posolony skrót adresu IP i dane czasowe pozostają na dysku po ponownych uruchomieniach.",
     'workspace.connectionReview.riskEmpty': "Brak aktualnych opublikowanych pomiarów wyjść. Najpierw wykonaj zatwierdzone sprawdzenie wyjścia.",
     'workspace.connectionReview.riskFlagged': "Zgłoszono proxy i możliwe naruszenie bezpieczeństwa",
     'workspace.connectionReview.riskProxy': "Zgłoszono użycie proxy",

@@ -577,7 +577,7 @@ class Pool:
         tick where neither the export nor the rules moved - a single comparison
         instead of a rebuild.
         """
-        blocked = self._screen.snapshot()
+        blocked = self._screen.blocked
         stamp = (self.exports.key, self.exports.revision, self.denylist.digest, self._deferred, blocked)
         if stamp == self.rows_stamp:
             self._screen_seen = blocked
@@ -639,6 +639,7 @@ class Pool:
             return self._refresh()
 
     def _refresh(self):
+        self._screen.snapshot()
         self.load_denylist()
         rows, status = self.exports.load()
         snapshot = self._quarantine_cache.snapshot(status)
