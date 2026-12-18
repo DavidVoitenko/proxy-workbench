@@ -81,8 +81,11 @@ A temporary Chromium 156.0.8078.4 profile loaded an actual Desktop CSV,
 selected two different local listeners in turn and reverted to the
 disconnected state. A file with an unexpected host and a replacement
 while connected were both refused. The browser test used isolated local
-listeners and a synthetic destination. Run `tests.test_extension_csv166`
-with `PWB_EXTENSION_CHROMIUM` and `PROXY_WORKBENCH_TEST_CHROME=1` to repeat it.
+listeners and a synthetic destination. Firefox 162 also read a Desktop
+CSV, routed the two country selections separately and returned to the
+direct path after each disconnect. Run `tests.test_extension_csv166`
+with `PWB_EXTENSION_CHROMIUM`, `PWB_EXTENSION_FIREFOX` and
+`PROXY_WORKBENCH_TEST_CHROME=1` to repeat both checks.
 
 ## End a session automatically
 

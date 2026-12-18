@@ -44,21 +44,18 @@ for (const csv of [
 """, str(CONTRACT)], timeout=30, check=True)
 
 
-@unittest.skipUnless(os.environ.get('PWB_EXTENSION_CHROMIUM') and os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1',
-                     'Chrome, Chromium with extension support and Playwright required')
+@unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome and Playwright required')
 class ExtensionCSV(unittest.TestCase):
     button = staticmethod(browser.PersonalBrowser.button)
     package = live.BrowserExtensionLive.package
     chromium = live.BrowserExtensionLive.chromium
     chromium_popup = live.BrowserExtensionLive.chromium_popup
 
-    def test_unedited_csv_two_ports_and_refusal_while_connected(self):
-        from playwright.sync_api import expect
-
+    def setUp(self):
         live.BrowserExtensionLive.setUp(self)
         browser.PersonalBrowser.setUp(self)
-        folder = self.package('chrome')
-        origin, first, second = [self.enterContext(live.listener()) for _ in range(3)]
+
+    def download(self, first, second):
         groups = self.server.app.groups()
         for code, port in [('DE', first), ('PL', second)]:
             groups.action(dict(action='save', name='Private ' + code, port=port, country=code))
@@ -74,6 +71,24 @@ class ExtensionCSV(unittest.TestCase):
         payload = downloaded.value.path().read_bytes()
         file = self.root / 'workbench-group-ports.csv'
         downloaded.value.save_as(file)
+        self.assertEqual(file.read_bytes(), payload)
+        return file
+
+    @unittest.skipUnless(os.environ.get('PWB_EXTENSION_FIREFOX'), 'Firefox required')
+    def test_firefox_uses_the_exported_csv(self):
+        firefox = live.BrowserExtensionLive()
+        self.addCleanup(firefox.doCleanups)
+        firefox.setUp()
+        firefox.firefox_routes(echo=False, csv_download=self.download)
+
+    @unittest.skipUnless(os.environ.get('PWB_EXTENSION_CHROMIUM'), 'Chromium with extension support required')
+    def test_unedited_csv_two_ports_and_refusal_while_connected(self):
+        from playwright.sync_api import expect
+
+        folder = self.package('chrome')
+        origin, first, second = [self.enterContext(live.listener()) for _ in range(3)]
+        file = self.download(first, second)
+        payload = file.read_bytes()
         context = self.chromium(SimpleNamespace(chromium=self.page.context.browser.browser_type), folder)
         popup = self.chromium_popup(context)
         field = popup.locator

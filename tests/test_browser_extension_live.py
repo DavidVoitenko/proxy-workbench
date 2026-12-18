@@ -418,7 +418,7 @@ class BrowserExtensionLive(unittest.TestCase):
     def test_firefox_echo(self):
         self.firefox_routes(echo=True)
 
-    def firefox_routes(self, *, echo):
+    def firefox_routes(self, *, echo, csv_download=None):
         folder = self.package('firefox', echo_host=ECHO_HOST if echo else None)
         requests = queue.Queue()
         origin = self.enterContext(listener(requests))
@@ -427,14 +427,16 @@ class BrowserExtensionLive(unittest.TestCase):
         first, second = [self.enterContext(listener(requests, tls=tls, echo_requests=requests,
                                                    reply=addresses.get(code, '').encode()))
                          for code in ('DE', 'PL')]
-        groups = self.export_groups(first, second)
+        groups = csv_download(first, second) if csv_download else self.export_groups(first, second)
+        expected_csv = [{'country': 'PL', 'port': second}, {'country': 'DE', 'port': first}] if csv_download else None
         instrumented = shutil.copytree(folder, self.root / 'instrumented')
         manifest_path = instrumented / 'manifest.json'
         manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
         manifest['background']['scripts'].append('test.js')
         manifest_path.write_text(json.dumps(manifest), encoding='utf-8')
         (instrumented / 'test.js').write_text(
-            f'const originPort = {origin}, groupsText = {json.dumps(groups.read_text(encoding="utf-8"))};\n'
+            f'const originPort = {origin}, groupsText = {json.dumps(groups.read_bytes().decode("utf-8"))};\n'
+            f'const expectedCSV = {json.dumps(expected_csv)};\n'
             f'const echoAddresses = {json.dumps(addresses)}, echoUrl = "https://{ECHO_HOST}/ip";\n'
             + FIREFOX_TEST, encoding='utf-8')
 
@@ -549,13 +551,14 @@ FIREFOX_TEST = r"""
   try {
     await wait("initial", () => el("country-select")?.options.length === 1);
     const files = new DataTransfer();
-    files.items.add(new File([groupsText], "groups.json", {type:"application/json"}));
+    files.items.add(new File([groupsText], expectedCSV ? "groups.csv" : "groups.json",
+                            {type:expectedCSV ? "text/csv" : "application/json"}));
     el("import-input").files = files.files;
     el("import-input").dispatchEvent(new Event("change"));
     await wait("import", () => !el("toggle-btn").disabled);
     await wait("initial-group", () => el("group-select").options.length === 2);
     await probe("before");
-    const routes = JSON.parse(groupsText).groups.reverse();
+    const routes = expectedCSV || JSON.parse(groupsText).groups.reverse();
     if (Object.keys(echoAddresses).length) {
       if (el("echo-panel").hidden || !el("echo-notice").textContent.includes(echoUrl) ||
           !el("echo-check").disabled) throw new Error("echo-initial");
