@@ -1,35 +1,31 @@
 @echo off
 setlocal
-cd /d "%~dp0"
+cd /d "%~dp0" || goto fail
 set "PYTHONUTF8=1"
+set "PYTHONNOUSERSITE=1"
+set "PYTHONPATH="
+set "PYTHONHOME="
 if not exist requirements.txt (
   echo requirements.txt was not found. Run Start.bat from the project root.
   goto fail
 )
-if exist .venv\Scripts\python.exe (
-  .venv\Scripts\python -c "import sys; sys.exit(0 if sys.version_info >= (3,11) else 1)"
-  if errorlevel 1 (
-    echo The existing .venv uses an unsupported Python. Remove only .venv and run Start.bat again.
-    goto fail
-  )
-) else (
+if not exist .venv (
   call :create_venv
   if errorlevel 1 (
     echo Could not create .venv. Check folder permissions and Python installation.
     goto fail
   )
 )
-set "REQUIREMENTS_HASH="
-for /f "usebackq delims=" %%H in (`.venv\Scripts\python -c "import hashlib; print(hashlib.sha256(open('requirements.txt','rb').read()).hexdigest())"`) do set "REQUIREMENTS_HASH=%%H"
-set "CURRENT_HASH="
-if exist .venv\.dependencies-ready set /p "CURRENT_HASH="<.venv\.dependencies-ready
-if not "%REQUIREMENTS_HASH%"=="%CURRENT_HASH%" (
-  .venv\Scripts\python -m pip install --requirement requirements.txt
-  if errorlevel 1 (
-    echo Could not install dependencies. Check access to the package index and try again.
-    goto fail
-  )
-  > .venv\.dependencies-ready echo %REQUIREMENTS_HASH%
+.venv\Scripts\python -c "import sys; sys.exit(0 if sys.version_info >= (3,11) else 1)"
+if not "%errorlevel%"=="0" (
+  echo A working Python 3.11+ is required in .venv. Rename .venv and run Start.bat again.
+  goto fail
+)
+rem A checkout with only comments in requirements.txt needs no dependency helper.
+.venv\Scripts\python -c "if any(line.partition('#')[0].strip() for line in open('requirements.txt', encoding='utf-8-sig')): from source_dependencies import main; main()"
+if not "%errorlevel%"=="0" (
+  echo Check pip in .venv and package access. For offline use check PIP_NO_INDEX and PIP_FIND_LINKS. Run Start.bat again.
+  goto fail
 )
 .venv\Scripts\python -m proxy_workbench %*
 if errorlevel 1 goto fail
