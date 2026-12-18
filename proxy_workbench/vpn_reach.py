@@ -1,8 +1,9 @@
-"""One private round trip per listener, independent of subscription grants."""
+"""Single-ticket HTTPS checks, independent of subscription grants."""
 from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 import json
 import math
 import re
@@ -46,7 +47,7 @@ class Reach:
         raise TypeError('Reach cannot be serialized')
 
     def _end(self, state, rtt=None, receipt=None):
-        self._peer = None
+        self._peer = self._proof_id = None
         self._proofs = {}
         if state not in ('confirmed', 'partial'):
             self._failed = set()
@@ -104,7 +105,15 @@ class Reach:
             rows.append(row)
         return rows
 
-    def _status(self, *, desktop=False):
+    def _session(self):
+        # A started exchange without an accepted report has no per-port
+        # verdict. In particular, an issued proof is not a round trip.
+        attempts = [dict(rtt_ms=ms, results=list(results)) for ms, results in self._reports]
+        if self._outstanding:
+            attempts.append(dict(rtt_ms=None, results=None))
+        return dict(family=self._family, attempts=attempts)
+
+    def _status(self, *, desktop=False, history=False):
         seconds = 0
         if self._state == 'pending':
             limit = _REPLY_WINDOW if self._began is not None else _LIFETIME
@@ -112,6 +121,8 @@ class Reach:
         status = dict(id=self._id, state=self._state, seconds=seconds, rtt_ms=self._rtt)
         if self._ports:
             status['entries'] = self._entries(desktop=desktop)
+            if desktop and history and (self._reports or self._outstanding or self._state in ('expired', 'revoked')):
+                status['session'] = self._session()
             if desktop and self._previous and self._state in ('confirmed', 'partial'):
                 status['previous_entries'] = [row.copy() for row in self._previous]
         return status
@@ -133,16 +144,17 @@ class Reach:
                 self._previous = previous
             self._id = identifier
             self._ports = ports
+            self._reset_session()
             self._state = 'pending'
             self._wall, self._mono = wall, mono
             self._deadline = mono + _LIFETIME
             self._wall_until = wall + _LIFETIME
             return dict(self._status(), ticket=ticket)
 
-    def status(self, *, desktop=False):
+    def status(self, *, desktop=False, history=False):
         with self._lock:
             self._advance()
-            status = self._status(desktop=desktop)
+            status = self._status(desktop=desktop, history=history)
             if desktop and self._began is not None:
                 # The ticket is already spent, but no proof is final yet.
                 status['checking'] = True
@@ -157,6 +169,13 @@ class Reach:
                 raise VpnError('denied')
             if variants is not bool(self._ports) or (variants and (type(peer) is not str or not peer)):
                 raise VpnError('denied')
+            if variants:
+                self._proof_id = self._id
+                self._outstanding = True
+                try:
+                    self._family = ipaddress.ip_address(peer).version
+                except ValueError:
+                    self._family = None
             self._peer = peer
             challenge = secrets.token_urlsafe(32)
             self._verifier = _digest(b'challenge', challenge)
@@ -191,10 +210,10 @@ class Reach:
             return dict(key=key.hex(), remaining_ms=remaining, committed=self._receipt is not None)
 
     def proof(self, identifier, port, peer):
-        """One opaque reply per extra listener, accepted only back on the primary."""
+        """One opaque reply per extra listener and round, returned on the primary."""
         with self._lock:
             self._advance()
-            if (self._began is None or self._peer != peer or self._id != identifier
+            if (self._began is None or self._peer != peer or self._proof_id != identifier
                     or port not in self._ports[1:] or port in self._proofs):
                 raise VpnError('denied')
             proof = secrets.token_urlsafe(32)
@@ -226,10 +245,13 @@ class Reach:
                 raise VpnError('denied')
             self._end(self._state, self._rtt)
 
-    def finish(self, challenge, *, peer=None, proofs=None, recover=False):
+    def finish(self, challenge, *, peer=None, proofs=None, recover=False, next_round=False):
         digest = _digest(b'challenge', challenge)
         with self._lock:
             self._advance()
+            if type(next_round) is not bool or (next_round and (
+                    recover or not self._ports or len(self._reports) >= 2)):
+                raise VpnError('denied')
             receipt = self._fingerprint(challenge, peer, proofs) if recover is True else None
             if (receipt is not None and self._receipt is not None
                     and hmac.compare_digest(receipt, self._receipt)):
@@ -250,11 +272,32 @@ class Reach:
                         raise VpnError('denied')
             elif proofs is not None:
                 raise VpnError('denied')
+            elapsed = round((self._mono - self._began) * 1000)
+            if self._ports:
+                outcomes = tuple('confirmed' if port not in failed else
+                                 'no_return' if port in self._proofs else 'no_request'
+                                 for port in self._ports)
+                if next_round:
+                    # Rotate both capabilities, keeping the peer, link ID and
+                    # both deadlines. A delayed request cannot enter a new round.
+                    following = secrets.token_urlsafe(32)
+                    identifier = secrets.token_hex(16)
+                    self._verifier = _digest(b'challenge', following)
+                    self._proof_id = identifier
+                    self._proofs = {}
+                    self._began = self._mono
+                    if self._reload is not None:
+                        self._reload = (self._reload[0], _digest(b'reload-auth', following),
+                                        _digest(b'reload-aes', following))
+                    self._reports.append((elapsed, outcomes))
+                    return dict(challenge=following, id=identifier)
+                self._reports.append((elapsed, outcomes))
+                self._outstanding = False
             # A proof can be issued even if the browser never receives it.
             # Keep only the affected port numbers once the report is final.
             self._requests_seen = failed.intersection(self._proofs)
             self._failed = failed
-            self._end('partial' if failed else 'confirmed', round((self._mono - self._began) * 1000), receipt)
+            self._end('partial' if failed else 'confirmed', elapsed, receipt)
 
     def revoke(self, id):
         with self._lock:
@@ -262,10 +305,16 @@ class Reach:
                     or not hmac.compare_digest(self._id, id)):
                 raise VpnError('denied')
             self._end('revoked')
-            return self._status()
+            return self._status(desktop=True, history=True)
+
+    def _reset_session(self):
+        self._reports = []
+        self._family = None
+        self._outstanding = False
 
     def clear(self):
         with self._lock:
+            self._reset_session()
             self._ports = ()
             self._id = None
             self._end('idle')

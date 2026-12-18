@@ -7214,6 +7214,7 @@ _OWNER_JSON_LIMITS = {
     **_OWNER_PANELS,
     '/api/owner-archive': 2 * 1024 * 1024,
     '/api/results/direct-control': 1024,
+    '/api/results/service-evidence': 8 * 1024 * 1024 + 1024,  # two 2 MiB JSON strings after escaping
     '/api/fetch': 16384, '/api/system-proxy': 16384, '/api/vpn-lab': 16384,
     '/api/developer-export': 16384, '/api/region-options': 1024 * 1024,
     '/api/personal/provider-reset-pages': 4096,
@@ -8117,6 +8118,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, result)
         if path in _ENCRYPTED_VIEWS:
             return self._encrypted_views(path, payload)
+        if path == '/api/results/service-evidence':
+            from . import local_failures, target_health_combined
+            try:
+                conn = self.app.read_connection()
+                with closing(conn) if conn is not None else nullcontext():
+                    result = target_health_combined.desktop(conn, payload)
+            except local_failures.LocalFailureError as exc:
+                return self.respond(400 if exc.code in ('invalid_request', 'invalid_evidence') else 409,
+                                    dict(code=exc.code))
+            except Exception:
+                # Never return a parser message, file content or database path.
+                return self.respond(409, dict(code='job_unavailable'))
+            return self.respond(200, result)
         if path == '/api/results/direct-control':
             from .local_failures import LocalFailureError
             try:

@@ -169,6 +169,10 @@
       (mode.value && !/^[a-z][a-z0-9_-]{0,31}$/.test(batchName.value)) ||
       !Number.isInteger(seconds) || seconds < 1 || seconds > 180;
   }
+  function reviewSaved(name, action) {
+    select.replaceChildren(new Option(name, name));
+    request(action);
+  }
   function renderBatch() {
     const live = running();
     batchHint.hidden = !personal || lan() || saved.length < 2 || live;
@@ -215,16 +219,18 @@
     }
     for (const row of results) {
       const line = node('p', 'hint');
-      if (row.result === 'previously_passed') {
-        line.textContent = [row.profile, earlier(row)].join(' · ');
-        batchReport.append(line);
-        continue;
-      }
       const issue = {cleanup_unconfirmed: 'batchCleanup', deadline: 'batchDeadlineReached',
         cancelled: 'batchCancelled', not_started: 'batchNotStarted', review_changed: 'changed',
         ssh_storage: 'storage', ssh_unavailable: 'failed'}[row.result];
-      const detail = issue ? label(issue) : row.checked_at ? measurement(row) : label(windows ? 'windowsInvalid' : 'invalid');
+      const detail = row.result === 'previously_passed' ? earlier(row) : issue ? label(issue) :
+        row.checked_at ? measurement(row) : label(windows ? 'windowsInvalid' : 'invalid');
       line.textContent = [row.profile, detail, row.checked_at && !issue ? '' : row.result, row.cause].filter(Boolean).join(' · ');
+      if (state === 'finished' && batch.can_connect && ['passed', 'previously_passed'].includes(row.result)) {
+        const connect = button(() => reviewSaved(row.profile, 'batch-connect-preview'));
+        connect.textContent = label('batchConnect', row);
+        connect.disabled = Boolean(busy || active || !saved.some(r => r.profile === row.profile && !r.changed));
+        line.append(' ', connect);
+      }
       batchReport.append(line);
     }
   }
@@ -281,12 +287,20 @@
         caption.textContent = label(key);
         value.textContent = values[index];
       });
+      if (review.receipt) {
+        const receipt = review.receipt, summary = node('p', 'hint');
+        const time = new Date(receipt.checked_at * 1000).toLocaleString(document.documentElement.lang || undefined);
+        summary.textContent = [receipt.name, receipt.result === 'previously_passed' ? earlier(receipt) :
+          label('batchReceipt', {time}),
+          receipt.estimate && label('batchEstimate', receipt.estimate)].filter(Boolean).join(' · ');
+        batchFacts.append(summary);
+      }
       scope.textContent = [label('scope', review), review.check_https && label('checkOnOpen')].filter(Boolean).join(' ');
     }
     consent.textContent = label(many ? 'batchApprove' : 'approve') +
       (review.monthly_cost ? ' ' + label('quoteApprove') : '');
     start.disabled = !check.checked || busy || lan();
-    start.textContent = many ? label('batchStart') : [label('start'), review.saving && label('save')].filter(Boolean).join(' · ');
+    start.textContent = many ? label('batchStart') : [label('start'), review.saving && !review.receipt && label('save')].filter(Boolean).join(' · ');
     cancel.textContent = uiLabel('hostVpn.cancel');
   }
   function render() {
@@ -310,11 +324,7 @@
       const outcome = https && !isOpen ? label('lastCheck') + ' · ' + measurement(https) : measurement(https);
       detail.textContent = [isOpen ? 'SOCKS5 · 127.0.0.1:' + active.port : label('closed'),
         row.changed ? label('changed') : outcome || uiLabel('personal.unchecked')].join(' · ');
-      const connect = button(() => {
-        select.replaceChildren(new Option(row.profile, row.profile));
-        select.value = row.profile;
-        request('save-preview');
-      });
+      const connect = button(() => reviewSaved(row.profile, 'save-preview'));
       const remove = button(() => {
         if (window.confirm(label('forget') + ' · ' + row.profile + '?')) request('forget', row.profile);
       });
@@ -390,7 +400,12 @@
     if (busy) return;
     if (action === 'batch-poll') action = 'status';
     else if (action === 'status' && personal && !lan()) action = 'saved';
-    const generation = epoch, payload = {action}, previewing = action === 'preview' || action === 'save-preview';
+    const fromBatch = action === 'batch-connect-preview';
+    const generation = epoch, payload = {action}, previewing = fromBatch || action === 'preview' || action === 'save-preview';
+    if (fromBatch) {
+      if (!personal || !batch?.can_connect || running() || active || lan()) return;
+      payload.session = batch.session;
+    }
     if (action === 'batch-preview') {
       if (!personal || batchReview.disabled) return;
       Object.assign(payload, {profiles: [...selected], deadline: Number(deadline.value)});
@@ -411,6 +426,7 @@
       if (!review || !dialog.open || !check.checked || lan() || review.profile !== select.value) return;
       Object.assign(payload, {confirmation: review.confirmation, confirm: true});
       if (review.check_https) payload.check_https = true;
+      if (review.receipt) batch = null;
     }
     if (action === 'check' && (!active || lan() || active.https?.result === 'checking')) return;
     if (action === 'stop' || action === 'check') payload.session = active.session;
@@ -453,7 +469,7 @@
         if (reload || lan()) return;
         if (previewing) {
           if (row.profile !== select.value || Boolean(row.saving) !== personal) return;
-          if (row.check_https !== Boolean(payload.check_https)) throw new Error();
+          if (row.check_https !== Boolean(payload.check_https) || Boolean(row.receipt) !== fromBatch) throw new Error();
         } else if (!personal || !matchesSelection(row)) return;
         review = row;
         render();
@@ -485,7 +501,7 @@
       else if (['stale_review', 'review_changed', 'review_expired'].includes(error.code)) note = 'wireguardPort.changed';
       else if (error.code === 'ssh_unavailable') note = 'sshPort.failed';
       else if (error.code === 'busy') note = 'sshPort.batchBusy';
-      else if (action.startsWith('batch-') || running()) note = 'sshPort.batchUnknown';
+      else if ((!fromBatch && action.startsWith('batch-')) || running()) note = 'sshPort.batchUnknown';
       else if (previewing || action === 'list') note = windows ? 'sshPort.windowsInvalid' : 'sshPort.invalid';
       else note = 'wireguardPort.unknown';
     } finally {

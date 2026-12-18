@@ -4,6 +4,8 @@
 
 **Proxy Workbench sends no usage analytics or automatic crash reports to the project.** You do not need a project account. Network checks still contact other people’s servers. Their operators may keep logs.
 
+[Comparing stored DNS and HTTPS](target-health.md) sends the two selected files to the local Desktop process for an in-memory comparison. This action makes no external requests. [Offline HAR replay](owner-fetch.md) reads a verified response without contacting the service or a proxy. The in-memory transport accepts only `replay.invalid` and never resolves this name. The output can still contain private content. Keep the file in a private directory.
+
 The separate [macOS Personal VPN app](personal-vpn-macos.md) asks macOS to store the server name and EAP username. With your consent, the app passes the password to Apple’s VPN framework when you connect. If you allow one retry, it also keeps the password in memory and may use it once after waking or reconnecting, possibly on a different network. Cancel the retry to release it. The service and resolver can observe the connection. Closing the window does not disconnect. Disconnect and remove the saved configuration separately. Signing and Gatekeeper checks can contact Apple.
 
 [Source suggestions](source-proposal.md) use GitHub by default. If you enter another repository, opening a filled form sends the reviewed title, public list URL and counters to that host in the URL, which may remain in history. Workbench never sends the final submission. The repository field is cleared when you close the draft.

@@ -26,6 +26,7 @@ class _Review:
     selection: tuple
     token: str | None
     pin: dict
+    identity_binding: str
 
 
 def _matches(saved, pin):
@@ -58,7 +59,8 @@ def _read_profiles(profiles, bookmarks, seed, checkpoint, *, connect_attempts=1)
             stamps = [list(stamp) for _, stamp in plan['stamps']]
             if checkpoint:
                 bindings.append(plan['checkpoint_binding'])
-            reviews.append(_Review((name, stamps, spec.seconds), None if checking_status else plan['review'], pin))
+            reviews.append(_Review((name, stamps, spec.seconds), None if checking_status else plan['review'],
+                                   pin, plan['checkpoint_binding']))
             row = {'profile': name}
             if not checking_status:
                 row.update(server=spec.server, ssh_port=spec.ssh_port, user=spec.user,

@@ -71,7 +71,7 @@ def _parser():
         help='Use an HTTPS list in memory with --fetch-sha256 and --resumable, --resume, --serve or a checked mixed pool')
     add('--add-subscription', dest='additional', action='append', nargs=3, metavar=('PATH', 'HOST', 'SHA256'),
         help='Append a private HTTPS URL .conf, exact hostname and response SHA-256 (up to four subscriptions). '
-             'With local files use one target and --resumable, --resume or --from-check with --serve N or --android-pool')
+             'With local files use --resumable, --resume or --from-check with --serve N or --android-pool (one target for Android)')
     add('--confirm-route', action='store_true', help='Authorize the exact /32 routes in the exported file')
     add('--confirm-credentials', action='store_true', help='Allow private node credentials in the selected subscription or export')
     add('--port', type=int, action=once, help='Required local port for --export-port, optional for --serve')
@@ -319,7 +319,7 @@ def _subscription(args, sources, emit, cancelled):
             _publisher(host)
     except ValueError:
         raise VpnError('invalid_target') from None
-    if mixed and len(names) != 1:
+    if mixed and android is not None and len(names) != 1:
         raise VpnError('single_target_required')
     path = corporate_bundle.local_path(args.conf)
     if extra_files:

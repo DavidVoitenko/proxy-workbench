@@ -123,8 +123,11 @@ the following checks inside the test app's process.
    Decrypt each saved pool to check the order, retained credentials and DNS.
 5. Enable app selection. Reject empty, self and malformed entries. Clear
    the option and verify the saved pool is unchanged.
-6. Open the real Android VPN consent screen and press Back. Require consent
-   to remain pending and the VPN service to be stopped. Never grant consent.
+6. Open the real Android VPN consent screen and choose the system **Cancel**
+   button. Check its package, negative button ID and localized label before
+   the click. If any of these cannot be verified, stop the test. Require
+   consent to remain pending and the VPN service to be stopped. Never grant
+   consent during this test.
 7. Confirm **Удалить пул** and verify that both the file and key are gone.
 
 The runner deletes its documents and the host uninstalls only packages it

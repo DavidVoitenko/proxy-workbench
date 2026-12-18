@@ -8,6 +8,10 @@ The format follows Keep a Changelog and semantic versioning.
 - Resume a private node check at the next unconfirmed service. Compare saved DNS and HTTPS evidence and export IPv6 results confirmed across two runs.
 - Reduce work for latency-filtered collection reads and group queries with a shortfall. Support filtering by a previously measured HTTP judge level.
 - Compare regional mirror plans and prepare signed components together in Desktop. Choose applications for one Android VPN session.
+- Resume a streaming check without fetching fully saved feeds again after an interrupted close. Preview check schedules without creating jobs and read combined search results directly in Python.
+- Check up to eight owned services with a mix of personal node files and subscriptions. Open one approved SSH profile from a finished group.
+- Compare stored DNS and HTTPS results in Desktop and replay an approved HAR response offline in the CLI.
+- Recheck signed instructions before printing an invitation. Repeat the IPv4 check on one phone link and save the results locally.
 
 ## [3.2.0b7] Preview
 

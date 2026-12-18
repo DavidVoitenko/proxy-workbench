@@ -1541,8 +1541,33 @@ physical network changes, ownership or the source of the files.
 
 ### Compare a job with saved DNS replies
 
-To see whether the approved DNS answers and a service failure were
-observed together, supply both local files with the saved batch.
+In Desktop, open **Results → Local check failures**, select the saved
+job and choose **Compare DNS and HTTPS**. Use **Choose DNS history**
+for the original history and **Choose approved records** for the
+service owner's approval. Both files must be UTF-8 JSON, up to 2 MiB
+each. Select **Compare saved data**. Desktop reads the two files in
+memory on this device. It makes no new DNS or HTTPS checks. Changing
+either file clears the result. Switching jobs clears both file choices.
+
+A matching comparison shows the service number, DNS history rows and
+the outcome of direct and proxy checks. A single failing path is
+identified by its original queue position. A shared HTTP error for one
+service while others passed points to the service or its gateway.
+With incomplete evidence the panel lists the gaps and withholds advice.
+If independent saved checks also show a recent connection loss or DNS
+failure across all paths, the panel reports that separately. This
+network observation comes from the saved jobs alone.
+
+The authenticated Desktop endpoint is `POST /api/results/service-evidence`.
+Send the complete `job_id` from the local job list, `dns_history` and
+`dns_approved`. The latter two fields are the original JSON texts.
+The endpoint accepts no file paths or URLs. Its response contains
+`combined_diagnosis` with codes and numeric details and, when available,
+a separate `network_finding`. The interface supplies the localized
+explanation. The response omits identifiers, names, addresses, absolute
+times and raw records.
+
+For the same comparison in the CLI, supply both files with the saved batch.
 
 ```sh
 python -m proxy_workbench service-evidence --data ./data --batch --job-id job-0123456789abcdef --dns-history history.json --dns-approved owner.json > combined.json

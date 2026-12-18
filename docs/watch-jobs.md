@@ -198,7 +198,8 @@ or two jobs could supply three and two.
 In Python use `await watch_jobs([first_id, second_id], snapshot_matches=True,
 until_unique=5, sort="latency", max_latency_ms=150, min_valid_seconds=120,
 max_seconds=45)`. Both formats print one private `matches.union` JSON line
-and the Python call returns `None`. The line contains the common `as_of`,
+and the Python call returns `None`. For an in-memory result, use
+[`read_match_union`](#read-a-typed-union-in-python). The line contains the common `as_of`,
 `found` equal to N, `missing` equal to zero, a `reused` count and exactly N
 `items`. Each item includes the source `job_id` alongside its match fields.
 
@@ -239,6 +240,50 @@ lists show whether the finished jobs can meet their minima together.
 Switching formats discards the ETag. Both requests and both response
 bodies count against the same limits. Access errors and invalid responses
 stop the wait.
+
+### Read a typed union in Python
+
+Use `await read_match_union(...)` for one [compact group request](api.md#read-one-set-of-distinct-private-addresses)
+to the local control API. It reads `PROXY_WORKBENCH_KEY` on every call,
+writes nothing to stdout and keeps no cache. Use the same scoped key and
+private jobs as above. Pass `api_port` if the listener uses a port other
+than 8765.
+
+```python
+from proxy_workbench.watch_jobs import NotModified, read_match_union
+
+async def pair_from_two_jobs(first_id, second_id, api_port=8765):
+    ids = [first_id, second_id]
+    options = dict(api_port=api_port, until_unique=2, min_per_job=1, match_limit=5,
+                   sort="latency", max_latency_ms=150, min_valid_seconds=60)
+    result = await read_match_union(ids, **options)
+    if not isinstance(result, NotModified) and not result.ready and result.etag:
+        result = await read_match_union(ids, etag=result.etag, wait_s=5, **options)
+    if isinstance(result, NotModified) or not result.ready:
+        return ()
+    return result.items
+```
+
+An HTTP 200 returns a frozen `MatchUnion` with `as_of`, `ready`, `found`,
+`missing`, `reused`, `items` and optional `etag`. When ready, `items` is a
+tuple of exactly `until_unique` distinct `MatchItem` values. Each has
+`job_id`, `proxy`, `country`, `checked_at`, `valid_until`, `reused` and
+optional `latency_ms`. Keep these values private and recheck the remaining
+lifetime before use. On a shortfall, `ready` is false and `items` is empty.
+Check `ready` even if `missing` is zero. A job may lack its required share.
+
+Pass the returned `etag` unchanged for the same workspace, key, ordered
+IDs and options. A conditional GET may wait 0–15 seconds (`wait_s`, default
+0). HTTP 304 returns `NotModified` with only `etag`. An untagged 200 clears
+the validator. Each 200 replaces the whole previous selection.
+
+Each call makes one GET, with no retries or fallback to per-job lists.
+The same 256 KiB response limit applies. The example makes a second
+call only after a shortfall with a validator.
+Failures raise `WatchError`. Examples include `access_denied` for a revoked
+permission, `job_unavailable` for a hidden or missing job, `invalid_response`
+for inconsistent results and `matches_expired` when an address loses its
+required lifetime in transit. Discard prior results on error.
 
 ### Require a minimum contribution from each job
 

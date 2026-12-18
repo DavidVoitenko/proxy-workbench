@@ -118,10 +118,9 @@ def _plan(args, windows=None, *, review_seed=None, connect_attempts=1):
         'windows': windows,
     }
     binding = hashlib.sha256(b'workbench-ssh-review-v1\0' + identity).digest()
-    if review_seed is not None:
-        # Batch continuity is independent of the short-lived launch ticket.
-        # Keep this domain-separated value inside the reviewing process.
-        plan['checkpoint_binding'] = hmac.digest(binding, b'workbench-ssh-checkpoint-v1', 'sha256').hex()
+    # Compare a completed batch with a fresh interactive review, independent
+    # of either short-lived ticket. Keep this value in the reviewing process.
+    plan['checkpoint_binding'] = hmac.digest(binding, b'workbench-ssh-checkpoint-v1', 'sha256').hex()
     if review_seed is _CHECKPOINT_ONLY:
         _require(args.confirm is None)
         return plan

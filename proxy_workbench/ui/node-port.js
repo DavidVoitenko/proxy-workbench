@@ -204,7 +204,9 @@
   }
   let latest = null;
   const canExport = () => !latest?.subscription && latest?.can_select !== false && (latest?.files || 1) === 1 + (additional().add_conf?.length || 0);
-  const canAndroid = () => latest?.mixed ? mixed() && latest.can_select : !subscription() && canExport();
+  const canAndroid = () => latest?.mixed
+    ? mixed() && latest.can_select && !multiple() && !latest.rows.some(row => row.checks)
+    : !subscription() && canExport();
   include.addEventListener('change', () => {
     renderResultsRows();
     if (include.checked && !busy) request('status');
@@ -471,7 +473,8 @@
       agreement.textContent = text('listsCheckConsent');
       run.textContent = text('androidDownload');
     } else if (current.subscription) {
-      agreement.textContent = text(current.check_only ? 'listsCheckConsent' : several ? 'listsPortConsent' : 'subscriptionPortConsent');
+      agreement.textContent = text(current.check_only ? 'listsCheckConsent' :
+        several || multiple() ? 'listsPortConsent' : 'subscriptionPortConsent');
       run.textContent = text(current.check_only ? 'listsCheck' : 'subscriptionOpen');
     } else {
       agreement.textContent = text(multiple() ? 'groupConfirm' : 'confirm');

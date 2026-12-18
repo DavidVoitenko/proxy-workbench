@@ -72,6 +72,19 @@
   за время паузы выбран новый список или изменились правила, исчерпанный бюджет
   по-прежнему даёт `partial` / `E_LIMIT_BUDGET`.
 
+Если пауза или ошибка `httpx.CloseError` пришлась на закрытие уже прочитанного
+ответа, служба проверяет страницу по обычным правилам и сохраняет результат.
+После возобновления полностью сохранённый список не требует нового GET.
+Для HTTP 304 нужен сохранённый список, который подтвердил сервер.
+HTTP 206 и первая страница многостраничного ответа не закрывают источник.
+При обрыве до конца ответа или откате записи служба повторяет запрос
+в пределах остатка бюджета. При отмене задания или достижении цели
+закрытие ответа не добавляет адреса в очередь.
+
+В локальном сравнении через `POST /v1/checks/run` пауза застала 7 из 73
+ответов при закрытии. Число повторных GET сократилось с 7 до 0.
+В обоих прогонах все 8 адресов прошли проверку по одному разу.
+
 Если на момент перезапуска лимит проверочных запросов или байтов уже
 исчерпан, служба может закрыть незавершённую очередь без обращения к сети.
 Она выбирает из коллекции только подходящие адреса, которых ещё нет
@@ -314,7 +327,7 @@ CLI сверяет оставшиеся адреса со следующими �
 ## Проверка
 
 ```sh
-python -m unittest tests.test_stream238 tests.test_queue234 tests.test_run_resume140
+python -m unittest tests.test_source242 tests.test_stream238 tests.test_queue234 tests.test_run_resume140
 python -m unittest tests.test_run_stream_recovery tests.test_recovery227 tests.test_resume_recovery_127 tests.test_pipeline_find_pause tests.test_run_resume_129
 python -m unittest tests.test_run_feed_recovery130 tests.test_run_queue_cost131 tests.test_run_resume_cost131
 python -m unittest tests.test_run_unstable_resume131 tests.test_run_protocol_resume132 tests.test_run_batch_limit133 tests.test_run_start134 tests.test_run_eta135 tests.test_cli_run_eta136

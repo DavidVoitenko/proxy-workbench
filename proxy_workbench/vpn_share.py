@@ -312,7 +312,7 @@ class DeviceShare:
 
     def check_status(self):
         with self.owner._lock:
-            status = self._reach.status(desktop=True)
+            status = self._reach.status(desktop=True, history=True)
             if getattr(self.settings, 'check_ports', ()):
                 status['configured_ports'] = [self.settings.port, *self.settings.check_ports]
             return status
@@ -354,6 +354,9 @@ class DeviceShare:
                     self._reach.received(body['challenge'], peer=peer, proofs=body['proofs'])
                     return {'received': True}
                 if path == '/check/finish':
+                    if set(body) == {'challenge', 'proofs', 'next_round'} and body['next_round'] is True:
+                        return self._reach.finish(body['challenge'], peer=peer, proofs=body['proofs'],
+                                                  next_round=True)
                     # Proof listeners may already be closed on a retry. The
                     # ledger authenticates the original port list and peer.
                     recover = set(body) == {'challenge', 'proofs', 'recover'} and body['recover'] is True

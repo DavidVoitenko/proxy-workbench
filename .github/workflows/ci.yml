@@ -123,6 +123,48 @@ jobs:
           NO_PROXY: "127.0.0.1,localhost"
         run: python packaging/run_tests.py --shard-index ${{ matrix.shard-index }} --shard-count ${{ matrix.shard-count }}
 
+  client-matrix:
+    name: Server × clients / Mihomo and sing-box
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install project dependencies
+        run: |
+          python -m pip install --only-binary=:all: --requirement requirements.txt
+
+      - name: Fetch the two pinned public release archives
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: |
+          umask 077
+          fetch=(curl --disable --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 --retry 2)
+          "${fetch[@]}" --output mihomo.gz https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-darwin-arm64-v1.19.35.gz
+          "${fetch[@]}" --output sing-box.tar.gz https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-darwin-arm64.tar.gz
+
+      - name: Verify archive and binary hashes and run all required CLI checks offline
+        id: clients
+        shell: bash
+        run: |
+          umask 077
+          env -i PATH=/usr/bin:/bin TMPDIR="$RUNNER_TEMP" \
+            /usr/bin/sandbox-exec -p '(version 1)(allow default)(deny network*)' \
+            "$(command -v python)" -IB packaging/ci_clients.py \
+            --mihomo-archive "$RUNNER_TEMP/mihomo.gz" --sing-box-archive "$RUNNER_TEMP/sing-box.tar.gz"
+
+      - name: Require a successful CLI run
+        if: ${{ always() && steps.clients.outcome != 'success' }}
+        run: exit 1
+
   accessibility:
     name: Accessibility / Chrome
     runs-on: ubuntu-latest
@@ -503,6 +545,7 @@ jobs:
     name: PR ready
     needs:
       - local-mock-unit-tests
+      - client-matrix
       - accessibility
       - package
       - docker-image
@@ -522,7 +565,7 @@ jobs:
           import json, os
 
           checks = json.loads(os.environ["CHECKS"])
-          required = {"local-mock-unit-tests", "accessibility", "package", "docker-image",
+          required = {"local-mock-unit-tests", "client-matrix", "accessibility", "package", "docker-image",
                       "macos-artifact", "gallery-review", "windows-artifact"}
           if checks.keys() != required:
               raise SystemExit(f"Unexpected or missing CI jobs: {checks.keys() ^ required}")

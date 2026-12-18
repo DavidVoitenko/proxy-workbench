@@ -1324,6 +1324,70 @@ consent or content errors, unsafe files and failed integrity checks exit 2.
 Honor any `Retry-After` in full. Unset `PROXY_WORKBENCH_FETCH_HAR_EXCHANGE`
 and restart Desktop to revoke the feature.
 
+### Replay one exchange offline
+
+To test your application's response handling, use a private POSIX
+`owner-har --exchange` file and the two values saved above. Use the original
+`har_sha256` from the recording summary and the SHA-256 of the intended
+test body approved before recording. Never derive either from the file
+being tested. Each replay repeats the strict exchange checks in memory.
+You can stop Desktop and all groups. Replay needs no listener, network,
+proxy, signing key or fetch token.
+
+For a test runner that reads files, write the verified body to a **new**
+file in a directory you own. Use the same `file_digest` and `pin` as for
+`--review-exchange`.
+
+~~~sh
+proxy-workbench owner-har --replay-exchange exchange.har "$file_digest" \
+  --fixture-sha256 "$pin" --confirm-replay --output response.json
+~~~
+
+Exit 0 writes only the original body bytes, including any final newline,
+with mode 0600. Standard output reports `kind` (`offline_replay`), `status`,
+`content_type`, `bytes` and `body_sha256`. Check the last value against
+the approved pin. Exit 2 indicates a rejected operation or file error.
+Existing files stay intact. For the three-line text fixture, use
+`--text-sha256 "$pin"` and a new file such as `response.txt`.
+
+For Python, pass an HTTPX mock transport to a dedicated test client. Use
+the fixed `REPLAY_URL` as your application's test endpoint. This example
+uses the shell variables from the CLI example.
+
+~~~sh
+HAR_DIGEST="$file_digest" BODY_PIN="$pin" python3 - <<'PY'
+import hashlib, os
+import httpx
+from proxy_workbench.owner_fetch_cli import REPLAY_URL, replay_transport
+
+transport = replay_transport("exchange.har", os.environ["HAR_DIGEST"],
+                             fixture_sha256=os.environ["BODY_PIN"], confirm_replay=True)
+with httpx.Client(transport=transport, trust_env=False) as client:
+    response = client.get(REPLAY_URL)
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/json"
+    assert hashlib.sha256(response.content).hexdigest() == os.environ["BODY_PIN"]
+    print(response.json()["ok"])
+PY
+~~~
+
+`httpx.AsyncClient` accepts the same transport. For text, supply
+`text_sha256`, expect `text/plain` and use `response.content` for exact
+bytes. The first attempt consumes the permission, including a rejected
+request. Create a fresh transport and confirm again for each test.
+Only a bodyless GET to `https://replay.invalid/` is accepted. Use default
+client headers or the recorded Accept and Accept-Language. Omit credentials,
+cookies, custom headers, query parameters and fragments. Invalid inputs,
+request mismatches and reuse raise `ValueError`. Keep the mock as the
+client's only transport, without proxy or mount overrides.
+
+The transport never contacts a URL or falls back to a live request.
+It returns the verified status, content type and bytes with Content-Length
+and Cache-Control. It does not reproduce tunnel timings, verify current
+service availability or repeat the signed GET. For a new live measurement,
+[record a fresh exchange](#record-and-review-one-exchange) with separate
+authorization.
+
 ### Inspect saved exchanges in Desktop
 
 1. Open **Results → Inspect saved exchanges**. Choose one original

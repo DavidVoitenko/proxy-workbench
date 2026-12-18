@@ -20,7 +20,7 @@ local files within the same limits. You can also combine two to four
 personal HTTPS subscriptions in
 [Desktop](#check-private-https-subscriptions-in-desktop) or the
 [CLI](#combine-private-https-subscriptions-in-the-cli).
-To check one service you operate, mix local files and subscriptions
+To check up to eight services you operate, mix local files and subscriptions
 in [Desktop](#mix-files-and-subscriptions-in-desktop) or the
 [CLI](#mix-files-and-subscriptions-in-the-cli).
 On macOS and Linux, use a regular file owned by you
@@ -760,11 +760,13 @@ cannot export profiles or save a list snapshot.
 
 In **Gateway → Personal nodes**, disable gateway LAN access. Choose
 **Check local files and HTTPS subscriptions together**. Use only your
-own nodes, subscriptions and one HTTPS service you operate.
+own nodes, subscriptions and HTTPS services.
 
 1. Enter the full path to your first [private .conf file](#prepare-a-private-list).
    For a URL file, select **The first file contains a subscription URL**.
-   Enter your HTTPS service hostname separately.
+   In **Your HTTPS hostname**, enter one to eight distinct service names
+   separated by commas without spaces, for example
+   `status.example.test,assets.example.test`. Keep publisher names separate.
 2. Use **Add local node file** and **Add subscription** in the order you
    want. Include at least one local node file and one to four subscriptions.
    Keep each [HTTPS URL](#fetch-a-pinned-private-subscription) inside a
@@ -773,23 +775,28 @@ own nodes, subscriptions and one HTTPS service you operate.
    lowercase hex digits. Local node files and responses together must
    fit in eight input rows and 16 KiB, including duplicates.
 3. Choose **Review sources**. Verify the numbered paths, hostnames, digests,
-   target and direct GET count before approving the downloads. Each
+   services and direct GET count before approving the downloads. Each
    publisher sees your IP. Desktop verifies every response before showing
    the combined rows. The first occurrence sets a node's number. **Also in**
    identifies later copies by file and row. No nodes have been contacted.
-4. Check the protocols and row numbers, then approve **Fetch again and
-   check nodes**. Desktop verifies all inputs again and stops before any
-   node check if a response has changed. Each distinct node receives one
-   check against your service. A service refusal ends the series.
-5. After an interruption, choose **Review unfinished rows**. To use a
-   passed row instead, set the port lifetime and choose **Review this node
-   in Gateway** beside that row in Gateway or Results. Approve both steps
-   again. **Fetch again and open checked port** rechecks only that row.
-   Follow the [application setup steps](#check-nodes-in-desktop) to use
-   the temporary loopback port. For passed Trojan rows you can also
-   [download an Android pool](#export-a-checked-mix-of-files-and-subscriptions-in-desktop).
+4. Check the protocols, row numbers, service order and maximum HTTPS
+   request count. Approve **Fetch again and check nodes**. Desktop verifies
+   all inputs again. A changed response stops the check before any node
+   receives traffic. Each distinct node must pass every service in order.
+   A service refusal ends the series.
+5. After an interruption, choose **Review unfinished rows** and approve
+   the downloads again. Review the next service number and remaining
+   request count before confirming. For example, if the first service
+   passed on row 2, [continue at service 2](#resume-at-the-next-service)
+   on that row. Earlier successes on the same row are retained.
+6. To use a passed row, set the port lifetime and choose **Review this
+   node in Gateway** beside that row in Gateway or Results. Approve both
+   steps again. **Fetch again and open checked port** rechecks every service
+   on that row alone. Only if all pass can you [connect your application](#check-nodes-in-desktop)
+   to the temporary loopback port. [Android pool](#export-a-checked-mix-of-files-and-subscriptions-in-desktop)
+   requires a mixed check with one service and passed Trojan rows.
 
-Keep the same files, order, digests, target, core, network and local
+Keep the same files, order, digests, service names, core, network and local
 policy. Re-enter the inputs after a reload. Each approval lasts up to
 one minute within the original five-minute window. If a download is
 cancelled before the next probe, review again with fresh approvals.
@@ -798,8 +805,8 @@ opportunity to continue, open a port or export the Android pool. A live
 port monitors every input file, even one contributing only duplicates.
 Desktop does no background refresh. Split TUN export requires local node files.
 
-After opening the selected row, verify the HTTPS response of your
-approved service through the port. An HTTP CONNECT acknowledgement can
+After opening the selected row, verify each approved service's HTTPS
+response through the port. An HTTP CONNECT acknowledgement can
 arrive before the core checks the destination. Treat an early 200 as a
 tunnel acknowledgement only. In an isolated Linux test, both HTTP CONNECT
 and SOCKS5 carried the expected HTTPS 204. A different TLS destination
@@ -1024,7 +1031,8 @@ export profiles. To include local files, follow the steps below.
 
 ### Mix files and subscriptions in the CLI
 
-Use one HTTPS service you operate and only your own nodes and publishers.
+Use only your own nodes, publishers and HTTPS services. Pass one to eight
+distinct service names to `--target`, separated by commas without spaces.
 Keep each subscription URL in a separate [private file](#prepare-a-private-list)
 and obtain the SHA-256 of its exact response independently. Use one to
 four subscriptions. The local node files and downloaded bodies together
@@ -1038,16 +1046,16 @@ node file. You can also start with a URL file by giving `--conf` its own
 ```sh
 set -- node-port --data ./data --conf ./office.conf \
   --add-subscription ./lab-url.conf lab.example.test "${LAB_SHA256:?}" \
-  --add-conf ./home.conf --target status.example.test
+  --add-conf ./home.conf --target status.example.test,assets.example.test
 proxy-workbench "$@" --resumable
 ```
 
 1. Review `sources` in the offline preview. Source 1 is `--conf`. The
    remaining sources follow the order of the two kinds of additions.
-   Verify the target and each publisher against your private URL files
-   and digests. Reports omit paths, URL resources and digests. Each
-   publisher sees your direct IP when you approve the GETs. Save this
-   preview's `confirm` privately as `GET_APPROVAL`.
+   Verify the service names and their order. Check each publisher against
+   your private URL files and digests. Reports omit paths, URL resources
+   and digests. Each publisher sees your direct IP when you approve the
+   GETs. Save this preview's `confirm` privately as `GET_APPROVAL`.
 
    ```sh
    proxy-workbench "$@" --resumable --confirm-owner --confirm-credentials --confirm "${GET_APPROVAL:?}"
@@ -1055,8 +1063,10 @@ proxy-workbench "$@" --resumable
 
 2. Review `rows`, `source`, `source_row` and `duplicates`. A node in
    both the office file and the lab subscription keeps its office row
-   and is checked once. Save the new `confirm` as `CHECK_APPROVAL`.
-   This approves another GET per subscription and the listed checks.
+   and is checked once per service. For three distinct rows and two
+   services, `requests` is 6. Each row must pass both HTTPS checks on
+   TCP 443. Save the new `confirm` as `CHECK_APPROVAL`. This approves
+   another GET per subscription and the listed checks.
 
    ```sh
    proxy-workbench "$@" --resumable --confirm-owner --confirm-credentials --confirm "${CHECK_APPROVAL:?}"
@@ -1065,19 +1075,24 @@ proxy-workbench "$@" --resumable
 3. If interrupted, save `resume` as `RECEIPT` and repeat all three commands
    with `--resume "${RECEIPT:?}"` in place of `--resumable`. Obtain fresh
    approvals and check `completed`. Workbench keeps earlier successes,
-   timeouts and unconfirmed paths. If a download is interrupted before
-   the next probe, use the same receipt with fresh approvals.
+   timeouts and unconfirmed paths. For a partially checked row, the
+   second preview shows `partial.next_service` and counts only remaining
+   requests. If row 1 passed both services and row 2 passed the first,
+   the example with three rows resumes on row 2 at service 2 with up to
+   three requests. If a download is interrupted before the next probe,
+   use the same receipt with fresh approvals.
 4. To open a port, choose a row from `available_rows`, save
    `checked_receipt` as `CHECKED` and repeat all three commands with
    `--from-check "${CHECKED:?}" --serve 2 --seconds 600` in place of
    `--resumable`, substituting your row for 2. Enter a fresh password
-   at the final prompt. Only the selected row is rechecked. Wait for
-   `listening` before using the authenticated loopback port.
+   at the final prompt. The selected row must pass every service again,
+   starting with the first name. Wait for `listening` before using the
+   authenticated loopback port. It permits only the listed names on TCP 443.
 
 Continuation and selection share one receipt, consumed at the first
 new probe. A service refusal ends the series without switching nodes.
 The original five-minute deadline applies. Keep the same network, core,
-data directory, policy, source order, files, URLs, pins and target.
+data directory, policy, source order, files, URLs, pins and ordered names.
 Every input file remains under review during the port session, including
 files contributing only duplicates. There is no background refresh.
 
@@ -1094,10 +1109,11 @@ no per-service restrictions. Reordering the rows requires a new preview.
 ### Export a checked mix of files and subscriptions in Desktop
 
 1. Run the [mixed check](#mix-files-and-subscriptions-in-desktop) in
-   **Gateway → Personal nodes**. Keep the same sources, pins and target.
-   Choose **Android pool** and enter the combined numbers of passed
-   Trojan rows in import order, for example `2,1`. You can also choose
-   passed rows from an interrupted check.
+   **Gateway → Personal nodes** with one HTTPS service. A check with
+   several services cannot be used for this export. Keep the same sources,
+   pins and target. Choose **Android pool** and enter the combined
+   numbers of passed Trojan rows in import order, for example `2,1`.
+   You can also choose passed rows from an interrupted check.
 2. Choose **Review Android pool**. Verify the order, numbered files,
    subscription hosts, SHA-256 values, service and direct GET count.
    Approve **Fetch lists for review** (**Fetch list for review** for
@@ -1119,10 +1135,12 @@ and delete the transfer copy.
 ### Export a checked mix of files and subscriptions from the CLI
 
 Complete the [mixed CLI check](#mix-files-and-subscriptions-in-the-cli)
-for one HTTPS service you operate. Keep the same `"$@"` arguments,
-save `checked_receipt` privately as `CHECKED` and choose compatible Trojan
-rows from `available_rows`. Replace `2,1` with their combined numbers in
-the order you want on Android. Choose a new private output directory.
+for one HTTPS service you operate. In the example above, use
+`--target status.example.test` from the first preview onward. Keep the
+same `"$@"` arguments. Save `checked_receipt` privately as `CHECKED` and
+choose compatible Trojan rows from `available_rows`. Replace `2,1` with
+their combined numbers in the order you want on Android. Choose a new
+private output directory.
 
 ```sh
 set -- "$@" --from-check "${CHECKED:?}" --android-pool 2,1 --output ./private-android
@@ -1254,6 +1272,15 @@ Stopping the client can also restore a direct route. This file is separate
 from the administrator-installed default-route service.
 
 ## Verification scope
+
+The [mixed multi-service tests](../tests/test_nodes242.py) use a local
+HTTPS publisher, Mihomo 1.19.35 and sing-box 1.14.9 on macOS. The CLI
+and Chrome each resume at the second service and recheck both names
+before opening a port on the selected Trojan row. HTTP CONNECT and
+SOCKS5 clients receive HTTP 204 through the Desktop port. The test
+fixture uses loopback addresses and a disposable CA. Simulated cases
+cover eight names, changed responses, refusal, replay and the single
+service limit for mixed Android exports.
 
 The [sing-box import tests](../tests/test_group240.py) compare all six
 types with Clash rows and exported outbounds. They check the same mixed

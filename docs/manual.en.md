@@ -147,7 +147,7 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 ## First check
 
-**Source changes after 3.2.0b7.** In **Providers**, [connect IPRoyal Residential](iproyal.md#connect-iproyal-residential-by-api) by API token. The Datacenter adapter still uses your local export. For a saved job, [compare DNS and HTTPS](target-health.md#compare-a-job-with-saved-dns-replies) with `service-evidence --batch` and your two local evidence files.
+**Source changes after 3.2.0b7.** In **Providers**, [connect IPRoyal Residential](iproyal.md#connect-iproyal-residential-by-api) by API token. The Datacenter adapter still uses your local export. For a saved job, go to **Results → Local check failures** and [compare DNS and HTTPS](target-health.md#compare-a-job-with-saved-dns-replies) using your two local files. The same comparison is available with `service-evidence --batch`. To check the next run times before saving a plan, use [`schedule preview`](schedule-cli.md).
 
 **3.2.0b7.** [Proxy-Cheap and Proxy-Seller](provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) can resume an interrupted list when the account is saved in the unlocked encrypted file and the response supports byte ranges. In **Results**, [inspect two saved exchanges](owner-fetch.md#inspect-saved-exchanges-in-desktop) without repeating a request.
 
@@ -348,7 +348,7 @@ For regular checks, [save the pair in a personal profile](integrity.md#check-a-s
 
 ## Connect an application
 
-**Source changes after 3.2.0b7.** [Continue a node check](personal-nodes.md#resume-at-the-next-service) at the next unconfirmed service. The port still needs a fresh check. In the separate Android app, [choose the apps covered for this session](personal-vpn-android.md#choose-apps-for-one-session). Other apps use normal networking.
+**Source changes after 3.2.0b7.** [Continue a node check](personal-nodes.md#resume-at-the-next-service) at the next unconfirmed service. You can [check up to eight services with files and subscriptions together](personal-nodes.md#mix-files-and-subscriptions-in-desktop). The port still needs a fresh check. To use [one profile from a finished SSH group](ssh-port.md#open-one-port-from-a-finished-group), review it again and approve the connection. In the separate Android app, [choose the apps covered for this session](personal-vpn-android.md#choose-apps-for-one-session). Other apps use normal networking.
 
 **3.2.0b7.** Import [a sing-box outbound list](personal-nodes.md#import-a-sing-box-json-list) in Personal nodes. On [Android](personal-vpn-android.md#switch-servers-without-disconnecting), select a server and confirm the switch. If its check fails, traffic stays blocked until manual recovery or disconnection.
 
@@ -536,7 +536,7 @@ In the [browser extension](browser-extension.md#optional-manual-ip-measurement),
 
 ## Read the local API
 
-**Source changes after 3.2.0b7.** [Filter saved HTTP judge measurements](proxybroker.md#filter-by-saved-http-level) in ProxyBroker. The level describes a previous check of your own echo endpoint.
+**Source changes after 3.2.0b7.** [Filter saved HTTP judge measurements](proxybroker.md#filter-by-saved-http-level) in ProxyBroker. The level describes a previous check of your own echo endpoint. Use [`read_match_union`](watch-jobs.md#read-a-typed-union-in-python) to read combined matches from Python. If a [streaming check is interrupted](run-stream-recovery.md) while closing a fully saved feed, resume skips that feed.
 
 **3.2.0b7.** To [review a country's asset mirrors](region-presets.md#choose-asset-mirrors-by-country), use `region-presets asset-mirrors`. The signed recommendation needs a separate confirmation. Review the new download plan afterwards.
 
@@ -679,13 +679,13 @@ To read fresh results without starting another check, use [the saved matches end
 
 ## Export results
 
-**Source changes after 3.2.0b7.** In **Paired check history**, [filter the latest two IPv6 runs](personal-history.md#download-rows-confirmed-in-the-last-two-runs) for each login. The comparison needs matching measurements in this session.
+**Source changes after 3.2.0b7.** In **Paired check history**, [filter the latest two IPv6 runs](personal-history.md#download-rows-confirmed-in-the-last-two-runs) for each login. The comparison needs matching measurements in this session. You can also [replay a verified HAR exchange offline](owner-fetch.md#replay-one-exchange-offline) into a new file.
 
 **3.2.0b7.** Add [your checked MTProto entries to a SOCKS5 page](telegram-profile.md#add-mtproto-to-the-desktop-page). Protect the downloaded HTML like a password file. When [reissuing device bundles](device-bundle.md#reissue-different-selections-after-an-update), approve new omissions separately for each recipient.
 
 **Source checkout.** [Download an Android pool from combined files and subscriptions](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop) in Desktop. Keep `pool.txt` private. For a [different selection per client](device-bundle.md#keep-a-different-selection-for-each-client), use `device-bundle --require-client-matrix --per-client-subsets` and approve omissions separately.
 
-**Source checkout.** Use [signed installation instructions](device-invite.md#signed-install-guides) on the invitation page. For URI lists, [approve each unsupported `socks5h` row](device-bundle.md#approve-individual-uri-omissions) before leaving it out. The remaining rows must pass all selected client checks. You can [export checked Trojan rows from files and subscriptions](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-from-the-cli) to one Android pool. Keep `pool.txt` private. It contains credentials and carries no destination rules.
+**Source checkout.** Use [signed installation instructions](device-invite.md#signed-install-guides) on the invitation page. In source builds after 3.2.0b7 they are checked again before printing or saving a PDF. From a phone, [repeat the IPv4 check on one link](vpn-share-tls.md#repeat-on-one-link-and-save-a-local-report) up to three times. For URI lists, [approve each unsupported `socks5h` row](device-bundle.md#approve-individual-uri-omissions) before leaving it out. The remaining rows must pass all selected client checks. You can [export checked Trojan rows from files and subscriptions](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-from-the-cli) to one Android pool. Keep `pool.txt` private. It contains credentials and carries no destination rules.
 
 **Source checkout.** In **Sources → My proxies**, select checked personal SOCKS5 entries and choose [Telegram QR](telegram-profile.md#desktop). The saved HTML exposes logins and passwords. Keep it private. For [signed regional updates](region-presets.md#update-several-countries-together), repeat `--country` for each country you need.
 

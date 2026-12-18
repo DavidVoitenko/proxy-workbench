@@ -479,13 +479,15 @@ def parser(*, defaults=True):
     p.add_argument('--desired', type=int, default=0, help=tr('pool create: сколько прокси держать', 'pool create: how many proxies to keep'))
     p.add_argument('--reserve', type=int, default=0, help=tr('pool create: сколько держать в резерве', 'pool create: how many to keep in reserve'))
     p.add_argument('--minimum', type=int, default=0, help=tr('pool create: минимум, ниже которого пул пуст', 'pool create: the minimum below which the pool is empty'))
-    p.add_argument('--interval', type=float, default=60.0, help=tr('schedule add: интервал запуска, минут', 'schedule add: interval in minutes'))
-    p.add_argument('--timezone', default='UTC', help=tr('schedule add: часовой пояс окна', 'schedule add: timezone of the window'))
-    p.add_argument('--window', default='', help=tr('schedule add: окно запуска ЧЧ:ММ-ЧЧ:ММ в --timezone', 'schedule add: run window HH:MM-HH:MM in --timezone'))
-    p.add_argument('--budget-requests', type=int, default=None, help=tr('schedule add: потолок запросов в период', 'schedule add: request ceiling per period'))
-    p.add_argument('--budget-bytes', type=int, default=None, help=tr('schedule add: потолок байтов в период', 'schedule add: byte ceiling per period'))
+    p.add_argument('--interval', type=float, default=60.0, help=tr('schedule add/preview: интервал запуска, минут', 'schedule add/preview: interval in minutes'))
+    p.add_argument('--timezone', default='UTC', help=tr('schedule add/preview: часовой пояс окна', 'schedule add/preview: timezone of the window'))
+    p.add_argument('--window', default=None, help=tr('schedule add/preview: окно запуска ЧЧ:ММ-ЧЧ:ММ в --timezone', 'schedule add/preview: run window HH:MM-HH:MM in --timezone'))
+    p.add_argument('--budget-requests', type=int, default=None, help=tr('schedule add/preview: потолок запросов в период', 'schedule add/preview: request ceiling per period'))
+    p.add_argument('--budget-bytes', type=int, default=None, help=tr('schedule add/preview: потолок байтов в период', 'schedule add/preview: byte ceiling per period'))
     p.add_argument('--json', action='store_true', help=tr('вывести результат как JSON', 'print the result as JSON'))
-    p.add_argument('--limit', type=int, default=0, help=tr('сколько строк показать; 0 — все', 'how many rows to show; 0 = all'))
+    p.add_argument('--limit', type=int, default=0, help=tr(
+        'сколько строк показать, 0 — все. Для schedule preview от 1 до 100 запусков, при 0 — 5 без записи',
+        'rows to show, 0 = all. For schedule preview show 1–100 runs without saving, 0 = 5'))
     p.add_argument('--import-format', default='', choices=('', 'auto', 'txt', 'uri', 'csv', 'json', 'clash', 'singbox'),
                    help=tr('import: формат; clash и singbox читаются через адаптер подписки',
                            'import: format; clash and singbox are read through the subscription adapter'))

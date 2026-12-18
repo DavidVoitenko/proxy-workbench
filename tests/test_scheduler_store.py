@@ -37,8 +37,9 @@ T0 = 1_780_000_000.0
 CANARY = 'CANARY-schedule-token-7c41b6de'
 
 
-def open_db(ddl):
+def open_db(case, ddl):
     connection = sqlite3.connect(':memory:')
+    case.addCleanup(connection.close)
     connection.executescript(ddl)
     return connection
 
@@ -113,7 +114,7 @@ class InMemoryStoreTests(unittest.TestCase):
 
 class SqliteStoreTests(unittest.TestCase):
     def test_the_module_writes_no_ddl(self):
-        connection = open_db(CONTRACT_DDL)
+        connection = open_db(self, CONTRACT_DDL)
         before = {row[0] for row in connection.execute("SELECT name FROM sqlite_master")}
         store = sch.SqliteScheduleStore(connection)
         store.save_spec(sample())
@@ -122,7 +123,7 @@ class SqliteStoreTests(unittest.TestCase):
         self.assertEqual(before, after)
 
     def test_spec_survives_the_contract_schema(self):
-        connection = open_db(CONTRACT_DDL)
+        connection = open_db(self, CONTRACT_DDL)
         store = sch.SqliteScheduleStore(connection)
         spec = sample()
         store.save_spec(spec)
@@ -136,7 +137,7 @@ class SqliteStoreTests(unittest.TestCase):
         self.assertEqual(len(store.load_specs()), 1)
 
     def test_slots_survive_the_contract_schema(self):
-        connection = open_db(CONTRACT_DDL)
+        connection = open_db(self, CONTRACT_DDL)
         store = sch.SqliteScheduleStore(connection)
         spec = sample(id='slots', kind=sch.KIND_SLOTS, interval_minutes=None, windows=(),
                       slots=(sch.Slot.parse('09:00', ['mon']), sch.Slot.parse('21:30')))
@@ -146,7 +147,7 @@ class SqliteStoreTests(unittest.TestCase):
         self.assertEqual(loaded.slots, spec.slots)
 
     def test_runtime_state_is_reported_as_unsupported_on_the_contract_schema(self):
-        connection = open_db(CONTRACT_DDL)
+        connection = open_db(self, CONTRACT_DDL)
         store = sch.SqliteScheduleStore(connection)
         store.save_spec(sample())
         self.assertFalse(store.persists_runtime_state)
@@ -158,7 +159,7 @@ class SqliteStoreTests(unittest.TestCase):
         self.assertEqual(store.load_state('missing'), None)
 
     def test_the_interval_grid_is_recovered_from_the_run_history(self):
-        connection = open_db(CONTRACT_DDL)
+        connection = open_db(self, CONTRACT_DDL)
         store = sch.SqliteScheduleStore(connection)
         first = sch.Scheduler(store=store, clock=lambda: T0, power_reader=sch.PowerSignal.unknown)
         first.add(sample(interval_minutes=30, timezone='UTC', windows=(), quiet_hours=()))
@@ -172,7 +173,7 @@ class SqliteStoreTests(unittest.TestCase):
         self.assertEqual(len(second.tick(T0 + 3600).run_requests), 1)
 
     def test_runtime_state_is_persisted_when_the_columns_exist(self):
-        connection = open_db(EXTENDED_DDL)
+        connection = open_db(self, EXTENDED_DDL)
         store = sch.SqliteScheduleStore(connection)
         self.assertTrue(store.persists_runtime_state)
         spec = sample()
@@ -196,7 +197,7 @@ class SqliteStoreTests(unittest.TestCase):
         self.assertEqual(loaded.notifications.to_dict(), spec.notifications.to_dict())
 
     def test_runs_are_recorded_with_their_reason_and_count(self):
-        connection = open_db(EXTENDED_DDL)
+        connection = open_db(self, EXTENDED_DDL)
         store = sch.SqliteScheduleStore(connection)
         store.save_spec(sample())
         run = sch.RunRequest('pool-main', 'run-1', sch.REASON_COALESCED, T0, T0, missed=7, coalesced=True)
@@ -212,7 +213,7 @@ class SqliteStoreTests(unittest.TestCase):
         self.assertEqual(store.recent_runs('pool-main', limit=0), [])
 
     def test_a_missing_table_is_a_configuration_state_not_a_crash(self):
-        store = sch.SqliteScheduleStore(sqlite3.connect(':memory:'))
+        store = sch.SqliteScheduleStore(open_db(self, ''))
         self.assertEqual(store.available, set())
         self.assertEqual(store.load_specs(), [])
         self.assertIsNone(store.load_state('pool-main'))
@@ -220,7 +221,7 @@ class SqliteStoreTests(unittest.TestCase):
         self.assertFalse(store.remove_spec('pool-main'))
 
     def test_remove_and_reload(self):
-        connection = open_db(CONTRACT_DDL)
+        connection = open_db(self, CONTRACT_DDL)
         store = sch.SqliteScheduleStore(connection)
         store.save_spec(sample())
         store.save_spec(sample(id='second', pool_id='other'))
@@ -230,7 +231,7 @@ class SqliteStoreTests(unittest.TestCase):
         self.assertEqual([item.id for item in store.load_specs()], ['pool-main'])
 
     def test_nothing_persisted_contains_a_secret(self):
-        connection = open_db(EXTENDED_DDL)
+        connection = open_db(self, EXTENDED_DDL)
         store = sch.SqliteScheduleStore(connection)
         spec = sample(notifications=sch.NotificationConfig(
             in_app=True, email=sch.Target(label='ops', enabled=True, user_confirmed=True)))
@@ -259,7 +260,7 @@ class SqliteStoreTests(unittest.TestCase):
 
 class RestartTests(unittest.TestCase):
     def test_budget_usage_survives_a_restart_through_sqlite(self):
-        connection = open_db(EXTENDED_DDL)      # counters_json is a requested column
+        connection = open_db(self, EXTENDED_DDL)      # counters_json is a requested column
         store = sch.SqliteScheduleStore(connection)
         self.assertTrue(store.persists_counters)
         spec = sample(timezone='UTC', windows=(), quiet_hours=(),
@@ -282,7 +283,7 @@ class RestartTests(unittest.TestCase):
         self.assertEqual(after.snapshot().requests.remaining, 0.0)
 
     def test_the_contract_schema_still_recovers_the_interval_grid(self):
-        connection = open_db(CONTRACT_DDL)
+        connection = open_db(self, CONTRACT_DDL)
         store = sch.SqliteScheduleStore(connection)
         self.assertFalse(store.persists_counters)
         spec = sample(timezone='UTC', windows=(), quiet_hours=())

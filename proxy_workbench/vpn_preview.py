@@ -528,6 +528,12 @@ class Preview:
             # Restoration cannot reproduce this per-unlock DNS consent.
             self.restore.forget_active(body['id'])
             return result
+        if action == 'invite-guides':
+            from . import vpn_invite_guides
+            if set(body) != {'action'}:
+                raise VpnError('invalid_request')
+            owner = self.subscriptions
+            return dict(guides=vpn_invite_guides.for_page(owner._data, owner._clock()))
         if action == 'invite-pictures':
             return self.share.pictures(body)
         if body == {'action':'inventory'}:

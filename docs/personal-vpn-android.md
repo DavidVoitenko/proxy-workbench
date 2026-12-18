@@ -366,12 +366,19 @@ an invalid test credential produced no successful result. With a TUN,
 each server then carried HTTPS 204. The guest used a Linux socket binding
 in place of Android's network callback and binding API.
 
+A disposable ARM64 test build was installed and launched in an isolated
+ReDroid Android 13 system (API 33). The [device check](../native/android-vpn/README.md#reproducible-android-acceptance-b28)
+passed import, duplicate rejection, recreation, pool changes, selection
+errors, cancellation in the system VPN dialog and deletion. The app used
+Android Keystore, which kept the AES key non-exportable. The test supplied
+a document directly instead of interacting with a file picker. It did not
+exercise a physical phone or establish hardware-backed key protection.
+
 The JVM pool test covered removal, promotion, rejected edits, credential
 redaction in previews, backup order and ordered results for one to eight servers,
 cancellation, expiration and the first successful selection. Local Go
 tests exercised the descriptor-free request, configuration without TUN
-and encrypted DNS on loopback. The panel and Android network binding
-still require device testing.
+and encrypted DNS on loopback. The Android connection is assessed separately from these core tests.
 
 JVM tests covered app selection, both routing modes, stale approval,
 partial setup failures, removal during recovery and retention through a
@@ -395,6 +402,5 @@ The app's Go core was also compiled for Linux ARM64 and given a real TUN
 descriptor over a Unix socket. Both approved servers delivered HTTPS over IPv4 and IPv6,
 DNS over TCP and UDP, and a QUIC transfer. The isolated link recorded
 238 packets with no unexpected egress and no capture drops. The wrong password failed the DNS check and did not reach the
-service. Closing the control channel stopped the child. These tests cover
-the shared code. They do not prove Android service startup, background
-recovery, Keystore protection, the consent dialog, or device routing.
+service. Closing the control channel stopped the child. These Linux tests cover the shared code. Android service startup,
+background recovery and device routing have separate acceptance criteria.

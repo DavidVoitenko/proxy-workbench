@@ -9,7 +9,11 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Task | Guide |
 | --- | --- |
 | Install the desktop app and verify a download | [Quick start](guide.md#-quick-start) · [Signatures and checksums](signing.md) |
-| Import your own proxies and connect Webshare, Proxy-Cheap, Proxy-Seller or Decodo Residential | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
+| Import your own proxies and connect Webshare, Proxy-Cheap, Proxy-Seller, IPRoyal or Decodo Residential | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
+| Plan and resume a check | [Schedule preview](schedule-cli.md) · [Resume a feed](run-stream-recovery.md) · [Read combined matches in Python](watch-jobs.md#read-a-typed-union-in-python) |
+| Investigate a failed check | [Compare saved DNS and HTTPS](target-health.md#compare-a-job-with-saved-dns-replies) · [Replay a saved exchange offline](owner-fetch.md#replay-one-exchange-offline) |
+| Connect after checking | [Mixed node sources](personal-nodes.md#mix-files-and-subscriptions-in-desktop) · [Open one SSH profile](ssh-port.md#open-one-port-from-a-finished-group) |
+| Share a private setup | [Print signed instructions](device-invite.md#signed-install-guides) · [Repeat a phone check](vpn-share-tls.md#repeat-on-one-link-and-save-a-local-report) · [Server and client checks](ci-checks.md#матрица-сервера-и-клиентов) |
 | Check certificates and IPv6 | [Verified HTTPS measurements](proxybroker.md#require-verified-service-certificates) · [Certificate errors](error-messages.md) · [Desktop IPv6 verification](personal-history.md#check-a-site-and-a-separate-ipv6-echo) |
 | Use your private Android pool | [Export from Desktop or CLI](personal-vpn-android.md#export-from-workbench) · [Build for a test device](../native/android-vpn/README.md#build-a-disposable-test-apk) |
 | Recover a connection | [Mac app routes](app-routes.md#запуск-из-командной-строки-на-mac) · [Webshare request history](provider-replacement.md#recover-a-standalone-request-in-desktop) · [Linux address changes](vpn-linux-tun.md#address-changes-without-a-new-activation) |

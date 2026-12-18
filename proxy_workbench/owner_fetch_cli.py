@@ -1,4 +1,4 @@
-"""Record or repeat one signed GET through a trusted Desktop preset and compare private HAR samples."""
+"""Record or repeat a signed GET through Desktop, or review and replay private HARs offline."""
 from __future__ import annotations
 
 import argparse
@@ -9,12 +9,16 @@ import json
 import os
 import re
 import sys
+from threading import Lock
 
 import httpx
 
 from . import har_report_compare, owner_fetch, owner_fetch_har, owner_fetch_receipts, web_bot_keys
 from . import owner_fetch_har_series as series
 from .route_policy import unique_fields
+
+
+REPLAY_URL = 'https://replay.invalid/'
 
 
 class _Error(Exception):
@@ -35,7 +39,7 @@ class _Selection(argparse.Action):
 
 def _parser():
     parser = _Parser(prog='proxy-workbench owner-har', description=__doc__, allow_abbrev=False,
-                     epilog='Set PROXY_WORKBENCH_FETCH_URL and PROXY_WORKBENCH_FETCH_GROUP as on Desktop.')
+                     epilog='For live GETs, set PROXY_WORKBENCH_FETCH_URL and PROXY_WORKBENCH_FETCH_GROUP as on Desktop.')
     parser.add_argument('--port', type=int, help='trusted Desktop GUI port on 127.0.0.1, except offline review')
     parser.add_argument('--header-file', help='private fetch.header file (mode 0600), except offline review')
     parser.add_argument('--save-receipt', metavar='FILE', action=_Selection,
@@ -63,7 +67,7 @@ def _parser():
                         help='allowed increase in median successful transfer time for series, in ms (default 0)')
     parser.add_argument('--preset', help='named preset configured on Desktop')
     parser.add_argument('--country', help='two-letter uppercase group filter, if set')
-    parser.add_argument('--output', help='new private HAR file, required for a GET unless using --monitor')
+    parser.add_argument('--output', help='new private HAR, or a new private response body with --replay-exchange')
     parser.add_argument('--save-session', metavar='FILE', action=_Selection,
                         help='save a new private session file alongside one successful HAR')
     parser.add_argument('--session-file', metavar='FILE', action=_Selection,
@@ -96,11 +100,15 @@ def _parser():
     journal.add_argument('--repeat-fixture', metavar='HAR', action=_Selection,
                          help='repeat one fixture log entry with --entry and --fixture-sha256 in a new file')
     parser.add_argument('--text-sha256', action=_Selection, metavar='HEX',
-                        help='approve test text with --compare-group, --exchange or --review-exchange')
+                        help='approve test text for a group comparison or exchange operation')
     parser.add_argument('--exchange', action='store_true',
                         help='record one pinned GET with a private tunnel tag and redaction details')
     parser.add_argument('--review-exchange', nargs=2, metavar=('HAR', 'HAR_SHA256'), action=_Selection,
                         help='offline only, inspect one exchange with its file digest and approved body pin')
+    parser.add_argument('--replay-exchange', nargs=2, metavar=('HAR', 'HAR_SHA256'), action=_Selection,
+                        help='offline only, replay one pinned exchange to --output with --confirm-replay')
+    parser.add_argument('--confirm-replay', action='store_true',
+                        help='authorize one offline replay of the approved test response')
     parser.add_argument('--compare-group', metavar='ID', action=_Selection,
                         help='record the primary group, or with --repeat test the separately approved group once')
     parser.add_argument('--entry', type=int, metavar='N', action=_Selection,
@@ -497,29 +505,96 @@ def _review_recordings(paths):
     return owner_fetch_har.review_failures(_sample(_read(path), diagnostics=True)[0] for path in paths)
 
 
-def _review_exchange(args):
-    path, digest = args.review_exchange
-    pin = args.fixture_sha256 or args.text_sha256
+def _verified_exchange(path, har_sha256, fixture_sha256, text_sha256):
+    if (fixture_sha256 is None) == (text_sha256 is None):
+        raise ValueError('choose one approved body SHA-256')
+    plain = text_sha256 is not None
     try:
-        _, report = series.review_exchange(_read(path), digest, pin, plain=args.text_sha256 is not None)
+        _, report = series.review_exchange(_read(path), har_sha256, text_sha256 if plain else fixture_sha256,
+                                           plain=plain)
     except (OSError, ValueError, TypeError, KeyError, RecursionError, OverflowError):
-        raise _Error('check the private 0600 exchange, original HAR digest and approved body SHA-256') from None
-    print(json.dumps(report, allow_nan=False))
+        raise ValueError('check the private 0600 exchange, original HAR digest and approved body SHA-256') from None
+    return report
+
+
+def replay_transport(path, har_sha256, *, fixture_sha256=None, text_sha256=None,
+                     confirm_replay=False) -> httpx.MockTransport:
+    """Build a one-use HTTPX transport for a bodyless GET to REPLAY_URL only.
+
+    Supply the original exchange digest and one independently approved body
+    digest. The first request consumes permission even if it is rejected.
+    """
+    if confirm_replay is not True:
+        raise ValueError('confirm one offline replay')
+    report = _verified_exchange(path, har_sha256, fixture_sha256, text_sha256)
+    content = report['response']['content']
+    body = content['text'].encode('ascii')
+    media = content['mimeType']
+    status = report['status']
+    language = report['request']['headers'][1]['value']
+    lock = Lock()
+    used = False
+
+    def respond(request):
+        nonlocal used
+        with lock:
+            if used:
+                raise ValueError('offline replay already used')
+            used = True
+        headers = request.headers
+        allowed = {'host', 'accept', 'accept-language', 'accept-encoding', 'connection', 'user-agent'}
+        if (request.method != 'GET' or str(request.url) != REPLAY_URL or request.content
+                or set(headers) - allowed or headers.get_list('host') != ['replay.invalid']
+                or headers.get_list('accept') not in ([], ['*/*'], [media])
+                or headers.get_list('accept-language') not in ([], [language])):
+            raise ValueError('expected one credential-free GET to the offline replay URL')
+        # Construct a fresh response without carrying the original request,
+        # recording permission or route metadata into the application.
+        return httpx.Response(status, headers={'Content-Type': media, 'Content-Length': str(len(body)),
+                                               'Cache-Control': 'no-store'}, stream=httpx.ByteStream(body))
+
+    return httpx.MockTransport(respond)
+
+
+def _replay_exchange(args):
+    if not args.confirm_replay or not args.output:
+        raise _Error('offline replay requires --confirm-replay and a new --output file')
+    try:
+        transport = replay_transport(*args.replay_exchange, fixture_sha256=args.fixture_sha256,
+                                     text_sha256=args.text_sha256, confirm_replay=args.confirm_replay)
+        with httpx.Client(transport=transport, trust_env=False) as client:
+            response = client.get(REPLAY_URL)
+        with ExitStack() as stack:
+            web_bot_keys._publish(*_destination(stack, args.output), response.content)
+    except (OSError, ValueError, NotImplementedError, httpx.HTTPError):
+        raise _Error('offline replay failed, check the private exchange, both SHA-256 values and output') from None
+    print(json.dumps(dict(kind='offline_replay', status=response.status_code,
+                          content_type=response.headers['content-type'], bytes=len(response.content),
+                          body_sha256=hashlib.sha256(response.content).hexdigest())))
     return 0
 
 
 def _run(args):
-    if args.exchange or args.review_exchange is not None:
+    if args.exchange or args.review_exchange is not None or args.replay_exchange is not None or args.confirm_replay:
         allowed = {'fixture_sha256', 'text_sha256'}
         if args.exchange:
             allowed.update(('exchange', 'port', 'header_file', 'preset', 'country', 'confirm_get', 'output'))
+        elif args.replay_exchange is not None:
+            allowed.update(('replay_exchange', 'confirm_replay', 'output'))
         else:
             allowed.add('review_exchange')
         if ((args.fixture_sha256 is None) == (args.text_sha256 is None)
                 or any(v is not None and v is not False for name, v in vars(args).items() if name not in allowed)):
             raise _Error('use one exchange operation and exactly one of --fixture-sha256 or --text-sha256')
+        if args.replay_exchange is not None:
+            return _replay_exchange(args)
         if args.review_exchange is not None:
-            return _review_exchange(args)
+            try:
+                report = _verified_exchange(*args.review_exchange, args.fixture_sha256, args.text_sha256)
+            except ValueError as exc:
+                raise _Error(str(exc)) from None
+            print(json.dumps(report, allow_nan=False))
+            return 0
     if any(value is not None for value in (args.series_before, args.series_after,
                                            args.max_success_drop_pp, args.max_median_rise_ms)):
         return _compare_series(args)

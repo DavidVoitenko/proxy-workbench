@@ -1,4 +1,5 @@
 """Join local DNS replies to a single saved HTTPS check, without exposing identifiers."""
+import time
 from urllib.parse import urlsplit
 
 from . import target_health as health, target_health_dns as dns
@@ -115,3 +116,37 @@ class BatchEvidence:
                       recommendation=review['recommendation'])
         if 'failed_item' in direct:
             result['failed_item'] = direct['failed_item']
+
+
+def desktop(conn, body):
+    """Read two bounded UTF-8 documents in memory. Neither field is a path."""
+    from . import local_failures, target_health_batch
+    from .vpn_conflicts import MAX_BYTES
+
+    if type(body) is not dict or set(body) != {'job_id', 'dns_history', 'dns_approved'}:
+        raise local_failures.LocalFailureError('invalid_request')
+
+    def document(value):
+        if type(value) is not str or not 0 < len(value) <= MAX_BYTES:
+            raise ValueError
+        raw = value.encode('utf-8')
+        if len(raw) > MAX_BYTES:
+            raise ValueError
+        # Keep the original JSON until the CLI decoder checks duplicate keys.
+        return health._decode(raw)
+
+    try:
+        dns = BatchEvidence(document(body['dns_history']), document(body['dns_approved']), time.time())
+    except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
+        raise local_failures.LocalFailureError('invalid_evidence') from None
+    report = target_health_batch.desktop(conn, dict(job_id=body['job_id'], batch=True), dns=dns)
+    result = report['combined_diagnosis']
+    fields = ('finding', 'reasons', 'target', 'dns_rows', 'stage', 'http_status', 'failed_item')
+    reply = dict(combined_diagnosis={key: result[key] for key in fields if key in result})
+    # A device-wide outage can prevent a direct HTTPS comparison entirely.
+    # Keep that independent observation separate from the supplied DNS data.
+    job = report['diagnosis']
+    if (job['finding'] in ('dns_failure', 'internet_connection') and job['latest_window_fresh']
+            and not report['service_review'].get('stopped_at')):
+        reply['network_finding'] = job['finding']
+    return reply

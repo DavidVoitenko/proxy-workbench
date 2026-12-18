@@ -677,6 +677,15 @@ class JobRunner:
                 kwargs['_completed_feeds'] = completed_feeds
                 if batches is not None:
                     kwargs['_batches'] = batches
+
+                    def keep_completed_page():
+                        # A pause during HTTP cleanup can follow EOF. A
+                        # terminal stop must not add a late queue entry.
+                        if batches.stopped or (batches.deadline is not None and time.monotonic() >= batches.deadline):
+                            return False
+                        return store.job(job.id).state in ('running', 'paused')
+
+                    kwargs['_keep_completed_page'] = keep_completed_page
             for key in ('max_requests', 'max_bytes', 'max_items'):
                 if limits.get(key) is not None:
                     kwargs[key] = int(limits[key])

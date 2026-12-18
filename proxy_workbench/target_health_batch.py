@@ -17,7 +17,7 @@ _MAX_HOSTS = 4096
 _MAX_WINDOWS = 20
 
 
-def desktop(conn, body):
+def desktop(conn, body, *, dns=None):
     """Read the selected public queue and optionally its earlier checks in the same snapshot."""
     if (type(body) is not dict or set(body) - {'connectivity'} != {'job_id', 'batch'}
             or body.get('connectivity', True) is not True or body['batch'] is not True
@@ -32,6 +32,9 @@ def desktop(conn, body):
     try:
         scope, raw = history._profile(conn, key)
         config = health._decode(raw)
+        if dns is not None:
+            # Match CLI history coverage, without Desktop's live recovery offers.
+            return review(conn, scope, config, dns.now, keys=keys, dns=dns)
         return review(conn, scope, config, time.time(), keys=keys if body.get('connectivity') else None,
                       desktop=True)
     except (ValueError, KeyError, TypeError, RecursionError, OverflowError, AttributeError, IndexError):

@@ -1,4 +1,4 @@
-"""Signed, offline installation notes for the HTTPS invitation page."""
+"""Signed, offline installation notes for the invitation page and printed guide."""
 from __future__ import annotations
 
 import argparse
@@ -121,7 +121,7 @@ def for_page(data, now):
         payload = _latest(storage._local(data) / 'invite-guides', public_key)
         if payload:
             releases._current(payload, releases._clock(now))
-            return dict(revision=payload['revision'], entries=payload['entries'],
+            return dict(revision=payload['revision'], entries=payload['entries'], expires_at=payload['expires_at'],
                         ttl_ms=int((payload['expires_at'] - now) * 1000))
     except (OSError, ValueError, TypeError, RuntimeError):
         pass

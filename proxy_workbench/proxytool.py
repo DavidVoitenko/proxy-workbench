@@ -2462,6 +2462,10 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                                     # then propagate any stop after the commit.
                                     if not _keep_completed_page or page_result is unread:
                                         raise
+                                    # The API runner decides at close time, when
+                                    # a concurrent check may have reached its goal.
+                                    if callable(_keep_completed_page) and not _keep_completed_page():
+                                        raise
                                     data = page_result
                                     if isinstance(exc, asyncio.CancelledError):
                                         interrupted = exc
@@ -7389,6 +7393,8 @@ def management_command(args):
     action = (args.items or [''])[0]
     source_check = args.command == 'source' and action == 'check'
     try:
+        if args.command == 'schedule' and action == 'preview':
+            return _cmd_schedule(None, args, action)
         with Workbench(args.data) as workbench:
             handler = {
                 'import': _cmd_import, 'source': _cmd_source, 'api-key': _cmd_api_key,
@@ -7397,7 +7403,7 @@ def management_command(args):
                 'diagnose': _cmd_diagnose,
             }[args.command]
             return handler(workbench, args, action)
-    except WorkbenchError as exc:
+    except (WorkbenchError, scheduler_error()) as exc:
         if args.command == 'import' or source_check:
             _cli_failure(exc, 'source check' if source_check else 'import')
             _print_code(exc.code)
@@ -7409,7 +7415,7 @@ def management_command(args):
         print(tr(f'Ошибка ключа: {exc}', f'Key error: {exc}'), file=sys.stderr)
         _print_code(getattr(exc, 'code', None))
         return 2
-    except (schema.DbError, scheduler_error(), secrets_error()) as exc:
+    except (schema.DbError, secrets_error()) as exc:
         if args.command == 'import' or source_check:
             _cli_failure(exc, 'storage')
         else:
@@ -8068,6 +8074,9 @@ def _dispatch(p, args, resources=None):
     if args.command == 'test':
         return test_proxies(args)
     os.umask(0o077)
+    if args.command == 'schedule' and args.items[:1] == ['preview']:
+        # A proposed schedule never opens or locks the workspace.
+        return management_command(args)
     if args.command == 'backup' and args.last_good:
         # Reads only standalone backup pairs, including from read-only media.
         # No live database, denylist or workspace lock. Recovery checks the

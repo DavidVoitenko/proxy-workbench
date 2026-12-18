@@ -326,7 +326,7 @@ def _grammar(names):
         'source': proxytool.SOURCE_SUBCOMMANDS, 'sources': proxytool.SOURCE_SUBCOMMANDS,
         'pool': proxytool.POOL_SUBCOMMANDS, 'completion': _SHELLS,
         'profile': ('list', 'show'), 'geo': ('status',), 'preset': ('list', 'search'),
-        'schedule': ('list', 'add', 'remove', 'delete', 'enable', 'disable', 'next'),
+        'schedule': ('list', 'add', 'preview', 'remove', 'delete', 'enable', 'disable', 'next'),
         'backup': ('create', 'now', 'list', 'verify', 'preview', 'restore', 'rollback', 'retention', 'cleanup', 'rebind'),
         'diagnose': ('funnel', 'zero', 'health', 'control', 'bundle'),
         'import': ('preview', 'commit', 'list'),
