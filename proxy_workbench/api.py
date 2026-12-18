@@ -368,6 +368,7 @@ class Exports:
         self._deadlines = []
         self._eligible = bytearray()
         self._pointer = None
+        self._verified_ranking = None
 
     def _current_pointer(self):
         """The parsed pointer and its manifest digest, decoded once per file version.
@@ -409,6 +410,7 @@ class Exports:
 
     def _discard_rows(self):
         self.key = None
+        self._verified_ranking = None
         self._cached = None
         self._deadlines = []
         self._eligible = bytearray()
@@ -435,6 +437,42 @@ class Exports:
         view = self._view()
         return view, started if view.since <= started < view.until else view.since
 
+    def _republished(self, pointer, key):
+        """Only identical verified rankings can share a projection across publications."""
+        cached = self._cached
+        known = self._verified_ranking
+        if not known or not pointer or not cached or key[0] == self.key[0]:
+            return False
+        # Comparing the pointer is a cheap way of declining the fast path.
+        # Positive evidence must come from the files inside the new generation.
+        if _ranking_digest(pointer.get('manifest')) != known:
+            return False
+        updated = exportsvc.verify_republication(self.directory, key[0], known)
+        if updated is None:
+            return False
+        status = updated.as_dict()
+        # Stability candidates depend on the scope as well as the bytes. A
+        # different scope needs the full private fields from the original rows.
+        for field in ('kind', 'legacy', 'collection_id', 'profile', 'profile_revision',
+                      'network_id', 'request_profile_digest'):
+            old, new = self.status.get(field), status.get(field)
+            if type(old) is not type(new) or old != new:
+                return False
+        now = time.time()
+        if not cached.since <= now < cached.until:
+            return False
+        # No indexes, cursors, history, status or authorization cached on the
+        # previous view follow the rows. Public ages are computed at delivery.
+        response = dict(status)
+        _apply_set_state(response, cached.fresh, cached.rows, now=now)
+        response.update(reader_state='ok', reader_detail=None, available=len(cached.fresh))
+        current = _ExportView(cached.rows, cached.fresh, response, now, cached.until)
+        current.stability_candidates = cached.stability_candidates
+        self.visible = key, self.visible[1]
+        self.key, self.status, self._cached = key, status, current
+        self.revision += 1
+        return True
+
     def _view(self):
         """Check the publication on every call, and the clock on every cache hit."""
         with self.lock:
@@ -451,6 +489,14 @@ class Exports:
                 key = ('legacy-root', _root_stamp(self.directory))
 
             if key != self.key:
+                if generation and self._verified_ranking:
+                    try:
+                        if self._republished(manifest, key):
+                            return self._cached
+                    except exportsvc.ExportError as exc:
+                        return self._refuse(key, exc.code)
+                    except (OSError, ValueError, TypeError, RecursionError):
+                        return self._refuse(key, 'E_STATE_NO_SNAPSHOT')
                 # The old generation cannot be served again, even if the
                 # reload fails. Release it before decoding its replacement.
                 # Readers already serializing a page own their pinned view.
@@ -463,6 +509,9 @@ class Exports:
                         # can then release the original row immediately.
                         records = list(snapshot.rows)
                         status = snapshot.status.as_dict()
+                        if (not self.generation and snapshot.kind == 'published' and not snapshot.status.legacy
+                                and status.get('generation') and not any('generation' in row for row in records)):
+                            self._verified_ranking = _ranking_digest(snapshot.manifest)
                         del snapshot
                     except exportsvc.ExportError as exc:
                         return self._refuse(key, exc.code)
@@ -606,6 +655,11 @@ def _root_stamp(root):
             continue
         parts.append(f'{name}:{stat.st_ino}:{stat.st_ctime_ns}:{stat.st_mtime_ns}:{stat.st_size}')
     return hashlib.sha256('|'.join(parts).encode('utf-8')).hexdigest()
+
+
+def _ranking_digest(manifest):
+    entry = manifest.get('ranked.json') if isinstance(manifest, dict) else None
+    return entry.get('sha256') if isinstance(entry, dict) else None
 
 
 def _manifest_digest(pointer):

@@ -2201,6 +2201,31 @@ def _read_ranked(path: Path, generation: str, *, include_samples: bool, verify: 
     return rows, hashlib.sha256(raw).hexdigest() if verify else None
 
 
+def _generation_status(folder, name):
+    status = status_from_dict(json.loads((folder / 'status.json').read_text(encoding='utf-8')))
+    if status.generation and status.generation != name:
+        raise ExportError('E_STATE_SNAPSHOT_MIXED', pointer=name, generation=name,
+                          declared=status.generation)
+    return status
+
+
+def verify_republication(directory: Any, generation: str, ranked_sha256: str) -> SnapshotStatus | None:
+    """Verify a new publication of previously decoded bytes, including every manifest file."""
+    if not valid_generation_name(generation) or not ranked_sha256:
+        return None
+    folder = Path(directory) / 'generations' / generation
+    status = _generation_status(folder, generation)
+    manifest = status.extra.get('manifest')
+    if (status.generation != generation or status.kind != 'published' or status.legacy
+            or not isinstance(manifest, dict) or not isinstance(manifest.get('ranked.json'), dict)
+            or manifest['ranked.json'].get('sha256') != ranked_sha256):
+        return None
+    # Do not supply the previous digest as the digest of the new file.
+    # Read and hash the new bytes even when the pointer claims an exact match.
+    _verify_manifest(folder, generation, manifest, None)
+    return status
+
+
 def load_snapshot(directory: Any, generation: str | None = None, *, verify: bool = True,
                   now: float | None = None, include_samples: bool = True) -> LoadedSnapshot:
     """Read one generation, by name or by pointer, and refuse what cannot be trusted.
@@ -2225,11 +2250,7 @@ def load_snapshot(directory: Any, generation: str | None = None, *, verify: bool
         raise ExportError('E_VALIDATION_FIELD', f'invalid generation name: {name!r}')
     directory_path = root / 'generations' / name
     try:
-        status_raw = (directory_path / 'status.json').read_text(encoding='utf-8')
-        status = status_from_dict(json.loads(status_raw))
-        if status.generation and status.generation != name:
-            raise ExportError('E_STATE_SNAPSHOT_MIXED', pointer=name, generation=name,
-                              declared=status.generation)
+        status = _generation_status(directory_path, name)
         rows, ranked_sha256 = _read_ranked(directory_path / 'ranked.json', name,
                                            include_samples=include_samples, verify=verify)
     except OSError as exc:
@@ -2248,7 +2269,7 @@ def _open_manifest_member(path, flags):
     return os.open(path, flags | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_NOFOLLOW', 0))
 
 
-def _verify_manifest(directory: Path, generation: str, manifest: Mapping[str, Any], ranked_sha256: str) -> None:
+def _verify_manifest(directory: Path, generation: str, manifest: Mapping[str, Any], ranked_sha256: str | None) -> None:
     # The ranking digest comes from the exact bytes the decoder consumed.
     # Reuse one bounded buffer across the remaining files, including large CSV and client exports.
     buffer = memoryview(bytearray(64 * 1024))
@@ -2257,7 +2278,7 @@ def _verify_manifest(directory: Path, generation: str, manifest: Mapping[str, An
         if not described:
             continue
         try:
-            if name == 'ranked.json':
+            if name == 'ranked.json' and ranked_sha256 is not None:
                 actual = ranked_sha256
             else:
                 digest = hashlib.sha256()

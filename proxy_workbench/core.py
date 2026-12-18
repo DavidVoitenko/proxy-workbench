@@ -146,6 +146,8 @@ class AdmissionError(ValueError):
 
 def _number(value: Any) -> float | None:
     """A strictly positive finite float, or None.  Booleans are not numbers here."""
+    if type(value) is float:
+        return value if math.isfinite(value) and value > 0 else None
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
     try:
@@ -404,8 +406,11 @@ def observation_state(row: Mapping[str, Any] | None) -> str:
 def time_state_of(row: Mapping[str, Any] | None, now: float, policy: Policy,
                   clock: ClockState = ClockState()) -> dict[str, Any]:
     """Classify the time axis of one row: state, age and effective deadline."""
-    checked_at = _number(row.get('checked_at')) if isinstance(row, Mapping) else None
-    stored = _number(row.get('valid_until')) if isinstance(row, Mapping) else None
+    if type(row) is dict or isinstance(row, Mapping):
+        checked_at = _number(row.get('checked_at'))
+        stored = _number(row.get('valid_until'))
+    else:
+        checked_at = stored = None
     result = {'checked_at': checked_at, 'valid_until': stored, 'ttl_backfilled': False}
     if clock.rollback_at is not None or (clock.high_water is not None and now < clock.high_water):
         return {**result, 'state': CLOCK_ROLLBACK, 'age': None if checked_at is None else now - checked_at}

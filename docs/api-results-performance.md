@@ -38,6 +38,42 @@ During one pass, consecutive rows with the same numeric measurement time
 and deadline can share the freshness decision. A new clock reading starts
 a new decision.
 
+### Reissuing the same measurements
+
+**After 3.2.0, from source.** When two consecutive publications have
+byte-identical rankings, the API can keep the decoded results. It checks
+the new generation and its metadata, reads and hashes every file covered
+by its manifest including `ranked.json`, and requires the same measured
+scope. Invalid content stops the read. The new view has its own generation,
+status and indexes. A changed clock window, per-row generation labels,
+a changed scope or a different ranking takes the full decoding path.
+The reader always derives the response age at request time.
+
+The following are median HTTP times in milliseconds for the first
+`GET /proxies?country=DE&limit=16` after an atomic publication switch.
+The baseline is `9faf459e`. Each input used four pairs of fresh processes,
+a first read and five switches per pair. The two versions alternated going
+first. The 72 pairs of response bodies had identical checksums. The test
+used 30,000 synthetic rows, a fixed clock, loopback and CPython 3.14 on
+macOS ARM64. Other local jobs were active.
+
+| What changed | Before, ms | After, ms |
+| --- | ---: | ---: |
+| New publication, identical ranking | 442.37 | 41.58 |
+| Different addresses, individual measurement times and provider data | 425.56 | 387.10 |
+| Different addresses, one shared measurement time | 289.88 | 298.66 |
+
+The first case reused rows. The last two decoded everything. Changes to
+clock classification reduced processing for rows with individual timestamps.
+The shared-time run was slightly slower on this host. These measurements do
+not represent a speedup for every publication.
+
+To reproduce the inputs, use the [two sets described below](#memory-and-time-compared-with-c37a9e2d).
+For the identical case write the second set twice without changing the address
+prefix. Keep the two original pointers and alternate them for each version.
+Run `python -B -m unittest tests.test_republication165` for expiry, metadata,
+file corruption and reissue checks.
+
 ### Memory and time compared with `c37a9e2d`
 
 Each version served `GET /proxies?country=DE&limit=16` over loopback on
