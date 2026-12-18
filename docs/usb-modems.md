@@ -1,10 +1,9 @@
 # Watch the same GSM profile and SIM on Linux
 
-Use `--watch-profile` for a short diagnostic session when NetworkManager
-may reactivate a USB GSM profile during a brief outage. Each local port
-serves one approved HTTPS endpoint through its own modem. Workbench
-observes existing connections. It never reconnects a modem, manages a
-SIM, changes routes or requests an address change.
+Desktop can check active USB GSM connections locally. The CLI can also
+run short-lived diagnostic ports. Workbench observes existing connections.
+It never reconnects a modem, manages a SIM, changes routes or requests
+an address change.
 
 Start with [the active USB list](trusted-networks.md#check-an-active-usb-modem-on-linux).
 Use only your own modems and HTTPS service with permission to spend the
@@ -12,7 +11,47 @@ data allowance. Use an ordinary Linux account. Each link needs full IPv4
 connectivity and permission to bind a socket to its device. Check the
 [client and route requirements](trusted-networks.md#client-and-route-checks).
 
+## Observe in Desktop
+
+1. In Sources choose **Show VPN setup for this session** and confirm.
+   Open **Trusted networks → USB modems on Linux**. You can leave the
+   primary-network watcher off.
+2. Choose **List active USB connections**. This reads the active connections
+   from NetworkManager and ModemManager. It shows USB slot numbers and marks
+   the primary connection. If you cannot identify your own links by slot,
+   leave them unchecked. Refresh the list if it changes or after five minutes.
+3. Enter the lowercase hostname of your own HTTPS service and its known
+   public IPv4 address. Choose one to four GSM links. Set the observation
+   duration (1–900 seconds) and the wait after each interruption (1 second
+   through the duration) separately for each. The defaults are 120 and 30.
+4. Choose **Check and observe**. Review the service, slots and limits.
+   Confirm only if you own them and allow the local SIM check.
+
+**Locally ready** means the route to that IPv4 address and the socket
+binding were verified. Desktop validates the name locally. It makes no
+DNS lookup or connection to the service, opens no listening port and
+sends no test traffic. It cannot verify DNS, TLS or service availability.
+
+Each slot runs independently. After a successful check Desktop checks
+again about two seconds later. The row shows the remaining time and
+interruption count. **Interrupted** starts a countdown while Desktop
+waits for the original USB path, route, SIM, profile **and activation**.
+Only a fresh check and binding can confirm their return. Slot numbers
+stay as originally selected even if the active list changes. The original
+duration keeps running. A different SIM, profile or activation, a failed
+binding or an expired window ends observation for that slot.
+
+Closing the panel leaves observation running. Reopen it and choose **Stop
+observing** inside **USB modems on Linux** to end all remaining checks.
+A local read already in progress may finish. Wait for it to finish before
+listing again. Exiting Desktop ends the session. No service address, SIM
+or device identifiers are written to the report or saved on disk.
+
 ## Review and start
+
+Use the CLI option `--watch-profile` if NetworkManager may create a new
+activation after an outage. Each diagnostic port serves one approved
+HTTPS endpoint through its own modem.
 
 Pass one private JSON object on standard input to each command and close
 the pipe. Terminal input is refused. Keep passwords and reviews out of
@@ -81,7 +120,7 @@ even when the active list changes.
 
 ## What must match
 
-Only this mode reads the active SIM object and its ICCID locally through
+Desktop observation and `--watch-profile` read the active SIM object and its ICCID locally through
 ModemManager. It expects 19 or 20 decimal digits beginning with 89.
 A missing or invalid value gives `mobile_sim_unavailable`. During a session
 the port waits within its window for valid evidence. A different SIM object
@@ -102,4 +141,4 @@ exit address or detect every change between readings.
 Without `--watch-profile`, the existing
 [short interruption option](trusted-networks.md#resume-a-reviewed-port-after-a-brief-interruption)
 continues to require the original activation. Reviews from the two modes
-are separate. The single-port diagnostic and Desktop are unchanged.
+are separate. The single-port diagnostic is unchanged.
