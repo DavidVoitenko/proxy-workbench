@@ -75,7 +75,7 @@ def _review(args, data, path, reviewed, joint):
     stamp = _stamp(path)
     owner, identity = panel._mirror_source(data)
     _check_pins(data, owner)
-    raw = _read_bounded(path, 2048, 'invalid_mirror_plan')
+    raw = _read_bounded(path, panel.MAX_MIRROR_PLAN_BYTES, 'invalid_mirror_plan')
     new = dict(version=owner['version'], catalog_sha256=owner['catalog_sha256'], mirrors=item['asset_mirrors'])
     result = dict(country=code, revision=release['revision'], release_sha256=digest,
                   publisher_sha256=_sha(bytes.fromhex(key)), expires_at=release['expires_at'],

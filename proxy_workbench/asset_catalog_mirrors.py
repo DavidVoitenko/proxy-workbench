@@ -15,13 +15,17 @@ from .workload_proxy import FORBIDDEN_HOSTS
 
 
 _CDN = 'cdn.jsdelivr.net'
-_TREE = re.compile(r'jsdelivr:([A-Za-z0-9](?:-?[A-Za-z0-9]){0,38})/'
+_RAW = 'raw.githubusercontent.com'
+_TREES = ('github:', 'jsdelivr:')
+_TREE = re.compile(r'(?:github|jsdelivr):([A-Za-z0-9](?:-?[A-Za-z0-9]){0,38})/'
                    r'([A-Za-z0-9][A-Za-z0-9._-]{0,99})@([0-9a-f]{40})')
 
 
 def _tree_root(source):
     match = _TREE.fullmatch(source)
     _require(match and len(match[1]) <= 39, 'invalid_mirrors')
+    if source.startswith('github:'):
+        return _RAW, f'/{match[1]}/{match[2]}/{match[3]}'
     return _CDN, f'/gh/{match[1]}/{match[2]}@{match[3]}'
 
 
@@ -40,26 +44,32 @@ def _owner_root(source):
 
 def sources(mirrors, *, assets=False):
     """Check the complete approval list offline, before any lookup or request."""
-    _require(type(mirrors) in (list, tuple) and 1 <= len(mirrors) <= 3, 'invalid_mirrors')
-    # Pin every hop in a CDN plan. Desktop also pins bucket fallbacks
+    _require(type(mirrors) in (list, tuple) and 1 <= len(mirrors) <= 5, 'invalid_mirrors')
+    # Pin every hop in a Git tree plan. Desktop also pins bucket fallbacks
     # whenever an owner-supplied HTTPS server is present.
-    roots = ('jsdelivr:',) if assets else ('jsdelivr:', 'https://')
+    roots = _TREES if assets else (*_TREES, 'https://')
     pin_buckets = any(type(item) is str and item.startswith(roots) for item in mirrors)
     approved = []
+    trees = set()
     for item in mirrors:
         _require(type(item) is str and item != 'github', 'invalid_mirrors')
-        if item.startswith('jsdelivr:'):
-            _tree_root(item)
-            _require(all(other.lower() != item.lower() for other in approved), 'invalid_mirrors')
+        if item.startswith(_TREES):
+            host, prefix = _tree_root(item)
         elif item.startswith('https://'):
-            host, _ = _owner_root(item)
+            host, prefix = _owner_root(item)
             _require(host != _CDN, 'invalid_mirrors')
         else:
             dist._sources([item])
+            host = None
             if pin_buckets:
                 provider, _, bucket = item.partition(':')
                 item = f'https://{dist._BUCKET_HOSTS[provider]}/{bucket}'
                 _owner_root(item)
+        if host in (_RAW, _CDN):
+            # A pinned GitHub tree can also be spelled as an HTTPS root.
+            identity = host, prefix.lower()
+            _require(identity not in trees, 'invalid_mirrors')
+            trees.add(identity)
         _require(item not in approved, 'invalid_mirrors')
         approved.append(item)
     return tuple(approved)
@@ -118,8 +128,8 @@ def _https(host, path, deadline, offset, *, if_range=None):
 @contextmanager
 def response(source, resource, deadline, *, offset=0, if_range=None):
     options = dict(if_range=if_range) if offset and if_range is not None else {}
-    if source.startswith(('https://', 'jsdelivr:')):
-        host, prefix = _tree_root(source) if source.startswith('jsdelivr:') else _owner_root(source)
+    if source.startswith(('https://', *_TREES)):
+        host, prefix = _tree_root(source) if source.startswith(_TREES) else _owner_root(source)
         request = _https(host, prefix + resource, deadline, offset, **options)
     else:
         provider, _, bucket = source.partition(':')

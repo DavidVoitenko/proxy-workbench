@@ -66,7 +66,7 @@ through an independent trusted channel. Workbench supplies no hosted mirrors.
 1. Save the [publisher key](update-preflight.md#signed-catalog-notifications)
    in `DATA/update-publisher.pub`. Save `DATA/update-mirrors.json` beside it
    as UTF-8. Replace all example values below. Use the three fields shown
-   and one to three distinct [public mirrors](#mirror-layout-and-transport)
+   and one to five distinct [public mirrors](#mirror-layout-and-transport)
    in priority order. Include the full HTTPS base path for your own server.
    Commands, keys, credentials and extra fields in the JSON file are rejected.
    Use regular local files without links. On POSIX, your account must own
@@ -115,7 +115,7 @@ For the [Desktop controls](#check-the-cache-in-desktop), use exactly the
 home folder path shown below. In PowerShell, the same path is
 `"$HOME/.proxy-workbench-desktop-updates"`. Other private caches work with
 [CLI staging](#stage-the-release-for-desktop).
-Replace the example sources with one to three approved, distinct public mirrors
+Replace the example sources with one to five approved, distinct public mirrors
 in priority order. Workbench supplies no hosted mirrors. A normal release may
 have no signed catalog.
 
@@ -382,10 +382,14 @@ path, bucket or repository root. Supply the complete catalog digest separately.
   [bucket naming rules](vpn-distribution.md#optional-public-mirrors).
   Requests go to `storage.googleapis.com` or `s3.amazonaws.com`,
   with the bucket in the path.
+- For `github:OWNER/REPO@COMMIT`, use a [direct pinned tree](asset-catalog.md#use-a-direct-github-tree).
+  Serve `updates.json` at
+  `https://raw.githubusercontent.com/OWNER/REPO/COMMIT/proxy-workbench/desktop/vVERSION/updates.json`
+  with the exact installer in the same folder. The commit is part of the approval.
 - For `jsdelivr:OWNER/REPO@COMMIT`, follow the
   [repository instructions](#use-a-pinned-github-tree-through-jsdelivr) below.
 
-A plan containing your own server or jsDelivr checks every DNS answer before connecting,
+A plan containing your own server, GitHub or jsDelivr checks every DNS answer before connecting,
 including on fallback to a bucket. A private or unsafe address stops the fetch.
 The client connects to a checked IP on port 443 and verifies the TLS certificate
 against the approved hostname. Certificate failures stop the fetch. Mirrors see

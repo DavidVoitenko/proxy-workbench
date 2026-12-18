@@ -157,6 +157,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** On Linux, [prepare a private portable build](portable.md#build-a-private-linux-copy-with-two-publisher-keys) with the same two public keys. Verify the fingerprints with the launcher you will use.
 
+**After 3.2.0, from source.** You can now [choose up to five mirrors](asset-catalog.md#use-a-direct-github-tree) for a signed download. Use `github:OWNER/REPO@COMMIT` for direct delivery or `jsdelivr:OWNER/REPO@COMMIT` for the CDN. Review the full commit ID and the order before confirming.
+
 **After 3.2.0, from source.** When a [signed data download](asset-catalog.md#resume-an-interrupted-pair-download) stops, keep the same approved mirror, release and cache to resume an interrupted object. Changing mirrors restarts that file.
 
 **After 3.2.0, from source.** After cancelling a [download from several mirrors](asset-catalog.md#prepare-updates-in-desktop), keep the caches. Review the mirror order again and confirm that the publisher and release match. Workbench verifies saved bytes before resuming the installer and Mihomo downloads. Installation needs separate approval.

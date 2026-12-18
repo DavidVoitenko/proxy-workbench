@@ -1234,7 +1234,7 @@ Stop on a digest mismatch and recover from an independent trusted backup.
    data folder. In the same folder, save `asset-mirrors.json` with exactly
    these three fields. Replace the sample number, digest and mirrors with
    your approved values. Use a positive integer of up to 15 digits, a
-   64-digit lowercase hash and one to three distinct
+   64-digit lowercase hash and one to five distinct
    [public mirrors](#mirror-behavior) in priority order.
 
    ```json
@@ -1427,7 +1427,7 @@ Sending both headers, or an unsupported transfer encoding, causes
 
 ## Mirror behavior
 
-Pass one to three distinct `--mirror` arguments in priority order. Each
+Pass one to five distinct `--mirror` arguments in priority order. Each
 argument approves that destination for this invocation. In Desktop, save
 the same strings in [the local mirror plan](#install-mihomo-in-desktop)
 and confirm the displayed list before downloading. A change to the list
@@ -1437,6 +1437,8 @@ requires a new review. A signed catalog cannot add mirrors.
   [public bucket naming rules](vpn-distribution.md#optional-public-mirrors).
   Requests use HTTPS on `storage.googleapis.com` or `s3.amazonaws.com` with
   the bucket name in the path.
+- `github:OWNER/REPO@COMMIT` uses [raw GitHub files](#use-a-direct-github-tree)
+  from the exact commit, with no release API or access token.
 - `jsdelivr:OWNER/REPO@COMMIT` selects a public GitHub repository at a
   full commit ID through [jsDelivr](#use-a-pinned-github-tree-through-jsdelivr).
   Put it first for primary delivery or after another mirror for backup.
@@ -1463,7 +1465,7 @@ core under `/public/releases/mihomo/<version>/<archive>`. Use the same
 mirror arguments with `update-bundles`, `update-set` or `update-core` during
 preview. Installation and selection still require separate offline approval.
 
-For a custom HTTPS root or any mirror in a list containing jsDelivr,
+For a custom HTTPS root or any mirror in a list containing GitHub or jsDelivr,
 Workbench resolves the exact DNS name before each request. It rejects
 the whole answer if any address is private, special-use
 or a blocked metadata endpoint. It connects directly to a checked address
@@ -1491,6 +1493,45 @@ governs every file, including those from a backup. Redirects, unsolicited partia
 invalid signatures, unexpected file types, wrong versions, conflicting
 sizes or SHA-256 mismatches stop the operation. Only a fully
 verified release becomes visible at its final path.
+
+### Use a direct GitHub tree
+
+**After 3.2.0, from source.** Prepare an immutable public tree with the
+[same directory layout as jsDelivr](#use-a-pinned-github-tree-through-jsdelivr).
+Use a full 40-character lowercase hexadecimal commit ID. Branch names,
+tags, shortened IDs, extra paths and query strings in `github:` entries are
+rejected before the request. Use ordinary files. Git LFS pointers and
+release attachments cannot supply the bytes at these paths.
+
+For example, the following ordered list can be used as `mirrors` in your
+local asset plan or as five separate `--mirror` arguments. Replace the
+examples with your own approved values.
+
+```json
+[
+  "github:team/workbench-data@0123456789abcdef0123456789abcdef01234567",
+  "jsdelivr:team/workbench-data@0123456789abcdef0123456789abcdef01234567",
+  "https://downloads.team.example/releases",
+  "s3:team-backup",
+  "gcs:team-distribution"
+]
+```
+
+Workbench requests `https://raw.githubusercontent.com/OWNER/REPO/COMMIT/proxy-workbench/assets/v7/catalog.json`
+for version 7. The signature and files share its directory. The archive for
+the core uses `/OWNER/REPO/COMMIT/mihomo/VERSION/ARCHIVE` on the same host.
+GitHub can see the requesting IP and path. The direct host and CDN can
+serve the same commit. A duplicate direct origin, including the equivalent
+HTTPS spelling, is rejected. Each one needs your approval.
+The asset plan file must fit in 4 KiB. Signed regional recommendations
+retain their separate three-bucket limit.
+
+A local HTTPS exercise used five synthetic origins. The first supplied
+the signed manifest, the second its signature and the fifth a missing
+component. The same approval prepared the Desktop installer and core
+archive, without installing them. A changed commit invalidated approval.
+An invalid signature stopped the run before any fallback. This exercise
+did not contact the public providers.
 
 ### Use a pinned GitHub tree through jsDelivr
 

@@ -171,6 +171,9 @@ def _geoip(app, payload):
                     valid_seconds=min(_TTL, result['expires_at'] - int(review.wall)))
 
 
+MAX_MIRROR_PLAN_BYTES = 4096  # Five 512-character roots plus version, SHA-256 and JSON.
+
+
 def _mirror_source(data):
     """The owner authorizes a particular catalog and an ordered set of public mirrors on disk."""
     from . import asset_catalog_bundles as bundles, vpn_distribution as dist
@@ -180,7 +183,7 @@ def _mirror_source(data):
     path = cache.parent / 'asset-mirrors.json'
     stamp = _stamp(path)
     _require(stamp, 'mirror_plan_required')
-    raw = catalog.offline_delivery._read_bounded(path, 2048, 'invalid_mirror_plan')
+    raw = catalog.offline_delivery._read_bounded(path, MAX_MIRROR_PLAN_BYTES, 'invalid_mirror_plan')
     try:
         plan = json.loads(raw.decode('ascii'), object_pairs_hook=dist._unique)
     except (ValueError, RecursionError):

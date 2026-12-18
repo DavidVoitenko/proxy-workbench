@@ -741,8 +741,8 @@ def _fetch(args, *, required=(), resume=False, mirrors=None, reuse=None):
 def _parser():
     parser = dist._Parser(prog='proxy-workbench asset-catalog', description=__doc__, allow_abbrev=False)
     parser.set_defaults(preview=False, confirm_sha256=None)
-    mirror_help = ('approve gcs:BUCKET, s3:BUCKET, https://HOST/PATH or jsdelivr:OWNER/REPO@COMMIT '
-                   '(40 lowercase hex digits) in priority order')
+    mirror_help = ('approve up to five mirrors in priority order: gcs:BUCKET, s3:BUCKET, https://HOST/PATH, '
+                   'github:OWNER/REPO@COMMIT or jsdelivr:OWNER/REPO@COMMIT (40 lowercase hex digits)')
     from . import asset_catalog_prepare
     commands = parser.add_subparsers(dest='command', required=True)
     asset_catalog_prepare.add_parser(commands)
