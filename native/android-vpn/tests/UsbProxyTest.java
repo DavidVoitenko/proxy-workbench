@@ -193,9 +193,60 @@ public class UsbProxyTest {
         }
     }
 
+    private static void freshSession(byte[] hello) throws Exception {
+        int budget = hello.length + 2;
+        try (ServerSocket service = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
+            service.setSoTimeout(3000);
+            UsbProxy.Connector fixture = (socket, pin) -> socket.connect(service.getLocalSocketAddress(), 2000);
+            try (UsbProxy first = new UsbProxy(TARGET, fixture, 15, budget);
+                 UsbProxy next = new UsbProxy(TARGET, fixture, 15, budget)) {
+                UsbSession<Integer> old = new UsbSession<>(first, 1, () -> true, () -> 0);
+                old.capabilities(1, true);
+                old.blocked(1, false);
+                old.tick();
+                try (Socket pending = open(first)) {
+                    request(pending, valid(first), 200);
+                    old.lost(1);
+                    ended(pending);
+                }
+                check(first.closed && !first.password.equals(next.password));
+                UsbSession<Integer> fresh = new UsbSession<>(next, 2, () -> true, () -> 0);
+                fresh.capabilities(2, true);
+                old.blocked(1, false);
+                old.tick();
+                fresh.tick();
+                check(!fresh.starting() && next.port == 0);
+                fresh.blocked(2, false);
+                fresh.tick();
+                old.lost(1);
+                try (Socket stale = open(next)) {
+                    request(stale, valid(first), 407);
+                    ended(stale);
+                }
+                check(next.remaining == budget);
+                try (Socket client = open(next)) {
+                    request(client, valid(next), 200);
+                    client.getOutputStream().write(hello);
+                    try (Socket peer = service.accept()) {
+                        peer.setSoTimeout(3000);
+                        receive(peer, hello);
+                        client.getOutputStream().write('a');
+                        receive(peer, ascii("a"));
+                        peer.getOutputStream().write('b');
+                        receive(client, ascii("b"));
+                        ended(client);
+                        ended(peer);
+                        check(next.closed && next.trafficLimit && next.remaining == 0);
+                    }
+                }
+            }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         waitForMobile();
         mobileLoss(hello(HOST));
+        freshSession(hello(HOST));
         rejectReflectedProof();
         for (String name : new String[]{"host", "127.0.0.1", "bad.local", "bad.lan", "a.internal",
                 "metadata.azure.com", "other.private", "https://owned.example", "owned.example:443"})

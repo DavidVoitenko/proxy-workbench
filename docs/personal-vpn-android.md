@@ -230,11 +230,12 @@ Mobile data charges can apply. No IP rotation, tethering or root is involved.
 2. Tap **Мобильный прокси по USB**, enter the lowercase ASCII certificate
    name and a public IPv4 you have independently verified for that service.
    Tap **Проверить**, review both values and TCP port 443, then tap
-   **Подтверждаю и запускаю**. Keep the app open. It waits up to ten seconds
-   for Android to confirm mobile data and allow the app to use it. Only then
-   does the phone open a temporary port and show a fresh session password.
-   Keep the password private. If confirmation times out, check mobile data
-   and start again.
+   **Подтверждаю и запускаю** within five minutes. Keep the app open.
+   It waits up to ten seconds for Android to confirm mobile data and
+   allow the app to use it. Only then does the phone open a temporary port
+   and show its number after `--phone-port`, followed by a fresh session
+   password. Keep the password private. If confirmation times out,
+   [review the service again](#after-a-mobile-interruption).
 3. For one HTTPS check, use [a temporary forward](#check-with-a-temporary-usb-forward)
    and skip the manual ADB commands below. To manage your own forward
    instead, replace `SERIAL` and `PHONE_PORT` with the USB serial and
@@ -257,8 +258,8 @@ Mobile data charges can apply. No IP rotation, tethering or root is involved.
      --proxy-user workbench --max-time 20 https://owned.example/
    ```
 
-4. Tap **Остановить**, remove this specific forward while connected,
-   and turn off USB debugging when done.
+4. Tap **Остановить**. If you created the forward manually, remove that
+   specific forward while connected. Turn off USB debugging when done.
 
    ```sh
    adb -s SERIAL forward --remove tcp:PC_PORT
@@ -269,9 +270,11 @@ ADB handles the USB transport. The app cannot identify a USB cable from a
 loopback connection, so unplugging alone does not stop the listener. Closing
 the panel, leaving the app, a default network change, blocked or suspended
 mobile service, five minutes or 8 MiB of combined TLS traffic ends the
-session and closes active connections. Returning to the same network
+session and closes active connections. The counter covers TLS bytes the
+proxy forwards in both directions. The carrier may count additional
+traffic, including network overhead. Returning to the same network
 does not reopen the port. Remove the old ADB forward even after the phone
-stops listening. To try again, confirm a new session and use its new details.
+stops listening.
 
 The app accepts one authenticated CONNECT at a time, checks the first TLS
 ClientHello for the exact visible SNI and dials the approved IP directly.
@@ -279,6 +282,24 @@ Clients with fragmented or encrypted ClientHello are unsupported. The client
 verifies the certificate. The proxy cannot inspect encrypted HTTP headers,
 paths or redirects. Use a service you control and avoid shared endpoints
 that route other domains internally.
+
+### After a mobile interruption
+
+If the mobile connection changes or fails, the phone closes the listener
+and active connections. **Прокси остановлен** shows the approved name
+and IPv4 for up to five minutes. It also appears after a network approval
+timeout or a failed connection to the service. Remove any manual ADB
+forward. For a temporary forward, let the CLI finish cleanup first.
+
+When mobile data is back, check the service and tap
+**Подтверждаю новый сеанс**. The phone checks the network again. If mobile
+data is still unavailable, tap again when it returns. You authorize a new
+five-minute session of up to 8 MiB. Use the displayed phone port and new
+password for a fresh check on the computer. Existing transfers cannot resume.
+
+**Отмена**, leaving the app or letting the review expire discards the
+destination. After a manual stop, time limit or traffic limit, start again
+from step 2. There is no automatic restart or retry on the computer.
 
 ### Check with a temporary USB forward
 
@@ -327,9 +348,18 @@ and rerun the command with its new details and both confirmations.
 An isolated Linux guest used ADB and Android 13 (ReDroid) over a virtual
 USB controller. The CLI rejected an unknown serial and removed its own
 mapping after failed pairing and forced CLI termination, preserving a
-separate forward. The Android app refused to start the proxy without
-mobile data. A separate loopback test covered HTTPS. Physical USB and
-a working cellular connection remain untested.
+separate forward.
+
+A second setup connected Android to a simulated cellular network inside
+the guest. Android's network monitor checked a local HTTPS endpoint.
+The app refused to start both offline and when the endpoint returned 503.
+The CLI received HTTP 204 through the Android app before an interruption
+and again after a new confirmation. The old password failed on the new
+session. The CLI removed its temporary forwards. Losing the network,
+tapping **Остановить** and pressing Home each closed an active transfer.
+Cancelling the new session kept the proxy off. The traffic cap cut short
+a 10 MiB transfer. These checks used test certificates and no external network.
+Physical USB, SIM service and carrier behavior remain untested.
 
 ### Verify a forward from the computer
 
@@ -439,8 +469,8 @@ failure without retries and backup permission after a successful switch.
 The Android test checked new flows after switching. Existing open
 connections and behavior on physical devices require separate checks.
 A loopback test checked that the core waits for socket approval and refuses
-a closed control channel. Cellular socket binding and Wi-Fi transitions on
-Android remain untested. The unsigned arm64 APK and the separate
+a closed control channel. Cellular socket binding for the VPN engine
+and Wi-Fi transitions on Android remain untested. The unsigned arm64 APK and the separate
 `org.proxyworkbench.vpn.test` build both compiled locally. The latter
 passed v2 and v3 signature verification with a disposable test key.
 
