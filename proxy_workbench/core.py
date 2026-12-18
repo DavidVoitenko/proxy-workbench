@@ -598,17 +598,17 @@ def _identity_reason(row: Mapping[str, Any], scope: Scope, access: Access,
         ('access_id', access.access_id, 'E_CONFLICT_ACCESS_REVISION'),
         ('access_revision', access.access_revision, 'E_CONFLICT_ACCESS_REVISION'),
     )
-    for field, wanted, code in checks:
-        if field in ('profile_revision', 'access_revision'):
-            got, expected = row.get(field), wanted
+    for key, wanted, code in checks:
+        if key in ('profile_revision', 'access_revision'):
+            got, expected = row.get(key), wanted
         else:
-            got, expected = _text(row.get(field)), _text(wanted)
+            got, expected = _text(row.get(key)), _text(wanted)
         if got is None or (isinstance(got, str) and not got):
             if policy.allow_missing_identity:
                 continue
-            return code, {field: None, 'required': expected, 'missing': True}
+            return code, {key: None, 'required': expected, 'missing': True}
         if got != expected:
-            return code, {field: got, 'required': expected}
+            return code, {key: got, 'required': expected}
     return None
 
 

@@ -10,6 +10,41 @@ The script generates two local snapshots of synthetic records, starts the servic
 
 The exit code is nonzero for invalid responses, unexpected loads, attempted external connections, a server that did not stop, or a sampled memory peak above the configured budget. Sampling can miss transient peaks. A five-minute run does not establish a long-term memory bound. These measurements cover local reads. They do not predict the response time of a remote provider or a check over the internet.
 
+## Two simultaneous ten-minute workloads
+
+Revision `c47cdeb9` ran two processes on the same Apple Silicon Mac with
+CPython 3.14.10. Each used a temporary data directory and an offline guard.
+For a repeat, run the following commands at the same time in separate
+terminals. The queue benchmark uses simulated service responses.
+
+```sh
+python -B packaging/benchmark_api_soak.py --seconds 600 --rows 30000 --rps 16 --switch-s 10
+python -B -m tests.soak_api --seconds 600
+```
+
+| Observation | Publication changes | Queue and reads |
+| --- | ---: | ---: |
+| Successful HTTP requests | 9,366 | 7,010 |
+| Errors and external attempts | 0 | 0 |
+| Overall HTTP p50 / p95, ms | 2.14 / 10.55 | 2 / 7 |
+| Peak sampled process RSS, MiB | 146.22 | 78.12 |
+| Median RSS in the second fifth, MiB | 121.45 | 64.16 |
+| Median RSS in the last fifth, MiB | 116.34 | 50.00 |
+
+The reader loaded exactly 60 generations including the initial load, one
+load per publication. It retained no old views at shutdown. The 227 HTTP
+requests overlapping a load had p50 of 290.85 ms and p95 of 398.97 ms.
+The other 9,139 requests had p50 of 2.10 ms and p95 of 7.54 ms.
+The second process completed 150 jobs with 3,600 simulated checks.
+It returned 6,860 HTTP 200 responses and 150 HTTP 202 responses. Its
+p99 was 12 ms. SQLite foreign keys, quick check and observation counts
+passed. The two processes handled 16,376 requests in total.
+
+Other work on the Mac varied. Use the [paired comparisons](api-results-performance.md#reissuing-the-same-measurements)
+to distinguish the effect of a specific change from machine load. The
+results here describe a local application and do not predict the response
+time of an external service.
+
 ## Two ten-minute runs and a thirty-minute queue
 
 A pair of longer runs on macOS ARM64 used the following command at

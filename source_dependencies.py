@@ -11,15 +11,17 @@ import sys
 
 REQUIREMENTS = Path('requirements.txt')
 READY = Path('.venv/.dependencies-ready')
+REQUIRED_APIS = {'cryptography': 'AESGCM', 'keyring': 'get_password',
+                 'socksio': 'SOCKS5Connection', 'httpx': 'AsyncClient'}
 
 
 def read_pins(raw):
     pins = {}
-    for line in raw.decode('utf-8-sig').splitlines():
+    for number, line in enumerate(raw.decode('utf-8-sig').splitlines(), 1):
         line = line.partition('#')[0].strip()
         if line:
             if not re.fullmatch(r'[a-z0-9_]+(?:\[socks\])?==[0-9.]+', line):
-                sys.exit(f'Expected an exact package version in {REQUIREMENTS}: {line}')
+                sys.exit(f'Expected an exact package version in {REQUIREMENTS} on line {number}')
             name, version = line.split('==')
             pins[name] = version
     return pins
@@ -44,15 +46,13 @@ def check(pins):
             module = import_module(name)
             if not module.__file__ or getattr(module, '__version__', installed) != installed:
                 raise ImportError('module and distribution differ')
+            # A package can retain its version even if a required API or
+            # native extension disappeared. Inspect the entries without calling them.
             if name == 'cryptography':
-                # Import the native extension too. The top-level module is pure Python.
-                from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-            elif name == 'keyring':
-                from keyring import get_password
-            elif name == 'socksio':
-                from socksio import SOCKS5Connection
-            elif name == 'httpx':
-                from httpx import AsyncClient
+                module = import_module('cryptography.hazmat.primitives.ciphers.aead')
+            required = REQUIRED_APIS.get(name)
+            if required and not callable(getattr(module, required, None)):
+                raise ImportError(f'missing {required}')
         except Exception as error:
             print(f'Cannot load {name}: {error}', file=sys.stderr)
             problems.append(f'{name}=={installed}')

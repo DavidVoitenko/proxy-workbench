@@ -29,6 +29,33 @@ _HOST = '127.0.0.1'
 _KINDS = ('vless', 'vmess', 'trojan')
 
 
+def native_available():
+    return (sys.platform == 'darwin' or sys.platform == 'linux' and os.environ.get(
+        'PWB_TEST_LINUX_CLIENTS') == '1') and all(os.environ.get(key) for key in
+                                                  (_ARCHIVE, _SING, _SING + '_SHA256'))
+
+
+def _linux_listeners(pid):
+    """Match every listening TCP socket held by the local test child to its own fd."""
+    root = Path('/proc') / str(pid)
+    held = set()
+    for descriptor in (root / 'fd').iterdir():
+        try:
+            held.add(os.readlink(descriptor))
+        except FileNotFoundError:
+            continue
+    result = []
+    for family in ('tcp', 'tcp6'):
+        table = root / 'net' / family
+        if family == 'tcp6' and not table.exists():
+            continue
+        with table.open(encoding='ascii') as stream:
+            for row in map(str.split, stream):
+                if len(row) >= 10 and row[3] == '0A' and f'socket:[{row[9]}]' in held:
+                    result.append(row[1])
+    return sorted(result)
+
+
 class Profiles(unittest.TestCase):
     def test_restricted_client_profiles(self):
         for node in vpn_nodes.parse(_LIST):
@@ -67,8 +94,7 @@ def free_port():
         return sock.getsockname()[1]
 
 
-@unittest.skipUnless(sys.platform == 'darwin' and os.environ.get(_ARCHIVE) and os.environ.get(_SING),
-                     'native macOS Mihomo archive and sing-box required')
+@unittest.skipUnless(native_available(), 'native macOS or isolated Linux with pinned clients required')
 class NativeClients(unittest.TestCase):
     def setUp(self):
         self.home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
@@ -158,7 +184,10 @@ class NativeClients(unittest.TestCase):
                 while time.monotonic() < end:
                     if proc.poll() is not None:
                         self.fail(proc.stderr.read(700))
-                    if len(ports) == 1:
+                    if sys.platform == 'linux':
+                        if _linux_listeners(proc.pid) == sorted(f'0100007F:{port:04X}' for port in ports):
+                            break
+                    elif len(ports) == 1:
                         if wireguard_port_runtime._owns(proc.pid, ports[0]):
                             break
                     else:

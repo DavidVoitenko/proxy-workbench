@@ -870,8 +870,6 @@ def check_singbox(config: Mapping[str, Any], target: str | SingBoxTarget | None 
     if resolved.uses_rule_actions:
         if any(isinstance(item, Mapping) and item.get('type') in ('block', 'dns') for item in outbounds):
             failures.append('E_EXPORT_TARGET_UNVERIFIED')
-        has_reject = any(isinstance(rule, Mapping) and rule.get('action') == 'reject'
-                         for rule in (rules or []))
         # An empty set has no outbound to reject through, so the refusal is the
         # route rule itself.  Whether an empty outbounds list is accepted is
         # exactly what the pinned client is asked about.

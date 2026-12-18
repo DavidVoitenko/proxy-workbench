@@ -1581,8 +1581,15 @@ Two series of five paired runs timed the confirmed CLI operation,
 including core verification and shutdown. Preview and fixture setup
 were outside the timer. The median fell from 2.31 s (2.06–4.73 s)
 to 1.73 s (1.32–3.63 s). Early preparation was faster in nine pairs.
-The timings depend on local load and service latency. Native checks of
-this option on Linux and Windows are still pending.
+The timings depend on local load and service latency.
+
+On Linux ARM64 the same eight endpoints ran in a guest without an
+external interface. The installed wheel ran as UID 1000 on Python 3.14.11.
+The median of five pairs fell from 2.335 to 1.346 seconds. The client
+also stopped on HTTP 429. Native Windows verification is outstanding.
+For an isolated Linux test with the matching Linux binaries, add
+`PWB_TEST_LINUX_CLIENTS=1` to the environment below. The fixture checks
+listener ownership against the test child's open sockets in `/proc`.
 
 To repeat a series on an Apple silicon Mac, set
 `PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE` to the pinned local archive,

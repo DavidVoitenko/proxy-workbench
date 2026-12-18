@@ -5,7 +5,6 @@ import os
 import signal
 import socket
 from statistics import median
-import sys
 import threading
 import time
 from types import SimpleNamespace
@@ -22,8 +21,7 @@ from tests.offline_guard import offline_network
 _FAST = ['--prepare-next']
 
 
-@unittest.skipUnless(sys.platform == 'darwin' and os.environ.get(native._ARCHIVE)
-                     and os.environ.get(native._SING), 'pinned macOS Mihomo archive and sing-box required')
+@unittest.skipUnless(native.native_available(), 'native macOS or isolated Linux with pinned clients required')
 class Native(unittest.TestCase):
     cli = native.NativeClients.cli
     launch = native.NativeClients.launch
