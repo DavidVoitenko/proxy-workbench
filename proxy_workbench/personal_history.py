@@ -675,7 +675,15 @@ def summary(conn, now=None, *, access_ids=None):
     observations = {}
     tables = _history_tables(conn)
     rows = _rows(conn, now, access_ids=access_ids, include_facts=True, tables=tables)
+    empty = None
     for key, rev, _, first, last_ok, streak, trimmed_at, events, facts in rows:
+        # An import can list thousands of unchecked rows. Run validated
+        # histories through the same aggregation once for the empty case.
+        unchecked = not events and last_ok is None and not streak and trimmed_at is None
+        if unchecked and empty is not None:
+            result[key] = dict(empty, revision=rev, first_seen=first, sites=[],
+                               stability_7d=dict(empty['stability_7d'], failure_periods=[]))
+            continue
         day, week = _Totals(), _Totals()
         recent, sites = [], {}
         events.sort(key=lambda event: event.at)
@@ -752,6 +760,8 @@ def summary(conn, now=None, *, access_ids=None):
                            stable=(complete_recent and len(recent) >= 5 and score >= 80
                                    and streak == 0 and day.passed > 0),
                            stability_7d=_stability_window(events, week, now), sites=details)
+        if unchecked:
+            empty = result[key]
         if evidence:
             quality = exit_quality(events[-1], facts)
             if quality:
