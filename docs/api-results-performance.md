@@ -25,14 +25,48 @@ already returning a page can finish with its own view. The reader releases
 its old rows and indexes before it decodes the replacement. If verification
 fails, the reader reports a broken snapshot and returns no rows.
 
-The summary reader decodes short attempt arrays in batches and drops each
-batch's attempts before decoding the next. It still parses every attempt
-and verifies the original bytes. If a batch boundary falls inside a nested
-array, it retries with the whole document. During a single pass, consecutive
-rows with the same numeric measurement time and deadline can share the
-freshness decision. A new clock reading starts a new decision.
+For large rankings with short attempt arrays, the reader hashes and
+decodes the file in batches of about 64 KiB. It parses every attempt,
+then drops the attempts before reading the next batch. If a batch
+boundary falls inside a nested array or a row is too long, it starts
+over from the same open file and verifies that complete read separately.
+After verification, the API records which rows qualify for the history
+check. It then replaces each source row with its public fields in the
+same list, releasing the private fields as it goes.
 
-### Local comparison with `7ef90812`
+During one pass, consecutive rows with the same numeric measurement time
+and deadline can share the freshness decision. A new clock reading starts
+a new decision.
+
+### Memory and time compared with `c37a9e2d`
+
+Each version served `GET /proxies?country=DE&limit=16` over loopback on
+macOS ARM64 with CPython 3.14.10. For each input, four pairs of fresh
+processes read the same two prebuilt publications of 30,000 rows, once
+on startup and once after each of five atomic pointer replacements.
+The versions took turns going first. The clock was fixed, and response
+checksums matched across all 48 pairs of requests.
+
+| Input and load | Peak RSS before, MiB | Peak RSS after, MiB | View CPU before, ms | View CPU after, ms | HTTP before, ms | HTTP after, ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Shared timestamp, first read | 168.51 | 117.41 | 358.22 | 336.60 | 715.32 | 652.07 |
+| Shared timestamp, switches | 183.81 | 117.89 | 412.56 | 367.73 | 542.21 | 543.07 |
+| Distinct timestamps, first read | 188.36 | 135.03 | 658.68 | 505.63 | 1279.48 | 1112.90 |
+| Distinct timestamps, switches | 210.74 | 135.03 | 650.69 | 595.12 | 1048.01 | 1062.89 |
+
+The first input used the fixtures in `packaging/benchmark_api_soak.py`.
+The second spaced measurements 1 ms apart, varied latency and added
+nested provider data and source keys. Both alternated DE and FR.
+Peak RSS is the median process high-water mark (`ru_maxrss`) after the
+first read and after the fifth switch. It includes the server and one
+client, with fixture generation in a separate process. The timing columns
+show medians over four first reads and 20 switches per input. View CPU
+measures the server thread in `Exports._view`. HTTP measures elapsed time
+until the client has the full body. Other local work varied considerably
+during these runs. Peak RSS fell by about 36% during switches on both
+inputs. HTTP switch times stayed close to the baseline.
+
+### Earlier comparison of `e613279d` with `7ef90812`
 
 Run `python -B packaging/benchmark_api_soak.py --seconds 41 --rows 30000 --rps 16 --switch-s 5`
 from each checkout. Four loopback clients share a limit of 16 requests per
@@ -61,7 +95,7 @@ The servers took turns going first. Median wall time for the first
 `GET /proxies?country=DE&limit=16` was 675.4 ms before and 393.3 ms after.
 The responses matched apart from the elapsed age of each measurement.
 
-Run `python -B -m unittest tests.test_snapshot_reload160 tests.test_api_soak tests.test_publication_cost tests.test_api_expiry_windows tests.test_api_snapshot_projection`
+Run `python -B -m unittest tests.test_snapshot_stream164 tests.test_snapshot_reload160 tests.test_api_soak tests.test_publication_cost tests.test_api_expiry_windows tests.test_api_snapshot_projection`
 to check publication changes, corruption, expiry and concurrent readers.
 
 ## Resuming a saved job over HTTP

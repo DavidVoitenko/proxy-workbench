@@ -2062,6 +2062,17 @@ def read_pointer(directory: Any, pointer_name: str = POINTER_NAME) -> Pointer | 
                    collection_id=data.get('collection_id'))
 
 
+_SUMMARY_MIN_BYTES = 256 * 1024
+_SUMMARY_CHUNK = 64 * 1024
+
+
+def _short_attempts(prefix: bytes) -> bool:
+    # Rows with many attempts benefit more from the SQLite projection.
+    count = prefix.count(b'\n') - 1  # Exclude the opening bracket.
+    return (prefix.startswith(b'[\n{') and count >= 32 and b'"samples"' in prefix
+            and prefix.count(b'"attempt":') < 12 * count)
+
+
 def _summary_records(raw: bytes, *, allow_short_rows: bool = False) -> list | None:
     """Project rows written by _redacted_json, or request normal decoding.
 
@@ -2069,20 +2080,21 @@ def _summary_records(raw: bytes, *, allow_short_rows: bool = False) -> list | No
     without allocating a Python object for every sample. Accept only the
     writer's one-object-per-line framing, with every separator accounted for.
     """
-    if len(raw) < 256 * 1024 or not raw.startswith(b'[\n{') or not raw.endswith(b'}\n]\n'):
+    if len(raw) < _SUMMARY_MIN_BYTES or not raw.startswith(b'[\n{') or not raw.endswith(b'}\n]\n'):
         return None
     # Short rows can still hold many attempt dictionaries. Estimate the
     # allocation cost on a prefix. Both decoders still validate every
     # row including the omitted attempts.
-    prefix = raw[:65536]
+    prefix = raw[:_SUMMARY_CHUNK]
     complete_rows = prefix.count(b'\n') - 1  # Exclude the opening bracket.
     if b'"samples"' not in prefix:
         return None
     if complete_rows >= 32:
         if not allow_short_rows:
             return None
-        if prefix.count(b'"attempt":') < 12 * complete_rows:
-            return _short_summaries(raw)
+        if _short_attempts(prefix):
+            with io.BytesIO(raw) as stream:
+                return _short_summaries(stream, stream.read(_SUMMARY_CHUNK))
     limit = sys.get_int_max_str_digits()
     long_integer = re.compile(rb'[0-9]{%d}' % (limit + 1)) if limit else None
     # Any run longer than the limit contains at least four consecutive
@@ -2122,22 +2134,31 @@ def _summary_records(raw: bytes, *, allow_short_rows: bool = False) -> list | No
     return json.loads(records.getvalue())
 
 
-def _short_summaries(raw: bytes) -> list | None:
-    """Drop short attempt arrays as we go, instead of keeping all of them.
+def _short_summaries(stream, block: bytes, digest=None) -> list | None:
+    """Decode and hash the same batches. Never commit a partial list.
 
-    Split only at a literal array separator. Each side must decode as a
-    complete array of objects, so concatenating their interiors with the
-    original separators gives the exact input. A separator inside a nested
-    array can fail this test on a valid file. Fall back to the full decoder.
+    Each block ends at a literal array separator or the closing bracket.
+    Decoding its interior between brackets checks the omitted attempts too.
+    A separator inside a nested array can split a valid row. Retry the
+    complete document in that case, without reusing any rows or digest.
     """
-    # _summary_records has checked the opening and closing brackets.
     rows = []
-    start = 1
+    start = 2  # Skip the opening bracket and newline on the first read.
     while True:
-        cut = raw.find(b'},\n{', start + 64 * 1024)
-        end = cut + 1 if cut >= 0 else len(raw) - 2
+        block += stream.readline(_SUMMARY_CHUNK)
+        if not block.startswith(b'{', start):
+            return None
+        last = not block.endswith(b'},\n')
+        if last:
+            # The final row and closing bracket can straddle the read.
+            block += stream.read(2)
+            if not block.endswith(b'}\n]\n') or stream.read(1):
+                return None
+        if digest is not None:
+            digest.update(block)
+        end = -3 if last else -2
         try:
-            batch = json.loads('[' + raw[start:end].decode('utf-8') + ']')
+            batch = json.loads('[' + block[start:end].decode('utf-8') + ']')
         except json.JSONDecodeError:
             return None
         for row in batch:
@@ -2145,9 +2166,39 @@ def _short_summaries(raw: bytes) -> list | None:
                 return None
             row.pop('samples', None)
         rows.extend(batch)
-        if cut < 0:
+        if last:
             return rows
-        start = end + 2
+        start = 0
+        block = stream.read(_SUMMARY_CHUNK)
+
+
+def _read_ranked(path: Path, generation: str, *, include_samples: bool, verify: bool) -> tuple[list, str | None]:
+    """Return all rows and, for verified loads, the SHA-256 of their source bytes."""
+    rows = None
+    if include_samples or path.stat().st_size < _SUMMARY_MIN_BYTES:
+        raw = path.read_bytes()
+    else:
+        with path.open('rb') as stream:
+            prefix = stream.read(_SUMMARY_CHUNK)
+            short = _short_attempts(prefix)
+            if short:
+                digest = hashlib.sha256() if verify else None
+                rows = _short_summaries(stream, prefix, digest)
+                if rows is not None:
+                    return rows, digest.hexdigest() if verify else None
+            # Rewind the same descriptor. The fallback hashes its own bytes.
+            stream.seek(0)
+            raw = stream.read()
+        if not short:
+            rows = _summary_records(raw, allow_short_rows=True)
+    if rows is None:
+        rows = json.loads(raw.decode('utf-8'))
+    if not isinstance(rows, list) or any(type(row) is not dict for row in rows):
+        raise ExportError('E_VALIDATION_SCHEMA', f'ranked.json of {generation} is not a row list')
+    if not include_samples:
+        for row in rows:
+            row.pop('samples', None)
+    return rows, hashlib.sha256(raw).hexdigest() if verify else None
 
 
 def load_snapshot(directory: Any, generation: str | None = None, *, verify: bool = True,
@@ -2175,26 +2226,17 @@ def load_snapshot(directory: Any, generation: str | None = None, *, verify: bool
     directory_path = root / 'generations' / name
     try:
         status_raw = (directory_path / 'status.json').read_text(encoding='utf-8')
-        rows_raw = (directory_path / 'ranked.json').read_bytes()
+        status = status_from_dict(json.loads(status_raw))
+        if status.generation and status.generation != name:
+            raise ExportError('E_STATE_SNAPSHOT_MIXED', pointer=name, generation=name,
+                              declared=status.generation)
+        rows, ranked_sha256 = _read_ranked(directory_path / 'ranked.json', name,
+                                           include_samples=include_samples, verify=verify)
     except OSError as exc:
         raise ExportError('E_STATE_NO_SNAPSHOT', f'generation {name} is unreadable: {exc}') from None
-    status = status_from_dict(json.loads(status_raw))
-    if status.generation and status.generation != name:
-        raise ExportError('E_STATE_SNAPSHOT_MIXED', pointer=name, generation=name,
-                          declared=status.generation)
-    # Opt in here only. Other readers can have stricter fallback decoders
-    # for short rows (e.g. rejecting duplicate keys in group membership).
-    rows = None if include_samples else _summary_records(rows_raw, allow_short_rows=True)
-    if rows is None:
-        rows = json.loads(rows_raw.decode('utf-8'))
-    if not isinstance(rows, list) or any(type(row) is not dict for row in rows):
-        raise ExportError('E_VALIDATION_SCHEMA', f'ranked.json of {name} is not a row list')
-    if not include_samples:
-        for row in rows:
-            row.pop('samples', None)
     manifest = status.extra.get('manifest') or {}
     if verify:
-        _verify_manifest(directory_path, name, manifest, rows_raw)
+        _verify_manifest(directory_path, name, manifest, ranked_sha256)
     moment = float(now if now is not None else time.time())
     return LoadedSnapshot(generation=name, kind=status.kind, status=status,
                           rows=tuple(rows), manifest=manifest,
@@ -2206,9 +2248,9 @@ def _open_manifest_member(path, flags):
     return os.open(path, flags | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_NOFOLLOW', 0))
 
 
-def _verify_manifest(directory: Path, generation: str, manifest: Mapping[str, Any], ranked: bytes) -> None:
-    # Only ranked.json is needed by the decoder. Reuse one bounded buffer
-    # across the remaining files, including large CSV and client exports.
+def _verify_manifest(directory: Path, generation: str, manifest: Mapping[str, Any], ranked_sha256: str) -> None:
+    # The ranking digest comes from the exact bytes the decoder consumed.
+    # Reuse one bounded buffer across the remaining files, including large CSV and client exports.
     buffer = memoryview(bytearray(64 * 1024))
     for name, entry in manifest.items():
         described = entry.get('sha256') if isinstance(entry, Mapping) else None
@@ -2216,7 +2258,7 @@ def _verify_manifest(directory: Path, generation: str, manifest: Mapping[str, An
             continue
         try:
             if name == 'ranked.json':
-                digest = hashlib.sha256(ranked)
+                actual = ranked_sha256
             else:
                 digest = hashlib.sha256()
                 if not name or '\0' in name or Path(name).name != name:
@@ -2239,9 +2281,10 @@ def _verify_manifest(directory: Path, generation: str, manifest: Mapping[str, An
                     # A non-blocking read returning None is not EOF.
                     if stream.readinto(buffer) != 0:
                         raise OSError('expected end of snapshot file')
+                actual = digest.hexdigest()
         except OSError as exc:
             raise ExportError('E_STATE_SNAPSHOT_MANIFEST', name=name, generation=generation) from exc
-        if digest.hexdigest() != described:
+        if actual != described:
             raise ExportError('E_STATE_SNAPSHOT_MANIFEST', name=name, generation=generation)
 
 
