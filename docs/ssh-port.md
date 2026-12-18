@@ -725,7 +725,14 @@ invalidated approval. A mismatched TLS name left no client files. Both
 inputs delivered HTTPS 204, direct subscription import worked and an
 alternate service was refused. A client chose the TCP entry and reached
 the approved service through HTTP CONNECT and SOCKS5. After interruption
-the listeners closed and the session directory was removed. The Windows
+the listeners closed and the session directory was removed.
+
+In a separate run the guest rejected UDP to the service port. With
+`--check-nodes`, row 1 returned `path_unconfirmed` and row 2 returned
+HTTP 204. The subscription still worked. After the operator selected
+row 2, both HTTP CONNECT and SOCKS5 clients received 204.
+
+The Windows
 command was checked with simulated interfaces. A public VPS, real carrier
 network and phone import were not tested.
 
