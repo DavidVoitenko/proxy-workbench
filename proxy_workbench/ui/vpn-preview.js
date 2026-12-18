@@ -969,7 +969,8 @@
   }
   function windowsTunPanel(current) {
     const label = key => uiLabel('windowsTun.' + key);
-    const post = data => api('/api/windows-tun', data, {timeoutMs:35000});
+    const route = key => uiLabel('windowsRoutes.' + key);
+    const postService = (data, timeoutMs = 35000) => api('/api/windows-tun', data, {timeoutMs});
     const message = hint('');
     message.setAttribute('role','status');
     const actions = node('div', 'button-row');
@@ -977,45 +978,124 @@
     const panel = node('details', 'advanced-accordion',
       node('summary', '', label('title')), hint(label('scope')), refresh, message, actions);
     panel.id = 'vpn-windows-tun';
-    const visible = () => current === generation && panel.open && panel.isConnected;
-    async function run(action, token) {
+    let sequence = 0;
+    const visible = () => current === generation && panel.open && panel.isConnected &&
+      !document.hidden && panel.getClientRects().length > 0;
+
+    function describe(state) {
+      const lines = [label(state.state)];
+      if (state.failed) {
+        const code = state.service_code;
+        if (Number.isInteger(code) && code >= 1 && code <= 10) {
+          const key = [null, 'unavailable', 'unavailable', 'adapterError', 'coreError', 'coreError',
+            'coreError', 'guardError', 'guardError', 'guardError', 'gatewayError'][code];
+          lines.push(label(key) + ' (SCM ' + code + ')');
+        } else lines.push(label(state.crashed ? 'crash' : 'unavailable'));
+      }
+      if (state.resume) lines.push(label('resume'));
+      if (state.state === 'stopped' && !state.actions.includes('start')) lines.push(label('held'));
+      return lines;
+    }
+
+    async function run(action, review) {
       if (refresh.disabled || !visible()) return;
-      if (action && !confirm(label(action === 'start' ? 'confirmStart' : 'confirmStop'))) return;
+      if (action) {
+        const warning = label(action === 'start' ? 'confirmStart' : 'confirmStop');
+        if (!confirm([warning, review.resume ? label('resume') : '', label('observe'), route('scope')]
+            .filter(Boolean).join('\n\n'))) return;
+      }
+      const job = ++sequence, view = visibility;
+      const live = () => job === sequence && view === visibility && visible();
       refresh.disabled = true;
       actions.replaceChildren();
       message.textContent = uiLabel('personal.working');
+      let until, started, lastCheck = '';
+      const remaining = () => Math.min(until - Date.now(), 30000 - (performance.now() - started));
       try {
         if (action) {
-          const result = await post({action, token, confirm:true});
+          const result = await postService({action, token:review.token, confirm:true});
+          if (!live()) return;
           if (result.queued !== action) throw new Error();
+          started = performance.now();
+          until = Date.now() + 30000;
         }
-        let state;
-        const until = Date.now() + 30000;
-        do {
-          if (action) await new Promise(resolve => setTimeout(resolve, state ? 1000 : 350));
-          if (!visible()) return;
-          state = await post({action:'status'});
-          if (!visible()) return;
-          if (!['active','stopped','transition'].includes(state.state)) throw new Error();
-          message.textContent = label(state.state);
-        } while (action && state.state === 'transition' && Date.now() < until);
-        if (state.failed || (action && state.state === (action === 'start' ? 'stopped' : 'active')))
-          message.textContent += ' ' + label('unavailable');
-        if (state.failed && Number.isInteger(state.service_code) && state.service_code >= 1 && state.service_code <= 10)
-          message.textContent += ' (SCM ' + state.service_code + ')';
-        if (/^[0-9a-f]{64}$/.test(state.token) && Array.isArray(state.actions)) {
+        let previous = '', state;
+        for (let attempt = 0; live(); attempt++) {
+          let report;
+          if (action) {
+            // Only confirmed, local reads repeat. A manual status check replaces the watch.
+            refresh.disabled = false;
+            await new Promise(resolve => setTimeout(resolve, Math.min(attempt ? 1000 : 350, remaining())));
+            if (!live()) return;
+            if (remaining() <= 0) throw new Error();
+            refresh.disabled = true;
+            try {
+              report = await api('/api/personal/vpn-preview', {action:'windows-status', confirm:true},
+                {timeoutMs:Math.max(1, Math.ceil(remaining()))});
+            } catch (error) {
+              if (error.status !== 409 || error.code !== 'busy') throw error;
+              previous = '';
+              continue;
+            }
+            if (!live()) return;
+            if (remaining() <= 0 || report.ownership_verified !== false || report.protection_verified !== false ||
+                typeof report.local_checks_match !== 'boolean') throw new Error();
+          }
+          state = await postService({action:'status'}, action ? Math.max(1, Math.ceil(remaining())) : 35000);
+          if (!live()) return;
+          if ((action && remaining() <= 0) || !['active','stopped','transition'].includes(state.state) ||
+              state.protection_verified !== false || !Array.isArray(state.actions)) throw new Error();
+          const lines = describe(state);
+          if (!action) {
+            message.textContent = lines.join(' ');
+            break;
+          }
+          const {interface:link, ipv4, ipv6} = report;
+          const ready = state.state === 'active' && report.local_checks_match && link === 'up' &&
+            ipv4 === 'adapter' && ipv6 === 'adapter';
+          const stopped = state.state === 'stopped';
+          const adapterGone = ['inactive','missing'].includes(link) &&
+            [ipv4, ipv6].every(value => ['other','no_route','uncompared'].includes(value));
+          const sample = JSON.stringify([state.state, link, ipv4, ipv6]);
+          const stable = state.unchanged === true && sample === previous;
+          previous = sample;
+          const done = stable && (stopped ? state.failed || action === 'start' || adapterGone :
+            action === 'start' && ready);
+          if (state.state === 'active') lines[0] = label('running');
+          if (state.state === 'transition') lines[0] = uiLabel('personal.working');
+          lines.push('pwbtun0 · ' + route(link), 'IPv4 · ' + route(ipv4) + ' · IPv6 · ' + route(ipv6));
+          if (ready && done) lines.push(route('verify_ownership_and_traffic_separately'), route('scope'));
+          else if (report.hint === 'check_ip_helper') lines.push(route('check_ip_helper'));
+          else if (state.state === 'active' && action === 'start' && !ready) lines.push(label('reconnecting'));
+          if (done && stopped && action === 'start' && !state.failed) lines.push(label('unavailable'));
+          lastCheck = lines.join(' ');
+          if (!done) lines.push(label('watching'));
+          message.textContent = lines.join(' ');
+          if (done) break;
+        }
+        if (live() && /^[0-9a-f]{64}$/.test(state.token)) {
           for (const op of ['start','stop']) {
-            if (state.actions.includes(op)) actions.append(button(label(op), () => run(op, state.token)));
+            if (state.actions.includes(op)) actions.append(button(label(op), () => run(op, state)));
           }
         }
-      } catch {
-        if (visible()) message.textContent = label('unavailable');
+      } catch (error) {
+        if (live()) {
+          if (error.code === 'preview_expired') message.textContent = title('restoreExpired');
+          else if (until && remaining() <= 0) message.textContent = [lastCheck, label('timedOut')].join(' ');
+          else message.textContent = label('unknown') + ' ' + label('unavailable');
+        }
       } finally {
-        refresh.disabled = false;
+        if (job === sequence) {
+          refresh.disabled = false;
+          if (view !== visibility || !visible()) message.textContent = label('unknown');
+        }
       }
     }
     panel.addEventListener('toggle', () => {
+      sequence++;
+      refresh.disabled = false;
       actions.replaceChildren();
+      message.textContent = '';
       if (panel.open) run();
     });
     return panel;
