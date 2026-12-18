@@ -105,16 +105,17 @@ have separate caches. The review reads local files without changing
 them. The previous confirmation expires when Desktop closes.
 
 Confirm the reviewed plan again to continue. Workbench rechecks the files
-and can [recover a completed write](#resume-an-interrupted-pair-download)
-or request missing data. An empty list of missing data can still require
-a final cache check or an archive download. Verify the publisher and
-version again if the plan or the reported files differ from expectations.
+and can [continue a partial file or recover a completed write](#resume-an-interrupted-pair-download).
+A partial file stays under **Still needed for this release**. An empty list
+of missing data can still require a final cache check or an archive download.
+Verify the publisher and version again if the plan or the reported files
+differ from expectations.
 
 If a mirror goes offline, keep the same release numbers, publishers,
 catalog digests and caches. You can reorder or replace approved mirrors
 in either plan. Review the new lists and confirm again. Workbench tries
 the new order for missing files. If you cancel between mirror attempts,
-the private caches can retain the interrupted Mihomo and Desktop transfers.
+the private caches can retain interrupted data, Mihomo and Desktop transfers.
 The new attempt rechecks saved bytes before resuming and verifies each
 complete file against its own signed catalog.
 
@@ -574,10 +575,10 @@ hashes from different releases or workspaces.
 
 ### Resume an interrupted pair download
 
-Add `--resume` to the **first** mirror preview to keep complete files
-between attempts. Use the same independent version and manifest digest,
-trusted key and approved mirrors as above. Repeat this command after a
-connection failure or interruption.
+Add `--resume` to the **first** mirror preview to keep verified files
+and continue interrupted data transfers between attempts. Use the same
+independent version and manifest digest, trusted key and approved mirrors
+as above. Repeat this command after a connection failure or interruption.
 
 ```sh
 proxy-workbench asset-catalog update-bundles --data "$DATA" --version 8 \
@@ -593,9 +594,31 @@ as an `@signed` release.
 
 On retry, the client checks the version history, signature, manifest
 digest, expiry and saved files again. Only missing files are requested,
-starting with the first listed mirror. An interrupted file starts from
-byte zero. Once the full release passes verification, the folder becomes
-`v8` in one rename. Check `reused_assets` for the data files read locally.
+starting with the first listed mirror. These rules also apply to data
+files in `update-set` and `update-core` previews with `--resume`, to
+`prepare --download` and to confirmed Desktop downloads.
+
+After a connection failure, cancellation or Ctrl+C, a private
+`.pwb-<kind>.part` file can hold the received bytes, their length and
+SHA-256, and the mirror validator if available. The saved position is
+bound to the signed catalog, signature, release path, file size and hash.
+These bytes are untrusted. They remain outside the list of verified files.
+
+- Workbench rechecks the saved length and digest. On the same approved
+  mirror it requests the remaining bytes with HTTP `Range`. When the
+  mirror advertised byte ranges and supplied a strong ETag, Workbench
+  also sends `If-Range` and requires that ETag on a 206 response.
+- A different mirror, an incomplete or damaged checkpoint, or a full
+  HTTP 200 response starts the file from byte zero. A forced exit can
+  leave no usable checkpoint. HTTP 416 allows one full request within
+  the same timeout if the mirror gives no conflicting size.
+- A 206 response must cover exactly the remaining bytes and give the
+  signed total size. A conflicting range, validator or file hash stops
+  the attempt. Check the source before retrying.
+
+Only complete files that pass size, SHA-256 and format checks enter the
+release. Once the full release passes verification, the folder becomes
+`v8` in one rename. `reused_assets` lists complete files read locally.
 An existing complete release needs no download.
 
 Continue with [step 2](#update-both-bundles-together) to review and confirm
@@ -695,7 +718,8 @@ for individual changes. Both version histories remain in force.
    Providers can see your IP address and requested paths. The whole
    release goes into the private cache. Desktop reuses matching files
    from [earlier releases](#include-the-signed-domain-filter). If interrupted,
-   repeat the mirror review and confirm again to keep the verified files.
+   repeat the mirror review and confirm again to [resume the interrupted
+   file](#resume-an-interrupted-pair-download) and reuse verified files.
 3. Review the target version and expiry, previous selections, GeoIP
    backup hash when present, counts and file hashes. Inspect the actual
    sources, checks and filter rules in the local release. Save the
@@ -1400,10 +1424,12 @@ in one attempt share a 120-second download budget. A blocking DNS lookup
 may delay return.
 
 If a data transfer ends early after the server advertised the exact signed
-size, Workbench discards the partial bytes and requests that file from byte
-zero on the next mirror. [Mihomo archives](#install-the-mihomo-core-from-signed-mirrors)
-can resume by byte range. The first authenticated manifest governs every
-file, including those from a backup. Redirects, unsolicited partial content,
+size, Workbench requests that file from byte zero on the next mirror.
+[Resumable previews](#resume-an-interrupted-pair-download) can continue
+the file by byte range on a later attempt with the same mirror.
+[Mihomo archives](#install-the-mihomo-core-from-signed-mirrors) can
+also resume across approved mirrors. The first authenticated manifest
+governs every file, including those from a backup. Redirects, unsolicited partial content,
 invalid signatures, unexpected file types, wrong versions, conflicting
 sizes or SHA-256 mismatches stop the operation. Only a fully
 verified release becomes visible at its final path.
