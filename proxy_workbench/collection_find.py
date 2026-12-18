@@ -413,7 +413,7 @@ def _combined(app, conn, chain, *, now=None):
 
 
 def _results(app, conn, job, *, now=None, history=None, want=None, poll=None, sort=None, max_latency_ms=None,
-             min_valid_seconds=0):
+             min_valid_seconds=0, stable_principal=None):
     """The caller validates each queue in history against the same approved scope."""
     from . import private_matches
 
@@ -437,25 +437,34 @@ def _results(app, conn, job, *, now=None, history=None, want=None, poll=None, so
     geo = geoip.CountryDB.load_optional(geoip.default_path(app.data)) if countries else None
     # Both the Desktop reader and API hold a single read snapshot. Page the
     # finished queue without retaining every matching address in Python.
+    ratings = None
     desktop_read = flags.get('desktop_find') is True and flags.get('no_sources') is True
     if conn.in_transaction and (history is not None or desktop_read or (flags.get('find_request') and now is not None)):
         now = time.time() if now is None else now
         queues = (job,) if history is None else history
+        if stable_principal is not None:
+            from .result_stability import PrivateRatings
+            ratings = PrivateRatings(conn, config, private_matches.result_scope(job, config), now, stable_principal)
         accepted = private_matches.accepted(wb, job, queues, config, minimum, now, geo, want, poll=poll,
                                             sort=sort, max_latency_ms=max_latency_ms,
-                                            min_valid_seconds=min_valid_seconds)
+                                            min_valid_seconds=min_valid_seconds, ratings=ratings)
         if accepted is None:
             return None
     else:
-        if sort is not None or max_latency_ms is not None or min_valid_seconds:
+        if sort is not None or max_latency_ms is not None or min_valid_seconds or stable_principal is not None:
             raise Refusal('changed')
         _, _, selected = quick_find._selection(conn, job.collection_id, flags['protocol'], countries, geo,
                                                owned_only=True, finished_job=job)
         now = time.time() if now is None else now
         accepted = quick_find._accepted(wb, job, selected, config, minimum, now)
     items = heapq.nsmallest(want, accepted, key=private_matches.order(sort))
-    return dict(items=items, as_of=now, found=len(items), missing=want - len(items),
-                reused=sum(item['reused'] for item in items))
+    result = dict(items=items, as_of=now, found=len(items), missing=want - len(items),
+                  reused=sum(item['reused'] for item in items))
+    if ratings is not None:
+        result['stable_only'] = True
+        if math.isfinite(ratings.until):
+            result['history_until'] = ratings.until
+    return result
 
 
 def _current(result, at, *, min_valid_seconds=0):

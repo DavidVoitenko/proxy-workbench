@@ -1311,6 +1311,11 @@ class Route:
             filters = next(p for p in parameters if p['name'] == 'filter')['schema']['properties']
             filters['max_latency_ms']['exclusiveMinimum'] = 0
         if self.operation in ('jobs.get', 'jobs.progress'):
+            notes.append('With matches=true, stable_only=true uses visible saved history before each queue goal '
+                         'and any union. Require five confirmed checks in seven days, at least 80% passes among '
+                         'the latest ten and a latest pass under 24 hours old. No new checks are sent')
+            stability = dict(stable_only={'const': True}, history_until={
+                'type': 'number', 'description': 'Exclusive Unix time to refresh the rating, independent of valid_until.'})
             count = {'type': 'integer', 'minimum': 0}
             fields = dict(proxy={'type': 'string'}, country={'type': ['string', 'null']},
                           checked_at={'type': 'number'}, valid_until={'type': 'number'}, reused={'type': 'boolean'})
@@ -1329,12 +1334,12 @@ class Route:
                 union = dict(snapshot, type={'const': 'matches.union'}, ready={'type': 'boolean'},
                              items=dict(snapshot['items'], items=winner))
                 answer['properties']['union'] = {
-                    'type': 'object', 'required': list(union), 'properties': union,
+                    'type': 'object', 'required': list(union), 'properties': dict(union, **stability),
                     'description': ('Only with until_unique. Items are empty unless ready. Found counts distinct '
                                     'addresses up to the goal. Missing may be zero when a job minimum fails.')}
                 answer = answer['properties']['items']['items']
             answer.setdefault('properties', {})['matches'] = {
-                'type': 'object', 'required': list(snapshot), 'properties': snapshot}
+                'type': 'object', 'required': list(snapshot), 'properties': dict(snapshot, **stability)}
             answer['properties']['staged'] = {'$ref': '#/components/schemas/StagedProgress'}
             if self.operation == 'jobs.get':
                 samples = {'type': 'object', 'required': ['finding', 'event'], 'properties': {
@@ -1892,12 +1897,12 @@ ROUTES = (
                  Field('eta', 'bool'), Field('matches', 'bool'), Field('match_limit', 'int', minimum=1, maximum=1000),
                  Field('until_unique', 'int', minimum=1, maximum=1000),
                  Field('min_per_job', 'int', minimum=1, maximum=1000),
-                 Field('min_valid_seconds', 'int', minimum=0, maximum=86400),
+                 Field('min_valid_seconds', 'int', minimum=0, maximum=86400), STABLE_ONLY,
                  Field('sort', choices=('latency',)), Field('max_latency_ms', 'float', minimum=0, maximum=600000),
                  Field('wait_s', 'float', minimum=0, maximum=PROGRESS_WAIT_MAX)), tags=('jobs',)),
     Route('GET', '/v1/jobs/{id}', 'jobs.get', 'jobs.read', 'one job with progress and scope',
           query=(Field('progress', 'bool'), Field('eta', 'bool'), Field('matches', 'bool'), Field('recovery', 'bool'),
-                 Field('min_valid_seconds', 'int', minimum=0, maximum=86400),
+                 Field('min_valid_seconds', 'int', minimum=0, maximum=86400), STABLE_ONLY,
                  Field('sort', choices=('latency',)), Field('max_latency_ms', 'float', minimum=0, maximum=600000),
                  Field('wait_s', 'float', minimum=0, maximum=PROGRESS_WAIT_MAX)), tags=('jobs',)),
     Route('POST', '/v1/jobs/{id}/pause', 'jobs.pause', 'jobs.control', 'pause a job',
@@ -3016,7 +3021,8 @@ class ApiV1:
             if not 1 <= query['count'] <= self.config.max_limit:
                 raise field_error('count', f'<= {self.config.max_limit}')
         if route.operation in ('jobs.get', 'jobs.progress'):
-            selection = ('sort', 'max_latency_ms', 'min_valid_seconds', 'match_limit', 'until_unique', 'min_per_job')
+            selection = ('sort', 'max_latency_ms', 'min_valid_seconds', 'match_limit', 'until_unique', 'min_per_job',
+                         'stable_only')
             values = parse_qs(request.query, keep_blank_values=True)
             if route.operation == 'jobs.get' and (len(values.get('recovery', ())) > 1
                     or query.get('recovery') and set(query) != {'recovery'}):
