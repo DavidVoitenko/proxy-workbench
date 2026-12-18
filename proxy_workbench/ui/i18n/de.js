@@ -6883,6 +6883,8 @@
     'workspace.reach.askVariants': "Einmalige Prüfung dieser HTTPS-Ports auf Ihrem Server per Telefon erstellen: {ports}? Der erste Port muss funktionieren, damit der Link geöffnet werden kann. Dadurch wird eine vorherige Prüfung ersetzt.",
     'workspace.reach.partial': "Das Telefon hat den Hauptport erreicht. Einige zusätzliche Ports konnten nicht bestätigt werden.",
     'workspace.reach.failed': "Keine Bestätigung. Prüfen Sie Netzwerk und Zertifikat.",
+    'workspace.reach.noReturn': "Anfrage erhalten. Empfang der Antwort unbestätigt.",
+    'workspace.reach.noRequest': "Bis zum Bericht ging keine gültige Anfrage ein.",
     'workspace.reach.interrupted': "Prüfung nach einem Netzwerkwechsel oder dem Ruhezustand abgebrochen. Öffnen Sie die VPN-Einrichtung erneut, um einen neuen Link zu erstellen.",
     'workspace.reach.portsUnavailable': "Link konnte nicht erstellt werden. Prüfen Sie, ob das Zertifikat gültig und alle angegebenen Ports verfügbar sind.",
     'workspace.reach.hint': "Der Link gilt bis zu fünf Minuten. Er prüft nur den Zugriff auf Ihren HTTPS-Server. Er bestätigt keine VPN-Verbindung und gewährt weder Steuerungs- noch Abonnementzugriff.",

@@ -30,6 +30,13 @@ def _parser():
                           help='Save each side under --data (new name, e.g. morning)')
     progress.add_argument('--resume', metavar='NAME',
                           help='Continue with the same selection, network and confirmations within one hour')
+    retry = parser.add_mutually_exclusive_group()
+    retry.add_argument('--preview-recheck', action='store_true',
+                       help='With --resume, list failed or uncertain sides without sending requests')
+    retry.add_argument('--recheck', nargs='+', action='extend', metavar='TOKEN',
+                       help='With --resume, repeat only the sides chosen from --preview-recheck')
+    parser.add_argument('--confirm-unconfirmed', action='store_true',
+                        help='Allow a possible duplicate GET for a selected unconfirmed side')
     parser.add_argument('--workers', type=int, choices=(1, 2, 3, 4),
                         help='Concurrent lines with --checkpoint (default 1). Resume keeps this limit.')
     return parser
@@ -38,6 +45,11 @@ def _parser():
 def _check(args):
     if args.confirm_owned != [args.target, args.ipv6, args.echo, args.echo_ipv6]:
         raise ReferenceError('confirmation_mismatch')
+    if ((args.preview_recheck or args.recheck) and args.resume is None
+            or args.confirm_unconfirmed and not args.recheck):
+        raise ReferenceError('invalid_arguments')
+    if args.recheck and (len(args.recheck) > pair.MAX_ROWS * 2 or len(set(args.recheck)) != len(args.recheck)):
+        raise ReferenceError('invalid_selection')
     if args.workers is not None and args.checkpoint is None and args.resume is None:
         raise ReferenceError('checkpoint_required')
     data, entries, rules = pair._inputs(args)
@@ -74,6 +86,9 @@ def run(argv):
     args = _parser().parse_args(argv)
     started = time.time()
     report = _check(args)
+    if args.preview_recheck:
+        print(json.dumps(report))
+        return integrity.EXIT_CONSISTENT if report['rows'] else integrity.EXIT_INSUFFICIENT
     if 'progress' in report:
         started = report['progress']['started']
     else:

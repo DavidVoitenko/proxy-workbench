@@ -6883,6 +6883,8 @@
     'workspace.reach.askVariants': "Criar uma verificação única pelo telemóvel para estas portas HTTPS do seu servidor: {ports}? A primeira porta tem de funcionar para abrir a ligação. Isto substituirá qualquer verificação anterior.",
     'workspace.reach.partial': "O telemóvel chegou à porta principal. Não foi possível confirmar algumas portas adicionais.",
     'workspace.reach.failed': "Sem confirmação. Verifique a rede e o certificado.",
+    'workspace.reach.noReturn': "Solicitação recebida. Entrega da resposta não confirmada.",
+    'workspace.reach.noRequest': "Nenhuma solicitação válida foi recebida antes do relatório.",
     'workspace.reach.interrupted': "Verificação cancelada após uma mudança de rede ou entrada em suspensão. Abra novamente a configuração da VPN para criar uma nova ligação.",
     'workspace.reach.portsUnavailable': "Não foi possível criar a ligação. Verifique se o certificado é válido e se todas as portas indicadas estão disponíveis.",
     'workspace.reach.hint': "O link funciona por até cinco minutos. Ele verifica apenas o acesso ao seu servidor HTTPS. Não confirma uma conexão VPN nem concede controle ou acesso à assinatura.",

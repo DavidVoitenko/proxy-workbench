@@ -488,7 +488,43 @@ def _manifest(root, public, args, required, *, download=None):
     return doc
 
 
-def _resume(args, mirrors, target, parent, public, highest, required):
+def _cached_asset(path, kind, pin):
+    """Only a content mismatch is a cache miss. Unsafe paths and races stop the operation."""
+    try:
+        raw = offline_delivery._read_bounded(path, pin['size'], 'asset_mismatch')
+        _checked_asset(kind, pin, raw)
+        return raw
+    except VpnError as exc:
+        if exc.code != 'asset_mismatch':
+            raise
+        return None
+
+
+def _seed_set(cache, public, doc, versions, reused, save):
+    """Copy independent, reauthenticated objects before requesting any missing data."""
+    for version, digest in (versions or {}).items():
+        if len(reused) == len(doc['assets']):
+            break
+        old = dist._local(cache / f'v{version}')
+        dist._safe(old.lstat(), directory=True)
+        previous = _catalog(old, public, version, current=False)
+        _confirm(previous, digest)
+        for kind, pin in doc['assets'].items():
+            if kind in reused or previous['assets'].get(kind) != pin:
+                continue
+            name = _asset_name(kind)
+            path = dist._local(old / name)
+            try:
+                dist._safe(path.lstat())
+            except FileNotFoundError:
+                continue
+            raw = _cached_asset(path, kind, pin)
+            if raw is not None:
+                save(name, raw)
+                reused.append(kind)
+
+
+def _resume(args, mirrors, target, parent, public, highest, required, versions):
     """Under the cache writer lock, keep only signed metadata and complete objects."""
     _require(args.confirm_sha256 is not None, 'catalog_pin_required')
     cache = target.parent
@@ -506,25 +542,42 @@ def _resume(args, mirrors, target, parent, public, highest, required):
     for name in present:
         dist._safe((root / name).lstat())
 
+    def guard():
+        _require(os.path.samestat(parent, dist._local(cache).lstat())
+                 and os.path.samestat(original, dist._local(root).lstat())
+                 and highest == _history(cache, public, args.version), 'changed_file')
+
     # Authenticate every saved object before contacting any mirror again.
     reused = []
+    damaged = {}
     for kind, pin in doc['assets'].items():
         name = _asset_name(kind)
         if name in present:
-            raw = offline_delivery._read_bounded(root / name, pin['size'], 'asset_mismatch')
-            _checked_asset(kind, pin, raw)
-            reused.append(kind)
+            if _cached_asset(root / name, kind, pin) is not None:
+                reused.append(kind)
+            else:
+                _require(versions is not None, 'asset_mismatch')
+                dev, ino, links, size, mtime, ctime = present[name]
+                _require(links == 1, 'unsafe_path')
+                damaged[name] = (dev, ino, size, mtime, ctime)
+
+    def save(name, raw):
+        if name not in damaged:
+            files.publish_private_file(root / name, raw, expected_parent=original)
+            return
+        # Only replace the exact damaged file in this unpublished, private stage.
+        from .asset_catalog_geoip import _replace
+        with files._directory(root) as fd:
+            _require(fd is None or os.path.samestat(original, os.fstat(fd)), 'changed_file')
+            _replace((fd, (original.st_dev, original.st_ino)), root / name, raw, damaged[name], guard)
+
+    _seed_set(cache, public, doc, versions, reused, save)
     for kind, pin in doc['assets'].items():
         if kind not in reused:
             name = _asset_name(kind)
             raw = mirrors.get(name, pin['size'])
             _checked_asset(kind, pin, raw)
-            files.publish_private_file(root / name, raw, expected_parent=original)
-
-    def guard():
-        _require(os.path.samestat(parent, dist._local(cache).lstat())
-                 and os.path.samestat(original, dist._local(root).lstat())
-                 and highest == _history(cache, public, args.version), 'changed_file')
+            save(name, raw)
 
     with files._directory(cache) as fd:
         if fd is not None:
@@ -534,10 +587,10 @@ def _resume(args, mirrors, target, parent, public, highest, required):
             files._publish(fd, root if fd is None else root.name, target if fd is None else target.name)
         except FileExistsError:
             raise VpnError('destination_exists') from None
-    return dict(report, reused_assets=reused)
+    return dict(report, reused_assets=sorted(reused))
 
 
-def _fetch(args, *, required=(), resume=False, mirrors=None):
+def _fetch(args, *, required=(), resume=False, mirrors=None, reuse=None):
     sources = asset_catalog_mirrors.sources(args.mirror, assets=True)
     cache = dist._local(args.cache)
     public = pipx_mirror._key(cache, args.public_key_file)
@@ -550,18 +603,30 @@ def _fetch(args, *, required=(), resume=False, mirrors=None):
         target = cache / f'v{args.version}'
         if mirrors is None:
             mirrors = _Mirrors(sources, args.version)
+        # After a rollback, the active set and the latest cached release can differ.
+        versions = dict(reuse) if reuse is not None else None
+        if reuse is not None and highest:
+            versions.setdefault(highest, None)
         if resume:
-            return _resume(args, mirrors, target, parent, public, highest, required)
+            return _resume(args, mirrors, target, parent, public, highest, required, versions)
         with kit._staged_folder(target, parent, 'destination_exists') as (root, stage):
             doc = _manifest(root, public, args, required, download=(mirrors, stage))
+            reused = []
+            _seed_set(cache, public, doc, versions, reused,
+                      lambda name, raw: kit._write_new(root / name, raw, stage))
             for kind, pin in doc['assets'].items():
+                if kind in reused:
+                    continue
                 name = _asset_name(kind)
                 raw = mirrors.get(name, pin['size'])
                 _require(len(raw) == pin['size'] and _sha(raw) == pin['sha256'], 'asset_mismatch')
                 kit._write_new(root / name, raw, stage)
             _require(public == pipx_mirror._key(cache, args.public_key_file)
                      and highest == _history(cache, public, args.version, root), 'changed_file')
-            return _verify(root, public, args, expected=doc)
+            report = _verify(root, public, args, expected=doc)
+            if reuse is not None:
+                report['reused_assets'] = sorted(reused)
+            return report
 
 
 def _parser():

@@ -510,8 +510,9 @@ for individual changes. Both version histories remain in force.
    catalog hash, version and ordered destinations before confirming
    **Download or resume and verify**. This is the only network step.
    Providers can see your IP address and requested paths. The whole
-   release goes into the private cache. If interrupted, repeat the mirror
-   review and confirm again to reuse complete verified files.
+   release goes into the private cache. Desktop reuses matching files
+   from [earlier releases](#include-the-signed-domain-filter). If interrupted,
+   repeat the mirror review and confirm again to keep the verified files.
 3. Review the target version and expiry, previous selections, GeoIP
    backup hash when present, counts and file hashes. Inspect the actual
    sources, checks and filter rules in the local release. Save the
@@ -555,6 +556,22 @@ the installed and restored versions and use the highest cached release.
 A release previously installed as a three-file set needs a newer version
 for this workflow. To select just its filter, use
 [separate selection](#select-a-signed-domain-blocklist).
+
+During mirror preview, Workbench first verifies the new catalog signature,
+publisher, version, expiry and independently supplied SHA-256. It checks
+the active and highest cached releases for files with the same kind, size
+and SHA-256 in their signed catalogs. Each match is read, hashed, validated
+and copied into the new release. The mirrors only need to serve the catalog,
+signature and any missing, changed or damaged files. For example, if only
+the filter changed, the three other data files can be unavailable on every
+mirror. Check `reused_assets` in the CLI or the reuse count in Desktop.
+
+With `--resume` (automatic in Desktop), a retry also rechecks the saved
+files. A damaged data file in the unfinished download is replaced only
+after its replacement passes verification. Bad signatures, wrong pins,
+unsafe links and unexpected files in the download still stop the preview.
+Earlier releases stay untouched. If one was already damaged, restore its
+verified original files before relying on it for rollback.
 
 1. Pause checks and programs that open the country CSV directly. Use the
    same trusted key, version and independently obtained manifest digest

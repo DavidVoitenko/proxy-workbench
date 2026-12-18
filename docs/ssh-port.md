@@ -299,6 +299,32 @@ the worker has exited before retrying. Exit 2 means the batch was refused
 before launch. For `profile_not_saved` or `review_changed`, verify and save
 the profile in Desktop before reviewing again. Other valid rows in a refused batch show `not_started`.
 
+#### Retry a failed TCP connection
+
+By default OpenSSH tries to connect once per profile. For an intermittent
+connection, add `--connect-attempts 2` or `--connect-attempts 3` to both
+commands. The count includes the first attempt. Check `connect_attempts`
+per pending profile and `max_tcp_attempts` for the whole run in the preview.
+Changing the limit requires a fresh review.
+
+```sh
+proxy-workbench ssh-port check-saved files archive --connect-attempts 2
+proxy-workbench ssh-port check-saved files archive --connect-attempts 2 --confirm-owner --confirm REVIEW
+```
+
+OpenSSH waits one second between attempts to reach the same SSH server.
+Retries stop as soon as TCP connects. A host key mismatch, login failure,
+changed review or failed HTTPS check never triggers another connection.
+Each worker still sends at most one HTTPS request. The final report shows
+one result per profile. The preview counts are upper limits.
+
+The OpenSSH connection and handshake timeout per attempt is 10 seconds
+for one attempt, 5 for two and 3 for three. The shared deadline, worker
+count and existing check timeouts still apply and can end a check early.
+After Ctrl+C, [resume the saved group](#resume-an-interrupted-cli-batch)
+with a fresh approval. Choose the limit again for pending rows. Use
+`--exact` from the start to keep completed failures as well as successes.
+
 ### Estimate monthly VPS costs
 
 Use your own current provider quote and expected monthly usage. Desktop
@@ -471,8 +497,9 @@ proxy-workbench ssh-port check-saved files archive web --status daily --exact
 The CLI reads the local profiles and keys to verify that the saved progress
 still belongs to this group. It needs no OpenSSH executable, makes no
 connections, writes no files and issues no confirmation. Leave out
-`--deadline`, `--workers`, `--quote` and approval flags. The report includes
-the profile names you supplied and omits addresses, logins and fingerprints.
+`--deadline`, `--workers`, `--connect-attempts`, `--quote` and approval flags.
+The report includes the profile names you supplied and omits addresses,
+logins and fingerprints.
 
 Exit 0 means the snapshot was verified. Read `completed` and `remaining`
 as counts of retained results and outstanding checks. In `profiles`, an

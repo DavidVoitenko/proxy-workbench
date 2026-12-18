@@ -223,7 +223,8 @@ class BrowserSet(Release, unittest.TestCase):
         self.app.http.assert_not_called()
 
         def stop(host, path, deadline):
-            if path.endswith('source_bundle.json'):
+            # Only the database changes between these signed releases.
+            if path.endswith(geoip.DB_NAME):
                 return Response(status=503)
             return self.app.reply(host, path, deadline)
 

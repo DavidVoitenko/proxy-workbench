@@ -50,6 +50,7 @@ class Reach:
         self._proofs = {}
         if state not in ('confirmed', 'partial'):
             self._failed = set()
+            self._requests_seen = set()
         self._state = state
         self._rtt = rtt
         self._verifier = self._began = None
@@ -125,6 +126,10 @@ class Reach:
             if desktop and self._began is not None:
                 # The ticket is already spent, but no proof is final yet.
                 status['checking'] = True
+            if desktop and self._state == 'partial':
+                for row in status['entries']:
+                    if row['state'] == 'failed':
+                        row['request_received'] = row['port'] in self._requests_seen
             return status
 
     def begin(self, ticket, *, peer=None, variants=False):
@@ -229,6 +234,9 @@ class Reach:
                         raise VpnError('denied')
             elif proofs is not None:
                 raise VpnError('denied')
+            # A proof can be issued even if the browser never receives it.
+            # Keep only the affected port numbers once the report is final.
+            self._requests_seen = failed.intersection(self._proofs)
             self._failed = failed
             self._end('partial' if failed else 'confirmed', round((self._mono - self._began) * 1000), receipt)
 

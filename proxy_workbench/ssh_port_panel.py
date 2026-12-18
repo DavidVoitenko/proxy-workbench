@@ -78,7 +78,7 @@ def _profiles():
         return sorted(names)
 
 
-def _read(name, ticket=None, *, windows=None, review_seed=None):
+def _read(name, ticket=None, *, windows=None, review_seed=None, connect_attempts=1):
     if type(name) is not str or not _NAME.fullmatch(name):
         raise VpnError('invalid_request')
     root = windows.profile_root() if windows else _root()
@@ -103,7 +103,7 @@ def _read(name, ticket=None, *, windows=None, review_seed=None):
         raise VpnError('invalid_profile')
     args = argparse.Namespace(**spec, identity=str(folder / 'identity'), server_key=str(folder / 'host.pub'),
                               port=0, confirm=ticket, confirm_owner=ticket is not None, password_stdin=True)
-    plan = ssh_port._plan(args, windows, review_seed=review_seed)
+    plan = ssh_port._plan(args, windows, review_seed=review_seed, connect_attempts=connect_attempts)
     plan['stamps'] += (*folders, (str(path), stamp))
     if not ssh_port._same(plan):
         raise VpnError('review_changed')

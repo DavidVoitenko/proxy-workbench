@@ -26,7 +26,7 @@ from . import browser_origin, paths, wireguard_nm, wireguard_port, wireguard_sch
 from .vpn_exits import VpnError
 
 _SSH = '/usr/bin/ssh'
-_TICKET = re.compile(r'sp1\.([0-9]{10})\.([0-9a-f]{32})\.([0-9a-f]{64})')
+_TICKET = re.compile(r'sp1\.([0-9]{10})\.([0-9a-f]{32})\.([0-9a-f]{64})(?:\.(?P<attempts>[23]))?')
 _PREFIX = b'\x00\x00\x00\x0bssh-ed25519\x00\x00\x00\x20'
 _LOOPBACK = '127.0.0.1'
 _ZERO = bytes(6)
@@ -69,7 +69,7 @@ def _input(path, *, private):
     return data, stamp
 
 
-def _plan(args, windows=None, *, review_seed=None):
+def _plan(args, windows=None, *, review_seed=None, connect_attempts=1):
     if windows is None:
         _require(
             sys.platform in ('darwin', 'linux')
@@ -132,6 +132,10 @@ def _plan(args, windows=None, *, review_seed=None):
         match = _TICKET.fullmatch(args.confirm)
         _require(match and 0 <= now - int(match[1]) < 300, 'review_expired')
         issued, nonce = int(match[1]), match[2]
+        # Recover the approved limit in both the worker and Unix supervisor.
+        # Never trust a separate option supplied on the supervisor pipe.
+        connect_attempts = int(match['attempts'] or 1)
+    _require(type(connect_attempts) is int and 1 <= connect_attempts <= 3)
     values = (
         server,
         args.ssh_port,
@@ -153,11 +157,16 @@ def _plan(args, windows=None, *, review_seed=None):
         values += ('temporary-host-v1', args.host_review)
     if getattr(args, 'check_https', False):
         values += ('GET / HTTPS 200',)
+    if connect_attempts > 1:
+        values += ('ssh-connect-attempts', connect_attempts)
     # A confirmation binds the exact review. Keep raw key material out of
     # the confirmation and avoid using an SSH credential as a MAC key.
     signature = hmac.digest(binding, json.dumps(values, separators=(',', ':')).encode(), 'sha256').hex()
     review = f'sp1.{issued}.{nonce}.{signature}'
+    if connect_attempts > 1:
+        review += f'.{connect_attempts}'
     _require(args.confirm is None or hmac.compare_digest(review, args.confirm), 'review_changed')
+    args.connect_attempts = connect_attempts
     plan.update(address=address, service=service, label=label, key=fields[1].decode('ascii'), review=review)
     return plan
 
@@ -182,6 +191,10 @@ def _command(args, plan, folder):
 
 
 def _ssh_options(args, identity, global_hosts, hosts, *, session=False):
+    # OpenSSH retries only the TCP dial, before host verification and login.
+    # Share the usual timeout across dials, leaving room for OpenSSH's pauses
+    # inside the supervisor's 15-second startup limit.
+    attempts = getattr(args, 'connect_attempts', 1)
     return [
         *([] if session else ['-N']),
         '-T',
@@ -190,9 +203,9 @@ def _ssh_options(args, identity, global_hosts, hosts, *, session=False):
         '-o',
         'BatchMode=yes',
         '-o',
-        'ConnectTimeout=10',
+        f'ConnectTimeout={10 // attempts}',
         '-o',
-        'ConnectionAttempts=1',
+        f'ConnectionAttempts={attempts}',
         '-o',
         'IdentityAgent=none',
         '-o',

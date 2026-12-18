@@ -32,6 +32,10 @@ _FIELDS = {'proxy', 'country', 'checked_at', 'valid_until', 'latency_ms', 'min_t
 _TYPES = ('HTTP', 'HTTPS', 'SOCKS5', 'SOCKS5H')
 _STRICT_TYPES = frozenset(('HTTP', 'HTTPS', 'SOCKS5'))
 _COUNTRY = re.compile('[A-Z]{2}')
+_REPORT_LINE = re.compile(
+    r'<Proxy (?:[A-Z]{2}|--|\?) (?:[0-9]+\.[0-9]{2}s|\?) '
+    r'\[(?P<types>[A-Z0-9, ]*)\] (?P<address>[^<>\s/]+)>'
+)
 _FORMATS = ('default', 'text', 'txt', 'json')
 _LOG_LEVELS = ('NOTSET', 'DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL')
 _MAX_PAGE = 100
@@ -654,6 +658,16 @@ def _addresses(data, *, required=None, verified=False, launch=False):
         if type(item) is not str or len(item) > 4096 or not item.isascii() or '@' in item or '%' in item:
             raise BrokerError('invalid_filter')
         item = item.removesuffix('\n').removesuffix('\r')
+        if item.startswith('<Proxy '):
+            # The 0.3.2 text loader keeps just host and port. Require the
+            # whole report line, then validate the bare address as usual.
+            report = _REPORT_LINE.fullmatch(item)
+            if not report:
+                raise BrokerError('invalid_filter')
+            names = report['types'].split(', ') if report['types'] else []
+            if len(set(names)) != len(names) or any(name not in _TYPES for name in names):
+                raise BrokerError('invalid_filter')
+            item = report['address']
         uri = item if '://' in item else 'http://' + item
         try:
             entry = personal.parse_entry(uri)

@@ -264,6 +264,42 @@ only that entry can show a paired finding. The other entries report
 `control_missing`. The first-service windows, including `first_target_pairs`
 and body comparisons, never borrow the later service's result.
 
+##### Did the service recover, or did one proxy path fail?
+
+Run `python -m proxy_workbench service-evidence --data ./data --batch`.
+For service 2, start with `https_comparisons[1].review.summary` and
+`recommendation`. Add `--job-id` to select an earlier job. The review
+uses that job and earlier checks of the same profile revision and network.
+The adjacent `direct_comparison` describes the selected job alone.
+
+- `path` identifies the one-based `failed_item` in the selected job.
+  Only this proxy path failed for this service. The direct check and
+  other paths passed. Review that path before changing the proxy list.
+- `shared` with HTTP 500–599 means the same error occurred directly and
+  through every measured proxy while the other services passed. Check
+  service and gateway logs. The error alone cannot show it was temporary.
+- `proxy_paths`, `direct_only` and other `shared` results use the HTTPS
+  meanings above. A TLS failure or HTTP 403 cannot establish a server outage.
+- `unknown` with `inconsistent_observations` means the checks disagree
+  within one window. For example, two paths failed in different jobs,
+  or a success overlapped a failure. The report withholds attribution.
+
+After a shared HTTP 5xx, look for `event` on the next successful window.
+`recovery` means the same proxy paths and a direct check of **this service**
+passed. `paths_recovered` means the same paths passed with no matching
+direct confirmation (`finding: paths_passed`). A direct check of another
+service cannot confirm recovery. A change in the proxy list gives
+`unconfirmed`. An intervening inconclusive window breaks the comparison.
+`previous_status` gives the shared error and `elapsed_s` measures the
+time between window starts. It does not measure downtime.
+
+Each window includes checks starting within 60 seconds of its first
+measurement. The last measurement and the matching direct check must
+also finish within those 60 seconds. Overlapping pairs extending past
+that boundary give `extended_window`. `jobs` counts the jobs contributing
+to a conclusive finding. A false `latest_window_fresh` means the review
+cannot establish current conditions. Reading the report sends no requests.
+
 #### Compare a service with its controls and follow recovery
 
 For a service you operate, use a saved profile where that service was

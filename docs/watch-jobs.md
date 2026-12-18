@@ -3,6 +3,8 @@
 Use `watch-jobs` with 1–50 distinct IDs from your own `run`, `check`,
 `recheck` or `quick-test` jobs. The client only reads the local
 [control API](api.md). It never submits, resumes or cancels work.
+To [inspect a saved wait offline](#inspect-a-saved-wait-offline), you
+only need the private checkpoint file.
 
 Use a trusted Workbench listener on `127.0.0.1` and supply its scoped API
 key through `PROXY_WORKBENCH_KEY`. Grant `jobs.read`, `read.results` and
@@ -344,6 +346,49 @@ Exit 2 covers a missing, existing, malformed, incompatible, changed or
 closed checkpoint. For example, `checkpoint_mismatch` means the key,
 options, file contents or job identity differ. Check the original
 command and workspace before starting another wait.
+
+## Inspect a saved wait offline
+
+After an interruption, check how much of the original wait remains.
+Use `--inspect-matches FILE` alone for either a single job or a group.
+
+```sh
+./run.sh watch-jobs --inspect-matches "$HOME/group.wait"
+```
+
+This reads a private `--match-checkpoint` file without using an API key,
+contacting the server, changing the file or spending any requests.
+Time away still counts. Keep the checkpoint in a private local directory
+and stop the original reader first. A measurement cursor from `--resume`
+has a different format.
+
+Exit 0 means the command printed one `matches.checkpoint` JSON line,
+even for a closed or expired wait. Check the following fields.
+
+* `mode` is `matches` or `snapshot-matches`. `bound` indicates whether
+  the reader recorded job identity from a validated reply. `job_count`
+  is 1 for a single wait. For a group it stays `null` until that first
+  reply. Group reports include `refilled` for the one replacement read.
+* `remaining_seconds` and `retry_after_seconds` round up to whole seconds.
+  The reader observes any remaining delay automatically. Both fields
+  are `null` if the clock is behind the last update.
+* `remaining_requests`, `remaining_bytes` and `remaining_retries` include
+  all previous charges. Zero retries still allows a request if the other
+  limits permit one.
+* `blockers` lists local reasons the wait cannot proceed. Check the
+  clock for `clock_rollback`. Start a new wait for `checkpoint_closed`,
+  `time_limit`, `request_limit`, `byte_limit` or `retry_at_deadline`
+  (the retry delay consumes all time left).
+
+An empty `blockers` list means the local checks passed. The report always
+says `"authenticated":false`. A changed file can still look plausible.
+Follow `resume_requires` and repeat the original command with
+[`--resume-matches`](#continue-an-interrupted-wait-for-matches), keeping
+the workspace, key, port, ordered jobs, mode, options and limits the same.
+Only resume verifies the authentication code and requests fresh authorized
+results. The report omits IDs, addresses, absolute times, journal positions,
+file paths and authentication codes. A missing, busy, unsafe, malformed
+or incompatible file gives exit 2 and a fixed error code on stderr.
 
 ## What survives a restart
 

@@ -6,6 +6,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Diagnose failures for each service and retry selected IPv6 measurements. Read saved wait limits offline, filter by earlier ProxyBroker reports and decode fewer results for small private searches.
+- Check which HTTPS ports received requests and which DNS subscriptions still need a refresh. Verify device files offline and retry interrupted TCP setup for approved SSH profiles.
+- Reuse verified components across signed data releases. Create a new backup of current data if the previous recovery file disappeared during an update.
 - Host one approved HTTPS service over temporary Hysteria 2 and Shadowsocks 2022 inputs on a personal Linux server through SSH. Review the host key and release archive, then open the private subscription or scan the QR locally.
 - Resume a group wait with its original budget and select approved addresses sooner in large queues. Keep the local port reserved through core validation.
 - Check multiple private subscriptions in Desktop, verify several bundles with a running local core and recover DNS receipts and interrupted phone reports.

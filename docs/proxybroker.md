@@ -65,6 +65,7 @@ python -m proxy_workbench proxybroker run --file fresh.json --confirm-owner --le
 - The default line, `str(proxy)` and `repr(proxy)` look like
   `<Proxy DE 0.10s [HTTP, HTTPS] 192.0.2.1:8080>`. Missing country or
   timing prints as `?`. This display includes the address. Keep logs private.
+  You can [reuse these lines as an address filter](#reuse-a-saved-text-report).
   For a reusable URI choose `-f text` or read `proxy.uri`.
 - JSON and `proxy.as_json()` include `host`, `port`, `geo`, `types`,
   `avg_resp_time` in seconds and `error_rate`. Region code and name,
@@ -104,7 +105,7 @@ To repeat the release tests from this repository, set
 `examples` directory and run the following command.
 
 ```sh
-python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231
+python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231 tests.test_localbroker233
 ```
 
 The tests check SHA-256 before running each example in temporary storage.
@@ -117,7 +118,7 @@ The custom report tests also compare parsed options with the release parser
 and run its unchanged `handle` with Workbench's `outformat`. To also compare
 `--data -` with the original parser and queue loader, place the unmodified
 0.3.2 source distribution at `release.tar.gz` in the test directory. The
-pipe test verifies its SHA-256 before reading those functions.
+pipe and text report tests verify its SHA-256 before reading those functions.
 
 ## Keep a shared command prefix
 
@@ -473,6 +474,30 @@ python -m proxy_workbench proxybroker run "$@" -i addresses.txt examples/proxybr
 - `run -i` and `local_proxybroker(data=...)` apply the selection before
   the script starts. The script can narrow the queue further on each call.
   This filter only affects the adapter. Run trusted scripts only.
+
+### Reuse a saved text report
+
+Use your own 0.3.2 default text output or a Workbench `--legacy-output`
+text file with `-i`, `--data` in file mode or Python `data=`. For example,
+save a selection today and look up the same addresses in a later Fresh
+download.
+
+```sh
+python -m proxy_workbench proxybroker grab --file today.json -c DE --legacy-output -o saved.txt
+python -m proxy_workbench proxybroker find --file later.json --data saved.txt --types HTTPS
+```
+
+Each line selects just the **host and port**. As with a bare address, any
+saved scheme at that address can match. The current source supplies the
+country, latency, freshness and protocol evidence. Pass `-c DE` again to
+require Germany in the new results. To keep the exact URI scheme when
+reusing a selection, save it with `-f text` instead.
+
+Use whole lines such as `<Proxy DE 0.10s [HTTP, HTTPS] 192.0.2.1:8080>`
+or `<Proxy -- 0.00s [] 192.0.2.2:8080>`. The brackets may contain
+`HTTP`, `HTTPS`, `SOCKS5` or `SOCKS5H` once each, separated by a comma
+and a space. Levels, log prefixes, login details and trailing text
+reject the entire list. The same address list limits apply.
 
 ### Select from several local provider lists
 

@@ -421,7 +421,7 @@ class _Window:
             self.reasons.add('inconsistent_observations')
 
 
-def _job(conn, scope, config, now, *, compare_https=False):
+def _job(conn, scope, config, now):
     """Stream the entire queue. Keep recent details and totals over all windows."""
     health._check_profile(config)
     targets = config['targets']
@@ -432,7 +432,8 @@ def _job(conn, scope, config, now, *, compare_https=False):
     # Independently anchor one 60-second comparison at the saved control.
     # Include every row in that span, even an invalid, late or conflicting one.
     started, anchor, control_target = history.control_interval(conn, scope, config, now)
-    https = target_health_https.Comparison(config, now, control_target) if compare_https else None
+    https = target_health_https.Comparison(config, now, control_target)
+    control_end = anchor
     if control_target:
         anchor = None  # Only a direct check of the first service can anchor a legacy window.
     origin = window = observed = None
@@ -525,15 +526,22 @@ def _job(conn, scope, config, now, *, compare_https=False):
             evidence['observed'] = dict(start=observed.start, end=anchor, gaps=gaps, diagnosis=verdict,
                                         dns_only=observed.dns_only,
                                         direct=anchor if verdict.get('control_times') else None)
-    if https is not None:
-        report['https_comparison'], report['https_comparisons'] = https.result(report)
+    report['https_comparison'], services = https.result(report)
+    report['https_comparisons'] = services
+    if evidence:
+        evidence.update(https=services, https_end=max(window.end, https.latest or 0),
+                        https_control_end=control_end, https_index=control_target,
+                        https_paths=window.endpoints if window.rows == total == len(window.endpoints) else None,
+                        https_failed=tuple(path.endpoint for path in https.paths))
     return report, evidence
 
 
 def review(conn, scope, config, now, *, keys=None):
     """Keep the original queue report. Optionally compare earlier complete jobs."""
-    report, selected = _job(conn, scope, config, now, compare_https=True)
+    report, selected = _job(conn, scope, config, now)
     if not selected:
+        for service in report['https_comparisons']:
+            service['review'] = target_health_https.inconclusive('incomplete_interval')
         report['service_review'] = dict(report['diagnosis'], windows=[])
         return report
     # A family split needs only this queue. Recovery needs the preceding one.
@@ -556,6 +564,8 @@ def review(conn, scope, config, now, *, keys=None):
     if families:
         report['endpoint_families'] = families
     records.reverse()
+    for service in report['https_comparisons']:
+        service['review'] = target_health_https.review(records, service['target'])
     report['service_review'] = target_health_diagnosis.service_review(records, TARGET_OUTAGE_WINDOW_S, stopped)
     if len(records) > 1 or stopped:
         result = connectivity.from_jobs(records, TARGET_OUTAGE_WINDOW_S)

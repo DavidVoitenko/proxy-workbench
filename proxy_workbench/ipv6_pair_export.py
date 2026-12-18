@@ -160,8 +160,7 @@ def _site_candidates(args, path, transfer):
             (warnings if args.require == 'exit' else reasons).append(site_issue)
         if not reasons and line not in matched:
             reasons.append('network_unverified')
-        if (echo['result'] != 'missing' and site['result'] != 'missing'
-                and echo['checked_at'] > site['checked_at']):
+        if row['inconsistent_times']:
             reasons.append('inconsistent_times')
         if rules.match(entry.endpoint.canonical):
             reasons.append('local_denied')

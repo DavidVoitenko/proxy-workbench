@@ -105,7 +105,11 @@ def update(args, *, check=None):
             _require(args.version > country_db._latest(history, public)[0], 'version_not_newer')
         fetch = SimpleNamespace(command='fetch', preview=False, cache=cache, mirror=args.mirror, **pins)
         mirrors = catalog._Mirrors(sources, args.version, before_request=check)
-        fetched = catalog._fetch(fetch, required=required, resume=args.resume, mirrors=mirrors)
+        reuse = None
+        if with_filter:
+            active = state and state['active']
+            reuse = {active['version']: active['catalog_sha256']} if active else {}
+        fetched = catalog._fetch(fetch, required=required, resume=args.resume, mirrors=mirrors, reuse=reuse)
     dist._safe(cache.lstat(), directory=True)
     dist._safe(dist._local(root).lstat(), directory=True)
     verify = SimpleNamespace(command='update-set' if full else 'verify', directory=root,
@@ -114,7 +118,7 @@ def update(args, *, check=None):
                              select_bundles=None if full else approval, apply_set=approval if full else None,
                              data=target.parent if full else None, db=None, country=None, target=None, **pins)
     result = catalog._verify(root, public, verify, guard=check)
-    if args.resume:
+    if args.resume or with_filter and args.mirror:
         result['reused_assets'] = fetched['reused_assets'] if fetched else sorted(result['assets'])
     return result
 

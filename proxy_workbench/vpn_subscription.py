@@ -643,6 +643,40 @@ class Subscriptions:
                                        wait=dict(wait, devices=[dict(p) for p in wait['devices']]))
                                   for country, transport, wait in reversed(self._dns_receipts.values())])
 
+    def dns_remaining(self, proof):
+        """Read the original group once. Never accept a caller-selected subset."""
+        if type(proof) is not str or not re.fullmatch('[0-9a-f]{64}', proof):
+            raise VpnError('invalid_request')
+        # The GET body can reach the client just before the listener records
+        # the write. Allow one monitor interval for that handoff to finish.
+        if not self._lock.acquire(timeout=0.2):
+            raise VpnError('busy')
+        try:
+            if self._closed or self._desk.closed or not self._permits_delivery():
+                raise VpnError('not_active')
+            receipt = self._dns_receipts.get(proof)
+            if receipt is None:
+                raise VpnError('plan_changed')
+            _, _, wait = receipt
+            checkpoints = {p['id']: (p['revision'], p['after']) for p in wait['devices']}
+            rows = self._profile_batch(checkpoints, {}, wait['dns_revision'])
+            full, excluded, devices = 0, Counter(), []
+            for row in rows:
+                result = row['result']
+                # A later 304 or broken write does not undo an earlier full file.
+                if row['full'] is not None:
+                    full += 1
+                elif result in ('waiting', 'started', 'not_modified', 'write_failed', 'refused'):
+                    step = {'started': 'wait', 'refused': 'review'}.get(result, 'refresh')
+                    devices.append(dict(id=row['id'], format=self._dns_reports[row['id']].kind,
+                                        result=result, next=step))
+                else:
+                    excluded[result] += 1
+            return dict(dns_revision=wait['dns_revision'], devices=devices,
+                        counts=dict(total=len(rows), full=full, excluded=dict(excluded)))
+        finally:
+            self._lock.release()
+
     def forget_dns_receipt(self, proof, *, confirm):
         if type(proof) is not str or not re.fullmatch('[0-9a-f]{64}', proof):
             raise VpnError('invalid_request')

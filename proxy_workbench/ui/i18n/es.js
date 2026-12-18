@@ -6883,6 +6883,8 @@
     'workspace.reach.askVariants': "¿Crear una comprobación puntual desde el teléfono para estos puertos HTTPS de tu servidor: {ports}? El primer puerto debe funcionar para abrir el enlace. Esto sustituirá cualquier comprobación anterior.",
     'workspace.reach.partial': "El teléfono ha llegado al puerto principal. No se pudieron confirmar algunos puertos adicionales.",
     'workspace.reach.failed': "Sin confirmación. Comprueba la red y el certificado.",
+    'workspace.reach.noReturn': "Solicitud recibida. Entrega de la respuesta sin confirmar.",
+    'workspace.reach.noRequest': "No se recibió ninguna solicitud válida antes del informe.",
     'workspace.reach.interrupted': "Comprobación cancelada tras un cambio de red o al entrar en suspensión. Vuelve a abrir la configuración de VPN para crear un enlace nuevo.",
     'workspace.reach.portsUnavailable': "No se pudo crear el enlace. Comprueba que el certificado sea válido y que todos los puertos indicados estén disponibles.",
     'workspace.reach.hint': "El enlace funciona hasta cinco minutos. Solo comprueba el acceso a su servidor HTTPS. No confirma una conexión VPN ni concede control o acceso a la suscripción.",

@@ -79,8 +79,13 @@
       status.textContent = label(message, {seconds}) +
         (['confirmed', 'partial'].includes(phase) && interval !== null ? ' · ' + label('rtt', {ms:interval}) : '');
       details.hidden = !entries.length;
-      details.replaceChildren(...entries.map(({port, state}) =>
-        node('li', '', 'HTTPS ' + port + (checking ? '' : ' · ' + label(state, {seconds})))));
+      details.replaceChildren(...entries.map(row => {
+        let key = row.state;
+        if (phase === 'partial' && key === 'failed' && typeof row.request_received === 'boolean') {
+          key = row.request_received ? 'noReturn' : 'noRequest';
+        }
+        return node('li', '', 'HTTPS ' + row.port + (checking ? '' : ' · ' + label(key, {seconds})));
+      }));
       issue.disabled = variants.disabled = writing;
       variants.hidden = !configured.length;
       variants.textContent = label('variants') + (configured.length ? ' (' + configured.join(', ') + ')' : '');

@@ -5201,10 +5201,12 @@ def _finished_job_measurements(conn, job_id, scope, access, policy):
 # before decoding. A stale column alone proves nothing. Escaped or duplicate
 # keys can differ between SQLite's first match and Python's last match.
 # The one-second margin leaves boundary decisions to core.time_state_of.
-_KEEP_POSSIBLY_FRESH = """
-    AND CASE WHEN r.valid_until > 0 AND r.valid_until < ? AND json_valid(r.payload)
-                  AND instr(r.payload, char(92)) = 0
-                  AND instr(substr(r.payload, instr(r.payload, '"valid_until"') + 1), '"valid_until"') = 0
+# GLOB checks the original text without copying its tail for each key.
+# Treat non-text representations as ambiguous, including SQLite JSONB.
+_KEEP_POSSIBLY_FRESH = r"""
+    AND CASE WHEN r.valid_until > 0 AND r.valid_until < ? AND typeof(r.payload)='text'
+                  AND r.payload NOT GLOB '*\*' AND r.payload NOT GLOB '*"valid_until"*"valid_until"*'
+                  AND json_valid(r.payload)
              THEN NOT (json_type(r.payload, '$.valid_until') IN ('integer', 'real')
                        AND json_extract(r.payload, '$.valid_until') IS r.valid_until)
              ELSE 1 END"""

@@ -6883,6 +6883,8 @@
     'workspace.reach.askVariants': "サーバーの次のHTTPSポートをスマートフォンから一度だけ確認しますか？ {ports} リンクを開くには最初のポートが動作している必要があります。以前の確認は置き換えられます。",
     'workspace.reach.partial': "スマートフォンからメインポートに接続できました。一部の追加ポートは確認できませんでした。",
     'workspace.reach.failed': "確認できませんでした。ネットワークと証明書を確認してください。",
+    'workspace.reach.noReturn': "リクエストを受信しました。応答の到達は未確認です。",
+    'workspace.reach.noRequest': "レポートの受信前に有効なリクエストは届きませんでした。",
     'workspace.reach.interrupted': "ネットワークの変更またはスリープ後に確認がキャンセルされました。新しいリンクを作成するには、VPN設定を再度開いてください。",
     'workspace.reach.portsUnavailable': "リンクを作成できませんでした。証明書が有効で、指定したすべてのポートが利用可能か確認してください。",
     'workspace.reach.hint': "リンクは最大5分間有効です。HTTPSサーバーへのアクセスのみを確認します。VPN接続の確認や管理権限、サブスクリプションへのアクセスの付与はできません。",

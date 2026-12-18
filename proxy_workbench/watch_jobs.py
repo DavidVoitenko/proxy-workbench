@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 import hashlib
 import hmac
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -43,8 +44,11 @@ class _Parser(argparse.ArgumentParser):
 
 def _parser():
     parser = _Parser(prog='proxy-workbench watch-jobs', description=__doc__, allow_abbrev=False)
-    parser.add_argument('--job', dest='job_ids', action='append', required=True, metavar='ID',
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--job', dest='job_ids', action='append', metavar='ID',
                         help='existing check job ID, repeat up to 50 times')
+    source.add_argument('--inspect-matches', metavar='FILE',
+                        help='use alone to inspect local wait limits offline, without a key or addresses')
     views = parser.add_mutually_exclusive_group()
     views.add_argument('--matches', action='store_true',
                        help='also print current private addresses for one private_find job')
@@ -121,7 +125,7 @@ def _private(path):
 
 
 @contextmanager
-def _private_file(resume):
+def _private_file(resume, *, read_only=False):
     """Hold one lock across validation and atomic updates for either file format."""
     raw = os.fspath(resume)
     _require(isinstance(raw, str) and raw and raw != '-' and raw.isprintable()
@@ -136,8 +140,11 @@ def _private_file(resume):
              and (os.name == 'nt' or (parent.st_uid == os.geteuid() and not parent.st_mode & 0o022)),
              'invalid_resume')
     lock = path.with_name(path.name + '.lock')
-    _private(lock)
-    with maintenance.exclusive_lock(lock):
+    lock_info = _private(lock)
+    # A copied checkpoint may have no companion lock. Inspection must not
+    # create one or initialize an empty Windows lock file.
+    skip_lock = read_only and (lock_info is None or (os.name == 'nt' and not lock_info.st_size))
+    with nullcontext() if skip_lock else maintenance.exclusive_lock(lock):
         saved = None
         stamp = _private(path)
         if stamp is not None:
@@ -145,7 +152,12 @@ def _private_file(resume):
             fd = os.open(path, os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0))
             with os.fdopen(fd, 'rb') as handle:
                 _require(os.path.samestat(stamp, os.fstat(fd)), 'invalid_resume')
-                saved = _decode(handle.read(_FILE + 1), 'invalid_resume')
+                raw = handle.read(_FILE + 1)
+                _require(len(raw) <= _FILE, 'invalid_resume')
+                saved = _decode(raw, 'invalid_resume')
+        if read_only:
+            yield saved, None
+            return
 
         def save(record):
             nonlocal stamp
@@ -312,6 +324,78 @@ def _events(raw, job, after):
     return events
 
 
+def _digest(value):
+    return isinstance(value, str) and re.fullmatch('[0-9a-f]{64}', value)
+
+
+def _wait_header(saved):
+    _require(saved is not None, 'checkpoint_missing')
+    fields = {'schema', 'deadline', 'updated', 'requests', 'budget', 'retries',
+              'retry_at', 'delay', 'scope', 'seq', 'closed', 'mac'}
+    group = saved.get('schema') == _GROUP_WAIT_SCHEMA
+    if group:
+        fields.update(('as_of', 'refilled'))
+    _require((group or saved.get('schema') == _WAIT_SCHEMA) and saved.keys() == fields
+             and _digest(saved['mac']), 'invalid_checkpoint')
+    return group
+
+
+def _inspect_matches(path):
+    """Describe local constraints only. No key or caller options are available to verify the MAC."""
+    try:
+        with _private_file(path, read_only=True) as (saved, _):
+            group = _wait_header(saved)
+    except (OSError, RuntimeError, TypeError, ValueError):
+        raise WatchError('resume_unavailable') from None
+
+    # Treat every field as untrusted. Never echo identifiers, journal
+    # positions, timestamps, digests or the source path.
+    updated, deadline, retry_at = saved['updated'], saved['deadline'], saved['retry_at']
+    bound = saved['scope'] is not None
+    _require(all(map(_timestamp, (updated, deadline, retry_at))) and deadline - updated <= 3600
+             and retry_at <= deadline and type(saved['delay']) is int
+             and saved['delay'] in ((2, 4, 8) if retry_at else (1,))
+             and type(saved['closed']) is bool and (not bound or _digest(saved['scope'])),
+             'invalid_checkpoint')
+    for name, cap in (('requests', 1000), ('budget', 64 * 1024**2), ('retries', 10)):
+        _require(_number(saved[name]) and saved[name] <= cap, 'invalid_checkpoint')
+    seq = saved['seq']
+    if group:
+        _require(isinstance(seq, list) and len(seq) <= apiv1.BATCH_LIMIT and all(map(_number, seq))
+                 and bool(seq) == bound and _timestamp(saved['as_of']) and saved['as_of'] <= updated
+                 and type(saved['refilled']) is bool and (bound or not (saved['refilled'] or saved['as_of'])),
+                 'invalid_checkpoint')
+    else:
+        _require(_number(seq) and (bound or seq == 0), 'invalid_checkpoint')
+
+    now = time.time()
+    blockers = []
+    if saved['closed']:
+        blockers.append('checkpoint_closed')
+    if now < updated:
+        blockers.append('clock_rollback')
+    elif now >= deadline:
+        blockers.append('time_limit')
+    elif retry_at == deadline:
+        blockers.append('retry_at_deadline')
+    if not saved['requests']:
+        blockers.append('request_limit')
+    if not saved['budget']:
+        blockers.append('byte_limit')
+    report = dict(type='matches.checkpoint', authenticated=False,
+                  mode='snapshot-matches' if group else 'matches', job_count=(len(seq) or None) if group else 1,
+                  bound=bound, closed=saved['closed'], blockers=blockers,
+                  remaining_seconds=None if now < updated else max(0, math.ceil(deadline - now)),
+                  retry_after_seconds=None if now < updated else max(0, math.ceil(retry_at - now)),
+                  remaining_requests=saved['requests'], remaining_bytes=saved['budget'],
+                  remaining_retries=saved['retries'],
+                  resume_requires=['same_workspace', 'same_key', 'same_port', 'same_ordered_jobs',
+                                   'same_mode', 'same_options_and_limits', 'fresh_authorized_snapshot'])
+    if group:
+        report['refilled'] = saved['refilled']
+    return report
+
+
 class _MatchWait:
     """Account for a single wait across restarts without persisting its selection."""
 
@@ -330,10 +414,8 @@ class _MatchWait:
         if not resuming:
             _require(saved is None, 'checkpoint_exists')
             return
-        _require(saved is not None, 'checkpoint_missing')
-        signature = saved.pop('mac', None)
-        _require(saved.keys() == self.state.keys() and saved['schema'] == schema
-                 and isinstance(signature, str) and re.fullmatch('[0-9a-f]{64}', signature), 'invalid_checkpoint')
+        _require(_wait_header(saved) == group, 'invalid_checkpoint')
+        signature = saved.pop('mac')
         _require(hmac.compare_digest(signature, self._sign(saved)), 'checkpoint_mismatch')
         _require(not saved['closed'], 'checkpoint_closed')
         _require(now >= saved['updated'], 'clock_rollback')
@@ -904,7 +986,14 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
 
 def main(argv=None):
     try:
-        asyncio.run(watch_jobs(**vars(_parser().parse_args(argv))))
+        argv = list(sys.argv[1:] if argv is None else argv)
+        options = vars(_parser().parse_args(argv))
+        inspect = options.pop('inspect_matches')
+        if inspect is not None:
+            _require(argv in (['--inspect-matches', inspect], ['--inspect-matches=' + inspect]), 'invalid_arguments')
+            _emit(sys.stdout, _inspect_matches(inspect))
+        else:
+            asyncio.run(watch_jobs(**options))
         return 0
     except KeyboardInterrupt:
         return 130

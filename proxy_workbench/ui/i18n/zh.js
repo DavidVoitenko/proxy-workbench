@@ -6883,6 +6883,8 @@
     'workspace.reach.askVariants': "要通过手机一次性检查服务器上的这些 HTTPS 端口吗：{ports}？必须先确保第一个端口可用，才能打开链接。此操作会替换之前的检查。",
     'workspace.reach.partial': "手机已连接到主端口。部分其他端口未能确认。",
     'workspace.reach.failed': "未收到确认。请检查网络和证书。",
+    'workspace.reach.noReturn': "已收到请求，尚未确认回复是否送达。",
+    'workspace.reach.noRequest': "收到报告前未收到有效请求。",
     'workspace.reach.interrupted': "网络变更或设备进入睡眠后，检查已取消。请重新打开 VPN 设置以创建新链接。",
     'workspace.reach.portsUnavailable': "无法创建链接。请检查证书是否有效，以及所有列出的端口是否可用。",
     'workspace.reach.hint': "链接有效期最长五分钟。它只检查对 HTTPS 服务器的访问，无法验证 VPN 连接，也不授予管理权限或订阅访问权限。",

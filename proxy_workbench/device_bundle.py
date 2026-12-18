@@ -73,6 +73,9 @@ def _parser():
                         help='repeat for 2–16 saved bundles with trusted manifest digests and one server policy '
                              '(16 profiles total, read only). Offline unless both --running-server and '
                              '--confirm-running-exchange are given on isolated Linux')
+    parser.add_argument('--verify-files', action='store_true',
+                        help='with --recheck or --recheck-bundle, verify saved files against trusted '
+                             'manifests without executing clients or probing a server')
     parser.add_argument('--reissue', action='append', metavar='DIRECTORY',
                         help='with --recheck, preview a new complete bundle and write only with --confirm')
     parser.add_argument('--manifest-sha256', action='append', metavar='SHA256',
@@ -547,17 +550,22 @@ def _approved_profiles(raw, digest):
         raise VpnError('invalid_manifest') from None
 
 
-def _inventory(folder, names):
+def _scan(folder, names):
     from . import offline_kit, workspace_transfer
 
     info = corporate_bundle.local_path(folder).lstat()
     vpn_distribution._safe(info, directory=True)
     files, unexpected = offline_kit._inventory(folder, names)
+    return workspace_transfer._stat_stamp(info), files, unexpected
+
+
+def _inventory(folder, names):
+    stamp, files, unexpected = _scan(folder, names)
     if unexpected:
         raise VpnError('unexpected_file')
     if files.keys() != names:
         raise VpnError('missing_file')
-    return workspace_transfer._stat_stamp(info), files
+    return stamp, files
 
 
 def _client_outcome(rows, matrix):
@@ -607,55 +615,176 @@ def _saved_directory(directory, digest):
     return folder
 
 
-def _load_saved(args, folder, digest, remaining=_MAX_CLIENTS):
+@dataclass(frozen=True, repr=False)
+class _Manifest:
+    raw: bytes
+    profiles: dict
+    snapshot_hash: str
+    previous_source: str
+    loopback: bool
+    exchange: bool
+    matrix: bool
+
+    @property
+    def names(self):
+        return {'bundle.json', 'server.json', *(_filename(*target) for target in self.profiles)}
+
+
+def _saved_manifest(folder, digest, remaining):
     try:
         raw = _read(folder / 'bundle.json', 8192)
     except FileNotFoundError:
         raise VpnError('missing_manifest') from None
-    profiles, snapshot_hash, previous_source, required, exchange, matrix = _approved_profiles(
-        raw, digest.lower())
-    if len(profiles) > remaining:
+    manifest = _Manifest(raw, *_approved_profiles(raw, digest.lower()))
+    if len(manifest.profiles) > remaining:
         raise VpnError('too_many_profiles')
-    if args.require_client_matrix and len(profiles) < 2:
-        raise VpnError('multiple_clients_required')
-    if matrix and previous_source == 'installed_core' and not args.server_data:
-        raise VpnError('server_probe_required')
-    if previous_source == 'running_core' and not args.running_server:
-        raise VpnError('running_server_required')
-    if exchange and not args.confirm_running_exchange:
-        raise VpnError('running_exchange_confirmation_required')
-    if required and not args.confirm_loopback_check:
-        raise VpnError('loopback_confirmation_required')
-    names = {'bundle.json', 'server.json', *(_filename(*target) for target in profiles)}
-    before = _inventory(folder, names)
-    if _read(folder / 'bundle.json', 8192) != raw:
-        raise VpnError('changed_file')
+    return manifest
+
+
+def _saved_snapshot(folder, snapshot_hash):
     _, saved, snapshot, _ = _server_requirements(folder / 'server.json')
     if hashlib.sha256(saved).hexdigest() != snapshot_hash:
         raise VpnError('snapshot_mismatch')
+    return snapshot
+
+
+def _saved_profile(folder, target, approval, snapshot, confirm_credentials):
+    kind, version = target
+    previous, expected = approval
+    if snapshot is not None:
+        program = device_bundle_check.BUNDLE_PROGRAMS[kind]
+        old_limit = snapshot['minClientVer'].get(program)
+        if not old_limit or previous < device_bundle_check.release(old_limit):
+            raise VpnError('invalid_manifest')
+    data = _read(folder / _filename(*target))
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise VpnError('profile_mismatch')
+    pool, _, _ = _profile(data, 'links' if kind == 'hiddify' else kind)
+    if not confirm_credentials and any(item.entry.username is not None for item in pool):
+        raise VpnError('credential_confirmation_required')
+    if version and not exportsvc.check_singbox(json.loads(data), version)[0]:
+        raise VpnError('incompatible_target')
+    return data, _protocols(pool)
+
+
+def _load_saved(args, folder, digest, remaining=_MAX_CLIENTS):
+    manifest = _saved_manifest(folder, digest, remaining)
+    if args.require_client_matrix and len(manifest.profiles) < 2:
+        raise VpnError('multiple_clients_required')
+    if manifest.matrix and manifest.previous_source == 'installed_core' and not args.server_data:
+        raise VpnError('server_probe_required')
+    if manifest.previous_source == 'running_core' and not args.running_server:
+        raise VpnError('running_server_required')
+    if manifest.exchange and not args.confirm_running_exchange:
+        raise VpnError('running_exchange_confirmation_required')
+    if manifest.loopback and not args.confirm_loopback_check:
+        raise VpnError('loopback_confirmation_required')
+    before = _inventory(folder, manifest.names)
+    if _read(folder / 'bundle.json', 8192) != manifest.raw:
+        raise VpnError('changed_file')
+    snapshot = _saved_snapshot(folder, manifest.snapshot_hash)
 
     # Validate the whole approved set before running even the first checker.
     # Always pass the bytes we inspected, never reopen a profile for the client.
     candidates = {}
     protocols = {}
-    for target, (previous, expected) in profiles.items():
+    for target, approval in manifest.profiles.items():
+        candidates[target], protocols[target] = _saved_profile(
+            folder, target, approval, snapshot, args.confirm_credentials)
+    return _SavedBundle(folder, manifest.raw, before, manifest.profiles, snapshot, manifest.previous_source,
+                        manifest.matrix or args.require_client_matrix, candidates, protocols)
+
+
+def _saved_pairs(args):
+    if args.recheck_bundle:
+        if args.recheck or args.manifest_sha256 or not 2 <= len(args.recheck_bundle) <= _MAX_CLIENTS:
+            raise VpnError('invalid_arguments')
+        return args.recheck_bundle
+    if len(args.recheck or []) != 1:
+        raise VpnError('invalid_arguments')
+    if len(args.manifest_sha256 or []) != 1:
+        raise VpnError('trusted_sha256_required')
+    return [(args.recheck[0], args.manifest_sha256[0])]
+
+
+def _file_rows(row, folder, manifest, before, confirm_credentials):
+    _, files, unexpected = before
+    if 'bundle.json' not in files or _read(folder / 'bundle.json', 8192) != manifest.raw:
+        raise VpnError('changed_file')
+    snapshot = None
+    try:
+        if 'server.json' not in files:
+            raise VpnError('missing_file')
+        snapshot = _saved_snapshot(folder, manifest.snapshot_hash)
+        row['snapshot'] = 'ok'
+    except _BUNDLE_ERRORS as exc:
+        row['snapshot'] = exc.code if isinstance(exc, VpnError) else 'invalid_server_requirements'
+
+    # Even without a usable snapshot, each profile has an independent
+    # trusted digest and can still be checked for damage and bad structure.
+    code = 'unexpected_file' if unexpected else row['snapshot']
+    for target, approval in manifest.profiles.items():
         kind, version = target
-        program = device_bundle_check.BUNDLE_PROGRAMS[kind]
-        old_limit = snapshot['minClientVer'].get(program)
-        if not old_limit or previous < device_bundle_check.release(old_limit):
-            raise VpnError('invalid_manifest')
-        data = _read(folder / _filename(*target))
-        if hashlib.sha256(data).hexdigest() != expected:
-            raise VpnError('profile_mismatch')
-        pool, _, _ = _profile(data, 'links' if kind == 'hiddify' else kind)
-        if not args.confirm_credentials and any(item.entry.username is not None for item in pool):
-            raise VpnError('credential_confirmation_required')
-        if version and not exportsvc.check_singbox(json.loads(data), version)[0]:
-            raise VpnError('incompatible_target')
-        candidates[target] = data
-        protocols[target] = _protocols(pool)
-    return _SavedBundle(folder, raw, before, profiles, snapshot, previous_source,
-                        matrix or args.require_client_matrix, candidates, protocols)
+        status = 'ok'
+        try:
+            if _filename(*target) not in files:
+                raise VpnError('missing_file')
+            _saved_profile(folder, target, approval, snapshot, confirm_credentials)
+        except _BUNDLE_ERRORS as exc:
+            status = exc.code if isinstance(exc, VpnError) else 'invalid_profile'
+            if code == 'ok':
+                code = status
+        row['clients'].append(dict(client=kind, version=version, code=status))
+    row.update(ok=code == 'ok', code=code)
+
+
+def _verify_files(args):
+    allowed = {'verify_files', 'recheck', 'manifest_sha256', 'recheck_bundle',
+               'confirm_owner', 'confirm_credentials', 'table'}
+    if any(key not in allowed and value is not None and value is not False for key, value in vars(args).items()):
+        raise VpnError('invalid_arguments')
+    if not args.confirm_owner:
+        raise VpnError('confirmation_required')
+    bundles = []
+    scans = {}
+    remaining = _MAX_CLIENTS
+    for index, (directory, digest) in enumerate(_saved_pairs(args), 1):
+        row = dict(index=index, ok=False, clients=[])
+        bundles.append(row)
+        try:
+            folder = _saved_directory(directory, digest)
+            manifest = _saved_manifest(folder, digest, remaining)
+            before = _scan(folder, manifest.names)
+            identity = before[0][:2]
+            if identity in scans:
+                raise VpnError('duplicate_bundle')
+            scans[identity] = row, folder, manifest.names, before
+            remaining -= len(manifest.profiles)
+            _file_rows(row, folder, manifest, before, args.confirm_credentials)
+        except _BUNDLE_ERRORS as exc:
+            row['code'] = exc.code if isinstance(exc, VpnError) else 'bundle_failed'
+
+    # A later directory may have been checked after an earlier file changed.
+    for row, folder, names, before in scans.values():
+        try:
+            if _scan(folder, names) == before:
+                continue
+        except _BUNDLE_ERRORS:
+            pass
+        row.update(ok=False, code='changed_file', snapshot='changed_file')
+        for client in row['clients']:
+            if client['code'] == 'ok':
+                client['code'] = 'changed_file'
+
+    summary = {}
+    for row in bundles:
+        for client in row['clients']:
+            target = _client_label(client)
+            counts = summary.setdefault(target, dict(passed=0, failed=0))
+            counts['passed' if client['code'] == 'ok' else 'failed'] += 1
+    ok = all(row['ok'] for row in bundles)
+    return dict(schema='device-bundle-files/1', ok=ok, code='ok' if ok else 'verification_failed',
+                written=False, client_check='not_run', bundles=bundles, client_summary=summary)
 
 
 def _check_saved(args, saved, pins, minimums, server):
@@ -695,8 +824,8 @@ def _check_saved(args, saved, pins, minimums, server):
     return plan
 
 
-def _batch(args):
-    bundles = [dict(index=i, ok=False, code='not_run', clients=[]) for i in range(1, len(args.recheck_bundle) + 1)]
+def _batch(args, pairs):
+    bundles = [dict(index=i, ok=False, code='not_run', clients=[]) for i in range(1, len(pairs) + 1)]
     result = dict(schema='device-bundle-batch/1', ok=False, code='batch_failed', written=False, bundles=bundles)
     saved = []
     identities = set()
@@ -704,7 +833,7 @@ def _batch(args):
     remaining = _MAX_CLIENTS
     # Validate the whole request before a profile can reach any executable.
     # Bound retained bytes by the same profile budget as a single bundle.
-    for row, (directory, digest) in zip(bundles, args.recheck_bundle, strict=True):
+    for row, (directory, digest) in zip(bundles, pairs, strict=True):
         try:
             folder = _saved_directory(directory, digest)
             item = _load_saved(args, folder, digest, remaining)
@@ -769,22 +898,18 @@ def _recheck(args):
         raise VpnError('client_confirmation_required')
     if not (args.server_data or args.server_requirements):
         raise VpnError('server_probe_required')
+    pairs = _saved_pairs(args)
     if args.recheck_bundle:
-        if (args.recheck or args.manifest_sha256 or args.reissue or args.confirm_loopback_check
-                or bool(args.running_server) != args.confirm_running_exchange
-                or not 2 <= len(args.recheck_bundle) <= _MAX_CLIENTS):
+        if args.reissue or args.confirm_loopback_check or bool(args.running_server) != args.confirm_running_exchange:
             raise VpnError('invalid_arguments')
-        return _batch(args)
-    if len(args.recheck) != 1:
-        raise VpnError('invalid_arguments')
-    if len(args.manifest_sha256 or []) != 1:
-        raise VpnError('trusted_sha256_required')
-    folder = _saved_directory(args.recheck[0], args.manifest_sha256[0])
+        return _batch(args, pairs)
+    directory, digest = pairs[0]
+    folder = _saved_directory(directory, digest)
     if args.reissue:
         output, parent = _destination(args.reissue[0])
         if os.path.samestat(parent, folder.lstat()):
             raise VpnError('invalid_arguments')
-    saved = _load_saved(args, folder, args.manifest_sha256[0])
+    saved = _load_saved(args, folder, digest)
     pins, minimums = _client_pins(args, saved.profiles)
     server = _server(args, saved.profiles, minimums)
     plan = _check_saved(args, saved, pins, minimums, server)
@@ -820,6 +945,8 @@ def _recheck(args):
 
 
 def _bundle(args):
+    if args.verify_files:
+        return _verify_files(args)
     if args.recheck or args.recheck_bundle:
         return _recheck(args)
     if (args.reissue or args.manifest_sha256 or not args.input or not args.input_format or not args.output or not args.client
@@ -941,7 +1068,23 @@ def _loopback_label(check):
     return f"{check['loopback_status']} [{details}]"
 
 
+def _client_label(row):
+    return row['client'] + ('@' + row['version'] if row['version'] else '')
+
+
 def _show(plan):
+    if 'client_summary' in plan:
+        for row in plan['bundles']:
+            print('Bundle', row['index'], row['code'])
+            if 'snapshot' in row:
+                print('  server.json', row['snapshot'])
+            for client in row['clients']:
+                print(' ', _client_label(client), client['code'])
+        print('Client | Files passed | Files failed')
+        for label, counts in sorted(plan['client_summary'].items()):
+            print(label, counts['passed'], counts['failed'], sep=' | ')
+        print('Files', plan['code'], '| Clients and server not run')
+        return
     if 'bundles' in plan:
         for row in plan['bundles']:
             print('Bundle', row['index'], row['code'])
@@ -960,7 +1103,7 @@ def _show(plan):
               (' | Loopback' if loopback else '') + (' | Running HTTP CONNECT' if exchange else ''))
         for row in plan['clients']:
             check = row['client_check']
-            label = row['client'] + ('@' + row['version'] if row['version'] else '')
+            label = _client_label(row)
             print(' | '.join([label, check['previous_version'], check['installed_version'] or 'unknown',
                               check['minimum_version'], check['status'], check['compatibility']]) +
                   (' | ' + _loopback_label(check) if loopback else '') +
@@ -984,7 +1127,7 @@ def _show(plan):
         print('Server snapshot', plan['server_snapshot'])
     print('Client | Supported input types | Rejected records by reason | File')
     for row in plan['clients']:
-        label = row['client'] + ('@' + row['version'] if row['version'] else '')
+        label = _client_label(row)
         if 'client_check' in row:
             check = row['client_check']
             if 'approved_minimum_version' in check:

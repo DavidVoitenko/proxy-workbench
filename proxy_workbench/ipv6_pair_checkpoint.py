@@ -33,11 +33,35 @@ def _remaining(rows):
     return sum(_pending(row[key]) for row in rows for key in _SIDES)
 
 
+def _ordered(row):
+    echo, site = row['echo'], row['ipv6']
+    if 'missing' in (echo['result'], site['result']):
+        return True
+    # Only a sealed echo recheck may follow a retained site observation.
+    if row.get('_echo_after_site'):
+        return echo['checked_at'] >= site['checked_at']
+    return echo['checked_at'] <= site['checked_at']
+
+
+def _unverified(row):
+    # Older checkpoints only recorded a whole-line flag. Never infer which
+    # connection it referred to from the other side's HTTP status.
+    sides = row.get('_unverified')
+    if sides is True:
+        return {key for key in _SIDES if not _pending(row[key])}
+    return set(sides or ())
+
+
 def execute(args, data, entries, configs, rules):
     name = args.checkpoint if args.resume is None else args.resume
     with locked(data, name) as path:
         checkpoint = _Checkpoint(path, args.confirm_owned, entries, resume=args.resume is not None,
-                                 workers=args.workers)
+                                 workers=args.workers, recheck=args.recheck,
+                                 confirm_unconfirmed=args.confirm_unconfirmed)
+        if args.preview_recheck:
+            checkpoint.load()
+            offers = checkpoint.offers((entry.endpoint for entry in entries), rules)
+            return dict(started=checkpoint.started, retry_at=checkpoint.retry_at, rows=list(offers.values()))
         report = pair._execute(entries, configs, rules, _SIDES, checkpoint=checkpoint)
         checkpoint.finish(report)
         return report
@@ -76,6 +100,8 @@ def inspect_saved(path, targets, entries):
     """Authenticate the original selection without entering the measurement loop."""
     checkpoint = _Checkpoint(path, targets, entries, resume=True)
     rows = checkpoint.load()
+    for row in rows:
+        row['inconsistent_times'] = not _ordered(row)
     checkpoint.verify_network()
     if checkpoint.changed:
         raise ReferenceError('network_changed')
@@ -124,19 +150,20 @@ class _CheckpointRun(pair._PairRun):
         if task not in self.started:
             if not self.ready():
                 self.check()
-            if self.checkpoint.workers > 1:
+            self.checkpoint.last_start = time.time()
+            if self.checkpoint.reserve:
                 row, key = self.slots[task]
-                self.checkpoint.last_start = time.time()
-                row[key] = family.outcome('unconfirmed', self.checkpoint.last_start)
-                self.checkpoint.save()
+                self.checkpoint.record(row, key, family.outcome('unconfirmed', self.checkpoint.last_start))
         super().dispatched()
 
 
 class _Checkpoint:
-    def __init__(self, path, targets, entries, *, resume, workers=None):
+    def __init__(self, path, targets, entries, *, resume, workers=None, recheck=None, confirm_unconfirmed=False):
         self.path = path
         self.resume = resume
         self.workers = workers
+        self.recheck = recheck
+        self.confirm_unconfirmed = confirm_unconfirmed
         self.last_start = None
         self.limiter = None
         self.storage_failed = False
@@ -195,7 +222,54 @@ class _Checkpoint:
             if not valid:
                 raise ReferenceError('checkpoint_expired')
         self.remaining = _remaining(self.rows)
+        self.reused = len(self.rows) * 2 - self.remaining
+        self.reserve = self.workers > 1 or bool(self.recheck)
         return self.rows
+
+    def offers(self, endpoints, rules):
+        if not self.current():
+            raise ReferenceError('network_changed')
+        offers = {}
+        for row, endpoint in zip(self.rows, endpoints, strict=True):
+            if not _ordered(row) or rules.match(endpoint.canonical):
+                continue
+            for key in _SIDES:
+                side = row[key]
+                if side['result'] == 'missing':
+                    continue
+                status = side['status']
+                if side['result'] == status == 'passed':
+                    if key == 'echo' and side.get('exit_family') not in (4, 6):
+                        status = 'exit_unknown'
+                    elif key in _unverified(row) or not row.get('_path'):
+                        status = 'network_unverified'
+                    else:
+                        continue
+                token = _digest(['ipv6-site-recheck/1', self.revision, row['line'], key])[:32]
+                offers[token] = dict(token=token, line=row['line'], side='site' if key == 'ipv6' else key,
+                                     status=status)
+        return offers
+
+    def plan(self, jobs, rules):
+        if not self.recheck:
+            return {(row['line'], key) for row in self.rows for key in _SIDES if _pending(row[key])}
+        offers = self.offers((endpoint for endpoint, _ in jobs), rules)
+        if not offers.keys() >= set(self.recheck):
+            raise ReferenceError('selection_changed')
+        selected = [offers[token] for token in self.recheck]
+        if not self.confirm_unconfirmed and any(item['status'] == 'unconfirmed' for item in selected):
+            raise ReferenceError('confirmation_required')
+        return {(item['line'], 'ipv6' if item['side'] == 'site' else 'echo') for item in selected}
+
+    def record(self, row, key, side, *, proof=None):
+        unverified = _unverified(row)
+        unverified.discard(key)
+        if not proof and not _pending(side) and side['status'] != 'unconfirmed':
+            unverified.add(key)
+        row['_unverified'] = sorted(unverified)
+        row['_echo_after_site'] = key == 'echo' and row['ipv6']['result'] != 'missing'
+        row[key] = side
+        self.save()
 
     def save(self):
         nonce = secrets.token_bytes(file_vault.NONCE)
@@ -223,6 +297,7 @@ class _Checkpoint:
     def verify_network(self):
         same = self.current()
         for row in self.rows:
+            row.pop('_echo_after_site', None)
             row.pop('_address', None)
             path = row.pop('_path', None)
             verified = not row.pop('_unverified', False) and path is not None
@@ -234,13 +309,17 @@ class _Checkpoint:
         self.verify_network()
         report['limits']['workers'] = self.workers
         report['limits']['requests'] = self.remaining
-        report['progress'] = dict(started=self.started, reused=len(self.rows) * 2 - self.remaining,
+        report['progress'] = dict(started=self.started, reused=self.reused,
                                   remaining=_remaining(self.rows), retry_at=self.retry_at)
-        if self.workers > 1:
-            report['progress']['unconfirmed'] = sum(row[key].get('status') == 'unconfirmed'
-                                                     for row in self.rows for key in _SIDES)
+        unconfirmed = sum(row[key].get('status') == 'unconfirmed' for row in self.rows for key in _SIDES)
+        if self.reserve or unconfirmed:
+            report['progress']['unconfirmed'] = unconfirmed
 
     async def measure(self, rows, store, jobs, configs, rules, columns):
+        plan = self.plan(jobs, rules)
+        self.remaining = len(plan)
+        if self.recheck:
+            self.reused -= sum(not _pending(rows[line - 1][key]) for line, key in plan)
         if self.remaining and self.retry_at and self.retry_at > time.time():
             return 'retry_after'
         self.retry_at = None
@@ -248,7 +327,7 @@ class _Checkpoint:
         pins = {c['targets'][0]['ipv6_pin']['address'] for c in configs}
         # Workers claim a whole row synchronously. Only the event loop mutates
         # the rows and writes the sealed snapshot under the existing file lock.
-        pending = ((row, job) for row, job in zip(rows, jobs) if any(_pending(row[k]) for k in columns))
+        pending = ((row, job) for row, job in zip(rows, jobs) if any((row['line'], k) in plan for k in columns))
 
         async def worker():
             for row, (endpoint, access) in pending:
@@ -271,7 +350,7 @@ class _Checkpoint:
                     self.changed = True
                     return limiter.stop('network_changed')
                 for key, config in zip(columns, configs):
-                    if not _pending(row[key]):
+                    if (row['line'], key) not in plan:
                         continue
                     if not limiter.ready():
                         return
@@ -309,15 +388,17 @@ class _Checkpoint:
             finally:
                 proof = network.proof(1)
                 self.changed |= network.changed
-                if self.current() and staged.get(key):
+                if self.recheck and staged.get(key) and task not in limiter.started:
+                    # A denied resolved address must not erase a reservation
+                    # and make a possible duplicate eligible without consent.
+                    reason = 'local_denied' if staged[key]['status'] == 'local_denied' else 'proxy_unavailable'
+                    limiter.stop(reason)
+                elif self.current() and staged.get(key):
                     if proof:
                         path = _digest(network.path)
                         self.changed |= row.setdefault('_path', path) != path
-                    elif not _pending(staged[key]):
-                        row['_unverified'] = True
-                    # Keep a parallel reservation if the outcome is uncertain.
-                    if not self.changed and not (self.workers > 1 and _pending(staged[key])):
+                    # A lost recheck reply is uncertain even with one worker.
+                    if not self.changed and not (self.reserve and _pending(staged[key])):
                         if task in limiter.refusals:
                             staged[key]['http_status'] = limiter.refusals[task]
-                        row[key] = staged[key]
-                        self.save()
+                        self.record(row, key, staged[key], proof=proof)

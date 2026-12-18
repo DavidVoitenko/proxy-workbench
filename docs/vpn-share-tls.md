@@ -130,6 +130,18 @@ the primary port. An invalid list disables HTTPS sharing until corrected.
    waiting for those replies. If the final report never arrives, the
    check expires without a conclusion.
 
+When a report arrives with a missing reply, Desktop distinguishes two cases.
+
+- **Request received. Reply unconfirmed.** The extra listener accepted
+  the check and issued a proof. The final report did not return it.
+  Check whether the browser stopped waiting for the reply.
+- **No valid request received before the report.** The extra listener
+  did not accept a check in time. Check the selected port, certificate
+  and local network permissions.
+
+Neither message proves that a port is blocked. A retry of the same
+report preserves the original observation. A new check clears it.
+
 A family member can tap the link in a private message and open it in a
 browser. Opening the page alone leaves the link unused. Once the server
 accepts the first request after confirmation, Desktop hides the QR and
@@ -220,6 +232,12 @@ Workbench выдаст QR для всех входов, только если с
 каждого входа. Телефон ждёт ответы параллельно до пяти секунд. Отсутствие
 ответа не доказывает блокировку. При смене сети или переходе в сон
 проверка отменяется. Откройте настройки VPN заново и создайте новую ссылку.
+
+Если в полученном отчёте нет подтверждения для порта, Desktop показывает,
+успел ли сервер принять запрос. Если запрос получен, проверьте, дождался ли
+браузер ответа. Если корректный запрос не поступил, проверьте номер порта,
+сертификат и доступ браузера к локальной сети. Повторная отправка отчёта
+сохраняет исходный результат. Новая проверка его очищает.
 
 Родственник может открыть ссылку из личного сообщения в браузере.
 Само открытие страницы не расходует ссылку. Когда сервер примет первый

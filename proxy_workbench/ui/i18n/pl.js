@@ -6883,6 +6883,8 @@
     'workspace.reach.askVariants': "Utworzyć jednorazowe sprawdzenie tych portów HTTPS na serwerze za pomocą telefonu: {ports}? Pierwszy port musi działać, aby otworzyć link. Zastąpi to poprzednie sprawdzenie.",
     'workspace.reach.partial': "Telefon połączył się z głównym portem. Nie udało się potwierdzić niektórych dodatkowych portów.",
     'workspace.reach.failed': "Brak potwierdzenia. Sprawdź sieć i certyfikat.",
+    'workspace.reach.noReturn': "Odebrano żądanie. Nie potwierdzono odbioru odpowiedzi.",
+    'workspace.reach.noRequest': "Do chwili otrzymania raportu nie wpłynęło prawidłowe żądanie.",
     'workspace.reach.interrupted': "Sprawdzanie anulowano po zmianie sieci lub przejściu urządzenia w stan uśpienia. Otwórz ponownie konfigurację VPN, aby utworzyć nowy link.",
     'workspace.reach.portsUnavailable': "Nie udało się utworzyć linku. Sprawdź, czy certyfikat jest ważny i wszystkie podane porty są dostępne.",
     'workspace.reach.hint': "Link działa do pięciu minut. Sprawdza tylko dostęp do serwera HTTPS. Nie potwierdza połączenia VPN ani nie daje uprawnień do zarządzania lub dostępu do subskrypcji.",

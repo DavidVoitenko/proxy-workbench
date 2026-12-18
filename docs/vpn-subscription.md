@@ -160,6 +160,16 @@ The check includes files sent while the panel was closed. Reopening and
 checking never reapply DNS or ask a device to refresh. For a newer
 publication check its own receipt. Each check reads current results.
 
+For partial delivery choose **Review unfinished rows** on the receipt.
+This also works immediately after approval. It shows only current links
+that still need a full file. For each listed client, match the suffix and
+format before refreshing the original subscription in the app. Let an
+in-progress request finish first. Review a refusal before retrying.
+Choose **Review unfinished rows** again to see who still needs an update.
+If the list is empty, compare the sent count with the group size.
+An expired or revoked link or a superseded revision can leave a shortfall.
+Use **Check DNS profile delivery** to identify those links.
+
 **Forget this receipt** asks for confirmation. It ends this check in all
 tabs, including outstanding waits. The DNS settings and links remain
 active. Keep the original URLs private.
@@ -279,7 +289,40 @@ the old observation `superseded`. Revoked and expired grants also lose
 their writes from the count. Repeat measurement and approval for a new
 release. Verify import in each app separately.
 
-Run `python -m unittest -v tests.test_dns232 tests.test_subscription231 tests.test_dns230`
+### Follow up on partial delivery
+
+For an immediate snapshot, POST the following to the authenticated owner
+endpoint. Take `dns_batch` from the receipt's `wait` and use the current
+`delivery_revision`. The listener uses the original checkpoints. It accepts
+no device list, URL or replacement counters.
+
+```json
+{
+  "action": "subscription-dns-remaining",
+  "delivery_revision": null,
+  "dns_batch": "<batch proof from the receipt>"
+}
+```
+
+Check `dns_revision`. Each row in `devices` gives the grant `id`, `format`,
+`result` and suggested `next` step in the original order. Only active,
+current links without a full write appear, even if only one remains.
+
+| Result | Next | Owner action |
+| --- | --- | --- |
+| `waiting`, `not_modified`, `write_failed` | `refresh` | Refresh that subscription in its app. For a repeated HTTP 304, request a full download from the original URL. |
+| `started` | `wait` | Let the current request finish, then check again. |
+| `refused` | `review` | Review the subscription and resolve the refusal before retrying. |
+
+Repeat the same request after client updates or a `busy` response.
+A complete group has `counts.full` equal to `counts.total`.
+`counts.excluded` gives separate totals for any `superseded`, `revoked`,
+`expired` or `access_conflict` results. These links receive no refresh
+instruction. Use the full receipt check to see their IDs. The snapshot
+never contacts clients, reads passwords, reapplies DNS or rotates links.
+Verify import separately.
+
+Run `python -m unittest -v tests.test_delivery233 tests.test_dns232 tests.test_subscription231 tests.test_dns230`
 for the offline owner API and loopback delivery checks. With Playwright
 and local Chrome installed, set `PROXY_WORKBENCH_TEST_CHROME=1` to include
 the Desktop flow against a loopback DoH fixture.

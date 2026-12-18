@@ -13,9 +13,11 @@ from . import core, db, proxytool as engine, quick_find
 # Later pages are in ascending canonical address order. Once a full
 # answer is available, only a reused result can displace an earlier one.
 # Require agreement on the job ID in both the payload and the column.
+# Start the duplicate check at j instead of trying every quote. Any other
+# name ending in job_id also sends the row to the full reader, safely.
 _KEEP_POSSIBLY_REUSED = r"""
     AND CASE WHEN r.job_id = ? AND typeof(r.payload)='text'
-                  AND r.payload NOT GLOB '*\*' AND r.payload NOT GLOB '*"job_id"*"job_id"*'
+                  AND r.payload NOT GLOB '*\*' AND r.payload NOT GLOB '*job_id"*job_id"*'
                   AND json_valid(r.payload)
              THEN json_type(r.payload, '$.job_id') IS NOT 'text'
                   OR json_extract(r.payload, '$.job_id') IS NOT r.job_id
@@ -145,7 +147,7 @@ def _member_rows(conn, queue, condition, params, limit, filled, prefilter=None):
     yield from cursor
 
 
-def _windows(conn, job, geo, now, filled, rows, current, *, maximum=None, poll_at=None):
+def _windows(conn, job, geo, now, filled, rows, current, *, first=64, maximum=None, poll_at=None):
     flags = job.scope.filters
     key = (job.profile_id, job.profile_revision, engine.PUBLIC_ACCESS_ID)
     verdict = ''
@@ -159,7 +161,12 @@ def _windows(conn, job, geo, now, filled, rows, current, *, maximum=None, poll_a
         if maximum is not None and sqlite3.sqlite_version_info >= (3, 38):
             fields = quick_find._latency_fields(poll_at)
     previous = None
-    while page := list(islice(rows, 64)):
+    # Try only the requested number of addresses first. Once they fill
+    # the answer, later pages need only consider potentially reused rows.
+    # Split only the first block so we still finish the 128-address
+    # prefix before asking _member_rows to scan the rest of the queue.
+    split = iter((first, 64 - first)) if first < 64 else iter(())
+    while page := list(islice(rows, next(split, 64))):
         # Check observations after sorting so a short reply need not inspect
         # any payloads beyond the last requested block.
         marks = ','.join(['(?,?)'] * len(page))
@@ -182,7 +189,7 @@ def _windows(conn, job, geo, now, filled, rows, current, *, maximum=None, poll_a
                    if quick_find._latency_bound(token, timing, observed, now, poll_at, maximum) is not None}
             # A whole page of fast or ambiguous results suggests that
             # extracting hints only adds work for this queue.
-            if len(ids) == len(page):
+            if len(ids) == 64:
                 fields = None
         else:
             valid = conn.execute(f"""{page_sql} SELECT p.endpoint FROM page p
@@ -336,6 +343,7 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sor
             prefilter = (valid_after, now if poll is not None else None, max_latency_ms)
         rows = _member_rows(wb.conn, queue, condition, params, limit, filled, prefilter)
         for selected, window in _windows(wb.conn, queue, geo, valid_after, filled, rows, current,
+                                         first=limit if current and not fastest else 64,
                                          maximum=None if fastest else max_latency_ms,
                                          poll_at=now if poll is not None else None):
             if (timing or min_valid_seconds) and not current:

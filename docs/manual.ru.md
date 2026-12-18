@@ -15,6 +15,8 @@ description: Установка, первая проверка личного с
 
 ## Установка Proxy Workbench
 
+**Рабочая ветка.** Если [файл восстановления пропал](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#retry-after-losing-the-encrypted-backup), сверьте путь и контрольную сумму новой копии текущих данных перед подтверждением. При обновлении [подписанного набора](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#include-the-signed-domain-filter) Workbench сверяет местные файлы с новым каталогом и загружает недостающие или изменившиеся компоненты.
+
 **Рабочая ветка.** Если обновление прервалось до записи квитанции, [сохраните зашифрованную копию и папку установки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#check-the-running-app-after-an-update). Повторите проверку с прежней фразой. Перед переносом каталогов [проверьте сохранённое подтверждение выпуска](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/package-managers.md#update-local-checkouts-from-a-validated-artifact).
 
 **Рабочая ветка.** В разделе «Источники» [проверьте подписанный набор данных](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#apply-a-signed-data-set-in-desktop) перед загрузкой, применением или откатом. Сохраните первый `set_sha256` вне каталога данных. Для больших баз [храните файл отпечатков](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#check-the-running-app-after-an-update) вместе с квитанцией обновления.
@@ -125,6 +127,8 @@ proxy-workbench
 <a id="check"></a>
 
 ## Первая проверка
+
+**Рабочая ветка.** В [отчёте по сервису](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#did-the-service-recover-or-did-one-proxy-path-fail) можно отличить отказ одного прокси от общей ошибки HTTP. Для [парной проверки IPv6](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#recheck-selected-site-or-echo-results) откройте список неудачных измерений и повторите только выбранные.
 
 **Рабочая ветка.** В разделе «Шлюз → Мои узлы» [сверьте до четырёх личных HTTPS-подписок](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#check-private-https-subscriptions-in-desktop). У каждой свой файл, имя сервера и контрольная сумма. Для локального разбора замеров откройте [«Проверить доверие к выходам»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-policy.md#check-the-same-files-in-desktop).
 
@@ -311,6 +315,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Подключить приложение к шлюзу
 
+**Рабочая ветка.** При нестабильной связи укажите [число попыток SSH](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#retry-a-failed-tcp-connection) до подтверждения профилей. Повторяется только начальное подключение по TCP. В [квитанции DNS](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#follow-up-on-partial-delivery) посмотрите, каким устройствам ещё нужно обновить подписку.
+
 **Рабочая ветка.** Для двух временных входов к одному сервису на своём сервере Linux [откройте предпросмотр `ssh-port host`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#start-a-temporary-private-server). Перед передачей сверяйте ключ хоста и порты. Подписка HTTPS и QR-код дают доступ. Оставьте команду открытой на время работы.
 
 **Рабочая ветка.** Чтобы проверить свой HTTPS-сервис через мобильную сеть телефона, откройте [**Мобильный прокси по USB**](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md#mobile-proxy-over-usb) в тестовом клиенте Android. Сверьте домен, IPv4 и условия тарификации. Команда [`trusted-networks android-usb`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md#verify-a-forward-from-the-computer) проверяет существующий проброс и отправляет один HTTPS-запрос HEAD. После работы остановите сеанс на телефоне и снимите проброс ADB.
@@ -481,6 +487,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Получить результаты через локальный API
 
+**Рабочая ветка.** Команда [`watch-jobs --inspect-matches FILE`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#inspect-a-saved-wait-offline) показывает, сколько времени и запросов осталось после прерывания. Подлинность файла проверяется при продолжении с исходным ключом.
+
 **Рабочая ветка.** Чтобы продолжить групповое ожидание после перезапуска, добавьте [`--match-checkpoint ФАЙЛ`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#resume-a-group-wait) к `--snapshot-matches --until-matches N`. При продолжении укажите `--resume-matches ФАЙЛ` в прежней рабочей области. Сохраните порядок заданий, ключ и лимиты.
 
 **Рабочая ветка.** Чтобы дождаться одновременной готовности нескольких заданий, передайте их ID в [`watch-jobs --snapshot-matches --until-matches 5`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#wait-for-every-selected-job). Команда выдаст по пять актуальных личных адресов из одного снимка. Сначала проверьте код завершения.
@@ -612,6 +620,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 ## Выгрузить результаты
 
+**Рабочая ветка.** Перед передачей [проверьте комплекты](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#verify-the-files-before-handoff) без сети с `--verify-files` и исходными хешами манифестов. Для отбора адресов из текущих результатов подходит [старый текстовый отчёт ProxyBroker](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#reuse-a-saved-text-report).
+
 **Рабочая ветка.** В разделе «Результаты → Журналы owner-har» [просмотрите сохранённую серию или сравните две](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#review-saved-journals-in-desktop). После назначения локального DNS [откройте квитанцию отправки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#reopen-a-dns-delivery-receipt) в том же сеансе сервера.
 
 **Рабочая ветка.** В [парной проверке IPv6](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-a-site-and-a-separate-ipv6-echo) отберите результаты по сайту, выходу или обоим признакам. Отметьте нужные строки. Выгрузка открытых паролей требует отдельного подтверждения. В [журнал проверенного JSON](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#keep-verified-json-in-desktop) записывайте только тестовые ответы с известной контрольной суммой.
@@ -638,7 +648,7 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 **Рабочая ветка.** В Linux после проверки подписки выберите [«Открыть в Clash»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-share-tls.md#open-a-subscription-on-the-recipient-device). Обновите профиль в клиенте. Отзыв адреса не удаляет сохранённый профиль. Для [обновления регионального DNS в sing-box](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#deliver-a-measured-regional-dns-revision-to-local-sing-box) нужны повторный замер и согласие.
 
-**Рабочая ветка.** Если ответ на [отчёт с телефона](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-share-tls.md#проверка-нескольких-портов-с-телефона) потерялся, нажмите «Отправить отчёт ещё раз» в той же вкладке в течение 12 секунд от начала проверки. Исходный срок на сервере сохраняется.
+**Рабочая ветка.** Если ответ на [отчёт с телефона](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-share-tls.md#проверка-нескольких-портов-с-телефона) потерялся, нажмите «Отправить отчёт ещё раз» в той же вкладке в течение 12 секунд от начала проверки. Исходный срок на сервере сохраняется. Для каждого неподтверждённого порта Desktop показывает, успел ли сервер принять корректный запрос до получения отчёта.
 
 **Рабочая ветка.** После [восстановления резервной копии ZeroOmega](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/omega-profile.md#restore-your-previous-route) повторно выберите прежний профиль. После возврата настроек браузер может использовать системный прокси.
 

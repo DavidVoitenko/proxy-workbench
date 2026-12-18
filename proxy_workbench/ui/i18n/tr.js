@@ -6883,6 +6883,8 @@
     'workspace.reach.askVariants': "Sunucunuzdaki şu HTTPS bağlantı noktalarını telefondan bir kez denetleyelim mi: {ports}? Bağlantının açılması için ilk bağlantı noktası çalışıyor olmalı. Bu işlem önceki denetimin yerini alır.",
     'workspace.reach.partial': "Telefon ana bağlantı noktasına ulaştı. Bazı ek bağlantı noktaları doğrulanamadı.",
     'workspace.reach.failed': "Doğrulama yok. Ağı ve sertifikayı denetleyin.",
+    'workspace.reach.noReturn': "İstek alındı. Yanıtın ulaştığı doğrulanamadı.",
+    'workspace.reach.noRequest': "Rapor gelene kadar geçerli bir istek alınmadı.",
     'workspace.reach.interrupted': "Ağ değişikliği veya uykuya geçiş sonrasında denetim iptal edildi. Yeni bir bağlantı oluşturmak için VPN kurulumunu yeniden açın.",
     'workspace.reach.portsUnavailable': "Bağlantı oluşturulamadı. Sertifikanın geçerli, belirtilen tüm bağlantı noktalarının kullanılabilir olduğunu denetleyin.",
     'workspace.reach.hint': "Bağlantı en fazla beş dakika çalışır. Yalnızca HTTPS sunucunuza erişimi kontrol eder. VPN bağlantısını doğrulamaz veya yönetim ya da abonelik erişimi sağlamaz.",

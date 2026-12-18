@@ -53,7 +53,10 @@ class Recovery(unittest.TestCase):
             ledger.received(**self.body)
             self.assertFalse(ledger.awaiting_receipt())
             self.denied(ledger.finish, **self.body, recover=True)
-            self.assertEqual(status, ledger.status())
+            self.assertEqual(status, ledger.status(desktop=True))
+            self.assertNotIn('request_received', json.dumps(ledger.status()))
+            if partial:
+                self.assertTrue(status['entries'][2]['request_received'])
 
     def test_deadlines_and_bad_clock_forget_only_the_receipt(self):
         for start, end in ((0, 20), (299, 300)):

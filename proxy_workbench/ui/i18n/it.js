@@ -6883,6 +6883,8 @@
     'workspace.reach.askVariants': "Creare un controllo una tantum dal telefono per queste porte HTTPS del tuo server: {ports}? La prima porta deve funzionare per aprire il link. Questo sostituirà eventuali controlli precedenti.",
     'workspace.reach.partial': "Il telefono ha raggiunto la porta principale. Non è stato possibile confermare alcune porte aggiuntive.",
     'workspace.reach.failed': "Nessuna conferma. Controlla la rete e il certificato.",
+    'workspace.reach.noReturn': "Richiesta ricevuta. Consegna della risposta non confermata.",
+    'workspace.reach.noRequest': "Nessuna richiesta valida ricevuta prima del rapporto.",
     'workspace.reach.interrupted': "Controllo annullato dopo un cambio di rete o la sospensione. Riapri la configurazione VPN per creare un nuovo link.",
     'workspace.reach.portsUnavailable': "Impossibile creare il link. Verifica che il certificato sia valido e che tutte le porte indicate siano disponibili.",
     'workspace.reach.hint': "Il link funziona per un massimo di cinque minuti. Verifica solo l’accesso al server HTTPS. Non conferma una connessione VPN e non concede controllo o accesso all’abbonamento.",

@@ -934,6 +934,13 @@
         removing = false;
       }
     }
+    function profileStates(dns) {
+      const text = key => uiLabel('deviceRefresh.' + key);
+      return {waiting:text('waitNone'), started:text('started'), sent:text('sent'),
+        not_modified:text('noBody'), write_failed:text('write_failed'), refused:text('refused'),
+        superseded:dns ? title('dnsSuperseded') : text('previous'), revoked:title('grant_revoked'),
+        expired:title('grant_expired'), access_conflict:title('grant_access_changed')};
+    }
     function showProfileUpdates(output, result, chosen, dns = false) {
       const text = (key, values) => uiLabel('deviceRefresh.' + key, values);
       const rows = result.devices;
@@ -942,10 +949,7 @@
             (dns && row.revision !== chosen[i].point.revision) ||
             (row.full && (row.full.revision !== chosen[i].point.revision ||
              !(row.full.number > chosen[i].point.after))))) throw new Error();
-      const states = {waiting:text('waitNone'), started:text('started'), sent:text('sent'),
-        not_modified:text('noBody'), write_failed:text('write_failed'), refused:text('refused'),
-        superseded:dns ? title('dnsSuperseded') : text('previous'), revoked:title('grant_revoked'),
-        expired:title('grant_expired'), access_conflict:title('grant_access_changed')};
+      const states = profileStates(dns);
       const count = rows.filter(r => r.full).length;
       if (dns && (result.counts.full !== count || result.counts.total !== rows.length)) throw new Error();
       output.replaceChildren(node('strong', '', text('waitCount', {count, total:rows.length})));
@@ -1107,7 +1111,7 @@
                 wait.devices.length !== items.length || response.ids.length !== items.length ||
                 items.some(({id}, i) => response.ids[i] !== id || wait.devices[i].id !== id)) throw new Error();
             panel.replaceChildren();
-            delivery(summary, wait, chosen.map((c, i) => ({label:c.label, point:wait.devices[i]})));
+            delivery(summary, wait, chosen.map((c, i) => ({label:c.label, point:wait.devices[i]})), true);
           } catch {
             if (live()) panel.replaceChildren(hint(title('dnsFailed')));
           } finally {
@@ -1120,28 +1124,63 @@
         panel.replaceChildren(box);
       }
 
-      function delivery(summary, wait, chosen) {
+      function delivery(summary, wait, chosen, fresh = false) {
         if (wait.action !== 'wait-profiles' || !/^[0-9a-f]{64}$/.test(wait.dns_batch) ||
             !Number.isSafeInteger(wait.dns_revision) || wait.dns_revision < 1 ||
             chosen.length < 2 || chosen.length > 32) throw new Error();
         const output = node('div');
         output.setAttribute('role', 'status');
-        const check = button(title('dnsCheck'), async () => {
-          if (!live() || !check.isConnected || check.disabled) return;
-          check.disabled = true;
+        if (fresh) output.append(hint(title('dnsSent')));
+        output.append(...chosen.map(c => hint(c.label)));
+        function showRemaining({devices, counts}) {
+          const states = profileStates(true);
+          const {full, total, excluded} = counts;
+          if (!Array.isArray(devices) || total !== chosen.length || !Number.isInteger(full) || full < 0 ||
+              !excluded || Array.isArray(excluded)) throw new Error();
+          let accounted = full + devices.length;
+          const lines = [];
+          for (const [reason, count] of Object.entries(excluded)) {
+            if (!['superseded', 'revoked', 'expired', 'access_conflict'].includes(reason) ||
+                !Number.isInteger(count) || count < 1) throw new Error();
+            lines.push(hint(count + ' · ' + states[reason]));
+            accounted += count;
+          }
+          if (accounted !== total) throw new Error();
+          let previous = -1;
+          for (const {id, format, result, next} of devices) {
+            const index = chosen.findIndex(c => c.point.id === id);
+            if (index <= previous || !['clash', 'sing-box'].includes(format) ||
+                !['waiting', 'started', 'not_modified', 'write_failed', 'refused'].includes(result) ||
+                next !== (result === 'started' ? 'wait' : result === 'refused' ? 'review' : 'refresh')) throw new Error();
+            previous = index;
+            const item = local.find(d => d.grant.id === id);
+            const instruction = next === 'review' ? uiLabel('nodePort.subscriptionReview') :
+              next === 'refresh' && result !== 'write_failed' ? uiLabel('inviteDelivery.waiting') : '';
+            lines.push(hint([item?.device_name, id.slice(-8), format, states[result], instruction].filter(Boolean).join(' · ')));
+          }
+          output.replaceChildren(node('strong', '', uiLabel('deviceRefresh.waitCount', {count:full, total})), ...lines);
+        }
+        const check = button(title('dnsCheck'), () => read(false));
+        const remaining = button(uiLabel('nodePort.retry'), () => read(true));
+        async function read(onlyRemaining) {
+          if (!live() || !box.isConnected || box.disabled || check.disabled) return;
+          check.disabled = remaining.disabled = true;
           output.textContent = uiLabel('personal.working');
           try {
-            const result = await post({action:'wait-profiles', devices:wait.devices, timeout:3,
-              dns_revision:wait.dns_revision, dns_batch:wait.dns_batch});
-            if (!live() || !check.isConnected) return;
+            const result = await post(onlyRemaining ?
+              {action:'subscription-dns-remaining', delivery_revision, dns_batch:wait.dns_batch} :
+              {action:'wait-profiles', devices:wait.devices, timeout:3,
+                dns_revision:wait.dns_revision, dns_batch:wait.dns_batch});
+            if (!live() || !box.isConnected) return;
             if (result.dns_revision !== wait.dns_revision) throw new Error();
-            showProfileUpdates(output, result, chosen, true);
+            if (onlyRemaining) showRemaining(result);
+            else showProfileUpdates(output, result, chosen, true);
           } catch {
             if (live()) output.textContent = title('dnsWaitFailed');
           } finally {
-            check.disabled = false;
+            check.disabled = remaining.disabled = false;
           }
-        });
+        }
         const forget = button(title('dnsForget'), async () => {
           if (!live() || !box.isConnected || removing || view.disabled ||
               !confirm([title('dnsForgetConfirm'), summary, ...chosen.map(c => c.label)].join('\n'))) return;
@@ -1157,8 +1196,7 @@
             removing = view.disabled = box.disabled = false;
           }
         });
-        const box = node('fieldset', '', node('legend', '', summary), hint(title('dnsSent')),
-          ...chosen.map(c => hint(c.label)), check, forget, output);
+        const box = node('fieldset', '', node('legend', '', summary), check, remaining, forget, output);
         receipts.append(box);
       }
     }

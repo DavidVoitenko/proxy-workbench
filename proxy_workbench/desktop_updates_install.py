@@ -151,6 +151,7 @@ def _handoff(data, catalog, state, pins, password, stopped):
         previous = receipt.current(records, key=key)
         parent = data.parent.lstat()
         _, unchanged = stack.enter_context(transfer._stopped_source_guard(data))
+        missing = {}
 
         def recheck():
             _ready(stopped)
@@ -160,6 +161,9 @@ def _handoff(data, catalog, state, pins, password, stopped):
             if (not os.path.samestat(parent, transfer._local_path(data).parent.lstat())
                     or not os.path.samestat(receipt_dir, directory)):
                 raise check.Refusal('changed_during_check')
+            for lost, (hint, saved_retry) in missing.items():
+                if not recovery._missing_point(lost) or receipt.retry_point(hint) != saved_retry:
+                    raise check.Refusal('recovery_changed')
             if image and transfer._stat_stamp(package.parent.lstat()) != transfer._stat_stamp(folder):
                 raise check.Refusal('changed_during_check')
             for path, stamp in stamps.items():
@@ -199,7 +203,7 @@ def _handoff(data, catalog, state, pins, password, stopped):
         entry = signed['entries'][package.name]
         publisher = state['developer_team' if image else 'certificate_sha256']
         marker = receipt.retry_marker(records, receipt_dir, parent, previous, entry, publisher, previous_gui, files)
-        retry = receipt.retry_point(marker)
+        marker, retry, missing = recovery._retry_backup(marker, data.parent)
         if retry is None:
             suffix = secrets.token_hex(8)
             raw = recovery._seal(files, entry, password, previous_gui=previous_gui)
@@ -208,6 +212,8 @@ def _handoff(data, catalog, state, pins, password, stopped):
             suffix, digest = retry
         point = transfer._local_path(data.parent / f'pre-update-{PRODUCT_VERSION}-{suffix}.pwr')
         if retry is None:
+            if point in missing:
+                raise check.Refusal('recovery_changed')
             transfer._publish_file(point, raw, parent, recheck)
             del raw
         stack.enter_context(pin(point))
@@ -260,6 +266,11 @@ def _handoff(data, catalog, state, pins, password, stopped):
         if retry:
             prompt += tr(' Повтор после прерывания. Сверьте путь и SHA-256 сохранённой копии.',
                          ' Retrying an interrupted update. Check the saved recovery point path and SHA-256.')
+        elif missing:
+            prompt += '\n\n' + tr('Прежняя копия не найдена', 'Previous recovery point missing')
+            prompt += f'\n{next(reversed(missing)).name}\n'
+            prompt += tr('Создана новая копия. Запишите её путь и SHA-256. Если пропажа неожиданна, нажмите «Отмена».',
+                         'A new backup was created. Record its path and SHA-256. Cancel if the loss is unexpected.')
         backup = tr('Проверенная копия', 'Verified recovery point')
         if not dialog(f"{prompt}\n\n{PRODUCT_VERSION} → {candidate.version}\n{package.name}\n"
                       f"SHA-256 {candidate.sha256}\n{signer}\n\n"

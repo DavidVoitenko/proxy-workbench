@@ -38,7 +38,7 @@ def valid_selection(profiles, deadline):
             and len(set(profiles)) == len(profiles) and type(deadline) is int and 1 <= deadline <= 180)
 
 
-def _read_profiles(profiles, bookmarks, seed, checkpoint):
+def _read_profiles(profiles, bookmarks, seed, checkpoint, *, connect_attempts=1):
     checking_status = seed is ssh_port._CHECKPOINT_ONLY
     saved = bookmarks.read()
     rows, reviews, bindings = [], [], []
@@ -51,7 +51,8 @@ def _read_profiles(profiles, bookmarks, seed, checkpoint):
             else:
                 context = ssh_port_panel._session()
             with context as windows:
-                spec, plan = ssh_port_panel._read(name, windows=windows, review_seed=seed)
+                spec, plan = ssh_port_panel._read(
+                    name, windows=windows, review_seed=seed, connect_attempts=connect_attempts)
             pin = ssh_port_saved.binding(spec, plan)
             _require(_matches(saved[name], pin), 'review_changed')
             stamps = [list(stamp) for _, stamp in plan['stamps']]
@@ -76,7 +77,8 @@ def _read_profiles(profiles, bookmarks, seed, checkpoint):
     return rows, reviews, bindings
 
 
-def review(profiles, deadline, bookmarks, confirm=None, *, checkpoint=None, workers=2, quote=None):
+def review(profiles, deadline, bookmarks, confirm=None, *, checkpoint=None, workers=2, quote=None,
+           connect_attempts=1):
     """Return a preview/refusal, or private worker records on an exact confirmation."""
     issued, nonce = int(time.time()), secrets.token_hex(16)
     if confirm is not None:
@@ -91,7 +93,7 @@ def review(profiles, deadline, bookmarks, confirm=None, *, checkpoint=None, work
         if not cost['complete']:
             return {'state': 'refused', 'code': 'incomplete_quote', 'monthly_cost': cost}
 
-    selection = _read_profiles(profiles, bookmarks, (issued, nonce), checkpoint)
+    selection = _read_profiles(profiles, bookmarks, (issued, nonce), checkpoint, connect_attempts=connect_attempts)
     if isinstance(selection, dict):
         return selection
     rows, reviews, bindings = selection
@@ -107,6 +109,9 @@ def review(profiles, deadline, bookmarks, confirm=None, *, checkpoint=None, work
     if confirm is None:
         preview = {'state': 'preview', 'profiles': rows, 'check_https': _REQUEST, 'deadline': deadline,
                    'concurrency': workers, 'expires_in': 60, 'confirm': ticket}
+        if connect_attempts > 1:
+            preview['connect_attempts'] = connect_attempts
+            preview['max_tcp_attempts'] = connect_attempts * sum(r.get('action', 'check') == 'check' for r in rows)
         if checkpoint:
             preview[checkpoint.mode] = checkpoint.name
             if checkpoint.exact:
@@ -184,6 +189,8 @@ def _parser():
     parser.add_argument('--deadline', type=int, help='Shared time limit in seconds (1–180, default 60)')
     parser.add_argument('--workers', type=int, choices=(1, 2),
                         help='Maximum simultaneous SSH checks (default 2)')
+    parser.add_argument('--connect-attempts', type=int, choices=(1, 2, 3), action='append',
+                        help='Maximum TCP attempts per profile before SSH authentication (default 1)')
     progress = parser.add_mutually_exclusive_group()
     progress.add_argument('--checkpoint', metavar='NAME', help='Save progress under a new local name')
     progress.add_argument('--resume', metavar='NAME', help='Review again and retry only unfinished checks')
@@ -201,7 +208,10 @@ def run(argv):
     args = _parser().parse_args(argv)
     if args.status is not None:
         _require(not args.confirm_owner and args.confirm is None and args.quote is None
-                 and args.workers is None and args.deadline is None)
+                 and args.workers is None and args.deadline is None and args.connect_attempts is None)
+    if args.connect_attempts is not None:
+        _require(len(args.connect_attempts) == 1)
+    args.connect_attempts = (args.connect_attempts or [1])[0]
     if args.deadline is None:
         args.deadline = 60
     if args.workers is None:
@@ -228,7 +238,8 @@ def run(argv):
 
 def _run(args, bookmarks, checkpoint):
     reviewed = review(args.profiles, args.deadline, bookmarks, args.confirm,
-                      checkpoint=checkpoint, workers=args.workers, quote=args.quote)
+                      checkpoint=checkpoint, workers=args.workers, quote=args.quote,
+                      connect_attempts=args.connect_attempts)
     if isinstance(reviewed, dict):
         print(json.dumps(reviewed))
         return 0 if reviewed['state'] == 'preview' else 2

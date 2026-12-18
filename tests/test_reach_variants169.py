@@ -131,6 +131,30 @@ class Variants(unittest.TestCase):
             self.assertNotIn(marker, json.dumps(status))
         self.assertFalse(self.post('status')['devices']['served'])
 
+    def test_request_received_is_only_an_observation_on_an_incomplete_round_trip(self):
+        identifier, ticket = self.issue()
+        challenge = self.begin(ticket)['challenge']
+        proof = self.proof(0, identifier)
+        self.proof(1, 'f' * 32, 404)
+        pending = self.post('reach-status')
+        self.assertTrue(pending['checking'])
+        self.assertTrue(all('request_received' not in row for row in pending['entries']))
+        body = dict(challenge=challenge, proofs=[None, None], recover=True)
+        self.handshake('finish', body)
+        for _ in range(2):
+            status = self.post('reach-status')
+            self.assertEqual(status['state'], 'partial')
+            self.assertEqual(status['entries'], [
+                dict(port=self.ports[0], state='confirmed'),
+                dict(port=self.ports[1], state='failed', request_received=True),
+                dict(port=self.ports[2], state='failed', request_received=False),
+            ])
+            self.assertNotIn(proof, json.dumps(status))
+            self.assertNotIn('request_received', json.dumps(self.preview.share._reach.status()))
+            self.handshake('finish', body)
+        self.issue()
+        self.assertNotIn('request_received', json.dumps(self.post('reach-status')))
+
     def test_partial_report_replacement_revoke_and_network_change(self):
         key, ticket = self.issue()
         first = self.begin(ticket)
@@ -207,7 +231,16 @@ class Variants(unittest.TestCase):
         expect(page.locator('#reach-entries li')).to_have_count(3)
         expect(page.locator('#reach-qr svg')).to_have_count(0)
 
-        # A local browser refusal on just one port yields a partial report.
+        # Lose one reply after it reached the server and stop the other
+        # request before dispatch. Neither listener is confirmed.
+        phone.add_init_script('''{
+            const original = window.fetch;
+            window.fetch = async (...args) => {
+                const response = await original(...args);
+                if (response.url === %s && response.ok) throw new TypeError('reply lost');
+                return response;
+            };
+        }''' % json.dumps(self.urls[0]))
         mobile.route(self.urls[-1], lambda route: route.abort())
         page.once('dialog', lambda d: d.accept())
         with page.expect_response(lambda r: r.url.endswith(fixture.URL)
@@ -220,7 +253,10 @@ class Variants(unittest.TestCase):
         page.bring_to_front()
         expect(page.locator('#reach-status')).to_have_attribute('data-state', 'partial')
         self.assertEqual([r['state'] for r in self.post('reach-status')['entries']],
-                         ['confirmed', 'confirmed', 'failed'])
+                         ['confirmed', 'failed', 'failed'])
+        rows = page.locator('#reach-entries li')
+        expect(rows.nth(1)).to_contain_text('Request received. Reply unconfirmed.')
+        expect(rows.nth(2)).to_contain_text('No valid request received before the report.')
 
         page.once('dialog', lambda d: d.accept())
         page.locator('#reach-variants').click()

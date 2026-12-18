@@ -112,6 +112,39 @@ def _seal(files, pointer, password, *, previous_gui=None):
     return header + nonce + file_vault._cipher(password, salt).encrypt(nonce, payload, header)
 
 
+def _missing_point(path):
+    # exists() can hide access failures and follows dangling links.
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return True
+    return False
+
+
+def _retry_backup(marker, parent):
+    """Keep every approved hint. Only a missing point permits a new backup."""
+    from . import desktop_updates_receipt as receipt
+
+    missing = {}
+    # Bound work on untrusted local hints. Never enumerate unrelated backups.
+    for _ in range(32):
+        retry = receipt.retry_point(transfer._local_path(marker))
+        if retry is None:
+            return marker, None, missing
+        suffix, digest = retry
+        point = parent / f'pre-update-{check.PRODUCT_VERSION}-{suffix}.pwr'
+        if not _missing_point(point):
+            return marker, retry, missing
+        if point in missing:
+            raise Refusal('recovery_changed')
+        missing[point] = (marker, retry)
+        # An interruption while saving the replacement inventory must find
+        # the same replacement on restart, without replacing the first hint.
+        key = hashlib.sha256((marker.name + suffix + digest).encode('ascii')).hexdigest()
+        marker = marker.with_name('.retry-' + key)
+    raise Refusal('recovery_changed')
+
+
 def _open(raw, password, publisher_key, *, rehearse=False, expected_pointer=None, running_gui=None):
     header = raw[:_HEADER]
     nonce = raw[_HEADER:_HEADER + file_vault.NONCE]

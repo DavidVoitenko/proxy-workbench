@@ -545,6 +545,51 @@ their SHA-256 values, the original client releases and the digest of
 An older folder alone cannot establish what you originally approved.
 Never derive a trusted digest from the folder you are about to check.
 
+### Verify the files before handoff
+
+If you have the private folder and its separately saved digest, add
+`--verify-files` to inspect every saved profile **without running a client
+or server**. For one bundle, run
+
+```sh
+python -m proxy_workbench device-bundle \
+  --verify-files --recheck ./checked-devices \
+  --manifest-sha256 "$MANIFEST_SHA256" --confirm-owner --table
+```
+
+For several folders, pair each with its own trusted digest. The limit is
+16 folders and 16 profiles in total.
+
+```sh
+python -m proxy_workbench device-bundle \
+  --verify-files --recheck-bundle ./laptop "$LAPTOP_MANIFEST_SHA256" \
+  --recheck-bundle ./phone "$PHONE_MANIFEST_SHA256" --confirm-owner --table
+```
+
+Add `--confirm-credentials` if the profiles include logins. Workbench
+checks the private directory, manifest, saved server snapshot and profile
+bytes and structure. It reports each damaged or missing profile and keeps
+checking the others. If the manifest itself cannot be verified, Workbench
+skips the profiles in that folder and continues with the next folder.
+An extra file also blocks the handoff. No files are written.
+
+**Use the overall exit status.** Exit 0 means every bundle passed the
+file checks. Exit 2 means at least one failed or the request was invalid.
+The table numbers folders in command order and totals passed and failed
+profiles by original client target. Without `--table`, the
+`device-bundle-files/1` JSON report includes `bundles[].code`,
+`bundles[].snapshot`, `bundles[].clients[].code` and `client_summary`.
+Counts cover profiles from verified manifests only. A profile can match
+while its folder fails because of a bad snapshot or an unexpected file.
+A change during verification invalidates earlier results for that folder.
+The report omits paths, digests, addresses and credentials.
+
+This checks saved files only. It cannot establish current compatibility,
+satisfy a client matrix or exchange requirement, or authorize reissue.
+For those checks, omit `--verify-files` and follow the instructions below.
+
+### Recheck with the installed server core
+
 After upgrading a client or the local server core, run the following
 for a bundle containing one Clash profile. Use the digest of the
 **current** client executable and the **original** manifest digest.

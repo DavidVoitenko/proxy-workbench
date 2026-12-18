@@ -613,6 +613,40 @@ those values could read the checkpoint. The file contains no raw addresses,
 credentials, URLs or response bodies. Remove the JSON file when you no
 longer need it and the command has exited.
 
+##### Recheck selected site or echo results
+
+Use this when one measurement failed or gave no reliable answer and you
+still have permission to repeat it. For example, after a successful page
+check and an unreadable echo response, repeat only the echo.
+
+1. Repeat the full site command above with `--resume morning --preview-recheck`.
+   Keep both confirmations and the original input. This reads local progress
+   without resolving proxies, sending GETs or changing the saved results.
+   Exit code 0 means there are choices and 3 means there are none.
+2. Review each `rows[]` entry by input `line`, `side` (`site` or `echo`) and
+   `status`. Copy the `token` for each measurement you intend to repeat.
+   `exit_unknown` means the echo did not identify the peer family. A confirmed
+   IPv4 answer is a valid observation and stays in the report.
+   `network_unverified` means the connection could not be verified. Older
+   checkpoints can flag both sides if they lack per-side evidence.
+3. Replace `--preview-recheck` with `--recheck TOKEN1 TOKEN2` using one or
+   more distinct tokens. Keep `--resume morning`. If any selected status
+   is `unconfirmed`, add `--confirm-unconfirmed` only if you authorize a
+   possible duplicate GET. The service may already have received it.
+
+Only the selected sides run, in input order within the saved worker limit.
+Missing checks stay pending for ordinary `--resume`. The report still covers
+all lines. `limits.requests` counts the selected sides and `progress.remaining`
+counts checks eligible for ordinary resume. A new echo may now have a later
+timestamp than the retained page. The checkpoint records that order so both
+observations can qualify for export if their connection evidence agrees.
+
+The original one-hour window, denylist, route checks, pacing and
+`retry_at` still apply. Each recheck saves a reservation even with one
+worker. A lost reply stays `unconfirmed` until explicitly selected again.
+Any save invalidates prior recheck and export tokens. Preview again after
+`selection_changed`. Recheck tokens and export tokens are separate.
+
 ##### Check several lines in parallel
 
 Add `--checkpoint morning --workers 2` to the site command above when
@@ -685,8 +719,9 @@ confirmed outcome gives `echo_unconfirmed` or `site_unconfirmed`. Neither
 can satisfy a required check. Other failures give `echo_failed` or
 `site_failed`. A successful echo can still give `exit_ipv4` or
 `exit_unknown`. All modes exclude lines with missing
-connection evidence (`network_unverified`), reversed observation times
-(`inconsistent_times`) and a current proxy denylist match (`local_denied`).
+connection evidence (`network_unverified`), observation times that contradict
+the recorded order (`inconsistent_times`) and a current proxy denylist
+match (`local_denied`).
 An IPv6 echo on one line cannot qualify a site pass on another.
 
 The preview returns code 0 with matches and 3 if none qualify. A successful

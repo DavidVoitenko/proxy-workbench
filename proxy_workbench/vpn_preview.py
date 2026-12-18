@@ -450,18 +450,23 @@ class Preview:
 
     def _action(self, body):
         action = body.get('action')
-        if action in ('subscription-dns-receipts', 'subscription-dns-forget'):
+        if action in ('subscription-dns-receipts', 'subscription-dns-remaining', 'subscription-dns-forget'):
             forget = action == 'subscription-dns-forget'
             fields = {'action', 'delivery_revision'}
+            if action != 'subscription-dns-receipts':
+                fields.add('dns_batch')
             if forget:
-                fields.update(('dns_batch', 'confirm'))
+                fields.add('confirm')
             if set(body) != fields:
                 raise VpnError('invalid_request')
             if not self.delivery.matches_revision(body['delivery_revision']):
                 raise VpnError('preview_expired')
             if forget:
                 return self.subscriptions.forget_dns_receipt(body['dns_batch'], confirm=body['confirm'])
-            result = self.subscriptions.dns_receipts()
+            if action == 'subscription-dns-remaining':
+                result = self.subscriptions.dns_remaining(body['dns_batch'])
+            else:
+                result = self.subscriptions.dns_receipts()
             if not self.delivery.matches_revision(body['delivery_revision']):
                 raise VpnError('preview_expired')
             return result

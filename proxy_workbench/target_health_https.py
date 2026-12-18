@@ -18,6 +18,7 @@ _SCOPE = {
     'direct_only': 'Only the direct check failed for this service.',
     'shared': 'The same failure occurred directly and through every proxy.',
     'passed': 'All proxy paths and the direct check passed.',
+    'paths_passed': 'All proxy paths passed. Direct success for this service is unconfirmed.',
 }
 
 
@@ -143,8 +144,9 @@ class _Paths:
     def __init__(self):
         self.reason = self.failure = self.success = None
         self.failed = 0
+        self.endpoint = None
 
-    def add(self, position, observation):
+    def add(self, position, endpoint, observation):
         if observation[0] == 'none':
             if self.success and self.success != observation:
                 self.reason = 'conflicting_or_unsupported_evidence'
@@ -155,6 +157,7 @@ class _Paths:
             self.failure = observation
             self.failed += 1
             self.position = position
+            self.endpoint = endpoint
 
     def result(self, target, total, fresh, reason):
         if reason or self.reason:
@@ -205,7 +208,7 @@ class Comparison:
                 path.reason = 'incomplete_attempts'
                 continue
             try:
-                path.add(position, _path(row, targets[i], signals[i], i, groups[i]))
+                path.add(position, row['endpoint_id'], _path(row, targets[i], signals[i], i, groups[i]))
             except (ValueError, KeyError, TypeError, OverflowError):
                 path.reason = 'conflicting_or_unsupported_evidence'
 
@@ -296,3 +299,80 @@ class Comparison:
         if finding == 'path':
             result['failed_item'] = path.position
         return result
+
+
+def inconclusive(reason):
+    return dict(finding='unknown', reason=reason, latest_window_fresh=False,
+                summary='These checks cannot distinguish a proxy path failure from a service problem.',
+                recommendation='Review the saved attempts and direct check for this service before changing any proxy.')
+
+
+def _signature(job, index):
+    """Compare paths by private endpoint identity, never by queue position."""
+    service = job['https'][index]
+    direct = service['direct_comparison']
+    finding = direct['finding']
+    if finding == 'unknown':
+        # The explicit service check requires a failure. When a subsequent job
+        # succeeds, the only new evidence may be the original paths passing.
+        checked = job['https'][job['https_index']]['direct_comparison']
+        if (direct['reason'] in ('first_target_only', 'control_missing')
+                and all(s['finding'] == 'passed' for s in job['https'])
+                and checked.get('reason') in (None, 'control_missing')):
+            return 'paths_passed', 'none', service['http_status'], None
+        return 'unknown', direct['reason'], None, None
+    endpoint = job['https_failed'][index] if finding == 'path' else None
+    return finding, direct['stage'], direct['http_status'], (endpoint, direct['direct_status'])
+
+
+def review(records, index):
+    """Explain this service in the selected window and compare the immediately preceding window."""
+    intervals = []
+    for i, job in enumerate(records):
+        end = job['https_end']
+        if index == job['https_index'] and job['https_control_end']:
+            end = max(end, job['https_control_end'])
+        intervals.append((job['start'], end, i))
+    groups = health._history_windows(intervals, TARGET_OUTAGE_WINDOW_S)
+
+    def verdict(group):
+        if max(intervals[i][1] for i in group) - intervals[group[0]][0] > TARGET_OUTAGE_WINDOW_S:
+            return 'unknown', 'extended_window', None, None
+        signatures = {_signature(records[i], index) for i in group}
+        if len(signatures) != 1:
+            return 'unknown', 'inconsistent_observations', None, None
+        return signatures.pop()
+
+    current = groups[-1]
+    if len(records) - 1 not in current or any(end > intervals[-1][1] for _, end, _ in intervals):
+        return inconclusive('later_observation')
+    finding, stage, status, _ = verdict(current)
+    if finding == 'unknown':
+        return inconclusive(stage)
+    latest = records[-1]['https'][index]['direct_comparison']
+    fresh = all(records[i]['https'][index]['latest_window_fresh'] for i in current)
+    result = dict(finding=finding, stage=stage, http_status=status, jobs=len(current),
+                  latest_window_fresh=fresh, summary=_SCOPE[finding], recommendation=_ADVICE[stage])
+    if finding == 'path':
+        item = latest['failed_item']
+        result.update(failed_item=item,
+                      summary=f'Only proxy path {item} failed for this service. The direct check and peers passed.',
+                      recommendation='Inspect this path in the selected job. ' + _ADVICE[stage])
+    elif finding == 'shared' and stage == 'http' and status >= 500:
+        result.update(summary=f'HTTP {status} occurred directly and through every proxy. Other services passed.',
+                      recommendation='Check service and gateway logs. This evidence does not single out any proxy.')
+    if finding not in ('passed', 'paths_passed') or len(groups) < 2:
+        return result
+
+    previous = groups[-2]
+    earlier, phase, code, _ = verdict(previous)
+    if earlier != 'shared' or phase != 'http' or code < 500:
+        return result
+    paths = records[-1]['https_paths']
+    if not paths or any(records[i]['https_paths'] != paths for i in previous + current):
+        return dict(result, event='unconfirmed', reason='paths_not_comparable',
+                    summary=result['summary'] + ' The previous proxy list differs. Recovery is unconfirmed.')
+    return dict(result, previous_status=code,
+                elapsed_s=intervals[current[0]][0] - intervals[previous[0]][0],
+                event='recovery' if finding == 'passed' else 'paths_recovered',
+                summary=f'The previous window showed a shared HTTP {code}. ' + result['summary'])
