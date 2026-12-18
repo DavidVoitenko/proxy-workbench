@@ -29,6 +29,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Monitor an approved page | [Periodic changedetection.io snapshots](change-monitor.md#run-a-bounded-series) · [Offline HAR field comparison](owner-fetch.md#compare-verified-json-fields) |
 | Check large collections | [First batch and recovery](run-stream-recovery.md#первая-партия-адресов) · [Diagnose DNS from saved jobs](target-health.md#distinguish-dns-failures-from-connection-loss) |
 | Export profiles and local ports | [ZeroOmega](omega-profile.md#download-from-desktop) · [Private Git snapshots](export-events.md#private-git-repository-of-running-group-ports) · [TCP listener options](proxybroker.md#choose-the-tcp-queue-and-http-request-mode) |
+| Verify a local checkout | [ProxyBroker judge selection](proxybroker.md#select-a-saved-judge) · [Signed files via jsDelivr](asset-catalog.md#use-a-pinned-github-tree-through-jsdelivr) · [Android device check](../native/android-vpn/README.md#reproducible-android-acceptance-b28) |
 | Manage signed files and access | [Import a profile batch](asset-catalog.md#import-selected-profiles-in-desktop) · [DNS on Windows](dns-lab.md#regional-dns-pairs-on-windows) · [Webshare queue in Desktop](provider-replacement.md#work-through-a-webshare-queue-in-desktop) |
 | Recover or verify a connection | [Linux home sharing](vpn-linux-tun.md#restore-active-home-sharing) · [Compare a device profile](device-invite.md#profile-check) · [Client and server compatibility](device-bundle.md#test-a-local-server-and-client-together) |
 | Check an owned page | [One browser port across trusted networks](mcp-status.md#keep-one-browser-port-across-trusted-networks) · [Windows setup](mcp-windows.md) |
@@ -98,7 +99,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Track gateway use | [Active connections](gateway-stats.md) · [Provider usage and bills](provider-usage.md) |
 | Run a tunnel inside a disposable Linux guest | [Desktop controls](vpn-lab-desktop.md) · [Launcher](vm-launcher.md) |
 | Configure private connections | [ZeroOmega](omega-profile.md) · [Telegram SOCKS5](telegram-profile.md) · [Webshare allowlist](provider-allowlist.md) |
-| Review a candidate list | [Sample saved checks](source-assessment.md) · [Draft a suggestion](source-proposal.md) |
+| Review a candidate list | [Sample saved checks](source-assessment.md) · [Draft a suggestion](source-proposal.md) · [Choose a GitHub or Gitea repository](source-proposal.md#send-a-proposal-to-a-different-repository) |
 | Confirm access from a phone | [One-time HTTPS check](vpn-share-tls.md#check-https-access-from-a-phone) |
 | Use a local installation | [pipx](python-package.md) · [Proxmox LXC](proxmox.md) · [Read-only OCI cache](oci-cache.md) · [Local Docker pull](oci-cache.md#pull-a-local-image-with-docker) |
 | Check saved file fingerprints | [Reference store](integrity.md) |

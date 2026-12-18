@@ -37,9 +37,11 @@ your own. The port commands require [an approved account](#start-a-personal-port
 | `serve --data DATA --account ACCOUNT_ID --revision REVISION --confirm-owner --max-conn 1 --timeout 2` | Admit one TCP client at a time and bound handshake and relay waits. No parallel checks. |
 | `run --file fresh.json --confirm-owner script.py` | The trusted script can use `Broker(queue, providers=['west.txt', 'east.list'])`. |
 
-Public providers, judges, anonymity levels, DNS blocklist lookups and POST
-checks remain unsupported. The adapter rejects `--judge`, `--lvl`,
-`--dnsbl` and `--post`. Use [`--verify-ssl`](#require-verified-service-certificates)
+Use [`--judge`](#select-a-saved-judge) with a private collection to select
+a saved echo from your own judge. Public providers, live judge requests,
+anonymity filters, DNS blocklist lookups and POST checks remain unsupported.
+The adapter rejects `--lvl`, `--dnsbl` and `--post`.
+Use [`--verify-ssl`](#require-verified-service-certificates)
 with a private collection to select saved HTTPS checks. For `serve`, see
 [TCP settings](#choose-the-tcp-queue-and-http-request-mode).
 The original package and its modules stay untouched.
@@ -175,6 +177,52 @@ the order and the point where the limit applies differ. Use a limit of
 metadata. Broker takes the timing directly from the same admitted result
 as the timestamps, including the selected profile and revision. It never
 borrows a value from another check of that address.
+
+## Select a saved judge
+
+Choose the [private collection and profile revision](#read-a-private-collection-directly)
+from your prior Workbench `scan` with `--judge-url`. The judge is your own
+HTTP(S) page that echoes the client address and headers. Use the exact
+saved URL, including the path, query and any explicit port. An ordinary
+service check alone cannot supply the echo.
+
+```sh
+python -m proxy_workbench proxybroker find "$@" --judge "$JUDGE_URL" -p HTTP -f json
+python -m proxy_workbench proxybroker --judge "$JUDGE_URL" grab "$@" --page-size 10
+python -m proxy_workbench proxybroker run "$@" --judge "$JUDGE_URL" examples/proxybroker/queue_app.py
+```
+
+Keep URLs free of credentials and fragments. Shell history and process
+listings can expose command arguments. To keep a private URL off the command
+line, supply it inside the trusted script through the legacy constructor.
+
+```python
+from proxybroker import Broker
+
+broker = Broker(queue, judges=[judge_url])
+await broker.find(types=["HTTP", "HTTPS"], limit=10)
+```
+
+The native constructor also accepts `judges=[judge_url]` with `source=source`
+and `confirm_owner=True`. To restrict every broker inside an import, set
+`local_proxybroker(source=source, confirm_owner=True, judges=[judge_url])`.
+A script cannot relax the host or `run` restriction. Both lists must include
+the profile's judge. You can supply up to 64 alternatives per list. Repeat
+`--judge` for each URL, or pass several after one flag before the command
+or after `find` or `grab`. Keep all choices unchanged when resuming a page.
+
+A match requires [verified protocols](#require-verified-protocols) and a
+confirmed judge verdict in the same fresh result, with a direct baseline,
+a successful HTTP response and a nonempty echo. A transparent verdict also
+counts. This filter makes no anonymity guarantee. The protocol evidence
+and [TLS filter](#require-verified-service-certificates) describe the
+service check. The judge record does not authenticate the responder.
+A different URL, missing observation, challenge or conflicting verdict
+yields no match. Fresh JSON and personal ports cannot supply this evidence.
+
+The adapter starts no check and prints no judge URL, exit address or
+anonymity level. The output still includes the selected proxy addresses.
+Keep the results and trusted scripts private.
 
 ## Require verified service certificates
 
@@ -505,7 +553,8 @@ For a file or collection, use the following queue operations.
   keyword. Only `timeout=8`, `max_conn=200`, `max_tries=3`, `judges=None`,
   `providers=None` or [local lists](#select-from-several-local-provider-lists),
   and `verify_ssl=False` are accepted for all saved results.
-  A private collection also supports [`verify_ssl=True`](#require-verified-service-certificates).
+  A private collection also supports [`judges=[judge_url]`](#select-a-saved-judge)
+  and [`verify_ssl=True`](#require-verified-service-certificates).
   The deprecated integer spellings `max_concurrent_conn=200` and
   `attempts_conn=3` work with those same defaults for files and collections.
   A nondefault value in either spelling fails. These configure no requests

@@ -5,6 +5,9 @@ Android client for your own Trojan/TLS servers. The source builds an
 **unsigned** arm64 APK for Android 10 and newer. An optional
 [disposable test build](../native/android-vpn/README.md#build-a-disposable-test-apk)
 has a separate package identifier and a one-time signing key. No publisher-signed release is provided.
+The [Android instrumentation check](../native/android-vpn/README.md#reproducible-android-acceptance-b28)
+can prepare a matched test pair without contacting a device. It requires
+the build cache. The host checks verified the signatures and app payload.
 The Android VPN consent, device routing and recovery tests on a phone remain
 outstanding. See the [build and device checklist](../native/android-vpn/README.md).
 
@@ -84,8 +87,9 @@ read the same bytes and found two servers. The [Desktop scenario](../tests/test_
 checked the download in Chrome using simulated measurements.
 
 The app's Go core was also compiled for Linux ARM64 and given a real TUN
-descriptor over a Unix socket. Both approved servers delivered an HTTPS
-request. The wrong password failed the DNS check and did not reach the
+descriptor over a Unix socket. Both approved servers delivered HTTPS over IPv4 and IPv6,
+DNS over TCP and UDP, and a QUIC transfer. The isolated link recorded
+238 packets with no unexpected egress and no capture drops. The wrong password failed the DNS check and did not reach the
 service. Closing the control channel stopped the child. These tests cover
 the shared code. They do not prove Android service startup, background
 recovery, Keystore protection, the consent dialog, or device routing.

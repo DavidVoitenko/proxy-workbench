@@ -23,6 +23,13 @@ MATRIX_SMOKES = {
     'docker-image': ('amd64', 'arm64'),
     'macos-artifact': ('arm64', 'x86_64'),
 }
+TEST_ROWS = {
+    f"{system}-{version.replace('.', '')}-{index}": (system, version, index, count)
+    for version in ('3.11', '3.12', '3.14')
+    for system, count in (('ubuntu', 1), ('macos', 1), ('windows', 3))
+    for index in range(count)
+}
+MATRIX_RESULTS = {**MATRIX_SMOKES, 'local-mock-unit-tests': tuple(TEST_ROWS)}
 CI = (GITHUB / 'workflows/ci.yml').read_text(encoding='utf-8')
 WINDOWS = (GITHUB / 'workflows/windows.yml').read_text(encoding='utf-8')
 JOBS = dict(re.findall(r'^  ([a-zA-Z0-9_-]+):\n(.*?)(?=^  [a-zA-Z0-9_-]+:\n|\Z)',
@@ -56,9 +63,27 @@ class CIGateTests(unittest.TestCase):
                 self.assertIn(f'windows-latest, python-version: "{version}", shard-index: {index}, shard-count: 3',
                               JOBS['local-mock-unit-tests'])
 
+    def test_each_test_row_exports_only_its_own_runner_outcome(self):
+        job = JOBS['local-mock-unit-tests']
+        outputs = job.split('    outputs:\n', 1)[1].split('    strategy:', 1)[0]
+        names = re.findall(r'^      ([\w-]+):', outputs, re.M)
+        self.assertCountEqual(names, TEST_ROWS.keys())
+        folded = ' '.join(outputs.split())
+        for key, (system, version, index, count) in TEST_ROWS.items():
+            with self.subTest(row=key):
+                row = (f"matrix.os == '{system}-latest' && matrix.python-version == '{version}' && "
+                       f"matrix.shard-index == {index} && matrix.shard-count == {count}")
+                self.assertIn(key + ': >- ${{ ' + row + " && steps.tests.outcome || '' }}", folded)
+        step = job.split('        id: tests\n', 1)[1].split('      - name:', 1)[0]
+        self.assertIn('run: python packaging/run_tests.py --shard-index ${{ matrix.shard-index }} '
+                      '--shard-count ${{ matrix.shard-count }}', step)
+        self.assertNotIn('steps.tests.outputs', outputs)
+        self.assertNotIn('uses:', GATE)
+        self.assertIn('    permissions: {}', GATE)
+
     def test_only_complete_success_passes(self):
         gate = python_step(GATE)
-        checks = {name: dict(result='success', outputs=dict.fromkeys(MATRIX_SMOKES.get(name, ()), 'success'))
+        checks = {name: dict(result='success', outputs=dict.fromkeys(MATRIX_RESULTS.get(name, ()), 'success'))
                   for name in NEEDS}
 
         def run(results):
@@ -78,9 +103,9 @@ class CIGateTests(unittest.TestCase):
             with self.subTest(missing=name):
                 reject({key: value for key, value in checks.items() if key != name})
 
-        for name, targets in MATRIX_SMOKES.items():
+        for name, targets in MATRIX_RESULTS.items():
             for target in targets:
-                for status in ('skipped', 'failure', 'cancelled', '', None):
+                for status in ('skipped', 'failure', 'cancelled', 'unknown', '', None):
                     with self.subTest(job=name, target=target, status=status):
                         outputs = checks[name]['outputs'].copy()
                         if status is None:
@@ -88,6 +113,14 @@ class CIGateTests(unittest.TestCase):
                         else:
                             outputs[target] = status
                         reject({**checks, name: dict(result='success', outputs=outputs)})
+
+        # Retrying one failed shard can reuse successful rows from an earlier attempt.
+        job = 'local-mock-unit-tests'
+        rows = checks[job]['outputs'].copy()
+        rows['windows-314-3'] = rows.pop('windows-314-2')
+        with patch.dict(os.environ, GITHUB_RUN_ATTEMPT='2'):
+            reject({**checks, job: dict(result='success', outputs=rows)})
+            run(checks)
 
     def test_each_native_runner_reports_after_its_own_launch(self):
         for name, targets in MATRIX_SMOKES.items():

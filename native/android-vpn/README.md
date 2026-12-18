@@ -66,6 +66,56 @@ with the generated path. Never import real credentials for a test.
 adb install -t /path/to/workbench-vpn-arm64-test.apk
 ```
 
+### Reproducible Android acceptance (B28)
+
+From this directory, use the exact path and SHA-256 printed by your own
+`./build.sh --test-only` run. Leave the APK in its build directory so the
+check can reuse the pinned tool cache under OUT_DIR. No downloads are needed.
+
+```sh
+python3 tests/device/accept.py "$APK" "$SHA256"
+python3 tests/device/test_accept.py
+```
+
+The first command verifies the digest, package, test flag, app contents and
+v2/v3 signatures. It builds a separate instrumentation APK. Android requires
+matching signers, so a new disposable key signs the runner and a temporary
+copy of the app. Each file inside the copy must match its original SHA-256.
+The original APK stays intact. The second command tests host safeguards
+with a simulated ADB. Neither command contacts Android.
+
+For the device stage, use current Android platform-tools and an authorized,
+unlocked, single-user, offline arm64 Android 10+ test phone or AVD. Use USB
+for a phone. Leave VPN consent unset and the screen awake. Set SERIAL to
+that device's ADB serial. Keep the test device idle throughout the run.
+
+```sh
+python3 tests/device/accept.py "$APK" "$SHA256" --serial "$SERIAL"
+```
+
+This repeats the host check and targets only the named device. It refuses
+existing installs of `org.proxyworkbench.vpn.test` or
+`org.proxyworkbench.vpn.acceptance`. It installs both with `-t` and runs
+the following checks inside the test app's process.
+
+1. Supply a temporary pending Downloads document with two dummy entries
+   and a random password as the result of **Открыть файл**. Confirm the
+   review dialog and check both server rows. The system picker UI is skipped.
+2. Verify the non-exportable Android Keystore AES key, decrypt the no-backup
+   file with GCM, compare the contents and recreate the activity.
+3. Try replacing the pool with a duplicate entry. Require Android's rejection
+   message and verify the encrypted file is unchanged.
+4. Open the real Android VPN consent screen and press Back. Require consent
+   to remain pending and the VPN service to be stopped. Never grant consent.
+5. Confirm **Удалить пул** and verify that both the file and key are gone.
+
+The runner deletes its documents and the host uninstalls only packages it
+successfully installed. After a disconnect or interruption, check for these
+two test packages and pending `acceptance-*.txt` fixtures before retrying.
+The command fails if the OS hides the rejection toast or consent window
+from UI automation. Only a successful device run confirms this stage.
+The separate network checks below still require controlled endpoints.
+
 ## Import and connect
 
 1. Put a plain ASCII text file on the device using a private transfer. It

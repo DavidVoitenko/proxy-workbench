@@ -6,6 +6,10 @@
 
 The separate [macOS Personal VPN app](personal-vpn-macos.md) asks macOS to store the server name and EAP username. The app supplies the password to Apple’s VPN framework only on your explicit Connect action. The service and resolver can observe the connection. Closing the window does not disconnect. Disconnect and remove the saved configuration separately. Signing and Gatekeeper checks can contact Apple.
 
+[Source suggestions](source-proposal.md#send-a-proposal-to-a-different-repository) use GitHub by default. If you enter another repository, opening a filled form sends the reviewed title, public list URL and counters to that host in the URL, which may remain in history. Workbench never sends the final submission. The repository field is cleared when you close the draft.
+
+With an approved [jsDelivr mirror](asset-catalog.md#use-a-pinned-github-tree-through-jsdelivr), `cdn.jsdelivr.net` receives your address and the repository, commit and object paths. The approval applies to signed data and core downloads.
+
 The [offline release verifier](signing.md) reads `https://slsa.dev/provenance/v1` as a type identifier in the attestation. It makes no request to `slsa.dev`.
 
 [Scheduled private GitHub export](export-events.md) is optional. Its local preview and workflow generator send nothing. A separately installed job sends selected, checked HTTP and SOCKS5 addresses, ports and measurement times to `api.github.com` with the job token. Anyone with repository read access can copy them. Expiration and revocation stop new uploads. History and copies remain. Never put `approval.json`, the selection file or Workbench data in the repository.

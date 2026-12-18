@@ -27,6 +27,54 @@ jobs:
     name: Python ${{ matrix.python-version }} / ${{ matrix.os }}${{ matrix.shard-count > 1 && format(' / shard {0}', matrix.shard-index) || '' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    # Only the matching row exports a nonempty result. Read the runner’s
+    # outcome directly so a test writing GITHUB_OUTPUT cannot mark other rows.
+    outputs:
+      ubuntu-311-0: >-
+        ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.11' &&
+        matrix.shard-index == 0 && matrix.shard-count == 1 && steps.tests.outcome || '' }}
+      ubuntu-312-0: >-
+        ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12' &&
+        matrix.shard-index == 0 && matrix.shard-count == 1 && steps.tests.outcome || '' }}
+      ubuntu-314-0: >-
+        ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14' &&
+        matrix.shard-index == 0 && matrix.shard-count == 1 && steps.tests.outcome || '' }}
+      macos-311-0: >-
+        ${{ matrix.os == 'macos-latest' && matrix.python-version == '3.11' &&
+        matrix.shard-index == 0 && matrix.shard-count == 1 && steps.tests.outcome || '' }}
+      macos-312-0: >-
+        ${{ matrix.os == 'macos-latest' && matrix.python-version == '3.12' &&
+        matrix.shard-index == 0 && matrix.shard-count == 1 && steps.tests.outcome || '' }}
+      macos-314-0: >-
+        ${{ matrix.os == 'macos-latest' && matrix.python-version == '3.14' &&
+        matrix.shard-index == 0 && matrix.shard-count == 1 && steps.tests.outcome || '' }}
+      windows-311-0: >-
+        ${{ matrix.os == 'windows-latest' && matrix.python-version == '3.11' &&
+        matrix.shard-index == 0 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
+      windows-311-1: >-
+        ${{ matrix.os == 'windows-latest' && matrix.python-version == '3.11' &&
+        matrix.shard-index == 1 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
+      windows-311-2: >-
+        ${{ matrix.os == 'windows-latest' && matrix.python-version == '3.11' &&
+        matrix.shard-index == 2 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
+      windows-312-0: >-
+        ${{ matrix.os == 'windows-latest' && matrix.python-version == '3.12' &&
+        matrix.shard-index == 0 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
+      windows-312-1: >-
+        ${{ matrix.os == 'windows-latest' && matrix.python-version == '3.12' &&
+        matrix.shard-index == 1 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
+      windows-312-2: >-
+        ${{ matrix.os == 'windows-latest' && matrix.python-version == '3.12' &&
+        matrix.shard-index == 2 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
+      windows-314-0: >-
+        ${{ matrix.os == 'windows-latest' && matrix.python-version == '3.14' &&
+        matrix.shard-index == 0 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
+      windows-314-1: >-
+        ${{ matrix.os == 'windows-latest' && matrix.python-version == '3.14' &&
+        matrix.shard-index == 1 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
+      windows-314-2: >-
+        ${{ matrix.os == 'windows-latest' && matrix.python-version == '3.14' &&
+        matrix.shard-index == 2 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -67,6 +115,7 @@ jobs:
       # The test suite uses temporary data and local HTTP/DNS mocks.
       # Do not replace this command with a live proxy scan or network check.
       - name: Run local mock unit tests
+        id: tests
         env:
           ALL_PROXY: ""
           HTTP_PROXY: ""
@@ -478,7 +527,13 @@ jobs:
           if checks.keys() != required:
               raise SystemExit(f"Unexpected or missing CI jobs: {checks.keys() ^ required}")
           # A combined matrix result alone does not enumerate the runners.
-          packages = {
+          targets = {
+              "local-mock-unit-tests": [
+                  f"{system}-{version}-{index}"
+                  for system, count in (("ubuntu", 1), ("macos", 1), ("windows", 3))
+                  for version in ("311", "312", "314")
+                  for index in range(count)
+              ],
               "package": ("ubuntu-latest", "macos-latest", "windows-latest"),
               "docker-image": ("amd64", "arm64"),
               "macos-artifact": ("arm64", "x86_64"),
@@ -488,7 +543,7 @@ jobs:
               print(f"{name}: {check.get('result')}")
               if check.get("result") != "success":
                   failures.append(name)
-              for target in packages.get(name, ()):
+              for target in targets.get(name, ()):
                   result = check.get("outputs", {}).get(target)
                   print(f"  {target}: {result}")
                   if result != "success":

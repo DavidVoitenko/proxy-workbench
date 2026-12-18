@@ -164,7 +164,7 @@ def update(args, *, check=None):
         _require(not args.mirror and not args.resume, 'preview_required')
         _require(bundles._digest(args.install_core), 'invalid_digest')
     _require(not args.resume or args.mirror, 'invalid_mirrors')
-    sources = asset_catalog_mirrors.sources(args.mirror) if args.mirror else ()
+    sources = asset_catalog_mirrors.sources(args.mirror, assets=True) if args.mirror else ()
     args.mirrors = catalog._Mirrors(sources, args.version, before_request=check) if sources else None
     cache, key, _ = bundles._locations(args.data, allow_missing_cache=True)
     args.public_key_file = key

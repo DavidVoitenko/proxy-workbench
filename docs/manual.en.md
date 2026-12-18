@@ -34,6 +34,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 **Source checkout.** For [signed data and core files](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#mirror-behavior), you can approve a private HTTPS mirror with a public DNS address. Verify its URL and publisher key separately.
 
+**Source checkout.** For [signed data and core downloads via jsDelivr](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#use-a-pinned-github-tree-through-jsdelivr), approve a repository and full commit with `--mirror jsdelivr:OWNER/REPO@COMMIT`. The publisher key and catalog digest are still required.
+
 **Source checkout.** For a [Linux AppImage on FAT32](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#fat32-usb-drives-on-linux), use a trusted volume that permits execution and keeps both directories and files private. Use `--quit` and wait for shutdown before ejecting the drive.
 
 **Source checkout.** On Linux, [check the tray at sign-in](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/platform-tray.md#x11-sign-in-check). The menu now refreshes as soon as the local interface becomes available.
@@ -367,6 +369,8 @@ Test your own page from that application. If a browser cannot connect, check tha
 
 **Source checkout.** For [UDP to one service you own](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#relay-udp-to-one-application-on-your-own-server), use a separate personal SOCKS5 port and a verified echo service on that same IPv4 address. The client must supply its real UDP source port. This does not enable UDP for other applications automatically.
 
+**Source checkout.** Use [`proxybroker find --judge URL`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#select-a-saved-judge) with a private collection to require a saved echo from the exact service in the chosen profile revision. The filter makes no new request.
+
 **Source checkout.** On [Linux with GNOME](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/system-proxy-gnome.md#linux-desktop), start a personal gateway with the system proxy off. Review the change before confirming. Programs may ignore these settings. Avoid editing proxy preferences while the session is active.
 
 **Source checkout.** In the [private WireGuard panel](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-port.md#schedule-profiles-in-desktop), select a daily schedule, enter two to eight files and their UTC start times, then approve each pair. The displayed profile number changes on the same port. Reconnect long-lived clients if needed.
@@ -607,6 +611,8 @@ Yes. The [Docker guide](https://github.com/DavidVoitenko/proxy-workbench/blob/ma
 ### How do I suggest a source?
 
 Use **Sources → Suggest a source** in the source checkout. Check the catalog first. Review the counts and submit only a link you have permission to share. If the source already exists, you can enable it for the next collection. [Source formats and submission](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/source-proposal.md) · [Issue 6](https://github.com/DavidVoitenko/proxy-workbench/issues/6)
+
+Leave the repository field empty for the project’s GitHub page, or [choose a GitHub or Gitea repository](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/source-proposal.md#send-a-proposal-to-a-different-repository). Opening the draft shares it with the selected host. Submit it yourself after review.
 
 ### Which changes are available in my version?
 

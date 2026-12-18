@@ -34,6 +34,8 @@ proxy-workbench
 
 **Рабочая ветка.** Для [подписанных файлов и ядра](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#mirror-behavior) можно согласовать собственное зеркало HTTPS с публичным DNS-именем. Отдельно сверьте адрес и ключ издателя.
 
+**Рабочая ветка.** Для [загрузки подписанных данных и ядра через jsDelivr](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#use-a-pinned-github-tree-through-jsdelivr) укажите репозиторий и полный хеш коммита в `--mirror jsdelivr:OWNER/REPO@COMMIT`. Ключ издателя и хеш каталога остаются обязательными.
+
 **Рабочая ветка.** Для [AppImage на FAT32](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#fat32-usb-drives-on-linux) в Linux нужен доверенный том с разрешением на запуск и закрытыми для других пользователей файлами и каталогами. Перед извлечением накопителя выполните `--quit` и дождитесь завершения приложения.
 
 **Рабочая ветка.** На Linux [проверьте трей при входе](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/platform-tray.md#x11-sign-in-check). Меню теперь обновляется сразу после появления адреса локального интерфейса.
@@ -367,6 +369,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 **Рабочая ветка.** Для [UDP к своему сервису](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#relay-udp-to-one-application-on-your-own-server) используйте отдельный личный порт SOCKS5 и проверочный сервер на том же IPv4. Клиент должен указать свой реальный исходный порт UDP. У остальных приложений UDP автоматически не включится.
 
+**Рабочая ветка.** Чтобы [выбрать сохранённые ответы проверочного сервиса](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#select-a-saved-judge), укажите `proxybroker find --judge URL` для личной коллекции. Адрес должен точно совпасть с адресом в выбранной ревизии профиля. Новых запросов нет.
+
 **Рабочая ветка.** В [Linux с GNOME](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/system-proxy-gnome.md#linux-desktop) запустите личный шлюз при выключенном системном прокси. Проверьте параметры перед подтверждением. Некоторые приложения могут их игнорировать. Не изменяйте настройки прокси во время сеанса.
 
 **Рабочая ветка.** В [панели личного порта WireGuard](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/wireguard-port.md#schedule-profiles-in-desktop) выберите расписание на сутки, укажите от двух до восьми файлов и время начала в UTC. Подтвердите каждую пару. В панели меняется номер профиля, порт остаётся прежним. При необходимости переподключите клиентов с долгоживущими соединениями.
@@ -607,6 +611,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 ### Как предложить источник?
 
 В рабочей ветке откройте **Источники → Предложить источник**. Сначала поищите совпадение в каталоге. Просмотрите счётчики и отправляйте только разрешённую к публикации ссылку. Если источник уже есть, его можно включить для следующего сбора. [Подготовка заявки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/source-proposal.md) · [Задача №6](https://github.com/DavidVoitenko/proxy-workbench/issues/6)
+
+Оставьте поле репозитория пустым для GitHub проекта или [выберите репозиторий на GitHub либо Gitea](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/source-proposal.md#send-a-proposal-to-a-different-repository). При открытии формы сервер получит черновик. Отправьте его сами после проверки.
 
 ### Какие изменения есть в моей версии?
 

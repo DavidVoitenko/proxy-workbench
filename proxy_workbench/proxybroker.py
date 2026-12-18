@@ -58,6 +58,7 @@ class _Evidence(NamedTuple):
     counts: tuple[int, int] | None = None
     events: tuple[tuple[bool, float], ...] = ()
     tls_routes: tuple[str, ...] = ()
+    judge: tuple[str, str] | None = None
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -74,6 +75,7 @@ class Proxy:
     _counts: tuple[int, int] | None = None
     _events: tuple[tuple[bool, float], ...] = ()
     _tls_routes: tuple[str, ...] = ()
+    _judge: tuple[str, str] | None = None
     _legacy_output: bool = False
 
     @property
@@ -247,9 +249,68 @@ def _check_defaults(timeout, max_conn, max_tries, judges, providers, verify_ssl,
     if (type(timeout) is not int or timeout != 8 and not (streams and 1 <= timeout <= 3)
             or type(max_conn) is not int or max_conn != 200 and not (streams and 1 <= max_conn <= 24)
             or type(max_tries) is not int or max_tries != 3 and not (personal and max_tries == 1)
-            or judges is not None
-            or personal and providers is not None or type(verify_ssl) is not bool):
+            or personal and (providers is not None or judges is not None) or type(verify_ssl) is not bool):
         raise BrokerError('unsupported_mode')
+
+
+def _judges(values, source):
+    """Keep the caller's exact URL choices out of Broker objects and diagnostics."""
+    from . import anonymity
+
+    if values is None:
+        return None
+    if source is None:
+        raise BrokerError('unsupported_mode')
+    if type(values) is str:
+        values = [values]
+    if type(values) not in (list, tuple, set, frozenset) or not 1 <= len(values) <= 64:
+        raise BrokerError('invalid_arguments')
+    selected = set()
+    for url in values:
+        try:
+            if (type(url) is not str or not anonymity.validate_judge(dict(judge_url=url))
+                    or any(c.isspace() or not c.isprintable() for c in url)
+                    or '#' in url or '\\' in url or urlsplit(url).username is not None or contains_credential(url)):
+                raise ValueError
+            selected.add(hashlib.sha256(url.encode()).hexdigest())
+        except (ValueError, RecursionError):
+            raise BrokerError('invalid_arguments') from None
+    return frozenset(selected)
+
+
+def _saved_judge(profile, config):
+    """A CLI scan identifies the whole immutable configuration by its content digest."""
+    config_anon = config.get('anonymity')
+    if type(config_anon) is not dict or type(config_anon.get('judge_url')) is not str:
+        return None
+    if re.fullmatch('[0-9a-f]{20}', profile):
+        expected = hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()[:20]
+        if profile != expected:
+            return None
+    return hashlib.sha256(config_anon['judge_url'].encode()).hexdigest()
+
+
+def _judge_evidence(row, judge):
+    """Require a conclusive echo on this transfer. Never publish its level, address or URL."""
+    from . import anonymity, check_evidence, check_explanation
+
+    echo = row.get('anonymity')
+    if (type(echo) is not dict or row.get('check_passed') is not True or row.get('aborted', False) is not False
+            or echo.get('level') not in anonymity.LEVELS or echo.get('judge_verified', True) is not True
+            or echo.get('confirmed', True) is not True or echo.get('error_code') is not None
+            or not _number(echo.get('checked_at'))
+            or not row['checked_at'] <= echo['checked_at'] <= time.time() < row['valid_until']):
+        return None
+    obs = echo.get('observation')
+    if (type(obs) is not dict or obs.get('baseline') is not True
+            or type(obs.get('status')) is not int or not 200 <= obs['status'] < 300
+            or type(obs.get('bytes')) is not int or not 0 < obs['bytes'] <= anonymity.MAX_JUDGE_BYTES):
+        return None
+    verdict = check_evidence._analyze_anonymity(row, 'result_row', check_explanation._known_codes(), 'en', set())
+    if not verdict['confirmed']:
+        return None
+    # Bind the launch snapshot and every page to the observation as well as the URL.
+    return judge, hashlib.sha256(json.dumps(echo, sort_keys=True).encode()).hexdigest()
 
 
 def _checked_types(row, targets):
@@ -350,7 +411,7 @@ def _tls_routes(row, targets, samples):
     return tuple(routes)
 
 
-def _evidence(row, targets):
+def _evidence(row, targets, judge=None):
     """Project only protocols, counts, timings and route bindings from this admitted row."""
     from . import profiles
 
@@ -370,7 +431,8 @@ def _evidence(row, targets):
         return _Evidence(protocols, working)
     events = tuple((s['ok'], s['ms'] / 1000) for s in samples if _number(s.get('ms')))
     routes = _tls_routes(row, targets, samples) if 'HTTPS' in protocols or 'SOCKS5' in protocols else ()
-    return _Evidence(protocols, working, counts, events, routes)
+    echo = _judge_evidence(row, judge) if judge and protocols else None
+    return _Evidence(protocols, working, counts, events, routes, echo)
 
 
 def _number(value):
@@ -613,17 +675,26 @@ def _scopes(data):
 class _RevisionGuard:
     """Use quick-find's poll hook inside its read transaction, before candidate lookup."""
 
-    def __init__(self, revision):
+    def __init__(self, revision, *, require_judge=False):
         self.revision = revision
+        self.require_judge = require_judge
+        self.judge = None
 
     def unchanged(self, wb, identity, *_):
         row = wb.conn.execute('SELECT revision FROM collections WHERE id=?', (identity.collection_id,)).fetchone()
         if not row or row[0] != self.revision:
             raise BrokerError('collection_revision_changed')
+        if self.require_judge:
+            # The quick-find callback gives us service targets alone. Resolve the
+            # separate judge URL inside the same read transaction, even for an empty page.
+            from . import jobrunner
+            profile, _, config = jobrunner.resolve_profile(wb, identity.profile_id, identity.profile_revision,
+                                                           active=True)
+            self.judge = _saved_judge(profile, config)
         return False  # Always re-evaluate membership, policy, access and freshness.
 
 
-def _read_source(file, source, *, evidence=False):
+def _read_source(file, source, *, evidence=False, require_judge=False):
     if source is None:
         return _read(file)
     from . import jobs, quick_find
@@ -631,8 +702,10 @@ def _read_source(file, source, *, evidence=False):
                            profile_revision=source.profile_revision, protocol='all', want=personal.MAX_ROWS)
     with _database(source.data) as wb:
         try:
-            result = quick_find.cached(wb, args, (), cap=5000, poll=_RevisionGuard(source.collection_revision),
-                                       include_latency=True, type_evidence=_evidence if evidence else None)
+            guard = _RevisionGuard(source.collection_revision, require_judge=require_judge)
+            result = quick_find.cached(wb, args, (), cap=5000, poll=guard, include_latency=True,
+                                       type_evidence=(lambda row, targets: _evidence(row, targets, guard.judge))
+                                       if evidence else None)
         except (quick_find.Refusal, jobs.Validation):
             raise BrokerError('scope_unavailable') from None
         items = [item for item in result['items'] if item['proxy'].partition(':')[0].upper() in _TYPES]
@@ -665,6 +738,7 @@ class _CollectionView:
             raise BrokerError('scope_unavailable') from None
         self.at = wb.clock()
         self.targets = config['targets']
+        self.judge = _saved_judge(source.profile, config)
 
     def read(self, size, after=None, bounds=None):
         from . import quick_find
@@ -677,7 +751,7 @@ class _CollectionView:
         # The scoped reader also resolves older databases with multiple jobs per endpoint.
         items = quick_find._matches(
             self.wb, self.identity, selected, self.policy, self.denylist, self.minimum, self.at, window,
-            include_latency=True, type_evidence=lambda row: _evidence(row, self.targets))
+            include_latency=True, type_evidence=lambda row: _evidence(row, self.targets, self.judge))
         rows = [_proxy(item['proxy'], item['country'], item['checked_at'], item['valid_until'],
                        item.get('latency_ms'), item['checked_types'])
                 for item in items if item['proxy'].partition(':')[0].upper() in _TYPES]
@@ -774,11 +848,13 @@ def _verified_types(proxy, protocols, strict, launch, selection):
 
 
 def _matches(rows, protocols, regions, limit, maximum, fastest, addresses, *, at=None, strict=False,
-             launch=None, verified_types=False, verify_ssl=False):
+             launch=None, verified_types=False, verify_ssl=False, judges=None):
     seen = set()
     matches = []
     requested = tuple(sorted(protocols)) if strict else ()
     for proxy in rows:
+        if judges is not None and (not proxy._judge or proxy._judge[0] not in judges):
+            continue
         if verify_ssl and not proxy._tls_routes:
             continue
         if verified_types or verify_ssl:
@@ -799,7 +875,9 @@ def _matches(rows, protocols, regions, limit, maximum, fastest, addresses, *, at
             continue
         if proxy.uri not in seen:
             seen.add(proxy.uri)
-            matches.append(proxy if proxy._checked_types == requested else replace(proxy, _checked_types=requested))
+            if proxy._checked_types != requested or proxy._judge:
+                proxy = replace(proxy, _checked_types=requested, _judge=None)
+            matches.append(proxy)
             if not fastest and limit and len(seen) == limit:
                 break
     if fastest:
@@ -809,28 +887,31 @@ def _matches(rows, protocols, regions, limit, maximum, fastest, addresses, *, at
 
 
 def _results(file, types, countries, limit, page_size, cursor, *, source=None, max_latency_ms=None, sort=None,
-             data=None, strict=False, providers=None, details=False, verified_types=False, verify_ssl=False):
+             data=None, strict=False, providers=None, details=False, verified_types=False, verify_ssl=False,
+             judges=None):
     if type(limit) is not int or limit < 0 or source is not None and limit > personal.MAX_ROWS:
         raise BrokerError('invalid_limit')
     if page_size is not None and (type(page_size) is not int or not 1 <= page_size <= _MAX_PAGE or limit):
         raise BrokerError('invalid_page_size')
     if cursor is not None and (page_size is None or type(cursor) is not str or not _CURSOR.fullmatch(cursor)):
         raise BrokerError('invalid_cursor')
+    verified_types = verified_types or judges is not None
     protocols = _protocols(types, strict, source, verified_types, verify_ssl)
     regions = _codes(countries, countries=True)
-    addresses = _addresses(data, required=protocols if strict else None, verified=verify_ssl)
+    typed_addresses = verify_ssl or judges is not None
+    addresses = _addresses(data, required=protocols if strict else None, verified=typed_addresses)
     maximum, fastest = _latency_options(max_latency_ms, sort)
     # Validate and fingerprint the same read, including rows outside this page.
     evidence = details or strict or verified_types or verify_ssl or page_size is not None
-    raw, rows = _read_source(file, source, evidence=evidence)
+    raw, rows = _read_source(file, source, evidence=evidence, require_judge=judges is not None)
     if providers is not None:
         rows = [row for row in rows if _selected(row, providers)]
     # CLI address lists are plain text. Keep the original set for the cursor.
-    selection = (_VerifiedAddresses(addresses, {}) if verified_types and addresses is not None and not verify_ssl
+    selection = (_VerifiedAddresses(addresses, {}) if verified_types and addresses is not None and not typed_addresses
                  else addresses)
     if page_size is None:
         return _matches(rows, protocols, regions, limit, maximum, fastest, selection,
-                        strict=strict, verified_types=verified_types, verify_ssl=verify_ssl), None
+                        strict=strict, verified_types=verified_types, verify_ssl=verify_ssl, judges=judges), None
 
     filters = [sorted(protocols or ()), sorted(regions or ())]
     if strict:
@@ -839,10 +920,12 @@ def _results(file, types, countries, limit, page_size, cursor, *, source=None, m
         filters.append('verified_types')
     if verify_ssl:
         filters.append('verify_ssl')
+    if judges is not None:
+        filters.append(dict(judges=sorted(judges)))
     if maximum is not None or fastest:
         filters.extend((maximum, fastest))
     if addresses is not None:
-        if verify_ssl:
+        if typed_addresses:
             filters.append(dict(plain=sorted(addresses.plain), hints=sorted(
                 (host, sorted(sorted(types) for types in hints)) for host, hints in addresses.hints.items())))
         else:
@@ -865,7 +948,7 @@ def _results(file, types, countries, limit, page_size, cursor, *, source=None, m
     # Rebuild the original order *before* skipping newly expired entries.
     # Expiry must neither shift the offset nor promote a later duplicate.
     original = _matches(rows, protocols, regions, 0, maximum, fastest, selection, at=started,
-                        strict=strict, verified_types=verified_types, verify_ssl=verify_ssl)
+                        strict=strict, verified_types=verified_types, verify_ssl=verify_ssl, judges=judges)
     if cursor is not None and offset >= len(original):
         raise BrokerError('invalid_cursor')
     page = []
@@ -1175,8 +1258,8 @@ class _QueueProducer:
         def select(rows):
             rows = (row for row in rows if _selected(row, self._providers))
             matches = _matches(rows, protocols, regions, remaining, maximum, fastest, selection,
-                               strict=strict, launch=launch, verified_types=verified_types,
-                               verify_ssl=self._verify_ssl)
+                               strict=strict, launch=launch, verified_types=verified_types or self._judges is not None,
+                               verify_ssl=self._verify_ssl, judges=self._judges)
             return _output_rows(matches, legacy_output)
 
         ordered = fastest or destination is not None
@@ -1232,6 +1315,7 @@ class Broker(_QueueProducer):
         if verify_ssl and source is None:
             raise BrokerError('unsupported_mode')
         self._verify_ssl = verify_ssl
+        self._judges = _judges(judges, source)
         self._source = source
         self._providers = _provider_lists(providers)
         self._timeout = min(timeout, 3)
@@ -1259,11 +1343,11 @@ class Broker(_QueueProducer):
                     and sort is None and destination is None):
                 if type(limit) is not int or not 0 <= limit <= personal.MAX_ROWS:
                     raise BrokerError('invalid_limit')
-                protocols = _protocols(types, strict, self._source, verify_ssl=self._verify_ssl)
+                protocols = _protocols(types, strict, self._source, self._judges is not None, self._verify_ssl)
                 regions = _codes(countries, countries=True)
                 maximum, _ = _latency_options(max_latency_ms, sort)
                 selection = await asyncio.to_thread(_addresses, data, required=protocols if strict else None,
-                                                    verified=self._verify_ssl)
+                                                    verified=self._verify_ssl or self._judges is not None)
                 reader = _CollectionReader(self._source)
                 try:
                     await self._stream(reader, protocols, regions, limit, maximum, selection, strict)
@@ -1273,7 +1357,7 @@ class Broker(_QueueProducer):
             rows, next_cursor = await asyncio.to_thread(
                 _results, self.file, types, countries, limit, page_size, cursor, source=self._source,
                 max_latency_ms=max_latency_ms, sort=sort, data=data, strict=strict,
-                providers=self._providers, details=True, verify_ssl=self._verify_ssl)
+                providers=self._providers, details=True, verify_ssl=self._verify_ssl, judges=self._judges)
             if destination:
                 # Publish before queue delivery, so an output failure releases no rows.
                 await asyncio.to_thread(_save, destination, _render(rows, format, page_size, next_cursor))
@@ -1412,13 +1496,14 @@ def _personal_session(app, port):
 @contextmanager
 def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_owner=False,
                       max_latency_ms=None, sort=None, data=None, verified_types=False, legacy_output=False,
-                      verify_ssl=False):
+                      verify_ssl=False, judges=None):
     """Temporarily provide 'import proxybroker' for a trusted, single-process script."""
     if confirm_owner is not True:
         raise BrokerError('owner_confirmation_required')
     if type(legacy_output) is not bool or legacy_output and app is not None:
         raise BrokerError('unsupported_mode')
     require_ssl = verify_ssl
+    required_judges = _judges(judges, source)
     if (type(verified_types) is not bool or type(require_ssl) is not bool
             or (verified_types or require_ssl) and source is None):
         raise BrokerError('unsupported_mode')
@@ -1442,11 +1527,11 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
         _check_source(file, source, confirm_owner)
         ceiling, ordered = _latency_options(max_latency_ms, sort)
         addresses = _addresses(data, verified=verified_types or require_ssl)
-        tls_addresses = addresses
+        verified_addresses = addresses
         if source is not None and addresses is not None and not (verified_types or require_ssl):
-            # A script can request TLS at construction. Preserve launch-time
+            # A script can request TLS or a judge at construction. Preserve launch-time
             # protocol hints even when the host did not enable verified types.
-            tls_addresses = (_addresses(data, verified=True, launch=True)
+            verified_addresses = (_addresses(data, verified=True, launch=True)
                              if type(data) in (tuple, list, set, frozenset) else _VerifiedAddresses(addresses, {}))
         if source is not None:
             reader = _CollectionReader(source)
@@ -1473,6 +1558,9 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
             if verify_ssl and source is None:
                 raise BrokerError('unsupported_mode')
             self._verify_ssl = verify_ssl or require_ssl
+            self._judges = _judges(judges, source)
+            if required_judges is not None:
+                self._judges = required_judges if self._judges is None else required_judges & self._judges
             self._sync = queue is None and approved_port is not None
             self._monitor = None
             if queue is None:
@@ -1511,17 +1599,18 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
                     raise BrokerError('unsupported_mode')
                 if type(limit) is not int or limit < 0 or source is not None and limit > personal.MAX_ROWS:
                     raise BrokerError('invalid_limit')
-                protocols = _protocols(types, strict, source, verified_types, self._verify_ssl)
+                verified = verified_types or self._judges is not None
+                protocols = _protocols(types, strict, source, verified, self._verify_ssl)
                 regions = _codes(countries, countries=True)
                 selection = await asyncio.to_thread(_addresses, data, required=protocols if strict else None,
-                                                    verified=verified_types or self._verify_ssl)
+                                                    verified=verified or self._verify_ssl)
                 maximum, fastest = _latency_options(max_latency_ms, sort)
                 destination = _destination(outfile, format)
                 if reader is not None:
                     if ceiling is not None:
                         maximum = min(ceiling, maximum) if maximum is not None else ceiling
                     return await self._stream(reader, protocols, regions, limit, maximum, selection, strict,
-                                              launch=tls_addresses if self._verify_ssl else addresses,
+                                              launch=verified_addresses if verified or self._verify_ssl else addresses,
                                               fastest=fastest or ordered,
                                               destination=destination, format=format, verified_types=verified_types,
                                               legacy_output=legacy_output)
@@ -1676,7 +1765,7 @@ def _run_script(args, app):
         raise BrokerError('invalid_source')
     scope = local_proxybroker(file=args.file, source=_cli_source(args), confirm_owner=args.confirm_owner,
                               legacy_output=args.legacy_output, verified_types=args.verified_types,
-                              verify_ssl=args.verify_ssl, app=app, port=args.port[0] if args.port else None,
+                              verify_ssl=args.verify_ssl, judges=args.judges, app=app, port=args.port[0] if args.port else None,
                               max_latency_ms=args.max_latency_ms, sort=args.sort, data=_input_data(args))
     argv, path = sys.argv, sys.path
     runner = None
@@ -1723,8 +1812,16 @@ def _ssl_option(parser, dest):
                         help='Require saved HTTPS GETs with verified service certificates in a private collection')
 
 
+def _judge_option(parser, dest, *, multiple=False):
+    # A positional script path follows run options. Leave it untouched.
+    values = dict(action='extend', nargs='+') if multiple else dict(action='append')
+    parser.add_argument('--judge', '--judges', dest=dest, metavar='URL', **values,
+                        help='Require a saved echo from this exact private profile judge URL (repeatable)')
+
+
 def _source_options(command, *, launch=False):
     _ssl_option(command, 'verify_ssl')
+    _judge_option(command, 'judges', multiple=not launch)
     mode = command.add_mutually_exclusive_group(required=True) if launch else command
     if launch:
         mode.add_argument('--port', action='append', type=int, metavar='PORT',
@@ -1794,6 +1891,7 @@ def _parser() -> argparse.ArgumentParser:
     parser = _Parser(prog='proxy-workbench proxybroker', description=__doc__, allow_abbrev=False)
     _log_option(parser, 'global_log')
     _ssl_option(parser, 'global_ssl')
+    _judge_option(parser, 'global_judges')
     parser.add_argument('-v', '--version', action='version', version=f'Proxy Workbench {__version__}')
     parser.add_argument('--provider', '--providers', dest='provider_files', action='append', metavar='FILE',
                         help='One or more local .txt or .list filters for find/grab')
@@ -1893,10 +1991,10 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _provider_args(argv):
-    """Expand provider lists and keep a bare --log from consuming the command name."""
+    """Expand provider and judge lists and keep a bare --log from consuming the command name."""
     argv = list(sys.argv[1:] if argv is None else argv)
-    files = False
-    options = ('--provider', '--providers')
+    repeat = None
+    options = ('--provider', '--providers', '--judge', '--judges')
     for index, token in enumerate(argv):
         if token in ('find', 'grab', 'serve', 'scopes', 'run'):
             # Refuse malformed SSL switches before argparse can expand
@@ -1909,9 +2007,9 @@ def _provider_args(argv):
         if token == '--log' and index + 1 < len(argv) and argv[index + 1] in ('find', 'grab'):
             token = '--log=WARNING'
         if token.startswith('-'):
-            files = token in options
-        elif files and argv[index - 1] not in options:
-            yield '--provider'
+            repeat = token if token in options else None
+        elif repeat and argv[index - 1] not in options:
+            yield repeat
         yield token
 
 
@@ -1931,6 +2029,9 @@ def main(argv=None, *, app=None):
         if ssl_flags > 1 or ssl_flags and args.command not in ('find', 'grab', 'run'):
             raise BrokerError('invalid_arguments')
         args.verify_ssl = bool(ssl_flags)
+        if args.global_judges and args.command not in ('find', 'grab', 'run'):
+            raise BrokerError('invalid_arguments')
+        args.judges = ((args.global_judges or []) + (getattr(args, 'judges', None) or [])) or None
         if app is not None and args.command != 'run':
             raise BrokerError('invalid_source')
         if (args.provider_files or args.show_stats or args.global_log) and args.command not in ('find', 'grab'):
@@ -1987,7 +2088,8 @@ def main(argv=None, *, app=None):
                                      args.cursor, source=source, max_latency_ms=args.max_latency_ms,
                                      sort=args.sort, data=_input_data(args), strict=args.strict,
                                      providers=_provider_lists(providers or None, cli=True), details=args.legacy_output,
-                                     verified_types=args.verified_types, verify_ssl=args.verify_ssl)
+                                     verified_types=args.verified_types, verify_ssl=args.verify_ssl,
+                                     judges=_judges(args.judges, source))
         rows = _output_rows(rows, args.legacy_output)
         content = _render(rows, format, args.page_size, next_cursor, legacy_output=args.legacy_output)
         if destination:

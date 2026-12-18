@@ -50,15 +50,55 @@
   header.append(heading, close);
   const include = element('button', 'button light');
   const prefill = element('button', 'button primary');
-  const issueURL = 'https://github.com/DavidVoitenko/proxy-workbench/issues/new';
+  const project = 'https://github.com/DavidVoitenko/proxy-workbench';
+  const repoBox = element('label'), repoTitle = element('span'), repoError = element('span', 'hint');
+  const repoInput = element('input');
+  repoInput.id = 'source-issue-repository';
+  repoInput.type = 'url';
+  repoInput.autocomplete = 'off';
+  repoInput.spellcheck = false;
+  repoInput.maxLength = 512;
+  repoInput.placeholder = project;
+  repoError.setAttribute('role', 'status');
+  repoBox.append(repoTitle, repoInput, repoError);
+
+  // Only the person reviewing the draft chooses a different repository.
+  // Nothing from the list, sample or catalog can select a destination.
+  function repository() {
+    const value = proposing ? repoInput.value : '';
+    if (!value) return project;
+    if (value.length > 512 || !/^https:\/\/[a-z0-9.-]+(?::[0-9]{1,5})?\/[a-z0-9][a-z0-9_.-]{0,99}\/[a-z0-9][a-z0-9_.-]{0,99}\/?$/i.test(value)) return null;
+    try {
+      const target = new URL(value);
+      const host = target.hostname;
+      if (host.length > 253 || !host.includes('.') || !/[a-z]$/i.test(host) || target.port === '0' ||
+          host.split('.').some(part => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(part))) return null;
+      return target.href.replace(/\/$/, '');
+    } catch { return null; }
+  }
+  function repositoryName(repo) {
+    return !repo ? 'GitHub / Gitea' : repo === project ? 'GitHub' : repo.slice(8);
+  }
+  repoInput.addEventListener('input', refreshActions);
   // A diagnostic report, private note or manually changed draft must never be
   // serialized into an issue URL. Retain the generated source projection only.
   let proposedURL = '', generated = '', placeholder = '', previewCaption = '';
   function refreshActions() {
-    include.hidden = prefill.hidden = !proposing;
+    const repo = repository();
+    const values = {repository:repositoryName(repo)};
+    repoBox.hidden = include.hidden = prefill.hidden = !proposing;
+    repoTitle.textContent = uiLabel('suggestion.repository');
+    repoError.textContent = repo ? '' : uiLabel('suggestion.invalidRepo');
+    repoInput.setAttribute('aria-invalid', String(!repo));
+    if (proposing) {
+      note.textContent = uiLabel('suggestion.privacy', values);
+      github.textContent = uiLabel('issue.github', values);
+      github.disabled = !repo;
+    }
+    prefill.textContent = uiLabel('suggestion.prefill', values);
     include.disabled = !proposing || !proposedURL || edit.value !== generated ||
       !generated.startsWith(placeholder + '\n');
-    prefill.disabled = !proposing || !proposedURL || edit.value !== generated ||
+    prefill.disabled = !proposing || !repo || !proposedURL || edit.value !== generated ||
       !generated.startsWith(placeholder + proposedURL + '\n');
   }
   function addSummary(summary) {
@@ -80,36 +120,37 @@
   };
   prefill.onclick = () => {
     if (!dialog.open || !proposing || prefill.disabled || edit.value !== generated) return;
-    const destination = new URL(issueURL);
+    const repo = repository();
+    if (!repo) return;
+    const destination = new URL(repo + '/issues/new');
     destination.searchParams.set('title', proposalTitle() + ' · ' + new URL(proposedURL).hostname);
     destination.searchParams.set('body', generated);
     if (destination.href.length > 7800) {
       status.textContent = uiLabel('suggestion.manualShare');
       return;
     }
-    if (window.confirm(uiLabel('suggestion.sharePrompt') + '\n\n' + generated)) {
+    if (window.confirm(uiLabel('suggestion.sharePrompt', {repository:repositoryName(repo)}) + '\n\n' + generated)) {
       window.open(destination.href, '_blank', 'noopener,noreferrer');
     }
   };
   actions.append(include, prefill, copy, github);
-  dialog.append(header, note, liveSample, sampleBox, label, edit, status, actions);
+  dialog.append(header, note, liveSample, sampleBox, label, edit, repoBox, status, actions);
   root.append(opener, dialog);
 
   const words = () => Object.fromEntries(
     ["title", "editor", "steps", "expected", "actual", "note", "copy", "github", "failed", "manual"].map(
-      key => [key, uiLabel('issue.' + key)]));
+      key => [key, uiLabel('issue.' + key, {repository:'GitHub'})]));
   function translate() {
     const text = words();
     opener.textContent = text.title;
     heading.textContent = proposing ? proposalTitle() : text.title;
     close.textContent = t('common.close');
-    note.textContent = proposing ? uiLabel('suggestion.privacy') : text.note;
+    if (!proposing) note.textContent = text.note;
     include.textContent = uiLabel('suggestion.reviewLink');
-    prefill.textContent = uiLabel('suggestion.prefill');
-    refreshActions();
     label.textContent = text.editor;
     copy.textContent = text.copy;
-    github.textContent = text.github;
+    if (!proposing) github.textContent = text.github;
+    refreshActions();
     sampleBox.hidden = !proposing;
     sampleTitle.textContent = uiLabel('suggestion.sampleFile');
     sampleNote.textContent = uiLabel('suggestion.sampleNote');
@@ -159,7 +200,8 @@
     }
   });
   github.addEventListener('click', () => {
-    window.open(issueURL, '_blank', 'noopener,noreferrer');
+    const repo = repository();
+    if (repo) window.open(repo + '/issues/new', '_blank', 'noopener,noreferrer');
   });
   close.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
@@ -167,7 +209,7 @@
     ++sequence;
     ++sampleRead;
     stopSampling();
-    sampleFile.value = proposalKind = '';
+    repoInput.value = sampleFile.value = proposalKind = '';
     proposedURL = generated = placeholder = previewCaption = '';
     refreshActions();
     edit.value = status.textContent = '';

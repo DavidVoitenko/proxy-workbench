@@ -7,8 +7,38 @@ Open **Sources → Add your own list address → Suggest a source**. You can com
 3. Select **Preview and draft a suggestion** to request a bounded preview. The app checks the catalog again and skips the download if it finds a duplicate. Otherwise it contacts the list provider using the standard source preview. The provider may see your network address.
 4. Review the selected format, availability and record counts. A partial preview covers only the records read before the limit. **The counts do not measure working proxies.** No individual proxy is contacted. An empty list can still have a draft.
 5. For a sample, wait for the results described below. Click **Insert the reviewed public URL** only after you confirm the URL contains no private path or token. It is omitted by default.
-6. Review the entire draft. **Open a filled GitHub issue** asks for confirmation before opening GitHub with the generated subject and body. This places them in the URL, which GitHub receives and which may remain in browser history. Nothing is submitted automatically.
+6. Review the entire draft. Optionally [choose another repository](#send-a-proposal-to-a-different-repository). **Open a filled GitHub issue** asks for confirmation before opening the selected repository with the generated subject and body. This places them in the URL, which that host receives and which may remain in browser history. Nothing is submitted automatically.
 7. For edits, additional notes or a long URL, use **Copy report** and **Open blank GitHub issue**. Paste only the text you want to share. Edited text is never included in the prefilled link. Post the issue yourself when ready.
+
+## Send a proposal to a different repository
+
+Leave **Other GitHub or Gitea repository** empty for the project’s GitHub
+tracker. To submit to a fork or a self-hosted Gitea repository, sign in
+to that server in your browser first. In the draft, enter its HTTPS
+repository address, for example `https://git.example.org/team/catalog`.
+Use a DNS name, an optional port and exactly two path components. Omit
+credentials, query parameters, fragments and the `/issues/new` suffix.
+An invalid entry disables both links. Neither link submits the form.
+
+Check the host, owner and repository shown on the button before opening
+it. The filled link puts the public list URL, counters and title in browser
+history and sends them to that host. The blank link sends no draft. If the
+host uses a different form or a template replaces the text, paste the
+reviewed text manually. Check the contents before pressing **Submit** in
+the repository. Closing the Workbench dialog resets this choice. Problem
+reports always open the project's blank GitHub form.
+
+### Verified workflow
+
+A [Chrome test](../tests/test_suggestion220.py) uses the normal local job
+runner and passes 50 synthetic list entries to separate loopback ports.
+45 returned the expected HTTPS response through CONNECT and five refused
+TCP. The test stops browser navigation and checks the generated link.
+In an isolated Linux guest, a signed-in test account opened that exact
+link on Gitea 1.25.4. Loading the form created no issue. A separate form
+submission created one issue with identical title and body. A maintainer
+read it, commented and closed it. No issue was sent to GitHub. The test
+uses a local list and a private collection with all 50 entries approved.
 
 ## Run a sample from the draft
 

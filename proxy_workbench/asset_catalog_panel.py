@@ -180,7 +180,7 @@ def _core_source(data):
     _require(type(plan) is dict and plan.keys() == {'version', 'catalog_sha256', 'mirrors'}
              and bundles._version(plan['version']) and bundles._digest(plan['catalog_sha256']),
              'invalid_mirror_plan')
-    asset_catalog_mirrors.sources(plan['mirrors'])
+    asset_catalog_mirrors.sources(plan['mirrors'], assets=True)
     public = pipx_mirror._key(cache, key)
     _require(stamp == _stamp(path), 'changed_file')
     return dict(plan, publisher=catalog._sha(public)), _stamp(cache.parent, folder=True)

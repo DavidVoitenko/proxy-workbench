@@ -89,7 +89,7 @@ def update(args):
         _require(args.mirror is None, 'preview_required')
         _require(_digest(approval), 'invalid_digest')
     if args.mirror:
-        asset_catalog_mirrors.sources(args.mirror)
+        asset_catalog_mirrors.sources(args.mirror, assets=True)
     cache, key, target = _locations(args.data, allow_missing_cache=True)
     public = pipx_mirror._key(cache, key)
     root = dist._local(cache / f'v{args.version}')

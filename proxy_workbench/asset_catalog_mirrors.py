@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from contextlib import closing, contextmanager
 from http.client import HTTPConnection
+import re
 import socket
 import ssl
 import threading
@@ -11,6 +12,17 @@ from . import vpn_distribution as dist
 from .pipx_update import _require
 from .vpn_exits import VpnError
 from .workload_proxy import FORBIDDEN_HOSTS
+
+
+_CDN = 'cdn.jsdelivr.net'
+_TREE = re.compile(r'jsdelivr:([A-Za-z0-9](?:-?[A-Za-z0-9]){0,38})/'
+                   r'([A-Za-z0-9][A-Za-z0-9._-]{0,99})@([0-9a-f]{40})')
+
+
+def _tree_root(source):
+    match = _TREE.fullmatch(source)
+    _require(match and len(match[1]) <= 39, 'invalid_mirrors')
+    return _CDN, f'/gh/{match[1]}/{match[2]}@{match[3]}'
 
 
 def _owner_root(source):
@@ -26,16 +38,27 @@ def _owner_root(source):
     return host, prefix
 
 
-def sources(mirrors):
+def sources(mirrors, *, assets=False):
     """Check the complete approval list offline, before any lookup or request."""
     _require(type(mirrors) in (list, tuple) and 1 <= len(mirrors) <= 3, 'invalid_mirrors')
+    cdn = assets and any(type(item) is str and item.startswith('jsdelivr:') for item in mirrors)
     approved = []
     for item in mirrors:
-        _require(type(item) is str and item not in approved and item != 'github', 'invalid_mirrors')
-        if item.startswith('https://'):
-            _owner_root(item)
+        _require(type(item) is str and item != 'github', 'invalid_mirrors')
+        if assets and item.startswith('jsdelivr:'):
+            _tree_root(item)
+            _require(all(other.lower() != item.lower() for other in approved), 'invalid_mirrors')
+        elif item.startswith('https://'):
+            host, _ = _owner_root(item)
+            _require(not assets or host != _CDN, 'invalid_mirrors')
         else:
             dist._sources([item])
+            if cdn:
+                # Pin DNS on every hop of a CDN plan, including bucket backups.
+                provider, _, bucket = item.partition(':')
+                item = f'https://{dist._BUCKET_HOSTS[provider]}/{bucket}'
+                _owner_root(item)
+        _require(item not in approved, 'invalid_mirrors')
         approved.append(item)
     return tuple(approved)
 
@@ -92,8 +115,8 @@ def _https(host, path, deadline, offset):
 
 
 def response(source, resource, deadline, *, offset=0):
-    if source.startswith('https://'):
-        host, prefix = _owner_root(source)
+    if source.startswith(('https://', 'jsdelivr:')):
+        host, prefix = _tree_root(source) if source.startswith('jsdelivr:') else _owner_root(source)
         return _https(host, prefix + resource, deadline, offset)
     provider, _, bucket = source.partition(':')
     options = dict(offset=offset) if offset else {}

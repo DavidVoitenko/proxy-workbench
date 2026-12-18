@@ -533,7 +533,7 @@ def _resume(args, mirrors, target, parent, public, highest, required):
 
 
 def _fetch(args, *, required=(), resume=False, mirrors=None):
-    sources = asset_catalog_mirrors.sources(args.mirror)
+    sources = asset_catalog_mirrors.sources(args.mirror, assets=True)
     cache = dist._local(args.cache)
     public = pipx_mirror._key(cache, args.public_key_file)
     _require(os.name != 'nt' or sys.version_info >= (3, 13), 'private_storage_unavailable')
@@ -562,6 +562,8 @@ def _fetch(args, *, required=(), resume=False, mirrors=None):
 def _parser():
     parser = dist._Parser(prog='proxy-workbench asset-catalog', description=__doc__, allow_abbrev=False)
     parser.set_defaults(preview=False, confirm_sha256=None)
+    mirror_help = ('approve gcs:BUCKET, s3:BUCKET, https://HOST/PATH or jsdelivr:OWNER/REPO@COMMIT '
+                   '(40 lowercase hex digits) in priority order')
     commands = parser.add_subparsers(dest='command', required=True)
     for action in ('create', 'verify', 'fetch', 'restore-geoip', 'update-bundles', 'update-set', 'update-core'):
         cmd = commands.add_parser(action, allow_abbrev=False)
@@ -606,7 +608,7 @@ def _parser():
         elif action in ('update-bundles', 'update-set', 'update-core'):
             cmd.add_argument('--data', type=Path, required=True, help='Workbench folder with asset-publisher.pub')
             cmd.add_argument('--mirror', action='append',
-                             help='approve gcs:BUCKET, s3:BUCKET or your https://HOST/PATH for --preview')
+                             help=mirror_help + ' for --preview')
             cmd.add_argument('--resume', action='store_true',
                              help=('keep interrupted archive bytes and recheck the complete download'
                                    if action == 'update-core' else
@@ -633,7 +635,7 @@ def _parser():
         else:
             cmd.add_argument('--cache', type=Path, required=True, help='private directory for all releases')
             cmd.add_argument('--mirror', action='append', required=True,
-                             help='approve gcs:BUCKET, s3:BUCKET or your https://HOST/PATH, in order')
+                             help=mirror_help)
     return parser
 
 

@@ -880,6 +880,9 @@ requires a new review. A signed catalog cannot add mirrors.
   [public bucket naming rules](vpn-distribution.md#optional-public-mirrors).
   Requests use HTTPS on `storage.googleapis.com` or `s3.amazonaws.com` with
   the bucket name in the path.
+- `jsdelivr:OWNER/REPO@COMMIT` selects a public GitHub repository at a
+  full commit ID through [jsDelivr](#use-a-pinned-github-tree-through-jsdelivr).
+  Put it first for primary delivery or after another mirror for backup.
 - `https://host/path` selects a public, anonymous folder on your own HTTPS
   server. Use a lowercase ASCII DNS name with at least two labels and a
   nonempty path. Use only ASCII letters, digits, dots, underscores, hyphens
@@ -903,8 +906,9 @@ core under `/public/releases/mihomo/<version>/<archive>`. Use the same
 mirror arguments with `update-bundles`, `update-set` or `update-core` during
 preview. Installation and selection still require separate offline approval.
 
-Before each request to your own server, Workbench resolves the exact DNS
-name and rejects the whole answer if any address is private, special-use
+For a custom HTTPS root or any mirror in a list containing jsDelivr,
+Workbench resolves the exact DNS name before each request. It rejects
+the whole answer if any address is private, special-use
 or a blocked metadata endpoint. It connects directly to a checked address
 on port 443 and verifies the TLS certificate for the approved name. A
 refused destination or invalid certificate stops the operation with
@@ -912,9 +916,49 @@ refused destination or invalid certificate stops the operation with
 Workbench sends no cookies, credentials or local file paths.
 
 A connection failure, timeout or unavailable object can advance the request
-to the next approved mirror. All requests share a 120-second download budget.
+to the next approved mirror. Workbench retries the same object there and
+continues with that mirror for the rest of the attempt. A new invocation
+starts with the first approved mirror again. All requests in one attempt
+share a 120-second download budget.
 A blocking DNS lookup may delay return. The first authenticated manifest
 continues to govern every file, including those from a backup. Redirects,
 unsolicited partial content, invalid signatures, unexpected file types, wrong versions,
 size or SHA-256 mismatches stop the operation. Only a fully verified release
 becomes visible at its final path.
+
+### Use a pinned GitHub tree through jsDelivr
+
+1. [Prepare the signed release](#prepare-a-release). In a public GitHub
+   repository you control, commit the exact release files under
+   `proxy-workbench/assets/v7/` at the repository root. For core delivery,
+   include `mihomo/<version>/<archive>` in the same tree. Use regular files
+   and preserve their bytes. GitHub Release attachments and Git LFS pointers
+   do not supply those bytes at these paths.
+2. Give recipients the full commit ID alongside the independently trusted
+   version, public key and `catalog_sha256`. The commit selects a tree.
+   Workbench still verifies the Ed25519 signature and the signed hashes.
+3. Set `COMMIT` to the 40 lowercase hexadecimal digits and `CATALOG_SHA256`
+   to the 64 lowercase hexadecimal digits. Replace the example owner,
+   repository and backup bucket with your approved values.
+
+   ```sh
+   proxy-workbench asset-catalog fetch --version 7 --public-key-file ./publisher.pub \
+     --cache ./assets --confirm-sha256 "$CATALOG_SHA256" \
+     --mirror "jsdelivr:your-team/workbench-data@$COMMIT" --mirror s3:your-backup-bucket
+   proxy-workbench asset-catalog verify --version 7 --public-key-file ./publisher.pub \
+     --directory ./assets/v7 --confirm-sha256 "$CATALOG_SHA256"
+   ```
+
+Workbench requests the manifest from
+`https://cdn.jsdelivr.net/gh/OWNER/REPO@COMMIT/proxy-workbench/assets/v7/catalog.json`.
+The signature and data files use the same directory. jsDelivr sees your IP,
+repository, commit and object paths. Keep a second mirror for objects the
+CDN cannot serve. Reverse the two `--mirror` options to use jsDelivr as backup.
+
+Use ASCII letters and digits with single interior hyphens for the owner
+(up to 39 characters). Start the repository name with an ASCII letter or
+digit and use ASCII letters, digits, dots, hyphens or underscores thereafter
+(up to 100 characters total). Use the `jsdelivr:` form for `cdn.jsdelivr.net`.
+Branch names, tags, shortened commit IDs, extra paths, query strings and
+fragments are rejected. Update the commit in the CLI or Desktop Mihomo
+mirror plan for each new release.
