@@ -183,6 +183,7 @@ class Preview:
         self._router_review = None
         self._pair_review = None
         self._policy_review = None
+        self._policy_started = self._now()
         self._split_review = None
         self._udp = vpn_udp.Measurements(self._now)
         self.closed = False
@@ -269,6 +270,7 @@ class Preview:
             self._router_review = None
             self._pair_review = None
             self._policy_review = None
+            self._policy_started = self._now()
             self._split_review = None
             self._udp.clear()
             try:

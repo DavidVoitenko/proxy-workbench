@@ -65,7 +65,7 @@ def verify(path):
                        'cli_management', 'cli_diagnose', 'cli_export', 'run_inputs', 'stage_inputs',
                        'vpn_policy_review', 'source_provenance',
                        'saved_measurements', 'private_match_batch', 'api_pools', 'selection_personal', 'trusted_modems_watch', 'trusted_modems_desktop',
-                       'vpn_preview_schedule', 'vpn_policy_profile', 'private_storage_windows', 'desktop_updates_startup',
+                       'vpn_preview_schedule', 'vpn_policy_profile', 'vpn_policy_profile_store', 'private_storage_windows', 'desktop_updates_startup',
                        'desktop_updates_restart', 'device_bundle_linux', 'personal_dial', 'scrapoxy_port',
                        'group_metrics_stability', 'group_network_lab', 'network_lab', 'network_recovery', 'proposal_sample', 'source_sample',
                        'private_matches', 'phone_control_port', 'api_job_reads', 'api_job_digest', 'watch_jobs_digest', 'api_collections', 'api_stability',

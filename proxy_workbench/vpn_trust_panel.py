@@ -1,4 +1,4 @@
-"""Read-only Desktop adapter for the same saved measurements as vpn-policy admission."""
+"""Desktop adapter for the same saved measurements as vpn-policy admission."""
 from __future__ import annotations
 
 from . import vpn_admission, vpn_policy
@@ -17,6 +17,9 @@ def _capture_bytes(value, code):
 
 
 def handler(app, payload, *, profile_window=None):
+    if type(payload) is dict and payload.get('action') == 'forget-profiles' and app is not None:
+        from . import vpn_policy_profile_store
+        return vpn_policy_profile_store.forget(app.vpn_preview, payload)
     if type(payload) is dict and payload.get('action') == 'check-profile' and app is not None:
         from . import vpn_policy_profile
         return vpn_policy_profile.recheck(app.vpn_preview, payload)
