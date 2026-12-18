@@ -26,3 +26,12 @@ build/
 
 # Editor and workflow runtime state
 .zcode/
+
+# Editor, OS and tooling leftovers
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+node_modules/
+.tox/
+.coverage.*

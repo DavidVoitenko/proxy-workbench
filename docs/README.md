@@ -2,7 +2,9 @@
 
 [Install, check and export](manual.en.md) · [Установка, проверка и экспорт](manual.ru.md) · [Questions from GitHub](manual.en.md#faq) · [Вопросы из GitHub](manual.ru.md#faq)
 
-[Приёмка 100 требований](acceptance-100.ru.md) · [Новые действия в исходниках](integrated-workflows.ru.md) · [English user guide](guide.md) · [Руководство на русском](guide.ru.md) · [Release history](../CHANGELOG.md)
+[English user guide](guide.md) · [Руководство на русском](guide.ru.md) · [Release history](../CHANGELOG.md)
+
+Development status (in Russian): [Приёмка 100 требований](acceptance-100.ru.md) · [Новые действия в исходниках](integrated-workflows.ru.md)
 
 The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0) includes the source tree for [122 accepted requirements](confirmed-3.2.0.ru.md). Some guides cover separately built native clients, optional dependencies and platform-specific services.
 
