@@ -776,9 +776,10 @@ Look for `available_rows` in the final or interrupted report. Each listed
 row passed **every** service. Other rows can time out or remain untested.
 A refusal such as HTTP 429 ends the whole series and prevents selection.
 Keep the report's `checked_receipt` privately as `CHECKED`. On an interrupted
-batch, `resume` and `checked_receipt` share one use. Choose either to
-continue checking or to open a passed row. After continuing, use the
-latest report.
+batch, `resume` and `checked_receipt` share one use. Choose to continue,
+open a passed row or, for checks with subscriptions,
+[export a split profile](#export-a-checked-subscription-or-mixed-list-from-the-cli).
+After continuing, use the latest report.
 
 Keep the original data directory, private file and service order. Replace
 `--resumable` or `--resume` with `--from-check` and exactly one `--serve`
@@ -893,7 +894,9 @@ the series. Changing a source, network, core or local policy requires
 a fresh check. A running port monitors even files contributing only
 duplicates. Remote contents are checked only at approved downloads.
 Desktop keeps progress in memory unless you [name the check](#resume-a-named-check-in-desktop).
-Subscription-only checks cannot export profiles or save a list snapshot.
+To [download a split profile](#download-from-desktop), choose **Split TUN**
+on a passed row within the same five minutes. Its first new service check
+consumes the shared opportunity. The subscription list stays in memory.
 
 ### Mix files and subscriptions in Desktop
 
@@ -940,10 +943,11 @@ policy. Re-enter the inputs after a reload. Each approval lasts up to
 one minute within the original five-minute window. If a download is
 cancelled before the next probe, review again with fresh approvals.
 Completed rows remain visible. For named checks, finish all rows before
-selecting one for a port or Android pool. The first new probe consumes the shared
-opportunity to continue, open a port or export the Android pool. A live
+selecting one for a port or export. The first new probe consumes the shared
+opportunity to continue, open a port, export the Android pool or
+[download a split profile](#download-from-desktop). A live
 port monitors every input file, even one contributing only duplicates.
-Desktop does no background refresh. Split TUN export requires local node files.
+Desktop does no background refresh.
 
 You can [verify service 1 through the application port](#choose-a-passed-node-and-verify-the-application-port)
 as part of opening the selected row. Verify any remaining services in
@@ -1094,8 +1098,8 @@ same private source file, SHA-256, network, target, data directory, core
 and local policy. Each approved GET consumes its approval before traffic
 and leaves one empty replay marker. The second GET also consumes the
 receipt, even if the download fails. If that happens, start a new series.
-To use a passing row, [review a separate port operation](#open-one-passed-row-from-a-fresh-cli-check).
-This check cannot export a tunnel.
+To use a passing row, [review a separate port operation](#open-one-passed-row-from-a-fresh-cli-check)
+or [export a split profile](#export-a-checked-subscription-or-mixed-list-from-the-cli).
 
 ### Combine private HTTPS subscriptions in the CLI
 
@@ -1167,8 +1171,10 @@ continuation and port opening. A change to any file, host, digest, order,
 network, core or local policy requires a fresh review. A running port
 monitors every URL file, even one contributing only duplicates, along
 with the network and local policy. Remote changes are checked only at
-approved downloads. The in-memory workflow cannot save a snapshot or
-export profiles. To include local files, follow the steps below.
+approved downloads. You can also use the receipt to
+[export a split profile](#export-a-checked-subscription-or-mixed-list-from-the-cli)
+for one passed row. The subscription lists stay in memory.
+To include local files, follow the steps below.
 
 ### Mix files and subscriptions in the CLI
 
@@ -1230,8 +1236,9 @@ proxy-workbench "$@" --resumable
    starting with the first name. Wait for `listening` before using the
    authenticated loopback port. It permits only the listed names on TCP 443.
 
-Continuation and selection share one receipt, consumed at the first
-new probe. A service refusal ends the series without switching nodes.
+Continuation, port selection and [split profile export](#export-a-checked-subscription-or-mixed-list-from-the-cli)
+share one receipt, consumed at the first new probe. A service refusal
+ends the series without switching nodes.
 The original five-minute deadline applies. Keep the same network, core,
 data directory, policy, source order, files, URLs, pins and ordered names.
 Every input file remains under review during the port session, including
@@ -1377,13 +1384,21 @@ or `windows` for the external client and review the exact IP and row.
    in **Gateway → Personal nodes**. In **Results**, enable **Include
    my latest node checks** to get the same action. Keep the original
    paths and hostnames in Gateway, or re-enter them after a reload.
-3. Enter the public IPv4 of your own HTTPS service, choose the client
-   platform and select **Review split TUN**. Check the row and protocol,
-   file paths, service name, core version, /32 route and platform.
-   Preview sends no traffic. Editing a field cancels approval.
-4. Within one minute, confirm ownership, the route and the private
+3. Enter one distinct public IPv4 for each of your HTTPS services in
+   the original order, separated by commas. Choose the client platform
+   and select **Review split TUN**. Check the row, file paths, core
+   version, platform and each service's /32 route. The initial preview
+   sends no traffic. Editing a field cancels approval.
+4. For [subscriptions](#check-private-https-subscriptions-in-desktop)
+   or a [mixed list](#mix-files-and-subscriptions-in-desktop), keep the
+   original check mode, sources, publisher names and independently obtained
+   SHA-256 digests in order. Verify them in the preview and approve one
+   direct GET per list. Check the selected row's protocol, source locations
+   and request count. Each publisher sees your IP again at the next step.
+5. Within one minute, confirm ownership, the routes and the private
    credential export. Choose **Recheck and download profile**. Desktop
-   checks each numeric destination through the selected node with
+   fetches and verifies any subscriptions again, then checks each
+   numeric destination through the selected node with
    its original TLS name. If all checks pass and the reviewed inputs,
    core, network and local policy still match, save `personal-node.yaml`
    in your private directory. The browser controls the file permissions.
@@ -1396,12 +1411,57 @@ results leaves downloaded files in place.
 
 ### Export from the CLI
 
+For local node files, use a fresh preview and keep its `confirm` as `APPROVAL`.
+
 ```sh
 set -- node-port --data ./data --conf ./nodes.conf --target status.example.test \
   --tun 1 --route-ip "${SERVICE_IPV4:?}" --platform linux --output ./private-route
 proxy-workbench "$@"
 proxy-workbench "$@" --confirm-owner --confirm-credentials --confirm-route --confirm "${APPROVAL:?}"
 ```
+
+### Export a checked subscription or mixed list from the CLI
+
+Start with a [single subscription](#check-and-resume-a-pinned-subscription-in-memory),
+[several subscriptions](#combine-private-https-subscriptions-in-the-cli)
+or a [mixed list](#mix-files-and-subscriptions-in-the-cli). Keep the original
+`"$@"` arguments, including every path, publisher, SHA-256 and ordered
+`--target`. Replace `--resumable`, `--checkpoint` or `--resume` with the
+selection below. Keep `checked_receipt` privately as `CHECKED`. Replace
+`1` with a combined number from `available_rows`. Set `SERVICE_IPS` to
+one distinct public IPv4 per service in the same comma-separated order.
+Choose a new private output directory.
+
+```sh
+set -- "$@" --from-check "${CHECKED:?}" --tun 1 \
+  --route-ip "${SERVICE_IPS:?}" --platform linux --output ./private-route
+proxy-workbench "$@"
+```
+
+In the offline preview, verify `selected_check.row`, each `target` and
+`route` pair, the platform, publishers and GET count. Save `confirm` as
+`GET_APPROVAL`. Approve one direct GET per subscription.
+
+```sh
+proxy-workbench "$@" --confirm-owner --confirm-credentials --confirm "${GET_APPROVAL:?}"
+```
+
+Review the row's protocol and source locations. Verify the routes again,
+the number of new direct GETs and up to one HTTPS check per service.
+Save the new `confirm` as `ROUTE_APPROVAL`. Approve both the exact routes
+and saving this node's credential.
+
+```sh
+proxy-workbench "$@" --confirm-owner --confirm-credentials --confirm-route \
+  --confirm "${ROUTE_APPROVAL:?}"
+```
+
+Workbench verifies all sources and hashes again. Every address must
+pass with its matching TLS name through the selected node before
+`private-route/personal-node.yaml` is written. The same rules apply to
+Desktop downloads. Each GET approval is single-use. The first new service
+check consumes the receipt for continuation, port opening and exports,
+even on failure. Finish within five minutes of the original check preview.
 
 ### Using either profile
 
@@ -1417,6 +1477,12 @@ Stopping the client can also restore a direct route. This file is separate
 from the administrator-installed default-route service.
 
 ## Verification scope
+
+The [subscription split profile tests](../tests/test_nodetun158.py) use
+simulated publishers, core and HTTPS checks. They compare CLI and loopback
+Chrome downloads with the equivalent local profile and cover changed
+routes, consent to export credentials, replay, refusal, expiry and policy changes.
+They never activate a system tunnel.
 
 The [Desktop selection tests](../tests/test_nodes323.py) compare both
 sorted views and verify selection by the original row number. On macOS,
