@@ -789,6 +789,19 @@ async function runTests() {
     assert.strictEqual(doc.getElementById("exit-ip-value").textContent, "Неизвестно");
 
     const input = doc.getElementById("import-input");
+    // A delayed file must not overwrite a newer choice or undo Clear.
+    for (const clear of [false, true]) {
+      let finish;
+      input.files = [{size:42, arrayBuffer() { return new Promise(resolve => {finish = resolve;}); }}];
+      const pendingRead = input.trigger("change");
+      input.files = [new Blob(["host,port,scheme\r\n127.0.0.1,8971,http\r\n"])];
+      await input.trigger("change");
+      if (clear) await doc.getElementById("clear-btn").trigger("click");
+      finish(await new Blob([sampleImport()]).arrayBuffer());
+      await pendingRead;
+      assert.deepStrictEqual(ui.getState().groups.map(g => g.port), clear ? [] : [8971]);
+      assert.deepStrictEqual((await ctrl.getState()).groups.map(g => g.port), clear ? [] : [8971]);
+    }
     const broken = Buffer.from(sampleImport().replace("8901", "8999"));
     broken[broken.indexOf("Berlin Port")] = 0xff;
     for (const file of [new Blob([broken]), {size:42, async arrayBuffer() { throw new Error("unreadable"); }}]) {

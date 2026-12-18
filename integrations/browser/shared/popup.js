@@ -165,6 +165,7 @@
     };
 
     let currentState = null;
+    let groupRead = 0;
     let countdown = null;
     let expiredAt = null;
     const browserApi = root.browser || root.chrome;
@@ -550,6 +551,7 @@
       els.accept.addEventListener("change", updateConfirmation);
       els.apply.addEventListener("click", async () => {
         if (!plan || els.apply.disabled) return;
+        groupRead += 1;
         const {operation, rawText, digest, issued} = plan;
         const confirmScope = els.acceptScope.checked;
         discardPlan();
@@ -605,15 +607,17 @@
     });
 
     els.clearBtn.addEventListener("click", async function () {
+      const read = ++groupRead;
       const res = await sendMessage({ type: "clear_groups" });
-      if (res && res.state) {
+      if (read === groupRead && res && res.state) {
         render(res.state, res.ok ? "Список групп очищен." : formatError(res.error), !res.ok);
       }
     });
 
-    async function handleImportText(rawText) {
+    async function handleImportText(rawText, read = ++groupRead) {
+      if (read !== groupRead) return;
       const res = await sendMessage({ type: "import_groups", rawText: rawText });
-      if (res && res.state) {
+      if (read === groupRead && res && res.state) {
         render(
           res.state,
           res.ok
@@ -630,6 +634,7 @@
       if (!file) {
         return;
       }
+      const read = ++groupRead;
       if (typeof file.size === "number" && file.size > contract.MAX_FILE_BYTES) {
         setFeedback(formatError("file_too_large"), true);
         return;
@@ -638,10 +643,10 @@
       try {
         rawText = new TextDecoder("utf-8", {fatal:true}).decode(await file.arrayBuffer());
       } catch (_err) {
-        setFeedback("Не удалось прочитать файл групп. Выберите JSON или CSV в кодировке UTF-8.", true);
+        if (read === groupRead) setFeedback("Не удалось прочитать файл групп. Выберите JSON или CSV в кодировке UTF-8.", true);
         return;
       }
-      await handleImportText(rawText);
+      await handleImportText(rawText, read);
     });
 
     return {

@@ -63,6 +63,8 @@ and clear any per-site assignments before replacing the list with CSV.
 Choose **Импорт JSON или CSV** and select the unedited file. Check the
 country filter and port before enabling a connection. Importing leaves
 the browser disconnected. A malformed row rejects the entire file.
+If you select another file or clear the groups before a slow file
+finishes reading, that earlier file cannot restore the old list.
 
 Use `host,port,scheme` or another column order from the exporter. Include
 `host` and `port` exactly once. Optional columns are `scheme`, `country` and
