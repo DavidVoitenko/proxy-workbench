@@ -5,6 +5,7 @@ import asyncio
 from collections import Counter
 from contextlib import closing, nullcontext
 import json
+import os
 import sqlite3
 import sys
 import threading
@@ -145,18 +146,31 @@ async def _measure(rows, store, jobs, configs, rules, columns):
     return limiter.backoff.get('stop_reason')
 
 
+def _local(value):
+    path = reference_pack._local(value)
+    if os.name == 'nt':
+        # The offline export refuses junctions, including in parent directories.
+        # Reject them before a lookup or checkpoint write, too.
+        from . import workspace_transfer
+        try:
+            return workspace_transfer._local_path(path)
+        except workspace_transfer.WorkspaceTransferError as exc:
+            raise ReferenceError(exc.code) from None
+    return path
+
+
 def _inputs(args):
-    data = reference_pack._local(args.data)
+    data = _local(args.data)
     if not data.is_dir():
         raise ReferenceError('invalid_data')
-    entries = integrity_pair._addresses(reference_pack._local(args.input))
+    entries = integrity_pair._addresses(_local(args.input))
     if len(entries) > MAX_ROWS:
         raise ReferenceError('too_many_accesses')
     return data, entries, _denylist(data)
 
 
 def _denylist(data):
-    rules = proxytool.load_local_denylist(data)
+    rules = proxytool.load_local_denylist(data, path=_local(str(data / 'denylist.txt')))
     if rules.error or rules.invalid:
         raise ReferenceError('invalid_denylist')
     return rules

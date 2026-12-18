@@ -82,6 +82,15 @@ class Domain(unittest.TestCase):
         self.assertEqual([(r['ipv6']['target_family'], r['ipv6']['exit_family']) for r in report['rows']],
                          [(6, 4), (6, 6)])
 
+    def test_windows_terminal_accepts_exact_crlf_selection_only(self):
+        server = self._serve([(200, b'private-body')])
+        self.access(server)
+        for reply in ('1', '1\r', '1 \r\n', '1\r\r\n', '01\r\n'):
+            self.assertEqual(self.cli(2, reply=reply), 'selection_cancelled')
+        self.lookup.assert_not_called()
+        self.assertEqual(self.cli(0, reply='1\r\n')['matching_lines']['target_ipv6'], [1])
+        self.assertEqual([path for path, _ in server.tunnels], [f'[{FIRST}]:8443'])
+
     def test_aaaa_only_no_implicit_echo_or_retry(self):
         server = self._serve([(200, V4.encode()), (200, b'private-body'), (302, b'')])
         self.access(server)

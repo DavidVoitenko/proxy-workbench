@@ -627,6 +627,12 @@ SOCKS5 and SOCKS5h are supported. Keep credentials in that file and restrict
 its permissions. The same endpoint may occur with different logins. Duplicate
 endpoint and login pairs are rejected.
 
+On Windows, save the file as UTF-8 with or without a BOM. Both CRLF and LF
+line endings work. Use local paths without `..` for the input, data folder
+and optional denylist. The Windows check and export commands reject junctions
+and other reparse points, including in parent folders. In PowerShell, enter
+the examples on one line, removing the trailing backslashes.
+
 Replace the example URL and both documentation addresses below **in both
 places**. Only public IPv4 and global unicast IPv6 addresses are accepted.
 Use an ASCII domain and a path without a query, fragment or secrets.
