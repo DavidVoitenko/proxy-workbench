@@ -66,6 +66,7 @@ _TOOLS = {
     'vpn-policy/windows-service': '--profile= --output= --arch= --confirm-owner --confirm=',
     'vpn-policy/windows-status': '--split-stdin --profile= --confirm-owner',
     'vpn-policy/macos-status': '',
+    'vpn-policy/macos-status/installed/approve-install': '--profile= --team-id=',
     'vpn-policy/macos-status/installed/status': '--profile= --team-id=',
     'vpn-policy/macos-status/installed/start': '--profile= --team-id=',
     'vpn-policy/macos-status/installed/stop': '--profile= --team-id=',

@@ -215,14 +215,44 @@ file must be regular and have one link.
 | `mihomo` | Owner-executable raw Darwin binary matching the architecture, length and SHA-256 in the [preflight table](../native/vpn-helper/src/preflight.rs) |
 | `default.json` | Mode `0600`, 1 byte to 8 MiB inclusive |
 | `default.sha256` | Mode `0600`, 64 lowercase hexadecimal characters followed by exactly one LF, covering all bytes of `default.json` |
+| `desktop.approved` | Only for a [paired installation](vpn-macos-service.md#pair-the-helper-with-signed-desktop). Root-only mode `0600`, created by the reviewed `approve-install` action. |
 | `run/` | Mode `0700`, created if absent. Only regular, non-executable cache files are accepted inside. |
 
 The helper requires real and effective UID 0, parent PID 1 and the fixed
-executable path. Parent PID alone cannot authenticate a particular job label.
+executable path. It checks the fixed system plist against its compiled hash.
+The loaded launchd job must report this PID, the fixed program and arguments,
+the reviewed plist path, the correct type and a stable positive run count.
+The helper repeats these checks and looks for a pre-existing root Mihomo
+process before the configuration test and before handing off to the core.
+An unreadable process list, occupied PF anchor or pending PF receipt blocks
+the handoff. These observations use the system tools with bounded output.
 The system `/usr/bin/codesign` checks the live helper PID with `--verify --strict`,
 the Apple anchor and the Developer ID intermediate and application certificate
-requirements. This rejects ad-hoc signatures. The check does not pin a
-specific Team ID or verify notarization.
+requirements. This rejects ad-hoc signatures. Standalone service startup
+does not pin a specific Team ID. Neither mode verifies notarization.
+
+**Source checkout after 3.2.0.** [The optional Desktop approval](../native/vpn-helper/src/macos_desktop.rs)
+records the independently supplied Team ID, version, SHA-256 of the fixed
+Desktop launcher, helper, core, system plist and approved profile. No
+credential or caller path enters the record. The helper checks its own
+live signature and its on-disk executable and verifies the signed
+`/Applications/Proxy Workbench.app` bundle, including nested code. The
+requirement matches the Desktop updater's bundle ID, name, executable,
+both version fields and certificate checks. Both programs must have
+the approved Team ID. The service revalidates the files before each
+core invocation. The Desktop executable is never run by the helper.
+
+The [ordinary CLI](../proxy_workbench/vpn_macos_control.py) checks for
+the protected file by metadata only. The administrator's `status`, `start`
+and `pf-arm` commands must match the pairing mode and, for a paired
+installation, the current launcher hash. The administrator controls the
+installation directory. Removing an approval would select standalone
+mode on the next fresh review. Treat a missing approval as an installation
+failure if the service was paired. A malformed record never selects
+standalone mode. To permit local recovery, `stop` does not require Desktop.
+Approval, start and arm previews have a two-minute wall-clock limit.
+This catches stale handoffs and assumes a trusted local administrator and
+system clock. It does not authenticate the preview or replace the review.
 
 The helper runs `mihomo -t -d RUN -f -` and only on success replaces itself
 with `mihomo -d RUN -f -`. Here `RUN` is the absolute path of `run/`, used as
@@ -696,7 +726,9 @@ privileged Python process, PF daemon, shell, elevation request or listener.
   zero is a wildcard and cannot be selected separately. Do not use this as
   a boundary against raw packets from privileged software. The exception
   is for a root socket to one approved IP and port, without process binding.
-* The helper locks its verified executable during PF operations, requires
+* The controller and service lock the verified helper executable across
+  job changes, launch checks and all PF operations. The service allows
+  three seconds for a requesting controller to return. The helper requires
   an empty dedicated anchor, checks syntax, then saves the expected rule
   listing as `pf.expected` (root, 0600, exclusive creation) in the installation
   directory. The receipt contains private network details. Only filter rules
@@ -705,14 +737,19 @@ privileged Python process, PF daemon, shell, elevation request or listener.
   and any active rules in place.
 * `pf-status TEAM HELPER_SHA256` and
   `pf-release TEAM HELPER_SHA256 --accept-direct` require the same trusted
-  signed helper. Recovery skips job, core, routes and profile checks.
-  The latter operation only loads an empty filter after matching the
-  receipt twice against the anchor, then verifies emptiness before removing
+  signed helper. Neither requires installed Desktop, core, profile or
+  route files. Status also works during a running job. Release requires a
+  stopped job or the specific launchctl missing-service diagnostic and
+  no observed root Mihomo process. The helper rechecks this state across
+  a 60-second interactive terminal confirmation, compares the receipt
+  and anchor again and loads an empty filter only if the anchor is
+  occupied. It verifies emptiness and stopped state before removing
   the receipt. A second attempt can finish after a lost reply. Exclusive
   administrative ownership is essential. PF readback and load are separate
   calls and cannot prevent a competing writer.
 
-On a Mac, run `python3 -m unittest tests.test_macpf204` with Cargo installed.
-The test uses the ordinary CLI, temporary files and a Rust test double for
+On a Mac, run `python3 -m unittest tests.test_macpf204 tests.test_macguard155`
+with Cargo installed. These tests use the ordinary CLI, temporary files
+and a Rust test double for
 every system command and interface observation. This does not exercise a
 real PF parser, kernel socket layout, administrator account or traffic path.

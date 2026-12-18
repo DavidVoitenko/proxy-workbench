@@ -21,7 +21,7 @@ _LIMIT = 65536
 def _read(*command):
     """Bound the combined output while reading, including diagnostics on failures."""
     data = bytearray()
-    deadline = time.monotonic() + 2
+    deadline = time.monotonic() + (15 if command[:1] == ('/usr/bin/codesign',) else 2)
     try:
         with subprocess.Popen(command, env=_ENV, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT) as child:
@@ -89,7 +89,8 @@ def _job(*, installed=False):
         return 'unexpected', None
     if installed and (fields.get('path') != '/Library/LaunchDaemons/' + _LABEL + '.plist'
                       or fields.get('type') != 'LaunchDaemon'
-                      or not re.fullmatch('0|[1-9][0-9]{0,9}', fields.get('runs', ''))):
+                      or not re.fullmatch('0|[1-9][0-9]{0,9}', fields.get('runs', ''))
+                      or int(fields['runs']) > 0xffffffff):
         return 'unexpected', None
     if fields['state'] in ('not running', 'exited', 'waiting'):
         if installed:
