@@ -190,6 +190,10 @@ class _Plan:
     create: list = field(default_factory=list)
     remove: list = field(default_factory=list)
     skipped: int = 0
+    collision_removals: int = 0
+    password_only: int = 0
+    parameters_only: int = 0
+    both: int = 0
     replacement_review: str | None = None
     usage_gb: tuple[float, float | None] | None = None
     require_current: Callable[[], None] | None = None
@@ -198,6 +202,15 @@ class _Plan:
         replaced = sum(bool(old) for _, old in self.create)
         return dict(added=len(self.create) - replaced, changed=replaced, unchanged=self.keep,
                     removed=len(self.remove) - replaced, skipped=self.skipped)
+
+    def review_counts(self, summary):
+        # The legacy summary counts unchanged accesses, including label edits.
+        # Split those edits out for review without changing sync decisions.
+        return dict(before=self.keep + len(self.remove), after=self.keep + len(self.create),
+                    missing=summary['removed'] - self.collision_removals,
+                    collision_removals=self.collision_removals, password_only=self.password_only,
+                    parameters_only=self.parameters_only, both=self.both,
+                    country_only=len(self.countries), unchanged=self.keep - len(self.countries))
 
 
 def _link_key(source, identity):
@@ -282,9 +295,10 @@ def _plan(store, rows, source=SOURCE):
         if record['id'] in managed:
             key = managed[record['id']]
             item = incoming.get(key)
-            same = (item is not None and item.key == identity and
-                    hmac.compare_digest(secret.password.encode(), item.password.encode()))
-            old[key] = (record, same)
+            parameters_changed = item is not None and item.key != identity
+            password_changed = item is not None and not hmac.compare_digest(
+                secret.password.encode(), item.password.encode())
+            old[key] = (record, parameters_changed, password_changed)
         else:
             manual.add(identity)
     if set(by_key) != set(old):
@@ -302,17 +316,28 @@ def _plan(store, rows, source=SOURCE):
         prior = old.get(row.identity)
         if row.entry.key in manual:
             plan.skipped += 1
-        elif prior and prior[1]:
+            if prior:
+                plan.collision_removals += 1
+        elif prior and not (prior[1] or prior[2]):
             plan.keep += 1
             if row.country != by_key[row.identity][1]:
                 plan.countries.append((row.country, _link_key(source, row.identity)))
             del old[row.identity]
         else:
-            previous = personal._public(prior[0], 'system') if prior else None
+            previous = None
+            if prior:
+                record, parameters_changed, password_changed = prior
+                previous = personal._public(record, 'system')
+                if parameters_changed and password_changed:
+                    plan.both += 1
+                elif parameters_changed:
+                    plan.parameters_only += 1
+                else:
+                    plan.password_only += 1
             plan.create.append((row, previous))
     if not plan.create and not plan.keep:
         raise personal.PersonalError('provider_conflict')
-    plan.remove = [(item['id'], item['secret_ref']) for item, _ in old.values()]
+    plan.remove = [(item['id'], item['secret_ref']) for item, _, _ in old.values()]
     return plan
 
 
@@ -1056,6 +1081,8 @@ class Sync:
                 self.expiry = threading.Timer(ttl, self._expire, args=(ticket,))
                 self.expiry.daemon = True
                 self.expiry.start()
+                if review:
+                    summary['review_counts'] = plan.review_counts(summary)
                 return dict(ticket=ticket, review=bool(review), **summary)
         except Exception as exc:
             code = _failure(exc)

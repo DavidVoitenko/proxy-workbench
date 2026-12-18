@@ -103,7 +103,7 @@ def _own_children(kernel):
 class _Session:
     failed = False
 
-    def __init__(self, stack):
+    def __init__(self, stack, *, checkpoint_only=False):
         self.stack = stack
         self.kernel = c.WinDLL('kernel32', use_last_error=True)
         self.advapi = c.WinDLL('advapi32', use_last_error=True)
@@ -111,6 +111,8 @@ class _Session:
         self.files = []
         self.kernel.CreateFileW.restype = w.HANDLE
         self.kernel.CreateFileW.argtypes = [w.LPCWSTR, w.DWORD, w.DWORD, w.LPVOID, w.DWORD, w.DWORD, w.HANDLE]
+        if checkpoint_only:
+            return
         directory = vpn_local_routes._windows_directory()
         self.exe = _path(str(directory / 'OpenSSH' / 'ssh.exe'))
         binary = Path(self.exe)
@@ -213,6 +215,6 @@ class _Session:
 
 
 @contextmanager
-def session():
+def session(*, checkpoint_only=False):
     with ExitStack() as stack:
-        yield _Session(stack)
+        yield _Session(stack, checkpoint_only=checkpoint_only)

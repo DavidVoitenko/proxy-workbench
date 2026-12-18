@@ -1049,6 +1049,9 @@ class PersonalDesk:
         except RuntimeError:
             self.worker = self._check_queue = None
             raise PersonalError('unavailable') from None
+        # The desk lock still excludes the worker's first admission and save.
+        if self._check_queue.batch:
+            self._file.reuse_check_credentials(True)
         if manual:
             self._remaining = None if remaining.saved else remaining
         return dict(started=True)
@@ -1154,6 +1157,8 @@ class PersonalDesk:
                 except Exception:
                     self.progress['error'] = 'unavailable'
                 finally:
+                    if self._check_queue.batch and self._file is not None:
+                        self._file.reuse_check_credentials(False)
                     self._check_queue = None
                     self.trial.on_finished()
 

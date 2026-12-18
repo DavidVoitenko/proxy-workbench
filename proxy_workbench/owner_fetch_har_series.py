@@ -1,0 +1,108 @@
+"""Compare two non-overlapping periods of private, dated owner HARs offline."""
+from __future__ import annotations
+
+from collections import defaultdict
+from fractions import Fraction
+import json
+import re
+from statistics import median
+
+from . import har_report_compare, owner_fetch_har as har
+from .route_policy import unique_fields
+
+
+def limit(value, maximum):
+    if value is None:
+        return Fraction(0)
+    if not re.fullmatch(r'[0-9]{1,16}(?:\.[0-9]{1,3})?', value):
+        raise ValueError
+    number = Fraction(value)
+    if number > maximum:
+        raise ValueError
+    return number
+
+
+def _load(paths, read):
+    if not 1 <= len(paths) <= har.MAX_TIMELINE_ENTRIES:
+        raise ValueError
+    size = har.MAX_HAR_BYTES * (har.MAX_TIMELINE_ENTRIES if len(paths) == 1 else 1)
+    scope = None
+    seen = set()
+    rows = []
+    for path in paths:
+        raw = read(path, size)
+        doc = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+        log = doc['log']
+        timeline = log['comment'] == har.TIMELINE_COMMENT
+        if timeline:
+            if len(paths) != 1:
+                raise ValueError
+        elif log['comment'] != har.DIAGNOSTIC_COMMENT or len(raw) > har.MAX_HAR_BYTES:
+            raise ValueError
+        # Checks the full recorder layout, status, result, sizes and scope for every row.
+        har_report_compare.analyze(doc, 'series', {'owner.invalid'})
+        if scope is not None and log[har.SCOPE_FIELD] != scope:
+            raise ValueError
+        scope = log[har.SCOPE_FIELD]
+        if not timeline:
+            digest = har.recording_digest(doc)
+            if digest in seen or rows and log['entries'][0]['_observedAt'] < rows[-1]['_observedAt']:
+                raise ValueError
+            seen.add(digest)
+        rows.extend(log['entries'])
+    return scope, timeline, rows
+
+
+def _summary(rows):
+    failures = defaultdict(list)
+    times = []
+    for index, row in enumerate(rows, 1):
+        if row['_result'] == 'success':
+            # Decimal milliseconds and even-sample midpoints must compare exactly at a CI limit.
+            times.append(Fraction(str(row['time'])))
+        else:
+            info = har.diagnosis(row)
+            key = info['source'], row['response']['status'], row['_result'], info['diagnosis']
+            failures[key].append(index)
+    times.sort()
+    n = len(times)
+    rate = Fraction(100 * n, len(rows))
+    middle = median(times) if n else None
+    summary = dict(samples=len(rows), successes=n, failures=len(rows) - n, success_pct=round(float(rate), 4),
+                   median_ms=float(middle) if n else None, p95_ms=float(times[(95 * n - 1) // 100]) if n else None)
+    return summary, failures, rate, middle
+
+
+def compare(before, after, read, max_drop, max_rise):
+    scope, timeline, left = _load(before, read)
+    other, later_timeline, right = _load(after, read)
+    stamp = 'startedDateTime' if timeline else '_observedAt'
+    if scope != other or timeline != later_timeline or left[-1][stamp] >= right[0][stamp]:
+        raise ValueError
+
+    first, old, old_rate, old_median = _summary(left)
+    last, new, new_rate, new_median = _summary(right)
+    types = []
+    for key in sorted(old.keys() | new.keys()):
+        source, status, result, diagnosis = key
+        earlier, later = old.get(key, []), new.get(key, [])
+        types.append(dict(source=source, status=status, result=result, diagnosis=diagnosis,
+                          before_entries=earlier, after_entries=later,
+                          delta_pp=round(100 * (len(later) / len(right) - len(earlier) / len(left)), 4)))
+
+    change = new_rate - old_rate
+    reasons = []
+    if change < -max_drop:
+        reasons.append('success_rate_drop')
+    delta = None
+    if old_median is None or new_median is None:
+        reasons.append('no_success_timing_pair')
+    else:
+        delta = new_median - old_median
+        if delta > max_rise:
+            reasons.append('median_time_rise')
+    return dict(schema=1, kind='owner_series_compare', mode='timeline' if timeline else 'diagnostics',
+                before=first, after=last, success_delta_pp=round(float(change), 4),
+                median_delta_ms=float(delta) if delta is not None else None, failure_types=types,
+                max_success_drop_pp=float(max_drop), max_median_rise_ms=float(max_rise),
+                review_required=bool(reasons), review_reasons=reasons)

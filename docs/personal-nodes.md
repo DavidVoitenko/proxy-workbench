@@ -14,8 +14,9 @@ link list, or a Clash or Mihomo list in
 [YAML](#import-a-clash-or-mihomo-yaml-list) or
 [JSON](#import-a-clash-or-mihomo-json-list).
 The limit is 16 KiB for the file and 4,096 ASCII characters per link.
-The CLI can also [combine several local files](#combine-several-private-files-in-the-cli)
-within the same limits.
+[Desktop](#combine-several-private-files-in-desktop) and the
+[CLI](#combine-several-private-files-in-the-cli) can combine several
+local files within the same limits.
 On macOS and Linux, use a regular file owned by you
 with mode 0600 or 0400 and no extra hard links. On Windows use Python
 3.13 or later on a fixed drive, absolute local paths and an owner-only
@@ -196,7 +197,7 @@ blocks profile export. Use a different password for the local port.
    For an ordered choice of several nodes before one HTTPS check, see
    [Choose an available node before opening one port](#choose-an-available-node-before-opening-one-port).
 5. Choose **Close port** or wait for expiry. Closing the tab alone leaves
-   the session running. Exiting Desktop, changing the private file or
+   the session running. Exiting Desktop, changing any input file or
    denying the endpoint closes the port. A network hold or change detected
    by the Desktop host invalidates approval. Stop using the address in your
    application before another process can reuse it.
@@ -208,6 +209,33 @@ does not inspect application TLS. Keep HTTPS and certificate checks enabled
 in your client. The port is separate from the main gateway. Desktop keeps
 the latest check in memory and shows no server credentials or addresses
 in the result rows.
+
+### Combine several private files in Desktop
+
+In **Gateway → Personal nodes**, enter the first full path as usual.
+Under **Additional .conf files**, enter up to seven more full paths,
+one per line. Use the same [private file permissions](#prepare-a-private-list)
+for every file. The combined limit is **eight input rows and 16 KiB**
+before removing duplicates. Each file can use a different supported
+format. A repeated path, duplicate within a file or invalid input
+rejects the whole selection. Keep paths within 4,096 characters each.
+The Desktop request, including the paths and hostnames, must fit in
+64 KiB of JSON. The files themselves stay on disk.
+
+Choose **Review nodes**. Check the numbered paths and each node's
+file and row. The first occurrence sets its combined row number.
+**Also in** shows identical entries in later files. For example, if
+file 2 repeats the first node from file 1, that node appears once and
+is checked once per service. Use combined row numbers when opening a
+port for one node or [choosing an order](#choose-an-available-node-before-opening-one-port).
+
+Keep **all paths in the same order** to continue a check or review a
+passed row from Results. Re-enter them after a reload. The results
+show only file and row numbers for the sources. Editing or replacing
+even a file containing only duplicates invalidates the review and
+stops a running port. For a split TUN or Android export, clear the
+additional paths and check a single file again. A subscription also
+requires a single source file.
 
 ## Check several services on the same node
 
@@ -260,7 +288,7 @@ certificate verification enabled in each application.
 During a batch, **Gateway → Personal nodes** shows each completed
 response. Choose **Cancel** to stop starting new requests. A previously
 sent request may finish. Its result counts toward progress. To continue,
-leave the original path and hostname in place and choose **Review
+leave the original paths and hostnames in place and choose **Review
 unfinished rows**. Review the remaining row numbers and confirm again.
 This action skips completed requests. For example, if the core exits
 immediately after the sixth response in a list of eight, Desktop keeps
@@ -274,7 +302,7 @@ rows appear in the same table as ordinary proxies. They show the protocol,
 response, elapsed time when available and local check time. Counts, page
 selection, sorting, filters and bulk exports of public addresses stay
 separate. To open a passed row, choose **Review this node in Gateway**.
-The host and path must still match. Re-enter them if you reloaded the tab.
+The hosts and paths must still match. Re-enter them if you reloaded the tab.
 Starting the port needs a new approval and a successful repeat check
 of that row. A new check replaces the previous batch in memory.
 
@@ -354,8 +382,8 @@ every file during a check or live port session. Start a fresh review
 after any change.
 
 You can omit `--resumable` for an ordinary check or preview a separate
-`--serve` operation. Combining files is limited to CLI checks and local
-ports. Use one file for Desktop, subscriptions and profile exports.
+`--serve` operation. Combining files is limited to checks and local ports
+in Desktop and the CLI. Use one file for subscriptions and profile exports.
 
 ### Choose an available node before opening one port
 
@@ -797,6 +825,11 @@ Stopping the client can also restore a direct route. This file is separate
 from the administrator-installed default-route service.
 
 ## Verification scope
+
+The [Desktop multi-file tests](../tests/test_profile229.py) exercise
+review in Chrome, duplicate locations, consent reset, results after
+reload, interruption, continuation, selected rows and source changes
+with simulated core and HTTPS checks.
 
 The [multi-file CLI tests](../tests/test_nodes228.py) combine Base64 links,
 JSON and YAML with simulated core and HTTPS checks. They cover duplicate

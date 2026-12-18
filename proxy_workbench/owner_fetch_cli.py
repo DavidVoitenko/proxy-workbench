@@ -44,6 +44,14 @@ def _parser():
                         help='record one GET or refused CONNECT with observation time and normalized Retry-After')
     parser.add_argument('--review-failures', metavar='HAR', nargs='+', action=_Selection,
                         help='offline only, compare diagnostic HARs in order and estimate the longest wait')
+    parser.add_argument('--series-before', metavar='HAR', nargs='+', action=_Selection,
+                        help='offline baseline, one timeline or ordered diagnostic HARs, with --series-after')
+    parser.add_argument('--series-after', metavar='HAR', nargs='+', action=_Selection,
+                        help='offline later series of the same kind and scope, with --series-before')
+    parser.add_argument('--max-success-drop-pp', metavar='N', action=_Selection,
+                        help='allowed drop in success rate for series, in percentage points (default 0)')
+    parser.add_argument('--max-median-rise-ms', metavar='N', action=_Selection,
+                        help='allowed increase in median successful transfer time for series, in ms (default 0)')
     parser.add_argument('--preset', help='named preset configured on Desktop')
     parser.add_argument('--country', help='two-letter uppercase group filter, if set')
     parser.add_argument('--output', help='new private HAR file, required for a GET')
@@ -390,7 +398,30 @@ def _destination(stack, path):
     raise _Error('choose a new --output, --save-session or --save-receipt file')
 
 
+def _compare_series(args):
+    from . import owner_fetch_har_series as series
+
+    allowed = {'series_before', 'series_after', 'max_success_drop_pp', 'max_median_rise_ms'}
+    if (not args.series_before or not args.series_after or any(
+            value is not None and value is not False for name, value in vars(args).items() if name not in allowed)):
+        raise _Error('use --series-before and --series-after with optional series limits only')
+    try:
+        drop = series.limit(args.max_success_drop_pp, 100)
+        rise = series.limit(args.max_median_rise_ms, 2**53 - 1)
+    except ValueError:
+        raise _Error('use nonnegative limits with up to three decimal places and at most 100 percentage points') from None
+    try:
+        report = series.compare(args.series_before, args.series_after, _read, drop, rise)
+    except (OSError, ValueError, TypeError, KeyError, RecursionError, OverflowError):
+        raise _Error('check private 0600 timelines or diagnostic HARs, matching scope, duplicates and order') from None
+    print(json.dumps(report, allow_nan=False))
+    return int(report['review_required'])
+
+
 def _run(args):
+    if any(value is not None for value in (args.series_before, args.series_after,
+                                           args.max_success_drop_pp, args.max_median_rise_ms)):
+        return _compare_series(args)
     if args.review_failures is not None:
         if (not 1 <= len(args.review_failures) <= owner_fetch_har.MAX_TIMELINE_ENTRIES or any(
                 value is not None and value is not False for name, value in vars(args).items()

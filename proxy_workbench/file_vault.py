@@ -118,6 +118,7 @@ class FileVault(vaults.MemoryVault):
         self.stamp = _stamp(self.path)
         self._changes = -1
         self._cipher = None
+        self.reuse_check_credentials(False)
         if not supported():
             raise VaultError('vault_unsupported')
         if not isinstance(password, str) or not 12 <= len(password) <= 1024 or not password.strip():
@@ -167,6 +168,39 @@ class FileVault(vaults.MemoryVault):
         if self.unlock_id != unlock_id or _stamp(self.path) != self.stamp:
             raise VaultError('vault_changed')
 
+    def reuse_check_credentials(self, enabled):
+        """Keep at most one encoding, only during this unlock's saved check."""
+        self._reuse_credentials = enabled
+        self._packed_credentials = None
+
+    def stage(self, ref, payload):
+        # Rotation can replace a frozen payload without changing its ref.
+        self._packed_credentials = None
+        return super().stage(ref, payload)
+
+    def delete(self, ref):
+        self._packed_credentials = None
+        return super().delete(ref)
+
+    def lock(self):
+        self.reuse_check_credentials(False)
+        super().lock()
+
+    def _credentials(self, conn):
+        # Recheck the committed references and readiness on *every* seal.
+        # This also covers DB-only removals and changes to provider keys.
+        refs = {ref for ref, in conn.execute('SELECT secret_ref FROM accesses WHERE secret_ref IS NOT NULL')}
+        if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='provider_account'").fetchone():
+            refs.update(ref for ref, in conn.execute('SELECT ref FROM provider_account'))
+        if any(self.state(ref) != vaults.STATE_READY for ref in refs):
+            raise VaultError('invalid_record')
+        if self._packed_credentials is not None and self._packed_credentials[0] == refs:
+            return self._packed_credentials[1]
+        keys = json.dumps({ref: asdict(self.get(ref)) for ref in refs}, separators=(',', ':')).encode()
+        if self._reuse_credentials:
+            self._packed_credentials = refs, keys
+        return keys
+
     def save(self, conn):
         """Atomically replace only the file that this instance opened."""
         self._check()
@@ -174,25 +208,19 @@ class FileVault(vaults.MemoryVault):
             return
         if conn.in_transaction or _stamp(self.path) != self.stamp:
             raise VaultError('vault_changed')
-        # Include only credentials in the committed index. A dropped or failed
-        # operation must not leave a recoverable orphan in a later save.
-        refs = {ref for ref, in conn.execute('SELECT secret_ref FROM accesses WHERE secret_ref IS NOT NULL')}
-        if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='provider_account'").fetchone():
-            refs.update(ref for ref, in conn.execute('SELECT ref FROM provider_account'))
-        if any(self.state(ref) != vaults.STATE_READY for ref in refs):
-            raise VaultError('invalid_record')
-        keys = json.dumps({ref: asdict(self.get(ref)) for ref in refs}, separators=(',', ':')).encode()
-        raw = len(keys).to_bytes(8, 'big') + keys + conn.serialize()
+        keys = self._credentials(conn)
+        raw = b''.join((len(keys).to_bytes(8, 'big'), keys, conn.serialize()))
         if len(raw) + len(self.header) + NONCE + 16 > MAX_SIZE:
             raise VaultError('vault_size')
         nonce = secrets.token_bytes(NONCE)
-        encrypted = self.header + nonce + self._cipher.encrypt(nonce, raw, self.header)
+        encrypted = self._cipher.encrypt(nonce, raw, self.header)
         parent = self.path.parent.lstat() if self.stamp is None else None
         tmp = None
         try:
             with tempfile.NamedTemporaryFile(dir=self.path.parent, prefix='.pwb-sealed-', delete=False) as handle:
                 created = os.fstat(handle.fileno())
                 tmp = Path(handle.name)
+                handle.write(self.header + nonce)
                 handle.write(encrypted)
                 handle.flush()
                 _durable_file(handle.fileno())

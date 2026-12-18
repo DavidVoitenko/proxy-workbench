@@ -9,7 +9,7 @@
     provider_format: 'provider.theProviderSentAnIncompleteOr',
     provider_limit: 'provider.theListExceedsTheTimeSize',
     provider_rate: 'provider.theProviderRequestedAPauseTry',
-    provider_reduced: 'provider.fewer',
+    provider_reduced: 'provider.removalReview',
     provider_empty: 'provider.noValidEntriesThePreviousList',
     provider_conflict: 'provider.checkExistingAddressesOrDisconnectThe',
     vault_unavailable: 'provider.unlockThePasswordStore',
@@ -1509,6 +1509,13 @@
         (' ' + uiLabel('provider.unchanged') + ' ') + plan.unchanged + (' ' + uiLabel('provider.removed') + ' ') + plan.removed +
         (' ' + uiLabel('provider.manualMatchesSkipped') + ' ') + plan.skipped;
     }
+    function reviewLines(plan) {
+      if (!plan.review_counts) return [counts(plan)];
+      const values = {added:plan.added, removed:plan.removed, changed:plan.changed, skipped:plan.skipped,
+        ...plan.review_counts};
+      return [uiLabel('provider.reviewTotals', values), uiLabel('provider.reviewRemovals', values),
+        uiLabel('provider.reviewChangesByType', values), uiLabel('provider.reviewKept', values)];
+    }
     async function run(action, fields, done) {
       if (current !== turn || area.inert) return;
       const mode = storage;
@@ -1618,10 +1625,10 @@
           run('refresh', fields, result => {
             if (!result.review) return changed(result);
             pending = {ticket:result.ticket, storage, source};
-            const details = counts(result);
-            review.append(hint(errorText('provider_reduced', source)), hint(details),
+            const details = reviewLines(result);
+            review.append(hint(errorText('provider_reduced', source)), ...details.map(hint),
               button(uiLabel('provider.apply'), () => {
-                if (confirm(names[source] + '\n' + details + '\n' + guard)) {
+                if (confirm([names[source], ...details, guard].join('\n'))) {
                   run('apply', {ticket:result.ticket, confirm:true}, changed);
                 }
               }), button(uiLabel('personal.close'), () => { discard(); review.replaceChildren(); }));

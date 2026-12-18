@@ -36,6 +36,35 @@ Changing a provider password for the same provider ID invalidates old results, k
 
 The implementation has been exercised against synthetic responses through the desktop API, both with an in-memory vault and the encrypted file. No production account was used.
 
+## Review a provider list before applying it
+
+When a refresh needs approval, check the counts above **Apply changes**.
+If a scheduled refresh stopped for approval, choose **Review changes**
+first to retrieve the current list. The panel and confirmation dialog
+show the same comparison for the selected connection.
+
+- The arrow shows the current and proposed numbers of managed entries.
+  A change from 10 to 10 can still mean one removal and one addition.
+- Removals include missing provider IDs and previously managed entries
+  whose new login conflicts with another saved entry. Skipped incoming
+  rows count separately and never overwrite that other entry.
+- For the same ID, access changes count once per entry. The breakdown
+  separates changes to the password, the endpoint or username, and both.
+  The endpoint includes the protocol, host and port.
+- A change to the country label alone appears separately. Unchanged
+  entries in this comparison retain both the access and the label.
+
+Cancel the confirmation to keep reviewing. Close the review to discard it.
+Applying uses the reviewed list without another download. The usual ticket
+expiry, local revision checks and file checks still apply.
+
+With `review: true`, the local `provider-refresh` response includes
+`review_counts` with integer counts only. It contains `before`, `after`,
+`missing`, `collision_removals`, `password_only`, `parameters_only`, `both`,
+`country_only` and `unchanged`. The existing top-level `added`, `removed`,
+`changed`, `unchanged` and `skipped` keep their meanings. Top-level
+`unchanged` counts unchanged access, including country-only edits.
+
 ## Resume an interrupted Webshare list
 
 Open the connected Webshare account or the provider refresh calendar to see

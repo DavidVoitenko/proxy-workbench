@@ -236,7 +236,7 @@ class _Window:
                 raise ValueError
             signals, paired = _signals(row, reports, pair, config['targets'])
             if https is not None:
-                https.add(position, row, reports, pair, signals, config['targets'], record[8], started)
+                https.add(position, row, reports, pair, signals, record[8], started)
             for window in windows:
                 if not pair or now - at > TARGET_OUTAGE_WINDOW_S or not row_fresh(row, now):
                     window.fresh = False
@@ -524,9 +524,9 @@ def _job(conn, scope, config, now, *, https=None):
 
 def review(conn, scope, config, now, *, keys=None):
     """Keep the original queue report. Optionally compare earlier complete jobs."""
-    https = target_health_https.Comparison()
+    https = target_health_https.Comparison(config, now)
     report, selected = _job(conn, scope, config, now, https=https)
-    report['https_comparison'] = https.result(report, config)
+    report['https_comparison'], report['https_comparisons'] = https.result(report)
     if not selected:
         report['service_review'] = dict(report['diagnosis'], windows=[])
         return report

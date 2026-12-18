@@ -120,7 +120,7 @@ proxy-workbench
 
 ## Первая проверка
 
-**Рабочая ветка.** Для проверки своих узлов из нескольких файлов укажите [`node-port --conf ФАЙЛ --add-conf ФАЙЛ`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#combine-several-private-files-in-the-cli). Совпадающие подключения проверяются один раз. В **Результатах** для завершённого задания с прямой проверкой можно сравнить [ошибки сертификатов, соединения TLS и ответы HTTP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#locate-an-https-failure-in-a-saved-job).
+**Рабочая ветка.** Для проверки своих узлов из нескольких файлов укажите [`node-port --conf ФАЙЛ --add-conf ФАЙЛ`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#combine-several-private-files-in-the-cli). Совпадающие подключения проверяются один раз. В **Результатах** для завершённого задания с прямой проверкой можно сравнить [ошибки сертификатов, соединения TLS и ответы HTTP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#locate-an-https-failure-in-a-saved-job). В [Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#combine-several-private-files-in-desktop) введите каждый дополнительный путь с новой строки. [Сравнение HTTPS](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-https-paths-for-each-service) показывает результаты по каждому сервису и номер записи при сбое на одном пути.
 
 **Рабочая ветка.** После прерывания повторите [тот же поиск](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#поведение-после-возобновления). Если свежие замеры по-прежнему подтверждают цель `--want`, Workbench пропустит оставшиеся загрузки. При устаревших результатах сбор может продолжиться в исходных пределах. Для проверки сайта и эхо по IPv6 с сохранением прогресса [`--workers 2`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#resume-a-site-and-echo-check) запускает две строки параллельно.
 
@@ -299,7 +299,7 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Подключить приложение к шлюзу
 
-**Рабочая ветка.** В настройках VPN можно [проверить сразу несколько профилей устройств](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#watch-several-device-refreshes-together). Выберите от 2 до 32 активированных ссылок и обновите подписки на устройствах. Владелец увидит, какие файлы отправлены целиком. Импорт проверьте на самом устройстве.
+**Рабочая ветка.** В настройках VPN можно [проверить сразу несколько профилей устройств](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#watch-several-device-refreshes-together). Выберите от 2 до 32 активированных ссылок и обновите подписки на устройствах. Владелец увидит, какие файлы отправлены целиком. Импорт проверьте на самом устройстве. Для проверки нескольких комплектов перед передачей повторите [`--recheck-bundle КАТАЛОГ SHA256`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#recheck-several-saved-bundles-offline) с утверждённой контрольной суммой каждого каталога.
 
 **Рабочая ветка.** Чтобы заново открыть [сохранённый порт Scrapoxy](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#возобновление-работы-клиентов-после-перезапуска), выберите сохранённый профиль HTTPS с определением страны. Нажмите **Перепроверить сохранённых клиентов**. Подтвердите порт и выдачу новых паролей отдельно после успешной проверки всех назначенных записей и стран.
 
@@ -461,7 +461,7 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Получить результаты через локальный API
 
-**Рабочая ветка.** Чтобы получить свежие результаты во время поиска, добавьте [`min_valid_seconds=60`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#require-time-left-before-selecting-a-job-result) к `matches=true`. Сначала сервер исключит адреса, действующие не дольше минуты, затем выберет первые результаты. В [watch-jobs](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#select-by-remaining-lifetime) вместе с `--matches` можно указать `--min-valid-seconds 60`, в том числе для непрерывного вывода.
+**Рабочая ветка.** Чтобы получить свежие результаты во время поиска, добавьте [`min_valid_seconds=60`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#require-time-left-before-selecting-a-job-result) к `matches=true`. Сначала сервер исключит адреса, действующие не дольше минуты, затем выберет первые результаты. В [watch-jobs](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#select-by-remaining-lifetime) вместе с `--matches` можно указать `--min-valid-seconds 60`, в том числе для непрерывного вывода. Для 2–50 личных заданий повторите `--job ID` с [`--batch-matches`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#follow-several-private-searches). Обновляйте каждый список отдельно по ID задания. В выводе есть личные адреса.
 
 **Рабочая ветка.** В [`wait-profile`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#watch-one-refresh-after-a-core-or-profile-change) передайте ревизию подписки и прежнее значение счётчика. Поле `full` показывает новую полную запись. Ни 304, ни успешная отправка не подтверждают импорт файла на телефоне.
 
@@ -585,6 +585,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 <a id="export"></a>
 
 ## Выгрузить результаты
+
+**Рабочая ветка.** Для сохранённой [проверки IPv6](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#export-completed-site-and-echo-matches) задайте `--require exit` для адреса выхода или `--require site` для сайта. По умолчанию нужны оба подтверждения. В [`owner-har`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#compare-stability-and-speed-offline) можно сравнить доли успеха и медианы времени для двух серий без новых запросов.
 
 **Рабочая ветка.** Перед проверкой SSH-серверов можно [рассчитать месячную стоимость](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#estimate-monthly-vps-costs) по своим тарифам командой `ssh-port estimate --quote ФАЙЛ`. Для автономной выгрузки правил или DNS доступен [подписанный список доменов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#select-a-signed-domain-blocklist).
 
@@ -716,7 +718,7 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 ## Решение проблем
 
-**Рабочая ветка.** После обрыва откройте прежний зашифрованный файл для [продолжения обновления Decodo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#recovering-a-decodo-refresh). Для [Proxy-Seller](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#proxy-seller) подтвердите замену реквизитов перед применением. Число записей при такой замене может не измениться.
+**Рабочая ветка.** После обрыва откройте прежний зашифрованный файл для [продолжения обновления Decodo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#recovering-a-decodo-refresh). Для [Proxy-Seller](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#proxy-seller) подтвердите замену реквизитов перед применением. Число записей при такой замене может не измениться. В [сводке](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#review-a-provider-list-before-applying-it) видны смена паролей, адресов и логинов, правки страны и конфликты. Чтобы узнать остаток серии SSH, укажите исходные профили и [`--status ИМЯ`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#inspect-saved-progress-offline).
 
 **Рабочая ветка.** В Linux до переподключения запустите [`vpn-policy linux-status --wait-recovered 90`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-status.md#wait-for-recovery-after-a-wi-fi-interruption). После восстановления администратору нужно заново снять состояние сетевого экрана. Прошлое восстановление не засчитывается.
 

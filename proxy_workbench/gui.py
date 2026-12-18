@@ -7198,7 +7198,7 @@ UI_ASSETS = {
 _OWNER_PANELS = {
     '/api/asset-review': MAX_BODY,
     '/api/tailnet-panel': 4096, '/api/connection-review': 256 * 1024,
-    '/api/wireguard-panel': 8192, '/api/wireguard-port': 65536, '/api/node-port': 8192, '/api/ssh-port': 1024,
+    '/api/wireguard-panel': 8192, '/api/wireguard-port': 65536, '/api/node-port': 65536, '/api/ssh-port': 1024,
     '/api/host-vpn': 1024, '/api/provider-invoice': 2 * 1024 * 1024,
     '/api/purchase-claim': 8192,
     '/api/personal-ca-panel': 65536, '/api/device-replacement': 16384,

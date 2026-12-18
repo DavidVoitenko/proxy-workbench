@@ -30,6 +30,8 @@ _TICKET = re.compile(r'sp1\.([0-9]{10})\.([0-9a-f]{32})\.([0-9a-f]{64})')
 _PREFIX = b'\x00\x00\x00\x0bssh-ed25519\x00\x00\x00\x20'
 _LOOPBACK = '127.0.0.1'
 _ZERO = bytes(6)
+# Batch status needs the identity binding, never a launch ticket.
+_CHECKPOINT_ONLY = object()
 # Private supervisor exits after reaping the SSH client.
 _SSH_DISCONNECTED = 3
 _SSH_NOT_READY = 4
@@ -76,7 +78,8 @@ def _plan(args, windows=None, *, review_seed=None):
             and os.getgid() == os.getegid(),
             'ordinary_user_required',
         )
-        _require(os.access(_SSH, os.X_OK), 'openssh_required')
+        if review_seed is not _CHECKPOINT_ONLY:
+            _require(os.access(_SSH, os.X_OK), 'openssh_required')
     server = browser_origin.public_ipv4(args.server)
     _require(re.fullmatch('[a-z_][a-z0-9_-]{0,31}', args.user) and args.user != 'root')
     _require(
@@ -109,6 +112,20 @@ def _plan(args, windows=None, *, review_seed=None):
         and identity.rstrip().endswith(b'-----END OPENSSH PRIVATE KEY-----'),
         'invalid_identity',
     )
+    plan = {
+        'fingerprint': 'SHA256:' + base64.b64encode(hashlib.sha256(key).digest()).decode().rstrip('='),
+        'stamps': ((args.identity, stamp), (args.server_key, host_stamp)),
+        'windows': windows,
+    }
+    binding = hashlib.sha256(b'workbench-ssh-review-v1\0' + identity).digest()
+    if review_seed is not None:
+        # Batch continuity is independent of the short-lived launch ticket.
+        # Keep this domain-separated value inside the reviewing process.
+        plan['checkpoint_binding'] = hmac.digest(binding, b'workbench-ssh-checkpoint-v1', 'sha256').hex()
+    if review_seed is _CHECKPOINT_ONLY:
+        _require(args.confirm is None)
+        return plan
+
     now = int(time.time())
     issued, nonce = review_seed or (now, secrets.token_hex(16))
     if args.confirm is not None:
@@ -136,24 +153,10 @@ def _plan(args, windows=None, *, review_seed=None):
         values += ('GET / HTTPS 200',)
     # A confirmation binds the exact review. Keep raw key material out of
     # the confirmation and avoid using an SSH credential as a MAC key.
-    binding = hashlib.sha256(b'workbench-ssh-review-v1\0' + identity).digest()
     signature = hmac.digest(binding, json.dumps(values, separators=(',', ':')).encode(), 'sha256').hex()
     review = f'sp1.{issued}.{nonce}.{signature}'
     _require(args.confirm is None or hmac.compare_digest(review, args.confirm), 'review_changed')
-    plan = {
-        'address': address,
-        'service': service,
-        'label': label,
-        'key': fields[1].decode('ascii'),
-        'fingerprint': 'SHA256:' + base64.b64encode(hashlib.sha256(key).digest()).decode().rstrip('='),
-        'stamps': ((args.identity, stamp), (args.server_key, host_stamp)),
-        'review': review,
-        'windows': windows,
-    }
-    if review_seed is not None:
-        # Batch continuity is independent of the short-lived launch ticket.
-        # Keep this domain-separated value inside the reviewing process.
-        plan['checkpoint_binding'] = hmac.digest(binding, b'workbench-ssh-checkpoint-v1', 'sha256').hex()
+    plan.update(address=address, service=service, label=label, key=fields[1].decode('ascii'), review=review)
     return plan
 
 

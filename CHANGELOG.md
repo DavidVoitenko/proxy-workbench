@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Follow several authorized searches in one CLI process with shared budgets and per-job snapshots. Skip unambiguous failures and over-limit timings earlier when selecting saved matches.
+- Check several local node files from Desktop. Compare HTTPS outcomes separately for each service and inspect credential changes before a provider update.
+- Review saved SSH progress offline, check several device bundles together, compare saved HAR series and filter completed IPv6 checks by site or exit.
+- Reuse unchanged credential encodings during encrypted manual checks while preserving each synchronized save.
 - Filter active private search results by remaining validity before applying the result count. Concurrent identical reads can share one scan. Each caller's key and access are checked again.
 - Compare HTTPS failures against a saved control in Desktop and the CLI. Load only the needed personal account histories when resuming manual checks.
 - Merge several local node files with duplicate detection. Monitor profile sends for selected devices in one operation. Resume delivery of a phone check report from its original tab.

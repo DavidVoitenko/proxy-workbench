@@ -10,17 +10,6 @@ from os.path import commonprefix
 from . import core, db, proxytool as engine, quick_find
 
 
-# Only an unambiguous top-level JSON false proves a failed check. SQLite
-# finds the first duplicate key, Python keeps the last. Leave duplicates,
-# escaped keys, missing verdicts and malformed payloads to the usual reader.
-_KEEP_POSSIBLY_PASSING = """
-    AND CASE WHEN instr(r.payload, 'false') AND json_valid(r.payload)
-                  AND instr(r.payload, char(92)) = 0
-                  AND instr(substr(r.payload, instr(r.payload, '"check_passed"') + 1), '"check_passed"') = 0
-             THEN json_type(r.payload, '$.check_passed') IS NOT 'false'
-             ELSE 1 END"""
-
-
 # Later pages are in ascending canonical address order. Once a full
 # answer is available, only a reused result can displace an earlier one.
 # Require agreement on the job ID in both the payload and the column.
@@ -119,7 +108,7 @@ def _windows(conn, job, geo, now, filled, rows, current, *, maximum=None, poll_a
     # Only current schemas have exactly one measurement per endpoint and key.
     # Older schemas need the usual full recency comparison across jobs.
     if current:
-        verdict = engine._KEEP_POSSIBLY_FRESH + _KEEP_POSSIBLY_PASSING
+        verdict = engine._KEEP_POSSIBLY_FRESH + quick_find._KEEP_POSSIBLY_PASSING
         deadline = (now - 1,)
         if maximum is not None and sqlite3.sqlite_version_info >= (3, 38):
             fields = quick_find._latency_fields(poll_at)
@@ -209,7 +198,7 @@ def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum, 
           AND m.collection_id=? AND {condition}
           AND r.profile_id=? AND r.profile_revision=? AND r.access_id=? AND r.access_revision=1
           AND r.observation_id IS j.observation_id
-          {engine._KEEP_POSSIBLY_FRESH} {_KEEP_POSSIBLY_PASSING}""",
+          {engine._KEEP_POSSIBLY_FRESH} {quick_find._KEEP_POSSIBLY_PASSING}""",
         (identity.network_id, queue.id, *params, identity.profile_id, identity.profile_revision,
          engine.PUBLIC_ACCESS_ID, valid_after - 1))
     rows.row_factory = None

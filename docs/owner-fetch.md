@@ -396,6 +396,7 @@ key, preset and Desktop comparison key. The diagnostic scope tag checks
 compatibility and cannot authenticate edited files. For timing details,
 use [har-compare](#record-one-private-har) with two diagnostic HARs.
 It treats a switch between CONNECT and GET as a removed and an added request.
+For two periods, [compare stability and speed offline](#compare-stability-and-speed-offline).
 
 ## Look up the latest delivery in a private session
 
@@ -987,6 +988,58 @@ changed rows by entry number and includes phase differences, status,
 transfer result and byte counts. Start times and scope tags stay in
 the files. Use the original private HARs, since a viewer may drop
 custom fields when exporting again.
+
+## Compare stability and speed offline
+
+To check for a regression, use the final file from each of two
+[separate timelines](#save-several-checks-in-one-har). This example allows
+a drop of 5 percentage points in success rate and a 20 ms increase in
+median duration. A change from 95% to 90% meets the first limit.
+
+~~~sh
+proxy-workbench owner-har --series-before morning.har --series-after evening.har \
+  --max-success-drop-pp 5 --max-median-rise-ms 20
+~~~
+
+To distinguish a refused CONNECT from a service response, supply two
+ordered lists of [diagnostic recordings](#review-http-failures-offline).
+
+~~~sh
+proxy-workbench owner-har --series-before a1.har a2.har --series-after b1.har b2.har b3.har
+~~~
+
+Use 1–100 observations per side. Keep one recording mode and the same
+page, group, country selection, agent, signer, preset and Desktop
+comparison key throughout. Use original private 0600 files. The last
+baseline timestamp must precede the first later timestamp, even with
+second-resolution diagnostic times. A timeline and its continuation
+overlap. Ordinary single HARs have placeholder dates and cannot establish
+order. Scope tags cannot authenticate edited files or identify the exit.
+
+The command reads local files only. It prints JSON without paths, URLs,
+timestamps or scope tags. It never contacts Desktop, sends a GET or
+changes a pause. For outstanding waits, use `--review-failures` separately.
+
+- `before` and `after` show sample counts, successes, failures and
+  `success_pct`. Each recording counts once. A refused CONNECT, redirect
+  or interrupted 200 counts as a failure. `success_delta_pp` is the later
+  rate minus the baseline in percentage points.
+- `failure_types` groups failures by source, HTTP status, transfer result
+  and diagnosis. Each group lists entry numbers starting at 1 within each
+  series and the change in its share of all checks (`delta_pp`).
+- `median_ms` and nearest-rank `p95_ms` use only successful transfers.
+  A positive `median_delta_ms` means the later median was slower. Check
+  how many successes support each figure, especially in small samples.
+
+Both limits default to zero. Use nonnegative numbers with up to three
+decimal places and at most 100 percentage points. The command applies
+limits before rounding percentages for display.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Both changes are within limits, including equality. Failures, their types and p95 can still change. |
+| 1 | A limit was exceeded, or at least one series had no successful transfers. Check `review_reasons`. Missing timings and their delta are `null`. |
+| 2 | Invalid, repeated, unordered or incompatible input. No report was produced. |
 
 ## Record one private HAR
 

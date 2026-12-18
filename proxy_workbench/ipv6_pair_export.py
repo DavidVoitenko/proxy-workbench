@@ -1,4 +1,4 @@
-"""Preview or export private accesses with saved IPv6 exit and target evidence. No network checks."""
+"""Preview or export private accesses using saved IPv6 checks. No network checks."""
 from __future__ import annotations
 
 from contextlib import ExitStack, closing
@@ -15,6 +15,9 @@ from .maintenance import exclusive_lock
 from .reference_store import ReferenceError
 
 
+_MATCHES = {'both': 'both_ipv6', 'exit': 'exit_ipv6', 'site': 'target_ipv6'}
+
+
 def _parser():
     parser = reference_store._Parser(prog='proxy-workbench ipv6-pair export', description=__doc__,
                                      allow_abbrev=False)
@@ -23,11 +26,14 @@ def _parser():
     parser.add_argument('--ipv6', required=True, help='Public IPv6 address pinned for the site')
     parser.add_argument('--window', choices=('last_24h', 'two_24h', 'last_7d', 'two_7d'), help='Vault only (default last_24h)')
     parser.add_argument('--passphrase-stdin', action='store_true', help='Read the vault password from a pipe')
-    site = parser.add_argument_group('Saved site and echo run (all four options required)')
+    site = parser.add_argument_group('Saved site and echo run (first four options required)')
     site.add_argument('--checkpoint', metavar='NAME', help='Read without resuming, within one hour of start')
     site.add_argument('--input', help='Original ordered private proxy file')
     site.add_argument('--echo', help='Exact HTTPS echo URL used for this run')
     site.add_argument('--echo-ipv6', help='Original IPv6 pin for the echo')
+    site.add_argument('--require', choices=_MATCHES, action='append',
+                      help='Require an IPv6 exit, a successful pinned site check or both (default). '
+                           'Repeat the same choice when exporting preview tokens.')
     parser.add_argument('--select', nargs='+', action='extend', default=[], metavar='TOKEN',
                         help=f'Choose 1–{MAX_ROWS} preview tokens from one profile or checkpoint, in output order')
     parser.add_argument('--output', help='New local .txt file outside the data folder. Provide only with --select')
@@ -112,22 +118,20 @@ def _export(desk, args, transfer, output):
     return dict(exported=len(ids), window=args.window)
 
 
-def _exclusions(row, matched):
-    echo, site = row['echo'], row['ipv6']
-    reasons = []
-    for key, side in (('echo', echo), ('site', site)):
-        if side['result'] == 'missing' or side.get('status') == 'interrupted':
-            reasons.append(key + '_incomplete')
-        elif side['result'] != 'passed' or side.get('status') != 'passed':
-            reasons.append(key + '_failed')
-        elif key == 'echo' and side['exit_family'] != 6:
-            reasons.append('exit_ipv4' if side['exit_family'] == 4 else 'exit_unknown')
-    if not reasons:
-        if not matched:
-            reasons.append('network_unverified')
-        elif echo['checked_at'] > site['checked_at']:
-            reasons.append('inconsistent_times')
-    return reasons
+def _side_evidence(key, side):
+    """Only a confirmed success supplies an observation time and family."""
+    if side['result'] == 'missing' or side.get('status') == 'interrupted':
+        return None, None, key + '_incomplete'
+    if side.get('status') == 'unconfirmed':
+        return None, None, key + '_unconfirmed'
+    if side['result'] != 'passed' or side.get('status') != 'passed':
+        return None, None, key + '_failed'
+    if key == 'site':
+        return side['checked_at'], side['target_family'], None
+    peer = side['exit_family']
+    if peer not in (4, 6):
+        return side['checked_at'], None, 'exit_unknown'
+    return side['checked_at'], peer, 'exit_ipv4' if peer == 4 else None
 
 
 def _site_candidates(args, path, transfer):
@@ -138,23 +142,39 @@ def _site_candidates(args, path, transfer):
     targets = [args.target, args.ipv6, args.echo, args.echo_ipv6]
     rules = _rules(path.parent)
     ipv6_pair_site.configs_for(*targets, rules, {entry.endpoint.host for entry in entries})
-    revision, started, rows, matched = ipv6_pair_checkpoint.inspect_saved(path, targets, entries)
+    revision, started, rows, matches = ipv6_pair_checkpoint.inspect_saved(path, targets, entries)
+    matched = matches[_MATCHES[args.require]]
+    # Keep existing both-mode tokens valid, but never reuse one across requirements.
+    scope = revision if args.require == 'both' else f'{revision}/{args.require}'
     candidates = {}
     excluded = []
     for entry, row in zip(entries, rows, strict=True):
         line = row['line']
-        reasons = _exclusions(row, line in matched)
+        echo, site = row['echo'], row['ipv6']
+        echo_at, exit_family, echo_issue = _side_evidence('echo', echo)
+        checked_at, target_family, site_issue = _side_evidence('site', site)
+        reasons, warnings = [], []
+        if echo_issue:
+            (warnings if args.require == 'site' else reasons).append(echo_issue)
+        if site_issue:
+            (warnings if args.require == 'exit' else reasons).append(site_issue)
+        if not reasons and line not in matched:
+            reasons.append('network_unverified')
+        if (echo['result'] != 'missing' and site['result'] != 'missing'
+                and echo['checked_at'] > site['checked_at']):
+            reasons.append('inconsistent_times')
         if rules.match(entry.endpoint.canonical):
             reasons.append('local_denied')
         if reasons:
             excluded.append(dict(line=line, reasons=reasons))
             continue
         # The authenticated ciphertext changes on every save, even with identical inputs.
-        token = reference_store._digest(f'ipv6-site-export/{revision}/{line}')[:32]
+        token = reference_store._digest(f'ipv6-site-export/{scope}/{line}')[:32]
         candidates[token] = (entry, dict(token=token, line=line, auth=entry.username is not None,
-                                         checked_at=row['ipv6']['checked_at'], echo_at=row['echo']['checked_at'],
-                                         target_family=6, exit_family=6))
-    return candidates, dict(started=started, rows=[row for _, row in candidates.values()], excluded=excluded)
+                                         checked_at=checked_at, echo_at=echo_at, target_family=target_family,
+                                         exit_family=exit_family, warnings=warnings))
+    return candidates, dict(started=started, require=args.require,
+                            rows=[row for _, row in candidates.values()], excluded=excluded)
 
 
 def _export_site(args, path, transfer, output):
@@ -176,16 +196,17 @@ def _export_site(args, path, transfer, output):
             raise ReferenceError('selection_changed')
 
     transfer._publish_file(output, ('\n'.join(urls) + '\n').encode(), output.parent.lstat(), recheck)
-    return dict(exported=len(urls), started=preview['started'])
+    return dict(exported=len(urls), started=preview['started'], require=args.require)
 
 
 def _validate_source(args):
     site_options = (args.input, args.echo, args.echo_ipv6)
     if args.checkpoint is not None:
-        if not all(site_options) or args.window is not None or args.passphrase_stdin:
+        if not all(site_options) or args.window is not None or args.passphrase_stdin or len(args.require or []) > 1:
             raise ReferenceError('invalid_arguments')
+        args.require = args.require[0] if args.require else 'both'
         return
-    if any(value is not None for value in site_options):
+    if args.require is not None or any(value is not None for value in site_options):
         raise ReferenceError('invalid_arguments')
     args.window = args.window or 'last_24h'
     try:

@@ -61,7 +61,7 @@ class Checkpoint:
         values = ssh_port_saved.digest([revision, clean, slots])
         return hmac.digest(self._key, values.encode(), 'sha256').hex()
 
-    def inspect(self, request, bindings, reviews, rows):
+    def _load(self, request, bindings, reviews):
         """Rebind every slot, including skipped ones. Only a seal leaves memory."""
         scope = [(r.selection, r.pin) for r in reviews]
         domain = 'ssh-batch-exact-v1' if self.exact else 'ssh-batch-progress-v1'
@@ -74,22 +74,44 @@ class Checkpoint:
             _require(set(state) == {'revision', 'clean', self.field, 'seal'}, 'checkpoint_changed')
             revision, clean, slots = state['revision'], state['clean'], state[self.field]
             _require(type(revision) is str and len(revision) == 32 and type(clean) is bool
-                     and type(slots) is list and len(slots) == len(rows)
+                     and type(slots) is list and len(slots) == len(reviews)
                      and all(t is None or (_valid_outcome(t) if self.exact else
                                           type(t) is int and 0 < t < 253402300800) for t in slots)
                      and type(state['seal']) is str and state['seal'].isascii()
                      and hmac.compare_digest(state['seal'], self._seal(revision, clean, slots)),
                      'checkpoint_changed')
-            _require(clean, 'cleanup_unconfirmed')
-            _require(None in slots, 'checkpoint_complete')
-            self.slots = slots
-        for row, value in zip(rows, self.slots):
+        return state
+
+    def _describe(self, rows, slots, *, clean=True):
+        for row, value in zip(rows, slots):
             if value is None:
-                row['action'] = 'check'
+                row['action'] = 'check' if clean else 'blocked'
             elif self.exact:
                 row.update(action='reuse', previous=value)
             else:
                 row.update(action='previously_passed', checked_at=value)
+
+    def status(self, request, bindings, reviews):
+        """Report only the validated snapshot. Never expose a revision, seal or review."""
+        state = self._load(request, bindings, reviews)
+        slots = state[self.field]
+        remaining = slots.count(None)
+        rows = [{'profile': name} for name in self.profiles]
+        self._describe(rows, slots, clean=state['clean'])
+        summary = {'state': 'status', 'exact': self.exact, 'profiles': rows,
+                   'completed': len(slots) - remaining, 'remaining': remaining,
+                   'resumable': state['clean'] and remaining > 0}
+        if not summary['resumable']:
+            summary['code'] = 'checkpoint_complete' if state['clean'] else 'cleanup_unconfirmed'
+        return summary
+
+    def inspect(self, request, bindings, reviews, rows):
+        state = self._load(request, bindings, reviews)
+        if state is not None:
+            _require(state['clean'], 'cleanup_unconfirmed')
+            _require(None in state[self.field], 'checkpoint_complete')
+            self.slots = state[self.field]
+        self._describe(rows, self.slots)
         return [self.mode, self.name, self.field, state]
 
     def _write(self, clean):

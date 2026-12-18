@@ -82,7 +82,7 @@ def inspect_saved(path, targets, entries):
     matches, _ = family.site_matches(rows, 'line', checkpoint.started, time.time())
     if not all(row['fresh'] for row in rows):
         raise ReferenceError('checkpoint_expired')
-    return checkpoint.revision, checkpoint.started, rows, matches['both_ipv6']
+    return checkpoint.revision, checkpoint.started, rows, matches
 
 
 class _CheckpointRun(pair._PairRun):

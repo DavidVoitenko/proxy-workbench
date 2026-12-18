@@ -85,11 +85,11 @@ def _private(path):
     return wireguard_nm._read(path)
 
 
-def _collection(args):
+def _collection(conf, add_conf):
     """Pin all ordered inputs, including files that contribute only duplicates."""
     files, manifest, identities = [], [], set()
     key = hashlib.sha256(b'pwb-local-node-files-v1')
-    for value in (args.conf, *args.add_conf):
+    for value in (conf, *add_conf):
         path = corporate_bundle.local_path(value)
         raw, stamp = _private(path)
         # Both private readers start their stamp with device and inode.
@@ -103,6 +103,15 @@ def _collection(args):
     return key.digest(), manifest, files
 
 
+def _source_stamp(path, add_conf):
+    if not add_conf:
+        return _private(path)[1]
+    try:
+        return _collection(path, add_conf)[1]
+    except (OSError, ValueError):
+        raise VpnError('profile_changed') from None
+
+
 def _with_origins(args, emit):
     """Reconstruct public row locations from the authenticated list, never from receipt fields."""
     def located(row):
@@ -112,8 +121,9 @@ def _with_origins(args, emit):
         for name in ('rows', 'completed'):
             if name in event:
                 event[name] = [located(row) for row in event[name]]
-        if 'selected_check' in event:
-            event['selected_check'] = located(event['selected_check'])
+        for name in ('selected_check', 'measurement'):
+            if name in event:
+                event[name] = located(event[name])
         emit(**event)
 
     return report
@@ -336,7 +346,7 @@ def _review(args):
         raise VpnError('serve_required')
     _check_lifetime(args)
     if getattr(args, 'add_conf', None):
-        raw, stamp, files = _collection(args)
+        raw, stamp, files = _collection(args.conf, args.add_conf)
         path = Path(stamp[0][0])
         nodes, args.origins = vpn_nodes.combine(files)
     else:
@@ -498,7 +508,7 @@ def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None
         raise VpnError('unsupported_platform')
     with platform:
         if getattr(args, 'add_conf', None):
-            if (len(args.add_conf) >= vpn_nodes.MAX_NODES or hasattr(args, 'panel_source')
+            if (len(args.add_conf) >= vpn_nodes.MAX_NODES
                     or any(getattr(args, name, None) is not None for name in
                            ('fetch_sha256', 'subscription_host', 'android_pool', 'export_port', 'tun', 'output'))):
                 raise VpnError('invalid_node_sources')
@@ -589,13 +599,7 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
                 series.check_network()
             else:
                 series.check()
-        if getattr(args, 'add_conf', None):
-            try:
-                current_stamp = _collection(args)[1]
-            except (OSError, ValueError, VpnError, wireguard_profile.WireGuardProfileError):
-                raise VpnError('profile_changed') from None
-        else:
-            current_stamp = _private(path)[1]
+        current_stamp = _source_stamp(path, getattr(args, 'add_conf', None))
         if (current_stamp != stamp
                 or _policy(args.data, selected, args.target, args.route_ip, subscription) != policy):
             raise VpnError('profile_changed')

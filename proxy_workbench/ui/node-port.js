@@ -34,6 +34,12 @@
   Object.assign(publisher, {placeholder:'profiles.example.test', maxLength:253});
   pin.pattern = '[0-9a-f]{64}';
   const fields = [path, target, mode, publisher, pin, orderRows, seconds];
+  const moreFiles = el('textarea'), filesLabel = el('span', 'hint'), filesHint = el('p', 'hint');
+  Object.assign(moreFiles, {rows:2, autocomplete:'off', spellcheck:false, placeholder:'/…/lab.conf'});
+  moreFiles.addEventListener('input', reset);
+  moreFiles.addEventListener('change', reset);
+  const fileField = el('label', '', filesLabel, moreFiles);
+  const additional = () => moreFiles.value ? {add_conf:moreFiles.value.replace(/\n$/, '').split('\n')} : {};
   const targetsHint = el('p', 'hint');
   const multiple = () => target.value.includes(',');
   const captions = fields.map(() => el('span', 'hint'));
@@ -45,7 +51,7 @@
   androidRows.addEventListener('input', reset);
   const selection = () => android ? {path:path.value, target:target.value, batch:android.batch, rows:androidRows.value} : tun ? {path:path.value, target:target.value, ...tun,
     route_ip:address.value, platform:platform.value} : {path:path.value, target:target.value,
-    ...(subscription() ? {subscription_host:publisher.value, fetch_sha256:pin.value} : {}),
+    ...(subscription() ? {subscription_host:publisher.value, fetch_sha256:pin.value} : additional()),
     serve:ordered() || subscription() ? orderRows.value : Number(mode.value), seconds:Number(seconds.value)};
   const form = el('div', 'button-row', ...fields.map((field, i) => {
     field.autocomplete = 'off';
@@ -81,7 +87,7 @@
   const tunFields = el('div', '', tunTitle, scopeHint, el('div', 'button-row',
     el('label', '', addressLabel, address), el('label', '', platformLabel, platform), previewTun, closeTun));
   const androidOpen = button(() => {
-    if (busy || running() || !latest || latest.stale) return;
+    if (busy || running() || !latest || latest.stale || !canExport()) return;
     const available = latest.rows.filter(r => r.result === 'passed' && r.protocol === 'trojan');
     if (!available.length) return;
     android = {batch:latest.batch};
@@ -100,12 +106,12 @@
     ? (current.fetch_only ? 'subscription_fetch' : 'subscription_open')
     : android ? 'android_download' : tun ? 'tun_download' : 'apply'), true);
   const cancel = button(reset);
-  const orderSummary = el('p');
+  const orderSummary = el('p'), fileSummary = el('ol', 'mono');
   const subscriptionSummary = el('p', 'mono');
-  const approval = el('div', '', summary, subscriptionSummary, orderSummary, el('label', 'check-label', consent, agreement),
+  const approval = el('div', '', fileSummary, summary, subscriptionSummary, orderSummary, el('label', 'check-label', consent, agreement),
     extra, el('div', 'button-row', run, cancel));
   status.setAttribute('role','status');
-  panel.append(title, intro, targetsHint, form, el('div', 'button-row', review, refresh, retry, stop, reveal, password, erase, androidOpen),
+  panel.append(title, intro, targetsHint, form, fileField, filesHint, el('div', 'button-row', review, refresh, retry, stop, reveal, password, erase, androidOpen),
     approval, status, output);
   if ($('gateway-traffic')) $('gateway-traffic').before(panel);
   else page.append(panel);
@@ -117,7 +123,13 @@
     if (!row.checks) return status(row);
     return row.checks.map((item, n) => text('service', {index:n + 1}) + ' · ' + status(item)).join(' / ');
   }
-  const nodeProtocol = row => row.protocol === 'ss' ? 'Shadowsocks · AEAD' : row.protocol + ' · TLS';
+  function nodeProtocol(row) {
+    const protocol = row.protocol === 'ss' ? 'Shadowsocks · AEAD' : row.protocol + ' · TLS';
+    if (!row.source) return protocol;
+    const origin = item => text('fileRow', {file:item.source, row:item.source_row});
+    const copies = row.duplicates ? ' · ' + text('duplicates', {rows:row.duplicates.map(origin).join(', ')}) : '';
+    return protocol + ' · ' + origin(row) + copies;
+  }
   // A second tbody keeps private node rows outside the public selection,
   // sorting, numbering and download handlers. Only a user opt-in reveals it.
   const table = $('result-table');
@@ -133,13 +145,14 @@
     table.querySelector('thead').after(privateRows);
   }
   let latest = null;
+  const canExport = () => !latest?.files && !latest?.subscription && !moreFiles.value;
   include.addEventListener('change', () => {
     renderResultsRows();
     if (include.checked && !busy) request('status');
   });
   const running = () => ['fetching','checking','listening','stopping'].includes(current.state);
   function discard() {
-    if (token && current.subscription)
+    if (token && (current.subscription || current.rows?.some(r => r.source)))
       api('/api/node-port', {action:'discard', confirmation:token}).catch(() => {});
   }
   function reset() {
@@ -157,6 +170,7 @@
     if (current.state === 'exported') return text('tunDone');
     if (current.state === 'tun_failed') return text('tunFailed');
     if (current.state === 'error') {
+      if (current.code === 'duplicate_node_file') return text('repeatFile');
       if (ordered() && ['invalid_row', 'single_target_required', 'quic_last_required'].includes(current.code))
         return text('orderHint');
       if (['invalid_android_selection', 'incompatible_android_pool'].includes(current.code))
@@ -190,7 +204,7 @@
   function tunButton(row) {
     const batch = latest.batch;
     const open = button(() => {
-      if (busy || running() || latest?.batch !== batch || latest.stale) return;
+      if (busy || running() || latest?.batch !== batch || latest.stale || !canExport()) return;
       if (typeof showTab === 'function') showTab('gateway');
       android = null;
       tun = {batch, row};
@@ -242,7 +256,8 @@
           open.classList.add('chip');
           open.textContent = text('openReview');
           open.disabled = busy || running();
-          td.replaceChildren(open, tunButton(row.row));
+          td.replaceChildren(open);
+          if (canExport()) td.append(tunButton(row.row));
         }
         tr.append(td);
       }
@@ -269,7 +284,15 @@
       if (field.parentElement.hidden) field.disabled = true;
     }
     const exporting = !!(tun || android);
-    androidOpen.hidden = exporting || subscription() || !!token || running() || !latest || latest.stale || latest.subscription ||
+    const conflict = (subscription() || exporting) && !!moreFiles.value;
+    fileField.hidden = (subscription() || exporting) && !conflict;
+    moreFiles.disabled = busy || running();
+    filesLabel.textContent = text('moreFiles');
+    filesHint.hidden = fileField.hidden;
+    filesHint.textContent = text(conflict ? 'singleFile' : 'filesHint');
+    if (!token) fileSummary.replaceChildren();
+    fileSummary.hidden = !fileSummary.childElementCount;
+    androidOpen.hidden = exporting || subscription() || !!token || running() || !latest || latest.stale || !canExport() ||
       !latest.rows.some(r => r.result === 'passed' && r.protocol === 'trojan');
     androidOpen.textContent = text('androidOpen');
     androidOpen.disabled = busy;
@@ -299,7 +322,7 @@
     review.hidden = refresh.hidden = exporting;
     if (mode.value === '0') seconds.value = '600';
     review.textContent = text(subscription() ? 'subscriptionReview' : 'review');
-    review.disabled = busy || running();
+    review.disabled = busy || running() || conflict;
     refresh.textContent = shared('refresh');
     refresh.disabled = busy;
     stop.textContent = ['checking','fetching'].includes(current.state) ? t('common.cancel') : shared('stop');
@@ -345,7 +368,7 @@
       const result = row.result ? verdict(row) : '—';
       const latency = Number.isFinite(row.elapsed_ms) ? fmt(row.elapsed_ms) + ' ' + uiLabel('personal.ms') : '—';
       const tr = el('tr', '', ...[row.row, nodeProtocol(row), result, latency].map(x => el('td', '', String(x))));
-      if (!exporting && !token && !running() && row.result === 'passed' && latest && !latest.stale && !latest.subscription && !subscription())
+      if (!exporting && !token && !running() && row.result === 'passed' && latest && !latest.stale && canExport() && !subscription())
         tr.lastElementChild.append(' ', tunButton(row.row));
       body.append(tr);
     }
@@ -353,6 +376,7 @@
   }
   async function request(action) {
     if (busy) return;
+    if (moreFiles.value && ['subscription_preview', 'android_preview', 'tun_preview'].includes(action)) return;
     const selected = selection();
     const body = {action};
     if (action === 'android_preview') {
@@ -422,7 +446,11 @@
         const routes = result.route?.split(',');
         const services = selected.target.split(',').map((name, n) =>
           name + ':443' + (routes ? ' → ' + routes[n] : ''));
-        summary.textContent = [selected.path, ...services, 'Mihomo ' + result.core].join(' · ');
+        if (selected.add_conf) {
+          for (const name of [selected.path, ...selected.add_conf])
+            fileSummary.append(el('li', '', el('bdi', '', name)));
+        } else services.unshift(selected.path);
+        summary.textContent = [...services, 'Mihomo ' + result.core].join(' · ');
         if (result.route) summary.textContent += ' · TCP 443 · ' + result.platform;
         if (result.requests && !result.selection) summary.textContent += ' · ' + text('requests', {count:result.requests});
         expired = setTimeout(reset, 60000);
@@ -468,7 +496,8 @@
     clearTimeout(expired);
     discard();
     token = chosen = claim = secret = '';
-    publisher.value = pin.value = path.value = target.value = '';
+    publisher.value = pin.value = path.value = moreFiles.value = target.value = '';
+    fileSummary.replaceChildren();
     summary.textContent = subscriptionSummary.textContent = '';
     approval.hidden = true;
     current = {};

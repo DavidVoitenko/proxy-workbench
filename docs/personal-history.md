@@ -630,28 +630,42 @@ access in its original order. The one-hour limit runs from the first start.
      --echo https://echo.example.org/peer-family --echo-ipv6 2001:db8::20
    ```
 
-2. Each entry in `rows` identifies an input `line` starting at 1. The
-   pinned HTTPS page passed at `checked_at` and the separate echo saw an
-   IPv6 peer at `echo_at`. Both times are Unix seconds. These observations
-   cover two connections through the same access. The site may see a
-   different exit.
-3. Copy the desired tokens from this preview. Repeat the command with
+2. Choose what the saved checks must confirm. By default (`--require both`),
+   the pinned HTTPS page must have passed and the separate echo must have
+   reported an IPv6 peer on the same input line. Add `--require exit` for
+   the IPv6 echo alone, or `--require site` for the pinned page alone.
+   Keep the original inputs for both services in all three modes.
+   The two checks use separate connections. The page may see a different
+   exit from the echo.
+3. Review `require` and the matching input `line` numbers in `rows`, starting
+   at 1. Copy the desired tokens. Repeat the command with the same mode and
    `--select TOKEN1 TOKEN2 --output ./client.txt`. Add
    `--confirm-credentials` if any selected row has `auth` set to true.
    Choose a new file outside the data folder and keep it private. It
    contains one plaintext proxy URL per line in token order.
 
-Check `excluded[].reasons` for skipped lines. A missing or interrupted
-side gives `echo_incomplete` or `site_incomplete`. A check that did not
-pass gives `echo_failed` or `site_failed`. A successful echo can still
-give `exit_ipv4` or `exit_unknown`. The other exclusions cover missing
+For example, after a successful IPv6 echo and an interrupted page check,
+`--require exit` offers the line with `exit_family` 6, `target_family` null
+and `site_incomplete` in `warnings`. Conversely, `--require site` can offer a
+page that passed over IPv6 even when `exit_family` is 4 or null.
+`checked_at` and `echo_at` give successful page and echo times in Unix
+seconds. Missing or unsuccessful checks have null times and families.
+
+Check `rows[].warnings` for issues with the optional side and
+`excluded[].reasons` for skipped lines. A missing or interrupted side
+gives `echo_incomplete` or `site_incomplete`. A reservation without a
+confirmed outcome gives `echo_unconfirmed` or `site_unconfirmed`. Neither
+can satisfy a required check. Other failures give `echo_failed` or
+`site_failed`. A successful echo can still give `exit_ipv4` or
+`exit_unknown`. All modes exclude lines with missing
 connection evidence (`network_unverified`), reversed observation times
 (`inconsistent_times`) and a current proxy denylist match (`local_denied`).
 An IPv6 echo on one line cannot qualify a site pass on another.
 
 The preview returns code 0 with matches and 3 if none qualify. A successful
-export returns 0. Errors return 2. Any new progress saved by `--resume`
-invalidates the old tokens, so preview again after `selection_changed`.
+export returns 0. Errors return 2. Changing the requirement or saving
+new progress with `--resume` invalidates the old tokens. Preview again
+after `selection_changed`.
 A changed input, login, password or network can cause `checkpoint_changed`.
 The command checks the whole selection again before publishing the file.
 It never repeats a GET or replaces an existing file.

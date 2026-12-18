@@ -120,7 +120,7 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 ## First check
 
-**Source checkout.** Use [`node-port --conf FILE --add-conf FILE`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#combine-several-private-files-in-the-cli) to check approved personal nodes from several local files. Matching connections are checked once. In **Results**, compare [certificate, TLS and HTTP failures](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#locate-an-https-failure-in-a-saved-job) in a completed job with a saved direct check.
+**Source checkout.** Use [`node-port --conf FILE --add-conf FILE`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#combine-several-private-files-in-the-cli) to check approved personal nodes from several local files. Matching connections are checked once. In **Results**, compare [certificate, TLS and HTTP failures](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#locate-an-https-failure-in-a-saved-job) in a completed job with a saved direct check. In [Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#combine-several-private-files-in-desktop), enter one additional path per line. The [HTTPS comparison](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-https-paths-for-each-service) separates services and shows the queue position when one proxy path failed.
 
 **Source checkout.** After an interruption, repeat [the same search](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#поведение-после-возобновления). If current checks still satisfy `--want`, Workbench skips outstanding downloads. Expired results can reopen collection within the original limits. For paired IPv6 checks with a checkpoint, [`--workers 2`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#resume-a-site-and-echo-check) lets two rows proceed together.
 
@@ -299,7 +299,7 @@ For regular checks, [save the pair in a personal profile](https://github.com/Dav
 
 ## Connect an application
 
-**Source checkout.** In VPN setup, [check several device profiles together](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#watch-several-device-refreshes-together). Select 2–32 activated links and refresh the subscriptions on the devices. The owner sees which files were sent in full. Confirm import on the device.
+**Source checkout.** In VPN setup, [check several device profiles together](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#watch-several-device-refreshes-together). Select 2–32 activated links and refresh the subscriptions on the devices. The owner sees which files were sent in full. Confirm import on the device. To check saved bundles before distribution, repeat [`--recheck-bundle DIRECTORY SHA256`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#recheck-several-saved-bundles-offline) with the approved digest for each directory.
 
 **Source checkout.** To reopen a [saved Scrapoxy port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#resume-saved-clients-after-a-restart), choose a saved HTTPS profile with exit country lookup. Select **Recheck saved clients**. Confirm the port and new passwords separately after all assigned accounts pass with the expected countries.
 
@@ -463,7 +463,7 @@ In the [browser extension](https://github.com/DavidVoitenko/proxy-workbench/blob
 
 ## Read the local API
 
-**Source checkout.** For fresh results from a running search, add [`min_valid_seconds=60`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#require-time-left-before-selecting-a-job-result) to `matches=true`. The server skips addresses with a minute or less left before selecting the first results. The [watch client](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#select-by-remaining-lifetime) accepts `--min-valid-seconds 60` with `--matches`, including continuous output.
+**Source checkout.** For fresh results from a running search, add [`min_valid_seconds=60`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#require-time-left-before-selecting-a-job-result) to `matches=true`. The server skips addresses with a minute or less left before selecting the first results. The [watch client](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#select-by-remaining-lifetime) accepts `--min-valid-seconds 60` with `--matches`, including continuous output. For 2–50 private jobs, repeat `--job ID` with [`--batch-matches`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#follow-several-private-searches). Replace each job’s list separately. The output contains private addresses.
 
 **Source checkout.** Use [`wait-profile`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#watch-one-refresh-after-a-core-or-profile-change) with a subscription revision and the earlier counter. Check `full` for a new complete write. A 304 or a completed write cannot prove that a phone imported the file.
 
@@ -587,6 +587,8 @@ To read fresh results without starting another check, use [the saved matches end
 <a id="export"></a>
 
 ## Export results
+
+**Source checkout.** For a saved [IPv6 check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#export-completed-site-and-echo-matches), choose `--require exit` or `--require site` to filter on one observation. The default requires both. Use [`owner-har`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#compare-stability-and-speed-offline) to compare the success rates and median times of two saved series without sending requests.
 
 **Source checkout.** Before a saved SSH batch, use [`ssh-port estimate --quote FILE`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#estimate-monthly-vps-costs) with your own rates. The [signed domain list](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#select-a-signed-domain-blocklist) can also be selected for offline policy or DNS export.
 
@@ -716,7 +718,7 @@ Compare your version with the [published releases](https://github.com/DavidVoite
 
 ## Troubleshooting
 
-**Source checkout.** After an interruption, unlock the same encrypted file to [resume Decodo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#recovering-a-decodo-refresh). For [Proxy-Seller](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#proxy-seller), review replaced logins and passwords before applying changes. A replacement can leave the total number of accounts unchanged.
+**Source checkout.** After an interruption, unlock the same encrypted file to [resume Decodo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#recovering-a-decodo-refresh). For [Proxy-Seller](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#proxy-seller), review replaced logins and passwords before applying changes. A replacement can leave the total number of accounts unchanged. The [review](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#review-a-provider-list-before-applying-it) separates password changes, new addresses or logins, country labels and conflicts. To see which checks remain in an SSH batch, use [`--status NAME`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#inspect-saved-progress-offline) with the original profiles.
 
 **Source checkout.** On Linux, run [`vpn-policy linux-status --wait-recovered 90`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-status.md#wait-for-recovery-after-a-wi-fi-interruption) before reconnecting. The administrator must capture the firewall rules again after recovery. An earlier recovery cannot satisfy this wait.
 

@@ -40,6 +40,7 @@ def verify(path):
                        'desktop_updates_database', 'asset_catalog_restore', 'ipv6_pair_checkpoint',
                        'telegram_probe', 'vpn_linux_recovery', '_node_yaml',
                        'asset_catalog_filter', 'target_health_https', 'ssh_port_cost',
+                       'owner_fetch_har_series', 'cli_sources',
                        'desktop_updates_restart', 'device_bundle_linux', 'personal_dial', 'scrapoxy_port',
                        'group_network_lab', 'network_lab', 'network_recovery', 'proposal_sample', 'source_sample',
                        'private_matches', 'phone_control_port', 'api_job_reads', 'api_collections',

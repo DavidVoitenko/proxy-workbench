@@ -386,6 +386,11 @@ new preview. The confirmation binds the quote for this attempt only.
 Bookmarks, progress files and worker requests receive no pricing data.
 Omit the option for the usual review without cost estimates.
 
+An isolated Linux ARM64 run with OpenSSH rejected a changed quote before
+launch. After interruption and an exact resume, the first two services kept
+their original 200 and 403 results. The other two finished in parallel.
+Each service received one GET. No hosting account was involved.
+
 ### Resume an interrupted CLI batch
 
 To save progress, add `--checkpoint NAME` to both commands before the first
@@ -432,6 +437,39 @@ The CLI marks cleanup as pending before starting any workers.
   the batch locked against resuming. Verify that all workers have exited,
   address any `ssh_storage` error and start a new batch. Leave the saved
   state untouched while a command is running.
+
+### Inspect saved progress offline
+
+Use the original data folder, batch name and full list of profiles in order.
+Include `--exact` only if the batch was created with it.
+
+```sh
+proxy-workbench ssh-port check-saved files archive web --status morning
+proxy-workbench ssh-port check-saved files archive web --status daily --exact
+```
+
+The CLI reads the local profiles and keys to verify that the saved progress
+still belongs to this group. It needs no OpenSSH executable, makes no
+connections, writes no files and issues no confirmation. Leave out
+`--deadline`, `--workers`, `--quote` and approval flags. The report includes
+the profile names you supplied and omits addresses, logins and fingerprints.
+
+Exit 0 means the snapshot was verified. Read `completed` and `remaining`
+as counts of retained results and outstanding checks. In `profiles`, an
+ordinary batch shows `previously_passed` with its timestamp. An exact batch
+shows `reuse` with the original `previous` result, including failures.
+
+- If `resumable` is true, only `check` rows need another attempt. Use a
+  separate `--resume` preview and approval. Status takes no lock, so the
+  saved progress can change before approval.
+- For `checkpoint_complete`, every slot has a result. Start a new batch to
+  repeat a check, even if an exact batch retained a failure.
+- For `cleanup_unconfirmed`, pending rows show `blocked`. Wait for any
+  active run to finish and check again. If the condition persists, verify
+  that all workers exited before starting a new batch.
+
+Exit 2 means the CLI could not verify this selection or its saved progress.
+For `checkpoint_changed`, first check the profile order and `--exact` mode.
 
 ### Keep completed failures when resuming from the CLI
 

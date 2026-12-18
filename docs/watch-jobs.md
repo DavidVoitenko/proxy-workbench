@@ -82,8 +82,8 @@ measurements have been delivered. In Python use `matches=True`.
 
 ### Select by measured latency
 
-With `--matches`, add `--sort latency` to see the fastest current addresses
-first. Unknown timings follow measured ones. Within a tie the API lists
+With either address option, add `--sort latency` to see the fastest
+current addresses first. Unknown timings follow measured ones. Within a tie the API lists
 reused items first and sorts each group by address. Use
 `--max-latency-ms 150` to require a measured latency of at most 150 ms.
 The limit accepts fractions and must be greater than zero and at most
@@ -110,8 +110,9 @@ without sharing permissions, time limits or the cursor file.
 
 ### Select by remaining lifetime
 
-Add `--min-valid-seconds S` to `--matches` for a continuous watch or
-a single complete selection. Use a whole number from 0 through 86400.
+Add `--min-valid-seconds S` to either address option for a continuous
+watch or to `--matches` for a single complete selection. Use a whole
+number from 0 through 86400.
 For example, to see results with more than two minutes left, run
 
 ```sh
@@ -124,6 +125,44 @@ expires too soon. The client checks again using the local clock. Progress
 and measurement events still cover all rows. This option does not extend
 the original job or its deadlines. For a saved wait use the same value
 when resuming. In Python pass `min_valid_seconds=120` with `matches=True`.
+
+## Follow several private searches
+
+Use `--batch-matches` for 2–50 distinct private search jobs of your own.
+**Both output formats print private addresses.** Keep stdout private.
+Omit both address options to watch measurements alone.
+
+```sh
+./run.sh watch-jobs --job "${first_id:?}" --job "${second_id:?}" \
+  --batch-matches --sort latency --max-latency-ms 150 --min-valid-seconds 60 \
+  --format jsonl --resume "$HOME/searches.cursor"
+```
+
+In Python use `await watch_jobs([first_id, second_id], batch_matches=True,
+sort="latency", max_latency_ms=150, min_valid_seconds=60)`. The call
+streams records and returns `None` on success.
+
+Each job emits its own initial `matches` record, then replacements only
+when its selection changes. Use `job_id` to replace just that job's list,
+even when it becomes empty. Jobs can report in any order. Filters apply
+independently to each search. The client checks remaining lifetime again
+before writing. Check `valid_until` before use, including after a job has
+finished and its updates have stopped. Access failure stops the whole
+watch. Discard earlier selections in that case.
+
+Each job has its own conditional GET and ETag. Up to four requests can
+run at once. With more than four jobs left, the client skips long waits
+and polls unchanged selections at half-second intervals. With four or
+fewer it waits up to `--wait-s` per tagged read, shortened to the next
+local validity cutoff. A slow job can still be waiting while another
+delivers results. Finished jobs leave the watch after their results drain.
+
+All jobs share one deadline and all request, retry, byte and event limits.
+Allow at least one request per job for the first snapshots, plus requests
+for result pages and updates. Only measurements count toward `--max-events`
+and advance `--resume`. Restarting reads all selections afresh. Keep
+`--matches`, `--until-matches`, `--match-checkpoint` and `--resume-matches`
+for a single job.
 
 ## Stop after the first N current matches
 

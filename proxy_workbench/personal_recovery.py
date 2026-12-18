@@ -180,15 +180,25 @@ def _digest(salt, *values):
     return hashlib.sha256(salt + json.dumps(values, separators=(',', ':'), allow_nan=False).encode()).digest()
 
 
-def _bindings(conn, salt):
+def _bindings(conn, salt, ids=None):
     # The opaque access handle alone would not detect a replaced endpoint,
     # credential rotation, metadata edit or a measurement made in another run.
-    for row in conn.execute("""SELECT p.id,p.revision,p.checked_at,p.status,p.expires,p.provider,p.limit_mb,
-                                      a.endpoint_id,a.mode,a.secret_ref,a.access_revision,a.created_at,a.rotated_at,
-                                      e.canonical
-                               FROM personal p JOIN accesses a ON a.id=p.id
-                               JOIN endpoints e ON e.id=a.endpoint_id"""):
-        yield row[0], _digest(salt, 'access', *row)
+    sql = """SELECT p.id,p.revision,p.checked_at,p.status,p.expires,p.provider,p.limit_mb,
+                    a.endpoint_id,a.mode,a.secret_ref,a.access_revision,a.created_at,a.rotated_at,
+                    e.canonical
+             FROM personal p JOIN accesses a ON a.id=p.id
+             JOIN endpoints e ON e.id=a.endpoint_id"""
+    # On creation the IDs are known. A restored plan has only salted tags
+    # and must still match them against all current records.
+    if ids is None:
+        for row in conn.execute(sql):
+            yield row[0], _digest(salt, 'access', *row)
+        return
+    for offset in range(0, len(ids), 500):
+        chunk = ids[offset:offset + 500]
+        marks = ','.join('?' for _ in chunk)
+        for row in conn.execute(sql + f' WHERE p.id IN ({marks})', chunk):
+            yield row[0], _digest(salt, 'access', *row)
 
 
 def _has(conn, table):
@@ -305,7 +315,7 @@ class Saved:
                 raise PersonalError('invalid_record')
             conn.execute('INSERT INTO private_check_plan VALUES(1,?,?,?,?,NULL)',
                          (salt, plan.profile, plan.total, int(plan.retry)))
-            plan.keys = {key: tag for key, tag in _bindings(conn, salt) if key in remaining.pending}
+            plan.keys = dict(_bindings(conn, salt, tuple(remaining.pending)))
             if len(plan.keys) != len(items):
                 raise PersonalError('check_selection_changed')
             for pos, item in enumerate(items):

@@ -337,11 +337,36 @@
     const section = node('section', '', node('h4', '', batchLabel('httpsTitle')),
       node('p', '', batchLabel(labels[info.finding], {item:info.failed_item})));
     section.dataset.httpsComparison = info.finding;
+    addHttpsStage(section, info);
+    return section;
+  }
+  function addHttpsStage(section, info) {
     if (info.stage === 'http') section.append(node('p', '', batchLabel('httpsHttp', {status:info.http_status})));
     if (info.stage === 'tls_negotiation') section.append(node('p', '', batchLabel('httpsHandshake')));
     if (info.stage === 'certificate_verification') section.append(node('p', '', batchLabel('httpsCertificate')));
     if (info.latest_window_fresh === false) section.append(node('p', 'hint', batchLabel('historyOnly')));
-    return section;
+  }
+  function httpsByService(rows) {
+    const block = node('details', 'advanced-accordion',
+      node('summary', '', batchLabel('httpsServices')),
+      node('p', 'hint', batchLabel('httpsScope')));
+    const list = node('ul', '');
+    for (const info of rows) {
+      const label = t('targetHealth.service', {number:fmt(info.target + 1)});
+      const item = node('li', '', node('strong', '', label), ' · ');
+      item.dataset.proxyService = String(info.target + 1);
+      if (info.finding === 'unknown') {
+        item.append(batchLabel('httpsUnclear'));
+      } else {
+        item.append(batchLabel('httpsTotals', {passed:fmt(info.passed_paths), failed:fmt(info.failed_paths)}));
+        if (info.failed_item) item.append(' · ', batchLabel('httpsPosition', {item:fmt(info.failed_item)}));
+        addHttpsStage(item, info);
+      }
+      list.append(item);
+    }
+    block.append(list);
+    block.open = rows.some(info => info.failed_paths > 0);
+    return block;
   }
   function batchSummary(report, recovery) {
     const counts = (values, paired = false) => Object.entries(values).map(([key, n]) => {
@@ -362,6 +387,8 @@
     }
     const https = httpsSummary(report.https_comparison);
     if (https) summary.append(https);
+    if (report.https_comparisons?.length && (report.https_comparisons.length > 1 || !https))
+      summary.append(httpsByService(report.https_comparisons));
     if (report.connectivity) summary.append(timeline(report.connectivity));
     const win = report.control_window;
     if (win) {

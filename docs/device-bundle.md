@@ -615,6 +615,51 @@ The default recheck is offline. Even the optional loopback exchanges
 cannot confirm device import, remote access, DNS behavior or permission
 to continue using a profile.
 
+### Recheck several saved bundles offline
+
+After a server policy change, use one command to find which saved bundles
+still work. Repeat `--recheck-bundle DIRECTORY SHA256` for 2 to 16 distinct
+private directories with at most 16 profiles in total. Pair each directory
+with the **original manifest digest** you kept separately at export.
+For example, the laptop has a Clash profile and the phone has a sing-box
+profile. Both use the same reviewed server snapshot for this check.
+
+```sh
+python -m proxy_workbench device-bundle \
+  --recheck-bundle ./laptop "$LAPTOP_MANIFEST_SHA256" \
+  --recheck-bundle ./phone "$PHONE_MANIFEST_SHA256" \
+  --server-requirements ./current-server.json \
+  --minimum-client clash 1.19.35 --minimum-client sing-box@1.14.0 1.11.0 \
+  --check-client clash /opt/clients/mihomo "$MIHOMO_SHA256" \
+  --check-client sing-box@1.14.0 /opt/clients/sing-box "$SING_BOX_SHA256" \
+  --confirm-client-check --confirm-owner
+```
+
+Supply one checker and one approved minimum per original target across
+the batch, even if several bundles share that target. If any profile
+contains logins, add `--confirm-credentials` after reviewing all of them.
+To verify a local installation, replace the snapshot option above with
+`--server-data ./data --server-minimum mihomo 1.19.35 --server-minimum sing-box 1.11.0`.
+An optional snapshot alongside these flags must match the installation.
+
+Exit 0 means every bundle passed. Exit 2 means at least one failed or
+the request could not be verified. In the `device-bundle-batch/1` JSON
+report, `bundles[].index` starts at 1 in command order. Look at each
+bundle's `code` and `clients[].client_check`, or add `--table`. Reports
+omit directory names. A failed client check leaves the results for the
+other bundles available. Workbench rechecks the directories, shared
+policy and successful client versions before reporting success.
+
+If a directory fails initial validation, no checker starts. Look for
+`duplicate_bundle`, `too_many_profiles` or a saved bundle error above.
+Other bundles show `not_run`. A saved client matrix applies only to its
+own bundle. Adding `--require-client-matrix` requires each bundle to pass
+its own matrix. An installed-core matrix still requires `--server-data`.
+
+Batch mode writes nothing to the bundles and cannot run network tests.
+Use the single `--recheck` command with `--manifest-sha256` for a reissue
+or a bundle that requires a running server or loopback exchange.
+
 ## Reissue a checked bundle
 
 To give your devices a new copy after an upgrade, add

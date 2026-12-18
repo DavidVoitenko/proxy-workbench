@@ -23,6 +23,8 @@ _URI = ('links', 'base64')
 _MAX_CLIENTS = 16
 _MAX_BYTES = device_policy_review._MAX_BYTES
 _MAX_REQUIREMENTS = 4096
+_BUNDLE_ERRORS = (OSError, ValueError, TypeError, KeyError, IndexError, OverflowError, RecursionError,
+                  AttributeError, NotImplementedError, personal.PersonalError)
 
 
 class _Parser(argparse.ArgumentParser):
@@ -67,6 +69,9 @@ def _parser():
                         help='include a manifest and server snapshot from --server-data or --server-requirements')
     parser.add_argument('--recheck', action='append', metavar='DIRECTORY',
                         help='check saved profiles with pinned clients and an installed core or reviewed snapshot')
+    parser.add_argument('--recheck-bundle', nargs=2, action='append', metavar=('DIRECTORY', 'SHA256'),
+                        help='repeat for 2–16 saved bundles with trusted manifest digests and one offline '
+                             'server policy (16 profiles total, read only)')
     parser.add_argument('--reissue', action='append', metavar='DIRECTORY',
                         help='with --recheck, preview a new complete bundle and write only with --confirm')
     parser.add_argument('--manifest-sha256', action='append', metavar='SHA256',
@@ -567,48 +572,57 @@ def _client_outcome(rows, matrix):
 def _verify_plan(rows, pins, server, check_source):
     checked = [(row['client'], pins[row['client'], row['version']], row['client_check']['installed_version'])
                for row in rows if 'client_check' in row and row['client_check']['status'] == 'passed']
-    with device_bundle_check.verified_versions(checked):
+    # Multiple bundles can share the exact same pin and observed release.
+    with device_bundle_check.verified_versions(list(dict.fromkeys(checked))):
         if server:
             server.recheck()
         check_source()
 
 
-def _recheck(args):
-    if (len(args.recheck) != 1 or args.with_manifest or args.input is not None or args.input_format
-            or args.client or args.output is not None or args.include_credentials
-            or len(args.reissue or []) > 1 or args.confirm is not None and not args.reissue):
-        raise VpnError('invalid_arguments')
-    if not args.confirm_owner:
-        raise VpnError('confirmation_required')
-    if not args.confirm_client_check or not args.check_client:
-        raise VpnError('client_confirmation_required')
-    if not (args.server_data or args.server_requirements):
-        raise VpnError('server_probe_required')
-    if len(args.manifest_sha256 or []) != 1 or not re.fullmatch('[a-fA-F0-9]{64}', args.manifest_sha256[0]):
+@dataclass(frozen=True, repr=False)
+class _SavedBundle:
+    folder: Path
+    raw: bytes
+    before: tuple
+    profiles: dict
+    snapshot: dict
+    previous_source: str
+    matrix: bool
+    candidates: dict
+    protocols: dict
+
+    def check_source(self):
+        if _inventory(self.folder, self.before[1].keys()) != self.before:
+            raise VpnError('changed_file')
+
+
+def _saved_directory(directory, digest):
+    if not re.fullmatch('[a-fA-F0-9]{64}', digest):
         raise VpnError('trusted_sha256_required')
-    folder = corporate_bundle.local_path(args.recheck[0])
+    folder = corporate_bundle.local_path(directory)
     vpn_distribution._safe(folder.lstat(), directory=True)
-    if args.reissue:
-        output, parent = _destination(args.reissue[0])
-        if os.path.samestat(parent, folder.lstat()):
-            raise VpnError('invalid_arguments')
+    return folder
+
+
+def _load_saved(args, folder, digest, remaining=_MAX_CLIENTS):
     try:
         raw = _read(folder / 'bundle.json', 8192)
     except FileNotFoundError:
         raise VpnError('missing_manifest') from None
     profiles, snapshot_hash, previous_source, required, exchange, matrix = _approved_profiles(
-        raw, args.manifest_sha256[0].lower())
-    if matrix:
-        args.require_client_matrix = True
-        if previous_source == 'installed_core' and not args.server_data:
-            raise VpnError('server_probe_required')
+        raw, digest.lower())
+    if len(profiles) > remaining:
+        raise VpnError('too_many_profiles')
+    if args.require_client_matrix and len(profiles) < 2:
+        raise VpnError('multiple_clients_required')
+    if matrix and previous_source == 'installed_core' and not args.server_data:
+        raise VpnError('server_probe_required')
     if previous_source == 'running_core' and not args.running_server:
         raise VpnError('running_server_required')
     if exchange and not args.confirm_running_exchange:
         raise VpnError('running_exchange_confirmation_required')
     if required and not args.confirm_loopback_check:
         raise VpnError('loopback_confirmation_required')
-    pins, minimums = _client_pins(args, profiles)
     names = {'bundle.json', 'server.json', *(_filename(*target) for target in profiles)}
     before = _inventory(folder, names)
     if _read(folder / 'bundle.json', 8192) != raw:
@@ -637,51 +651,148 @@ def _recheck(args):
             raise VpnError('incompatible_target')
         candidates[target] = data
         protocols[target] = _protocols(pool)
-    server = _server(args, profiles, minimums)
+    return _SavedBundle(folder, raw, before, profiles, snapshot, previous_source,
+                        matrix or args.require_client_matrix, candidates, protocols)
+
+
+def _check_saved(args, saved, pins, minimums, server):
+    snapshot = saved.snapshot
+    matrix = saved.matrix
     current_version = server.snapshot['serverVersion']
     if device_bundle_check.release(current_version) < device_bundle_check.release(snapshot['serverVersion']):
         raise VpnError('server_downgrade')
 
-    def check_source():
-        if _inventory(folder, names) != before:
-            raise VpnError('changed_file')
-
-    check_source()
+    saved.check_source()
     rows = []
-    for target, data in candidates.items():
+    for target, data in saved.candidates.items():
         kind, version = target
-        report = device_bundle_check.check(kind, version, pins[target], data, previous=profiles[target][0],
+        report = device_bundle_check.check(kind, version, pins[target], data, previous=saved.profiles[target][0],
                                            approved=minimums[target], server=server.minimum(kind),
-                                           protocols=protocols[target],
+                                           protocols=saved.protocols[target],
                                            loopback_server=server.pin if args.confirm_loopback_check else None)
         server.check_exchange(kind, pins[target], report)
         rows.append(dict(client=kind, version=version, client_check=report))
-    code = _client_outcome(rows, args.require_client_matrix)
+    code = _client_outcome(rows, matrix)
     plan = dict(schema='device-bundle-recheck/1', ok=code == 'ok', code=code, written=False,
-                previous_server_version=snapshot['serverVersion'], previous_server_source=previous_source,
+                previous_server_version=snapshot['serverVersion'], previous_server_source=saved.previous_source,
                 server_version=current_version, server_source=server.source, clients=rows, client_import='unknown')
     if args.confirm_loopback_check:
         plan['loopback_required'] = True
     if args.confirm_running_exchange:
         plan['running_exchange_required'] = True
-    if args.require_client_matrix:
+    if matrix:
         plan['client_matrix_required'] = True
+    return plan
+
+
+def _batch(args):
+    bundles = [dict(index=i, ok=False, code='not_run', clients=[]) for i in range(1, len(args.recheck_bundle) + 1)]
+    result = dict(schema='device-bundle-batch/1', ok=False, code='batch_failed', written=False, bundles=bundles)
+    saved = []
+    identities = set()
+    targets = set()
+    remaining = _MAX_CLIENTS
+    # Validate the whole request before a profile can reach any executable.
+    # Bound retained bytes by the same profile budget as a single bundle.
+    for row, (directory, digest) in zip(bundles, args.recheck_bundle, strict=True):
+        try:
+            folder = _saved_directory(directory, digest)
+            item = _load_saved(args, folder, digest, remaining)
+            identity = item.before[0][:2]  # Directory device and inode at inventory time.
+            if identity in identities:
+                raise VpnError('duplicate_bundle')
+            identities.add(identity)
+            remaining -= len(item.profiles)
+            targets.update(item.profiles)
+            saved.append(item)
+        except _BUNDLE_ERRORS as exc:
+            row['code'] = exc.code if isinstance(exc, VpnError) else 'bundle_failed'
+    if len(saved) != len(bundles):
+        return result
+
+    try:
+        pins, minimums = _client_pins(args, targets)
+        server = _server(args, targets, minimums)
+    except _BUNDLE_ERRORS as exc:
+        result['code'] = exc.code if isinstance(exc, VpnError) else 'bundle_failed'
+        return result
+    result.update(server_version=server.snapshot['serverVersion'], server_source=server.source)
+    for row, item in zip(bundles, saved, strict=True):
+        try:
+            row.update(_check_saved(args, item, pins, minimums, server))
+        except _BUNDLE_ERRORS as exc:
+            row['code'] = exc.code if isinstance(exc, VpnError) else 'bundle_failed'
+
+    # A later check can race an edit to an earlier directory. Revisit all
+    # of them while the final version checks still guard the pinned files.
+    def check_sources():
+        for row, item in zip(bundles, saved, strict=True):
+            try:
+                item.check_source()
+            except _BUNDLE_ERRORS as exc:
+                row.update(ok=False, code=exc.code if isinstance(exc, VpnError) else 'changed_file')
+
+    rows = [client for row in bundles for client in row['clients']]
+    try:
+        _verify_plan(rows, pins, server, check_sources)
+    except _BUNDLE_ERRORS as exc:
+        result['code'] = exc.code if isinstance(exc, VpnError) else 'plan_changed'
+        for row in bundles:
+            if row['ok']:
+                row.update(ok=False, code=result['code'])
+        return result
+    if all(row['ok'] for row in bundles):
+        result.update(ok=True, code='ok')
+    return result
+
+
+def _recheck(args):
+    if (args.with_manifest or args.input is not None or args.input_format
+            or args.client or args.output is not None or args.include_credentials
+            or len(args.reissue or []) > 1 or args.confirm is not None and not args.reissue):
+        raise VpnError('invalid_arguments')
+    if not args.confirm_owner:
+        raise VpnError('confirmation_required')
+    if not args.confirm_client_check or not args.check_client:
+        raise VpnError('client_confirmation_required')
+    if not (args.server_data or args.server_requirements):
+        raise VpnError('server_probe_required')
+    if args.recheck_bundle:
+        if (args.recheck or args.manifest_sha256 or args.reissue or args.running_server
+                or args.confirm_loopback_check or args.confirm_running_exchange
+                or not 2 <= len(args.recheck_bundle) <= _MAX_CLIENTS):
+            raise VpnError('invalid_arguments')
+        return _batch(args)
+    if len(args.recheck) != 1:
+        raise VpnError('invalid_arguments')
+    if len(args.manifest_sha256 or []) != 1:
+        raise VpnError('trusted_sha256_required')
+    folder = _saved_directory(args.recheck[0], args.manifest_sha256[0])
+    if args.reissue:
+        output, parent = _destination(args.reissue[0])
+        if os.path.samestat(parent, folder.lstat()):
+            raise VpnError('invalid_arguments')
+    saved = _load_saved(args, folder, args.manifest_sha256[0])
+    pins, minimums = _client_pins(args, saved.profiles)
+    server = _server(args, saved.profiles, minimums)
+    plan = _check_saved(args, saved, pins, minimums, server)
+    rows = plan['clients']
     if not args.reissue or not plan['ok']:
-        if args.require_client_matrix and plan['ok']:
-            _verify_plan(rows, pins, server, check_source)
+        if saved.matrix and plan['ok']:
+            _verify_plan(rows, pins, server, saved.check_source)
         else:
             server.recheck()
-            check_source()
+            saved.check_source()
         return plan
-    if args.confirm is None and not args.require_client_matrix:
+    if args.confirm is None and not saved.matrix:
         server.recheck()
-        check_source()
+        saved.check_source()
 
     plan.update(reissue=True, credentials_confirmed=args.confirm_credentials)
     files = {}
     for row in rows:
         kind, version = row['client'], row['version']
-        data = candidates[kind, version]
+        data = saved.candidates[kind, version]
         release = row['client_check']['installed_version'] if version else None
         if release and not exportsvc.check_singbox(json.loads(data), release)[0]:
             raise VpnError('incompatible_target')
@@ -692,12 +803,12 @@ def _recheck(args):
         files[filename] = data
     # The trusted manifest binds both the saved snapshot and every original
     # profile. Never render a replacement from the parsed entries.
-    return _finish(plan, files, folder, raw, output, parent, server, pins, check_source,
+    return _finish(plan, files, folder, saved.raw, output, parent, server, pins, saved.check_source,
                    manifest=True, confirm=args.confirm)
 
 
 def _bundle(args):
-    if args.recheck:
+    if args.recheck or args.recheck_bundle:
         return _recheck(args)
     if (args.reissue or args.manifest_sha256 or not args.input or not args.input_format or not args.output or not args.client
             or args.with_manifest and not (args.server_data or args.server_requirements)):
@@ -819,6 +930,13 @@ def _loopback_label(check):
 
 
 def _show(plan):
+    if 'bundles' in plan:
+        for row in plan['bundles']:
+            print('Bundle', row['index'], row['code'])
+            if 'previous_server_version' in row:
+                _show(row)
+        print('Batch', plan['code'])
+        return
     if plan.get('client_matrix_required'):
         print('Client matrix', 'passed' if plan['ok'] else plan['code'])
     if 'previous_server_version' in plan:
@@ -900,8 +1018,7 @@ def main(argv=None):
         result = dict(ok=False, code=exc.code)
     except FileExistsError:
         result = dict(ok=False, code='output_exists')
-    except (OSError, ValueError, TypeError, KeyError, IndexError, OverflowError, RecursionError,
-            AttributeError, NotImplementedError, personal.PersonalError):
+    except _BUNDLE_ERRORS:
         result = dict(ok=False, code='bundle_failed')
     print(json.dumps(result, sort_keys=True))
     return 0 if result['ok'] else 2

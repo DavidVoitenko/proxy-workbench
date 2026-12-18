@@ -82,6 +82,10 @@ For the four remote providers, use the following steps.
 3. Refresh manually or enable hourly sync. Each provider has its own setting. A reduction in list size needs manual approval. Proxy-Cheap and Proxy-Seller also require approval if an ID disappears and a different ID replaces it. The previous list stays available on a provider failure. Stop the private gateway before replacing its login.
 4. **Disconnect account** removes the selected provider credential and keeps the remaining rows as manual entries. If deletion is pending, unlock the OS vault and retry cleanup. Encrypted entries only sync while the file is open.
 
+Before applying a [provider update](provider-adapters.md#review-a-provider-list-before-applying-it),
+review the two totals, changed passwords, endpoints or usernames, country
+labels and conflicts. A list can keep the same size even if every password changed.
+
 For [Decodo Residential](provider-adapters.md#decodo-residential), also enter the proxy username and password. Sync checks that the account is active and displays its latest traffic figures. Check authentication separately in **My proxies**.
 
 Proxy-Seller sends the API key in the HTTPS path. The provider may log it. You can also import saved JSON without providing a key.
@@ -253,8 +257,11 @@ time. A service delay is saved immediately.
 Each group updates history and the unfinished plan together. Desktop
 increments the completed count and notifies local pools only after the
 encrypted file has been atomically replaced and synchronized. This is why
-progress may advance in steps. No plaintext checkpoint file is created.
-The existing encrypted format and provider limits are unchanged.
+progress may advance in steps. During the check, Desktop can reuse an
+in-memory copy of unchanged credentials. It verifies the references and
+encrypts the entire file again for every group. The temporary copy is
+discarded when the check ends or the vault closes. No plaintext checkpoint
+file is created. The existing encrypted format and provider limits are unchanged.
 
 After an unexpected exit, reopening the latest file keeps confirmed
 attempts out of the remaining queue. A request whose result was still in

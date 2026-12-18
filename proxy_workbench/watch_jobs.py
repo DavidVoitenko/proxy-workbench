@@ -24,6 +24,7 @@ from .sourcedesk import retry_after_from_response
 
 _KINDS = ('run', 'check', 'recheck', 'quick_test')
 _PAGE = 64
+_BATCH_PARALLEL = 4
 _BODY = 256 * 1024
 _FILE = 32 * 1024
 _SCHEMA = 'workbench-result-cursors/1'
@@ -43,16 +44,19 @@ def _parser():
     parser = _Parser(prog='proxy-workbench watch-jobs', description=__doc__, allow_abbrev=False)
     parser.add_argument('--job', dest='job_ids', action='append', required=True, metavar='ID',
                         help='existing check job ID, repeat up to 50 times')
-    parser.add_argument('--matches', action='store_true',
-                        help='also print current private addresses for one private_find job')
+    views = parser.add_mutually_exclusive_group()
+    views.add_argument('--matches', action='store_true',
+                       help='also print current private addresses for one private_find job')
+    views.add_argument('--batch-matches', action='store_true',
+                       help='also print private addresses separately for 2 to 50 private_find jobs')
     parser.add_argument('--sort', choices=('latency',),
-                        help='with --matches, show lower measured latencies first and unknown timings last')
+                        help='with either matches mode, show lower measured latencies first and unknown timings last')
     parser.add_argument('--max-latency-ms', type=float, metavar='MS',
-                        help='with --matches, require measured latency at or below MS (0 < MS <= 600000)')
+                        help='with either matches mode, require measured latency at or below MS (0 < MS <= 600000)')
     parser.add_argument('--until-matches', type=int, metavar='N',
                         help='with --matches, print only the first N current matches and exit (1 to 1000)')
     parser.add_argument('--min-valid-seconds', type=int, metavar='S',
-                        help='with --matches, require more than S seconds left (0 to 86400)')
+                        help='with either matches mode, require more than S seconds left (0 to 86400)')
     parser.add_argument('--api-port', type=int, default=8765, help='local control API port')
     files = parser.add_mutually_exclusive_group()
     files.add_argument('--resume', metavar='FILE', help='private measurement cursor for this set of jobs')
@@ -357,7 +361,9 @@ class _MatchWait:
 
 
 class _Reader:
-    def __init__(self, client, requests, budget, retries, checkpoint=None):
+    def __init__(self, client, requests, budget, retries, checkpoint=None, *, events=1000, active=1):
+        self.events, self.active = events, active
+        self.slots = asyncio.Semaphore(_BATCH_PARALLEL) if active > 1 else None
         self.client, self.checkpoint = client, checkpoint
         if checkpoint:
             state = checkpoint.state
@@ -372,9 +378,9 @@ class _Reader:
         checkpoint = self.checkpoint
         delay = checkpoint.state['delay'] if checkpoint else 1
         while True:
-            _require(self.requests > 0, 'request_limit')
-            _require(self.budget > 0, 'byte_limit')
             if checkpoint:
+                _require(self.requests > 0, 'request_limit')
+                _require(self.budget > 0, 'byte_limit')
                 checkpoint.remaining()
                 pause = checkpoint.state['retry_at'] - time.time()
                 if pause > 0:
@@ -384,9 +390,14 @@ class _Reader:
                 checkpoint.save(requests=self.requests - 1, budget=max(0, self.budget - _BODY),
                                 retry_at=0, delay=1)
                 checkpoint.remaining()
-            self.requests -= 1
+            if self.slots:
+                await self.slots.acquire()
             wait = delay
             try:
+                # Charge after admission, with no suspension before the debit.
+                _require(self.requests > 0, 'request_limit')
+                _require(self.budget > 0, 'byte_limit')
+                self.requests -= 1
                 async with asyncio.timeout(params.get('wait_s', 0) + 5):
                     async with self.client.stream('GET', path, params=params, headers=headers) as reply:
                         code = reply.status_code
@@ -430,6 +441,8 @@ class _Reader:
             except (TimeoutError, httpx.TransportError):
                 pass
             finally:
+                if self.slots:
+                    self.slots.release()
                 if checkpoint:
                     checkpoint.save(budget=max(0, self.budget))
             if checkpoint and self.retries == 0:
@@ -470,13 +483,27 @@ def _private_snapshot(raw, job, position, checkpoint=None, **filters):
     return info, selection
 
 
-def _private_progress(raw, job, position, output, previous, **filters):
-    info, selection = _private_snapshot(raw, job, position, **filters)
-    # A fresh read can change as_of alone. Retain only a fingerprint between polls.
-    digest = apiv1.digest_of((selection['items'], selection['missing']))
-    if digest != previous:
-        _emit(output, selection)
-    return {job: info}, digest
+def _private_progress(raw, job, position, output, previous, *, deadline=None, min_valid_seconds=0, **filters):
+    info, selection = _private_snapshot(raw, job, position, min_valid_seconds=min_valid_seconds, **filters)
+    # A fresh read can change as_of alone. Retain no addresses between polls.
+    while True:
+        items = selection['items']
+        digest = apiv1.digest_of((items, selection['missing']))
+        line = _line(selection) if digest != previous else None
+        expires = min((item['valid_until'] - min_valid_seconds for item in items), default=float('inf'))
+        if deadline is not None:
+            # A busy batch can cross the cutoff during validation or encoding.
+            _require(asyncio.get_running_loop().time() < deadline, 'time_limit')
+            now = time.time()
+            _require(selection['as_of'] <= now, 'clock_rollback')
+            if expires <= now:
+                live = [item for item in items if item['valid_until'] - min_valid_seconds > now]
+                selection.update(items=live, found=len(live), missing=selection['missing'] + len(items) - len(live),
+                                 reused=sum(item['reused'] for item in live))
+                continue
+        if line is not None:
+            _write(output, line)
+        return {job: info}, digest, expires
 
 
 def _deliver_matches(raw, job, position, output, target, minimum, deadline, checkpoint=None, **filters):
@@ -519,10 +546,11 @@ def _deliver_matches(raw, job, position, output, target, minimum, deadline, chec
             return result
 
 
-async def _watch(reader, ids, positions, save, output, mode, wait_s, remaining, matches=False,
+async def _watch(reader, ids, positions, save, output, mode, wait_s, matches=False,
                  until_matches=None, min_valid_seconds=0, deadline=None, **filters):
     previous, tag = {}, None
     last_selection = None
+    expires = float('inf')
     while True:
         if matches:
             query = {'progress': 'true', 'matches': 'true', **filters}
@@ -530,8 +558,15 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, remaining, 
             # each queue. Still recheck the deadline at delivery on this host.
             if min_valid_seconds:
                 query['min_valid_seconds'] = min_valid_seconds
-            if tag:
-                query['wait_s'] = wait_s
+            # Never park all slots in long polls while other jobs are queued.
+            # Also force a fresh snapshot if the local cutoff passed on a 304.
+            wait = wait_s
+            if reader.slots and tag:
+                wait = min(wait, expires - time.time())
+                if wait <= 0:
+                    tag = None
+            if tag and reader.active <= _BATCH_PARALLEL:
+                query['wait_s'] = wait
             started = asyncio.get_running_loop().time()
             raw, tag = await reader.get('jobs/' + ids[0], query, etag=tag)
             unchanged = raw is None
@@ -546,8 +581,9 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, remaining, 
                 return result
         elif raw is not None:
             if matches:
-                progress, last_selection = _private_progress(raw, ids[0], positions[ids[0]], output, last_selection,
-                                                             min_valid_seconds=min_valid_seconds, **filters)
+                progress, last_selection, expires = _private_progress(
+                    raw, ids[0], positions[ids[0]], output, last_selection,
+                    deadline=deadline if reader.slots else None, min_valid_seconds=min_valid_seconds, **filters)
                 del raw
             else:
                 progress = _progress(raw, ids)
@@ -585,7 +621,7 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, remaining, 
                     else:
                         del pending[job]
                     undelivered = [row for row in events if row['seq'] > positions[job]]
-                    fresh = undelivered[:remaining]
+                    fresh = undelivered[:reader.events]
                     if not fresh:
                         continue
                     if mode == 'summary':
@@ -601,9 +637,9 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, remaining, 
                             _emit(output, row)
                             positions[job] = row['seq']
                             save()
-                    remaining -= len(fresh)
-                    _require(remaining > 0 or (terminal and not pending and len(undelivered) == len(fresh)),
-                             'event_limit')
+                    reader.events -= len(fresh)
+                    _require(reader.events > 0 or (reader.active == 1 and terminal and not pending
+                                                   and len(undelivered) == len(fresh)), 'event_limit')
             if terminal:
                 return
             previous = progress
@@ -613,33 +649,62 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, remaining, 
             await asyncio.sleep(.5)
         elif unchanged:
             delay = .5 - (asyncio.get_running_loop().time() - started)
+            if reader.slots:
+                delay = min(delay, expires - time.time())
             if delay > 0:
                 await asyncio.sleep(delay)
+
+
+async def _batch_watch(reader, ids, positions, save, output, mode, wait_s, minimum, deadline, filters):
+    # Each job owns its validator, selection digest and replay state. Output and
+    # cursor updates never suspend, so one completed page cannot interleave
+    # with another job's writes on the same event loop.
+    async def follow(job):
+        try:
+            await _watch(reader, (job,), positions, save, output, mode, wait_s, matches=True,
+                         min_valid_seconds=minimum, deadline=deadline, **filters)
+        except WatchError as exc:
+            if str(exc) != 'request_limit':
+                raise
+            # Allow other requests already charged to deliver their replies.
+            return False
+        reader.active -= 1
+        return True
+
+    tasks = [asyncio.create_task(follow(job)) for job in ids]
+    try:
+        _require(all(await asyncio.gather(*tasks)), 'request_limit')
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
 
 
 async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, format='summary', wait_s=12, max_seconds=300,
                      max_requests=120, max_events=1000, max_bytes=8 * 1024**2, retries=3, output=None,
                      until_matches=None, min_valid_seconds=None, sort=None, max_latency_ms=None,
-                     match_checkpoint=None, resume_matches=None):
-    """Stream results or, with matches and until_matches, write and return one complete private selection."""
+                     match_checkpoint=None, resume_matches=None, batch_matches=False):
+    """Stream results, opting into private addresses with matches (one job) or batch_matches (2–50)."""
     _require(isinstance(job_ids, (list, tuple)) and 1 <= len(job_ids) <= apiv1.BATCH_LIMIT
              and all(type(job) is str and apiv1.ID_PATTERN.fullmatch(job) and job not in ('.', '..')
                      and not job.startswith(('pwk_', 'pwg_')) for job in job_ids)
              and len(set(job_ids)) == len(job_ids), 'invalid_jobs')
     _require(type(matches) is bool and (not matches or len(job_ids) == 1), 'invalid_jobs')
+    _require(type(batch_matches) is bool and (not batch_matches or len(job_ids) >= 2), 'invalid_jobs')
+    private = matches or batch_matches
     filters = {}
     if sort is not None:
-        _require(matches and type(sort) is str and sort == 'latency', 'invalid_arguments')
+        _require(private and type(sort) is str and sort == 'latency', 'invalid_arguments')
         filters['sort'] = sort
     if max_latency_ms is not None:
-        _require(matches, 'invalid_arguments')
+        _require(private, 'invalid_arguments')
         _require(type(max_latency_ms) in (int, float) and 0 < max_latency_ms <= 600000, 'invalid_limit')
         filters['max_latency_ms'] = max_latency_ms
     if until_matches is not None:
         _require(matches, 'invalid_arguments')
         _require(type(until_matches) is int and 1 <= until_matches <= 1000, 'invalid_limit')
     if min_valid_seconds is not None:
-        _require(matches, 'invalid_arguments')
+        _require(private, 'invalid_arguments')
         _require(type(min_valid_seconds) is int and 0 <= min_valid_seconds <= 86400, 'invalid_limit')
     for value, lower, upper in ((api_port, 1, 65535), (wait_s, 1, 15), (max_seconds, 1, 3600),
                                 (max_requests, 1, 1000), (max_events, 1, 10000),
@@ -668,9 +733,14 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                                              follow_redirects=False, timeout=wait_s + 5,
                                              headers={'Authorization': 'Bearer ' + key,
                                                       'Accept-Encoding': 'identity'}) as client:
-                    reader = _Reader(client, max_requests, max_bytes, retries, checkpoint)
-                    return await _watch(reader, ids, positions, save, output if output is not None else sys.stdout,
-                                        format, wait_s, max_events, matches, until_matches, min_valid_seconds or 0,
+                    reader = _Reader(client, max_requests, max_bytes, retries, checkpoint,
+                                     events=max_events, active=len(ids) if batch_matches else 1)
+                    sink = output if output is not None else sys.stdout
+                    if batch_matches:
+                        return await _batch_watch(reader, ids, positions, save, sink, format, wait_s,
+                                                  min_valid_seconds or 0, timer.when(), filters)
+                    return await _watch(reader, ids, positions, save, sink,
+                                        format, wait_s, matches, until_matches, min_valid_seconds or 0,
                                         timer.when(), **filters)
     except TimeoutError:
         raise WatchError('time_limit') from None

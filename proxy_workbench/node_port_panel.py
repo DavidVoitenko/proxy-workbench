@@ -15,7 +15,8 @@ from .vpn_exits import VpnError
 def _error(exc):
     allowed = {'not_installed', 'binary_mismatch', 'review_changed', 'review_expired', 'invalid_row',
                'quic_last_required', 'single_target_required', 'invalid_node_list', 'invalid_target', 'private_conf_required', 'disabled', 'lan_enabled',
-               'invalid_request', 'busy', 'invalid_android_selection', 'incompatible_android_pool', 'cleanup_unconfirmed', 'stale_review', 'listener_unverified',
+               'duplicate_node_file', 'invalid_request', 'busy', 'invalid_android_selection', 'incompatible_android_pool',
+               'cleanup_unconfirmed', 'stale_review', 'listener_unverified',
                'profile_changed', 'local_policy', 'invalid_destination', 'route_conflict',
                'invalid_subscription', 'subscription_changed', 'subscription_failed',
                'network_changed', 'network_unavailable'}
@@ -26,9 +27,10 @@ def _error(exc):
 class _Batch:
     """Last reviewed selection, in RAM only. Browser rows carry no paths or logins."""
 
-    def __init__(self, source, binding, total, subscription=False):
+    def __init__(self, source, binding, total, subscription=False, add_conf=()):
         self.id = secrets.token_hex(16)
         self.source = source
+        self.add_conf = add_conf
         self.binding = binding
         self.total = total
         self.subscription = subscription
@@ -41,7 +43,7 @@ class _Batch:
             try:
                 owner, epoch = wireguard_port_panel._local(app)
                 self.stale = (owner is not self.binding[0] or epoch != self.binding[1]
-                              or node_port._private(Path(self.source[0]))[1] != self.source[1])
+                              or node_port._source_stamp(Path(self.source[0]), self.add_conf) != self.source[1])
             except (OSError, ValueError):
                 self.stale = True
         return not self.stale
@@ -50,6 +52,7 @@ class _Batch:
         valid = self.valid(app)
         return dict(batch=self.id, total=self.total, rows=list(self.rows), stale=not valid,
                     **({'subscription': True} if self.subscription else {}),
+                    **({'files': len(self.add_conf) + 1} if self.add_conf else {}),
                     interrupted=self.interrupted, resume=valid and self.interrupted
                     and len(self.rows) < self.total and not any(
                         r['result'] == 'target_refused' for r in self.rows))
@@ -103,7 +106,7 @@ class Panel:
         if 'selection' in result:
             args.candidates = [dict(item) for item in rows]
             extra.update({key: result[key] for key in ('selection', 'max_tcp_checks', 'seconds', 'protocols')})
-        if ('selection' in result or args.android_pool is not None or ',' in args.target
+        if ('selection' in result or args.add_conf or args.android_pool is not None or ',' in args.target
                 or args.subscription_host and rows):
             extra.update(requests=result['requests'])
         if args.android_pool is not None:
@@ -245,6 +248,14 @@ class Panel:
                 return dict(self.status)
             gateway, generation = self._current(app)
             fields = {'action', 'path', 'target', 'serve', 'seconds'}
+            add_conf = ()
+            if 'add_conf' in body:
+                extra = body['add_conf']
+                if (action not in ('preview', 'resume', 'from_row') or type(extra) is not list
+                        or not 1 <= len(extra) < node_port.vpn_nodes.MAX_NODES):
+                    raise VpnError('invalid_request')
+                add_conf = tuple(extra)
+                fields.add('add_conf')
             tun = action == 'tun_preview'
             android = action == 'android_preview'
             subscription = action == 'subscription_preview'
@@ -270,12 +281,13 @@ class Panel:
                     row = node_port._serve_rows(row)
                     if not isinstance(row, tuple):
                         raise VpnError('invalid_row')
-                if (type(path) is not str or not os.path.isabs(path) or not path.endswith('.conf')
-                        or len(path) > 4096 or type(target) is not str or len(target) > 2031
+                if (any(type(p) is not str or not os.path.isabs(p) or not p.endswith('.conf')
+                        or len(p) > 4096 for p in (path, *add_conf))
+                        or type(target) is not str or len(target) > 2031
                         or (not ordered and (type(row) is not int or not 0 <= row <= 8))
                         or (not tun and not android and (type(seconds) is not int or not 1 <= seconds <= 86400))):
                     raise VpnError('invalid_request')
-                args = SimpleNamespace(conf=path, target=target, data=str(app.data),
+                args = SimpleNamespace(conf=path, add_conf=add_conf, target=target, data=str(app.data),
                                        serve=None if tun else row or None,
                                        seconds=seconds if row else None, port=None, confirm=None,
                                        confirm_owner=False, password_stdin=False,
@@ -288,7 +300,8 @@ class Panel:
                 args.resume_after = 0
                 if action not in ('preview', 'subscription_preview'):
                     batch = self.batch
-                    if not batch or batch.subscription or body['batch'] != batch.id or not batch.valid(app):
+                    if (not batch or batch.subscription or batch.add_conf != add_conf
+                            or body['batch'] != batch.id or not batch.valid(app)):
                         raise VpnError('stale_review')
                     if android:
                         passed = {item['row'] for item in batch.rows
@@ -378,7 +391,7 @@ class Panel:
                 self.batch.interrupted = False
             else:
                 self.batch = _Batch(args.panel_source, self.binding, args.reviewed_total,
-                                    subscription=args.subscription_host is not None)
+                                    subscription=args.subscription_host is not None, add_conf=args.add_conf)
             self.status = dict(ok=True, state='checking', session=session,
                                total=self.batch.total, rows=list(self.batch.rows))
         self.job = threading.Thread(target=self._run, args=(app, args, self.binding, session, fetching),

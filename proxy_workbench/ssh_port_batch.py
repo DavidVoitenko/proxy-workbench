@@ -24,7 +24,7 @@ _REQUEST = 'GET / HTTPS 200'
 @dataclass(frozen=True, repr=False)
 class _Review:
     selection: tuple
-    token: str
+    token: str | None
     pin: dict
 
 
@@ -36,6 +36,44 @@ def valid_selection(profiles, deadline):
     return (type(profiles) is list and 2 <= len(profiles) <= 8
             and all(type(name) is str and ssh_port_saved.NAME.fullmatch(name) for name in profiles)
             and len(set(profiles)) == len(profiles) and type(deadline) is int and 1 <= deadline <= 180)
+
+
+def _read_profiles(profiles, bookmarks, seed, checkpoint):
+    checking_status = seed is ssh_port._CHECKPOINT_ONLY
+    saved = bookmarks.read()
+    rows, reviews, bindings = [], [], []
+    for name in profiles:
+        try:
+            _require(name in saved, 'profile_not_saved')
+            if checking_status and sys.platform == 'win32':
+                from .ssh_port_windows import session
+                context = session(checkpoint_only=True)
+            else:
+                context = ssh_port_panel._session()
+            with context as windows:
+                spec, plan = ssh_port_panel._read(name, windows=windows, review_seed=seed)
+            pin = ssh_port_saved.binding(spec, plan)
+            _require(_matches(saved[name], pin), 'review_changed')
+            stamps = [list(stamp) for _, stamp in plan['stamps']]
+            if checkpoint:
+                bindings.append(plan['checkpoint_binding'])
+            reviews.append(_Review((name, stamps, spec.seconds), None if checking_status else plan['review'], pin))
+            row = {'profile': name}
+            if not checking_status:
+                row.update(server=spec.server, ssh_port=spec.ssh_port, user=spec.user,
+                           allow=spec.allow, seconds=spec.seconds, fingerprint=plan['fingerprint'])
+            rows.append(row)
+        except (OSError, ValueError, RecursionError) as exc:
+            code = exc.code if isinstance(exc, VpnError) else 'invalid_profile'
+            rows.append({'profile': name, 'code': code})
+
+    if len(reviews) != len(rows):
+        results = [{'profile': row['profile'], 'result': row.get('code', 'not_started')} for row in rows]
+        return {'state': 'refused', 'results': results}
+
+    if checking_status:
+        return checkpoint.status(_REQUEST, bindings, reviews)
+    return rows, reviews, bindings
 
 
 def review(profiles, deadline, bookmarks, confirm=None, *, checkpoint=None, workers=2, quote=None):
@@ -53,29 +91,10 @@ def review(profiles, deadline, bookmarks, confirm=None, *, checkpoint=None, work
         if not cost['complete']:
             return {'state': 'refused', 'code': 'incomplete_quote', 'monthly_cost': cost}
 
-    saved = bookmarks.read()
-    rows, reviews, bindings = [], [], []
-    for name in profiles:
-        try:
-            _require(name in saved, 'profile_not_saved')
-            with ssh_port_panel._session() as windows:
-                spec, plan = ssh_port_panel._read(name, windows=windows, review_seed=(issued, nonce))
-            pin = ssh_port_saved.binding(spec, plan)
-            _require(_matches(saved[name], pin), 'review_changed')
-            stamps = [list(stamp) for _, stamp in plan['stamps']]
-            if checkpoint:
-                bindings.append(plan['checkpoint_binding'])
-            reviews.append(_Review((name, stamps, spec.seconds), plan['review'], pin))
-            rows.append({'profile': name, 'server': spec.server, 'ssh_port': spec.ssh_port, 'user': spec.user,
-                         'allow': spec.allow, 'seconds': spec.seconds, 'fingerprint': plan['fingerprint']})
-        except (OSError, ValueError, RecursionError) as exc:
-            code = exc.code if isinstance(exc, VpnError) else 'invalid_profile'
-            rows.append({'profile': name, 'code': code})
-
-    if len(reviews) != len(rows):
-        results = [{'profile': row['profile'], 'result': row.get('code', 'not_started')} for row in rows]
-        return {'state': 'refused', 'results': results}
-
+    selection = _read_profiles(profiles, bookmarks, (issued, nonce), checkpoint)
+    if isinstance(selection, dict):
+        return selection
+    rows, reviews, bindings = selection
     # Reproduce each private, identity-bound worker ticket using the same issue
     # time and nonce. Only the digest of the ordered batch leaves the CLI.
     scope = ['ssh-batch-v1', _REQUEST, deadline, workers, [(r.selection, r.token, r.pin) for r in reviews]]
@@ -162,14 +181,15 @@ def measure_all(reviews, bookmarks, seconds, check_owner, report=None, *, worker
 def _parser():
     parser = ssh_port._Parser(prog='proxy-workbench ssh-port check-saved', description=__doc__, allow_abbrev=False)
     parser.add_argument('profiles', nargs='+', metavar='PROFILE', help='2–8 distinct saved names')
-    parser.add_argument('--deadline', type=int, default=60, help='Shared time limit in seconds (1–180, default 60)')
-    parser.add_argument('--workers', type=int, choices=(1, 2), default=2,
+    parser.add_argument('--deadline', type=int, help='Shared time limit in seconds (1–180, default 60)')
+    parser.add_argument('--workers', type=int, choices=(1, 2),
                         help='Maximum simultaneous SSH checks (default 2)')
     progress = parser.add_mutually_exclusive_group()
     progress.add_argument('--checkpoint', metavar='NAME', help='Save progress under a new local name')
     progress.add_argument('--resume', metavar='NAME', help='Review again and retry only unfinished checks')
+    progress.add_argument('--status', metavar='NAME', help='Read progress offline in the original profile order')
     parser.add_argument('--exact', action='store_true',
-                        help='With --checkpoint or --resume, retain completed failures as well as passes')
+                        help='Retain completed failures as well as passes. Repeat on --resume and --status')
     parser.add_argument('--quote', action='append', metavar='FILE',
                         help='Include a local monthly VPS estimate in the review. Repeat the quote on approval.')
     parser.add_argument('--confirm-owner', action='store_true', help='Approve every listed server and HTTPS request')
@@ -179,13 +199,25 @@ def _parser():
 
 def run(argv):
     args = _parser().parse_args(argv)
+    if args.status is not None:
+        _require(not args.confirm_owner and args.confirm is None and args.quote is None
+                 and args.workers is None and args.deadline is None)
+    if args.deadline is None:
+        args.deadline = 60
+    if args.workers is None:
+        args.workers = 2
     _require(valid_selection(args.profiles, args.deadline))
     _require(args.confirm_owner == (args.confirm is not None), 'owner_confirmation_required')
     bookmarks = ssh_port_saved.Bookmarks(paths.default_data())
     checkpoint = None
-    if args.checkpoint is not None or args.resume is not None:
+    if args.checkpoint is not None or args.resume is not None or args.status is not None:
         from .ssh_port_checkpoint import Checkpoint
 
+        if args.status is not None:
+            checkpoint = Checkpoint(bookmarks.path.parent, args.status, True, args.profiles, exact=args.exact)
+            report = _read_profiles(args.profiles, bookmarks, ssh_port._CHECKPOINT_ONLY, checkpoint)
+            print(json.dumps(report))
+            return 0 if report['state'] == 'status' else 2
         name = args.resume if args.resume is not None else args.checkpoint
         checkpoint = Checkpoint(bookmarks.path.parent, name, args.resume is not None, args.profiles, exact=args.exact)
     else:

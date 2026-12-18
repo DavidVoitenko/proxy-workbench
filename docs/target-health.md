@@ -166,11 +166,13 @@ service** shows the stage and which routes failed. The panel uses only
 saved observations and flags an expired comparison. It never disables
 certificate verification or sends another request.
 
-Run `python -m proxy_workbench service-evidence --data ./data --batch`
-and read `https_comparison`. Add `--job-id` to select a particular check.
-The comparison uses only that job and its [saved direct control](#pair-a-saved-direct-control).
-It reads target 0, the first service in the profile. The existing
-`diagnosis` and `service_review` still cover broader patterns and history.
+Run `python -m proxy_workbench service-evidence --data ./data --batch`.
+Add `--job-id` to select a particular check. Read
+[`https_comparisons` for every service](#compare-https-paths-for-each-service)
+or `https_comparison` for the first service and its
+[saved direct control](#pair-a-saved-direct-control). Both use only the
+selected job. The existing `diagnosis` and `service_review` still cover
+broader patterns and history.
 
 Start with `finding` to locate the observations. Use `stage` to decide
 which logs to review. For example, `path` with `certificate_verification`
@@ -219,6 +221,45 @@ TLS failure. For an HTTPS proxy, tunnel success is required to distinguish
 the two TLS connections. Conflicting attempts, missing or expired controls
 and incomplete jobs leave the finding unknown. The comparison cannot
 identify the faulty component, establish filtering or show current availability.
+
+##### Compare HTTPS paths for each service
+
+In Desktop choose **Results → Local check failures → Compare the whole job**.
+Expand **HTTPS by service, proxy paths only** to see the counts, failure
+stage and the original row number for a single failing path. The panel
+opens automatically when it finds a comparable failure. The first service's
+direct comparison stays separate. This view uses only saved measurements.
+
+Read `https_comparisons` in profile order. Each entry compares the proxy
+paths for one zero-based `target`, even when there is no direct check.
+For example, if `https_comparisons[1]` shows `one_path`,
+`certificate_verification` and `failed_item` 4, every attempt through
+queue position 4 failed certificate verification for the second service.
+All the other paths passed for that service. Check the hostname, trust
+chain and clock. Keep certificate verification enabled.
+
+| `finding` | Observations for this service |
+| --- | --- |
+| `passed` | All paths returned the same accepted 2xx status. |
+| `one_path` | One proxy path failed repeatedly. `failed_item` gives its original one-based queue number. |
+| `some_paths` | At least two paths had the same failure and at least one passed. |
+| `all_paths` | Every proxy path had the same failure. This alone cannot confirm a service outage. |
+| `unknown` | See `reason`. Incomplete coverage, unsupported observations or conflicting results prevent a comparison. |
+
+Read `stage` and `http_status` as above. `passed_paths` and `failed_paths`
+count proxy paths. The same HTTPS profile, host and attempt requirements
+apply. All proxy measurements must fit within 60 seconds from first start
+to last completion and stay valid through that completion. The proxy
+`latest_window_fresh` flag uses these measurements alone. Within each
+service, all successes must agree on status and all failures must agree on
+stage and any HTTP status. Different services can fail at different stages
+in the same job.
+
+For target 0, `direct_comparison` repeats `https_comparison` with its
+stricter control requirements. For every later service, the nested finding
+is `unknown` with reason `first_target_only`. The saved direct GET covers
+only target 0. A matching status or TLS failure on another service does
+not extend that control to it.
 
 #### Compare a service with its controls and follow recovery
 
