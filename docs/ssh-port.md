@@ -701,6 +701,9 @@ Shadowsocks 2022 uses TCP on the same port number. Both accept connections
 to the exact approved service name on TCP 443 only. The server routes to
 the approved IPv4. A second TCP port serves a private HTTPS subscription.
 This is a foreground session. Keep the command running while using it.
+The default subscription is a Base64 list. For
+[sing-box for Android](#import-a-temporary-profile-in-sing-box-for-android),
+include `--sing-box` on both the preview and the approved launch.
 
 ### Prepare your own Linux host
 
@@ -789,7 +792,7 @@ proxy-workbench "$@"
 ```
 
 The first call is offline. Verify the Ed25519 fingerprint independently,
-the two names and addresses, the core digest, ports, duration, service
+the two names and addresses, the core digest, ports, duration, `subscription_format`, service
 checks and output path. Set `REVIEW` privately to the exact `confirm` value.
 Submit within five minutes only if you approve the following actions.
 
@@ -811,14 +814,15 @@ When `state` is `serving`, the following files appear together.
 
 - `nodes.conf` contains two personal links. With [node-port](personal-nodes.md#use-the-cli)
   use row 1 for Hysteria 2 or choose row 2 to use TCP when UDP is unavailable.
-- `subscription.conf` contains one private HTTPS URL. In [Desktop](personal-nodes.md#check-private-https-subscriptions-in-desktop)
+- `subscription.conf` contains one private HTTPS URL. For the default
+  `base64` format in [Desktop](personal-nodes.md#check-private-https-subscriptions-in-desktop),
   enter that path, the exact server name **with** the subscription port,
   and `subscription_sha256` from the serving message. Use the original
   approved service name for the check.
-- `invite.html` opens locally and renders the subscription QR without
-  external resources. Scan it only with a trusted client that understands
-  a Base64 list of the two link types. Availability of the QR alone does
-  not establish that an app accepted the subscription.
+- `invite.html` opens locally and renders the QR without external resources.
+  The default QR encodes the HTTPS URL for clients that understand a
+  Base64 list of the two link types. The optional sing-box QR opens the
+  remote profile import screen. Check the result in the receiving app.
 
 Each file grants access or contains credentials. Keep files out of logs,
 cloud sync and public folders. The local process list and SSH audit log
@@ -843,9 +847,52 @@ was acknowledged. Local files and downloaded profiles remain. Stop
 using them, remove old copies and choose a new output directory and
 review for each new session.
 
+### Import a temporary profile in sing-box for Android
+
+1. Add `--sing-box` to the saved or manual launch arguments **before**
+   review. For example, with the saved profile and variables above, run
+
+   ```sh
+   set -- ssh-port host --saved files --data "${DATA:?}" --sing-box \
+     --core-archive "${LINUX_ARCHIVE:?}" --tls-name "${SERVER_NAME:?}" \
+     --port 18443 --https-port 19443 --output "${NEW_DIR:?}"
+   proxy-workbench "$@"
+   ```
+
+2. Verify `subscription_format` is `sing-box` and follow
+   [Review, start and stop](#review-start-and-stop) with these exact
+   arguments. Changing format invalidates approval. For `qr_too_long`,
+   use a shorter certificate name that resolves to the same approved
+   server and repeat the review. The import QR fits a 76-character name
+   with a five-digit port.
+3. Wait for `serving` and open `invite.html` privately on the computer.
+   The QR contains a secret `sing-box://import-remote-profile` link.
+   Use a trusted scanner on your own Android device. Open it only in
+   the official sing-box for Android (SFA, `io.nekohasekai.sfa`). If you
+   cannot verify which app will receive the link, add a **Remote** profile
+   in SFA using the private HTTPS URL from `subscription.conf` instead.
+4. In **Import remote profile**, check the server name and HTTPS port
+   against the preview. Choose **OK**, verify the URL, turn off **Auto
+   Update** and choose **Create**. Look for **Proxy Workbench** in SFA
+   and check that the profile saved without an error. **Update** requests
+   another copy while this session is active.
+5. After stopping the host, verify closure and delete the profile in
+   SFA. Remove local copies, scanner history and clipboard contents.
+   A failed update can leave the previous profile on the phone.
+
+The HTTPS response is JSON for SFA. Use `nodes.conf` for Workbench node
+checks in this mode. The profile offers a manual choice of Hysteria 2
+or Shadowsocks 2022 on the same numeric server and port. Its only allowed
+destination is the reviewed service name on TCP 443. The server still
+pins that service to its approved IPv4. The profile includes no listener,
+TUN, DNS configuration or automatic probe. Import leaves device traffic
+unchanged. The CLI digest covers the JSON checked by Workbench and cannot
+confirm a download by the phone.
+
 ### Verify one host session after a disconnect
 
 Use the original login, identity, pinned Ed25519 key and SSH profile.
+Omit `--sing-box` and all launch options for this read-only check.
 Set `RECEIPT` to the full `hc1.…` value from this run. For a saved
 profile, replace `files` with its original name.
 
@@ -912,8 +959,22 @@ the acknowledgement, then the separate check confirmed that session's
 cleanup. An unexpected file in the third workspace remained untouched
 and prevented confirmation.
 
-The Windows command was checked with simulated interfaces. A public VPS, real carrier
-network and phone import were not tested.
+In an isolated Android 13 ARM64 guest, a test scanner decoded the QR
+from the rendered `invite.html` and sent it directly to the official
+SFA 1.14.10 package. The CLI used real OpenSSH and disposable keys.
+The guest had no external network adapter. Changing the reviewed format
+failed before launch. The default Base64 session and the sing-box session
+each closed with a verified receipt.
+
+SFA had **Auto Update** on by default. With it turned off, **Create**
+saved 736 bytes matching the CLI digest. Both entries matched
+`nodes.conf` and sing-box 1.14.9 accepted the saved JSON with `check`.
+A manual **Update** succeeded while the session was live. After shutdown,
+**Update** showed an error and SFA kept the previous file.
+
+The Windows command was checked with simulated interfaces. The Android
+test covered import and update only. It did not use a physical camera,
+the system app chooser, device VPN traffic, a public VPS or a carrier network.
 
 ## Failure and verification scope
 
