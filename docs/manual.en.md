@@ -153,6 +153,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** If an update stops, [compare private data](update-preflight.md#check-what-happened-to-private-data) with the verified backup before restoring. In `user_data` check for changed or missing original records. An `unknown` result leaves the counts unconfirmed.
 
+**After 3.2.0, from source.** To [verify a private build](asset-catalog.md#verify-the-publishers-in-a-desktop-build), run `asset-catalog publishers` with `--expect-assets` and `--expect-desktop`. Use the two fingerprints obtained independently from the publisher. A missing pin fails the check.
+
 **After 3.2.0, from source.** When a [signed data download](asset-catalog.md#resume-an-interrupted-pair-download) stops, keep the same approved mirror, release and cache to resume an interrupted object. Changing mirrors restarts that file.
 
 **After 3.2.0, from source.** After cancelling a [download from several mirrors](asset-catalog.md#prepare-updates-in-desktop), keep the caches. Review the mirror order again and confirm that the publisher and release match. Workbench verifies saved bytes before resuming the installer and Mihomo downloads. Installation needs separate approval.

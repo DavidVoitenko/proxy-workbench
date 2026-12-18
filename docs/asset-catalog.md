@@ -62,6 +62,52 @@ Mirror plans, release numbers, digest checks, installation approvals and
 Mihomo version pins still apply. Check `plan.assets.publisher` in the
 offline review below before approving a download.
 
+## Verify the publishers in a Desktop build
+
+**After 3.2.0, from source.** To give a private PyInstaller build the same
+two pins, use the [separate key procedure](update-mirrors.md#build-with-separate-asset-and-desktop-keys)
+with a fresh directory outside your trusted Git checkout. Run this from
+the checkout root. Both keys are mandatory for this build.
+
+```sh
+python packaging/build_asset_wheel.py \
+  --public-key-file ./assets.pub --publisher-sha256 "$ASSET_SHA256" \
+  --desktop-key-file ./desktop.pub --desktop-key-sha256 "$DESKTOP_SHA256" \
+  --desktop-source ../workbench-private
+cd ../workbench-private
+python -m proxy_workbench asset-catalog publishers \
+  --expect-assets "$ASSET_SHA256" --expect-desktop "$DESKTOP_SHA256"
+```
+
+Compare the reported `source` commit with your approved revision. The
+staging command reads committed inputs from local Git HEAD and ignores
+uncommitted edits. It copies only runtime code, named resources and the
+native build tools. It refuses to overwrite an existing destination.
+Keep this directory private. Rebuild in another new directory when
+either pin changes.
+
+Use the normal packaging tools and dependencies on the target OS, from
+the new directory. For example, to test locally on Apple Silicon without
+an installer or a signing identity, run
+
+```sh
+python packaging/build_macos.py --arch arm64 --channel beta --no-sign --no-dmg
+"./dist/Proxy Workbench.app/Contents/MacOS/Proxy Workbench" asset-catalog publishers \
+  --expect-assets "$ASSET_SHA256" --expect-desktop "$DESKTOP_SHA256"
+```
+
+For Intel use `--arch x86_64` in the matching build environment. On
+Windows, use `packaging/build_windows.py` and run the same fingerprint
+check on its console executable. For a wheel, run the installed command.
+An exit code of zero with both expectations means both compiled public
+keys match. On a windowed build without stdout use the exit code. The
+command does not read local key files, open an installer or contact a
+mirror. Without expectations it reports SHA-256 fingerprints or `null`
+for missing pins. A missing required pin, a mismatch or invalid pins
+cause a nonzero exit. Verify the executable independently before running
+it. This check covers the selected keys only. Platform signing and
+notarization remain separate release steps.
+
 ## Prepare Desktop, Mihomo and data in one run
 
 ### Prepare updates in Desktop

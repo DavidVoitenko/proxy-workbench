@@ -51,6 +51,11 @@ A new trusted build is required to rotate an embedded key. Keep the
 previous trusted program for recovery points signed under the old key.
 No secret material, default mirror or permission to update is added.
 
+**After 3.2.0, from source.** For a native distribution,
+[stage the Desktop sources and check both publishers](asset-catalog.md#verify-the-publishers-in-a-desktop-build).
+Run `asset-catalog publishers` on the packaged executable before distribution.
+A fingerprint obtained from an unverified program cannot establish its origin.
+
 ## Download in Desktop
 
 Use the installed, non-portable app. On Windows this requires a build with

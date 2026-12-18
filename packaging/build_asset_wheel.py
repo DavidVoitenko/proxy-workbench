@@ -1,12 +1,16 @@
-"""Build a private wheel with verified public keys for assets and optionally Desktop updates."""
+"""Build a private wheel or stage Desktop sources with verified publisher keys."""
 from __future__ import annotations
 
 import argparse
 import hashlib
+import io
+import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import tomllib
 from zipfile import ZipFile
@@ -15,6 +19,16 @@ ROOT = Path(__file__).resolve().parents[1]
 MODULE = 'proxy_workbench/asset_catalog.py'
 DESKTOP_MODULE = 'proxy_workbench/update_preflight.py'
 MARKER = b'\n_BUILTIN_PUBLISHER = None\n'
+DESKTOP_FILES = {
+    'README.md', 'pyproject.toml', 'native/local-explanation/main.swift',
+    'proxy_workbench/__init__.py', 'proxy_workbench/__main__.py',
+    'proxy_workbench/ui/index.html', 'proxy_workbench/ui/app.js', MODULE, DESKTOP_MODULE,
+    *('packaging/' + name for name in (
+        'build_macos.py', 'build_windows.py', 'tray_helper.py', 'desktop_launcher.py', 'cli_launcher.py',
+        'launcher.py', 'release_manifest.py', 'verify_delivery.py', 'verify_release.py', 'windows_signing.py',
+        'signpath_windows.py', 'package_managers.py', 'windows-installer.iss', 'proxy-workbench.spec',
+        'proxy-workbench-macos.spec', 'proxy-workbench-windows-gui.spec', 'proxy-workbench-windows-cli.spec')),
+}
 
 
 def read_publisher(path, fingerprint):
@@ -47,11 +61,15 @@ def _pin(folder, name, public):
     return pinned
 
 
-def stage(folder, public, *, desktop=None):
+def _validate(public, desktop):
     if type(public) is not bytes or len(public) != 32:
         raise ValueError('invalid asset public key')
     if desktop is not None and (type(desktop) is not bytes or len(desktop) != 32 or desktop == public):
         raise ValueError('use a separate Desktop public key')
+
+
+def stage(folder, public, *, desktop=None):
+    _validate(public, desktop)
     # Start clean even if build/, dist/ or an egg-info tree exists in the checkout.
     setup = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))['tool']['setuptools']
     files = [ROOT / name for name in ('pyproject.toml', 'README.md', 'LICENSE')]
@@ -67,6 +85,65 @@ def stage(folder, public, *, desktop=None):
     if desktop is not None:
         _pin(folder, DESKTOP_MODULE, desktop)
     return _pin(folder, MODULE, public)
+
+
+def _desktop_files(folder):
+    """Freeze a single local commit, without untracked files or working-tree edits."""
+    from proxy_workbench.portable_verify import SOURCE, STATIC
+
+    def git(*args):
+        return subprocess.run(['git', *args], cwd=ROOT, check=True, stdout=subprocess.PIPE,
+                              env=dict(os.environ, GIT_NO_LAZY_FETCH='1', GIT_NO_REPLACE_OBJECTS='1')).stdout
+
+    revision = git('rev-parse', '--verify', 'HEAD^{commit}').decode('ascii').strip()
+    if not re.fullmatch(r'(?:[a-f0-9]{40}|[a-f0-9]{64})', revision):
+        raise ValueError('invalid source revision')
+    required = DESKTOP_FILES | {name for name in STATIC if not name.startswith('packaging/')}
+    inputs = {name for name in required if not name.startswith('proxy_workbench/')}
+    raw = git('archive', '--format=tar', revision, '--', 'proxy_workbench', *sorted(inputs))
+    with tarfile.open(fileobj=io.BytesIO(raw), mode='r:') as archive:
+        for item in archive:
+            if item.name not in required and not SOURCE.fullmatch(item.name):
+                continue
+            if not item.isfile():
+                raise ValueError('Desktop inputs must be regular files')
+            path = folder / item.name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open('xb') as output:
+                shutil.copyfileobj(archive.extractfile(item), output)
+            required.discard(item.name)
+    if required:
+        raise ValueError(f'missing Desktop files: {sorted(required)}')
+    return revision
+
+
+def stage_desktop(target, public, desktop):
+    """Publish a complete PyInstaller source tree without replacing an earlier one."""
+    from proxy_workbench import corporate_bundle as files
+
+    if desktop is None:
+        raise ValueError('Desktop builds require both publisher keys')
+    _validate(public, desktop)
+    target = files.local_path(target)
+    if os.path.lexists(target):
+        raise FileExistsError('Desktop source path already exists')
+    if target.resolve().is_relative_to(ROOT):
+        raise ValueError('choose a new Desktop source directory outside this checkout')
+    parent = target.parent
+    before = parent.lstat()
+    with files._directory(parent) as fd, tempfile.TemporaryDirectory(dir=parent, prefix='.desktop-') as name:
+        staged = Path(name) / 'source'
+        staged.mkdir(mode=0o700)
+        active = staged.lstat()
+        revision = _desktop_files(staged)
+        _pin(staged, MODULE, public)
+        _pin(staged, DESKTOP_MODULE, desktop)
+        if (not os.path.samestat(before, files.local_path(target).parent.lstat())
+                or fd is not None and not os.path.samestat(before, os.fstat(fd))
+                or not os.path.samestat(active, staged.lstat())):
+            raise ValueError('Desktop staging directory changed')
+        files._publish(fd, staged if fd is None else staged.relative_to(parent), target if fd is None else target.name)
+    return revision
 
 
 def build(public, output, *, desktop=None):
@@ -97,7 +174,9 @@ def main():
     parser.add_argument('--publisher-sha256', required=True, help='trusted SHA-256 of the 32 raw public bytes')
     parser.add_argument('--desktop-key-file', type=Path, help='independent Desktop update public key (.pub)')
     parser.add_argument('--desktop-key-sha256', help='trusted SHA-256 of the 32 raw Desktop public bytes')
-    parser.add_argument('--out-dir', required=True, type=Path, help='private wheel directory')
+    output = parser.add_mutually_exclusive_group(required=True)
+    output.add_argument('--out-dir', type=Path, help='private wheel directory')
+    output.add_argument('--desktop-source', type=Path, help='new PyInstaller source directory from local Git HEAD')
     args = parser.parse_args()
     sys.path.insert(0, str(ROOT))
     try:
@@ -106,8 +185,13 @@ def main():
             raise ValueError('specify both Desktop key options together')
         desktop = (read_publisher(args.desktop_key_file, args.desktop_key_sha256)
                    if args.desktop_key_file is not None else None)
+        if args.desktop_source is not None:
+            revision = stage_desktop(args.desktop_source, public, desktop)
+            print(f'{args.desktop_source}  source={revision}  publisher={args.publisher_sha256}  '
+                  f'desktop_publisher={args.desktop_key_sha256}')
+            return
         wheel = build(public, args.out_dir, desktop=desktop)
-    except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+    except (ValueError, OSError, NotImplementedError, subprocess.CalledProcessError, tarfile.TarError) as exc:
         parser.error(str(exc))
     if desktop is not None:
         print(f'desktop_publisher={args.desktop_key_sha256}')

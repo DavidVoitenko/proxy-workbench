@@ -52,6 +52,23 @@ def _key(root, path):
     return _publisher(None if path is None else pipx_mirror._key(root, path))
 
 
+def _publishers(args):
+    """Report only the compiled pins. Workspace key files must not satisfy this check."""
+    from . import update_preflight
+
+    pins = {}
+    for role, public, expected in (('assets', _BUILTIN_PUBLISHER, args.expect_assets),
+                                   ('desktop', update_preflight._BUILTIN_PUBLISHER, args.expect_desktop)):
+        _require(public is None or type(public) is bytes and len(public) == 32, 'invalid_public_key')
+        pins[role] = None if public is None else _sha(public)
+        if expected is not None:
+            _require(len(expected) == 1 and re.fullmatch('[a-f0-9]{64}', expected[0]), 'invalid_digest')
+            _require(pins[role] is not None, 'publisher_not_embedded')
+            _require(pins[role] == expected[0], 'publisher_changed')
+    _require(pins['assets'] is None or pins['assets'] != pins['desktop'], 'publisher_reuse')
+    return dict(ok=True, publishers=pins)
+
+
 def _workspace_key(data):
     from .asset_catalog_geoip import _stamp
 
@@ -729,6 +746,11 @@ def _parser():
     from . import asset_catalog_prepare
     commands = parser.add_subparsers(dest='command', required=True)
     asset_catalog_prepare.add_parser(commands)
+    pins = commands.add_parser('publishers', allow_abbrev=False,
+                               help='show the built-in publisher fingerprints offline')
+    for role in ('assets', 'desktop'):
+        pins.add_argument('--expect-' + role, action='append', metavar='SHA256',
+                          help=f'require this built-in {role} publisher fingerprint')
     for action in ('create', 'verify', 'fetch', 'restore-geoip', 'restore-set', 'update-bundles', 'update-set', 'update-core'):
         cmd = commands.add_parser(action, allow_abbrev=False)
         if action not in ('restore-set', 'update-bundles', 'update-set', 'update-core'):
@@ -856,7 +878,9 @@ def main(argv=None):
                 _require(re.fullmatch('[A-Za-z]{2}', args.country), 'invalid_country')
                 args.country = args.country.upper()
         with kit._errors('file_unavailable'):
-            if args.command == 'prepare':
+            if args.command == 'publishers':
+                result = _publishers(args)
+            elif args.command == 'prepare':
                 from . import asset_catalog_prepare
                 result = asset_catalog_prepare.run(args)
             elif args.command == 'create':
