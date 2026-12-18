@@ -769,12 +769,86 @@ def _batch_entries(conn):
     return entries, (matches, complete)
 
 
-def status_batch(data, codes):
+# Track the last explicit Desktop selection per period. Store no endpoints,
+# provider replies or credentials. A new selection cannot inherit late errors
+# from a previous check of the same request.
+_WATCH = """CREATE TABLE IF NOT EXISTS provider_webshare_watch(
+    id INTEGER PRIMARY KEY AUTOINCREMENT, period_start TEXT NOT NULL,
+    review TEXT UNIQUE NOT NULL REFERENCES provider_webshare_job(review),
+    issue TEXT NOT NULL DEFAULT '')"""
+
+
+def _remember_batch(conn, items):
+    conn.execute(_WATCH)
+    for start in {item.decision['period_start'] for item in items.values()}:
+        conn.execute('DELETE FROM provider_webshare_watch WHERE period_start=?', (start,))
+    return {code: conn.execute('INSERT INTO provider_webshare_watch(period_start,review) VALUES(?,?)',
+                               (item.decision['period_start'], item.job['review'])).lastrowid
+            for code, item in items.items()}
+
+
+def _unique_pair(conn, item, endpoint):
+    _require(not conn.execute('SELECT 1 FROM provider_webshare_job WHERE review<>? AND new_endpoint=?',
+                              (item.job['review'], endpoint)).fetchone(), 'ambiguous_address')
+
+
+def saved_batch(conn, period_start, now):
+    """Rebuild the last Desktop selection in the archive's read-only transaction."""
+    if not _has_ledger(conn, 'provider_webshare_watch'):
+        return
+    selection = conn.execute('SELECT review,issue FROM provider_webshare_watch WHERE period_start=? '
+                             'ORDER BY id LIMIT 11', (period_start,)).fetchall()
+    if not selection:
+        return
+    _require(len(selection) <= 10, 'invalid_storage')
+    rows = []
+    snapshot = None
+    for review, issue in selection:
+        code = _request_code(review)
+        row = dict(code=code)
+        rows.append(row)
+        try:
+            item = _recorded_job(conn, code)
+            _require(item.job['review'] == review and item.decision['period_start'] == period_start,
+                     'missing_context')
+            summary = _summary(item.job)
+            row.update(state=summary['state'], provider_confirmed=summary['provider_confirmed'])
+            if 'error' in summary:
+                row['error'] = summary['error']
+                continue
+            _synced_account(conn, 'webshare', item.decision, item.context, now)
+            if snapshot is None:
+                snapshot = _batch_entries(conn)
+            if row['provider_confirmed']:
+                endpoint = item.job['new_endpoint']
+                _unique_pair(conn, item, endpoint)
+                row['synced_entry'] = _batch_entry(conn, item, endpoint, *snapshot)
+                continue
+            # Recheck temporary gates. Never offer conflicting or unrecognized
+            # outcomes for resumption, or echo arbitrary text from storage.
+            _require(issue != 'inventory_conflict', 'inventory_conflict')
+            _require(issue not in ('provider_denied', 'vault_unavailable'), 'provider_denied')
+            _require(issue in ('', 'submission_pending', 'preview_timeout', 'provider_unavailable',
+                               'provider_rate', 'sync_required'), 'replacement_unverified')
+            _allowed(conn)
+            row['error'] = 'submission_pending'
+        except _Refused as exc:
+            row['error'] = str(exc)
+    result = dict(rows=rows, matched=sum('synced_entry' in row for row in rows), provider_changes=0)
+    if any(row.get('error') == 'provider_rate' for row in rows):
+        result['retry_at'] = provider_sync._timestamp(conn.execute(
+            "SELECT retry_at FROM provider_webshare_pause WHERE source='webshare'").fetchone()[0])
+    return result
+
+
+def status_batch(data, codes, *, desktop=False):
     """One GET per pending job, then verify distinct pairs against one local snapshot."""
     _require(re.fullmatch(r'[a-f0-9]{12}(?:,[a-f0-9]{12}){0,9}', codes), 'invalid_arguments')
     with _online(data) as conn:
         items = {code: _recorded_job(conn, code) for code in dict.fromkeys(codes.split(','))}
         entries, inventory = _batch_entries(conn)
+        # Commit before the first GET, even if Desktop loses the HTTP response.
+        watch = _remember_batch(conn, items) if desktop else {}
         conn.commit()
         rows, pairs = {}, {}
         deadline = time.monotonic() + 30
@@ -818,22 +892,29 @@ def status_batch(data, codes):
         # successor must not let whichever happened to run first win.
         if pairs:
             conn.execute('BEGIN IMMEDIATE')
-            _require((entries, inventory) == _batch_entries(conn), 'inventory_conflict')
+            if (entries, inventory) != _batch_entries(conn):
+                if watch:
+                    conn.executemany("UPDATE provider_webshare_watch SET issue='inventory_conflict' WHERE id=?",
+                                     ((watch_id,) for watch_id in watch.values()))
+                    conn.commit()
+                raise _Refused('inventory_conflict')
             claims = Counter(pairs.values())
             for code, endpoint in pairs.items():
                 item = items[code]
                 job = item.job
                 try:
                     _unchanged(conn, item, token)
-                    _require(claims[endpoint] == 1 and not conn.execute(
-                        'SELECT 1 FROM provider_webshare_job WHERE review<>? AND new_endpoint=?',
-                        (job['review'], endpoint)).fetchone(), 'ambiguous_address')
+                    _require(claims[endpoint] == 1, 'ambiguous_address')
+                    _unique_pair(conn, item, endpoint)
                     summary = _batch_entry(conn, item, endpoint, entries, inventory)
                     if job['state'] == 'verifying':
                         _save_progress(conn, job, job['request_id'], 'completed', endpoint)
                     rows[code] = dict(_summary(_webshare_job(conn, job['review'])), synced_entry=summary)
                 except _Refused as exc:
                     rows[code] = dict(_summary(job), error=str(exc))
+        for code, watch_id in watch.items():
+            if issue := rows[code].get('error'):
+                conn.execute('UPDATE provider_webshare_watch SET issue=? WHERE id=?', (issue, watch_id))
         result = dict(schema='provider-webshare-status-batch/1', provider_changes=0, rows=list(rows.values()),
                       matched=sum('synced_entry' in row for row in rows.values()))
         if result['matched'] != len(rows):
@@ -1166,7 +1247,7 @@ def desktop_queue(data, payload):
                  and isinstance(codes, list) and 1 <= len(codes) <= 10
                  and all(isinstance(code, str) and re.fullmatch('[a-f0-9]{12}', code) for code in codes),
                  'invalid_request')
-        return status_batch(data, ','.join(codes))
+        return status_batch(data, ','.join(codes), desktop=True)
     if action in ('webshare-status', 'webshare-recover', 'webshare-recover-single', 'queue-find-submission'):
         fields = {'action', 'code', 'confirm'}
         if action != 'webshare-status':

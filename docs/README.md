@@ -17,6 +17,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Find the implementation | [CLI, API and Desktop modules](code-layout.ru.md) · [Regional update sources](region-presets.md#automatic-remote-updates) |
 | Stop an active session | [Desktop and GUI shutdown on macOS and Linux](guide.md#stop-a-running-desktop-on-macos-and-linux) |
 | Check active device versions | [Recognize a local core in Desktop or the CLI](vpn-subscription.md#compare-core-versions-for-all-active-subscriptions-offline) |
+| Resume reviewing existing Webshare jobs | [Find unfinished requests from the last selection](provider-replacement.md#resume-an-interrupted-desktop-check) |
 | After an update | [Start from source](guide.md#start-from-source-after-an-update) · [Check a transferred vault](workspace-transfer.md#check-the-restored-personal-vault) · [Identify the client release](device-bundle.md#compare-selected-bundles-in-desktop) |
 | Review a saved search or outage | [Per-queue results](target-health.md#explain-a-saved-https-queue) · [Time to read a group](api-results-performance.md#polling-recovery-for-several-jobs) · [Replay a HAR series offline](owner-fetch.md#replay-a-whole-series-offline) |
 | Keep one mobile data limit | [Choose USB time and traffic limits](personal-vpn-android.md#mobile-proxy-over-usb) |

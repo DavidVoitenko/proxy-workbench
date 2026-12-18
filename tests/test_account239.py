@@ -47,6 +47,96 @@ class Desktop(unittest.TestCase):
         b.vault.assert_not_called()
         self.assertFalse(b.calls)
 
+    def test_archive_rechecks_confirmed_pairs_and_requires_fresh_sync_before_resume(self):
+        b = self.batch
+        self.assertNotIn('last_batch', self.post(self.history))
+        b.ready(2)
+        b.queue.extend([b.jobs[3], httpx.ReadTimeout(fixture.TOKEN)])
+        self.post(self.request)
+        self.server.close()
+        b.restart()
+        desktop.Actions.start_server(self)
+        before = b.account.desk.path.read_bytes()
+        restored = self.post(self.history)['last_batch']
+        self.assertEqual((restored['matched'], restored['provider_changes']), (1, 0))
+        first, second = restored['rows']
+        self.assertEqual((first['code'], first['synced_entry']['identity']), (b.codes[2], 'retained'))
+        self.assertEqual((second['state'], second['error']), ('verifying', 'submission_pending'))
+        b.now += 901
+        stale = self.post(self.history)['last_batch']
+        self.assertEqual(stale['matched'], 0)
+        self.assertEqual([r['error'] for r in stale['rows']], ['sync_required'] * 2)
+        self.assertTrue(stale['rows'][0]['provider_confirmed'])
+        self.assertEqual(b.account.desk.path.read_bytes(), before)
+        self.assertNotIn('last_batch', b.read('--archive', *archive.period(b.policy).values()))
+        b.vault.assert_not_called()
+        self.assertFalse(b.calls)
+        b.sync(2, 3)
+        current = self.post(self.history)['last_batch']
+        self.assertEqual(current['matched'], 1)
+        self.assertEqual(current['rows'][0]['synced_entry']['last_sync'], b.now)
+        self.assertEqual(current['rows'][1], second)
+        b.conn.execute('UPDATE provider_account SET ref=?', ('sec_' + '0'*32,))
+        changed = self.post(self.history)['last_batch']
+        self.assertEqual(changed['matched'], 0)
+        self.assertEqual([r['error'] for r in changed['rows']], ['account_changed'] * 2)
+        self.assertFalse(b.calls)
+
+    def test_changed_inventory_requires_manual_review_instead_of_resume(self):
+        b = self.batch
+
+        def change_inventory():
+            b.conn.execute('UPDATE personal SET revision=revision+1')
+            return fixture.page(b.pairs[3])
+
+        b.ready(2)
+        b.queue.extend([b.jobs[3], change_inventory])
+        self.post(self.request, 'inventory_conflict')
+        restored = self.post(self.history)['last_batch']
+        self.assertEqual(restored['matched'], 0)
+        self.assertEqual([r['error'] for r in restored['rows']], ['inventory_conflict'] * 2)
+
+    def test_lost_batch_before_final_commit_can_resume_without_repeating_job_reads(self):
+        b = self.batch
+
+        b.conn.execute("""CREATE TRIGGER interrupt_completion BEFORE UPDATE ON provider_webshare_job
+            WHEN NEW.state='completed' BEGIN SELECT RAISE(ABORT, 'interrupted'); END""")
+        b.ready(2)
+        b.ready(3)
+        self.post(self.request, 'unavailable')
+        b.conn.execute('DROP TRIGGER interrupt_completion')
+        self.server.close()
+        b.restart()
+        desktop.Actions.start_server(self)
+        rows = self.post(self.history)['last_batch']['rows']
+        self.assertEqual([r['code'] for r in rows], self.request['codes'])
+        self.assertEqual([r['state'] for r in rows], ['verifying'] * 2)
+        self.assertEqual([r['error'] for r in rows], ['submission_pending'] * 2)
+        b.vault.assert_not_called()
+        self.assertFalse(b.calls)
+        b.queue.extend(fixture.page(pair) for pair in b.pairs.values())
+        self.assertEqual(self.post(self.request)['matched'], 2)
+        self.assertEqual(b.calls, [('pair', 2), ('pair', 3)])
+        report = self.post(self.history)
+        self.assertEqual((report['last_batch']['matched'], report['used']), (2, 2))
+        self.assertFalse(any('receipt' in row for row in report['rows']))
+
+    def test_unknown_failed_and_conflicting_jobs_are_never_suggested_for_resume(self):
+        b = self.batch
+        b.conn.execute("UPDATE provider_webshare_job SET state='unknown',request_id=NULL WHERE request_id=202")
+        b.queue.append(dict(b.jobs[3], plan_id=302))
+        self.post(self.request)
+        rows = self.post(self.history)['last_batch']['rows']
+        self.assertEqual([r['error'] for r in rows], ['submission_unknown', 'replacement_unverified'])
+        self.assertEqual(b.calls, [('job', 3)])
+        self.post(dict(self.request, codes=['0'*12]), 'request_not_found')
+        self.assertEqual(self.post(self.history)['last_batch']['rows'], rows)
+        b.queue.append(dict(b.jobs[3], state='failed'))
+        self.post(dict(self.request, codes=[b.codes[3]]))
+        row, = self.post(self.history)['last_batch']['rows']
+        self.assertEqual((row['code'], row['error']), (b.codes[3], 'submission_failed'))
+        self.assertEqual(b.calls, [('job', 3)] * 2)
+
     def test_pause_restart_resume_then_accept_only_one_exact_pair(self):
         b = self.batch
         b.ready(2)
@@ -57,10 +147,14 @@ class Desktop(unittest.TestCase):
         self.server.close()
         b.restart()
         desktop.Actions.start_server(self)
+        restored = self.post(self.history)['last_batch']
+        self.assertEqual((restored['matched'], restored['rows'][1]['error']), (1, 'provider_rate'))
+        retry_at = b.conn.execute('SELECT retry_at FROM provider_webshare_pause').fetchone()[0]
+        self.assertEqual(restored['retry_at'], retry_at)
         self.assertEqual(self.post(self.request), result)
         b.vault.assert_not_called()
         self.assertFalse(b.calls)
-        b.now = b.conn.execute('SELECT retry_at FROM provider_webshare_pause').fetchone()[0] + 1
+        b.now = retry_at + 1
         b.sync(2, 3)
         b.queue.append(fixture.page(b.pairs[3]))
         self.assertEqual(self.post(self.request)['matched'], 2)
@@ -86,15 +180,47 @@ class Desktop(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'opt-in Desktop browser test')
 class Browser(unittest.TestCase):
+    def setUp(self):
+        browser.PersonalBrowser.setUp(self)
+        self.batch = saved_jobs(self)
+        # Load the same synthetic private log into the disposable browser server.
+        with closing(sqlite3.connect(self.server.app.personal.path)) as target:
+            self.batch.conn.backup(target)
+        self.server.app.personal._factory = lambda: self.batch.account.vault
+        self.client = self.server.client
+
+    def test_reopen_selection_offline_in_every_desktop_language(self):
+        from playwright.sync_api import expect
+
+        b = self.batch
+        b.ready(2)
+        b.queue.extend([b.jobs[3], httpx.ReadTimeout(fixture.TOKEN)])
+        desktop.Actions.post(self, dict(action='webshare-status-batch', codes=list(b.codes.values()), confirm=True))
+        area = self.page.locator('#personal-proxies')
+        for locale in 'en ru uk de es fr pt it pl tr zh ja'.split():
+            if locale != 'en':
+                self.page.locator('#sidebar-lang-toggle').click()
+                self.page.locator(f'#lang-menu [data-code={locale}]').click()
+            expect(self.page.locator('html')).to_have_attribute('lang', locale)
+            for key in ('open', 'archive', 'archiveOpen'):
+                name = self.page.evaluate('key => uiLabel("replaceDesk." + key)', key)
+                area.get_by_role('button', name=name, exact=True).click()
+            expect(area).to_contain_text(b.codes[3])
+            expect(area).not_to_contain_text('workspace.replaceDesk')
+            if locale != 'en':
+                for english in ('Last selection in this period', 'Select unfinished jobs', 'Webshare confirmed the pair.'):
+                    expect(area).not_to_contain_text(english)
+            if locale == 'ru':
+                expect(area).to_contain_text('Последняя выборка за период')
+                expect(area).to_contain_text('Webshare подтвердил пару.')
+                area.get_by_role('button', name='Выбрать незавершённые задания').click()
+                expect(area.get_by_role('row').filter(has_text=b.codes[3]).get_by_role('checkbox')).to_be_checked()
+        self.assertEqual(len(b.calls), 4)
+
     def test_confirm_only_selected_jobs_partial_result_reload_and_find(self):
         from playwright.sync_api import expect
 
-        browser.PersonalBrowser.setUp(self)
-        b = saved_jobs(self)
-        # Load the same synthetic private log into the disposable browser server.
-        with closing(sqlite3.connect(self.server.app.personal.path)) as target:
-            b.conn.backup(target)
-        self.server.app.personal._factory = lambda: b.account.vault
+        b = self.batch
         area = self.page.locator('#personal-proxies')
         prompts = []
         requests = []
@@ -129,10 +255,17 @@ class Browser(unittest.TestCase):
         history()
         expect(area).to_contain_text('Webshare · verifying')
         expect(check).to_be_disabled()
-        picks[1].check()
+        expect(area).to_contain_text('Last selection in this period · Matched in the synced list · 1 of 2')
+        expect(area.get_by_role('row').filter(has_text=b.codes[2])).to_contain_text('Webshare confirmed the pair.')
+        area.get_by_role('button', name='Select unfinished jobs').click()
+        expect(picks[0]).not_to_be_checked()
+        expect(picks[1]).to_be_checked()
+        self.assertEqual(len(b.calls), 4)
+        self.assertEqual(requests[-1]['action'], 'archive')
         b.queue.append(fixture.page(b.pairs[3]))
         check.click()
         expect(area).to_contain_text('Matched in the synced list · 1 of 1')
+        expect(area.get_by_role('button', name='Select unfinished jobs')).to_have_count(0)
         self.assertEqual(requests[-2]['codes'], [b.codes[3]])
         self.assertEqual(b.calls[4:], [('pair', 3)])
         self.assertNotIn(fixture.TOKEN, area.inner_html() + str(prompts))
