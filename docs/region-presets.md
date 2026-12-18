@@ -468,7 +468,13 @@ needed. Desktop never starts a check during import.
    The revision must be strictly newer, even after expiry.
    The selected country stays in the panel and the country suggestions now
    reflect the installed package. No country preference is written to disk.
-7. Choose **Apply to form** and confirm the country and revision. The app
+7. To check existing subscriptions against the installation, select
+   **Choose subscriptions**. Select previously approved links and choose
+   [Compare approved subscriptions](vpn-subscription.md#compare-and-apply-an-installed-revision).
+   Review what can advance now, what is current and what would pause.
+   Confirm the group separately if you want to apply the installed revision
+   immediately. Cancelling leaves existing automatic approvals in effect.
+8. Choose **Apply to form** and confirm the country and revision. The app
    reopens the signed release and checks its digest and reviewed values.
    If the release or any of the five fields changed, preview again.
 

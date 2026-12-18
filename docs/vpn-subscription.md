@@ -400,7 +400,9 @@ never go to an HTTPS device.
    telemetry or client import confirmation goes to the publisher.
    Each client fetches independently. A saved copy can outlive revocation.
    To see the latest prepared revision for each link in Desktop, preview
-   the country again and select **Choose subscriptions**.
+   the country again and select **Choose subscriptions**. You can also
+   [apply an installed revision to a group](#compare-and-apply-an-installed-revision)
+   before anyone refreshes.
 
 A matching tag returns an empty `304` only after all checks. A new accepted
 release changes the tag even if profile bytes are identical. An expired,
@@ -412,6 +414,42 @@ same revision, even if a newer file disappears. HTTPS rules cannot remove
 a block already accepted for the reviewed group. To change the original
 policy or CA, revoke and issue fresh links. The usual [revocation and
 session limits](#when-a-subscription-ends) apply.
+
+### Compare and apply an installed revision
+
+After **Install package**, stay in **Signed regional presets**. After
+a watcher update, open **Preview preset** for the approved country with no
+file selected. If the country has disappeared, open another installed
+country to see the affected links. They cannot switch countries.
+
+1. Select **Choose subscriptions**. Under **Compare approved subscriptions**,
+   select links by name, ID ending, format and credential choice. New links
+   have a separate first-time review. Select **Compare approved subscriptions**.
+2. Check each link’s previous revision and the result for this release.
+   - **Ready** means this group can adopt the revision when all selected
+     links qualify. HTTPS links show the group’s accepted blocks and the
+     proposed positions in the original site list, numbered from 1. Include
+     every active link sharing a list of blocks when adding a restriction.
+     Separately approved groups can keep their previous settings.
+   - **Already on revision** means the link needs no change. This can
+     happen when a client has refreshed since installation.
+   - If the panel reports a problem, the group action is unavailable.
+     Check publisher trust, access, client version and the signed rules.
+     Removed blocks cannot be accepted. For local DNS compare the old
+     and proposed profile and transport, the CA and the measured binding.
+     [Measure and apply the new revision](dns-lab.md#apply-a-signed-revision-in-desktop)
+     using the original account, profile and CA, then review again.
+3. Choose **Apply … to the selected group** and confirm the list and
+   file digest. Changing the selection clears the review. If the package,
+   link or approval changes, repeat the comparison. A refusal leaves the
+   entire group untouched. A successful action updates only links that
+   need the new revision. Refresh the original URLs on your devices.
+
+The comparison and confirmation work offline. Neither retrieves a profile,
+makes a DNS query nor proves delivery, quota or import. The existing
+automatic update approval still applies on each client request, including
+after cancellation. To end that approval, revoke the link. To decline
+the package itself, cancel **before installation**.
 
 ### Review from the owner API
 
@@ -441,6 +479,21 @@ includes `grant.region_updates` (`rules` or `dns`), `grant.region_country`
 and `grant.region_revision`. That revision tracks assignment or preparation
 of a newer file. Check [full writes](#check-which-file-was-sent) separately.
 
+For links that already follow updates, use the same request shape with
+`action` set to `subscription-region-compare`. Supply the installed release
+and 1–32 distinct, ordered IDs. Each row of `devices` includes the previous
+`revision` and `status` of `ready`, `current` or `paused`. For HTTPS compare
+`accepted` with `rules.block` when present. For DNS compare `profile` and
+`transport` with `dns_lab`. A paused row includes `reason`, for example
+`measure` for missing or stale DNS approval, or `group` for an incomplete
+selection that would change shared restrictions.
+
+Only `can_advance: true` returns an approval digest. Repeat the ordered
+request with `action` set to `subscription-region-advance`, `confirm` set to
+`true` and that `preview_sha256`. Check the returned `revision`, selected
+`ids` and the subset `advanced`. On a stale review, read status and compare
+again. A first-time approval proof cannot authorize this action.
+
 For a local package upload, the authenticated `preview` action at
 `/api/region-options` returns `subscription_impact`. Each row includes
 `id_suffix`, `format`, `mode`, `country`, `revision` and `status`.
@@ -450,7 +503,7 @@ required DNS `transport`, or `paused` with a `reason`. The installation
 request uses the returned `preview_sha256`. Repeat the preview on
 `plan_changed`, including after a revocation or a newer group restriction.
 
-Run `python -m unittest -v tests.test_region155 tests.test_region157` using the optional
+Run `python -m unittest -v tests.test_region155 tests.test_region157 tests.test_region163` using the optional
 [local client test inputs](#repeat-the-two-client-test). Set
 `PROXY_WORKBENCH_TEST_CHROME=1` for the owner panel. The tests use temporary
 keys, local HTTPS activation and loopback DNS. They exercise explicit

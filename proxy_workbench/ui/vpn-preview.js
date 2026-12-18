@@ -70,6 +70,98 @@
           !['mihomo', 'sing-box', 'hiddify-core'].includes(key) || !release(value))) throw new Error();
     return raw;
   }
+  // Called from the installed country review, separate from first-time opt-in.
+  window.pwbRegionalAdvance = function(review, deviceLabel, fullText, restrictions) {
+    const {release, following} = review;
+    const label = (key, values) => uiLabel('regionDelivery.' + key, values);
+    const panel = node('fieldset', '', node('legend', '', label('compare')), hint(label('impact.scope')));
+    const result = node('div');
+    const compare = button(label('compare'), () => request());
+    const selected = new Set();
+    const boxes = [];
+    for (const device of following) {
+      const grant = device.grant;
+      const check = checkbox([deviceLabel(device), grant.region_country,
+        uiLabel('deviceRefresh.activeRevision', {revision:grant.region_revision})].join(' · '));
+      check.input.addEventListener('change', () => {
+        if (check.input.checked) selected.add(grant.id);
+        else selected.delete(grant.id);
+        compare.disabled = !selected.size;
+        result.replaceChildren();
+      });
+      boxes.push(check.input);
+      panel.append(check.label);
+    }
+    compare.disabled = true;
+    panel.append(compare, result);
+    function describe(row) {
+      const reason = row.reason;
+      if (row.status !== 'paused') return label(row.status, {revision:release.revision});
+      if (reason.startsWith('core_')) return uiLabel('deviceRefresh.' + reason);
+      if (reason === 'group') return label('group');
+      return label('impact.' + reason, {transport:row.dns_lab?.transport.toUpperCase()});
+    }
+    function details(row, device) {
+      const line = node('li', '', node('strong', '', deviceLabel(device), ' · ', row.country, ' · r' + row.revision));
+      line.append(node('p', row.status === 'paused' ? 'text-muted-warn' : '', describe(row)));
+      if (row.mode === 'rules') {
+        line.append(hint(label('accepted', {positions:row.accepted.join(', ') || '—'})));
+        if (row.rules) line.append(hint(restrictions(row.rules)));
+        if (row.added) line.append(hint(label('impact.' + (row.added.length ? 'restrict' : 'unchanged'),
+          {positions:row.added.join(', ')})));
+      } else if (row.profile) {
+        const dns = value => value ? value.profile + ' · ' + value.transport.toUpperCase() : '—';
+        line.append(hint([dns(row) + ' → ' + dns(row.dns_lab), row.client_version].filter(Boolean).join(' · ')),
+          node('p', 'hint', uiLabel('dnsGateway.ca'), ' ', fullText(row.ca_sha256)));
+        if (row.binding_sha256) line.append(node('p', 'hint', uiLabel('dnsGateway.pin'), ' ', fullText(row.binding_sha256)));
+      }
+      return line;
+    }
+    async function request(plan) {
+      if (!panel.isConnected || !selected.size || compare.disabled) return;
+      const devices = following.filter(d => selected.has(d.grant.id));
+      const ids = devices.map(d => d.grant.id);
+      const body = {action:plan ? 'subscription-region-advance' : 'subscription-region-compare', ids,
+        country:release.country, revision:release.revision, digest:release.digest, public_key:review.key,
+        delivery_revision:review.delivery};
+      if (plan) {
+        if (!window.confirm([label('advance', release), label('impact.scope'), ...devices.map(deviceLabel),
+          release.digest].join('\n'))) return;
+        body.confirm = true;
+        body.preview_sha256 = plan.preview_sha256;
+      }
+      for (const control of [...boxes, compare]) control.disabled = true;
+      result.replaceChildren(hint(uiLabel('personal.working')));
+      try {
+        const reply = await post(body);
+        if (!panel.isConnected) return;
+        if (reply.country !== release.country || reply.revision !== release.revision) throw new Error();
+        if (plan) {
+          if (JSON.stringify(reply.ids) !== JSON.stringify(ids) ||
+              JSON.stringify(reply.advanced) !== JSON.stringify(plan.devices.filter(r => r.status === 'ready')
+                .map(r => r.id))) throw new Error();
+          for (const d of devices) d.grant.region_revision = release.revision;
+          panel.replaceChildren(node('strong', '', label('advanced', release)), ...devices.map(d => hint(deviceLabel(d))));
+          return;
+        }
+        if (reply.digest !== release.digest || reply.publisher_sha256 !== release.publisher ||
+            !Array.isArray(reply.devices) || reply.devices.length !== devices.length ||
+            !reply.devices.every((row, i) => row.id === ids[i] && row.format === devices[i].kind &&
+              row.credentials === devices[i].credentials && row.mode === devices[i].grant.region_updates &&
+              row.country === devices[i].grant.region_country && ['ready', 'current', 'paused'].includes(row.status) &&
+              Number.isSafeInteger(row.revision) && row.revision > 0 && row.revision <= release.revision)) throw new Error();
+        result.replaceChildren(node('ul', '', ...reply.devices.map((row, i) => details(row, devices[i]))));
+        if (reply.can_advance === true && /^[a-f0-9]{64}$/.test(reply.preview_sha256) &&
+            reply.devices.some(r => r.status === 'ready') && reply.devices.every(r => r.status !== 'paused')) {
+          result.append(button(label('advance', release), () => request(reply)));
+        }
+        for (const control of [...boxes, compare]) control.disabled = false;
+      } catch {
+        panel.replaceChildren(hint(label('impact.stale')));
+      }
+    }
+    return panel;
+  };
   window.pwbDeviceHandoff = function(cut, {revision, files}) {
     const label = (key, values) => uiLabel('deviceRefresh.' + key, values);
     const when = item => 'r' + item.revision + ' · ' +
