@@ -240,6 +240,10 @@ def cached(service, call):
     options = dict(call.query)
     cap = options.pop('max_items', 5000)
     minimum = options.pop('min_valid_seconds', 0)
+    maximum = options.pop('max_latency_ms', None)
+    sort = options.pop('sort', None)
+    if maximum == 0:
+        raise apiv1.field_error('max_latency_ms', 'must be positive')
     try:
         args = collection_find._settings(dict(options, collection_id=collection, confirm=True))
     except Refusal as exc:
@@ -255,7 +259,8 @@ def cached(service, call):
         with closing(conn):
             wb = engine.Workbench(service.data, db_path=service.db_path, clock=service.clock, conn=conn)
             result = quick_find.cached(wb, args, args.countries, cap=cap,
-                                       min_valid_seconds=minimum, timeout=call.deadline_s or 15, poll=poll)
+                                       min_valid_seconds=minimum, timeout=call.deadline_s or 15, poll=poll,
+                                       max_latency_ms=maximum, sort=sort)
     except Refusal as exc:
         if str(exc) == 'unknown_collection':
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404) from None

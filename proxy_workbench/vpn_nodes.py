@@ -1,4 +1,4 @@
-"""Explicitly approved encrypted nodes for a private TCP service. No general subscription or core-config parser."""
+"""Explicitly approved encrypted nodes for a private TCP service. No general core-config parser."""
 from __future__ import annotations
 
 import base64
@@ -132,14 +132,11 @@ def _shadowsocks(value):
         if method not in _SS_2022_KEYS:
             raise ValueError
         password = unquote(key, errors='strict')
-        raw = base64.b64decode(password, validate=True)
-        if len(raw) != _SS_2022_KEYS[method] or base64.b64encode(raw).decode() != password:
-            raise ValueError
     else:
         if not re.fullmatch(r'[A-Za-z0-9_-]+={0,2}', userinfo) or '=' in userinfo and len(userinfo) % 4:
             raise ValueError
         method, _, password = _decode(userinfo).partition(':')
-        if method not in _SS_METHODS or not re.fullmatch(r'[!-~]{12,128}', password):
+        if method not in _SS_METHODS:
             raise ValueError
     return host, port, method, password
 
@@ -158,18 +155,14 @@ def _private_quic(line, kind):
     host, _, port = url.netloc.split('@')[1].rpartition(':')
     user_id = None
     if kind == 'tuic':
-        user = UUID(url.username)
-        if not user.int or str(user) != url.username.lower() or not url.password or ':' in url.password:
+        if not url.password or ':' in url.password:
             raise ValueError
-        user_id, value = str(user), url.password
+        user_id, value = url.username, url.password
     else:
         if url.password is not None:
             raise ValueError
         value = url.username
-    password = unquote(value, errors='strict')
-    if not re.fullmatch(r'[!-~]{12,128}', password):
-        raise ValueError
-    return host, port, fields['sni'], password, user_id
+    return host, port, fields['sni'], unquote(value, errors='strict'), user_id
 
 
 def _node(line):
@@ -189,32 +182,109 @@ def _node(line):
         host, port, sni, credential = _uri(line, kind)
     else:
         raise ValueError
+    return _validated_node(kind, host, port, sni, credential, method, user_id)
+
+
+def _identity(value):
+    if type(value) is not str:
+        raise ValueError
+    identity = UUID(value)
+    if not identity.int or str(identity) != value.lower():
+        raise ValueError
+    return str(identity)
+
+
+def _validated_node(kind, host, port, sni, credential, method, user_id):
+    """Apply the same endpoint, identity and secret checks to links and JSON rows."""
     public_ipv4(host)
     if kind != 'ss':
         hostname(sni)
     if not re.fullmatch('[1-9][0-9]{0,4}', port) or int(port) > 65535 or type(credential) is not str:
         raise ValueError
-    if kind == 'trojan':
-        if not re.fullmatch(r'[!-~]{12,128}', credential):
+    if kind == 'tuic':
+        user_id = _identity(user_id)
+    if kind in ('vmess', 'vless'):
+        credential = _identity(credential)
+    elif kind == 'ss' and method in _SS_2022_KEYS:
+        raw = base64.b64decode(credential, validate=True)
+        if len(raw) != _SS_2022_KEYS[method] or base64.b64encode(raw).decode() != credential:
             raise ValueError
-    elif kind in ('vmess', 'vless'):
-        identity = UUID(credential)
-        if not identity.int or str(identity) != credential.lower():
-            raise ValueError
-        credential = str(identity)
+    elif ((kind == 'ss' and method not in _SS_METHODS)
+          or not re.fullmatch(r'[!-~]{12,128}', credential)):
+        raise ValueError
     return Node(kind, host, int(port), sni, credential, method, user_id)
 
 
-def parse(raw):
-    """Reject the entire file on unsupported or ambiguous input. Never echo URI text."""
-    try:
-        text = raw.decode('utf-8-sig').strip()
-        if '://' not in text:
-            text = _decode(''.join(text.splitlines()))
-        lines = text.splitlines()
-        if not 1 <= len(lines) <= MAX_NODES:
+def _clash_node(row, names):
+    """Consume only the supported fields. Never forward input dictionaries to a core."""
+    if type(row) is not dict:
+        raise ValueError
+    if 'name' in row:
+        name = row.pop('name')
+        if (type(name) is not str or not 1 <= len(name) <= 128 or not name.isprintable()
+                or name.strip() != name or name in names):
             raise ValueError
-        nodes = tuple(_node(line) for line in lines)
+        names.add(name)
+    kind, host, port = row.pop('type'), row.pop('server'), row.pop('port')
+    if type(port) is not int or row.pop('udp', False) is not False:
+        raise ValueError
+    if kind != 'ss' and row.pop('skip-cert-verify', False) is not False:
+        raise ValueError
+    if kind in ('vless', 'vmess', 'trojan') and row.pop('network', 'tcp') != 'tcp':
+        raise ValueError
+
+    method = user_id = None
+    if kind in ('vless', 'vmess'):
+        if row.pop('tls') is not True:
+            raise ValueError
+        sni, credential = row.pop('servername'), row.pop('uuid')
+        if kind == 'vmess':
+            alter_id = row.pop('alterId')
+            if type(alter_id) is not int or alter_id != 0 or row.pop('cipher') != 'auto':
+                raise ValueError
+    elif kind in ('trojan', 'hysteria2', 'tuic'):
+        sni, credential = row.pop('sni'), row.pop('password')
+        if kind != 'trojan' and row.pop('alpn', ['h3']) != ['h3']:
+            raise ValueError
+        if kind == 'tuic':
+            user_id = row.pop('uuid')
+    elif kind == 'ss':
+        sni = None
+        method, credential = row.pop('cipher'), row.pop('password')
+    else:
+        raise ValueError
+    if row:
+        raise ValueError
+    return _validated_node(kind, host, str(port), sni, credential, method, user_id)
+
+
+def _clash_nodes(text):
+    document = json.loads(text, object_pairs_hook=unique_fields)
+    if type(document) is not dict or document.keys() != {'proxies'}:
+        raise ValueError
+    rows = document['proxies']
+    if type(rows) is not list or not 1 <= len(rows) <= MAX_NODES:
+        raise ValueError
+    names = set()
+    return tuple(_clash_node(row, names) for row in rows)
+
+
+def parse(raw):
+    """Reject the entire file on unsupported or ambiguous input. Never echo source text."""
+    try:
+        if len(raw) > wireguard_profile.MAX_CONF_BYTES:
+            raise ValueError
+        text = raw.decode('utf-8-sig')
+        if text.lstrip().startswith('{'):
+            nodes = _clash_nodes(text)
+        else:
+            text = text.strip()
+            if '://' not in text:
+                text = _decode(''.join(text.splitlines()))
+            lines = text.splitlines()
+            if not 1 <= len(lines) <= MAX_NODES:
+                raise ValueError
+            nodes = tuple(_node(line) for line in lines)
         if len(set(nodes)) != len(nodes):
             raise ValueError
         return nodes

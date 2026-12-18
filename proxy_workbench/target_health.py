@@ -1133,7 +1133,7 @@ class _Once(argparse.Action):
 
 def _parser():
     parser = _Parser(prog='proxy-workbench service-evidence', allow_abbrev=False,
-                     description='Review saved service attempts and optional controls offline.')
+                     description='Review saved attempts offline or explicitly authorize one direct body check.')
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--file', action=_Once, metavar='PATH',
                         help='one local JSON file (version 2 includes connectivity history)')
@@ -1150,6 +1150,12 @@ def _parser():
     parser.add_argument('--controls', action=_Once, metavar='PATH', help='saved controls by job for --recovery')
     parser.add_argument('--control', action=_Once, metavar='PATH', help='saved control for one explicit job and item')
     parser.add_argument('--control-at', action=_Once, type=_number, help='original control time in Unix seconds')
+    parser.add_argument('--direct-body', action=_Once, metavar='URL',
+                        help='confirm the exact saved HTTPS URL for a bounded GET on a failed --job-id and --item')
+    parser.add_argument('--confirm-owner', action=_Once, nargs=0,
+                        help='confirm you own this service and authorize the check')
+    parser.add_argument('--confirm-direct', action=_Once, nargs=0,
+                        help='allow direct DNS, TCP and HTTPS outside the proxy, exposing your direct IP')
     return parser
 
 
@@ -1379,6 +1385,19 @@ def main(argv=None):
                 or (args.control is None) != (args.control_at is None)
                 or args.control is not None and not (args.item and args.job_id and _timestamp(args.control_at))):
             raise ValueError
+        if args.direct_body is not None or args.confirm_owner or args.confirm_direct:
+            from . import local_failures, target_health_direct
+            if (not (args.data and args.job_id and args.item and args.direct_body
+                     and args.confirm_owner and args.confirm_direct)
+                    or args.recovery or args.batch or args.control is not None):
+                raise ValueError
+            try:
+                report = target_health_direct.measure(_local_path(args.data), args.job_id, args.item, args.direct_body)
+            except local_failures.LocalFailureError as exc:
+                error = exc.code
+                raise
+            print(json.dumps(report, sort_keys=True))
+            return 0
         error = 'file_error'
         if args.file is not None:
             raw = read_export(_local_path(args.file))

@@ -126,11 +126,20 @@ class OriginalQueues(unittest.TestCase):
 
 @unittest.skipUnless(EXAMPLES, 'set PROXY_WORKBENCH_TEST_PROXYBROKER_032 to v0.3.2 examples')
 class LocalServer(unittest.TestCase):
-    setUp = personal.ListenerLimits.setUp
     add = personal.ListenerLimits.add
     check = personal.ListenerLimits.check
 
     def test_original_server_options_refused_then_local_aiohttp_client(self):
+        # aiohttp may start a process-lifetime pycares cleanup thread. Keep
+        # it out of Desktop shutdown checks, which require all workers gone.
+        if __name__ != '__main__':
+            child = subprocess.run(
+                [sys.executable, '-B', '-m', 'tests.test_livebroker215', f'LocalServer.{self._testMethodName}'],
+                cwd=files.ROOT, capture_output=True, text=True, timeout=30)
+            self.assertEqual(child.returncode, 0, child.stderr)
+            self.assertIn('Ran 1 test', child.stderr)
+            return
+        personal.ListenerLimits.setUp(self)
         self.desk.handle('connect', dict(ids=[self.access], confirm=True, backlog=100, prefer_connect=True))
         port = self.desk.listener.port
         app = SimpleNamespace(personal=self.desk)
@@ -180,3 +189,7 @@ class LocalServer(unittest.TestCase):
         self.resolve.assert_awaited_once()
         self.assertTrue(self.desk.listener.server.is_serving())
         self.desk.handle('disconnect', {})
+
+
+if __name__ == '__main__':
+    unittest.main()

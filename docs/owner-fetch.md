@@ -291,7 +291,9 @@ Check `status`, `bytes` and `expires_in` (remaining seconds). The
 An optional `exit_tag` describes the address the service reported for
 this specific response. A missing, invalid or duplicate header gives
 no exit tag. Neither tag identifies an individual upstream proxy or
-guarantees that the next request will use the same exit.
+guarantees that the next request will use the same exit. To identify
+the proxy for a specific delivery, enable the separate
+[upstream lookup](#identify-the-proxy-for-one-delivery) before recording.
 
 Only if you want another authorized GET, continue with the latest file
 and two new filenames. Keep the same page, group, running listener,
@@ -401,6 +403,41 @@ For a continuation in step 3 only, optional `"compare_exit":true` requests
 `exit_comparison` alongside a successful delivery, using the
 [offline review](#review-a-session-offline) rules. It does not enable
 exit tagging. The client uses this field when saving a continuation receipt.
+
+### Identify the proxy for one delivery
+
+To let authenticated Desktop and scoped script callers see the exact
+upstream address for a private session delivery, also export
+`PROXY_WORKBENCH_FETCH_UPSTREAM=1` before starting Desktop. Enable this
+only for callers you trust with proxy addresses. Record a session as
+[above](#session-requests-from-local-scripts). Within 120 seconds, send
+the following JSON to the same authenticated loopback `POST /api/fetch`.
+Use both values from that recording or its private `.session` file.
+
+~~~json
+{"client_session":"<key>","delivery_id":"<id>","include_upstream":true}
+~~~
+
+The reply adds an `upstream` field to the delivery card. For example,
+
+~~~json
+{"endpoint_id":"cf8535881b9ba264","protocol":"http","host":"192.0.2.24","port":8080}
+~~~
+
+`endpoint_id` matches the Workbench endpoint for that protocol, host and
+port. After TLS setup, Desktop matches both ends of the open local TCP
+connection to the group's CONNECT tunnel for your site. This identifies
+the proxy selected by the gateway even with simultaneous connections to
+the same page. A service can observe a different exit IP. No service
+header or exit IP permission is needed.
+
+The lookup makes no GET and leaves the delivery and service pause unchanged.
+Desktop keeps the match in memory with the successful card only. No proxy
+credentials, request URL or route details are added to the HAR, session
+file, offline receipt or logs. Keep the reply private. A missing permission,
+expired session or stale delivery ID returns 403. Missing or ambiguous
+tunnel evidence returns 409. A continuation retires the old match. To
+disable the lookup, unset the variable and restart Desktop.
 
 ## Repeat one recorded GET
 

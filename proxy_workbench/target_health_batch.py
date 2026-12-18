@@ -84,8 +84,7 @@ def _signals(row, reports, pair, targets):
     if not pair:
         return observed, None
     if observed[0] in ('repeated_interruption', 'client_limit'):
-        # A saved control carries a status only. It can neither confirm a
-        # partial read nor prove a successful transfer beyond the break.
+        # Keep status evidence separate from the optional direct body comparison.
         direct = reports[0]['control']
         control = pair['control']
         probe = control['probes'][-1]
@@ -95,6 +94,10 @@ def _signals(row, reports, pair, targets):
             return observed, f"http_{probe['status']}"
         return observed, 'unusable'
     _, paired = health._local_signals(dict(row=row, **pair), targets[0], reports[0])
+    if (paired == 'connection' and 'direct_body' in pair
+            and pair['direct_body']['state'] != 'complete'):
+        # An incomplete direct transfer cannot serve as a successful comparator.
+        return observed, 'unusable'
     return observed, paired
 
 
@@ -252,6 +255,8 @@ class _Window:
             self.direct_at = pair['control_at']
             dns, tcp, http = pair['control']['probes']
             self.control = dict(dns_passed=dns['ok'], tcp_passed=tcp['ok'], http_status=http.get('status'))
+            if 'direct_body' in pair:
+                self.control['direct_body'] = pair['direct_body']
             if not self.peers and paired == 'passed' and signals[0] == 'passed':
                 # A successful but shorter body does not demonstrate progress.
                 cap = config.get('max_bytes')

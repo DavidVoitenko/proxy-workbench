@@ -112,7 +112,11 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 **Source checkout.** In **My proxies**, [check a site and an IPv6 exit](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-a-site-and-a-separate-ipv6-echo) for up to 20 selected rows. Confirm both destinations. A successful echo does not prove that the site responded. For [certificate errors](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/error-messages.md), verify the name, clock and trust chain before retrying.
 
+**Source checkout.** For [saved results](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#read-saved-private-matches), use `quick-find --cached-only` with `--sort latency --max-latency-ms 150`. The matching API options are `sort=latency` and `max_latency_ms=150`. The limit excludes unknown timings. No new checks run.
+
 **Source checkout.** For [a saved country search](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md#получить-только-готовые-результаты), the API and CLI can use an optional country index without changing the saved results. A [separate IPv6 echo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-a-site-and-a-separate-ipv6-echo) distinguishes the connection family from a site’s HTTP result.
+
+**Source checkout.** For a page you own, [compare the direct response length](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#measure-a-direct-response-body-once) with the interrupted route. This sends one direct GET outside the proxy after permission and stores only counters and read state.
 
 **Source checkout.** In [saved service checks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-a-service-with-its-controls-and-follow-recovery), `path_interruption` follows the same endpoint across reordered queues. Recovery requires each path to finish beyond the largest interrupted byte count. A direct HTTP 200 alone only confirms headers.
 
@@ -126,9 +130,13 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 **Source checkout.** For your own domain, [review an IPv6 destination](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-one-ipv6-destination-by-domain) before checking a list. The system resolver sees the hostname. [Compare the service with its controls](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-a-service-with-its-controls-and-follow-recovery) to see which paths recovered.
 
+**Source checkout.** Open a private [Clash JSON list](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#import-a-clash-or-mihomo-json-list) in **Gateway → Personal nodes**. Supply only the `proxies` array with one to eight approved records. Unsupported settings reject the entire list.
+
 **Source checkout.** For a [pinned HTTPS subscription](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#check-and-resume-a-pinned-subscription-in-memory), use `node-port --resumable`. Review the download and checks separately. After an interruption use the latest receipt within the original five minutes.
 
 **Source checkout.** In the full form, **Find and check** now [checks addresses while lists are loading](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#обычный-поиск-из-desktop). To resume collection after a stop, use **Find and check** again with the same settings. **Continue** only checks the database.
+
+**Source checkout.** Add `--checkpoint morning` to the preview and confirmation for [a saved SSH batch](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#resume-an-interrupted-cli-batch). Use `--resume morning` and a new confirmation to retry only outstanding checks. Earlier successes retain their original timestamps.
 
 **Source checkout.** In **My proxies → My SSH servers**, [select 2–8 saved services](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#from-desktop) and confirm one HTTPS check per service. For your own TLS nodes in the CLI, start with `node-port --resumable` and use the [latest receipt](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#continue-a-cli-check) after an interruption.
 
@@ -185,6 +193,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 **Source checkout.** If a bounded job finishes short of its goal, [continue from the next address](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md#продолжить-со-следующего-адреса-в-desktop). The queues share the original limits. To diagnose incomplete transfers, [compare where downloads stopped](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-interrupted-downloads).
 
 **Source checkout.** When a saved search returns too few matches, [continue the bounded plan](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md#продолжить-после-недобора) with `--advance JOB_ID`. A [manual check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-limits.md#remember-a-limit) shares worker slots across providers. In Desktop you can [compare a whole job](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-the-whole-saved-job), [match a completed replacement](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#match-a-completed-replacement-in-desktop) and [verify an interrupted home move](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#verify-an-interrupted-home-move).
+
+**Source checkout.** For [one signed request](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#identify-the-proxy-for-one-delivery), `PROXY_WORKBENCH_FETCH_UPSTREAM=1` allows an authorized session lookup to return the exact proxy address for up to 120 seconds. Keep the session private.
 
 **Source checkout.** After syncing, [match a replacement](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#match-a-completed-replacement-in-the-cli) to the earlier request. The record is local. For a transfer complaint, [include diagnostics](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#check-the-reported-route) to separate reports about different listener sessions.
 

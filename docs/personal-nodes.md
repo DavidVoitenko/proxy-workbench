@@ -8,10 +8,11 @@ Use only nodes and the HTTPS test service you operate.
 
 ## Prepare a private list
 
-Keep one through eight links in a private local UTF-8 file with the
-extension `.conf`. One link per line. A Base64 encoding of the complete
-list is also accepted. The limit is 16 KiB for the file and 4,096 ASCII
-characters per link. On macOS and Linux, use a regular file owned by you
+Keep one through eight nodes in a private local UTF-8 file with the
+extension `.conf`. Use one link per line, a Base64 encoding of the complete
+link list, or a [Clash or Mihomo JSON list](#import-a-clash-or-mihomo-json-list).
+The limit is 16 KiB for the file and 4,096 ASCII characters per link.
+On macOS and Linux, use a regular file owned by you
 with mode 0600 or 0400 and no extra hard links. On Windows use Python
 3.13 or later on a fixed drive, absolute local paths and an owner-only
 ACL. The system and local Administrators may also have access. Run
@@ -37,6 +38,64 @@ file. Certificate exceptions, plaintext or unauthenticated ciphers, plugins,
 arbitrary core settings and legacy links that wrap the entire Shadowsocks
 address in Base64 are unsupported. Never paste a link in command arguments,
 logs or screenshots. The file contains credentials.
+
+### Import a Clash or Mihomo JSON list
+
+Save the JSON directly as a private `nodes.conf`. Use its absolute path
+in **Gateway → Personal nodes** or pass the path to `node-port --conf`.
+The same format works as the response from your
+[pinned HTTPS subscription](#fetch-a-pinned-private-subscription).
+Review the row numbers and protocols in file order before confirming
+ownership. Keep the JSON out of command arguments, screenshots and logs.
+
+The only top-level key is `proxies`. Its array contains one to eight
+objects. Replace all three placeholders with your own values.
+
+```json
+{
+  "proxies": [
+    {
+      "name": "Office",
+      "type": "trojan",
+      "server": "<public IPv4>",
+      "port": 443,
+      "sni": "<certificate hostname>",
+      "password": "<private password>"
+    }
+  ]
+}
+```
+
+Each row requires `type`, `server` as a public IPv4 string and `port`
+as an integer from 1 to 65535. Use the following additional fields.
+Use literal passwords and keys in JSON strings, with JSON escaping only.
+The same UUID, hostname, password, cipher and key rules apply as for links.
+
+| `type` | Additional required fields |
+| --- | --- |
+| `vless` | `uuid`, `servername`, `tls` set to `true` |
+| `vmess` | `uuid`, `servername`, `tls` set to `true`, `alterId` set to integer `0`, `cipher` set to `"auto"` |
+| `trojan` | `password`, `sni` |
+| `hysteria2` | `password`, `sni` |
+| `tuic` | `uuid`, `password`, `sni` |
+| `ss` | `cipher`, `password` containing the AEAD password or padded Base64 key for Shadowsocks 2022 |
+
+Optional fields are limited to the following values.
+
+- Each row may have a unique `name` of 1–128 printable characters
+  without leading or trailing spaces. Workbench checks names for
+  duplicates, keeps them out of previews and uses its own internal label.
+- `udp` can only be `false`. For all types except `ss`,
+  `skip-cert-verify` can only be `false`.
+- VLESS, VMess and Trojan accept `network` set to `"tcp"`.
+  Hysteria 2 and TUIC accept `alpn` set to `["h3"]`.
+
+Omitting these connection options uses the values above. A duplicate
+key, repeated node even under a different name, unsupported setting or
+invalid row rejects the whole file. YAML, full core configurations,
+provider URLs, routing rules, plugins and certificate exceptions are
+unsupported. Workbench builds its own restricted configuration from
+the validated rows.
 
 ### Use a private QUIC server
 
@@ -424,6 +483,13 @@ Stopping the client can also restore a direct route. This file is separate
 from the administrator-installed default-route service.
 
 ## Verification scope
+
+The [JSON import tests](../tests/test_node221.py) compare all six types
+with their link equivalents. Chrome Desktop and a loopback HTTPS publisher
+exercise the approval steps with simulated node checks. On macOS, the CLI
+also read VLESS, VMess and Trojan from JSON and got HTTP 204 for each
+through Mihomo 1.19.35 and a local sing-box 1.14.9 peer. The test allows
+loopback node addresses and trusts a disposable CA in the test process.
 
 In a separate isolated Linux ARM64 run with Hysteria 2 and TUIC v5,
 a pinned subscription, authenticated HTTP CONNECT and SOCKS5 clients,

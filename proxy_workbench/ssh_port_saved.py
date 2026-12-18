@@ -33,27 +33,56 @@ def binding(args, plan):
     }
 
 
+def read_private(path):
+    """Read a bounded owner-only JSON object. Missing is distinct from malformed."""
+    try:
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            return None
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 65536
+                or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+                or os.name != 'nt' and (info.st_uid != os.getuid() or info.st_mode & 0o077)):
+            raise ValueError
+        flags = os.O_RDONLY | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_NOFOLLOW', 0)
+        flags |= getattr(os, 'O_BINARY', 0)
+        with os.fdopen(os.open(path, flags), 'rb') as stream:
+            if not os.path.samestat(info, os.fstat(stream.fileno())):
+                raise ValueError
+            rows = json.loads(stream.read(65537), object_pairs_hook=backup_guard.unique_members)
+            if type(rows) is not dict:
+                raise ValueError
+            return rows
+    except (ValueError, TypeError, RecursionError, OSError):
+        raise VpnError('ssh_storage') from None
+
+
+def write_private(path, rows):
+    temp = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+            temp = Path(stream.name)
+            stream.write(json.dumps(rows, sort_keys=True).encode())
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temp, path)
+    except OSError:
+        if temp:
+            with suppress(OSError):
+                temp.unlink(missing_ok=True)
+        raise VpnError('ssh_storage') from None
+
+
 class Bookmarks:
     def __init__(self, data):
         self.path = Path(data) / 'ssh-profiles.json'
 
     def read(self):
         try:
-            try:
-                info = self.path.lstat()
-            except FileNotFoundError:
+            rows = read_private(self.path)
+            if rows is None:
                 return {}
-            if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 65536
-                    or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
-                    or os.name != 'nt' and (info.st_uid != os.getuid() or info.st_mode & 0o077)):
-                raise ValueError
-            flags = os.O_RDONLY | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_NOFOLLOW', 0)
-            flags |= getattr(os, 'O_BINARY', 0)
-            with os.fdopen(os.open(self.path, flags), 'rb') as stream:
-                if not os.path.samestat(info, os.fstat(stream.fileno())):
-                    raise ValueError
-                rows = json.loads(stream.read(65537), object_pairs_hook=backup_guard.unique_members)
-            if type(rows) is not dict or len(rows) > _MAX:
+            if len(rows) > _MAX:
                 raise ValueError
             for name, row in rows.items():
                 if (not NAME.fullmatch(name) or type(row) is not dict or set(row) != {'files', 'scope', 'https'}
@@ -67,19 +96,7 @@ class Bookmarks:
     def _write(self, rows):
         if len(rows) > _MAX:
             raise VpnError('ssh_storage')
-        temp = None
-        try:
-            with tempfile.NamedTemporaryFile(dir=self.path.parent, delete=False) as stream:
-                temp = Path(stream.name)
-                stream.write(json.dumps(rows, sort_keys=True).encode())
-                stream.flush()
-                os.fsync(stream.fileno())
-            os.replace(temp, self.path)
-        except OSError:
-            if temp:
-                with suppress(OSError):
-                    temp.unlink(missing_ok=True)
-            raise VpnError('ssh_storage') from None
+        write_private(self.path, rows)
 
     def save(self, name, pin, result=None):
         rows = self.read()

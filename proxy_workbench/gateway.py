@@ -2547,6 +2547,20 @@ class Gateway:
                 for key, (task, started, fields, exchange) in self._live.items()
                 if not task.done() and not task.cancelling()]
 
+    def _tunnel_endpoint(self, client, listener, host):
+        """On the listener loop, match the still-open HTTPS client's TCP four-tuple."""
+        matches = []
+        for task, _, fields, _ in self._live.values():
+            writer = self.connections.get(task)
+            if (writer is None or writer.is_closing() or task.done() or task.cancelling()
+                    or fields['transport'] != 'connect' or fields['host'] != host or fields['port'] != 443):
+                continue
+            if writer.get_extra_info('peername') == client and writer.get_extra_info('sockname') == listener:
+                # The relay builds this from the winning lease and suppresses
+                # credentials and private exits. Never look in the current pool.
+                matches.append(fields['exit'])
+        return matches[0] if len(matches) == 1 else None
+
     async def connections_with_apps(self):
         """Resolve only local clients still attached to the same live relay."""
         from .local_client_app import resolve_clients
@@ -2844,8 +2858,8 @@ class Background:
         """The same visible state the GUI and the API show; no secret values."""
         return dict(self.server.gateway.state(), port=self.port, interfaces=lan_interfaces())
 
-    def _live_control(self, *, close=False, connection_id=None, applications=False, replay=False):
-        default = False if close or replay else []
+    def _live_control(self, *, close=False, connection_id=None, applications=False, replay=False, tunnel=None):
+        default = None if tunnel is not None else False if close or replay else []
         if self._closed or self.loop.is_closed():
             return default
         if threading.current_thread() is self.thread:
@@ -2858,6 +2872,8 @@ class Background:
                 raise TimeoutError
             if self.gateway.shutting_down:
                 return default
+            if tunnel is not None:
+                return self.gateway._tunnel_endpoint(*tunnel)
             if close:
                 return await self.gateway.close_connection(connection_id)
             if replay:
@@ -2881,6 +2897,13 @@ class Background:
     def live_connections(self, *, applications=False):
         """Return a detached snapshot only for a local operator's explicit request."""
         return self._live_control(applications=applications)
+
+    def tunnel_endpoint(self, client, listener, host):
+        """Internal lookup for a signed GET on this specific loopback listener."""
+        if (self.lan or self.listen_host != DEFAULT_HOST or listener != (DEFAULT_HOST, self.port)
+                or not client or client[0] != DEFAULT_HOST):
+            return None
+        return self._live_control(tunnel=(client, listener, host))
 
     def close_connection(self, connection_id):
         return self._live_control(close=True, connection_id=connection_id)

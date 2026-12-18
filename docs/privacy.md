@@ -6,9 +6,9 @@
 
 The separate [macOS Personal VPN app](personal-vpn-macos.md) asks macOS to store the server name and EAP username. The app supplies the password to Apple’s VPN framework only on your explicit Connect action. The service and resolver can observe the connection. Closing the window does not disconnect. Disconnect and remove the saved configuration separately. Signing and Gatekeeper checks can contact Apple.
 
-[Source suggestions](source-proposal.md#send-a-proposal-to-a-different-repository) use GitHub by default. If you enter another repository, opening a filled form sends the reviewed title, public list URL and counters to that host in the URL, which may remain in history. Workbench never sends the final submission. The repository field is cleared when you close the draft.
+[Source suggestions](source-proposal.md) use GitHub by default. If you enter another repository, opening a filled form sends the reviewed title, public list URL and counters to that host in the URL, which may remain in history. Workbench never sends the final submission. The repository field is cleared when you close the draft.
 
-With an approved [jsDelivr mirror](asset-catalog.md#use-a-pinned-github-tree-through-jsdelivr), `cdn.jsdelivr.net` receives your address and the repository, commit and object paths. The approval applies to signed data and core downloads.
+With an approved [jsDelivr mirror](asset-catalog.md), `cdn.jsdelivr.net` receives your address and the repository, commit and object paths. The approval applies to signed data and core downloads.
 
 The [offline release verifier](signing.md) reads `https://slsa.dev/provenance/v1` as a type identifier in the attestation. It makes no request to `slsa.dev`.
 
@@ -95,6 +95,17 @@ Browser and desktop requests can each disclose their IP to your observer.
 The recent error list stays in the current tab for up to 15 minutes.
 
 ## Local files and optional features
+
+The optional [direct body measurement](target-health.md) resolves the first
+service and `example.com`, opens TCP to `1.1.1.1:443` and sends a direct HTTPS
+GET to the approved service. The URL may remain in your shell history.
+Workbench retains the count, limit and read state without the body.
+
+With `PROXY_WORKBENCH_FETCH_UPSTREAM=1`, a caller authorized to look up a
+[private delivery](owner-fetch.md) with the session and delivery ID can also
+request the proxy protocol, host, port and ID for up to 120 seconds.
+Share the session only with callers you trust with this information.
+Credentials and the proxy address stay out of the HAR.
 
 **Optional proxy network check.** Under Gateway, **Check my IP** sends
 a direct request to `api64.ipify.org` after confirmation and then sends

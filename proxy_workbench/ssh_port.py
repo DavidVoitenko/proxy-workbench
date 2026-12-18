@@ -139,7 +139,7 @@ def _plan(args, windows=None, *, review_seed=None):
     signature = hmac.digest(binding, json.dumps(values, separators=(',', ':')).encode(), 'sha256').hex()
     review = f'sp1.{issued}.{nonce}.{signature}'
     _require(args.confirm is None or hmac.compare_digest(review, args.confirm), 'review_changed')
-    return {
+    plan = {
         'address': address,
         'service': service,
         'label': label,
@@ -149,6 +149,11 @@ def _plan(args, windows=None, *, review_seed=None):
         'review': review,
         'windows': windows,
     }
+    if review_seed is not None:
+        # Batch continuity is independent of the short-lived launch ticket.
+        # Keep this domain-separated value inside the reviewing process.
+        plan['checkpoint_binding'] = hmac.digest(binding, b'workbench-ssh-checkpoint-v1', 'sha256').hex()
+    return plan
 
 
 def _same(plan):

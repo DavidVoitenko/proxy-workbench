@@ -141,9 +141,23 @@ Supply the exact active profile ID, revision and `want` (1–1000). The default
 filter the endpoints. Only manual or imported, credential-free members of a
 private collection qualify. Results with a failed job verdict are excluded.
 The optional `min_valid_seconds` (0–86400) requires more than this many
-seconds left at `as_of`. Results use decreasing expiry, then address order.
+seconds left at `as_of`. By default, results use decreasing expiry, then address order.
 A 200 response with `missing > 0` is a short list. Use the explicit run below
 if you want to measure more endpoints. No job is scheduled by this read.
+
+To get the five fastest matches within 150 ms, add
+`--data-urlencode sort=latency --data-urlencode max_latency_ms=150` to the example.
+Both options apply to saved measurements within the first `max_items` eligible
+members in address order, before the server takes `want` results.
+
+- `sort=latency` ranks lower measurements first and unknowns last. Ties follow
+  the default order. Ranking can read more measurements than the default search.
+- `max_latency_ms` accepts a positive number up to 600000, including fractions.
+  It keeps measurements at or below the limit and excludes unknowns. Used alone,
+  it preserves the default order.
+
+With either option each item includes `latency_ms` when the accepted observation
+has a valid timing. If you omit both options, the server omits this field.
 
 For repeated reads, keep the weak `ETag` when supplied and send it unchanged
 in `If-None-Match` on the same request. A bodyless `304` confirms that the

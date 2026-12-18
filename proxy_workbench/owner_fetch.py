@@ -16,10 +16,11 @@ import re
 import threading
 import time
 from typing import NamedTuple
+from urllib.parse import urlsplit
 
 import httpx
 
-from . import browser_check, clients, group_ports, owner_fetch_har, owner_fetch_pause
+from . import browser_check, clients, db, gateway, group_ports, owner_fetch_har, owner_fetch_pause
 from .route_policy import unique_fields
 from . import sourcedesk, web_bot_auth, web_bot_keys
 
@@ -53,6 +54,7 @@ class _Delivery(NamedTuple):
     har_scope: str
     size: int
     tag_until: float
+    upstream: str | None = None
 
 
 class _Receipt(NamedTuple):
@@ -160,7 +162,7 @@ def _reported_ip(fields):
 class _Transfer:
     """One budget and one pinned listener for the entire signed transfer."""
 
-    def __init__(self, gateway, binding, retries, reauthorize, capture, preset):
+    def __init__(self, gateway, binding, retries, reauthorize, capture, preset, observe_tls):
         self.headers = {'Accept-Encoding': 'identity'}
         if preset is not None:
             self.headers.update({'Accept': preset.accept, 'Accept-Language': preset.language})
@@ -169,6 +171,7 @@ class _Transfer:
             if preset.marker is not None:
                 self.headers['X-Workbench-Marker'] = preset.marker
         self.capture = capture
+        self.observe_tls = observe_tls
         self.gateway = gateway
         self.binding = binding
         self.retries = retries
@@ -208,6 +211,9 @@ class _Transfer:
                     raise OwnerFetchError('fetch_failed')
             if self.capture is not None:
                 self.capture.trace(event, info)
+            if self.observe_tls is not None and event == 'proxy.start_tls.complete':
+                check()
+                self.observe_tls(info.get('return_value'))
 
         while True:
             if self.attempts:
@@ -311,7 +317,8 @@ async def _read(target, transfer, signer, max_bytes, timeout, on_pause, include_
 
 
 def fetch(target, *, port, signer, max_bytes=MAX_BODY, timeout=_MAX_TIME, binding=None, on_pause=None,
-          include_exit_ip=False, retries=0, reauthorize=None, _capture=None, _preset=None, _tag_exit=None):
+          include_exit_ip=False, retries=0, reauthorize=None, _capture=None, _preset=None, _tag_exit=None,
+          _observe_tls=None):
     """Fetch only through the specified loopback route. Never return response data on refusal."""
     if (type(port) is not int or not 1 <= port <= 65535 or type(max_bytes) is not int or not 1 <= max_bytes <= MAX_BODY
             or type(timeout) not in (int, float) or not 0 < timeout <= _MAX_TIME or type(include_exit_ip) is not bool
@@ -324,7 +331,7 @@ def fetch(target, *, port, signer, max_bytes=MAX_BODY, timeout=_MAX_TIME, bindin
         raise OwnerFetchError('origin_mismatch')
     # App-owned group ports do not use the password of the general gateway.
     gateway = clients._Gateway(port, '') if binding is not None else clients._gateway(port)
-    transfer = _Transfer(gateway, binding, retries, reauthorize, _capture, _preset)
+    transfer = _Transfer(gateway, binding, retries, reauthorize, _capture, _preset, _observe_tls)
     try:
         _check_bound(binding)
         gateway.available()
@@ -364,6 +371,7 @@ class OwnerFetch:
                    presets=os.environ.get('PROXY_WORKBENCH_FETCH_PRESETS'),
                    allow_feedback=os.environ.get('PROXY_WORKBENCH_FETCH_FEEDBACK') == '1',
                    allow_exit_tag=os.environ.get('PROXY_WORKBENCH_FETCH_EXIT_TAG') == '1',
+                   allow_upstream=os.environ.get('PROXY_WORKBENCH_FETCH_UPSTREAM') == '1',
                    allow_har=os.environ.get('PROXY_WORKBENCH_FETCH_HAR') == '1',
                    fixture_sha256=os.environ.get('PROXY_WORKBENCH_FETCH_HAR_FIXTURE_SHA256'),
                    text_sha256=os.environ.get('PROXY_WORKBENCH_FETCH_HAR_TEXT_SHA256'),
@@ -371,7 +379,7 @@ class OwnerFetch:
 
     def __init__(self, url, group, agent, key, *, token_hash=None, allow_exit_ip=False, max_retries=0,
                  allow_har=False, data=None, presets=None, allow_feedback=False, allow_exit_tag=False,
-                 compare_group=None, fixture_sha256=None, text_sha256=None):
+                 compare_group=None, fixture_sha256=None, text_sha256=None, allow_upstream=False):
         self._text_sha256 = text_sha256
         self._text_started = False
         self._fixture_sha256 = fixture_sha256
@@ -383,6 +391,7 @@ class OwnerFetch:
         self._allow_har = allow_har is True
         self._allow_feedback = allow_feedback is True
         self._allow_exit_tag = allow_exit_tag is True
+        self._allow_upstream = allow_upstream is True
         self._tag_key = None
         self._tag_until = 0
         self._receipts = {}
@@ -575,7 +584,14 @@ class OwnerFetch:
         if not self._allow_feedback:
             raise OwnerFetchError('scope_refused')
         session = 'client_session' in body
-        lookup = set(body) == {'client_session'}
+        upstream = 'include_upstream' in body
+        lookup = upstream or set(body) == {'client_session'}
+        if upstream:
+            if (set(body) != {'client_session', 'delivery_id', 'include_upstream'}
+                    or body['include_upstream'] is not True or not _valid_delivery(body)):
+                raise OwnerFetchError('invalid_request')
+            if not self._allow_upstream:
+                raise OwnerFetchError('scope_refused')
         if session:
             if not lookup and (set(body) != {'client_session', 'delivery_id', 'feedback'}
                                or body['feedback'] != 'unavailable' or not _valid_delivery(body)):
@@ -591,7 +607,15 @@ class OwnerFetch:
             token = body['client_session' if session else 'receipt']
             _, item = self._live(token, now, session=session, identifier=body.get('delivery_id'))
             if lookup:
-                return self._card(token, item, now), None
+                card = self._card(token, item, now)
+                if upstream:
+                    endpoint = item.delivery.upstream
+                    if endpoint is None:
+                        raise OwnerFetchError('group_unavailable')
+                    parts = urlsplit(endpoint)
+                    card['upstream'] = dict(endpoint_id=db.endpoint_id(endpoint), protocol=parts.scheme,
+                                            host=parts.hostname, port=parts.port)
+                return card, None
             with self._reserve(_target(self._url)) as save:
                 self._receipts.clear()
                 summary, listener_delay = self._diagnose(item, body['feedback'], now)
@@ -615,7 +639,7 @@ class OwnerFetch:
 
     def submit_http(self, body, groups):
         """Keep the local Retry-After separate from the JSON body and private HAR."""
-        if type(body) is dict and ('feedback' in body or set(body) == {'client_session'}):
+        if type(body) is dict and ('feedback' in body or 'include_upstream' in body or set(body) == {'client_session'}):
             return self._feedback(body)
         if (type(body) is not dict or set(body) - {
                 'url', 'group', 'country', 'retries', 'include_exit_ip', 'record_har', 'preset',
@@ -771,6 +795,20 @@ class OwnerFetch:
             if (receipt or session) and self._allow_exit_tag and route is not None:
                 tag_exit = partial(self._tag_exit, route)
 
+            upstream = None
+
+            def observe_tls(stream):
+                nonlocal upstream
+                # The relay is live after TLS and before this GET. A later
+                # lookup could miss it or find a reused local source port.
+                if stream is None:
+                    return
+                endpoint = bound.listener.tunnel_endpoint(
+                    stream.get_extra_info('client_addr'), stream.get_extra_info('server_addr'),
+                    web_bot_auth._parts(target).hostname)
+                if type(endpoint) is str and gateway._relay_exit(endpoint) == endpoint:
+                    upstream = endpoint
+
             # A second leg must be the next transfer. Consume before the first
             # connection attempt, even if it fails or the listener changes.
             self._pending_pair = None
@@ -783,7 +821,8 @@ class OwnerFetch:
                     self._check_pause(origin, groups, reserved=True)
                     result = fetch(target, port=bound.port, signer=signer, binding=current, on_pause=pause,
                                    include_exit_ip=include_exit_ip, retries=retries, reauthorize=reauthorize,
-                                   _capture=capture, _preset=preset, _tag_exit=tag_exit)
+                                   _capture=capture, _preset=preset, _tag_exit=tag_exit,
+                                   _observe_tls=observe_tls if session and self._allow_upstream else None)
             except OwnerFetchError as exc:
                 exc.retry_after = retry_after or exc.retry_after
                 if receipt and route is not None and exc.interrupted and current():
@@ -809,7 +848,8 @@ class OwnerFetch:
                     digest = owner_fetch_har.recording_digest(result)
                     result = dict(recording=result, fixture_seal=capture.seal_recording(digest))
                 if session and retry_after is None and 200 <= capture.status < 300:
-                    delivery = _Delivery(os.urandom(16).hex(), capture.scope, capture.received, self._tag_until)
+                    delivery = _Delivery(os.urandom(16).hex(), capture.scope, capture.received, self._tag_until,
+                                         upstream)
                     token = self._receipt(target, group, route, capture.status, tag,
                                           session=body.get('client_session'), delivery=delivery)
                     now = time.monotonic()

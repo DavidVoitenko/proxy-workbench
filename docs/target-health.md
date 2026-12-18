@@ -1,6 +1,9 @@
 # Interpret saved service attempts
 
-Results and `service-evidence` read saved attempts offline. Neither starts a check, changes a request limit or affects admission. Only the separate, explicit [direct control](#pair-a-saved-direct-control) contacts the network.
+Results and the reporting modes of `service-evidence` read saved attempts offline.
+Only an explicit [direct control](#pair-a-saved-direct-control) contacts the
+network. The CLI requires [separate consent for a body check](#measure-a-direct-response-body-once).
+No report changes request limits or admission.
 
 ## Results view
 
@@ -185,7 +188,9 @@ For `interrupted_transfer`, every job must meet the
 target 0. The whole byte range across those jobs must agree within the
 same tolerance. All other targets must pass and every paired direct GET
 must return 200. Compare these byte counts with service and gateway logs.
-The direct control recorded no body length.
+A status alone cannot confirm body length. If you requested a
+[direct body check](#measure-a-direct-response-body-once), read the byte count
+in `controls[].direct_body` and the comparison in `service_review.direct_comparison`.
 
 ##### Did the same download stop at the same byte count again?
 
@@ -237,8 +242,10 @@ between one interrupted path and all interrupted paths starts a new sequence.
 When a window lacks a matching direct HTTP 200, check `service_review.reason`
 and `windows[].reasons` for `control_missing`, `control_unusable` (for
 example a late check) or `control_conflict`. A direct HTTP 200 confirms
-only the headers. The longer completed reads come from the other proxy
-paths. No saved control proves how many body bytes arrived directly.
+only the headers. With older controls, only the other proxy paths can
+supply longer completed reads. A window with an explicit body check
+requires every direct read to complete beyond the highest interruption
+before identifying a single interrupted path.
 
 To confirm recovery, every completed read must exceed the **largest**
 interruption in the sequence. For example, if reads stopped at
@@ -468,8 +475,8 @@ recovery timeline still require exact agreement.
 For target 0, `direct_status` appears when the same saved direct HTTP
 reply can be paired with every row. The `http_200` count in
 `first_target_pairs`, for example, counts rows paired with a single
-direct 200. This control records no body length. It cannot establish
-whether the direct reader got past the interruption point. Even a direct
+direct 200. The status alone cannot establish whether the direct reader
+got past the interruption point. Even a direct
 503 alongside interrupted 200 responses leaves `cause` unknown. The
 pattern cannot identify a faulty address, filtering or a service outage.
 
@@ -478,6 +485,58 @@ pattern cannot identify a faulty address, filtering or a service outage.
 The Desktop history and all `service-evidence --data` modes automatically
 use a matching direct control saved in the job database. No extra file
 is required. Old jobs without a recorded control remain unconfirmed.
+
+#### Measure a direct response body once
+
+After a public job finishes, choose a failed row for the **first service**
+you own. Use the exact saved URL, job ID and one-based item. Run this
+instead of other direct controls for that job. **This exposes your direct
+IP outside the proxy.** The command resolves the target and `example.com`,
+opens TCP to `1.1.1.1:443` and sends one verified HTTPS GET to the service.
+Use both confirmations only if you own the service and authorize this
+network traffic. The URL is visible in local command history.
+
+```sh
+python -m proxy_workbench service-evidence --data ./data --job-id job-0123456789abcdef --item 1 --direct-body https://service.example/download --confirm-owner --confirm-direct
+python -m proxy_workbench service-evidence --data ./data --job-id job-0123456789abcdef --batch
+```
+
+The first command checks the URL against the saved first GET before DNS.
+The [Desktop restrictions](#check-your-own-endpoint-once-in-desktop) apply,
+including a unique public address, no redirects or retries, a complete
+series with a failure, and completion before expiry and within 60 seconds
+of measurement. An existing control blocks the request. The HTTPS request
+has a five-second deadline. The body allowance is the smallest of 65,536
+bytes, the profile limit and the target limit.
+
+The first command returns `saved`, `http_status` and `direct_body`. A saved
+result can be inconclusive. The second command reads the job offline.
+Look in `service_review.windows[].controls[].direct_body` for the state,
+`bytes` counted and `limit_bytes`. The checkpoint contains no response
+content, URL, headers, IP address or raw error text.
+
+| State | Meaning |
+| --- | --- |
+| `complete` | The HTTP 200 body matched its declared length or the chunked response reached its end below the limit. |
+| `interrupted` | The read broke off before completion and below the limit. |
+| `limit` | The reader filled its allowance without proof of completion. It never requests another chunk to test for overflow. |
+| `unknown` | Examples include a timeout, an encoded response, an unframed close, or a status other than 200. Any counted bytes are insufficient to prove completion. |
+
+For comparable interrupted reads, `direct_comparison` describes the current
+window. For example, if one path stopped at 16,384 bytes, the others
+finished longer responses and the direct GET completed 24,576 bytes,
+`direct_read_further` supports `path_interruption`. If the direct GET
+also stopped at 16,384 bytes, `direct_same_threshold` leaves the cause
+unknown. Check service and gateway logs before changing that path.
+
+`direct_also_interrupted` means direct reads also broke off outside the
+shared [tolerance](#compare-interrupted-downloads). `direct_shorter` means
+at least one completed direct read ended at or below the highest interruption.
+`direct_unconfirmed` covers limits, uncertain reads and mixed evidence,
+including a mix of status-only and body checks. When every proxy path
+stopped, `interrupted_transfer` still describes those proxy attempts.
+Matching sizes cannot prove that two responses contained identical data
+or identify the cause of a failure.
 
 #### Check your own endpoint once in Desktop
 

@@ -112,7 +112,11 @@ proxy-workbench
 
 **Рабочая ветка.** В «Моих прокси» выберите до 20 строк, нажмите [«Проверить сайт и выход по IPv6»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-a-site-and-a-separate-ipv6-echo) и подтвердите оба адреса. Успешный ответ эхо-сервиса не доказывает доступность сайта. При [ошибке сертификата](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/error-messages.md) проверьте имя, часы и цепочку доверия.
 
+**Рабочая ветка.** Для [сохранённых результатов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#read-saved-private-matches) добавьте к `quick-find --cached-only` параметры `--sort latency --max-latency-ms 150`. В API им соответствуют `sort=latency` и `max_latency_ms=150`. Порог исключает записи без замера. Новых проверок нет.
+
 **Рабочая ветка.** Для [поиска по стране в сохранённых результатах](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md#получить-только-готовые-результаты) API и CLI могут использовать дополнительный индекс без изменения результатов. [Отдельная проверка IPv6 через эхо-сервис](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-a-site-and-a-separate-ipv6-echo) отличает семейство адресов выхода от результата запроса к сайту.
+
+**Рабочая ветка.** Для своей страницы [сравните длину прямого ответа](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#measure-a-direct-response-body-once) с обрывом на проверяемом пути. После согласия выполняется один прямой GET вне прокси. Сохраняются счётчики и состояние чтения.
 
 **Рабочая ветка.** В [истории проверок сервиса](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-a-service-with-its-controls-and-follow-recovery) признак `path_interruption` отслеживает один выход даже после перестановки в очереди. Восстановление подтверждается, когда каждый путь получил больше байтов, чем при любом обрыве серии. Прямой HTTP 200 подтверждает только получение заголовков.
 
@@ -126,9 +130,13 @@ proxy-workbench
 
 **Рабочая ветка.** Для своего домена [сверьте адрес IPv6](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-one-ipv6-destination-by-domain) перед проверкой списка. Системный DNS увидит имя цели. [Сравните сервис с контрольными запросами](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-a-service-with-its-controls-and-follow-recovery), чтобы увидеть восстановившиеся подключения.
 
+**Рабочая ветка.** Откройте [личный список Clash в JSON](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#import-a-clash-or-mihomo-json-list) в разделе **Шлюз → Мои узлы**. Нужен только массив `proxies` с 1–8 согласованными записями. Неподдерживаемые параметры отклоняют весь список.
+
 **Рабочая ветка.** Для [HTTPS-подписки с закреплённой суммой](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#check-and-resume-a-pinned-subscription-in-memory) запустите `node-port --resumable`. Подтвердите просмотр и проверки отдельно. После прерывания используйте последнюю квитанцию в пределах исходных пяти минут.
 
 **Рабочая ветка.** В полной форме **Найти и проверить** теперь [проверяет адреса во время загрузки списков](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#обычный-поиск-из-desktop). Чтобы продолжить сбор после остановки, снова нажмите **Найти и проверить** с теми же настройками. **Продолжить** проверяет только базу.
+
+**Рабочая ветка.** Добавьте `--checkpoint morning` в предварительную и подтверждённую команды [проверки SSH](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#resume-an-interrupted-cli-batch). Для продолжения выберите `--resume morning` и подтвердите новый план. Прежние успехи сохраняют исходное время и не проверяются повторно.
 
 **Рабочая ветка.** В разделе **Мои прокси → Мои серверы SSH** [выберите 2–8 сервисов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#from-desktop) и подтвердите одну проверку HTTPS для каждого. Для своих узлов TLS в CLI начните с `node-port --resumable`, а после прерывания используйте [последнюю квитанцию](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#continue-a-cli-check).
 
@@ -185,6 +193,8 @@ proxy-workbench
 **Рабочая ветка.** Если ограниченная очередь не дала нужного числа адресов, [продолжите со следующего адреса](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md#продолжить-со-следующего-адреса-в-desktop). Лимиты остаются общими. При неполных ответах [сопоставьте объёмы загрузки до обрыва](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-interrupted-downloads).
 
 **Рабочая ветка.** Если найдено меньше нужного, [продолжите ограниченный план](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md#продолжить-после-недобора) с `--advance JOB_ID`. [Ручная проверка](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-limits.md#remember-a-limit) распределяет места между провайдерами. В Desktop можно [сравнить всё задание](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#compare-the-whole-saved-job), [сопоставить замену с заявкой](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#match-a-completed-replacement-in-desktop) и [сверить прерванный перенос домашнего адреса](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#verify-an-interrupted-home-move).
+
+**Рабочая ветка.** Для [подписанного запроса](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#identify-the-proxy-for-one-delivery) параметр `PROXY_WORKBENCH_FETCH_UPSTREAM=1` разрешает получить точный адрес прокси по сессии и ID доставки в течение 120 секунд. Храните сессию в секрете.
 
 **Рабочая ветка.** После синхронизации [сопоставьте замену](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#match-a-completed-replacement-in-the-cli) с прежней заявкой. Отметка остаётся локальной. При жалобе на обрыв [запросите диагностику](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#check-the-reported-route), чтобы отличить обращения по разным запускам порта.
 

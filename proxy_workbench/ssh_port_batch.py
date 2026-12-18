@@ -9,6 +9,7 @@ import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from dataclasses import dataclass
 
 from . import paths, ssh_port, ssh_port_panel, ssh_port_saved, wireguard_port
@@ -37,7 +38,7 @@ def valid_selection(profiles, deadline):
             and len(set(profiles)) == len(profiles) and type(deadline) is int and 1 <= deadline <= 180)
 
 
-def review(profiles, deadline, bookmarks, confirm=None):
+def review(profiles, deadline, bookmarks, confirm=None, *, checkpoint=None):
     """Return a preview/refusal, or private worker records on an exact confirmation."""
     issued, nonce = int(time.time()), secrets.token_hex(16)
     if confirm is not None:
@@ -46,7 +47,7 @@ def review(profiles, deadline, bookmarks, confirm=None):
         issued, nonce = int(match[1]), match[2]
 
     saved = bookmarks.read()
-    rows, reviews = [], []
+    rows, reviews, bindings = [], [], []
     for name in profiles:
         try:
             _require(name in saved, 'profile_not_saved')
@@ -55,6 +56,8 @@ def review(profiles, deadline, bookmarks, confirm=None):
             pin = ssh_port_saved.binding(spec, plan)
             _require(_matches(saved[name], pin), 'review_changed')
             stamps = [list(stamp) for _, stamp in plan['stamps']]
+            if checkpoint:
+                bindings.append(plan['checkpoint_binding'])
             reviews.append(_Review((name, stamps, spec.seconds), plan['review'], pin))
             rows.append({'profile': name, 'server': spec.server, 'ssh_port': spec.ssh_port, 'user': spec.user,
                          'allow': spec.allow, 'seconds': spec.seconds, 'fingerprint': plan['fingerprint']})
@@ -68,12 +71,17 @@ def review(profiles, deadline, bookmarks, confirm=None):
 
     # Reproduce each private, identity-bound worker ticket using the same issue
     # time and nonce. Only the digest of the ordered batch leaves the CLI.
-    digest = ssh_port_saved.digest(['ssh-batch-v1', _REQUEST, deadline,
-                                    [(r.selection, r.token, r.pin) for r in reviews]])
+    scope = ['ssh-batch-v1', _REQUEST, deadline, [(r.selection, r.token, r.pin) for r in reviews]]
+    if checkpoint:
+        scope.append(checkpoint.inspect(_REQUEST, bindings, reviews, rows))
+    digest = ssh_port_saved.digest(scope)
     ticket = f'sb1.{issued}.{nonce}.{digest}'
     if confirm is None:
-        return {'state': 'preview', 'profiles': rows, 'check_https': _REQUEST, 'deadline': deadline,
-                'concurrency': 2, 'expires_in': 60, 'confirm': ticket}
+        preview = {'state': 'preview', 'profiles': rows, 'check_https': _REQUEST, 'deadline': deadline,
+                   'concurrency': 2, 'expires_in': 60, 'confirm': ticket}
+        if checkpoint:
+            preview[checkpoint.mode] = checkpoint.name
+        return preview
     _require(secrets.compare_digest(ticket, confirm), 'review_changed')
     _require(0 <= time.time() - issued < 60, 'review_expired')
     return reviews
@@ -142,6 +150,9 @@ def _parser():
     parser = ssh_port._Parser(prog='proxy-workbench ssh-port check-saved', description=__doc__, allow_abbrev=False)
     parser.add_argument('profiles', nargs='+', metavar='PROFILE', help='2–8 distinct saved names')
     parser.add_argument('--deadline', type=int, default=60, help='Shared time limit in seconds (1–180, default 60)')
+    progress = parser.add_mutually_exclusive_group()
+    progress.add_argument('--checkpoint', metavar='NAME', help='Save progress under a new local name')
+    progress.add_argument('--resume', metavar='NAME', help='Review again and retry only unfinished checks')
     parser.add_argument('--confirm-owner', action='store_true', help='Approve every listed server and HTTPS request')
     parser.add_argument('--confirm', metavar='REVIEW')
     return parser
@@ -152,7 +163,18 @@ def run(argv):
     _require(valid_selection(args.profiles, args.deadline))
     _require(args.confirm_owner == (args.confirm is not None), 'owner_confirmation_required')
     bookmarks = ssh_port_saved.Bookmarks(paths.default_data())
-    reviewed = review(args.profiles, args.deadline, bookmarks, args.confirm)
+    checkpoint = None
+    if args.checkpoint is not None or args.resume is not None:
+        from .ssh_port_checkpoint import Checkpoint
+
+        name = args.resume if args.resume is not None else args.checkpoint
+        checkpoint = Checkpoint(bookmarks.path.parent, name, args.resume is not None, args.profiles)
+    with checkpoint.exclusive() if checkpoint and args.confirm_owner else nullcontext():
+        return _run(args, bookmarks, checkpoint)
+
+
+def _run(args, bookmarks, checkpoint):
+    reviewed = review(args.profiles, args.deadline, bookmarks, args.confirm, checkpoint=checkpoint)
     if isinstance(reviewed, dict):
         print(json.dumps(reviewed))
         return 0 if reviewed['state'] == 'preview' else 2
@@ -161,8 +183,15 @@ def run(argv):
     def check_owner():
         _require(not stop and alive(), 'cancelled')
 
+    def measure(pending, guard, report=None):
+        return measure_all(pending, bookmarks, args.deadline, guard, report)
+
     with wireguard_port._signals() as stop:
-        results = measure_all(reviewed, bookmarks, args.deadline, check_owner)
-    ok = all(row['result'] == 'passed' for row in results)
-    print(json.dumps({'state': 'finished', 'ok': ok, 'results': results}))
-    return 0 if ok else 1
+        if checkpoint:
+            summary = checkpoint.execute(reviewed, measure, check_owner)
+        else:
+            results = measure(reviewed, check_owner)
+            ok = all(row['result'] == 'passed' for row in results)
+            summary = {'state': 'finished', 'ok': ok, 'results': results}
+    print(json.dumps(summary))
+    return 0 if summary['ok'] else 1

@@ -224,6 +224,33 @@ def _path_gap(group, bounds):
         return 'peer_progress_unconfirmed'
 
 
+_DIRECT_MESSAGES = {
+    'direct_read_further': 'Every direct GET in this window completed beyond the interrupted reads.',
+    'direct_same_threshold': 'Direct reads also stopped in the same byte range. Check the service and gateway logs.',
+    'direct_also_interrupted': 'Direct reads also broke off. The byte counts do not show a common threshold.',
+    'direct_shorter': 'A completed direct response did not exceed the longest interrupted read.',
+    'direct_unconfirmed': 'The direct checks do not establish whether a longer body completed.',
+}
+
+
+def _direct_comparison(controls, bounds):
+    bodies = [c.get('direct_body') for c in controls]
+    if not any(bodies):
+        return None
+    states = {body and body['state'] for body in bodies}
+    if states == {'complete'}:
+        if min(b['bytes'] for b in bodies) > bounds['max_bytes']:
+            return 'direct_read_further'
+        return 'direct_shorter'
+    if states == {'interrupted'}:
+        sizes = [b['bytes'] for b in bodies]
+        low, high = min(bounds['min_bytes'], min(sizes)), max(bounds['max_bytes'], max(sizes))
+        if low and high - low <= min(1024, low // 100):
+            return 'direct_same_threshold'
+        return 'direct_also_interrupted'
+    return 'direct_unconfirmed'
+
+
 def _transfer_window(window, group):
     if window['reasons'] == ['client_limit'] and all('body_limit' in r for r in group):
         window.update(finding='client_limit', reasons=['body_limit'], target=0,
@@ -239,6 +266,9 @@ def _transfer_window(window, group):
             window['reasons'] = ['inconsistent_observations']
         return
     bounds = _read_range(group)
+    comparison = _direct_comparison(window['controls'], bounds)
+    if comparison:
+        window['direct_comparison'] = comparison
     if bounds['max_bytes'] - bounds['min_bytes'] > bounds['tolerance_bytes']:
         window.update(reasons=['different_lengths'], **bounds)
     elif any('cut_path' in r for r in group):
@@ -248,12 +278,15 @@ def _transfer_window(window, group):
         if gap:
             window.update(reasons=[gap], **bounds)
             return
+        if comparison and comparison != 'direct_read_further':
+            window.update(finding='unknown', reasons=[comparison], transfer_unconfirmed=True, **bounds)
+            return
         newest = group[window['rows'].index(max(window['rows']))]
         window.update(finding='path_interruption', reasons=['peers_read_further'],
                       failed_item=newest['cut_path'][0], min_completed_bytes=min(r['shortest'] for r in group),
                       **bounds)
     else:
-        window.update(finding='interrupted_transfer', reasons=['direct_status_only'], **bounds)
+        window.update(finding='interrupted_transfer', reasons=[comparison or 'direct_status_only'], **bounds)
 
 
 def _sequence(windows, jobs, seconds):
@@ -354,7 +387,8 @@ def _transfer_result(latest):
     else:
         message = (f"Service 1 reads stopped after {size} on every measured path in the latest window. "
                    "A repeat across checks is unconfirmed.")
-    return dict(result, summary=message + ' Other services passed. Direct HTTP 200 confirms headers only.',
+    direct = _DIRECT_MESSAGES.get(latest.get('direct_comparison'), 'Direct HTTP 200 confirms headers only.')
+    return dict(result, summary=message + ' Other services passed. ' + direct,
                 recommendation='Compare the byte range with saved service and gateway transfer logs. '
                                'The cause of the interruption is unknown.')
 
@@ -405,6 +439,7 @@ def service_review(records, seconds, stopped):
     elif latest.get('transfer_unconfirmed'):
         reason = latest['reasons'][0]
         message = {
+            **_DIRECT_MESSAGES,
             'control_missing': 'No saved direct check covers the interrupted reads.',
             'control_unusable': 'The saved direct check cannot be paired with every read.',
             'control_conflict': 'The saved direct check did not confirm a matching HTTP 200.',
@@ -430,6 +465,8 @@ def service_review(records, seconds, stopped):
             result.update(event='recovery', recovered_from=latest['recovered_from'], elapsed_s=latest['elapsed_s'],
                           reason='all_paths_recovered',
                           summary='All measured paths and the direct check passed in the next window.')
+    if 'direct_comparison' in latest:
+        result['direct_comparison'] = latest['direct_comparison']
     if stopped:
         result['stopped_at'] = stopped
     return dict(result, windows=windows)

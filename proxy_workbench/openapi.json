@@ -2786,6 +2786,19 @@
                   "minimum": 0,
                   "maximum": 86400
                 },
+                "max_latency_ms": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 600000,
+                  "exclusiveMinimum": 0
+                },
+                "sort": {
+                  "type": "string",
+                  "enum": [
+                    "latency"
+                  ],
+                  "maxLength": 4096
+                },
                 "max_items": {
                   "type": "integer",
                   "minimum": 1,
@@ -2881,6 +2894,10 @@
                           },
                           "reused": {
                             "const": true
+                          },
+                          "latency_ms": {
+                            "type": "number",
+                            "minimum": 0
                           }
                         }
                       }
@@ -2959,7 +2976,7 @@
             "bearerKey": []
           }
         ],
-        "description": "Requires an API key with collections.read, read.results and read.results.detail. Current saved private results only. A shortfall never creates a job or makes a network request."
+        "description": "Requires an API key with collections.read, read.results and read.results.detail. Current saved private results only. A shortfall never creates a job or makes a network request. A positive max_latency_ms requires a recorded measurement within the limit. sort=latency puts the fastest results first and unknown timings last."
       }
     },
     "/v1/collections/{id}/members": {

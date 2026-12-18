@@ -260,6 +260,53 @@ the worker has exited before retrying. Exit 2 means the batch was refused
 before launch. For `profile_not_saved` or `review_changed`, verify and save
 the profile in Desktop before reviewing again. Other valid rows in a refused batch show `not_started`.
 
+### Resume an interrupted CLI batch
+
+To save progress, add `--checkpoint NAME` to both commands before the first
+run. Pick a new, non-sensitive name such as `morning`. Start with a lowercase
+ASCII letter and use up to 32 lowercase letters, digits, underscores or
+hyphens. The preview is offline. Review every entry, then replace `REVIEW`
+with the returned confirmation within 60 seconds.
+
+```sh
+proxy-workbench ssh-port check-saved files archive web --checkpoint morning
+proxy-workbench ssh-port check-saved files archive web --checkpoint morning --confirm-owner --confirm REVIEW
+```
+
+After Ctrl+C or a deadline, wait for the final report. If `resumable` is
+true, use `--resume` with the same data folder, name and full list in the
+original order. You can choose a new time limit for this attempt. Review
+all entries again. Only rows with `action: check` will send a request,
+including any earlier failures. Replace `NEW_REVIEW` with the new
+confirmation and approve within 60 seconds.
+
+```sh
+proxy-workbench ssh-port check-saved files archive web --resume morning --deadline 90
+proxy-workbench ssh-port check-saved files archive web --resume morning --deadline 90 --confirm-owner --confirm NEW_REVIEW
+```
+
+A row marked `previously_passed` keeps its original `checked_at` in the
+preview and final results. Exit 0 on a resumed run means every profile
+passed across the attempts. To measure all services again, start a fresh
+batch. The ordinary command without either option saves no progress.
+
+The data folder holds `ssh-batch-morning.json` and a lock file. The JSON
+contains a revision, an integrity tag, a cleanup flag and a timestamp or
+`null` per position. It omits profile names, credentials, paths, server
+and service details. A pass is recorded only after the worker closes.
+The CLI marks cleanup as pending before starting any workers.
+
+- For `checkpoint_busy`, wait for the running command to finish.
+  `checkpoint_missing` and `checkpoint_exists` mean you should verify the
+  data folder, name and option. A completed batch returns `checkpoint_complete`.
+- A change to any profile, identity, pinned host key, service, order or
+  saved progress can invalidate the review or return `checkpoint_changed`.
+  Check the change and start a fresh batch with a new name if required.
+- A forced exit, `cleanup_unconfirmed` or a failed progress write can leave
+  the batch locked against resuming. Verify that all workers have exited,
+  address any `ssh_storage` error and start a new batch. Leave the saved
+  state untouched while a command is running.
+
 ## Review and connect
 
 Replace all example values with your own approved values. Documentation
@@ -374,6 +421,9 @@ a fresh HTTP 403. No test contacts an external HTTPS site.
 The saved-profile CLI and Desktop browser tests use three disposable profiles
 and local TLS services in place of OpenSSH. They verify the SOCKS5 path, HTTP 200 and 403
 results, closed ports, supervisor cleanup and unchanged bookmarks.
+A CLI resume test verifies that only the earlier HTTP 403 service receives
+a second request. Simulated interruptions and cleanup failures exercise
+the progress file and the fresh confirmation requirement.
 
 A separate `ssh-port check-saved` test ran two approved profiles under
 UID 1000 in a Linux ARM64 guest with loopback only. The real OpenSSH

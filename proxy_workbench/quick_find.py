@@ -33,6 +33,10 @@ def _parser(*, resume=False):
                         help='read current saved private matches without a job, worker or network request')
     parser.add_argument('--min-valid-seconds', type=int, default=None,
                         help='with --cached-only, require this much remaining validity')
+    parser.add_argument('--max-latency-ms', type=float, metavar='MS',
+                        help='with --cached-only, require a measured latency at or below MS (0 < MS <= 600000)')
+    parser.add_argument('--sort', choices=('latency',),
+                        help='with --cached-only, return the fastest measurements first, unknowns last')
     parser.add_argument('--plan', metavar='FILE', help='create a private resume file before checking')
     parser.add_argument('--plan-only', action='store_true', help='save the queue without starting checks')
     parser.add_argument('--collection', required=True, help='active collection ID')
@@ -483,11 +487,17 @@ def _cached_candidates(conn, args, countries, geo, cap, defer_country=False, *, 
 
 
 def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=None, include_latency=False,
-           type_evidence=None):
+           type_evidence=None, max_latency_ms=None, sort=None):
     """Read one private snapshot. No run, source fetch, measurement or cache write."""
     started = time.monotonic()
     if not 1 <= args.want <= min(cap, 1000) or not cap <= 5000 or not 0 <= min_valid_seconds <= 86400:
         raise Refusal('invalid_limit')
+    if max_latency_ms is not None and (type(max_latency_ms) not in (int, float) or not 0 < max_latency_ms <= 600000):
+        raise Refusal('invalid_limit')
+    if sort not in (None, 'latency'):
+        raise Refusal('invalid_options')
+    fastest = sort == 'latency'
+    include_latency = include_latency or fastest or max_latency_ms is not None
     wb.conn.execute('BEGIN')
     try:
         _, _, config, _, minimum = _search_profile(wb, args)
@@ -506,7 +516,8 @@ def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=No
         # reader resolve their recency before comparing any deadlines.
         unique = tuple(db.primary_key(wb.conn, 'results')) == db.RESULTS_KEY
         ranked = None
-        if (unique and sqlite3.sqlite_version_info >= (3, 38) and len(members) >= max(32, args.want * 2)):
+        if (not fastest and unique and sqlite3.sqlite_version_info >= (3, 38)
+                and len(members) >= max(32, args.want * 2)):
             ranked = _deadline_order(wb.conn, identity, members, now + min_valid_seconds, started, timeout,
                                      poll_at=now if poll is not None else None)
             candidates = [row[2] for row in ranked]
@@ -517,7 +528,7 @@ def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=No
         while start < len(candidates):
             if time.monotonic() - started >= timeout:
                 raise Refusal('deadline')
-            cutoff = best[-1]['valid_until'] if len(best) == args.want else None
+            cutoff = best[-1]['valid_until'] if not fastest and len(best) == args.want else None
             if ranked is not None and cutoff is not None:
                 if ranked[start][:2] >= (-cutoff, best[-1]['proxy']):
                     break
@@ -534,19 +545,38 @@ def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=No
                             members=members if unique else None, cutoff=cutoff, include_latency=include_latency,
                             min_valid_seconds=min_valid_seconds,
                             type_evidence=(lambda row: type_evidence(row, config['targets'])) if type_evidence else None)
-            best = heapq.nsmallest(args.want, chain(best, rows), key=lambda row: (-row['valid_until'], row['proxy']))
-        if defer_country:
-            for start in range(0, len(best), 400):
-                page = {item['proxy']: item for item in best[start:start + 400]}
-                marks = ','.join('?' * len(page))
-                sql = f'SELECT proxy,country FROM candidate_meta WHERE proxy IN ({marks})'
-                for address, country in wb.conn.execute(sql, tuple(page)):
-                    page[address]['country'] = _member_country(country)
+            if max_latency_ms is not None:
+                rows = (row for row in rows if row.get('latency_ms', math.inf) <= max_latency_ms)
+            if fastest:
+                # Expiry cannot bound a latency winner. Keep the admitted prefix
+                # (at most 5000) to replace any fast row expiring during the read.
+                best.extend(rows)
+            else:
+                best = heapq.nsmallest(args.want, chain(best, rows), key=lambda row: (-row['valid_until'], row['proxy']))
+        if fastest:
+            best.sort(key=lambda row: (row.get('latency_ms', math.inf), -row['valid_until'], row['proxy']))
+        # Fill countries only for the answer, including any replacements.
         # A long read must not return an address already expired at delivery.
-        at = wb.clock()
-        if at < now or time.monotonic() - started >= timeout:
-            raise Refusal('deadline')
-        items = [row for row in best if row['valid_until'] > at + min_valid_seconds]
+        items = best[:args.want]
+        offset = len(items)
+        while True:
+            if defer_country:
+                for start in range(0, len(items), 400):
+                    page = {item['proxy']: item for item in items[start:start + 400]}
+                    marks = ','.join('?' * len(page))
+                    sql = f'SELECT proxy,country FROM candidate_meta WHERE proxy IN ({marks})'
+                    for address, country in wb.conn.execute(sql, tuple(page)):
+                        page[address]['country'] = _member_country(country)
+            at = wb.clock()
+            if at < now or time.monotonic() - started >= timeout:
+                raise Refusal('deadline')
+            items = [row for row in items if row['valid_until'] > at + min_valid_seconds]
+            if len(items) == args.want or offset == len(best):
+                break
+            while offset < len(best) and len(items) < args.want:
+                if best[offset]['valid_until'] > at + min_valid_seconds:
+                    items.append(best[offset])
+                offset += 1
         missing = args.want - len(items)
         return dict(cached_only=True, collection_id=args.collection, profile_id=args.profile,
                     profile_revision=args.profile_revision, requested=args.want, found=len(items),
@@ -646,7 +676,8 @@ def main(argv=None):
             if args.country and not countries:
                 raise Refusal('invalid_country')
             if (args.cached_only and (args.plan or args.plan_only)
-                    or not args.cached_only and args.min_valid_seconds is not None):
+                    or not args.cached_only and (args.min_valid_seconds is not None
+                                                 or args.max_latency_ms is not None or args.sort)):
                 raise Refusal('invalid_options')
             if args.plan_only and not args.plan:
                 raise Refusal('plan_file_required')
@@ -661,10 +692,15 @@ def main(argv=None):
         if not resume and args.cached_only:
             with closing(db.connect(data / db.DB_FILENAME, read_only=True)) as conn:
                 result = cached(engine.Workbench(data, conn=conn), args, countries, cap=args.max_items or 5000,
-                                min_valid_seconds=args.min_valid_seconds or 0, timeout=args.deadline)
-            result['hint'] = None if result['goal_met'] else tr(
-                'Свежих результатов недостаточно. Для новой проверки уберите --cached-only и --min-valid-seconds.',
-                'Not enough fresh results. To run checks, omit --cached-only and --min-valid-seconds.')
+                                min_valid_seconds=args.min_valid_seconds or 0, timeout=args.deadline,
+                                max_latency_ms=args.max_latency_ms, sort=args.sort)
+            if not result['goal_met'] and (args.sort or args.max_latency_ms is not None):
+                result['hint'] = tr('Недостаточно свежих совпадений. Проверьте фильтры и --max-items.',
+                                    'Not enough fresh matches. Check the filters and --max-items.')
+            else:
+                result['hint'] = None if result['goal_met'] else tr(
+                    'Свежих результатов недостаточно. Для новой проверки уберите --cached-only и --min-valid-seconds.',
+                    'Not enough fresh results. To run checks, omit --cached-only and --min-valid-seconds.')
         elif resume or args.plan is not None:
             from . import quick_find_plan
             result = quick_find_plan.run(args, data, countries, output)

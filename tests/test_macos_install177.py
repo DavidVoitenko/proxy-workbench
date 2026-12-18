@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import threading
 import unittest
 from unittest.mock import Mock, patch
 
@@ -187,6 +188,13 @@ class MacHandoff(unittest.TestCase):
         self.assertEqual(finish(), 1)
         self.assertFalse(self.opened())
 
+    def test_another_desktop_blocks_open(self):
+        finish = self.shutdown()
+        (self.home / desktop.INSTANCE_LOCK_NAME).write_bytes(b'busy')
+        self.assertEqual(finish(), 1)
+        self.assertIn('instance_running', self.prompt.call_args.args[0])
+        self.assertFalse(self.opened())
+
     def test_changed_dmg_during_prompt(self):
         finish = self.shutdown()
 
@@ -232,6 +240,33 @@ class MacHandoff(unittest.TestCase):
         self.assertEqual(finish(), 1)
         self.assertIn('macos_signature_failed', self.prompt.call_args.args[0])
         self.assertFalse(self.opened())
+
+
+@unittest.skipIf(os.name == 'nt', 'POSIX disk image staging')
+class HandoffIsolation(unittest.TestCase):
+    def test_worker_launched_during_consent_blocks_open(self):
+        def start_worker():
+            stop = threading.Event()
+            worker = threading.Thread(target=stop.wait)
+            worker.start()
+            self.addCleanup(worker.join)
+            self.addCleanup(stop.set)
+
+        case = MacHandoff()
+        self.addCleanup(lambda: self.assertTrue(case.doCleanups()))
+        case.setUp()
+        finish = case.shutdown()
+
+        def consent(text, *, confirm=False):
+            if confirm:
+                start_worker()  # A Desktop worker appeared during consent.
+            return True
+
+        case.prompt.side_effect = consent
+        self.assertEqual(finish(), 1)
+        self.assertTrue(case.prompt.call_args_list[0].kwargs['confirm'])
+        self.assertIn('instance_running', case.prompt.call_args.args[0])
+        self.assertFalse(case.opened())
 
 
 class NativeConsent(unittest.TestCase):

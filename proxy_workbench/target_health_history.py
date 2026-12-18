@@ -196,9 +196,16 @@ def saved_control(scope, config, row, at, payload, now, measured_until=None):
             if not health._timestamp(measured_until) or not row['checked_at'] <= measured_until <= facts['started']:
                 return {}
             expected['live'] = True
+        pair = dict(control=control, control_at=at)
+        if 'direct_body' in facts:
+            from . import target_health_direct
+            if 'live' in facts:
+                return {}
+            expected['direct_body'] = pair['direct_body'] = target_health_direct.validate(
+                config, probes[-1], facts['direct_body'])
         if expected != facts:
             return {}
-        return dict(control=control, control_at=at)
+        return pair
     except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
         return {}
 
@@ -378,8 +385,8 @@ def _lookup(host, timeout):
         return ()
 
 
-async def _direct_status(url, address, limits, remaining):
-    """Use one verified literal, preserving Host and TLS SNI. Read headers only."""
+async def _direct_status(url, address, limits, remaining, body):
+    """Use one verified literal, preserving Host and TLS SNI. Read headers only by default."""
     import asyncio
     import httpx
     from .branding import merge_headers
@@ -389,17 +396,27 @@ async def _direct_status(url, address, limits, remaining):
     headers = merge_headers(limits.request_profile, {'Host': target.host, 'Connection': 'close'})
     request = httpx.Request('GET', target.copy_with(host=address), headers=headers,
                             extensions={'sni_hostname': target.host, 'timeout': {'connect': limits.connect_timeout_s}})
-    async with asyncio.timeout(limits.per_check_timeout_s), httpx.AsyncHTTPTransport(
-            verify=_context(), trust_env=False, retries=0) as transport:
-        remaining()
-        response = await transport.handle_async_request(request)
-        try:
-            return response.status_code
-        finally:
-            await response.aclose()
+    status = None
+    try:
+        async with asyncio.timeout(min(remaining(), limits.per_check_timeout_s)), httpx.AsyncHTTPTransport(
+                verify=_context(), trust_env=False, retries=0) as transport:
+            remaining()
+            response = await transport.handle_async_request(request)
+            try:
+                status = response.status_code
+                if body is not None:
+                    from .target_health_direct import count_response
+                    await count_response(response, body)
+            finally:
+                await response.aclose()
+    except (TimeoutError, httpx.HTTPError):
+        if status is None or body is None:
+            raise
+        body['state'] = 'unknown'
+    return status
 
 
-def run_desktop_control(config, remaining, verify):
+def run_desktop_control(config, remaining, verify, *, body=None):
     from dataclasses import replace
     from urllib.parse import urlsplit
     from .allowlist_from_usage_limits import _public_address
@@ -440,7 +457,7 @@ def run_desktop_control(config, remaining, verify):
             return dict(ok=ok, code=None if ok else 'DEVICE_DNS_FAILURE')
         if probe.kind == 'connect':
             return diagnostics._default_control_check(probe, limits)
-        status = _run(_direct_status(probe.target, address, limits, remaining))
+        status = _run(_direct_status(probe.target, address, limits, remaining, body))
         return diagnostics._control_http_status(status)
 
     verdict = diagnostics.check_control(targets=config['targets'], limits=limits, checker=check)
