@@ -148,6 +148,7 @@ from .api_v1_validation import (
     COLLECTION_FIELD as COLLECTION_FIELD,
     BATCH_ACTIONS as BATCH_ACTIONS,
     BATCH_LIMIT as BATCH_LIMIT,
+    DIGEST_LIMIT,
     PROGRESS_WAIT_MAX as PROGRESS_WAIT_MAX,
     JOB_BATCH_BODY as JOB_BATCH_BODY,
     progress_ids,
@@ -477,7 +478,9 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
         if body.get('stage_for_run') or 'local_input_ids' in body:
             self._require_local_input(request)
         query = self._parse_query(route, request)
-        if query.get('recovery'):
+        if query.get('digest') and principal.kind != 'api_key':
+            raise ApiError('E_AUTH_PERMISSION', status=403)
+        if query.get('recovery') or query.get('digest'):
             extra_headers += (('Cache-Control', 'no-store'),)
         self._check_field_scope(route, principal, params, body, query)
         self._check_sensitive(route, principal, body, query)
@@ -492,7 +495,7 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
         elif (route.operation == 'results.list' and request.header('If-None-Match')
                 and _can_validate_page(principal)):
             call_type = _ConditionalResultsCall
-        elif ((route.operation == 'jobs.progress' and not job_matches) or
+        elif ((route.operation == 'jobs.progress' and not job_matches and not query.get('digest')) or
               (route.operation == 'jobs.get' and query.get('progress') and not query.get('matches'))):
             # Private match validity depends on the clock as well as commits.
             if _can_validate_page(principal):
@@ -517,7 +520,7 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
                 if route.operation in KEY_METHODS else self.service.invoke(route.operation, call)
             if query.get('recovery'):
                 self._check_job_grants(request, route, principal, private=False)
-            if (route.operation in ('jobs.get', 'jobs.progress') and query.get('matches')
+            if (route.operation in ('jobs.get', 'jobs.progress') and (query.get('matches') or query.get('digest'))
                     or query.get('stable_only') and route.operation != 'collections.matches'):
                 # Both a scan and a wait for another reader can outlive the
                 # grants checked at entry. Verify this request's secret again.
@@ -698,6 +701,9 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
             selection = ('sort', 'max_latency_ms', 'min_valid_seconds', 'match_limit', 'until_unique', 'min_per_job',
                          'stable_only')
             values = parse_qs(request.query, keep_blank_values=True)
+            options = {'digest', 'ids'} if route.operation == 'jobs.progress' else {'digest'}
+            if len(values.get('digest', ())) > 1 or query.get('digest') and query.keys() - options:
+                raise field_error('digest', 'request the HTTPS digest separately')
             allowed = {'recovery'} if route.operation == 'jobs.get' else {'recovery', 'ids', 'wait_s'}
             if len(values.get('recovery', ())) > 1 or query.get('recovery') and query.keys() - allowed:
                 raise field_error('recovery', 'request the recovery report separately')
@@ -720,6 +726,8 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
                 if len(values.get('ids', ())) != 1:
                     raise field_error('ids', 'supply exactly one ids parameter')
                 count = len(progress_ids(values['ids'][0]))
+                if query.get('digest') and count > DIGEST_LIMIT:
+                    raise field_error('ids', f'at most {DIGEST_LIMIT} jobs for digest=true')
                 target = query.get('until_unique')
                 if target is not None and count * query.get('match_limit', target) < target:
                     raise field_error('until_unique', 'exceeds the combined match limits')
@@ -910,6 +918,20 @@ def openapi_document():
                                              'never a query parameter'},
             },
             'schemas': {
+                'HttpsDigest': {
+                    'type': 'object', 'required': ['version', 'scope', 'finding', 'fresh', 'queue', 'services', 'history'],
+                    'properties': {
+                        'version': {'const': 1}, 'scope': {'const': 'private'}, 'finding': {'type': 'string'},
+                        'fresh': {'type': 'boolean'}, 'wait_until': {'type': 'number'},
+                        'queue': {'type': 'object', 'properties': dict.fromkeys((
+                            'total', 'pending', 'unavailable', 'incomplete', 'complete', 'confirmed', 'fresh'), count)},
+                        'history': {'type': 'object', 'properties': {'jobs': count, 'paths': count, 'fresh_jobs': count}},
+                        'services': {'type': 'array', 'minItems': 1, 'maxItems': 20, 'items': {
+                            'type': 'object', 'required': ['service', 'observations', 'attempts', 'history'],
+                            'properties': {'service': {'type': 'integer', 'minimum': 1},
+                                           'observations': {'type': 'object', 'additionalProperties': count},
+                                           'attempts': {'type': 'object', 'additionalProperties': count},
+                                           'history': {'type': 'object'}}}}}},
                 'StagedProgress': {
                     'type': 'object',
                     'description': ('Progress for staged TXT runs. Counts committed files and the saved line boundary. '

@@ -23,6 +23,7 @@ submit jobs. The key must cover the selected collection.
 | Read progress or job events | `jobs.read` |
 | Pause, resume, cancel or retry | `jobs.control` |
 | Filter published results by confirmed stability | `read.results` and `read.results.detail` |
+| [Explain saved private HTTPS checks](#explain-saved-private-https-checks) | `jobs.read`, `read.results` and `read.results.detail` |
 | Stream individual results | `jobs.read`, `read.results` and `read.results.detail` |
 
 For an older application that reads a private HTTP collection through
@@ -1262,6 +1263,53 @@ If delivery of the response is uncertain, review **Repeat same request**.
 It keeps the original selection, expected values and request ID. It can
 complete an uncommitted request or retrieve the original outcome.
 Desktop never repeats the request automatically.
+
+### Explain saved private HTTPS checks
+
+**After 3.2.0, from source.** To find out why a private queue stopped or
+how many entries passed each service, send one of these requests with an
+API key that has `jobs.read`, `read.results` and `read.results.detail`.
+
+```http
+GET /v1/jobs/job-0123456789abcdef?digest=true
+GET /v1/jobs/progress?ids=job-0123456789abcdef,job-fedcba9876543210&digest=true
+```
+
+Use IDs from Jobs. Send `digest=true` separately from all other options
+except `ids` on the batch route. Supply 1–20 distinct IDs in one comma-separated
+list. An invalid list returns HTTP 400. Each read uses a single snapshot
+of saved observations. It sends no requests to services or proxies, starts
+no jobs and changes no verdicts.
+
+- One job returns `id` and `digest`. A missing, hidden or ineligible job
+  returns HTTP 404.
+- A batch returns HTTP 200 with `requested`, `visible`, `totals` and
+  `items` in request order. Read `items[].status` first. A 200 item has
+  progress and a digest. A 404 item has only the supplied ID, status and
+  `code: E_STATE_NOT_FOUND`. Only 200 items contribute to totals.
+
+The reader considers the 20 most recent paused or completed private
+checks, rechecks and runs in the key’s collection and pool scope. Choose
+a [saved HTTPS queue](target-health.md#explain-a-saved-https-queue)
+with up to 500 credential-free entries. A paused queue needs a recorded
+interruption. Search predecessors and jobs supplying reused measurements
+must also be visible within that window. Ineligible profiles, removed
+membership and blocked addresses make the affected digest unavailable.
+
+Read `digest.finding`, then `queue.confirmed`, `queue.total` and
+`queue.pending` inside the digest. For example, `service_pause` with
+`http_status: 503` and six pending entries means the service returned
+503 and those entries still have no verdict. `services[].service` follows
+profile order starting at 1. `attempts` counts settled requests.
+`runs` can include provisional attempts. `history` compares eligible
+visible jobs on the same paths. It contributes no extra attempts to the
+selected job. A recorded `wait_until` gives this job’s own deadline in
+Unix seconds. It grants no permission to resume.
+
+Repeat the same request with `If-None-Match` and the quoted `ETag`.
+A 304 retains the previous report. Access, measurement validity and
+waits are checked again even without a new job event. If the snapshot
+keeps changing during the read, HTTP 503 means to read again later.
 
 ### Inspect a private interruption
 

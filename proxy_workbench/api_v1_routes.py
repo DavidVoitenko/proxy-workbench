@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from .api_v1_contract import API_PREFIX, MAX_PAGE_LIMIT
 from .api_v1_validation import (
     BATCH_ACTIONS, BATCH_LIMIT, CHECK_BODY, CHECK_LIMITS, CHECK_REUSE_BODY, CHECK_SEARCH_BODY,
-    COHORT_FIELDS, COLLECTION_FIELD, COMPARE_BODY, ID_PATTERN, JOB_BATCH_BODY, KEY_BODY,
+    COHORT_FIELDS, COLLECTION_FIELD, COMPARE_BODY, DIGEST_LIMIT, ID_PATTERN, JOB_BATCH_BODY, KEY_BODY,
     MATCH_BATCH_BODY, MATCH_FILTERS, MATCH_GROUP_LIMIT, MATCH_PROFILE, MATCH_TOTAL_LIMIT,
     PAGE_QUERY, PRIVATE_PLAN_BODY, PROGRESS_WAIT_MAX, RUN_BODY, SOURCE_QUERY, STABILITY_GRANT,
     STABLE_ONLY, SUBSCRIPTION_BODY, Field, canon_protocols, sort_fields,
@@ -201,6 +201,10 @@ class Route:
                 answer = answer['properties']['items']['items']
             answer.setdefault('properties', {})['matches'] = {
                 'type': 'object', 'required': list(snapshot), 'properties': dict(snapshot, **stability)}
+            notes.append('Use digest=true alone with an API key to read saved private HTTPS outcomes. '
+                         f'For progress supply ids only, up to {DIGEST_LIMIT} distinct jobs. '
+                         'Unavailable jobs return 404. No probes or control actions are sent')
+            answer['properties']['digest'] = {'$ref': '#/components/schemas/HttpsDigest'}
             answer['properties']['staged'] = {'$ref': '#/components/schemas/StagedProgress'}
             answer['properties']['pause_reason'] = {'enum': ['paused_by_user', 'heartbeat_timeout']}
             samples = {'type': 'object', 'required': ['finding', 'event'], 'properties': {
@@ -305,7 +309,7 @@ class Route:
             '400', '401', '403', '404', '409', '413', '429']
         if self.operation == 'jobs.progress':
             codes.extend(('409', '503'))
-        if self.operation == 'collections.matches':
+        if self.operation in ('collections.matches', 'jobs.get'):
             codes.append('503')
         if self.operation == 'collections.matches_batch':
             codes.extend(('413', '503'))
@@ -569,9 +573,10 @@ ROUTES = (
           'pause, resume or cancel an explicit list of jobs', mutating=True, body=JOB_BATCH_BODY, tags=('jobs',)),
     Route('GET', '/v1/jobs/progress', 'jobs.progress', 'jobs.read',
           'one compact progress snapshot for selected jobs',
-          sensitive=(('matches', 'read.results'), ('matches', 'read.results.detail')),
+          sensitive=(('matches', 'read.results'), ('matches', 'read.results.detail'),
+                     ('digest', 'read.results'), ('digest', 'read.results.detail')),
           query=(Field('ids', required=True, max_len=BATCH_LIMIT * 129 - 1),
-                 Field('eta', 'bool'), Field('recovery', 'bool'), Field('matches', 'bool'),
+                 Field('eta', 'bool'), Field('recovery', 'bool'), Field('matches', 'bool'), Field('digest', 'bool'),
                  Field('match_limit', 'int', minimum=1, maximum=1000),
                  Field('until_unique', 'int', minimum=1, maximum=1000),
                  Field('min_per_job', 'int', minimum=1, maximum=1000),
@@ -579,7 +584,9 @@ ROUTES = (
                  Field('sort', choices=('latency',)), Field('max_latency_ms', 'float', minimum=0, maximum=600000),
                  Field('wait_s', 'float', minimum=0, maximum=PROGRESS_WAIT_MAX)), tags=('jobs',)),
     Route('GET', '/v1/jobs/{id}', 'jobs.get', 'jobs.read', 'one job with progress and scope',
-          query=(Field('progress', 'bool'), Field('eta', 'bool'), Field('matches', 'bool'), Field('recovery', 'bool'),
+          sensitive=(('digest', 'read.results'), ('digest', 'read.results.detail')),
+          query=(Field('digest', 'bool'), Field('progress', 'bool'), Field('eta', 'bool'), Field('matches', 'bool'),
+                 Field('recovery', 'bool'),
                  Field('min_valid_seconds', 'int', minimum=0, maximum=86400), STABLE_ONLY,
                  Field('sort', choices=('latency',)), Field('max_latency_ms', 'float', minimum=0, maximum=600000),
                  Field('wait_s', 'float', minimum=0, maximum=PROGRESS_WAIT_MAX)), tags=('jobs',)),

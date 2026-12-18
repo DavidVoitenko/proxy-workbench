@@ -172,6 +172,7 @@ SOURCE_QUERY = (Field('cursor', 'string', max_len=512),
 COLLECTION_FIELD = Field('collection_id', 'string', max_len=128)
 BATCH_ACTIONS = ('pause', 'resume', 'cancel')
 BATCH_LIMIT = 50
+DIGEST_LIMIT = 20
 PROGRESS_WAIT_MAX = 15
 JOB_BATCH_BODY = (Field('action', required=True, choices=BATCH_ACTIONS),
                   Field('job_ids', 'list', required=True, min_items=1, max_items=BATCH_LIMIT))
