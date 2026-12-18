@@ -369,7 +369,109 @@
     reset();
     if (panel.open) request({action:'status'});
   });
+  // An existing manual USB forward is independent of the computer's network watcher.
+  const usbText = key => uiLabel('androidUsb.' + key);
+  const usb = node('details', 'advanced-accordion');
+  usb.id = 'android-usb';
+  const usbTitle = node('summary');
+  const usbBody = node('div');
+  usb.append(usbTitle, usbBody);
+  root.append(usb);
+  const usbPost = payload => api('/api/network-trust', payload);
+  const cancelUsb = revision => usbPost({action:'usb-cancel', revision});
+  let discardUsb;
+  function resetUsb() {
+    discardUsb?.();
+    discardUsb = null;
+    usbTitle.textContent = usbText('title');
+    usbBody.replaceChildren();
+    if (!usb.open) return;
+    const fields = node('div', 'field-grid');
+    const field = (name, length, type = 'text') => {
+      const input = node('input');
+      input.type = type;
+      input.autocomplete = 'off';
+      input.spellcheck = false;
+      input.autocapitalize = 'none';
+      // Keep one extra character so an overlong paste fails instead of changing the target.
+      input.maxLength = length + 1;
+      fields.append(node('label', '', node('span', '', usbText(name)), input));
+      return input;
+    };
+    const port = field('port', 5);
+    port.inputMode = 'numeric';
+    const host = field('host', 253);
+    const address = field('address', 15);
+    const password = field('password', 43, 'password');
+    const status = hint('');
+    status.setAttribute('role', 'status');
+    fields.addEventListener('input', () => { status.textContent = ''; });
+    let revision, discarded = false;
+    discardUsb = () => {
+      discarded = true;
+      password.value = '';
+      if (revision) cancelUsb(revision).catch(() => {});
+    };
+    const stop = button(uiLabel('group.cancel'), async () => {
+      stop.disabled = true;
+      try {
+        await cancelUsb(revision);
+      } catch {
+        if (revision) stop.disabled = false;
+      }
+    });
+    stop.hidden = true;
+    const submit = button(usbText('check'), async () => {
+      if (submit.disabled || discarded) return;
+      const service = {port:Number(port.value), host:host.value, address:address.value};
+      if (!/^[1-9][0-9]{3,4}$/.test(port.value) || !/^[A-Za-z0-9_-]{43}$/.test(password.value)) {
+        password.value = '';
+        status.textContent = usbText('invalid');
+        return;
+      }
+      fields.inert = submit.disabled = true;
+      status.textContent = '';
+      try {
+        const review = await usbPost({action:'usb-review', ...service});
+        revision = review.revision;
+        const prompt = [usbText('confirm'), '127.0.0.1:' + service.port,
+          'https://' + service.host + ':443/ · ' + service.address].join('\n');
+        if (discarded || !usb.open || !window.confirm(prompt)) {
+          password.value = '';
+          await cancelUsb(revision);
+          status.textContent = t('imports.cancelled');
+          return;
+        }
+        stop.hidden = stop.disabled = false;
+        status.textContent = uiLabel('notice.checking');
+        const request = usbPost({action:'usb-check', revision, password:password.value, confirm:true});
+        password.value = '';
+        const result = await request;
+        if (discarded) return;
+        status.textContent = result.outcome === 'cancelled' ? t('imports.cancelled') :
+          [usbText(result.outcome), 'HTTP ' + result.status, t('unit.ms', {value:result.elapsed_ms})].join(' · ');
+      } catch (error) {
+        const issues = {
+          invalid_mobile_service:'invalid', usb_password_required:'invalid',
+          usb_forward_unavailable:'forward', usb_pairing_failed:'pairing',
+          usb_certificate_failed:'certificate', usb_tls_failed:'tls', usb_http_failed:'http'
+        };
+        status.textContent = usbText(issues[error?.code] || 'unavailable');
+      } finally {
+        password.value = '';
+        revision = null;
+        stop.hidden = true;
+        fields.inert = submit.disabled = false;
+      }
+    });
+    usbBody.append(hint(usbText('hint')), fields, node('div', 'button-row', submit, stop),
+      status, hint(usbText('finish')));
+  }
+  usb.addEventListener('toggle', resetUsb);
+  resetUsb();
   function close() {
+    usb.open = false;
+    resetUsb();
     panel.open = false;
     reset();
   }
