@@ -7222,6 +7222,7 @@ _OWNER_JSON_LIMITS = {
     '/api/personal/provider-replacement': 128 * 1024,
     '/api/personal/attempt-report': 4096,
     '/api/personal/check-progress': 1024, '/api/personal/check-resume': 32768,
+    '/api/personal/check-save': 1024,
     '/api/personal/corporate-pac': 131072,
     '/api/personal/pair-default': 16384, '/api/personal/dns-gateway': 12 * 1024 * 1024,
     '/api/personal/check-forget': 1024, '/api/personal/reference-store': 16384, '/api/network-trust': 16384,

@@ -1349,6 +1349,65 @@
       });
       return review;
     }
+    function invitationProgress(device) {
+      const id = device.grant.id, cut = id.slice(-8);
+      const text = key => uiLabel('inviteProgress.' + key);
+      const refresh = key => uiLabel('deviceRefresh.' + key);
+      const output = node('div');
+      output.setAttribute('role', 'status');
+      function show(row) {
+        output.replaceChildren();
+        if (row?.invitation === 'pending') {
+          output.append(hint(cut + ' · ' + title('invitePending')));
+          return;
+        }
+        if (row?.invitation !== 'claimed' || !row.activation || !row.handoff || !row.profile_refresh) {
+          output.append(hint(text('unavailable')));
+          return;
+        }
+        const {activation:a, handoff, profile_refresh:app} = row;
+        const when = at => new Date(at * 1000).toLocaleString(lang);
+        output.append(node('strong', '', [cut, title('inviteClaimed'), 'r' + a.revision, when(a.at)].join(' · ')));
+        if (a.verified_at != null) output.append(hint(text('verified') + ' · ' + when(a.verified_at)));
+        if (a.revision !== handoff.revision || a.revision !== app.revision) {
+          output.append(hint(text('changed')));
+        } else if (a.verified_at == null) {
+          output.append(hint(text(!a.page_window ? 'closed' :
+            handoff.files.page_profile?.full ? 'unconfirmed' : 'verify')));
+        } else if (app.number <= a.after || app.result === 'waiting') {
+          output.append(hint(text('waiting')));
+        } else {
+          const reason = ['core_old','core_unknown','core_unverified','core_profile','limited','incomparable',
+            'selection_conflict','stale_checks','traffic_limit','access_conflict','no_format'].includes(app.reason)
+            ? refresh(app.reason) : '';
+          output.append(hint([text('followup'), 'r' + a.revision, profileStates()[app.result], reason]
+            .filter(Boolean).join(' · ')), hint(text('scope')));
+        }
+        output.append(window.pwbDeviceHandoff(cut, handoff));
+        if (window.pwbInviteDelivery) output.append(hint(cut + ' · ' + window.pwbInviteDelivery(row.delivery)));
+      }
+      const check = button(text('check') + ' · ' + cut, async () => {
+        const live = () => current === generation && output.isConnected;
+        if (check.disabled || !live()) return;
+        check.disabled = true;
+        output.textContent = uiLabel('personal.working');
+        try {
+          const latest = await post({action:'status'});
+          if (!live()) return;
+          if (latest.delivery?.revision !== status.delivery?.revision || latest.delivery?.sleeping ||
+              !['ok', 'not_created'].includes(latest.devices?.store)) throw new Error();
+          const row = latest.devices.served.find(d => d.grant.id === id && d.grant.state === 'active');
+          if (row) show(row);
+          else output.textContent = refresh('ended');
+        } catch {
+          if (live()) output.textContent = text('unavailable');
+        } finally {
+          check.disabled = false;
+        }
+      });
+      show(device);
+      return node('div', '', output, check);
+    }
     function drawDevices(data) {
       checkClients = null;
       devices.replaceChildren(node('h3', '', title('devices')), hint(title('localNote')));
@@ -1381,7 +1440,8 @@
       }
       profileUpdates(active);
       regionalDns(active);
-      for (const {grant, kind, device_name, invitation, delivery, handoff, needs_attention, exit_checks} of active) {
+      for (const device of active) {
+        const {grant, kind, device_name, invitation, needs_attention, exit_checks} = device;
         const expires = new Date(grant.expires_at * 1000).toLocaleString(lang);
         const cut = grant.id.slice(-8);
         const ttl = node('input');
@@ -1399,8 +1459,7 @@
           node('label', '', node('span', '', title('deviceName')), name),
           button(title('saveName') + ' · ' + cut, () => rename(grant, name)),
           hint(kind + ' · ' + title('expires') + ' ' + expires +
-            (invitation ? ' · ' + title('inviteShare') + ' · ' +
-              title(invitation === 'claimed' ? 'inviteClaimed' : 'invitePending') : '') +
+            (invitation ? ' · ' + title('inviteShare') : '') +
             (needs_attention ? ' · ' + title('quietDevice') : '') +
             (grant.country_routed ? ' · ' + title('countrySaved') :
               grant.destination_restricted ? ' · ' + title('domainRestricted') : '')),
@@ -1418,10 +1477,7 @@
           }
           devices.append(actions);
         }
-        if (invitation === 'claimed' && handoff) devices.append(window.pwbDeviceHandoff(cut, handoff));
-        if (invitation === 'claimed' && window.pwbInviteDelivery) {
-          devices.append(hint(cut + ' · ' + window.pwbInviteDelivery(delivery)));
-        }
+        if (invitation) devices.append(invitationProgress(device));
       }
       if (data.listening) devices.append(button(title('revokeAll'), () => revoke(null)));
       devices.append(activityPanel(current));

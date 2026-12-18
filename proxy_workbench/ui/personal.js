@@ -1825,7 +1825,19 @@
           const time = new Date(remaining.retry_at * 1000).toLocaleString(lang);
           resumeBox.append(hint(uiLabel('resumeOwn.wait', {time})));
         }
-        resumeBox.append(node('div', 'button-row', resume, forget));
+        const actions = node('div', 'button-row', resume);
+        if (remaining.save_storage) {
+          const storage = remaining.save_storage === 'file' ? fileTitle() : systemTitle();
+          actions.append(button(uiLabel('keepCheck.saveNow'), () => {
+            if (!window.confirm(uiLabel('keepCheck.confirmNow', {storage, pending:remaining.pending}))) return;
+            run(() => post('check-save', {token:remaining.token, confirm:true}), plan => {
+              render({...data, remaining:null, saved_checks:[...(data.saved_checks || []), plan]});
+              status.textContent = uiLabel('keepCheck.savedNow');
+            });
+          }));
+        }
+        actions.append(forget);
+        resumeBox.append(actions);
         area.append(resumeBox);
       }
       const checkAll = button(uiLabel('personal.checkAllNow'), () => check(checkable));

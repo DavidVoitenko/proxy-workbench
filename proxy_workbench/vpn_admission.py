@@ -258,7 +258,12 @@ def _history(observations, own_ips, screening, now):
 
 def report(policy, target, *, app, transport, reference, measurements, history=(), reference_sha256=None):
     """Compare every class for every input position, without assigning a class."""
-    now = time.time()
+    return _report_at(time.time(), policy, target, app=app, transport=transport, reference=reference,
+                      measurements=measurements, history=history, reference_sha256=reference_sha256)
+
+
+def _report_at(now, policy, target, *, app, transport, reference, measurements, history, reference_sha256):
+    """Also used to reproduce a saved simulation. Never supplies connection evidence."""
     explanation = policy.explain(target, transport=transport)
     if reference_sha256 is not None and (type(reference_sha256) is not str or not _DIGEST.fullmatch(reference_sha256)):
         raise VpnError('invalid_arguments')

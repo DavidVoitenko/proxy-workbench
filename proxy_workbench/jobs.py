@@ -469,9 +469,16 @@ class Job:
         return 'cli_run' in self.scope.filters
 
     def to_json(self) -> dict:
+        scope = json.loads(self.scope.to_json())
+        filters = scope['filters']
+        if 'input_owner' in filters:
+            for field in ('input_owner', 'input_sha256', 'source_digest', 'input_review'):
+                filters.pop(field, None)
+        if 'local_inputs' in filters:
+            filters['inputs_total'] = len(filters.pop('local_inputs'))
         return {
             'id': self.id, 'kind': self.kind, 'state': self.state, 'stream': stream_id(self.id),
-            'scope': json.loads(self.scope.to_json()), 'input_digest': self.input_digest,
+            'scope': scope, 'input_digest': self.input_digest,
             'profile_id': self.profile_id, 'profile_revision': self.profile_revision,
             'collection_id': self.collection_id, 'created_at': self.created_at,
             'started_at': self.started_at, 'finished_at': self.finished_at,

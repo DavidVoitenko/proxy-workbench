@@ -1629,7 +1629,7 @@ def _handler(owner):
             self._reply(code if code in (400, 408, 414, 431) else 400)
 
         def _reply(self, status, body=b'', content_type=None, *, metadata=None, traffic=None,
-                   tag=None, hours=UPDATE_INTERVAL_HOURS, exits=None):
+                   tag=None, hours=UPDATE_INTERVAL_HOURS, exits=None, page_challenge=None):
             """True only for a complete 200 write or completed conditional response."""
             self._reply_started = True
             try:
@@ -1646,6 +1646,8 @@ def _handler(owner):
                     self.send_header('Vary', _MIHOMO_HEADER)
                     if status == 200:
                         self.send_header('Content-Type', content_type)
+                        if page_challenge is not None:
+                            self.send_header('X-PWB-Page-Challenge', page_challenge)
                     if tag is not None:
                         self.send_header('ETag', tag)
                     if exits is not None:

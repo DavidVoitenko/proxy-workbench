@@ -1200,6 +1200,10 @@ class Route:
                                   'content': {'application/json': {
                                       'schema': {'type': 'object', 'additionalProperties': False,
                                                  'properties': {f.name: f.spec() for f in self.body}}}}}
+        if self.operation == 'checks.run':
+            props = out['requestBody']['content']['application/json']['schema']['properties']
+            props['local_input_ids'].update(uniqueItems=True, items={'type': 'string', 'pattern': '^job-[0-9a-f]{16}$'},
+                                            description='Reviewed private TXT import jobs. No configured feeds or export.')
         if self.operation == 'checks.plan':
             schema = out['requestBody']['content']['application/json']['schema']
             schema['required'] = ['private_find', 'no_sources', 'collection_id', 'profile_id',
@@ -1481,6 +1485,7 @@ CHECK_SEARCH_BODY = CHECK_BODY + CHECK_LIMITS + (
 )
 CHECK_REUSE_BODY = CHECK_SEARCH_BODY + (Field('reuse_fresh', 'bool'),)
 RUN_BODY = CHECK_REUSE_BODY + (
+    Field('local_input_ids', 'list', min_items=1, max_items=128),
     Field('require_robots', 'bool', allow_bool_strings=False),
     Field('private_find', 'bool', allow_bool_strings=False),
     Field('plan_id', max_len=48),
@@ -1647,6 +1652,7 @@ ROUTES = (
     Route('POST', '/v1/collections/{id}/imports/preview', 'imports.preview', 'import.read',
           'validate an import without changing anything', scope=(('collection', 'id'),),
           body=(Field('format', 'string', choices=('txt', 'uri', 'csv', 'json'), default='txt'),
+                Field('stage_for_run', 'bool', allow_bool_strings=False),
                 Field('content', 'string', required=True, max_len=8 * 1024 * 1024),
                 Field('allow_private_endpoints', 'bool'),
                 Field('mapping', 'object', shape=(Field('endpoint', 'string', max_len=64),
@@ -1656,6 +1662,7 @@ ROUTES = (
           'commit an import into one collection', mutating=True, async_job=True,
           scope=(('collection', 'id'),),
           body=(Field('format', 'string', choices=('txt', 'uri', 'csv', 'json'), default='txt'),
+                Field('stage_for_run', 'bool', allow_bool_strings=False),
                 Field('content', 'string', required=True, max_len=8 * 1024 * 1024),
                 Field('mode', 'string', choices=('merge', 'replace'), default='merge'),
                 Field('allow_private_endpoints', 'bool'),
@@ -2603,6 +2610,10 @@ class ApiV1:
             bucket = principal.key_id
         self.rate.check(f'{bucket}:{route.permission or "anonymous"}', limit, window)
 
+    def _require_local_input(self, request):
+        if not self.config.loopback_only or not is_loopback_host(request.client_host):
+            raise ApiError('E_AUTH_PERMISSION', status=403)
+
     def _invoke(self, request, route, params, principal, idem_key):
         extra_headers = ()
         if route.legacy_token and self.config.allow_query_token and \
@@ -2617,10 +2628,14 @@ class ApiV1:
         if idem_key and route.operation != 'jobs.batch':
             cached = self.idempotency.get(bucket, idem_key, digest)
             if cached is not None:
-                if route.operation == 'checks.run':
+                if route.operation in ('checks.run', 'imports.commit'):
                     # The same key may now be restricted to another collection.
                     receipt = cached.json()
                     _guard_scope(principal, receipt)
+                    if receipt.get('stage_for_run') or receipt.get('inputs_total'):
+                        self._require_local_input(request)
+                        from . import run_inputs
+                        run_inputs.authorize(principal, self.clock())
                     if receipt.get('plan_confirmed') is True:
                         require_permission(principal, 'read.results', self.clock())
                         if 'advance_from' in receipt:
@@ -2629,6 +2644,8 @@ class ApiV1:
                             raise ApiError('E_AUTH_PERMISSION', status=403)
                 return cached
         body = self._parse_body(request, route)
+        if body.get('stage_for_run') or 'local_input_ids' in body:
+            self._require_local_input(request)
         query = self._parse_query(route, request)
         self._check_field_scope(route, principal, params, body, query)
         self._check_sensitive(route, principal, body, query)
@@ -2869,7 +2886,7 @@ class ApiV1:
                            action=tr('тело должно быть application/json',
                                      'the body must be application/json'))
         try:
-            if route.operation in ('jobs.batch', 'checks.plan', 'checks.run'):
+            if route.operation in ('jobs.batch', 'checks.plan', 'checks.run', 'imports.preview', 'imports.commit'):
                 from .route_policy import unique_fields
                 data = json.loads(request.body.decode('utf-8'), object_pairs_hook=unique_fields)
                 return validate_job_batch(data) if route.operation == 'jobs.batch' else validate_object(route.body, data)

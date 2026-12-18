@@ -1405,6 +1405,11 @@ async def collect_to_size(db, collection_id, sources, inputs, *, want=0, max_ite
     return result
 
 
+def _input_fingerprint(index, denylist, allow_private, detect, line_limit, max_candidates):
+    rules = ['local-v1', index, denylist.digest, allow_private, detect, line_limit, max_candidates]
+    return hashlib.sha256(json.dumps(rules).encode())
+
+
 async def _matches_local_input(handle, fingerprint, size, expected, expired):
     """Verify on the same descriptor used for parsing if the proof fails."""
     proof = fingerprint.copy()
@@ -1442,7 +1447,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                   *, preview=False, bounded_prefix=False, max_pages=DEFAULT_SOURCE_PAGES,
                   sleep=None, sample_limit=50, quiet=False,
                   max_requests=None, max_items=None, max_bytes=None, _refill_sources=None, on_checkpoint=None,
-                  _completed_feeds=None, _completed_inputs=None, _batches=None, _keep_completed_page=False):
+                  _completed_feeds=None, _completed_inputs=None, _batches=None, _keep_completed_page=False,
+                  _open_input=None):
     """Download every source and put the addresses into one collection.
 
     ``urls`` is the flat ``--sources`` list; ``plans`` is the same thing after
@@ -1908,6 +1914,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         return _batches is not None and not _batches.single_job and _batches.stopped
 
     def collection_deadline_expired():
+        if _open_input and _batches is not None and _batches.stopped:
+            return True
         if (_batches is not None and _batches.deadline is not None
                 and time.monotonic() >= _batches.deadline):
             _batches.stop_readers('DEADLINE_EXCEEDED')
@@ -1917,10 +1925,10 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
     if not refill or inputs:
         publish()
     for input_index, path in enumerate(inputs, 1):
-        if collection_deadline_expired():
-            break
         if input_index > 1:
             await asyncio.sleep(0)
+        if collection_deadline_expired():
+            break
         count = invalid = blocked = 0
         input_error = None
         check_early = refill
@@ -1930,15 +1938,21 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         try:
             # Validate UTF-8 per line. A broken byte beyond a budget boundary
             # must not fail the accepted prefix when the text reader buffers ahead.
-            with Path(path).open(encoding='utf-8', errors='surrogateescape', newline='') as handle:
+            source_file = (_open_input(path) if _open_input else
+                           Path(path).open(encoding='utf-8', errors='surrogateescape', newline=''))
+            with source_file as handle:
                 if _completed_inputs is not None and handle.seekable():
-                    info = os.fstat(handle.fileno())
-                    if stat.S_ISREG(info.st_mode):
-                        rules = ['local-v1', input_index, denylist.digest, allow_private_endpoints,
-                                 detect_protocols, line_limit, max_source_candidates]
-                        fingerprint = hashlib.sha256(json.dumps(rules).encode())
+                    if _open_input:
+                        # The trusted opener returns a verified in-memory snapshot.
+                        input_size = handle.buffer.getbuffer().nbytes
+                    else:
+                        info = os.fstat(handle.fileno())
+                        input_size = info.st_size if stat.S_ISREG(info.st_mode) else None
+                    if input_size is not None:
+                        fingerprint = _input_fingerprint(input_index, denylist, allow_private_endpoints,
+                                                         detect_protocols, line_limit, max_source_candidates)
                         saved = _completed_inputs.get(input_key)
-                        if saved and saved[0] == info.st_size:
+                        if saved and saved[0] == input_size:
                             if await _matches_local_input(handle, fingerprint, *saved, collection_deadline_expired):
                                 reports.append(dict(input=f'local-input-{input_index}', rows=0, invalid=0,
                                                     blocked=0, complete=True, error=None, resumed=True))

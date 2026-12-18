@@ -31,8 +31,7 @@ def _identity(status, access):
     return scope
 
 
-def _matches(row, status, access, now):
-    scope = _identity(status, access)
+def _matches(row, status, scope, now):
     at = row.get('checked_at')
     return (scope is not None
             and row.get('generation', status.get('generation')) == status.get('generation')
@@ -42,14 +41,18 @@ def _matches(row, status, access, now):
 
 def public_scope_matches(row, status, access, now):
     """Check the selected result without requiring samples or resolving credentials."""
-    from .proxytool import normalize_custom
     if not isinstance(row, dict) or not isinstance(status, dict):
         return False
+    return _public_scope_matches(row, status, access, now, _identity(status, access))
+
+
+def _public_scope_matches(row, status, access, now, scope):
+    from .proxytool import normalize_custom
     proxy = row.get('proxy')
     visible = status.get('visible')
     return (isinstance(proxy, str) and 0 < len(proxy) <= 512 and isinstance(visible, (set, frozenset))
             and proxy in visible and access.access_id == db.PUBLIC_ACCESS_ID and access.access_revision == 1
-            and _matches(row, status, access, now) and normalize_custom(proxy) == proxy
+            and _matches(row, status, scope, now) and normalize_custom(proxy) == proxy
             and ('endpoint_id' not in row or row['endpoint_id'] == db.endpoint_id(proxy))
             and isinstance(row.get('history'), dict)
             and row.get('last_observation_state', 'measured') == 'measured'
@@ -146,7 +149,7 @@ def _decisive_refusal(row, config, attempts):
                 and row.get('stage') == final.get('error_stage'))
 
 
-def _confirmed(row, passed, config):
+def _confirmed(row, passed, config, *, transfer_targets=None):
     """An observation is one verdict, no matter how many targets or retries."""
     if (row.get('last_observation_state', 'measured') != 'measured'
             or row.get('check_passed', passed) is not passed
@@ -155,14 +158,26 @@ def _confirmed(row, passed, config):
         return False
     if not passed and (row.get('error') or row.get('error_code')) and not _proxy_failure(row):
         return False
-    attempts = target_health.valid_attempts(row, config)
-    if not attempts:
-        return not passed and not row.get('aborted') and row.get('samples') in (None, []) and _proxy_failure(row)
-    if any(item is None for item in attempts):
+    attempts = row.get('samples')
+    if not isinstance(attempts, list) or not attempts:
+        return not passed and not row.get('aborted') and attempts in (None, []) and _proxy_failure(row)
+    # A batch already validated its transfer mode and targets. We require
+    # every slot to be valid, so count the original validator's yields
+    # without building a second list or reordering the fail-fast evidence.
+    if transfer_targets is None:
+        if not _transfer(config):
+            return False
+        transfer_targets = len(config['targets'])
+    if target_health._transport_only(row):
         return False
     planned = config.get('attempts')
-    if type(planned) is int and any(item.get('attempt', 1) > planned + int(config.get('confirm_passed') is True)
-                                    for item in attempts):
+    limit = planned + (config.get('confirm_passed') is True) if type(planned) is int else None
+    valid = 0
+    for item in target_health._attempts(attempts, transfer_targets):
+        if limit is not None and item.get('attempt', 1) > limit:
+            return False
+        valid += 1
+    if valid != len(attempts):
         return False
     if passed:
         # history.last_ok records the original profile verdict. Require actual
@@ -183,7 +198,7 @@ def _confirmed(row, passed, config):
 
 def detail(conn, row, config, status, access, now):
     """Read the 20-point chart and aggregate the bounded history in one pass."""
-    if not _transfer(config) or not _matches(row, status, access, now):
+    if not _transfer(config) or not _matches(row, status, _identity(status, access), now):
         return quality.check_history(conn, row, recent=True)['checks'], None
 
     summary = dict(checks_24h=0, passed_24h=0, checks_7d=0, passed_7d=0,
@@ -304,7 +319,7 @@ def stable_addresses(conn, config, status, access, now, *, collections=None, poo
             except (ValueError, RecursionError):
                 continue
             if (not isinstance(row, dict) or row.get('proxy') != proxy or row.get('checked_at') != at
-                    or not public_scope_matches(row, status, access, now)):
+                    or not _public_scope_matches(row, status, access, now, scope)):
                 continue
             lifetime = row['history']
             checks, first = lifetime.get('checks'), lifetime.get('first_checked')
@@ -325,6 +340,8 @@ def stable_addresses(conn, config, status, access, now, *, collections=None, poo
         """
         parameters['ids'] = json.dumps(list(candidates))
         stable = {}
+        transfer_targets = len(config['targets'])
+        generation = status.get('generation')
         for endpoint, records in groupby(conn.execute(sql, parameters), key=lambda record: record[0]):
             proxy, at, checks, first = candidates[endpoint]
             identity = dict(scope, proxy=proxy)
@@ -341,16 +358,26 @@ def stable_addresses(conn, config, status, access, now, *, collections=None, poo
                 size += len(raw)
                 if size > quality.BYTE_LIMIT:
                     break
+                # After ten confirmed checks, older verdicts cannot affect
+                # the score or missing-start rule. Still charge every byte
+                # and validate all ties at the tenth timestamp.
+                if rating.checks == 10 and started < rating.oldest:
+                    continue
                 observed = quality._observation(raw, identity, endpoint, started)
                 if observed is None:
                     continue
                 saved, passed = observed
-                if saved.get('generation', status.get('generation')) != status.get('generation'):
+                if saved.get('generation', generation) != generation:
                     continue
                 retained += 1
                 oldest = started
-                if started > parameters['week'] and _confirmed(saved, passed, config):
+                if started > parameters['week'] and _confirmed(
+                        saved, passed, config, transfer_targets=transfer_targets):
                     rating.add(started, passed)
+                    # No older outcome can undo a leading failure, a tie
+                    # or three failures in an 80%-of-ten rating.
+                    if rating.newest is None or rating.ambiguous or rating.checks - rating.passes > 2:
+                        break
             else:
                 missing = _missing_start(dict(checks=checks, first_checked=first), retained, oldest)
                 expiry = rating.expires(missing)

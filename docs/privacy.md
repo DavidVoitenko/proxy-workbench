@@ -22,6 +22,10 @@ In [Android app selection](personal-vpn-android.md), the names you
 enter stay in memory for one session. Workbench resolves only these
 installed packages. Other applications continue to use ordinary networking.
 
+[Local API staging](api.md) stores canonical credential-free addresses under
+`run-inputs/` for resuming and reusing a list. A preview is read-only.
+Treat this directory as private. It is not automatically cleaned up.
+
 [Importing your Telegram HTML](telegram-profile.md) sends the selected
 document to your local Desktop process for validation. No embedded script
 is executed. Treat the HTML and any downloaded MTProto JSON as secrets.

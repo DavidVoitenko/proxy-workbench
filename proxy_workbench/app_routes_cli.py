@@ -1,4 +1,4 @@
-"""Run one approved system client through a pinned Desktop application profile."""
+"""Check macOS app routing or run one approved system client with a pinned Desktop profile."""
 from __future__ import annotations
 
 import argparse
@@ -25,7 +25,13 @@ class _Once(argparse.Action):
 
 def _parser():
     parser = _Parser(prog='proxy-workbench app-routes', allow_abbrev=False, description=__doc__)
-    run = parser.add_subparsers(required=True).add_parser(
+    commands = parser.add_subparsers(dest='command', required=True)
+    check = commands.add_parser(
+        'check-mac', allow_abbrev=False, help='test PROCESS-NAME and run-mac on loopback',
+        description='Test system curl and nc with synthetic profiles and the installed core. '
+                    'No personal profile, proxy credentials or network access outside loopback.')
+    check.add_argument('--data', action=_Once, type=Path, required=True, help='directory with pinned Mihomo')
+    run = commands.add_parser(
         'run-mac', allow_abbrev=False, help='one verified HTTPS GET on macOS',
         description='Read one personal loopback proxy URI from redirected stdin. '
                     'Use a reviewed, password-free Desktop profile without DIRECT rules.')
@@ -47,6 +53,11 @@ def _parser():
 def main(argv=None):
     try:
         args = _parser().parse_args(argv)
+        if args.command == 'check-mac':
+            from .vpn_app_routes_probe import check_macos
+            report = check_macos(args.data)
+            print(json.dumps(report))
+            return 0 if report['ok'] else 1
         if sys.stdin is None or sys.stdin.isatty():
             raise VpnError('private_input_required')
         uri = sys.stdin.read(4099).removesuffix('\n').removesuffix('\r')

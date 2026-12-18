@@ -379,7 +379,7 @@ def consecutive(connections, items, runs):
             yield index, current, previous
 
 
-def paired_runs(connections, items, *, evidence=None):
+def paired_runs(connections, items, *, evidence=None, destinations_only=False):
     """Scope every read to selected revisions. Never fill gaps from another run."""
     import re
     from .personal_pair_recheck import Binding
@@ -423,6 +423,10 @@ def paired_runs(connections, items, *, evidence=None):
                 entry['site_echo'] = True
             side = 'echo' if version == ECHO_SIDE else f'ipv{version}'
             row[side] = dict(outcome(status, stamp, observed), ms=ms, body_bytes=size)
+    if destinations_only:
+        # A file reader has no access to the original Desktop session's route key.
+        # Leave *all* starts in the database for consecutive_dual's gap check.
+        runs = {key: run for key, run in runs.items() if not run.get('target_echo') and not run.get('site_echo')}
     routes = local_network.route_addresses() if any(run.get('target_echo') for run in runs.values()) else None
     for entry in runs.values():
         rows = entry['rows']

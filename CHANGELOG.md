@@ -29,6 +29,10 @@ The format follows Keep a Changelog and semantic versioning.
 - Import an owner-selected Oxylabs Enterprise list and recover your own Telegram exports locally. Check which service and proxy pairs still lack results after an outage.
 - Review recovery before restoring system proxy settings and restart an interrupted Windows service without disabling the network guard.
 - Add an Android handoff for Hiddify and verify manual updates in Hiddify and FlClash.
+- Stage credential-free lists for a streamed local API run on POSIX. Resume a typed union watch after restarting the Python client. Reduce first-page cost for stable results.
+- Save unfinished private checks after losing the connection. Export two matching IPv4 and IPv6 runs from an encrypted file. Recheck a saved batch trust decision.
+- Distinguish activation from browser verification and subsequent client requests. Clean up Android USB forwards after a client crash. Check local macOS app routing before using it.
+- Recheck a complete installer left by an interrupted mirror download and validate current settings before copying.
 
 ## [3.2.0b7] Preview
 

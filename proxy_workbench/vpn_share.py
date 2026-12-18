@@ -3,10 +3,12 @@ from __future__ import annotations
 
 from collections import deque
 from dataclasses import dataclass, field
+import hashlib
 import hmac
 import json
 import os
 import re
+import secrets
 import socketserver
 import threading
 from contextlib import suppress
@@ -90,6 +92,11 @@ class _Claim:
     reply: str = 'waiting'
     metered: bool = True
     revision: int = 0
+    # The first verified page read anchors all later ordinary profile requests.
+    # Retain only a verifier for the acknowledgement, never the header itself.
+    check_digest: bytes | None = field(default=None, repr=False)
+    profile_after: int | None = None
+    verified_at: int | None = None
     # Private, per-URL validators only. No profile, token or plaintext digest.
     snapshot: dict | None = field(default=None, repr=False)
 
@@ -206,6 +213,8 @@ class DeviceShare:
                         for claim in self._claims.values():
                             if now - claim.monotonic >= 30:
                                 claim.snapshot = None
+                            if now - claim.monotonic >= 60:
+                                claim.check_digest = None
                         active = {r['grant']['id'] for r in self.owner.status()['served']}
                         for key in set(self._ledger.sweep()) | (self._shared - active):
                             self._forget(key)
@@ -516,6 +525,46 @@ class DeviceShare:
                 result['pictures'] = pictures
             return result
 
+    def activation(self, key):
+        """Evidence for the authenticated owner. No capability or recipient information."""
+        with self.owner._lock:
+            claim = self._claims.get(key)
+            if claim is None:
+                return None
+            window = (0 <= self.owner._monotonic() - claim.monotonic < 60
+                      and 0 <= self.owner._clock() - claim.at < 60)
+            return dict(at=int(claim.at), revision=claim.revision, page_window=window,
+                        verified_at=claim.verified_at,
+                        after=claim.profile_after if claim.verified_at is not None else None)
+
+    def _verified(self, server, peer, body):
+        """Acknowledge a single checked page write, including a lost 204. No grant use."""
+        owner = self.owner
+        if (self._server is not server or self._stopping.is_set() or owner._limited()
+                or not self.settings.allows(peer) or set(body) != {'receipt'}
+                or type(body['receipt']) is not str or not re.fullmatch('[0-9a-f]{64}', body['receipt'])):
+            raise VpnError('denied')
+        digest = hashlib.sha256(bytes.fromhex(body['receipt'])).digest()
+        key = next((key for key, claim in self._claims.items()
+                    if claim.check_digest and hmac.compare_digest(claim.check_digest, digest)), None)
+        served = next((item for item in owner._served.values() if item.grant_id == key), None)
+        if served is None or not owner._invite_current(self, served, peer):
+            owner._fail()
+            raise VpnError('denied')
+        self.settings.context()
+        if not owner._desk.lock.acquire(blocking=False):
+            raise VpnError('denied')
+        try:
+            owner._check_shared(served)
+            if (owner._closed or not owner._permits_delivery() or key not in owner._https_only
+                    or not self.accepts(key) or not owner._invite_current(self, served, peer)):
+                raise VpnError('denied')
+            claim = self._claims[key]
+            if claim.verified_at is None:
+                claim.verified_at = int(owner._clock())
+        finally:
+            owner._desk.lock.release()
+
     def delivery(self, key):
         """Status for the authenticated desktop, independent of the page lifetime."""
         with self.owner._lock:
@@ -639,7 +688,8 @@ def _handler(share):
                 return self._send(403)
             self._send(204)
 
-        def _reply(self, status, *args, **kwargs):
+        def _reply(self, status, body=b'', *args, **kwargs):
+            challenge = None
             if status == 200 and 'X-PWB-Invite-Check' in self.headers:
                 # The owner may have changed the composition even if the new
                 # profile happens to encode the same bytes. Only gate the page.
@@ -648,7 +698,20 @@ def _handler(share):
                 claim = share._claims.get(served.grant_id) if served else None
                 if claim is None or served.refresh.revision != claim.revision:
                     return super()._reply(409)
-            sent = super()._reply(status, *args, **kwargs)
+                # Only a page GET with a validated refresh ID and activation
+                # tag is eligible. A startup YAML never verifies the profile.
+                if ('X-PWB-Refresh' in self.headers and vpn_subscription._MIHOMO_HEADER not in self.headers
+                        and claim.verified_at is None):
+                    challenge = secrets.token_bytes(32)
+                    kwargs['page_challenge'] = challenge.hex()
+            sent = super()._reply(status, body, *args, **kwargs)
+            if sent and challenge is not None:
+                # The owner lock spans the write. Count from this point, even
+                # when the acknowledgement arrives after the client refresh.
+                # A client that saw just the headers cannot acknowledge.
+                proof = hmac.digest(challenge, body, 'sha256')
+                claim.check_digest = hashlib.sha256(proof).digest()
+                claim.profile_after = owner._refresh_reports[served.grant_id].profile_number
             # Called under the subscription lock for successful writes. Keep
             # only ordinary profile replies. Neither a page check nor a startup
             # file containing a provider URL delivers the exit list to an app.
@@ -691,7 +754,8 @@ def _handler(share):
 
         def do_POST(self):
             allowed = (('/check/proof',) if self.server.proof_only else
-                       ('/claim', '/invite/received', '/invite/status', '/check/begin', '/check/finish', '/check/resume',
+                       ('/claim', '/invite/received', '/invite/status', '/invite/verified',
+                        '/check/begin', '/check/finish', '/check/resume',
                         *phone_control.ROUTES))
             self._json_request(allowed)
 
@@ -736,6 +800,10 @@ def _handler(share):
                 else:
                     if any(name in self.headers for name in ('Cookie', 'Authorization', 'Proxy-Authorization')):
                         raise VpnError('denied')
+                    if self.path == '/invite/verified':
+                        with owner._lock:
+                            share._verified(self.server, self.client_address[0], body)
+                            return self._send(204)
                     if self.path == '/invite/status':
                         with owner._lock:
                             result = share._review(self.server, self.client_address[0], body)

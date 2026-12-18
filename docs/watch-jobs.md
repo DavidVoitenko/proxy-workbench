@@ -330,6 +330,55 @@ To interrupt an active read, cancel the consuming task with `task.cancel()`
 and await it. Cancellation closes the request and propagates
 `asyncio.CancelledError`. Stopping the watch leaves the jobs running.
 
+### Resume a typed union watch in Python
+
+Use `match_checkpoint=path` once with a new file in a private local
+directory. After an interruption, pass `resume_matches=path` instead.
+Close the first iterator before restarting. The example uses
+`aclosing` to release the file lock even on an early return.
+
+```python
+from contextlib import aclosing
+from proxy_workbench.watch_jobs import watch_match_union
+
+async def follow_pair(ids, path, on_progress, *, restart=False):
+    stream = watch_match_union(
+        ids, until_unique=2, min_per_job=1, max_seconds=300,
+        max_requests=40, max_bytes=2 * 1024**2, retries=2,
+        match_checkpoint=None if restart else path,
+        resume_matches=path if restart else None,
+    )
+    async with aclosing(stream):
+        async for result in stream:
+            if result.final:
+                return result
+            on_progress(result.found, result.missing)
+```
+
+Call `follow_pair(..., restart=True)` with the same workspace, key, port,
+ordered jobs, filters, goals and limits. Resume always starts with a fresh
+authorized compact GET without an ETag. The reader checks the group
+identity, sample time and per-job journal positions against the last
+validated reply. It skips an unchanged intermediate count, but yields a
+final success or terminal shortfall even if the count never changed.
+
+The [private file rules](#continue-an-interrupted-wait-for-matches) apply.
+Time away, previous requests, response bytes, retries and pending retry
+delays count toward the original limits. With a file, `max_bytes` defaults
+to 8 MiB and `retries` to 3. Without a file, the default is no retries
+and only the 256 KiB per-response cap. In either mode you can set a total
+byte budget (1 byte through 64 MiB) and retry count (0–10). Exhaustion
+raises `WatchError` with `byte_limit` or `retry_limit`. Exhausted retries
+close the file.
+
+The SDK records the intermediate count immediately before yielding and
+closes the checkpoint before yielding the final result. A crash between
+that write and processing the update can lose the update. The file stores
+no addresses, job IDs, keys, ETags or response bodies. You can
+[inspect it offline](#inspect-a-saved-wait-offline) with the CLI.
+Only `watch_match_union` can resume this file. After completion, choose
+a new file for a separate watch.
+
 ### Require a minimum contribution from each job
 
 Add `--min-per-job M` to `--snapshot-matches --until-unique N` to require
@@ -543,7 +592,7 @@ Use `--inspect-matches FILE` alone for either a single job or a group.
 ./run.sh watch-jobs --inspect-matches "$HOME/group.wait"
 ```
 
-This reads a private `--match-checkpoint` file without using an API key,
+This reads a private CLI or Python checkpoint without using an API key,
 contacting the server, changing the file or spending any requests.
 Time away still counts. Keep the checkpoint in a private local directory
 and stop the original reader first. A measurement cursor from `--resume`
@@ -552,10 +601,12 @@ has a different format.
 Exit 0 means the command printed one `matches.checkpoint` JSON line,
 even for a closed or expired wait. Check the following fields.
 
-* `mode` is `matches` or `snapshot-matches`. `bound` indicates whether
-  the reader recorded job identity from a validated reply. `job_count`
-  is 1 for a single wait. For a group it stays `null` until that first
-  reply. Group reports include `refilled` for the one replacement read.
+* `mode` is `matches`, `snapshot-matches` or `watch-match-union` (the
+  [Python iterator](#resume-a-typed-union-watch-in-python)). `bound`
+  indicates whether the reader recorded job identity from a validated
+  reply. `job_count` is 1 for a single wait. For a group it stays `null`
+  until that first reply. Only `snapshot-matches` reports include
+  `refilled` for the one replacement read.
 * `remaining_seconds` and `retry_after_seconds` round up to whole seconds.
   The reader observes any remaining delay automatically. Both fields
   are `null` if the clock is behind the last update.
@@ -570,7 +621,8 @@ even for a closed or expired wait. Check the following fields.
 An empty `blockers` list means the local checks passed. The report always
 says `"authenticated":false`. A changed file can still look plausible.
 Follow `resume_requires` and repeat the original command with
-[`--resume-matches`](#continue-an-interrupted-wait-for-matches), keeping
+[`--resume-matches`](#continue-an-interrupted-wait-for-matches)
+or use `resume_matches=path` in the same Python function, keeping
 the workspace, key, port, ordered jobs, mode, options and limits the same.
 Only resume verifies the authentication code and requests fresh authorized
 results. The report omits IDs, addresses, absolute times, journal positions,

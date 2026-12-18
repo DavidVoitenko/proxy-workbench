@@ -327,6 +327,9 @@ class CollectionOperationsMixin:
             plan = workbench.import_preview(self._import_source(call, workbench), collection,
                                             mode=str((call.body or {}).get('mode') or 'merge'),
                                             fmt=self._import_format(call), policy=policy)
+            if call.body.get('stage_for_run'):
+                from . import run_inputs
+                return run_inputs.prepare(self, workbench, call, plan, commit=False)
             body = plan.to_dict()
             body['allow_private_endpoints'] = not policy.public_only
             return body
@@ -342,6 +345,9 @@ class CollectionOperationsMixin:
                                             fmt=self._import_format(call),
                                             idempotency_key=call.idempotency_key,
                                             policy=policy)
+            if call.body.get('stage_for_run'):
+                from . import run_inputs
+                return run_inputs.prepare(self, workbench, call, plan, commit=True)
             if plan.needs_mapping:
                 raise apiv1.ApiError('E_VALIDATION_SCHEMA', status=422,
                                      details={'needs_mapping': True})

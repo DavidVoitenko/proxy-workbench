@@ -69,13 +69,19 @@ def _owns(pid, port, peer=None, *, strict=False):
     return matches == 1
 
 
-def _connect(child, sock, port, app, pid):
-    # Don't retry connect() on a failed socket or replace the reserved source port.
+def _wait_listener(child, port):
     until = time.monotonic() + 8
     while not _owns(child.pid, port):
         if child.poll() is not None or time.monotonic() >= until:
             raise VpnError('core_unavailable')
         time.sleep(.04)
+    if child.poll() is not None:
+        raise VpnError('core_exited')
+
+
+def _connect(child, sock, port, app, pid):
+    # Don't retry connect() on a failed socket or replace the reserved source port.
+    _wait_listener(child, port)
     source = sock.getsockname()[1]
     sock.connect((_HOST, port))
     if (sock.getsockname() != (_HOST, source) or sock.getpeername() != (_HOST, port)
@@ -123,25 +129,35 @@ def _bound(data, exit_, app, include_credentials, confirm, *, log=subprocess.DEV
                            'find-process-mode': 'off',
                            'tun': {'enable': False}, 'dns': {'enable': False}, 'geo-auto-update': False,
                            'log-level': 'silent' if log == subprocess.DEVNULL else 'info'})
-        restrictions = _SANDBOX.format(inbound=port, exit_port=proxy['port'])
-        command = ['/usr/bin/sandbox-exec', '-D', 'LAB=' + str(directory), '-p', restrictions,
-                   binary, '-d', directory, '-f', '-']
-        env = {key: str(directory) for key in ('HOME', 'TMPDIR', 'XDG_CONFIG_HOME')}
-        child = subprocess.Popen(command, env=env, cwd=directory, umask=0o077, stdin=subprocess.PIPE,
-                                 stdout=log, stderr=log)
-        try:
-            with child.stdin:
-                child.stdin.write(json.dumps(config).encode())
+        with _sandboxed_core(binary, directory, config, log) as child:
             _connect(child, sock, port, app, pid)
             yield sock, ports, child
-        finally:
-            if child.poll() is None:
-                child.terminate()
-                try:
-                    child.wait(timeout=4)
-                except subprocess.TimeoutExpired:
-                    child.kill()
-                    child.wait(timeout=2)
+
+
+@contextmanager
+def _sandboxed_core(binary, directory, config, log):
+    """Run a generated profile with access only to its single loopback exit."""
+    proxy, = config['proxies']
+    if proxy['server'] != _HOST or proxy['port'] < 1024:
+        raise VpnError('local_exit_required')
+    restrictions = _SANDBOX.format(inbound=config['port'], exit_port=proxy['port'])
+    command = ['/usr/bin/sandbox-exec', '-D', 'LAB=' + str(directory), '-p', restrictions,
+               binary, '-d', directory, '-f', '-']
+    env = {key: str(directory) for key in ('HOME', 'TMPDIR', 'XDG_CONFIG_HOME')}
+    child = subprocess.Popen(command, env=env, cwd=directory, umask=0o077, stdin=subprocess.PIPE,
+                             stdout=log, stderr=log)
+    try:
+        with child.stdin:
+            child.stdin.write(json.dumps(config).encode())
+        yield child
+    finally:
+        if child.poll() is None:
+            child.terminate()
+            try:
+                child.wait(timeout=4)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                child.wait(timeout=2)
 
 
 def _check_target(host, port):

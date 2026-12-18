@@ -267,10 +267,12 @@ Do not submit an earlier confirmation after changing either value.
 ### Export IPv6 matches for your program
 
 Use `ipv6-pair export` to build a local list of proxy URLs from previous
-**My proxies** checks. By default the command reads the encrypted file.
-For a separate site and echo, [export from a saved CLI checkpoint](#export-completed-site-and-echo-matches)
-instead. Each mode uses its own history. Both send no requests, do no DNS
-lookups and leave your network settings unchanged.
+**My proxies** checks. By default the command reads a saved profile in
+the encrypted file. For two runs against fixed IPv4 and IPv6 destinations,
+[add `--ipv4`](#export-two-dual-family-runs-from-the-cli-or-python). For a
+separate site and echo, [export from a saved CLI checkpoint](#export-completed-site-and-echo-matches).
+Each mode reads its own history without requests, DNS lookups or changes
+to your network settings.
 
 1. In **My proxies**, use the encrypted file for both the accesses and a
    saved HTTPS domain profile with a fixed IPv6 address. Check the profile
@@ -453,6 +455,67 @@ matches. Eligible rows contain `export_tokens.two_dual`. For
 Set `confirm_credentials` to `true` for authenticated rows. Desktop
 checks the runs, time limit, access status, traffic limits and local
 denylist again before releasing the file.
+
+#### Export two dual-family runs from the CLI or Python
+
+Use `ipv6-pair export --ipv4` after two **Check both families** runs in
+Desktop with echo disabled and the accesses in the encrypted file.
+Close Desktop first. Replace the documentation addresses and URL below
+with your two pins and the exact HTTPS URL you checked. Enter the file
+password at the prompt or use `--passphrase-stdin` with a private pipe.
+
+```sh
+proxy-workbench ipv6-pair export --data ./workbench-data \
+  --target https://status.example.org/health --ipv4 192.0.2.10 --ipv6 2001:db8::10
+
+proxy-workbench ipv6-pair export --data ./workbench-data \
+  --target https://status.example.org/health --ipv4 192.0.2.10 --ipv6 2001:db8::10 \
+  --select TOKEN1 TOKEN2 --output ./client.txt --confirm-credentials
+```
+
+The preview shows `require` set to `two_dual`. Review the one-based
+`file_row`, the latest `run` and both start times (`started` and
+`previous_started`, in Unix seconds). Choose 1–20 tokens from the same
+latest run in the desired output order. Include `--confirm-credentials`
+only if you intend to write logins and passwords for rows marked `auth`.
+Protect the new plaintext `.txt` file outside the data folder.
+
+The full target fingerprint and the last two starts for each access
+revision must meet the Desktop rules above. A newer skipped row breaks
+the sequence. Both starts must still be within one hour when the file
+is published. A changed vault, denial or expired result cancels the
+whole export. Preview again after `selection_changed`. An empty preview
+returns exit code 3. Do not combine `--ipv4` with `--window`, `--checkpoint`
+or `--require`.
+
+This confirms that the site responded over both destinations through
+each selected proxy. To review exit families, use the original Desktop
+session. The route evidence for echo runs stays bound to that session,
+so the file reader excludes those runs.
+
+Python uses the same preview and export checks. The example writes one
+reviewed token. It requires separate confirmation for authenticated rows.
+
+```python
+from getpass import getpass
+from proxy_workbench.ipv6_pair_export import export_dual
+
+options = dict(data="./workbench-data", password=getpass("Vault password "),
+               target="https://status.example.org/health", ipv4="192.0.2.10",
+               ipv6="2001:db8::10")
+rows = export_dual(**options)["rows"]
+for row in rows:
+    print(row["file_row"], row["started"], row["auth"], row["token"])
+if rows:
+    token = input("Choose one token ")
+    confirm = input("Write any required credentials in plaintext? [y/N] ") == "y"
+    export_dual(**options, select=[token], output="./client.txt",
+                confirm_credentials=confirm)
+```
+
+The Python function returns a dictionary with `rows` on preview or
+`exported` on success. It raises `ReferenceError` on failure. Reports
+omit proxy URLs and passwords.
 
 ### Run both checks now from the CLI
 

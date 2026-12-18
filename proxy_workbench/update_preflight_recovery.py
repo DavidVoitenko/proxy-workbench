@@ -47,6 +47,14 @@ def _check_settings(files):
         records.check_no_credentials(doc)
 
 
+def _read_settings(data):
+    """Validate the files the stopped workspace would contribute to a recovery point."""
+    files = {name: transfer._read_regular_file(data / name, limit)[0]
+             for name, limit in _LIMITS.items() if name != db.DB_FILENAME and os.path.lexists(data / name)}
+    _check_settings(files)
+    return files
+
+
 def _check_database(conn):
     conn.execute('PRAGMA trusted_schema=OFF')
     conn.execute('PRAGMA temp_store=MEMORY')
@@ -227,9 +235,7 @@ def _create(args, pointer, schema, check_release):
 
         if os.path.lexists(source / (desktop.UPDATE_STATE_NAME + '.pending')):
             raise Refusal('pending_update')
-        files = {name: transfer._read_regular_file(source / name, limit)[0]
-                 for name, limit in _LIMITS.items() if name != db.DB_FILENAME and os.path.lexists(source / name)}
-        _check_settings(files)
+        files = _read_settings(source)
         files[db.DB_FILENAME] = _snapshot(source / db.DB_FILENAME, schema)
         password = transfer._read_passphrase(confirm=True, use_stdin=args.passphrase_stdin)
         recheck()

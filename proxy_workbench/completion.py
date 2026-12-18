@@ -59,7 +59,7 @@ _TOOLS = {
     'vpn-grants/revoke-batch': '--id= --expires-within-hours= --reason= --confirm=',
     'vpn-grants/shorten': '--id= --until= --reason= --confirm=',
     'home-metrics': '--data= --min= --max-age= --label= --format= --write=',
-    'vpn-policy/admission': '--file= --app= --blocklist= --transport= --reference= --reference-sha256= --measurements= --history=',
+    'vpn-policy/admission': '--file= --app= --blocklist= --transport= --reference= --reference-sha256= --measurements= --history= --save-review= --check-review=',
     'vpn-policy/explain': '--file= --blocklist= --transport=',
     'vpn-policy/linux-status': '--verify-firewall --home --wait-recovered=',
     'ipv6-pair/serve-echo': '--ipv4= --ipv6= --confirm-owned= --port= --seconds= --cert= --key=',

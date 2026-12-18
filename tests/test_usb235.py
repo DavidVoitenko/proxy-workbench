@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from proxy_workbench import __main__, android_usb, mobile_install
+from proxy_workbench import __main__, android_usb, android_usb_forward, mobile_install
 from proxy_workbench.vpn_exits import VpnError
 from tests import test_usb231
 
@@ -92,6 +92,8 @@ class TemporaryUSB(unittest.TestCase):
         self.args = self.session.args + ['--confirm-owned-service']
         self.enterContext(patch.dict(os.environ, ADB_SERVER_SOCKET='unsafe', ANDROID_SERIAL='OTHER',
                                      ADB_VENDOR_KEYS='PRIVATE', SECRET=self.session.key))
+        # Keep the mock server protocol check local to this test process.
+        self.enterContext(patch.object(android_usb_forward, 'temporary', android_usb_forward._owned))
         self.ready = self.enterContext(patch.object(mobile_install, '_server_ready', autospec=True))
 
     def mode(self, name):

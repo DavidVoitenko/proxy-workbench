@@ -248,6 +248,7 @@ class Preview:
                     item['invitation'] = invitation
                     if invitation == 'claimed':
                         item['delivery'] = self.share.delivery(key)
+                        item['activation'] = self.share.activation(key)
                 if key in quiet:
                     item['needs_attention'] = True
         return status

@@ -5,9 +5,13 @@ from contextlib import contextmanager
 import os
 from pathlib import Path
 import re
+import stat
+import subprocess
+import sys
 import tempfile
+from types import SimpleNamespace
 
-from . import mobile_install, offline_kit, vpn_distribution as files
+from . import mobile_install, offline_kit, paths, vpn_distribution as files
 from .vpn_exits import VpnError
 
 
@@ -71,7 +75,7 @@ def _verify(tools, device, local, owner):
 
 
 @contextmanager
-def temporary(args):
+def _owned(args):
     with offline_kit._errors('android_tools_unavailable'), tempfile.TemporaryDirectory(prefix='pwb-usb-') as tmp:
         adb = files._local(args.adb)
         files._safe(adb.lstat(), private=False)
@@ -109,3 +113,72 @@ def temporary(args):
                     raise VpnError('usb_forward_cleanup_unconfirmed')
             except (OSError, VpnError):
                 raise VpnError('usb_forward_cleanup_unconfirmed') from None
+
+
+def worker(argv):
+    """Own the ADB allocation until the caller closes its private pipe, even on a crash."""
+    if len(argv) != 4 or argv[0] != '--confirm-forward' or not re.fullmatch('[1-9][0-9]{3,4}', argv[3]):
+        return 2
+    args = SimpleNamespace(adb=Path(argv[1]), serial=argv[2], phone_port=int(argv[3]))
+    if (not 1024 <= args.phone_port <= 65535
+            or not all(stat.S_ISFIFO(os.fstat(fd).st_mode) for fd in (0, 1))
+            or sys.stdin.buffer.read(1) != b'F'):
+        return 2
+    announced = False
+    try:
+        validate(args.adb, args.serial, True)
+        with _owned(args) as port:
+            sys.stdout.buffer.write(f'{port}\n'.encode('ascii'))
+            sys.stdout.buffer.flush()
+            announced = True
+            sys.stdin.buffer.read(1)
+    except VpnError as exc:
+        if not announced:
+            sys.stdout.buffer.write(f'{exc.code}\n'.encode('ascii'))
+            sys.stdout.buffer.flush()
+        return 3
+    return 0
+
+
+@contextmanager
+def temporary(args):
+    # ADB forwards belong to the server, not the process that requested them.
+    # A separate owner can verify and remove its mapping on EOF, including
+    # SIGKILL during creation. It receives no password, hostname or service IP.
+    validate(args.adb, args.serial, args.confirm_forward)
+    options = (dict(creationflags=subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP)
+               if os.name == 'nt' else dict(start_new_session=True))
+    if paths.FROZEN:
+        command = [sys.executable, '--android-usb-guard']
+        options['env'] = dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT='1')
+        directory = Path(sys.executable).parent
+    else:
+        command = [sys.executable, '-B', '-m', 'proxy_workbench.android_usb_forward']
+        directory = paths.PACKAGE.parent
+    command.extend(['--confirm-forward', str(args.adb), args.serial, str(args.phone_port)])
+    try:
+        child = subprocess.Popen(command, cwd=directory, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                 stderr=subprocess.DEVNULL, close_fds=True, bufsize=0, **options)
+    except OSError:
+        raise VpnError('android_tools_unavailable') from None
+    with child:
+        try:
+            child.stdin.write(b'F')
+            answer = child.stdout.readline(96)
+        except OSError:
+            raise VpnError('usb_forward_unconfirmed') from None
+        if re.fullmatch(rb'[a-z][a-z0-9_]{1,80}\n', answer):
+            raise VpnError(answer[:-1].decode('ascii'))
+        if (not re.fullmatch(rb'[1-9][0-9]{3,4}\n', answer) or not 1024 <= int(answer) <= 65535
+                or child.poll() is not None):
+            raise VpnError('usb_forward_unconfirmed')
+        try:
+            yield int(answer)
+        finally:
+            child.stdin.close()
+            if child.wait() != 0:
+                raise VpnError('usb_forward_cleanup_unconfirmed')
+
+
+if __name__ == '__main__':
+    raise SystemExit(worker(sys.argv[1:]))

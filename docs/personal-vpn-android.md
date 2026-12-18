@@ -302,11 +302,16 @@ Keep other tools from editing ADB forwards during the check. The CLI
 checks the USB transport, serial and exact port mapping before use and
 again before removal. ADB cannot combine the last check and removal into
 one atomic operation. On an HTTP response, `"temporary_forward":"removed"`
-confirms cleanup. The CLI also attempts cleanup after pairing, TLS or HTTP
-errors. Stop the session on the phone and disable USB debugging when done.
+confirms cleanup. A short-lived helper owns the temporary forward. It
+receives the device and port information without the service credentials.
+It also checks and removes its mapping after a pairing, TLS or HTTP error,
+or when the CLI exits unexpectedly. Keep ADB and the phone connected
+until cleanup finishes. Stop the session on the phone and disable USB
+debugging when done.
 
-If USB disconnects, a device changes, the CLI is interrupted, or cleanup
-cannot be confirmed, stop the phone session first. Inspect
+If the CLI was interrupted, allow a few seconds for the helper to finish.
+Cleanup can fail if the helper also stops, USB disconnects or the mapping
+changes. If unsure, stop the phone session first. Inspect
 `adb forward --list` and remove only a leftover forward you can positively
 identify as yours using step 4. In particular, `usb_forward_unconfirmed`
 and `usb_forward_cleanup_unconfirmed` mean the port might still be open.
@@ -314,8 +319,12 @@ The command never guesses a port, retries the request or switches devices.
 To try again, check `adb devices -l`, approve a fresh session on the phone
 and rerun the command with its new details and both confirmations.
 
-The temporary forward workflow was tested with a simulated ADB executable
-and a loopback TLS service. Physical USB and mobile data remain untested.
+An isolated Linux guest used ADB and Android 13 (ReDroid) over a virtual
+USB controller. The CLI rejected an unknown serial and removed its own
+mapping after failed pairing and forced CLI termination, preserving a
+separate forward. The Android app refused to start the proxy without
+mobile data. A separate loopback test covered HTTPS. Physical USB and
+a working cellular connection remain untested.
 
 ### Verify a forward from the computer
 

@@ -18,6 +18,10 @@ def _capture_bytes(value, code):
 
 def handler(app, payload):
     fields = {'target', 'app', 'transport', 'policy', 'blocklist', 'reference', 'measurements', 'history'}
+    if type(payload) is dict and 'review' in payload:
+        fields.add('review')
+        if payload['review'] is not None and type(payload['review']) is not str:
+            raise VpnError('invalid_request')
     if (type(payload) is not dict or payload.keys() not in (fields, fields | {'reference_sha256'})
             or ('reference_sha256' in payload and type(payload['reference_sha256']) is not str)
             or type(payload['policy']) is not str
@@ -27,11 +31,18 @@ def handler(app, payload):
             or payload['transport'] not in ('tcp', 'udp', 'quic')
             or type(payload['history']) is not list or len(payload['history']) > 8):
         raise VpnError('invalid_request')
-    policy = vpn_policy.Policy(payload['policy'], blocklist=payload['blocklist'])
-    return vpn_admission.report(
-        policy, payload['target'], app=payload['app'], transport=payload['transport'],
+    inputs = dict(
+        target=payload['target'], app=payload['app'], transport=payload['transport'],
         reference=_capture_bytes(payload['reference'], 'invalid_reference'),
         reference_sha256=payload.get('reference_sha256'),
         measurements=_capture_bytes(payload['measurements'], 'invalid_measurements'),
         history=[_capture_bytes(entry, 'invalid_measurements') for entry in payload['history']],
     )
+    if 'review' in payload:
+        from . import vpn_policy_review
+        return vpn_policy_review.evaluate(
+            **inputs, policy=_capture_bytes(payload['policy'], 'invalid_policy'),
+            blocklist=None if payload['blocklist'] is None else _capture_bytes(payload['blocklist'], 'invalid_blocklist'),
+            review=None if payload['review'] is None else _capture_bytes(payload['review'], 'invalid_review'))
+    policy = vpn_policy.Policy(payload['policy'], blocklist=payload['blocklist'])
+    return vpn_admission.report(policy, **inputs)

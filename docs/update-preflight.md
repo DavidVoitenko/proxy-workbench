@@ -32,6 +32,33 @@ Open **How it works → Version notifications → Signed desktop catalog** in th
 
 A catalog notification never downloads an installer. If a download fails, correct the problem and choose **Download and verify** again. For `gh_missing`, install GitHub CLI or use the offline action. For `unpublished_release`, `uploader`, `attestation` or `mismatch`, stop and verify the release with the publisher. Closing Desktop stops a pending download from being published. An abrupt exit may leave a temporary `.download-*.part` directory. Never run files from that directory.
 
+### Continue after an interrupted mirror download
+
+Start with [**Check mirror cache**](update-mirrors.md#check-the-cache-in-desktop).
+If the expected release is already there, compare the digests and choose
+**Quit and copy for verification**. You can also repeat the
+[offline staging command](update-mirrors.md#stage-the-release-for-desktop)
+with the original catalog digest.
+
+If the process stopped before the version folder appeared, repeat
+[the same mirror fetch](update-mirrors.md#resume-an-interrupted-fetch).
+Allow space for a second copy, including after a disk-full error. Workbench
+authenticates the catalog again. If the matching private `.part` file is
+complete, it checks the signed size, SHA-256 and installer format locally
+without requesting the installer again. An abrupt exit can also leave a
+private `.pwb-kit-*` directory. Workbench ignores recognized temporary
+files there. Never open them or move them into the release folder.
+
+Each staging attempt rechecks the signed release and the schema of the
+stopped database. It applies the [recovery file checks](#create-an-encrypted-recovery-point)
+to `gui-settings.json`, `gui-views.json` and `denylist.txt` if present. For
+`invalid_settings`, preserve the originals and repair the damaged file
+or restore a known good copy. For `credentials_detected`, move plaintext
+secrets to the vault. Repeat the offline check and staging step. After
+`update_staged`, reopen Desktop and choose **Check catalog**, then
+**Verify local package**. Platform verification and installation still
+require separate confirmation.
+
 ### Update from a live signed release notice
 
 On an installed Mac or Windows x64 Desktop build, enable the signed

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass, field
 import hashlib
@@ -37,6 +37,7 @@ _FILE = 32 * 1024
 _SCHEMA = 'workbench-result-cursors/1'
 _WAIT_SCHEMA = 'workbench-match-wait/1'
 _GROUP_WAIT_SCHEMA = 'workbench-match-group-wait/1'
+_UNION_WAIT_SCHEMA = 'workbench-match-union-watch/1'
 
 
 class WatchError(Exception):
@@ -387,19 +388,23 @@ def _wait_header(saved):
     _require(saved is not None, 'checkpoint_missing')
     fields = {'schema', 'deadline', 'updated', 'requests', 'budget', 'retries',
               'retry_at', 'delay', 'scope', 'seq', 'closed', 'mac'}
-    group = saved.get('schema') == _GROUP_WAIT_SCHEMA
-    if group:
+    schema = saved.get('schema')
+    if schema == _GROUP_WAIT_SCHEMA:
         fields.update(('as_of', 'refilled'))
-    _require((group or saved.get('schema') == _WAIT_SCHEMA) and saved.keys() == fields
-             and _digest(saved['mac']), 'invalid_checkpoint')
-    return group
+    elif schema == _UNION_WAIT_SCHEMA:
+        fields.update(('as_of', 'found'))
+    else:
+        _require(schema == _WAIT_SCHEMA, 'invalid_checkpoint')
+    _require(saved.keys() == fields and _digest(saved['mac']), 'invalid_checkpoint')
+    return schema
 
 
 def _inspect_matches(path):
     """Describe local constraints only. No key or caller options are available to verify the MAC."""
     try:
         with _private_file(path, read_only=True) as (saved, _):
-            group = _wait_header(saved)
+            schema = _wait_header(saved)
+            group = schema != _WAIT_SCHEMA
     except (OSError, RuntimeError, TypeError, ValueError):
         raise WatchError('resume_unavailable') from None
 
@@ -418,8 +423,12 @@ def _inspect_matches(path):
     if group:
         _require(isinstance(seq, list) and len(seq) <= apiv1.BATCH_LIMIT and all(map(_number, seq))
                  and bool(seq) == bound and _timestamp(saved['as_of']) and saved['as_of'] <= updated
-                 and type(saved['refilled']) is bool and (bound or not (saved['refilled'] or saved['as_of'])),
-                 'invalid_checkpoint')
+                 and (bound or not saved['as_of']), 'invalid_checkpoint')
+        if schema == _UNION_WAIT_SCHEMA:
+            found = saved['found']
+            _require(found is None or bound and _number(found) and found <= 1000, 'invalid_checkpoint')
+        else:
+            _require(type(saved['refilled']) is bool and (bound or not saved['refilled']), 'invalid_checkpoint')
     else:
         _require(_number(seq) and (bound or seq == 0), 'invalid_checkpoint')
 
@@ -446,17 +455,18 @@ def _inspect_matches(path):
                   remaining_retries=saved['retries'],
                   resume_requires=['same_workspace', 'same_key', 'same_port', 'same_ordered_jobs',
                                    'same_mode', 'same_options_and_limits', 'fresh_authorized_snapshot'])
-    if group:
+    if schema == _GROUP_WAIT_SCHEMA:
         report['refilled'] = saved['refilled']
+    elif schema == _UNION_WAIT_SCHEMA:
+        report['mode'] = 'watch-match-union'
     return report
 
 
 class _MatchWait:
     """Account for a single wait across restarts without persisting its selection."""
 
-    def __init__(self, file, resuming, key, options, max_seconds, requests, budget, retries, *, group=False):
+    def __init__(self, file, resuming, key, options, max_seconds, requests, budget, retries, *, schema=_WAIT_SCHEMA):
         saved, self.publish = file
-        schema = _GROUP_WAIT_SCHEMA if group else _WAIT_SCHEMA
         # Only the caller supplies the port, jobs and options. A file cannot
         # redirect the reader or change even one limit.
         self.key = hmac.digest(key.encode('ascii'), self._encode(
@@ -464,12 +474,14 @@ class _MatchWait:
         now = time.time()
         self.state = dict(schema=schema, deadline=now + max_seconds, updated=now, requests=requests,
                           budget=budget, retries=retries, retry_at=0, delay=1, scope=None, seq=0, closed=False)
-        if group:
+        if schema == _GROUP_WAIT_SCHEMA:
             self.state.update(seq=[], as_of=0, refilled=False)
+        elif schema == _UNION_WAIT_SCHEMA:
+            self.state.update(seq=[], as_of=0, found=None)
         if not resuming:
             _require(saved is None, 'checkpoint_exists')
             return
-        _require(_wait_header(saved) == group, 'invalid_checkpoint')
+        _require(_wait_header(saved) == schema, 'invalid_checkpoint')
         signature = saved.pop('mac')
         _require(hmac.compare_digest(signature, self._sign(saved)), 'checkpoint_mismatch')
         _require(not saved['closed'], 'checkpoint_closed')
@@ -541,7 +553,8 @@ def _union_error(body, params):
 
 
 class _Reader:
-    def __init__(self, client, requests, budget, retries, checkpoint=None, *, events=1000, active=1):
+    def __init__(self, client, requests, budget, retries, checkpoint=None, *, events=1000, active=1, key=None):
+        self.key = key
         self.events, self.active = events, active
         self.slots = asyncio.Semaphore(_BATCH_PARALLEL) if active > 1 else None
         self.client, self.checkpoint = client, checkpoint
@@ -565,6 +578,10 @@ class _Reader:
                 pause = checkpoint.state['retry_at'] - time.time()
                 if pause > 0:
                     await asyncio.sleep(pause)
+                    checkpoint.remaining()
+            if self.key is not None:
+                _require(_api_key() == self.key, 'access_denied')
+            if checkpoint:
                 # A hard stop during I/O must not restore the attempt or its
                 # possible body. Refund the unused bytes on an orderly exit.
                 checkpoint.save(requests=self.requests - 1, budget=max(0, self.budget - _BODY),
@@ -1127,6 +1144,46 @@ def _api_client(api_port, key, wait_s):
                              headers={'Authorization': 'Bearer ' + key, 'Accept-Encoding': 'identity'})
 
 
+def _union_query(ids, until_unique, match_limit, min_per_job, sort, max_latency_ms, min_valid_seconds,
+                 api_port, wait_s):
+    limit = _union_limit(ids, until_unique, match_limit, min_per_job)
+    filters = _match_filters(sort, max_latency_ms, min_valid_seconds)
+    _require(type(api_port) is int and 1 <= api_port <= 65535, 'invalid_limit')
+    _require(type(wait_s) in (int, float) and 0 <= wait_s <= 15, 'invalid_limit')
+    query = _snapshot_query(ids, filters, min_valid_seconds, limit, target=until_unique, min_per_job=min_per_job)
+    return filters, query
+
+
+def _check_union_time(result, minimum):
+    now = time.time()
+    _require(now >= result.as_of, 'clock_rollback')
+    _require(all(item.valid_until > now + minimum for item in result.items), 'matches_expired')
+
+
+async def _read_union(reader, ids, filters, query, etag, wait_s):
+    params = dict(query, wait_s=wait_s) if etag and wait_s else query
+    try:
+        raw, tag = await reader.get('jobs/progress', params, etag=etag)
+    except _LegacyMatches:
+        raise WatchError('request_refused') from None
+    if raw is None:
+        return NotModified(tag)
+    page = _decode(raw)
+    batch = _group_progress(page, ids)
+    minimum = query.get('min_valid_seconds', 0)
+    rows = _union_rows(page, batch, filters, minimum, query['match_limit'], query['until_unique'],
+                       query.get('min_per_job', 0))
+    union = page['union']
+    items = tuple(MatchItem(**row) for row in rows)
+    terminal = all(entry['progress']['state'] in jobs.TERMINAL_JOB_STATES for entry in batch)
+    result = MatchUnion(union['ready'], union['as_of'], union['found'], union['missing'], union['reused'], items, tag,
+                        all_terminal=terminal)
+    if reader.checkpoint:
+        _check_union_time(result, minimum)
+        reader.checkpoint.bind_group(page['match_scope'], batch)
+    return result
+
+
 async def read_match_union(job_ids: list[str] | tuple[str, ...], *, until_unique: int,
                            min_per_job: int | None = None, match_limit: int | None = None,
                            min_valid_seconds: int = 0, max_latency_ms: float | None = None,
@@ -1138,33 +1195,15 @@ async def read_match_union(job_ids: list[str] | tuple[str, ...], *, until_unique
     the same query. A matching 304 returns NotModified. Errors raise WatchError.
     """
     ids = _job_ids(job_ids)
-    limit = _union_limit(ids, until_unique, match_limit, min_per_job)
-    filters = _match_filters(sort, max_latency_ms, min_valid_seconds)
-    _require(type(api_port) is int and 1 <= api_port <= 65535, 'invalid_limit')
-    _require(type(wait_s) in (int, float) and 0 <= wait_s <= 15, 'invalid_limit')
+    filters, query = _union_query(ids, until_unique, match_limit, min_per_job, sort, max_latency_ms,
+                                  min_valid_seconds, api_port, wait_s)
     _require(etag is None or type(etag) is str and _MATCH_TAG.fullmatch(etag), 'invalid_etag')
-    query = _snapshot_query(ids, filters, min_valid_seconds, limit, target=until_unique, min_per_job=min_per_job)
-    if etag and wait_s:
-        query['wait_s'] = wait_s
-    try:
-        async with _api_client(api_port, _api_key(), wait_s) as client:
-            reader = _Reader(client, requests=1, budget=_BODY, retries=0)
-            raw, tag = await reader.get('jobs/progress', query, etag=etag)
-    except _LegacyMatches:
-        raise WatchError('request_refused') from None
-    if raw is None:
-        return NotModified(tag)
-    page = _decode(raw)
-    batch = _group_progress(page, ids)
-    rows = _union_rows(page, batch, filters, min_valid_seconds, limit, until_unique, min_per_job or 0)
-    union = page['union']
-    items = tuple(MatchItem(**row) for row in rows)
-    now = time.time()
-    _require(now >= union['as_of'], 'clock_rollback')
-    _require(all(item.valid_until > now + min_valid_seconds for item in items), 'matches_expired')
-    terminal = all(entry['progress']['state'] in jobs.TERMINAL_JOB_STATES for entry in batch)
-    return MatchUnion(union['ready'], union['as_of'], union['found'], union['missing'], union['reused'], items, tag,
-                      all_terminal=terminal)
+    async with _api_client(api_port, _api_key(), wait_s) as client:
+        reader = _Reader(client, requests=1, budget=_BODY, retries=0)
+        result = await _read_union(reader, ids, filters, query, etag, wait_s)
+    if isinstance(result, MatchUnion):
+        _check_union_time(result, min_valid_seconds)
+    return result
 
 
 async def watch_match_union(job_ids: list[str] | tuple[str, ...], *, until_unique: int,
@@ -1172,50 +1211,88 @@ async def watch_match_union(job_ids: list[str] | tuple[str, ...], *, until_uniqu
                             min_valid_seconds: int = 0, max_latency_ms: float | None = None,
                             sort: Literal['latency'] | None = None, wait_s: float = 12,
                             max_seconds: float = 300, max_requests: int = 120,
-                            api_port: int = 8765) -> AsyncIterator[MatchUnion]:
+                            api_port: int = 8765, match_checkpoint: str | os.PathLike[str] | None = None,
+                            resume_matches: str | os.PathLike[str] | None = None,
+                            max_bytes: int | None = None, retries: int | None = None) -> AsyncGenerator[MatchUnion, None]:
     """Yield the first snapshot, changes in distinct count and one final snapshot.
 
-    Check final and ready to distinguish a completed shortfall from success.
-    Cancellation propagates to the active read. No task or request runs between yields.
+    Use match_checkpoint for a new private file or resume_matches for a fresh
+    authorized read with the same options and remaining limits. Close the
+    iterator before restarting. No task or request runs between yields.
     """
     ids = _job_ids(job_ids)
+    filters, query = _union_query(ids, until_unique, match_limit, min_per_job, sort, max_latency_ms,
+                                  min_valid_seconds, api_port, wait_s)
     _require(type(max_seconds) in (int, float) and 0 < max_seconds <= 3600, 'invalid_limit')
     _require(type(max_requests) is int and 1 <= max_requests <= 1000, 'invalid_limit')
+    _require(match_checkpoint is None or resume_matches is None, 'invalid_arguments')
+    path = resume_matches if resume_matches is not None else match_checkpoint
+    # Without a file or explicit limits keep the original per-response budget
+    # and propagate the first transport failure.
+    if max_bytes is None:
+        max_bytes = 8 * 1024**2 if path is not None else max_requests * _BODY
+    else:
+        _require(type(max_bytes) is int and 1 <= max_bytes <= 64 * 1024**2, 'invalid_limit')
+    if retries is None:
+        retries = 3 if path is not None else 0
+    _require(type(retries) is int and 0 <= retries <= 10, 'invalid_limit')
     key = _api_key()
     loop = asyncio.get_running_loop()
-    deadline = loop.time() + max_seconds
-    next_read = 0
-    tag = found = None
-    for _ in range(max_requests):
-        # Never leave a timeout armed in the caller while it handles a yield.
-        try:
-            async with asyncio.timeout_at(deadline):
-                if next_read > loop.time():
-                    await asyncio.sleep(next_read - loop.time())
-                start = loop.time()
-                _require(start < deadline, 'time_limit')
-                _require(_api_key() == key, 'access_denied')
-                result = await read_match_union(
-                    ids, until_unique=until_unique, min_per_job=min_per_job, match_limit=match_limit,
-                    min_valid_seconds=min_valid_seconds, max_latency_ms=max_latency_ms, sort=sort,
-                    etag=tag, wait_s=wait_s, api_port=api_port)
-                _require(loop.time() < deadline, 'time_limit')
-        except TimeoutError:
-            raise WatchError('time_limit') from None
-        tag = result.etag
-        # Pace short 304s and untagged or progress-only 200s like the CLI.
-        next_read = start + .5
-        if isinstance(result, NotModified):
-            continue
-        if result.final:
-            yield result
-            return
-        if found != result.found:
-            found = result.found
-            if tag:
-                next_read = 0
-            yield result
-    raise WatchError('request_limit')
+    try:
+        with (_private_file(path) if path is not None else nullcontext()) as file:
+            checkpoint = None
+            if file is not None:
+                options = [api_port, float(wait_s), query]
+                checkpoint = _MatchWait(file, resume_matches is not None, key, options,
+                                        float(max_seconds), max_requests, max_bytes, retries, schema=_UNION_WAIT_SCHEMA)
+            deadline = loop.time() + (checkpoint.remaining() if checkpoint else max_seconds)
+            found = checkpoint.state['found'] if checkpoint else None
+            next_read, tag = 0, None
+            async with _api_client(api_port, key, wait_s) as client:
+                reader = _Reader(client, max_requests, max_bytes, retries, checkpoint, key=key)
+                while True:
+                    _require(reader.requests > 0, 'request_limit')
+                    _require(reader.budget > 0, 'byte_limit')
+                    # Never leave a timeout armed while the caller handles a yield.
+                    async with asyncio.timeout_at(deadline):
+                        if next_read > loop.time():
+                            await asyncio.sleep(next_read - loop.time())
+                        start = loop.time()
+                        _require(start < deadline, 'time_limit')
+                        result = await _read_union(reader, ids, filters, query, tag, wait_s)
+                        _require(loop.time() < deadline, 'time_limit')
+                        _require(_api_key() == key, 'access_denied')
+                        if checkpoint:
+                            checkpoint.remaining()
+                    tag = result.etag
+                    next_read = start + .5
+                    if isinstance(result, NotModified):
+                        continue
+                    if result.final:
+                        break
+                    if found != result.found:
+                        found = result.found
+                        if tag:
+                            next_read = 0
+                        if checkpoint:
+                            checkpoint.save(found=found)
+                            checkpoint.remaining()
+                        yield result
+            # Close the file before handing out the final result, even if the
+            # caller returns from the loop immediately without another anext().
+            _require(loop.time() < deadline, 'time_limit')
+            _require(_api_key() == key, 'access_denied')
+            _check_union_time(result, min_valid_seconds)
+            if checkpoint:
+                checkpoint.remaining()
+                checkpoint.save(closed=True)
+                checkpoint.remaining()
+                _check_union_time(result, min_valid_seconds)
+    except TimeoutError:
+        raise WatchError('time_limit') from None
+    except (OSError, RuntimeError, TypeError, ValueError):
+        raise WatchError('resume_unavailable') from None
+    yield result
 
 
 async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, format='summary', wait_s=12, max_seconds=300,
@@ -1269,7 +1346,8 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                 if min_per_job is not None:
                     options.extend(['min-per-job', min_per_job])
                 checkpoint = _MatchWait(file, resume_matches is not None, key, options, max_seconds,
-                                        max_requests, max_bytes, retries, group=snapshot_matches)
+                                        max_requests, max_bytes, retries,
+                                        schema=_GROUP_WAIT_SCHEMA if snapshot_matches else _WAIT_SCHEMA)
             async with asyncio.timeout(checkpoint.remaining() if checkpoint else max_seconds) as timer:
                 async with _api_client(api_port, key, wait_s) as client:
                     reader = _Reader(client, max_requests, max_bytes, retries, checkpoint,

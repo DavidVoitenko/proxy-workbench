@@ -270,6 +270,17 @@ and reloads histories when the run finishes.
    **Keep unfinished checks after restarting Desktop**, start the manual
    check and confirm. Session-only entries and mixed selections cannot be
    saved. Each persistent store holds one unfinished plan.
+
+   If the connection dropped before you chose this option, you can still
+   choose **Save unfinished checks before quitting** in **My proxies**.
+   Confirm the count and storage before starting another manual check,
+   locking the file or quitting. This saves only the pending entries from
+   the original selection, even after several interruptions. It keeps the
+   original check settings as a fingerprint, the stricter provider limits
+   and any service delay. Saving sends no request and starts no checks.
+   A changed pending account or another saved plan in that store blocks
+   saving. The existing plan stays intact.
+
 2. After restarting, unlock the encrypted file if you used it. Open
    **My proxies** and choose the same saved profile or re-enter the site,
    response requirements, reference, exit lookup setting and interval.

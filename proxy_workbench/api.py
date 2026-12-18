@@ -1843,6 +1843,7 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
         self._lock = threading.RLock()
         self.started = self.clock()
         self._private_find_plans = {}
+        self._input_review_key = random_source.token_bytes(32)
         self._match_tags = {}
         self._pending_matches = {}
         self._progress_version = api_job_reads.ProgressVersion()
@@ -3257,7 +3258,12 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
                 job = None
             if job is None or job.collection_id not in allowed:
                 raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
-        if background and store.job(call.params.get('id')).cli_owned:
+        if background:
+            job = store.job(call.params.get('id'))
+            if job.scope.filters.get('local_inputs'):
+                from . import run_inputs
+                run_inputs.require_owner(job, call, self.clock())
+        if background and job.cli_owned:
             raise apiv1.ApiError('E_CONFLICT_REVISION', status=409,
                                  action=tr('Для продолжения повторите исходную команду run в терминале.',
                                            'To resume, repeat the original run command in the terminal.'))
@@ -3293,6 +3299,12 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
             return job
 
         def apply(store, job):
+            if action == 'resume' and job.scope.filters.get('local_inputs'):
+                from . import run_inputs
+                try:
+                    run_inputs.require_owner(job, call, self.clock())
+                except apiv1.ApiError:
+                    return 'owner'
             if job.cli_owned or job.scope.filters.get('interactive_recheck'):
                 return 'owner'
             if job.state == 'running':
@@ -3482,6 +3494,13 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
 
     def _op_checks_run(self, call):
         body = call.body or {}
+        if 'local_input_ids' in body:
+            for field in ('collection_id', 'profile_id', 'profile_revision'):
+                if not body.get(field) or (field == 'profile_id' and body[field] == 'unprofiled'):
+                    raise apiv1.field_error(field, 'select a private collection and a saved profile revision')
+            for field in ('no_sources', 'prioritize_sources', 'private_find', 'require_robots'):
+                if body.get(field):
+                    raise apiv1.field_error(field, 'incompatible with local_input_ids')
         if body.get('require_robots') and (
                 not body.get('no_sources') or not body.get('profile_revision')
                 or not body.get('profile_id') or body['profile_id'] == 'unprofiled'):
@@ -3564,6 +3583,13 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
                 if name in body:
                     filters[name] = body[name]
             digest = profile_id
+            if kind == 'run' and 'local_input_ids' in body:
+                from . import run_inputs
+                filters['local_inputs'] = run_inputs.selection(workbench, call, collection)
+                filters['input_owner'] = run_inputs.owner(call)
+                if profile_id != body['profile_id']:
+                    raise apiv1.field_error('profile_id', 'select the exact saved profile ID')
+                digest = jobrunner._sample_profile_digest(raw)
             if kind == 'run' and body.get('require_robots'):
                 from . import mcp_robots
                 policy_digest = mcp_robots.require(workbench.data, collection, profile_id, revision, raw)
@@ -3595,6 +3621,7 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
                     **({'collect_budget': filters['collect_budget']} if kind == 'run' else {}),
                     **({'check_as_collected': True} if filters.get('check_as_collected') else {}),
                     **({'no_sources': True} if filters.get('no_sources') else {}),
+                    **({'inputs_total': len(filters['local_inputs'])} if filters.get('local_inputs') else {}),
                     'budget': budgets}
         return self._with_workbench(action)
 
