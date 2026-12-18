@@ -2851,6 +2851,13 @@ def unverified_gui():
 # the host: one process, one instance, one lifecycle
 # --------------------------------------------------------------------------
 
+def _proxy_allows_gateway(proxy):
+    # Manager reports recovery while a journal remains, including after a
+    # failed restore. A gateway error alone can outlive a *completed* session.
+    return (proxy.get('state') == 'off'
+            or (proxy.get('state') == 'error' and proxy.get('code') in ('gateway_unavailable', 'gateway_changed')))
+
+
 class DesktopHost:
     """Everything that has to be true for the product to work as a desktop app.
 
@@ -3138,6 +3145,7 @@ class DesktopHost:
         proxy = state.get('system_proxy')
         if isinstance(proxy, dict):
             # Keep system settings, paths and diagnostic text off the helper channel.
+            run['proxy_allows_gateway'] = _proxy_allows_gateway(proxy)
             proxy_state = proxy.get('state')
             port = proxy.get('port')
             run['system_proxy'] = dict(
@@ -3225,7 +3233,7 @@ class DesktopHost:
             result['gateway']['controllable'] = bool(
                 not self._quitting and not lan and not run.get('error')
                 and bind.get('host') in ('127.0.0.1', '::1')
-                and (proxy or {}).get('state', 'off') == 'off')
+                and (proxy is None or run['proxy_allows_gateway']))
         if proxy:
             result['system_proxy'] = proxy
             if proxy['state'] != 'off':
@@ -3320,7 +3328,7 @@ class DesktopHost:
                 if (self._quitting or getattr(app, '_gateway_closing', False)
                         or getattr(listener, 'lan', False)
                         or bind.get('host') not in ('127.0.0.1', '::1')
-                        or (proxy is not None and proxy.status().get('state') != 'off')):
+                        or (proxy is not None and not _proxy_allows_gateway(proxy.status()))):
                     return denied
                 if action == 'gateway-pause' and listener is not None:
                     app.stop_gateway()

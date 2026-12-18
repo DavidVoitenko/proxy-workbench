@@ -1,5 +1,6 @@
 """Run the Windows tray acceptance path locally without Win32 or a user Run key."""
 import importlib.util
+from functools import partial
 import os
 from pathlib import Path
 import runpy
@@ -11,7 +12,7 @@ import unittest
 from unittest.mock import patch
 import webbrowser
 
-from proxy_workbench import desktop, gateway, tray_windows
+from proxy_workbench import desktop, gateway, i18n, platform_tray, tray_windows
 from tests import test_tray172 as fakes
 from tests.offline_guard import offline_network
 
@@ -95,8 +96,18 @@ class WindowsTrayAcceptance(unittest.TestCase):
             icon.title = 'Late reply'
             self.assertIsNone(area.key)
 
-    @unittest.skipUnless(importlib.util.find_spec('PIL'), 'requires the Pillow tray extra')
     def test_login_control_http_and_shutdown_with_private_shell(self):
+        if not importlib.util.find_spec('PIL'):
+            def images(backend, path):
+                backend._images = {state: SimpleNamespace(tobytes=lambda key=state: key.encode())
+                                   for state in ('idle', 'gateway', 'error')}
+                return backend._images['idle']
+
+            self.enterContext(patch.object(platform_tray.PystrayBackend, 'load_icon', images))
+        self.enterContext(patch.object(i18n, 'LANG', 'en'))
+        self.enterContext(patch.object(platform_tray, 'PlatformTray',
+                                       partial(platform_tray.PlatformTray, poll_s=0.25)))
+
         def menu(build):
             return build
         menu.SEPARATOR = SimpleNamespace(text='-', default=False)
@@ -123,10 +134,12 @@ class WindowsTrayAcceptance(unittest.TestCase):
                 with self.subTest(gateway=enabled), tempfile.TemporaryDirectory() as name:
                     home = Path(name).resolve()
                     with patch.dict(os.environ, VERIFY['profile'](home), clear=True):
-                        line = VERIFY['login_command'](home, enabled, True)
+                        # The recovery watcher intentionally rejects a POSIX root session.
+                        proxy = enabled and (os.name == 'nt' or os.geteuid() != 0)
+                        line = VERIFY['login_command'](home, enabled, True, simulate_proxy=proxy)
                         runtime.argv = [desktop.__file__, '--background', '--data', str(home / 'Data Folder')]
                         self.assertTrue(line.endswith(' ' + subprocess.list2cmdline(runtime.argv)))
-                        worker(home, enabled, True)
+                        worker(home, enabled, True, simulate_proxy=proxy)
                         self.assertTrue((home / 'passed').exists())
                         self.assertFalse(Icon._HWND_TO_ICON)
             self.assertEqual(list(attempts), [])

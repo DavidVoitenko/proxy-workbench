@@ -105,9 +105,10 @@ The tray holds no product logic. Every few seconds it asks the running instance 
 
 **Pause gateway** stops the local listener and disconnects its clients.
 **Start local gateway** opens the local listener again. These actions are
-available for loopback only, with the system proxy off. They are separate
-from **Pause the check** and **Start the check**, which stop the current
-check and start a fresh check with the saved settings.
+available only for a loopback listener. An active system proxy session
+or pending recovery blocks both actions. **Pause the check** and
+**Start the check** separately stop the current check and start a fresh
+check with the saved settings.
 
 A click sends the item's action to Desktop and redraws from the answer. If the instance refuses, for example *the interface is not up yet*, its own sentence appears as a disabled line under the headline. After **Quit** the icon goes away. If the instance stops answering three times in a row, the icon removes itself (`platform_tray.lost`).
 
@@ -124,6 +125,15 @@ the current state before sending the stop request to the app. This
 leaves the proxy check running. The tray cannot enable the system proxy
 or approve a recovery. When the feature is off or absent, the usual
 pool count and LAN indicator remain unchanged.
+
+On Windows and Linux, if the selected gateway becomes unavailable or is
+replaced, **Proxy!** can remain visible after Workbench restores the
+previous settings. You can then pause or restart the local gateway from
+the tray. Restarting it leaves the system proxy session closed. To use
+the system proxy again, review the gateway in the interface and confirm
+a new session. If the menu asks you to restore settings, the gateway
+controls stay unavailable until [recovery](system-proxy.md#if-the-session-was-interrupted)
+is complete.
 
 ## Desktop integration
 
@@ -187,6 +197,21 @@ in `tests/test_wintray203.py` exercises the flow with Win32 and pystray
 stand-ins, a real Desktop control channel and loopback HTTP.
 `tests/test_wintray321.py` also covers a late taskbar, a lost notification
 with the gateway on or off, and quitting during a pending retry.
+
+Add `--simulate-proxy` to either Windows command to check system proxy
+recovery during the gateway-on login. For example, run
+`python packaging/verify_tray_windows.py --simulate-shell --simulate-proxy`
+from the checkout. Expect `WINDOWS_TRAY_SIMULATED_PROXY_PASS` as well as
+the shell result. The test uses a temporary session-only personal account,
+a simulated upstream check and a real loopback listener. It reviews and
+confirms the port through the local interface, verifies the active tray
+menu after taskbar recreation, then disconnects that listener. It checks
+the previous proxy server, absence of the original enable flag, preserved
+exclusions and the ability to pause and restart the background gateway.
+A second session exercises a conflicting route and confirmed recovery.
+The registry and WinINet views are held in memory. The separate recovery
+process uses the test journal and has no native proxy adapter. This test
+does not verify changes to a Windows account or WinINet propagation.
 
 ### Windows sign-in check
 

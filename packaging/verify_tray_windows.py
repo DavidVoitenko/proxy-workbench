@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager, nullcontext
 import ctypes as ct
 from ctypes import wintypes as wt
 import errno
@@ -219,7 +220,8 @@ class NativeTray:
             actions[action](self.icon)
 
 
-def settings(url, enabled):
+@contextmanager
+def owner_session(url):
     import httpx
 
     require(urlsplit(url).hostname == '127.0.0.1', 'non-loopback interface')
@@ -229,15 +231,140 @@ def settings(url, enabled):
         require(b'Proxy Workbench' in client.get('/').raise_for_status().content, 'missing GUI')
         session = client.post('/api/session').raise_for_status().json()['session']
         client.headers['X-Workbench-Session'] = session
+        yield client
+
+
+def settings(url, enabled):
+    with owner_session(url) as client:
         view = client.post('/api/tray-settings', json={'action': 'status'}).raise_for_status().json()
         require(view['ok'] and view['enabled'] and view['status'] == 'running' and view['watch']
                 and view['autostart'] and view['gateway'] is enabled and not view['override'],
                 'wrong tray or login state in Help')
 
 
-def exercise(home, enabled, simulated):
+@contextmanager
+def simulated_proxy(home):
+    """Keep the Windows adapter, journal and watch protocol. Substitute both OS views."""
+    from proxy_workbench import personal_check, system_proxy as sp, system_proxy_runtime as runtime
+    from proxy_workbench import system_proxy_watch as watch
+    from tests.offline_guard import offline_network
+    from tests.test_provider_limits import PASSED
+    from tests.test_sysrestore199 import _native
+    from tests.test_system_proxy_watch150 import _command
+
+    def spawn():
+        # This fixture disables the platform bindings in the child before
+        # entering the ordinary watch command. It expects home / 'journal'.
+        command = _command('watch', home, sp.Windows, 'stop')
+        command.insert(1, '-B')
+        return subprocess.Popen(command, cwd=ROOT,
+                                stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, bufsize=0, close_fds=True)
+
+    original = {'ProxyServer': 'office.invalid:8080'}  # ProxyEnable deliberately absent
+    with offline_network() as attempts, _native(sp.Windows, original, original) as (operations, api), \
+            patch.object(runtime, 'native', return_value=(sp.Windows, operations)), \
+            patch.object(runtime, 'default_dir', return_value=home / 'journal'), \
+            patch.object(watch, '_spawn', spawn), patch.object(personal_check, 'check_one', return_value=PASSED), \
+            patch.dict(os.environ, PROXY_WORKBENCH_SYSTEM_PROXY='1'):
+        yield api
+        attempts.collect_children()
+        require(not attempts, 'external network access attempted')
+
+
+def proxy_session(home, state, native, request, ready, api):
+    """Exercise reviewed activation and gateway loss via the same desktop owner."""
+    from proxy_workbench import platform_tray, system_proxy as sp
+    from tests.test_system_proxy_windows136 import encode
+
+    original = api.values.copy()
+    journal = home / 'journal' / 'system-proxy-recovery.json'
+    require(not journal.exists() and not api.events and state['system_proxy']['state'] == 'off',
+            'login changed the system proxy')
+
+    def shown(phase, running=True):
+        current = ready()
+        if (current and current['system_proxy']['state'] == phase
+                and current['gateway']['running'] is running
+                and current['tray']['indicator'] == current['indicator']
+                and native.icon.title == platform_tray.tray_title(current) and native.menu(current)
+                and (not native.area or native.area.matches(native.icon))):
+            return current
+
+    with owner_session(state['url']) as client:
+        def personal(action, **body):
+            return client.post('/api/personal/' + action, json=body).raise_for_status().json()
+
+        def proxy(action, **body):
+            return client.post('/api/system-proxy', json=dict(action=action, **body)).raise_for_status().json()
+
+        ticket = personal('preview', text='http://demo:synthetic@private.invalid:8080')['ticket']
+        access = personal('import', ticket=ticket, storage='session')['items'][0]['id']
+        personal('check', ids=[access], target='https://service.invalid/ready')
+        wait('private check did not finish', lambda: not personal('list')['running'])
+
+        def activate():
+            listener = personal('connect', ids=[access], confirm=True)['listener']
+            port = urlsplit(listener['url']).port
+            offer = proxy('prepare', allow_public=False)
+            require(offer['port'] == port and api.values == original and not journal.exists(),
+                    'review changed settings or selected another port')
+            proxy('start', allow_public=False, review=offer['review'], confirm=True)
+            active = wait('system proxy missing from tray', lambda: shown('active'))
+            expected = original | {k: encode(v) for k, v in sp.Windows.target(port).items()}
+            require(active['system_proxy'] == dict(state='active', port=port, personal=True)
+                    and not active['gateway']['controllable'] and not request('gateway-pause')['ok']
+                    and 'system-proxy-stop' in native.menu(active) and 'Proxy · ' in native.icon.title
+                    and api.values == api.live == expected and journal.is_file(),
+                    'wrong active proxy or gateway controls')
+
+        activate()
+        native.recover(request)
+        wait('active proxy lost on taskbar recreation', lambda: shown('active'))
+        personal('disconnect')
+        lost = wait('missing proxy loss diagnostic', lambda: shown('error'))
+        require(proxy('status')['code'] == 'gateway_unavailable' and 'Proxy!' in native.icon.title
+                and api.values == api.live == original and api.events == ['commit', 39, 37] * 2
+                and not journal.exists() and (home / 'exit-0').is_file(), 'incomplete proxy restoration')
+        require(lost['gateway']['controllable'], 'gateway controls blocked after exact restoration')
+        native.choose(lost, 'gateway-pause')
+        paused = wait('cannot pause after proxy loss', lambda: shown('error', False))
+        closed('127.0.0.1', int(state['gateway']['address'].rsplit(':', 1)[1]))
+        native.choose(paused, 'gateway-resume')
+        resumed = wait('cannot resume after proxy loss', lambda: shown('error'))
+        require(resumed['gateway']['address'] == state['gateway']['address'] and api.values == api.live == original
+                and not journal.exists(), 'resuming the local gateway changed the proxy')
+        # A foreign WinINet change must block both a stale click and recovery.
+        activate()
+        foreign = dict(api.values, ProxyServer=encode('other.invalid:8080'))
+        api.live = foreign.copy()
+        personal('disconnect')
+        blocked = wait('missing proxy recovery warning', lambda: shown('recovery'))
+        require(not blocked['gateway']['controllable'] and not request('gateway-pause')['ok']
+                and 'system-proxy-stop' not in native.menu(blocked)
+                and proxy('inspect') == dict(plan='blocked', code='settings_changed')
+                and api.live == foreign and api.events.count('commit') == 3 and journal.is_file(),
+                'conflicting settings were not protected')
+        # Simulate the other program releasing its route. Require a new review.
+        api.live = api.values.copy()
+        review = proxy('inspect')
+        require(review['plan'] == 'restore' and journal.is_file(), 'missing guarded restore offer')
+        proxy('recover', review=review['review'], confirm=True)
+        restored = wait('proxy recovery did not finish', lambda: shown('off'))
+        require(restored['gateway']['controllable'] and restored['autostart']['enabled']
+                and api.values == api.live == original
+                and api.events == ['commit', 39, 37] * 4 and not journal.exists(), 'incomplete confirmed recovery')
+        return restored
+
+
+def exercise(home, enabled, simulated, simulate_proxy=False):
     """Run inside the login interpreter. Keep all test substitutions here."""
     sys.path.insert(0, str(ROOT))
+    with simulated_proxy(home) if simulate_proxy and enabled else nullcontext() as api:
+        _exercise(home, enabled, simulated, api)
+
+
+def _exercise(home, enabled, simulated, api):
     from proxy_workbench import desktop, gateway, platform_tray, tray_windows
     import pystray
     from pystray._util import win32
@@ -334,6 +461,8 @@ def exercise(home, enabled, simulated):
         native.choose(state, 'activate')
         wait('left click did not request the GUI', lambda: opened == [state['url']])
         settings(opened[0], enabled)
+        if api is not None:
+            state = proxy_session(home, state, native, request, ready, api)
         native.choose(state, 'gateway-pause')
         state = wait('gateway did not pause', lambda: gateway_state(False))
         require(native.icon.icon.tobytes() != active_pixels, 'idle icon unchanged')
@@ -371,7 +500,7 @@ def closed(host, port):
         require(sock.connect_ex((host, port)) == errno.ECONNREFUSED, 'listener did not refuse the connection')
 
 
-def login_command(home, enabled, simulated):
+def login_command(home, enabled, simulated, simulate_proxy=False):
     """Wrap the generated source command with an explicit, process-local test driver."""
     from proxy_workbench import desktop
 
@@ -389,7 +518,7 @@ def login_command(home, enabled, simulated):
     # parses both. -c installs the in-memory Run key before desktop.py runs.
     driver = ("import pathlib, runpy, sys; sys.argv.pop(0); "
               f"runpy.run_path({str(Path(__file__).resolve())!r})['exercise']"
-              f"(pathlib.Path.cwd(), {enabled}, {simulated})")
+              f"(pathlib.Path.cwd(), {enabled}, {simulated}, {simulate_proxy})")
     prefix = subprocess.list2cmdline([program])
     return subprocess.list2cmdline([program, '-I', '-B', '-c', driver]) + registry.line[len(prefix):]
 
@@ -399,6 +528,8 @@ def main():
     parser.add_argument('--timeout', type=int, default=120, help='timeout per login in seconds (default 120)')
     parser.add_argument('--simulate-shell', action='store_true',
                         help='test Win32 without Explorer using a private notification area')
+    parser.add_argument('--simulate-proxy', action='store_true',
+                        help='also test personal gateway loss with an in-memory registry and WinINet')
     args = parser.parse_args()
     if sys.platform != 'win32':
         parser.error('requires a disposable Windows user session with Explorer')
@@ -416,7 +547,7 @@ def main():
             home = Path(tmp).resolve()
             env = profile(home)
             with patch.dict(os.environ, env, clear=True):
-                command = login_command(home, enabled, args.simulate_shell)
+                command = login_command(home, enabled, args.simulate_shell, args.simulate_proxy)
             # pythonw has no console. Explicit handles preserve worker failures.
             with (home / 'worker.log').open('w+b') as log:
                 worker = subprocess.run(command, cwd=home, env=env, timeout=args.timeout,
@@ -427,6 +558,8 @@ def main():
             require((home / 'passed').is_file(), 'worker exited without verifying shutdown')
             print(f'Windows login gateway={enabled}, relaunch, HMENU, recovery with and without '
                   'TaskbarCreated, HTTP, pause and quit passed')
+            if args.simulate_proxy and enabled:
+                print('WINDOWS_TRAY_SIMULATED_PROXY_PASS')
     print('WINDOWS_TRAY_SIMULATED_SHELL_PASS' if args.simulate_shell else 'WINDOWS_TRAY_PASS')
 
 
