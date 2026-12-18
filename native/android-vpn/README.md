@@ -135,7 +135,10 @@ successfully installed. After a disconnect or interruption, check for these
 two test packages and pending `acceptance-*.txt` fixtures before retrying.
 The command fails if the OS hides the rejection toast or consent window
 from UI automation. Only a successful device run confirms this stage.
-The separate network checks below still require controlled endpoints.
+The separate network checks require controlled endpoints. For an isolated
+Android 13 guest, use the [network acceptance procedure](tests/guest/README.md).
+It checks both IP families, DNS, app selection, failure, a new physical
+network and recovery. The scripts belong in a disposable guest only.
 
 ## Import and connect
 

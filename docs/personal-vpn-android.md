@@ -403,6 +403,14 @@ server without a restart. After explicit backup approval, a bad server
 certificate on startup led to a working backup. Disconnecting restored
 direct access for both apps.
 
+The [combined Android network check](../native/android-vpn/tests/guest/README.md)
+ran 26 sets of probes. Twenty-three reached their expected route and
+three were blocked. During a failed server check, neither client had a
+direct exit. Four outstanding DNS queries reached the approved server
+after recovery. A timeout does not guarantee the system discarded the
+pending packet. The ReDroid userdebug image has different security
+settings from a production phone.
+
 The JVM recovery test simulated a return to the same network, a change
 during the retry wait, repeated network changes, stale worker results,
 Wi-Fi pauses, loss of cellular validation and a stop with a retry pending.
