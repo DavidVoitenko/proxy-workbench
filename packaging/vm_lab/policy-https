@@ -1,0 +1,60 @@
+#!/bin/sh
+# PID 1 only. No adapter, external resolver, forwarding proxy or system tunnel.
+[ "$$" = 1 ] && [ -x /run/pwb/core ] || exit 64
+export PATH=/usr/bin:/usr/sbin:/bin:/sbin HOME=/run/pwb LC_ALL=C
+umask 077
+cd /run/pwb || exit 1
+/bin/busybox --install -s >/dev/null 2>&1
+fail() { echo "POLICY-FAILED $1"; poweroff -f; exit 1; }
+mount -t proc proc /proc && mount -t sysfs sys /sys && mount -t devtmpfs dev /dev || fail mounts
+[ "$(ls /sys/class/net)" = lo ] && ip link set lo up || fail isolation
+modprobe loop && modprobe squashfs && mkdir /mod && mount -t squashfs -o ro,loop modloop /mod || fail modules
+for module in inet_diag tcp_diag; do
+    [ -d "/sys/module/$module" ] || insmod /mod/modules/"$(uname -r)"/kernel/net/ipv4/"$module".ko* || fail diag
+done
+ip addr add 93.184.214.1/32 dev lo || fail address
+echo '127.0.0.1 api.example.test other.example.test' >/etc/hosts || fail hosts
+cp policy-https ci-build && cp policy-https unrelated || fail clients
+./core -t -d "$HOME" -f personal-destination.yaml >private.log 2>&1 || fail preflight
+SSL_CERT_FILE="$HOME/lab.pem" ./core -d "$HOME" -f runtime.json >private.log 2>&1 &
+core=$!
+echo P >serve
+./policy-https <serve &
+exit_pid=$!
+# A direct connect to either name consumes this one-shot listener.
+sleep 30 | nc -n -l -s 127.0.0.1 -p 443 >trap &
+direct=$!
+sleep 30 | nc -n -l -s 127.0.0.1 -p 444 >trap444 &
+direct444=$!
+for i in $(seq 1 200); do
+    [ "$(grep -Ec ' (0100007F:(4DA8|01BB|01BC)|01D6B85D:20FB) +00000000:0000 +0A ' /proc/net/tcp)" = 4 ] && break
+    [ "$i" -lt 200 ] || fail listeners
+    sleep .05
+done
+check() {
+    start=$(wc -l <private.log)
+    "./$1" <"$2" || fail "$2-client-$?"
+    tail -n "+$((start+1))" private.log | grep -F '[TCP]' >verdict
+    [ -s verdict ] && ! grep -Fv "($1) --> $3" verdict | grep -q . || fail "$2-process"
+    if [ "$2" = outage ]; then
+        # Core retries may repeat the selected exit. Every attempt must fail there.
+        grep -Fv "dial $(cat tag) (match AND/" verdict >unexpected
+        grep -Fv '93.184.214.1:8443: connect: connection refused"' verdict >>unexpected
+        [ ! -s unexpected ] || fail outage-route
+    else
+        [ "$(wc -l <verdict)" = 1 ] && grep -Fq -- "$4" verdict || fail "$2-rule"
+    fi
+    [ ! -s trap ] && [ ! -s trap444 ] && kill -0 "$direct" "$direct444" &&
+        [ "$(grep -Ec ' 0100007F:01B[BC] +00000000:0000 +0A ' /proc/net/tcp)" = 2 ] || fail direct
+    echo "POLICY-RESULT $2"
+}
+check unrelated foreign api.example.test:443 'match Match using REJECT"'
+check ci-build domain other.example.test:443 'match Match using REJECT"'
+check ci-build port api.example.test:444 'match Match using REJECT"'
+check ci-build allow api.example.test:443 "using $(cat tag)\""
+wait "$exit_pid" || fail "exit-$?"
+check ci-build outage api.example.test:443
+kill "$core" && wait "$core" || fail cleanup
+[ "$(ls /sys/class/net)" = lo ] || fail network
+echo "VERIFIED $(cat nonce)"
+poweroff -f
