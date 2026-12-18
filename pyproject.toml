@@ -68,6 +68,7 @@ proxy_workbench = [
   "ui/export-comparison.js",
   "ui/language-menu.js",
   "ui/local-maintenance.js",
+  "ui/pools.js",
   "ui/index.html", "ui/style.css",
   "ui/asset-review.js", "ui/allowlist-from-usage.js", "ui/attempt-report.js", "ui/network-trust.js",
   "ui/collection-find.js", "ui/desktop-batch.js", "ui/scrapoxy-import.js", "ui/archive-panel.js",
