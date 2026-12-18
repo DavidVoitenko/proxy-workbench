@@ -1,4 +1,4 @@
-"""Check personal TLS nodes against one owned HTTPS service or open a checked local port."""
+"""Check personal encrypted nodes against one owned HTTPS service or open a checked local port."""
 from __future__ import annotations
 
 from contextlib import contextmanager, nullcontext
@@ -33,7 +33,7 @@ def _parser():
     add = parser.add_argument
     once = wireguard_profile._Once
     add('--data', required=True, action=once, help='Data directory with an installed pinned Mihomo')
-    add('--conf', required=True, action=once, help='Private .conf with up to eight personal TLS links or one approved HTTPS source URL')
+    add('--conf', required=True, action=once, help='Private .conf with up to eight TLS, QUIC or Shadowsocks AEAD links or one approved HTTPS source URL')
     add('--target', required=True, action=once, help='One HTTPS hostname you operate, port 443')
     add('--resumable', action='store_true', help='Enable one-use continuation for an interrupted full check')
     add('--resume', action=once, metavar='RECEIPT', help='Review only unfinished rows of an interrupted check')
@@ -45,7 +45,7 @@ def _parser():
     add('--platform', choices=('linux','macos','windows'), action=once, help='External client platform for --tun')
     add('--output', action=once, help='New private directory for --export-port, --tun or --fetch-sha256')
     add('--fetch-sha256', action=once, metavar='HEX',
-        help='Fetch one owner-hosted TLS list, matching the independently approved SHA-256')
+        help='Fetch one owner-hosted HTTPS list, matching the independently approved SHA-256')
     add('--subscription-host', action=once, metavar='HOST',
         help='Review a pinned private list in memory for --resumable or --resume with --fetch-sha256')
     add('--confirm-route', action='store_true', help='Authorize the single-host route in the exported file')
@@ -67,7 +67,8 @@ def _private(path):
 
 def _policy(data, selected, target, address, subscription=None):
     deny = proxytool.load_local_denylist(Path(data))
-    peers = [(n.server, n.port) for _, n in selected] + [(n.sni, n.port) for _, n in selected] + [(target, 443)]
+    peers = [(n.server, n.port) for _, n in selected] + [(n.sni, n.port) for _, n in selected if n.sni]
+    peers.append((target, 443))
     if subscription:
         peers.append((subscription, 443))
     if address:

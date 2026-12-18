@@ -29,13 +29,18 @@ HINTS = {
     'E_GALLERY_FORBIDDEN': 'Удалите запрещённые данные, адреса или код.',
     'E_GALLERY_SHADOW': 'Проверьте совпадение ID, имён, настроек и целей.',
     'E_GALLERY_ROUNDTRIP': 'Не прошла проверка импорта и экспорта.',
+    'E_GALLERY_IDENTITY': 'Сохраните имя и класс обновляемого профиля или предложите новый файл.',
     'E_GALLERY_IO': 'Не удалось прочитать объекты Git или завершить проверку.',
+    'E_GALLERY_PR': 'Сверьте базовую ревизию HEAD, origin/main, номер и SHA заявки. '
+                    'Ветка автора должна включать текущую main.',
 }
 
 
 def git(*args):
     # Partial clones must fail locally when an object is missing.
-    env = dict(os.environ, GIT_ALLOW_PROTOCOL='', GIT_NO_LAZY_FETCH='1', GIT_NO_REPLACE_OBJECTS='1')
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith('GIT_')}
+    env.update(GIT_ALLOW_PROTOCOL='', GIT_NO_LAZY_FETCH='1', GIT_NO_REPLACE_OBJECTS='1',
+               GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull)
     return subprocess.check_output(['git', *args], cwd=ROOT, env=env, stderr=subprocess.DEVNULL)
 
 
@@ -63,7 +68,24 @@ def changes_between(base, head):
     return changes
 
 
-def moderate(head, changes, directory, errors):
+class PullRequestError(ValueError):
+    pass
+
+
+def check_pull_request(number, base, head):
+    # The runner fetched these two refs from its configured server. Never
+    # resolve branch names supplied by a contributor, or fetch missing objects.
+    try:
+        for ref, expected in (('HEAD', base), ('refs/remotes/origin/main', base),
+                              (f'refs/pull/{number}/head', head)):
+            if git('rev-parse', '--verify', ref + '^{commit}').strip() != expected.encode('ascii'):
+                raise PullRequestError
+        git('merge-base', '--is-ancestor', base, head)
+    except subprocess.CalledProcessError as exc:
+        raise PullRequestError from exc
+
+
+def moderate(base, head, changes, directory, errors):
     changed = {item['file']: item for item in changes if item['file']}
     records = git('ls-tree', '-rzl', head, '--', 'examples/gallery').split(b'\0')[:-1]
     if not 1 <= len(records) <= gallery.MAX_FILES:
@@ -104,6 +126,14 @@ def moderate(head, changes, directory, errors):
         change['sha256'] = item['sha256']
         # Never pass free-form validator diagnostics or PR text into Actions.
         change['errors'].extend(error['code'] for error in item['errors'])
+        if change['action'] == 'modified' and not change['errors']:
+            # A contributor can skip 'propose'. Keep direct PRs compatible
+            # with 'sync --update', which preserves both name and class.
+            prior = git('cat-file', 'blob', f'{base}:examples/gallery/{name}')
+            before = gallery.validate_entry(gallery._parse_entry_bytes(prior, name))
+            after = gallery.validate_entry(gallery.load_entry(directory / name))
+            if before.name != after.name or before.entry_class != after.entry_class:
+                change['errors'].append('E_GALLERY_IDENTITY')
         for error in item['errors']:
             owner = error.get('conflict_with')
             if owner:
@@ -119,7 +149,7 @@ def review(base, head):
     changes = changes_between(base, head)
     errors = [] if changes else ['E_GALLERY_EMPTY']
     with tempfile.TemporaryDirectory() as tmp:
-        valid = bool(changes) and moderate(head, changes, Path(tmp), errors)
+        valid = bool(changes) and moderate(base, head, changes, Path(tmp), errors)
     for item in changes:
         if not item['errors'] and not item['sha256']:
             item['errors'].append('E_GALLERY_IO')
@@ -163,12 +193,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('base')
     parser.add_argument('head')
+    parser.add_argument('--pull-request', help='номер PR для сверки с origin/main и refs/pull/N/head')
     parser.add_argument('--json', action='store_true')
     args = parser.parse_args()
     if not all(re.fullmatch('[a-f0-9]{40}|[a-f0-9]{64}', rev) for rev in (args.base, args.head)):
         parser.error('Укажите полные идентификаторы объектов Git.')
+    if args.pull_request is not None and not re.fullmatch('[1-9][0-9]{0,18}', args.pull_request):
+        parser.error('Укажите положительный номер заявки.')
     try:
+        if args.pull_request:
+            check_pull_request(args.pull_request, args.base, args.head)
         report = review(args.base, args.head)
+        if args.pull_request:
+            check_pull_request(args.pull_request, args.base, args.head)
+            report['pull_request'] = int(args.pull_request)
+    except PullRequestError:
+        print('E_GALLERY_PR — ' + HINTS['E_GALLERY_PR'], file=sys.stderr)
+        return 2
     except (ValueError, OSError, subprocess.CalledProcessError, check_gallery.OfflineViolationError,
             check_gallery.servicecatalog.CatalogError, check_gallery.db.DbError, gallery.GalleryError):
         print('E_GALLERY_IO — ' + HINTS['E_GALLERY_IO'], file=sys.stderr)

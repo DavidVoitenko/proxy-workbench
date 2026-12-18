@@ -65,6 +65,8 @@ def _parser():
                          help='add one pinned GET to a fixture log in a new file')
     journal.add_argument('--repeat-fixture', metavar='HAR', action=_Selection,
                          help='repeat one fixture log entry with --entry and --fixture-sha256 in a new file')
+    parser.add_argument('--text-sha256', action=_Selection, metavar='HEX',
+                        help='approve one pinned text response with --compare-group, including on --repeat')
     parser.add_argument('--compare-group', metavar='ID', action=_Selection,
                         help='record the primary group, or with --repeat test the separately approved group once')
     parser.add_argument('--entry', type=int, metavar='N', action=_Selection,
@@ -103,6 +105,10 @@ def _request(args):
                 or args.before is not None or args.timeline or args.entry is not None):
             raise _Error('use a distinct --compare-group with a single recording or --repeat')
         body['compare_group'] = args.compare_group
+    if args.text_sha256 is not None:
+        if args.compare_group is None or not re.fullmatch('[a-f0-9]{64}', args.text_sha256):
+            raise _Error('use --text-sha256 with --compare-group and 64 lowercase hex characters')
+        body['text_sha256'] = args.text_sha256
     if args.country:
         body['country'] = args.country
     return body
@@ -152,7 +158,7 @@ def _post(port, token, body):
             if response.status_code == 503 and delay:
                 reason = ('pause storage error, the request may have reached the service. '
                           'Check disk space and permissions and wait the full Retry-After even after restart')
-            if response.status_code == 502 and 'fixture_sha256' in body:
+            if response.status_code == 502 and ('fixture_sha256' in body or 'text_sha256' in body):
                 reason = 'check transfer, fixture consent, headers, body and SHA-256'
             if response.status_code == 403 and ('client_session' in body or 'save_session' in body):
                 reason = 'check access, HAR and feedback permission, scope and session expiry or reuse'
@@ -168,7 +174,7 @@ def _post(port, token, body):
         return raw, int(delay or 0)
 
 
-def _sample(raw, *, timeline=False, entry=None, fixture_sha256=None):
+def _sample(raw, *, timeline=False, entry=None, fixture_sha256=None, text_role=None):
     doc = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
     if timeline:
         log = doc['log']
@@ -181,7 +187,7 @@ def _sample(raw, *, timeline=False, entry=None, fixture_sha256=None):
         row = log['entries'][-1 if entry is None else entry - 1]
         sample = owner_fetch_har.timeline_sample(log, row)
     else:
-        owner_fetch_har.check_layout(doc, fixture_sha256=fixture_sha256)
+        owner_fetch_har.check_layout(doc, fixture_sha256=fixture_sha256, text_role=text_role)
         sample = doc
     return doc, har_report_compare.analyze(sample, 'recording', {'owner.invalid'})
 
@@ -340,7 +346,8 @@ def _run(args):
         raise _Error('--report-unavailable requires --session-file without a recording')
     if local or args.save_session is not None:
         if (not 1 <= args.port <= 65535 or args.timeline
-                or any(v is not None for v in (args.before, args.repeat, args.fixture_sha256, args.compare_group))):
+                or any(v is not None for v in (args.before, args.repeat, args.fixture_sha256, args.text_sha256,
+                                               args.compare_group))):
             raise _Error('check the port and use session options without comparison, timeline or fixture')
         if local and (args.confirm_get or any(v is not None for v in (args.preset, args.country, args.output))):
             raise _Error('use --session-file alone for lookup, add --save-session for another recording')
@@ -368,11 +375,15 @@ def _run(args):
     before = None
     history = []
     source = args.repeat if args.repeat is not None else args.before
+    text_role = None
+    if args.text_sha256 is not None:
+        text_role = 'comparison' if args.repeat is not None else 'primary'
     if source is not None:
         timeline = args.timeline or args.entry is not None
         limit = owner_fetch_har.MAX_HAR_BYTES * (owner_fetch_har.MAX_TIMELINE_ENTRIES if timeline else 1)
         try:
-            prior, before = _sample(_read(source, limit), timeline=timeline, entry=args.entry)
+            prior, before = _sample(_read(source, limit), timeline=timeline, entry=args.entry,
+                                    fixture_sha256=args.text_sha256, text_role='primary' if text_role else None)
             if args.repeat is not None:
                 body['repeat_scope'] = prior['log'][owner_fetch_har.SCOPE_FIELD]
                 if args.compare_group is not None:
@@ -413,7 +424,7 @@ def _run(args):
         except (httpx.HTTPError, OSError, ValueError):
             raise _Error('Desktop connection failed, the GET may already have been sent') from None
         try:
-            if args.fixture_sha256 is not None and delay:
+            if (args.fixture_sha256 is not None or text_role) and delay:
                 raise _Error('service paused, no fixture saved')
             if journal:
                 envelope = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
@@ -442,7 +453,8 @@ def _run(args):
                     public = _public_card(card)
                     session = dict(client_session=token, delivery_id=card['delivery_id'])
                     raw = json.dumps(envelope['recording']).encode('ascii')
-            document, after = _sample(raw, fixture_sha256=args.fixture_sha256)
+            document, after = _sample(raw, fixture_sha256=args.fixture_sha256 or args.text_sha256,
+                                      text_role=text_role)
             if journal and owner_fetch_har.FIXTURE_SCOPE_FIELD not in document['log']:
                 raise ValueError
         except (ValueError, KeyError, TypeError, RecursionError):

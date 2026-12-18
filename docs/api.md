@@ -927,6 +927,20 @@ each request and discards the group when freshness or publication changes.
 Age, latency, throughput, hosting and anonymity filters still use their
 own selection rules.
 
+### Open a result card while a list is loading
+
+Read `endpoint_id` from a listed item and request `GET /v1/results/{id}`
+with `read.results.detail` on the same collection. A key with only
+`read.results` can list rows but cannot open the card. An unknown ID and
+an ID outside the allowed collections both return 404.
+
+The first lookup indexes a prefix of the current publication. A later
+lookup extends it if needed. A deep or missing ID can still require the
+entire publication. The index stores positions, so lookups see updated
+ages after expiry. Each request checks access again. A new publication
+starts a new index. For a stable identity use the ID, since several
+protocols may share a `host:port` name.
+
 ### Page through a filtered result list
 
 Follow `next_cursor` to read every page of a filtered `/v1/results` listing:

@@ -8,8 +8,9 @@ or [schedule one approved move](#schedule-one-approved-move). For a finite
 set of exclusively owned home IPv4 addresses you can also
 [maintain one authorization](#maintain-approved-home-addresses). Monitoring
 with `--watch-ip` stays read-only. These commands are separate from
-[automatic provider refresh](provider-adapters.md). Only a synthetic
-Webshare transport has been tested.
+[automatic provider refresh](provider-adapters.md). Local tests exercise
+the CLI over TLS against an isolated test API. No live Webshare plan or
+credentials were used.
 
 ## Before you start
 
@@ -447,11 +448,12 @@ balance. The CLI reports the number of such matches in `reconciled`.
 If moves remain, the same approved run continues at the chosen interval.
 Any further move needs a fresh series of matching polls.
 
-Verification consumes one poll from `--checks`. A lost creation reply,
-a mismatch, a failed verification, HTTP 429 or exhaustion of the checks
-ends the run. No write is retried. Respect any `wait_seconds` and check
-the dashboard. For a pending removal on an unstable connection, use
-[bounded read-only retries](#retry-verification-on-an-unstable-connection).
+Each verification attempt consumes one poll from `--checks`. A lost
+creation reply, a mismatch, HTTP 429 or exhaustion of the checks ends
+the run. A connection loss during verification also ends the run unless
+you enable [bounded read-only retries](#retry-verification-on-an-unstable-connection)
+in the CLI. No write is retried. Respect any `wait_seconds` and check
+the dashboard.
 
 After a restart, the CLI command above first checks any saved removal.
 You can limit that run to one poll with `--checks 1`. If more polls and
@@ -544,19 +546,39 @@ repeat a write to find out whether it succeeded.
 
 If the connection drops again while checking a saved removal, you can
 allow a limited number of extra checks in the terminal. Use the original
-home plan, including after a restart. This example allows three attempts
-in total, with a minute between a lost connection and the next attempt.
+home plan, including after a restart. To keep automatic maintenance
+running through a second disconnect, include both verification options.
+
+```sh
+python -m proxy_workbench provider-allowlist --snapshot home.json --maintain-ip --apply --verify-on-poll --retry-reads 2 --interval 60 --checks 5
+```
+
+If the first two polls match and the removal reply is lost, the command
+has three polls left to verify that move. A partially read response consumes a
+poll. The command waits a minute and starts the entire verification
+again if the retry budget, poll limit and approval period allow it.
+The retry budget applies separately to each interrupted removal.
+`read_attempts` counts all verification attempts in this run. The first
+mismatch in the plan or list stops verification before the next request.
+Check the dashboard before deciding whether to verify again.
+
+If the command restarts with a pending removal, it verifies that removal
+first. An exact match counts one move. Starting new moves after a restart
+still requires a fresh preview and both phrases. Within an approved run,
+the next move still needs a full series of new observations. Retries
+never apply to ordinary observations, creation, or deletion.
+
+To verify a single pending removal and exit, use this command. It allows
+three attempts in total and cannot start maintenance.
 
 ```sh
 python -m proxy_workbench provider-allowlist --snapshot home.json --reconcile-ip --retry-reads 2 --interval 60
 ```
 
-`--retry-reads` accepts 1–9 additional attempts. The interval defaults to
-300 seconds and accepts 60–86400. Without this option, verification runs
-once. Each retry starts the entire GET sequence again. No partial reading
-carries over. The result includes `read_attempts` once checks begin. The
-first full match counts the move once and ends the command. No attempt
-can create or remove an authorization or start maintenance.
+The first full match counts the move once and ends this command. Both
+commands accept 1–9 additional attempts with `--retry-reads`. Without it,
+verification runs once. The interval defaults to 300 seconds and accepts
+60–86400. Each verification attempt uses GET only.
 
 Only a transport failure such as a timeout or interrupted response can
 trigger another attempt. A mismatch, invalid response, HTTP error, changed

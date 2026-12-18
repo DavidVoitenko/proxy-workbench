@@ -131,7 +131,7 @@ class NativeClients(unittest.TestCase):
             if 'proxies' in doc:
                 # The misspelling is the actual YAML key in pinned Mihomo.
                 doc['tls'] = {'custom-certifactes': [pem(ca).decode()]}
-            elif 'outbounds' in doc:
+            elif 'outbounds' in doc and 'tls' in doc['outbounds'][0]:
                 doc['outbounds'][0]['tls']['certificate'] = [pem(ca).decode()]
             return encode(doc)
 

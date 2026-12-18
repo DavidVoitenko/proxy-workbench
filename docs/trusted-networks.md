@@ -418,13 +418,18 @@ ModemManager on the system bus. GSM requires the operator code and APN.
 CDMA requires a known serving system and network ID with CDMA 1x
 registration. The system `ip` utility must show a single main-table default
 route over the modem for each default IP family, with no competing default.
+On a serial GSM modem the default route must use the active PPP data
+interface (for example, `ppp0`). NetworkManager may list the modem itself
+as `ttyACM0`. Two defaults on the same data interface still block return,
+even if one has a higher metric.
 An unreadable, inconsistent or ambiguous result cannot resume the port.
 
 Only an in-memory fingerprint binds the port to this profile, modem,
 serving network, data interface, default IP families and daemon instances.
 A fresh activation of the same profile can match after an IP address
-change. A different profile on the same modem, a different operator or
-a daemon restart cannot match. Desktop does not request the subscriber
+change. A different profile on the same modem cannot match, even with
+the same operator and APN. Changing operators or restarting either daemon
+also prevents automatic return. Desktop does not request the subscriber
 identity (IMSI), phone number, credentials or profile name. The browser
 receives no modem or profile identifiers. This check does not authenticate
 the subscriber.

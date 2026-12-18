@@ -85,7 +85,9 @@ def uplink():
         if ((link / 'type').read_text().strip() != '1' or (link / 'tun_flags').exists()
                 or (link / 'carrier').read_text().strip() != '1'):
             return None
-        return dev, int((link / 'ifindex').read_text()), route.get('gateway')
+        # DHCP can replace the source while the gateway and AP stay put.
+        # Compare the selected address, not volatile metrics or lease timers.
+        return dev, int((link / 'ifindex').read_text()), route.get('gateway'), route.get('prefsrc')
     except OSError:
         return None
 

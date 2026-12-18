@@ -118,8 +118,13 @@ and replace the pair with a reviewed version generated without both flags.
 - Start manually with a single active IPv4 default route in the main
   table over an Ethernet-style link with carrier. The service checks that
   route locally every second. It recognizes changes to the device name,
-  interface index or gateway, including a replacement link with the same
-  name. The supervisor compares the boot and awake clocks to notice
+  interface index, gateway or preferred IPv4 source address (`prefsrc`).
+  This catches a new DHCP address even on the same link and gateway
+  when the default route reports the source. Renewing the same address
+  or changing only the route metric does not trigger a restart. If the
+  route omits `prefsrc`, an address change alone can go undetected.
+  Regenerate, review and install the complete pair to update an older
+  supervisor. The supervisor compares the boot and awake clocks to notice
   suspension of at least one second even if the device and gateway stay
   the same. On the first observed loss or change the supervisor stops
   the old core while the guard stays active. It waits for the new route
@@ -677,6 +682,33 @@ and no capture drops. The [offline tests](../tests/test_tunwifi216.py)
 also cover a change during a connectivity reading and a missing association.
 The guest had no external network. This test did not cover physical radios,
 DHCP, public connectivity checks or signing in to a portal.
+
+### DHCP, sleep and portal sign-in in one session
+
+In another isolated Debian ARM64 guest the Desktop controller started
+the protected tunnel once. The Wi-Fi station roamed within one activation,
+then the guest entered `s2idle` and woke on an RTC alarm. The simulated
+access points shared the sleeping guest, so the lab restarted hostapd
+on the access points at wake. NetworkManager reconnected the station
+automatically. The DHCP server rejected the old lease and supplied a
+different IPv4 address with the same gateway. Switching to another SSID
+then changed both the address and gateway and triggered a portal pause.
+
+A local HTTP client submitted the test portal's form. An invalid voucher
+kept the tunnel paused. After the server accepted a valid voucher and
+NetworkManager reported full connectivity on both families, the tunnel
+returned automatically. All three recoveries kept the original guard
+and supervisor, replaced the core and TUN, and delivered fresh IPv4 TCP
+traffic through the test HTTPS exit. Direct TCP failed during the pause.
+The station capture showed no unexpected outgoing IP packets and no
+capture loss during repeated IPv4 and IPv6 TCP and UDP probes.
+
+The lab ran the login form and connectivity checks over guest loopback.
+Workbench did not submit the form or permit a direct connection to an
+external portal. Physical radios and public sign-in services were outside
+this test. The [lease tests](../tests/test_handoff217.py) isolate a source
+change without sleep or a new connection, including a change during the
+last check before restart.
 
 ### Home recovery after route loss
 

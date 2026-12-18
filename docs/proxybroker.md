@@ -39,7 +39,8 @@ your own. The port commands require [an approved account](#start-a-personal-port
 
 Public providers, judges, anonymity levels, DNS blocklist lookups and POST
 checks remain unsupported. The adapter rejects `--judge`, `--lvl`,
-`--dnsbl`, `--post` and `--verify-ssl`. For `serve`, see
+`--dnsbl`, `--post`, `--verify-ssl` and `-ssl`. A saved tunnel does not
+establish the certificate policy of a new request. For `serve`, see
 [TCP settings](#choose-the-tcp-queue-and-http-request-mode).
 The original package and its modules stay untouched.
 
@@ -66,6 +67,10 @@ python -m proxy_workbench proxybroker run --file fresh.json --confirm-owner --le
   and an empty `level`. On the Python object, `proxy.types` remains a
   dictionary. Use [verified types](#match-any-verified-protocol-in-an-existing-script)
   when a URI scheme alone is insufficient.
+- With `-f json`, the unpaged array follows the 0.3.2 queue writer. It puts
+  each record on its own line with commas between records, leaves a blank
+  line in an empty array and stops immediately after `]`. A page still uses
+  the Workbench `items` and `next_cursor` object.
 - Omit the option for Workbench JSON including the scheme and timestamps.
   The two formats use the same freshness, owner and filter checks.
 
@@ -85,13 +90,18 @@ are separate. The following results apply to the temporary import on Python 3.14
 
 The upstream README's `grab` flags work with a local source and a new
 output file. Its `find` and `serve` examples request `--lvl High`, which
-saved results cannot establish. The original `--log` and `-ssl` options
-are unavailable. On `serve`, `--data` selects the Workbench directory.
+saved results cannot establish. Use [local logs](#inspect-a-local-selection)
+for `find` and `grab`. On `serve`, `--data` selects the Workbench directory.
 The `serve` command does not offer strict multi-protocol checking. One account handles the traffic.
 
 To repeat the release tests from this repository, set
 `PROXY_WORKBENCH_TEST_PROXYBROKER_032` to the absolute path of the tagged
-`examples` directory and run `python -m unittest -v tests.test_livebroker215`.
+`examples` directory and run the following command.
+
+```sh
+python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217
+```
+
 The tests check SHA-256 before running each example in temporary storage.
 They need no upstream installation. The local server case uses an existing
 `aiohttp` installation and restricts test sockets to loopback.
@@ -213,12 +223,15 @@ No new checks start. Keep the same strict setting when resuming a page.
 ### Match any verified protocol in an existing script
 
 If your consumer checks `"HTTPS" in proxy.types`, the URI scheme alone
-can miss a working tunnel on an `http://` endpoint. Use `run --verified-types`
-with the [private collection arguments](#read-a-private-collection-directly).
+can miss a working tunnel on an `http://` endpoint. Add `--verified-types`
+to `find`, `grab` or `run` with the [private collection arguments](#read-a-private-collection-directly).
+For a page, keep this flag unchanged when supplying the cursor.
 The [queue example](../examples/proxybroker/queue_app.py) keeps its
 `from proxybroker import Broker` import and its original `find` call.
 
 ```sh
+python -m proxy_workbench proxybroker --log INFO find "$@" --verified-types --types HTTP HTTPS -c DE NL -l 10 --legacy-output -f json
+python -m proxy_workbench proxybroker grab "$@" --verified-types --types HTTPS -f txt
 python -m proxy_workbench proxybroker run "$@" --verified-types examples/proxybroker/queue_app.py
 ```
 
@@ -450,7 +463,10 @@ For a file or collection, use the following queue operations.
   keyword. Only `timeout=8`, `max_conn=200`, `max_tries=3`, `judges=None`,
   `providers=None` or [local lists](#select-from-several-local-provider-lists),
   and `verify_ssl=False` are accepted for saved results.
-  These configure no requests and change no certificate policy.
+  The deprecated integer spellings `max_concurrent_conn=200` and
+  `attempts_conn=3` work with those same defaults for files and collections.
+  A nondefault value in either spelling fails. These configure no requests
+  and change no certificate policy.
 - Use `await broker.find(types=['HTTP', 'HTTPS'], countries=['DE'], limit=10)`
   or `await broker.grab(countries=['NL'], limit=5)`. Either accepts all three
   filters by keyword. Positional calls can use
@@ -517,6 +533,9 @@ Both imports expose these fields on queue items.
 | Field | Local meaning |
 |---|---|
 | `geo.code`, `geo.name` | Endpoint country code and its English name from the Workbench country list. An unknown name is `None`. |
+| `geo.region_code`, `geo.region_name`, `geo.city_name` | All three return `None`. Unpacking `geo` still gives two country fields. |
+| `avgRespTime` | Legacy alias for `avg_resp_time` in seconds, or `None` if missing. |
+| `schemes` | HTTP client scheme names inferred from `types` as in 0.3.2. SOCKS5 maps to both HTTP and HTTPS. This mapping adds no measured protocols. Read `scheme` for the endpoint URI. |
 | `is_working` | True only for a saved successful transfer still within its validity window. Fresh JSON lacks this evidence and returns False. No network test or new permission check occurs. |
 | `stat` | A copy with `requests` and an `errors` counter. All failed attempts share the key `failed`. |
 | `error_rate` | Failed attempts divided by total attempts for the selected measurement, rounded to two decimals. |
@@ -666,8 +685,16 @@ before or after `find` or `grab` to count results after filters, limits and pagi
 The CLI writes one JSON summary to stderr on success. Stdout or the
 output file still contains only the requested results.
 
+For diagnostics, pass `--log LEVEL` once before or after either command.
+`INFO` reports how many records were selected. `DEBUG` and `NOTSET` also
+show the source kind. `WARNING` or a bare `--log` reports an empty selection.
+`ERROR` and the default `CRITICAL` keep successful calls silent. These logs
+contain no addresses, input paths or request data. Failures still use the
+fixed JSON error. With logging enabled, read the final stderr line for
+`--show-stats`, or omit `--log` for a single JSON document.
+
 ```sh
-python -m proxy_workbench proxybroker find "$@" -i addresses.txt --show-stats --json
+python -m proxy_workbench proxybroker --log DEBUG find "$@" -i addresses.txt --show-stats --json
 python -m proxy_workbench proxybroker grab --file my-fresh.json --limit 5 --show-stats
 ```
 

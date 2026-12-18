@@ -92,7 +92,7 @@
     const cache = button(text('coreCache'), () => review('core-cache'));
     const coreErrors = {
       core_busy:'coreBusy', download_failed:'coreInterrupted', download_timeout:'coreInterrupted',
-      mirror_plan_required:'coreConfig', invalid_mirror_plan:'coreConfig', invalid_mirrors:'coreConfig',
+      download_refused:'coreRefused', mirror_plan_required:'coreConfig', invalid_mirror_plan:'coreConfig', invalid_mirrors:'coreConfig',
       public_key_missing:'coreConfig', invalid_public_key:'coreConfig',
       install_plan_mismatch:'coreStale', changed_file:'coreStale', version_not_newer:'geoFloor',
       core_pin_mismatch:'coreMismatch', platform_mismatch:'coreMismatch', version_mismatch:'coreMismatch',
@@ -124,7 +124,11 @@
         let message;
         if (fetch) {
           status.textContent = text('coreExpected', data);
-          for (const source of data.mirrors) output.append(hint(source));
+          for (const source of data.mirrors) {
+            const address = hint(source);
+            address.style.overflowWrap = 'anywhere';
+            output.append(address);
+          }
           message = [text('coreAsk', data), ...data.mirrors, data.catalog_sha256];
         } else {
           const {current, core} = data;

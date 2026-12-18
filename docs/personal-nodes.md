@@ -1,4 +1,4 @@
-# Check your own TLS nodes and use one from an application
+# Check your own encrypted nodes and use one from an application
 
 This workflow belongs to the source checkout. It requires the separately
 [installed, pinned Mihomo core](vpn-distribution.md) for node checks. Keep
@@ -17,24 +17,54 @@ with mode 0600 or 0400 and no extra hard links. On Windows use Python
 ACL. The system and local Administrators may also have access. Run
 Workbench under your ordinary account.
 
-Use a literal public IPv4 for each server and a lower-case DNS name in
-`sni` that matches its certificate. The links must describe TCP with TLS.
+Use a literal public IPv4 for each server. Applications use TCP to one approved HTTPS service.
+For VLESS, VMess and Trojan, use TLS and a lower-case DNS name in
+`sni` that matches the node certificate.
 
 | Format | Required fields |
 | --- | --- |
 | [VLESS](https://wiki.metacubex.one/en/config/proxies/vless/) | `vless://UUID@IP:PORT?security=tls&type=tcp&encryption=none&sni=NAME` |
 | [VMess](https://wiki.metacubex.one/en/config/proxies/vmess/) | `vmess://` followed by a Base64 JSON object with `add`, `port`, `id`, `net` set to `tcp`, `tls` set to `tls`, and `sni`. Use version 2, `aid` zero and `scy` auto. |
 | [Trojan](https://wiki.metacubex.one/en/config/proxies/trojan/) | `trojan://PASSWORD@IP:PORT?security=tls&type=tcp&sni=NAME`. Percent-encode delimiters in a password of 12–128 printable non-space ASCII characters. |
+| [Hysteria 2](https://v2.hysteria.network/docs/developers/URI-Scheme/) | `hysteria2://PASSWORD@IP:PORT/?sni=NAME&alpn=h3`. The `hy2://` spelling is also accepted. |
+| [TUIC v5](https://wiki.metacubex.one/en/config/proxies/tuic/) | `tuic://UUID:PASSWORD@IP:PORT/?sni=NAME&alpn=h3`. Use a nonzero UUID with hyphens. |
+| Shadowsocks AEAD | `ss://USERINFO@IP:PORT` with URL-safe Base64 of `METHOD:PASSWORD` as `USERINFO`. Use `aes-128-gcm`, `aes-256-gcm` or `chacha20-ietf-poly1305` and a unique random password of 12–128 printable non-space ASCII characters. |
+| Shadowsocks 2022 | `ss://METHOD:KEY@IP:PORT`. Use `2022-blake3-aes-128-gcm` with a 16-byte key or `2022-blake3-aes-256-gcm` with a 32-byte key. Percent-encode the standard padded Base64 key. Leave the method and separating colon in plain text. |
 
-Use the UUID assigned by your server. Labels on URI links are ignored.
+Use the UUID or secret assigned by your server. Labels on URI links are ignored.
 One malformed link, duplicate or unsupported transport rejects the whole
-file. Certificate exceptions, other protocols including plain Shadowsocks,
-arbitrary core settings and plugins are unsupported. Never paste a link in
-command arguments, logs or screenshots. The file contains credentials.
+file. Certificate exceptions, plaintext or unauthenticated ciphers, plugins,
+arbitrary core settings and legacy links that wrap the entire Shadowsocks
+address in Base64 are unsupported. Never paste a link in command arguments,
+logs or screenshots. The file contains credentials.
+
+### Use a private QUIC server
+
+For Hysteria 2 and TUIC v5, your connection to your own server must allow
+UDP on the single configured port. The client negotiates QUIC with TLS,
+checks the node certificate against `sni` and uses `h3`. Workbench
+separately verifies the certificate of your HTTPS service through that
+connection. Only the approved destination on TCP 443 can use the exported
+client port. This does not enable forwarding UDP from other applications.
+
+Use a 12–128 character printable ASCII password without spaces.
+Percent-encode delimiters in the password. Use a lower-case DNS name for
+`sni` and a single explicit server port. The optional `alpn` must be `h3`.
+Only `insecure=0` is accepted if that field is present. A token-only TUIC
+v4 link, another transport option, a port range, a duplicate field or an
+insecure certificate setting rejects the list before a connection is made.
+An identical `hy2` and `hysteria2` entry is a duplicate.
+
+The CLI reports both Shadowsocks formats as `ss`. Desktop shows
+**Shadowsocks · AEAD**. The shared secret authenticates encrypted data
+between the client and your node. This hop uses no node certificate or SNI.
+Workbench still verifies the HTTPS service certificate and hostname through
+the node. A wrong secret or certificate prevents the port from opening and
+blocks profile export. Use a different password for the local port.
 
 ## Check nodes in Desktop
 
-1. Disable gateway LAN access. Open **Gateway → Personal TLS nodes**.
+1. Disable gateway LAN access. Open **Gateway → Personal nodes**.
    Enter the absolute path and the lower-case hostname of your own HTTPS
    endpoint. Use just the name. The endpoint must accept `HEAD /` on TCP
    port 443 and present a trusted certificate for that name.
@@ -71,7 +101,7 @@ in the result rows.
 
 ## See live results and continue a stopped check
 
-During a batch, **Gateway → Personal TLS nodes** shows each completed
+During a batch, **Gateway → Personal nodes** shows each completed
 response. Choose **Cancel** to stop starting new requests. A previously
 sent request may finish. Its result counts toward progress. To continue,
 leave the original path and hostname in place and choose **Review
@@ -83,7 +113,7 @@ HTTP 429 ends the series even if the core exits at the same time.
 After changing networks, credentials, file contents, target, core or
 denylist, start a new review.
 
-In **Results**, select **Include my latest TLS node checks**. The private
+In **Results**, select **Include my latest node checks**. The private
 rows appear in the same table as ordinary proxies. They show the protocol,
 response, elapsed time when available and local check time. Counts, page
 selection, sorting, filters and bulk exports of public addresses stay
@@ -195,7 +225,7 @@ Use this CLI mode only for a subscription, nodes and HTTPS test service
 you operate. Prepare the private URL file and independent SHA-256 as
 above. Supply the publisher name separately with `--subscription-host`.
 Here `--target` is the service the nodes should reach. Omit `--output`.
-The same eight-node limit, TLS rules and public destination checks apply.
+The same eight-node limit, encryption rules and public destination checks apply.
 
 1. Preview the two hostnames and the direct download. This step sends no
    requests. Save the `subscription_preview` response’s `confirm` privately
@@ -239,7 +269,7 @@ This workflow cannot serve a port or export a tunnel.
 ## Export a local port for Mihomo or sing-box
 
 Use this CLI option when a separate client should run the port. It needs
-one of your own TLS nodes and a hostname you operate. Choose a free port
+one of your own encrypted nodes and a hostname you operate. Choose a free port
 from 1024 through 65535 on the client machine and a new private output
 directory. Start with a preview.
 
@@ -295,8 +325,8 @@ or `windows` for the external client and review the exact IP and row.
 1. Set the browser to ask where to save files, or use a private download
    directory. The downloaded profile contains the selected node's credential.
 2. After checking your list, choose **Split TUN** next to a passed row
-   in **Gateway → Personal TLS nodes**. In **Results**, enable **Include
-   my latest TLS node checks** to get the same action. Keep the original
+   in **Gateway → Personal nodes**. In **Results**, enable **Include
+   my latest node checks** to get the same action. Keep the original
    file path and hostname in Gateway, or re-enter both after a reload.
 3. Enter the public IPv4 of your own HTTPS service, choose the client
    platform and select **Review split TUN**. Check the row and protocol,
@@ -339,6 +369,25 @@ from the administrator-installed default-route service.
 
 ## Verification scope
 
+For Hysteria 2 and TUIC v5, a Linux ARM64 guest without an external
+network adapter fetched a pinned subscription and checked both entries.
+An isolated sing-box server accepted the [Mihomo](https://wiki.metacubex.one/en/config/proxies/hysteria2/)
+and sing-box clients. Four exported client profiles passed authorized
+HTTP CONNECT and SOCKS5 tests. The two Linux split TUN profiles selected
+only the reviewed /32. An incorrect node secret, a mismatched node or
+destination certificate name, and a 429 response prevented export.
+The tests used temporary secrets and a local test CA.
+
+On macOS ARM64, six native exports for Shadowsocks AES-256-GCM,
+Hysteria 2 and TUIC v5 passed HTTP CONNECT and SOCKS5 tests in
+Mihomo 1.19.35 and sing-box 1.14.9. The [loopback test](../tests/test_quicnodes217.py)
+used a temporary CA. For QUIC, this Mihomo version did not recognize the
+test CA in its global custom certificates at startup. The harness pinned
+the non-leaf test CA and checked rejection of a wrong name. Workbench
+does not add that pin to user exports. Use a certificate already trusted
+by the chosen core. A private CA and system TUN on macOS remain unverified
+in the ordinary configuration.
+
 A disposable Linux ARM64 guest with no external adapter hosted the CLI.
 A separate namespace provided the approved list, three real TLS listeners
 and a private HTTPS endpoint. The pinned core passed all three protocols,
@@ -370,6 +419,18 @@ HTTP CONNECT and SOCKS5 with status 204. Other destinations, missing
 credentials and loss of the node fail while the origin stays up.
 A wrong node TLS name and HTTP 429 prevent export. No system trust or
 routing settings are changed.
+
+A second offline Linux ARM64 run exercised all five Shadowsocks methods
+against a sing-box 1.14.9 server in a separate network namespace. The CLI
+fetched a pinned snapshot and checked a subscription in memory with two
+approvals. Mihomo 1.19.35 checked the saved file and served each row.
+Both exported clients passed HTTP CONNECT and SOCKS5 with status 204
+and rejected missing local credentials, another host and another port.
+All five Linux split TUN profiles routed the approved /32 and returned
+204 over verified HTTPS. A wrong node key, a mismatched HTTPS certificate
+name and HTTP 429 each prevented profile export.
+[Shadowsocks tests](../tests/test_node217.py) cover parsing, restricted
+profiles, local policy, consent and Chrome review with a simulated core.
 
 Native Windows and macOS tunnel operation
 and external providers were not tested. There is no public-node collection or automatic rotation.

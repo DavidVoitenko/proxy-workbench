@@ -283,9 +283,36 @@ blocks future downloads but cannot erase a configuration already imported.
    Keep the page open. **Forget URL now** cancels the check and clears
    the link. A failed or repeated check disables copying, opening and
    the optional Mihomo download until verification succeeds.
-3. For a matching profile, tap **Open in Clash** on Android or **Open in
-   sing-box** on Android or iOS. Check the app named in the device prompt
-   before accepting. Confirm the remote profile import inside the client.
+3. For a matching profile, tap **Open in Clash** on Android or Linux,
+   or **Open in sing-box** on Android or iOS. Check the app named in the
+   device prompt before accepting. If the client requests confirmation,
+   review the remote profile before importing it.
+
+**Linux with Clash Verge Rev.** Start the trusted client first and finish
+its initial setup. Keep System Proxy and TUN off while checking the import.
+If prompted about the service, **Continue with Sidecar** is enough for this
+check. Keep TLS certificate verification enabled in both apps.
+
+Choose **Device → Linux** explicitly before activation. After checking the
+subscription and clicking **Open in Clash**, verify that Firefox names
+**Clash Verge** as the handler for `clash://` before choosing **Open Link**.
+Cancel if it offers an unexpected app. Other formats on Linux use
+**Copy subscription URL** after verification.
+
+In **Profiles**, look for **Proxy Workbench**. The Linux link supplies this
+name because the client can otherwise display the secret part of the URL
+as the profile title. The app still saves the private URL. After the owner
+changes the selection, click **Refresh** on that profile and check the count
+in **Proxies → Personal**. Revocation blocks further downloads. Remove
+the cached profile separately.
+
+На Linux сначала откройте Clash Verge Rev. На странице приглашения выберите
+**Устройство → Linux**, затем **Активировать приглашение**, **Проверить
+подписку** и **Открыть в Clash**. В запросе браузера проверьте название
+приложения. В **Profiles** найдите **Proxy Workbench**. После изменения
+состава владельцем нажмите **Refresh** на этой карточке и сверьте число
+выходов в **Proxies → Personal**. Включать системный прокси или TUN для
+проверки импорта не нужно. После отзыва удалите сохранённый профиль.
 
 If the download was interrupted, try **Check subscription** again within
 the original minute. Use a current browser with Web Crypto. For a profile

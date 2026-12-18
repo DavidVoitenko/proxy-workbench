@@ -1010,7 +1010,14 @@ def desktop(app, payload):
                     items.append(dict(id=identifier, title=title, name=entry.name, summary=entry.summary, signed=True,
                                       kind=entry.entry_class, sha256=digest,
                                       targets=[target.id for target in entry.spec.targets]))
-        return dict(items=items)
+        result = dict(items=items)
+        if os.environ.get('PROXY_WORKBENCH_GALLERY_REPOSITORY'):
+            from . import community_gallery
+            result['community'] = community_gallery.preview(app)
+        return result
+    if type(payload) is dict and payload.get('action') == 'community':
+        from . import community_gallery
+        return community_gallery.apply(app, payload)
     if (type(payload) is not dict or set(payload) != {'action', 'id', 'sha256', 'confirm'}
             or payload['action'] != 'install' or payload['confirm'] is not True
             or type(payload['id']) is not str or not _ENTRY_ID.fullmatch(payload['id'])

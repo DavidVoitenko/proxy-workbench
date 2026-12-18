@@ -383,7 +383,9 @@ class _Served:
 
     def describe_routes(self, grant):
         if self.regional_dns is not None:
-            grant['dns_revision'] = self.regional_dns.revision
+            grant['dns_revision'] = self.regional_dns.measured.revision
+            if self.regional_dns.sing_box_version is not None:
+                grant['dns_client_version'] = self.regional_dns.sing_box_version
         if self.country_plan is not None:
             grant['country_routed'] = True
             if self.country_plan.approved_direct:
@@ -498,7 +500,7 @@ class Subscriptions:
             return dict(grant=grant, url=f'http://{HOST}:{port}/sub/{token}')
 
     def bind_regional_dns(self, grant_id, approval, *, confirm):
-        """Opt one local Mihomo grant into one already measured revision."""
+        """Opt one local device grant into one already measured revision."""
         from . import vpn_subscription_dns
         key = vpn_grants._grant_id(grant_id)
         with self._lock, self._desk.lock, ExitStack() as publication:
@@ -506,14 +508,14 @@ class Subscriptions:
             if (self._closed or self._desk.closed or not self._permits_delivery()
                     or served is None or key in self._https_only):
                 raise VpnError('not_active')
-            if served.kind != 'clash' or served.country_plan is not None or served.client is not None:
+            if served.kind not in ('clash', 'sing-box') or served.country_plan is not None or served.client is not None:
                 raise VpnError('invalid_kind')
             measured = getattr(self._desk, '_dns_measured', None)
             if (confirm is not True or measured is None or type(approval) is not dict
-                    or type(approval.get('revision')) is not int
-                    or approval != measured.approval() or tuple(served.identities) != (measured.account,)):
+                    or tuple(served.identities) != (measured.account,)):
                 raise VpnError('confirmation_required')
-            old = served.regional_dns
+            binding = vpn_subscription_dns.approve(served.kind, measured, approval)
+            old = served.regional_dns.measured if served.regional_dns else None
             if old and (old.public_key != measured.public_key or old.country != measured.country
                         or old.revision >= measured.revision):
                 raise VpnError('plan_changed')
@@ -525,10 +527,10 @@ class Subscriptions:
             rows = self._store._public(row, self._clock())['selection']
             exits, _ = self._resolve_profile(served, rows, document)
             body = self._render(exits, served.kind, served.credentials, document)
-            vpn_subscription_dns.render(self._desk, measured, body, publication)
+            vpn_subscription_dns.render(self._desk, binding, body, publication, credentials=served.credentials)
             if not self._permits_delivery():
                 raise VpnError('preview_expired')
-            served.regional_dns = measured
+            served.regional_dns = binding
             served.refresh = replace(served.refresh, revision=served.refresh.revision + 1)
             served.sealed = None
             return dict(id=key, dns_revision=measured.revision, transport=measured.transport)
@@ -1142,7 +1144,8 @@ class Subscriptions:
                         raise VpnError('denied')
                     try:
                         with self._desk.lock:
-                            body = vpn_subscription_dns.render(self._desk, served.regional_dns, body, publication)
+                            body = vpn_subscription_dns.render(
+                                self._desk, served.regional_dns, body, publication, credentials=served.credentials)
                     except VpnError:
                         # Keep a live URL pending while a new pair is being reviewed.
                         rows, pending = None, 'selection_conflict'

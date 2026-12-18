@@ -44,6 +44,7 @@ from urllib.parse import parse_qs, urlsplit
 from . import anonymity
 from .local_network import LocalHTTPServer as LocalHTTPServer
 from . import api_job_reads
+from .api_result_index import ResultIndex
 from .api_page_rows import (
     _MAX_MASKS_PER_COLUMN as _MAX_MASKS_PER_COLUMN,
     _AgeBound,
@@ -303,7 +304,7 @@ class _ExportView:
         self._subset_sorts = {}
         self._broad_order = None
         self._throughput_mask = None
-        self._by_name = None
+        self._by_name = ResultIndex()
         self._collections = None
         self._collection_sample = None
         self._uniform = {}
@@ -1050,21 +1051,7 @@ class _ExportView:
 
     def find(self, name):
         """The first published match for each public result identifier."""
-        with self._lock:
-            if self._by_name is None:
-                index = {}
-                for position, row in enumerate(self.rows):
-                    endpoint = row.get('endpoint_id')
-                    if isinstance(endpoint, str) and endpoint:
-                        index.setdefault(endpoint, position)
-                    address = row['proxy']
-                    index.setdefault(address, position)
-                    scheme, _, hostport = address.partition('://')
-                    if scheme in ('http', 'https', 'socks5'):
-                        index.setdefault(hostport, position)
-                self._by_name = index
-            position = self._by_name.get(name)
-            return self.rows[position] if position is not None else None
+        return self._by_name.find(self.rows, name)
 
     def by_country(self, rows, countries):
         """Published endpoint claims are already local. Index each code once."""

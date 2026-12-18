@@ -13,6 +13,8 @@ subscription server does not resolve names or change routes.
 
 ## Deliver a measured regional DNS revision to local Mihomo
 
+For sing-box, see [the separate consent for the client and CA](#deliver-a-measured-regional-dns-revision-to-local-sing-box).
+
 Use one **local Clash subscription** on the same computer as Desktop and
 your loopback DoT or DoH server. Enable VPN preview in Desktop. The
 binding step uses the authenticated owner API. HTTPS invitations, country
@@ -69,6 +71,52 @@ Check the files and complete the new review before retrying. An interrupted
 link cannot be restored from the ordinary subscription journal. After
 locking the vault or restarting, measure a fresh revision and issue a new
 link. Revoke a bound link to end delivery.
+
+## Deliver a measured regional DNS revision to local sing-box
+
+Use a **local sing-box subscription** on the Desktop computer that runs
+your trusted loopback DoT or DoH service. A phone would resolve loopback
+to itself. This workflow excludes HTTPS invitations, country routes and
+multiple exits.
+
+1. Complete [the same Desktop measurement](#deliver-a-measured-regional-dns-revision-to-local-mihomo)
+   with the credential-free Clash input for your one checked account. Desktop
+   publishes the same four files for both clients. Keep the files intact.
+2. In **VPN setup**, choose the matching local **sing-box** grant or issue
+   one with the same account and site rules. Keep the URL private. Before
+   binding, the URL serves the ordinary profile without regional DNS.
+3. Use the authenticated `subscription-dns` request above with the sing-box
+   grant ID and current delivery revision. Replace its `approval` object with
+   the following fields. Copy the six regional values from `region-apply`
+   after checking them. Set `client_version` to your installed core's exact
+   release, from 1.12.0 through 1.15.0. This declaration lets Workbench
+   check the profile format. Workbench does not run or inspect your client.
+
+```json
+{
+  "country": "DE",
+  "revision": 7,
+  "publisher_sha256": "<publisher fingerprint>",
+  "release_sha256": "<signed file digest>",
+  "binding_sha256": "<Desktop binding>",
+  "ca_sha256": "<reviewed CA file digest>",
+  "client_version": "1.14.9"
+}
+```
+
+By confirming, you authorize embedding the public CA certificates in
+this profile for the DNS server's TLS connection. No system trust or
+DNS settings change. The profile uses only that resolver for internal
+DNS and outbound hostnames. The selector, credentials decision, UDP
+rejection and site rules stay unchanged.
+
+Check `dns_revision` and `dns_client_version` on the grant in the owner
+status response. Refresh the same URL in your client. For a newer signed
+revision, repeat the measurement and grant approval with the new digests.
+During the change even a conditional GET returns an empty `503` until
+approval succeeds. A stale approval cannot resume delivery. Revoke the
+grant to stop future downloads. Remove any saved client copies separately.
+After a vault lock or restart, measure again and issue a new link.
 
 ## Refresh an activated device
 

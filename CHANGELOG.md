@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Moderate community profile pull requests on Gitea and import approved Git revisions from Desktop. Recheck the commit and the destination before saving an update.
+- Support private Shadowsocks AEAD, Hysteria 2 and TUIC v5 nodes for a reviewed HTTPS service. Import a verified subscription in Clash on Linux without including its secret in the display name. Deliver measured regional DNS to sing-box.
+- Index published results incrementally for detail and observation requests. Retain the earliest match for each identifier and check collection access per request.
+- Detect DHCP source changes with the same gateway and retry failed provider verification reads within the original polling budget.
+- Use owner-approved HTTPS mirrors for signed assets, select measured types from saved ProxyBroker results and compare signed text fixtures in Chrome DevTools.
 - Use one pinned PAC and mutual Kerberos for an authenticated HTTPS CONNECT gateway. Linux CLI supports MIT GSSAPI. Direct exceptions still require exact confirmation.
 - Keep an approved metered port on its mobile connection. Check the active access point before and after a Wi-Fi reading and recover on roaming within the same SSID. Resume Linux TUN after sleep even if both system clocks advanced together and keep the guard active when a route read fails.
 - Apply private ProxyBroker response limits and status codes. Allow bounded TCP retries on a missing route before any application bytes. Keep the port closed to new requests after a quality stop.

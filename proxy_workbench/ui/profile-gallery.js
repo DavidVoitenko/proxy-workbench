@@ -4,7 +4,7 @@
   if (!root) return;
   const label = key => uiLabel('gallery.' + key);
   const signed = key => uiLabel('gallerySigned.' + key);
-  const post = body => api('/api/profile-gallery', body);
+  const post = body => api('/api/profile-gallery', body, {timeoutMs:120000});
   let revision = 0;
   function node(tag, name, ...children) {
     const item = document.createElement(tag);
@@ -201,6 +201,58 @@
     }
     return panel;
   }
+  function communityProfiles(channel, owner) {
+    if (channel.unavailable) return node('p', 'hint', label('communityUnavailable'));
+    const select = node('select'), details = node('div'), status = node('p', 'hint');
+    status.setAttribute('role','status');
+    select.append(new Option(label('communityChoose'), ''));
+    for (const item of channel.items) select.append(new Option(item.title + ' · ' + item.name, item.id));
+    select.addEventListener('change', () => {
+      const current = channel.items.find(item => item.id === select.value);
+      details.replaceChildren();
+      status.replaceChildren();
+      if (!current) return;
+      const settings = node('details','',node('summary','',label('communitySettings')),
+        node('pre','',JSON.stringify(current.config,null,2)));
+      details.append(node('p','',current.summary),
+        node('p','hint',label('targets') + ' · ' + current.config.targets.map(t => t.id).join(', ')),
+        node('p','hint','main · ',node('code','',current.action === 'update'
+          ? channel.previous + ' → ' + channel.approved : channel.approved)),
+        node('p','hint','SHA-256 · ',node('code','',current.sha256)),settings);
+      if (current.kind === 'demo') details.append(node('p','hint',label('demo')));
+      if (current.action === 'conflict') {
+        status.textContent = label('conflict');
+        return;
+      }
+      if (current.existing) {
+        details.append(node('p','hint',label('id') + ' · ',node('code','',current.existing)));
+      }
+      const key = {create:'install',update:'communityUpdate',reuse:'communityReuse'}[current.action];
+      if (!key || !/^[a-f0-9]{64}$/.test(current.confirm_sha256)) return;
+      const install = button(label(key), async () => {
+        if (owner !== revision || install.disabled || current.id !== select.value) return;
+        select.disabled = install.disabled = true;
+        status.textContent = uiLabel('personal.working');
+        try {
+          const result = await post({action:'community',id:current.id,confirm:true,
+            confirm_sha256:current.confirm_sha256});
+          if (owner !== revision) return;
+          const saved = {create:'created',update:'communityUpdated',reuse:'reused'}[result.action];
+          status.replaceChildren(label(saved) + ' · ' + label('id') + ' ',
+            node('code','',result.profile_id + '@' + result.revision), ' ',
+            button(signed('use'), () => useProfile(result)));
+        } catch (error) {
+          if (owner === revision) status.textContent =
+            label(['changed','conflict'].includes(error?.code) ? error.code : 'unavailable');
+        } finally {
+          select.disabled = false;
+        }
+      });
+      details.append(install);
+    });
+    return node('div','',node('label','',node('strong','',label('community')),select),
+      node('p','hint',label('communityHint')),details,status);
+  }
   function useProfile(result) {
     const panel = document.getElementById('collection-find');
     if (!panel) return;
@@ -222,8 +274,10 @@
       signedBundle(request), localBundle(request));
     let items;
     try {
-      items = (await post({action:'list'})).items;
+      const catalog = await post({action:'list'});
       if (request !== revision) return;
+      items = catalog.items;
+      if (catalog.community) message.after(communityProfiles(catalog.community, request));
       if (!items.length) throw new Error();
     } catch {
       if (request === revision) message.textContent = label('unavailable');

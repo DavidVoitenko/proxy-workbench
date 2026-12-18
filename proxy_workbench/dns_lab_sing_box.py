@@ -1,4 +1,4 @@
-"""Offline export of a previously approved DNS Lab choice to a sing-box selector."""
+"""Apply a previously approved DNS Lab choice to a sing-box selector."""
 from __future__ import annotations
 
 from contextlib import suppress
@@ -52,6 +52,11 @@ def _render(source, version, port, transport, ca, credentials):
         document = json.loads(data)
     except (ValueError, KeyError, TypeError):
         raise lab.LabInputError('unsupported_sing_box_profile') from None
+    return with_dns(document, version, port, transport, ca)
+
+
+def with_dns(document, version, port, transport, ca):
+    """Add the same resolver to a freshly reviewed selector for export or delivery."""
     try:
         # Only embed public CA certificates from the exact approved snapshot.
         _, pem = corporate_ca._inspect(ca.path, ca.sha256)

@@ -517,6 +517,89 @@ recording also prevents completion. Paired checks honor a retry delay
 even on a 2xx response. Unset `PROXY_WORKBENCH_FETCH_COMPARE_GROUP` and
 restart Desktop to revoke the additional permission.
 
+### Inspect a signed text response in Chrome DevTools
+
+To see the exact body in **Network → Response**, use a dedicated test
+page on your service. Follow [Compare two approved groups](#compare-two-approved-groups)
+through setup, including the private script header and HAR permission.
+The Desktop client reads only its own signed GET. No browser proxy,
+certificate installation or inspection of other programs is involved.
+
+1. After verifying the signature, have your test page return HTTP 200
+   with these fields and exactly three ASCII lines, each ending in LF.
+   This example has 32 body bytes.
+
+~~~http
+Content-Type: text/plain
+Content-Length: 32
+Cache-Control: no-store
+X-Workbench-HAR: text-v1
+
+status=ok
+cache=hit
+database=up
+~~~
+
+Only `Date`, `Server` and `Connection` may accompany these headers.
+The three values in order must be `ok` or `degraded`, `hit` or `miss`,
+and `up` or `down`. Extra lines, arbitrary text, cookies, compression
+and redirects fail the recording. The same approved bytes must match
+on both ports. Compute the pin locally from your planned test data.
+
+2. In the Desktop shell, set a plain preset without a marker or User-Agent
+   rule. Grant text access for this launch only. Use your own data folder,
+   GUI port and previously approved second group ID.
+
+~~~sh
+printf 'status=ok\ncache=hit\ndatabase=up\n' | shasum -a 256
+export PROXY_WORKBENCH_FETCH_PRESETS='{"status":{"language":"en","accept":"text/plain"}}'
+export PROXY_WORKBENCH_FETCH_COMPARE_GROUP=fedcba9876543210
+PROXY_WORKBENCH_FETCH_HAR_TEXT_SHA256=ef0e2d4d397864443159de484919a701a7739c4c2d73becca1f5ff561a7b2225 \
+  python3 -m proxy_workbench gui --data ./data --port 8765
+~~~
+
+3. Start both groups. In the client shell approve one signed GET with
+   the same pin. Keep the primary group set as above.
+
+~~~sh
+pin=ef0e2d4d397864443159de484919a701a7739c4c2d73becca1f5ff561a7b2225
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --preset status --compare-group fedcba9876543210 --text-sha256 "$pin" \
+  --confirm-get --output primary.har
+~~~
+
+4. Only when `comparison_ready` is true and you authorize another GET,
+   repeat once through the other group within 120 seconds. Use the
+   original private HAR. Desktop checks the digest and both running
+   listeners, then signs the request again. Stop on any refusal or
+   error and honor the entire `Retry-After`.
+
+~~~sh
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --preset status --compare-group fedcba9876543210 --text-sha256 "$pin" \
+  --confirm-get --repeat primary.har --output comparison.har
+~~~
+
+5. Open Chrome on `about:blank`, open DevTools and select **Network →
+   Import HAR file**. Choose either file, click **owner.invalid** and
+   select **Response**. Verify the three lines above. **Headers** shows
+   only selected fields. For the body length use **Content-Length** or
+   the CLI's `received_bytes`. Chrome can show an inaccurate transfer
+   total because the HAR marks response header size as unknown. The
+   URL and start date are placeholders. The file's `log.comment` names
+   the group role without revealing the group ID. Loading a HAR sends
+   no signed GET. Keep both files private and use the originals for
+   offline comparison.
+
+Desktop allows one text pair per launch across all authorized callers.
+The first attempt spends the permission even if the transfer fails.
+The next transfer consumes the repeat opportunity. The client sends
+`text_sha256` on each authenticated POST. Both sides check the pin and
+format. A failed check exits 2 without publishing that sample. A timing
+change can produce exit 1 with a valid second file. Ordinary recordings
+remain redacted. Text recordings cannot be combined with JSON fixtures,
+timelines or delivery sessions.
+
 ## Save several checks in one HAR
 
 Use `--timeline` with the [local client](#record-and-compare-with-the-local-client)

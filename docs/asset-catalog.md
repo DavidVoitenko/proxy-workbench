@@ -148,7 +148,7 @@ release. Avoid direct GeoIP downloads while using signed updates.
 Obtain the release number and publisher's Ed25519 public key through a
 trusted channel independent of the mirrors. Save the **public** key as
 `publisher.pub` outside the cache, using 64 hexadecimal digits for the 32
-raw bytes. Check the system clock. Substitute your approved bucket names
+raw bytes. Check the system clock. Substitute your [approved mirrors](#mirror-behavior)
 in this example. Workbench supplies no hosted mirrors.
 
 ```sh
@@ -695,7 +695,7 @@ Stop on a digest mismatch and recover from an independent trusted backup.
    SHA-256 of `catalog.json` independently of the mirrors. Save the public
    key as 64 hex digits in `asset-publisher.pub` in your current Workbench
    data folder. In the same folder, save `asset-mirrors.json` with exactly
-   these three fields. Replace the sample number, digest and buckets with
+   these three fields. Replace the sample number, digest and mirrors with
    your approved values. Use a positive integer of up to 15 digits, a
    64-digit lowercase hash and one to three distinct
    [public mirrors](#mirror-behavior) in priority order.
@@ -704,7 +704,7 @@ Stop on a digest mismatch and recover from an independent trusted backup.
    {
      "version": 7,
      "catalog_sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-     "mirrors": ["gcs:your-first-bucket", "s3:your-backup-bucket"]
+     "mirrors": ["https://files.team.example/public/releases", "s3:your-backup-bucket"]
    }
    ```
 
@@ -715,9 +715,9 @@ Stop on a digest mismatch and recover from an independent trusted backup.
 2. Wait for checks to finish. In the owner window open **Sources and your
    own lists → Signed data releases → Signed Mihomo core → Review approved
    mirrors**. This reads the local settings offline. Compare the release,
-   catalog hash, publisher fingerprint and ordered bucket names with your
-   records. To use an already complete cache, choose **Verify cached core
-   offline** and skip to step 4.
+   catalog hash, publisher fingerprint and ordered mirror addresses with
+   your records. Check the full HTTPS host and path. To use an already
+   complete cache, choose **Verify cached core offline** and skip to step 4.
 3. Choose **Download or resume and verify** and confirm the destinations.
    Providers can see your IP address and the requested paths. Desktop
    downloads missing files into the private caches `signed-assets` and
@@ -822,7 +822,7 @@ support before including a bundle, GeoIP or Mihomo metadata.
 For core delivery, add `--asset mihomo ./vpn-cores.json` to `create` using
 the [manifest packaged with the matching Workbench version](../proxy_workbench/vpn-cores.json).
 Publish the resulting `mihomo.json` with the other assets. Place each
-unmodified compressed archive separately on the same approved buckets
+unmodified compressed archive separately on the same approved mirrors
 at [the standard core path](vpn-distribution.md#optional-public-mirrors)
 `mihomo/<version>/<archive>`. Include the license and corresponding source
 when redistributing the GPL-3.0 core. Workbench never uploads the archives.
@@ -861,7 +861,7 @@ byte and the exact manifest bytes. Both files and the original validated
 data bytes are included in the release. No key is included.
 
 Publish only material cleared for public redistribution. Copy the contents
-of `release` unchanged into each bucket under `proxy-workbench/assets/v7/`.
+of `release` unchanged into each mirror under `proxy-workbench/assets/v7/`.
 The CLI does not upload files. Serve objects directly with no redirects or
 HTTP content encoding. For catalog files, signatures and data objects, use
 a single `Content-Length` for the exact size or chunked transfer encoding.
@@ -870,15 +870,49 @@ Sending both headers, or an unsupported transfer encoding, causes
 
 ## Mirror behavior
 
-Pass one to three distinct `--mirror` arguments in priority order. The
-[public bucket naming rules](vpn-distribution.md#optional-public-mirrors)
-apply. Only `gcs:BUCKET` and `s3:BUCKET` are accepted. Requests use HTTPS
-on `storage.googleapis.com` or `s3.amazonaws.com` with the bucket name in
-the path. These providers see the requesting IP and object paths. Workbench
-sends no cookies, credentials or local file paths.
+Pass one to three distinct `--mirror` arguments in priority order. Each
+argument approves that destination for this invocation. In Desktop, save
+the same strings in [the local mirror plan](#install-mihomo-in-desktop)
+and confirm the displayed list before downloading. A change to the list
+requires a new review. A signed catalog cannot add mirrors.
+
+- `gcs:BUCKET` and `s3:BUCKET` follow the
+  [public bucket naming rules](vpn-distribution.md#optional-public-mirrors).
+  Requests use HTTPS on `storage.googleapis.com` or `s3.amazonaws.com` with
+  the bucket name in the path.
+- `https://host/path` selects a public, anonymous folder on your own HTTPS
+  server. Use a lowercase ASCII DNS name with at least two labels and a
+  nonempty path. Use only ASCII letters, digits, dots, underscores, hyphens
+  and tildes within path segments. The entire URL may contain up to 512
+  characters. Omit the port, credentials, query, fragment and trailing slash.
+  Empty segments, `.`, `..`, percent escapes and IP literals are rejected.
+  Keep secrets out of the path. Desktop displays the full address.
+
+For example, replace the reserved example host with your own and use a
+catalog digest obtained independently. A bucket can back up your server.
+
+```sh
+proxy-workbench asset-catalog fetch --version 7 --public-key-file ./publisher.pub \
+  --cache ./assets --confirm-sha256 "$CATALOG_SHA256" \
+  --mirror https://files.team.example/public/releases --mirror s3:your-backup-bucket
+```
+
+For this example, serve the signed files under
+`/public/releases/proxy-workbench/assets/v7/` and the matching compressed
+core under `/public/releases/mihomo/<version>/<archive>`. Use the same
+mirror arguments with `update-bundles`, `update-set` or `update-core` during
+preview. Installation and selection still require separate offline approval.
+
+Before each request to your own server, Workbench resolves the exact DNS
+name and rejects the whole answer if any address is private, special-use
+or a blocked metadata endpoint. It connects directly to a checked address
+on port 443 and verifies the TLS certificate for the approved name. A
+refused destination or invalid certificate stops the operation with
+`download_refused`. Mirrors see the requesting IP and object paths.
+Workbench sends no cookies, credentials or local file paths.
 
 A connection failure, timeout or unavailable object can advance the request
-to the next approved bucket. All requests share a 120-second download budget.
+to the next approved mirror. All requests share a 120-second download budget.
 A blocking DNS lookup may delay return. The first authenticated manifest
 continues to govern every file, including those from a backup. Redirects,
 unsolicited partial content, invalid signatures, unexpected file types, wrong versions,

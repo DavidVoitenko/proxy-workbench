@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 from cryptography.exceptions import UnsupportedAlgorithm
 
-from . import asset_catalog as catalog, corporate_bundle as files, offline_kit as kit
+from . import asset_catalog as catalog, asset_catalog_mirrors, corporate_bundle as files, offline_kit as kit
 from . import asset_catalog_geoip as country_db, paths, pipx_mirror, vpn_distribution as dist
 from .asset_catalog_geoip import _replace, _stamp
 from .offline_delivery import _read_bounded
@@ -88,6 +88,8 @@ def update(args):
     if not args.preview:
         _require(args.mirror is None, 'preview_required')
         _require(_digest(approval), 'invalid_digest')
+    if args.mirror:
+        asset_catalog_mirrors.sources(args.mirror)
     cache, key, target = _locations(args.data, allow_missing_cache=True)
     public = pipx_mirror._key(cache, key)
     root = dist._local(cache / f'v{args.version}')

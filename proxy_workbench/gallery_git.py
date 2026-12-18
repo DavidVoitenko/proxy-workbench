@@ -69,12 +69,27 @@ class LocalGallery:
                 raise RepositoryError('в галерее допустимы только обычные файлы <id>.json до 64 КиБ')
             yield name, self._git('cat-file', 'blob', oid.decode('ascii'))
 
-    def _previous(self, filename: str, previous: str) -> bytes | None:
+    def _check_ancestor(self, previous: str) -> None:
         if (not _COMMIT.fullmatch(previous) or len(previous) != len(self.approved)
                 or self._git('cat-file', '-t', previous).strip() != b'commit'):
             raise RepositoryError('нужен полный SHA предыдущего коммита')
         self._git('merge-base', '--is-ancestor', previous, self.approved)
+
+    def _previous(self, filename: str, previous: str) -> bytes | None:
+        self._check_ancestor(previous)
         return dict(self._blobs(previous, _PREFIX + filename)).get(filename)
+
+    def read_catalog(self, previous: str | None) -> tuple[dict[str, bytes], dict[str, bytes]]:
+        """Read only objects, with the same trusted moderation gate as sync."""
+        self.check_main()
+        old = {}
+        if previous is not None:
+            self._check_ancestor(previous)
+            old = dict(self._blobs(previous, _PREFIX))
+        files = dict(self._blobs(self.approved, _PREFIX))
+        self._check_catalog(files)
+        self.check_main()
+        return files, old
 
     @staticmethod
     def _check_catalog(files: dict[str, bytes]) -> None:

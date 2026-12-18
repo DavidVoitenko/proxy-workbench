@@ -11,6 +11,7 @@ from types import SimpleNamespace
 
 from cryptography.exceptions import UnsupportedAlgorithm
 
+from . import asset_catalog_mirrors
 from . import asset_catalog as catalog, db, delivery_signature, pipx_mirror, profile_gallery
 from .pipx_update import _require
 from .vpn_exits import VpnError
@@ -163,7 +164,7 @@ def _geoip(app, payload):
 
 
 def _core_source(data):
-    """The owner authorizes a particular catalog and an ordered set of public buckets on disk."""
+    """The owner authorizes a particular catalog and an ordered set of public mirrors on disk."""
     from . import asset_catalog_bundles as bundles, vpn_distribution as dist
     from .asset_catalog_geoip import _stamp
 
@@ -179,8 +180,7 @@ def _core_source(data):
     _require(type(plan) is dict and plan.keys() == {'version', 'catalog_sha256', 'mirrors'}
              and bundles._version(plan['version']) and bundles._digest(plan['catalog_sha256']),
              'invalid_mirror_plan')
-    sources = dist._sources(plan['mirrors'])
-    _require('github' not in sources, 'invalid_mirrors')
+    asset_catalog_mirrors.sources(plan['mirrors'])
     public = pipx_mirror._key(cache, key)
     _require(stamp == _stamp(path), 'changed_file')
     return dict(plan, publisher=catalog._sha(public)), _stamp(cache.parent, folder=True)

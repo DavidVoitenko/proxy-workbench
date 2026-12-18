@@ -72,7 +72,8 @@
   if ($('gateway-traffic')) $('gateway-traffic').before(panel);
   else page.append(panel);
   let current = {}, busy = false, token = '', chosen = '', claim = '', secret = '', visible = false, poll, expired;
-  // A second tbody keeps private TLS rows outside the public selection,
+  const nodeProtocol = row => row.protocol === 'ss' ? 'Shadowsocks · AEAD' : row.protocol + ' · TLS';
+  // A second tbody keeps private node rows outside the public selection,
   // sorting, numbering and download handlers. Only a user opt-in reveals it.
   const table = $('result-table');
   const privateRows = el('tbody'), include = el('input'), caption = el('span'), scope = el('p','hint');
@@ -170,7 +171,7 @@
         td.classList.toggle('col-off', column.classList.contains('col-off'));
         if (name === 'col-check') td.textContent = '';
         if (name === 'col-num') td.textContent = fmt(row.row);
-        if (name === 'col-proxy') td.textContent = row.protocol + ' · TLS · ' + code;
+        if (name === 'col-proxy') td.textContent = nodeProtocol(row) + ' · ' + code;
         if (name === 'col-latency' && Number.isFinite(row.elapsed_ms))
           td.textContent = fmt(row.elapsed_ms) + ' ' + uiLabel('personal.ms');
         if (name === 'col-age') td.textContent = new Date(row.checked_at * 1000).toLocaleTimeString(lang);
@@ -240,12 +241,12 @@
     const rows = token || running() ? current.rows : latest?.rows;
     if (!rows?.length) return;
     const table = el('table', 'imp-table'), body = el('tbody');
-    table.append(el('thead', '', el('tr','', ...[uiLabel('family.rows'), 'TLS',
+    table.append(el('thead', '', el('tr','', ...[uiLabel('family.rows'), t('filter.protocol'),
       uiLabel('personal.status'), uiLabel('personal.latency')].map(x => el('th', '', x)))), body);
     for (const row of rows) {
       const result = row.http_status ? 'HTTP ' + row.http_status : row.result ? text('uncertain') : '—';
       const latency = Number.isFinite(row.elapsed_ms) ? fmt(row.elapsed_ms) + ' ' + uiLabel('personal.ms') : '—';
-      const tr = el('tr', '', ...[row.row, row.protocol, result, latency].map(x => el('td', '', String(x))));
+      const tr = el('tr', '', ...[row.row, nodeProtocol(row), result, latency].map(x => el('td', '', String(x))));
       if (!tun && !token && !running() && row.result === 'passed' && latest && !latest.stale)
         tr.lastElementChild.append(' ', tunButton(row.row));
       body.append(tr);

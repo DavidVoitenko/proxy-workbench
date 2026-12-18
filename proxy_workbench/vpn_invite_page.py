@@ -61,7 +61,10 @@ _PAGE = """<!doctype html>
 <section id="setup">
   <div class="choices">
     <label><span data-text="phone"></span>
-      <select id="platform" autocomplete="off"><option value="android">Android</option><option value="ios">iOS</option></select>
+      <select id="platform" autocomplete="off">
+        <option value="android">Android</option><option value="ios">iOS</option>
+        <option value="linux">Linux</option>
+      </select>
     </label>
     <label><span data-text="client"></span>
       <select id="client" autocomplete="off">
@@ -167,11 +170,12 @@ _SCRIPT = r"""(() => {
       confirmed: 'You confirmed the app status and page load. This does not verify the traffic route.',
       help: 'Check that you imported the expected profile. If the problem persists, tell the owner which step failed. Keep the link and QR code private.',
       intro: 'Activate this one-time invitation only if you trust the sender. Keep the subscription URL private.',
-      phone: 'Phone', client: 'Client', auto: 'Match the profile', manual: 'Other client',
+      phone: 'Device', client: 'Client', auto: 'Match the profile', manual: 'Other client',
       transfer: 'Show or print the one-time QR code',
       scan: 'Keep this sheet private. On the agreed network, scan with your phone camera. Stop on certificate warnings. Activate on the phone only, then tap Check subscription. Confirm the import in the matching app. Printing does not extend the deadline. Destroy the sheet after use.',
       print: 'Print or save PDF',
       finish: 'Select the imported profile, review its rules and tap Connect. Check the connection status in the app. This page cannot confirm a VPN connection.',
+      linux: 'Open Clash YAML in a trusted app such as Clash Verge Rev. For other formats, copy the URL after verification.',
       android: 'On Android, use a compatible client from its official publisher.',
       ios: 'On iPhone or iPad, use a compatible client from the App Store.',
       activate: 'Activate invitation', activating: 'Activating…',
@@ -233,11 +237,12 @@ _SCRIPT = r"""(() => {
       confirmed: 'Вы подтвердили статус в приложении и загрузку страницы. Маршрут трафика по этим признакам определить нельзя.',
       help: 'Проверьте, тот ли профиль вы импортировали. Если проблема осталась, сообщите владельцу, на каком шаге возникла ошибка. Не пересылайте ссылку и QR-код.',
       intro: 'Активируйте одноразовое приглашение, только если доверяете отправителю. Никому не передавайте ссылку на подписку.',
-      phone: 'Телефон', client: 'Приложение', auto: 'По формату профиля', manual: 'Другое приложение',
+      phone: 'Устройство', client: 'Приложение', auto: 'По формату профиля', manual: 'Другое приложение',
       transfer: 'Показать или распечатать одноразовый QR-код',
       scan: 'Храните лист в тайне. В согласованной сети отсканируйте код камерой телефона. При предупреждении о сертификате остановитесь. Активируйте приглашение только на телефоне, затем нажмите «Проверить подписку». Подтвердите импорт в подходящем приложении. Печать не продлевает срок. После использования уничтожьте лист.',
       print: 'Распечатать или сохранить PDF',
       finish: 'Выберите импортированный профиль, проверьте его правила и нажмите «Подключить». Посмотрите статус в приложении. Страница не может подтвердить подключение VPN.',
+      linux: 'Откройте Clash YAML в доверенном приложении, например Clash Verge Rev. Для остальных форматов скопируйте ссылку после проверки.',
       android: 'На Android установите совместимое приложение из официального источника разработчика.',
       ios: 'На iPhone или iPad установите совместимое приложение из App Store.',
       activate: 'Активировать приглашение', activating: 'Активация…',
@@ -304,7 +309,7 @@ _SCRIPT = r"""(() => {
     const sources = id('sources');
     if (!sources) return;
     sources.replaceChildren();
-    if (!ticket) return;
+    if (!ticket || platform === 'linux') return;
     function publisher(name, homepage) {
       const link = document.createElement('a');
       link.textContent = name;
@@ -343,7 +348,8 @@ _SCRIPT = r"""(() => {
   }
   function canOpen() {
     const platform = id('platform').value;
-    return imports.has(kind) && (platform === 'android' || (platform === 'ios' && kind === 'sing-box')) &&
+    return imports.has(kind) && (platform === 'android' || (platform === 'ios' && kind === 'sing-box') ||
+      (platform === 'linux' && kind === 'clash')) &&
       (id('client').value === 'auto' || id('client').value === kind);
   }
   function canDownload() {
@@ -412,7 +418,7 @@ _SCRIPT = r"""(() => {
     showSources(platform, suggested);
     updateDownload();
     reviewStatus();
-    id('guide').textContent = typeof familyGuide === 'function'
+    id('guide').textContent = platform !== 'linux' && typeof familyGuide === 'function'
       ? familyGuide(lang, platform, suggested)
       : text[platform];
     if (url) {
@@ -653,7 +659,11 @@ _SCRIPT = r"""(() => {
     id('language').value = navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en';
     id('platform').value = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : 'android';
-    for (const name of ['language', 'platform', 'client']) id(name).addEventListener('change', update);
+    for (const name of ['language', 'client']) id(name).addEventListener('change', update);
+    id('platform').addEventListener('change', () => {
+      if (id('platform').value === 'linux' && id('transfer')) id('transfer').open = false;
+      update();
+    });
     prepareQR();
     update();
     id('claim').disabled = !ticket;
@@ -712,7 +722,9 @@ _SCRIPT = r"""(() => {
           !active() || !checked || !canOpen()) return;
       // Use the original user gesture. Never put the secret-bearing URI in
       // an anchor, a web redirect, a history state object or a status message.
-      const name = kind === 'sing-box' ? '#Proxy%20Workbench' : '';
+      // Clash Verge otherwise uses the last URL component (the token) as the profile name.
+      const name = kind === 'sing-box' ? '#Proxy%20Workbench' :
+        id('platform').value === 'linux' ? '&name=Proxy%20Workbench' : '';
       try {
         location.replace(imports.get(kind) + encodeURIComponent(url) + name);
         if (active()) show('sent');

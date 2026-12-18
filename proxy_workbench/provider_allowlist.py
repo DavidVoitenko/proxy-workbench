@@ -214,6 +214,11 @@ class _Webshare:
         _require(current == self.snapshot['new_ip'], 'ip_changed')
         return plan, records
 
+    def verify_state(self, plan, records):
+        # Never let a later connection loss hide an already visible mismatch.
+        _require(self.plan_revision() == plan and self.authorization_list() == records, 'state_changed')
+        _require(self.public_ip() == self.snapshot['new_ip'], 'ip_changed')
+
     def add(self):
         return _record(self._request('POST', _AUTH, query={'plan_id': self.plan},
                                      data={'ip_address': self.snapshot['new_ip']}, expected=201))
@@ -345,14 +350,14 @@ def _move(api, plan, records, progress, recheck, *, retired=(), on_created=None)
     both[added['id']] = added
     if on_created:
         on_created(both)
-    _require(api.state() == (plan, both), 'state_changed')
+    api.verify_state(plan, both)
     progress['state'] = 'added_no_delete'
     api.check_owned()
     del both[api.snapshot['owned_authorization']['id']]
     recheck(added, both)
     progress['state'] = 'removal_unconfirmed'
     api.remove_owned()
-    _require(api.state() == (plan, both), 'state_changed')
+    api.verify_state(plan, both)
     return added, both
 
 
@@ -781,8 +786,11 @@ class _HomePlan:
         if self.stable_polls:
             print('Switching between approved IPs resets the count and keeps monitoring.', file=sys.stderr)
         if self.verify_on_poll:
-            print('After a lost removal reply, verify once next poll using GET only. '
+            print('After a lost removal reply, verify next poll using GET only. '
                   'Continue only on an exact match.', file=sys.stderr)
+            if args.retry_reads:
+                print(f'Up to {args.retry_reads} extra read-only polls per interrupted verification.',
+                      file=sys.stderr)
         if args.apply:
             for phrase in self.phrases(args.interval):
                 print(f'Type {phrase} to proceed.', file=sys.stderr)
@@ -926,21 +934,22 @@ class _HomePlan:
         self.arm_removal(added, final)
         progress['state'] = 'removal_unconfirmed'
         move.remove_owned()
-        _require(move.state() == (plan, final), 'state_changed')
+        move.verify_state(plan, final)
         self.check_claim()
         self.finish(added, final, progress)
 
-    def reconcile(self, api, progress, *, retry_reads=0, interval=None):
+    def reconcile(self, api, progress, *, retry_reads=None, interval=None):
         progress.update(state='removal_unconfirmed', remaining=self.remaining)
-        for attempt in range(retry_reads + 1):
-            if retry_reads:
-                progress['read_attempts'] = attempt + 1
+        limit = retry_reads or 0
+        for attempt in range(limit + 1):
+            if retry_reads is not None:
+                progress['read_attempts'] = progress.get('read_attempts', 0) + 1
             reader = _Webshare(api.wire, api.key, self.doc, before_request=self.check_claim)
             try:
                 added, records = self.verify_removal(reader)
                 break
             except (httpx.NetworkError, httpx.TimeoutException, httpx.RemoteProtocolError):
-                if attempt == retry_reads:
+                if attempt == limit:
                     raise
                 self.check_claim()
                 _require(time.monotonic() + interval < self.deadline and time.time() + interval < self.expires,
@@ -953,6 +962,7 @@ class _HomePlan:
         self.finish(added, records, progress)
         if self.verify_on_poll:
             progress['reconciled'] = progress.get('reconciled', 0) + 1
+        return attempt + 1
 
     def verify_removal(self, api):
         # This API retains the home schema. Even an accidental write is refused.
@@ -1003,7 +1013,7 @@ def _maintain(args, progress):
         api = _Webshare(wire, key, home.doc)
         try:
             if args.reconcile_ip:
-                return home.reconcile(api, progress, retry_reads=args.retry_reads or 0, interval=args.interval)
+                return home.reconcile(api, progress, retry_reads=args.retry_reads, interval=args.interval)
             if args.recover_add_ip:
                 return home.recover_add(api, progress, args.apply)
             previous = None
@@ -1012,7 +1022,11 @@ def _maintain(args, progress):
             while True:
                 if home.pending:
                     # On restart, settling the prior move grants no authority for a new one.
-                    home.reconcile(api, progress)
+                    retries = args.retry_reads
+                    if retries and args.checks is not None:
+                        retries = min(retries, args.checks - checks - 1)
+                    attempts = home.reconcile(api, progress, retry_reads=retries, interval=args.interval)
+                    checks += attempts - 1  # The first attempt is the current poll.
                     print(f"Move verified. Moves left: {home.remaining}.", file=sys.stderr)
                 else:
                     reading = home.observe(api)
@@ -1070,7 +1084,7 @@ def _parser():
     parser.add_argument('--reconcile-ip', action='count', default=0,
                         help='verify a pending home removal using GET only and update the local move count')
     parser.add_argument('--retry-reads', action='append', type=int, metavar='N',
-                        help='with --reconcile-ip, allow 1–9 extra full checks after a connection loss')
+                        help='with --reconcile-ip or --verify-on-poll, allow 1–9 extra removal checks after a disconnect')
     parser.add_argument('--recover-add-ip', action='count', default=0,
                         help='inspect an interrupted home addition, or with --apply finish a proven creation')
     parser.add_argument('--revoke-ip', action='count', default=0,
@@ -1101,7 +1115,8 @@ def main(argv=None):
         if args.stable_polls is not None:
             _require(args.maintain_ip and 3 <= args.stable_polls <= 10, 'invalid_arguments')
         if args.retry_reads is not None:
-            _require(args.reconcile_ip and 1 <= args.retry_reads <= 9, 'invalid_arguments')
+            _require((args.reconcile_ip or args.verify_on_poll) and 1 <= args.retry_reads <= 9,
+                     'invalid_arguments')
         for name in ('draft', 'watch_state'):
             values = getattr(args, name)
             if values is not None:

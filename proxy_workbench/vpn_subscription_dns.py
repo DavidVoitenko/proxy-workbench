@@ -1,12 +1,37 @@
-"""Reproduce the exact measured Desktop pair for a local Mihomo subscription."""
+"""Reproduce the exact measured Desktop pair for a local device subscription."""
 from __future__ import annotations
 
+from dataclasses import dataclass
+import json
+
+from . import device_bundle, device_bundle_check, dns_lab_sing_box
 from . import dns_gateway_region, dns_lab_profile, region_presets, router_profile
 from .vpn_exits import VpnError
 
 
-def render(desk, measured, body, publication):
+@dataclass(frozen=True, repr=False)
+class Binding:
+    measured: dns_gateway_region.Measured
+    sing_box_version: str | None
+
+
+def approve(kind, measured, approval):
+    """A sing-box grant also needs explicit consent to embed this public CA."""
+    expected = measured.approval()
+    version = None
+    if kind == 'sing-box':
+        version = approval.get('client_version')
+        if device_bundle_check.approved_minimum(kind, version) < device_bundle_check.TYPED_DNS_FROM:
+            raise VpnError('incompatible_target')
+        expected.update(client_version=version, ca_sha256=measured.ca_sha256)
+    if type(approval.get('revision')) is not int or approval != expected:
+        raise VpnError('confirmation_required')
+    return Binding(measured, version)
+
+
+def render(desk, binding, body, publication, *, credentials):
     """Caller owns the desk lock. Keep the release locked through handoff."""
+    measured, version = binding.measured, binding.sing_box_version
     data = desk.path.parent
     try:
         if (desk._file is None or measured.unlock != desk._file.unlock_id
@@ -23,7 +48,16 @@ def render(desk, measured, body, publication):
         # Compare *all* redacted exits and rules with the reviewed input.
         # Neither the on-disk client nor the publisher supplies wire bytes.
         target = data / 'dns-lab'
-        document = router_profile._review(body)
+        if version is not None:
+            # Preserve the grant's exact tags even when its login was omitted.
+            # Reject unknown fields before projecting onto Desktop's Clash input.
+            pool, tags, policy = device_bundle._profile(body, 'sing-box')
+            if device_bundle._render('sing-box', version, pool, tags, policy, credentials) != body:
+                raise ValueError
+            source = device_bundle._render('clash', None, pool, tags, policy, False)
+        else:
+            source = body
+        document = router_profile._review(source)
         ca = dns_lab_profile._pin(target / 'lab-ca.pem')
         if ca.sha256 != measured.ca_sha256:
             raise ValueError
@@ -35,7 +69,7 @@ def render(desk, measured, body, publication):
         for name, content in expected.items():
             if dns_gateway_region._read(target / name, len(content)) != content:
                 raise ValueError
-        _, _, saved_transport, _ = dns_lab_profile._load_selection(
+        _, port, saved_transport, _ = dns_lab_profile._load_selection(
             (target / 'device.yaml', target / 'gateway.json'), target / 'lab-ca.pem',
             confirm_credentials=False, expected_binding=measured.binding_sha256)
         if saved_transport != transport or dns_gateway_region._snapshot(data) != measured.stamp:
@@ -45,6 +79,8 @@ def render(desk, measured, body, publication):
         if (preset['revision'] != measured.revision
                 or preset.get('dns_lab') != dict(profile=measured.profile, transport=transport)):
             raise ValueError
+        if version is not None:
+            return dns_lab_sing_box.with_dns(json.loads(body), version, port, transport, ca)
         return dns_lab_profile._client_bytes(document, endpoint, transport)
     except (OSError, ValueError, RuntimeError):
         raise VpnError('invalid_lab_profile') from None

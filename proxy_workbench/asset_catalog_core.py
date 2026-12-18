@@ -7,6 +7,7 @@ import json
 import os
 from types import SimpleNamespace
 
+from . import asset_catalog_mirrors
 from . import asset_catalog as catalog, asset_catalog_bundles as bundles, corporate_bundle as files
 from . import offline_kit as kit, pipx_mirror, vpn_distribution as dist
 from .asset_catalog_geoip import _stamp
@@ -42,14 +43,12 @@ def _request(source, until, pin, output):
     # Share Desktop's strict Range handling, including a full 200 restart.
     from . import update_preflight_mirrors as transfer
 
-    provider, _, bucket = source.partition(':')
-    path = f'/{bucket}/mihomo/{pin.version}/{pin.archive}'
+    path = f'/mihomo/{pin.version}/{pin.archive}'
     offset = output.tell()
     if offset == pin.archive_size:
         return
     try:
-        options = dict(offset=offset) if offset else {}
-        with dist._response(dist._BUCKET_HOSTS[provider], path, until, **options) as response:
+        with asset_catalog_mirrors.response(source, path, until, offset=offset) as response:
             transfer._transfer(response, output, pin.archive_size, until, offset)
     except VpnError:
         raise
@@ -165,8 +164,7 @@ def update(args, *, check=None):
         _require(not args.mirror and not args.resume, 'preview_required')
         _require(bundles._digest(args.install_core), 'invalid_digest')
     _require(not args.resume or args.mirror, 'invalid_mirrors')
-    sources = dist._sources(args.mirror) if args.mirror else ()
-    _require('github' not in sources, 'invalid_mirrors')
+    sources = asset_catalog_mirrors.sources(args.mirror) if args.mirror else ()
     args.mirrors = catalog._Mirrors(sources, args.version, before_request=check) if sources else None
     cache, key, _ = bundles._locations(args.data, allow_missing_cache=True)
     args.public_key_file = key

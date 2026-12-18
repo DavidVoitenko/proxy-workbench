@@ -1,4 +1,4 @@
-"""One local owner and one checked TLS node port, bound to the reviewed network."""
+"""One local owner and one checked personal node port, bound to the reviewed network."""
 from __future__ import annotations
 
 import os

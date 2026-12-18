@@ -1,4 +1,4 @@
-"""Private, explicitly approved TLS/TCP nodes. No general subscription or core-config parser."""
+"""Explicitly approved encrypted nodes for a private TCP service. No general subscription or core-config parser."""
 from __future__ import annotations
 
 import base64
@@ -40,10 +40,22 @@ class Node:
     kind: str
     server: str
     port: int
-    sni: str
+    sni: str | None
     credential: str = field(repr=False)
+    method: str | None = None
+    user_id: str | None = field(default=None, repr=False)
 
     def outbound(self):
+        if self.kind == 'ss':
+            return dict(type='ss', name='Personal', server=self.server, port=self.port, udp=False,
+                        cipher=self.method, password=self.credential)
+        if self.kind in ('hysteria2', 'tuic'):
+            values = {'type': self.kind, 'name': 'Personal', 'server': self.server, 'port': self.port,
+                      'sni': self.sni, 'password': self.credential, 'skip-cert-verify': False,
+                      'alpn': ['h3'], 'udp': False}
+            if self.kind == 'tuic':
+                values['uuid'] = self.user_id
+            return values
         values = {'type': self.kind, 'name': 'Personal', 'server': self.server, 'port': self.port,
                   'network': 'tcp', 'udp': False, 'skip-cert-verify': False}
         if self.kind == 'trojan':
@@ -83,29 +95,92 @@ def _uri(value, kind):
     return host, port, params['sni'], unquote(url.username, errors='strict')
 
 
+_SS_METHODS = {'aes-128-gcm', 'aes-256-gcm', 'chacha20-ietf-poly1305'}
+_SS_2022_KEYS = {'2022-blake3-aes-128-gcm': 16, '2022-blake3-aes-256-gcm': 32}
+
+
+def _shadowsocks(value):
+    """SIP002 only. SS-2022 carries a single escaped PSK without a userinfo wrapper."""
+    link = re.fullmatch(r'([^@/?#]+)@([^@/?#:]+):([0-9]+)/?(?:#.*)?', value)
+    if not link:
+        raise ValueError
+    userinfo, host, port = link.groups()
+    if ':' in userinfo:
+        method, key = userinfo.split(':', 1)
+        if method not in _SS_2022_KEYS:
+            raise ValueError
+        password = unquote(key, errors='strict')
+        raw = base64.b64decode(password, validate=True)
+        if len(raw) != _SS_2022_KEYS[method] or base64.b64encode(raw).decode() != password:
+            raise ValueError
+    else:
+        if not re.fullmatch(r'[A-Za-z0-9_-]+={0,2}', userinfo) or '=' in userinfo and len(userinfo) % 4:
+            raise ValueError
+        method, _, password = _decode(userinfo).partition(':')
+        if method not in _SS_METHODS or not re.fullmatch(r'[!-~]{12,128}', password):
+            raise ValueError
+    return host, port, method, password
+
+
+def _private_quic(line, kind):
+    """Single TLS-authenticated QUIC server, carrying only the approved TCP service."""
+    url = urlsplit(line)
+    if (url.netloc.count('@') != 1 or url.path not in ('', '/') or not url.username
+            or re.search(r'%(?![a-fA-F0-9]{2})', line)):
+        raise ValueError
+    fields = unique_fields(parse_qsl(url.query, strict_parsing=True, keep_blank_values=True,
+                                     max_num_fields=3, errors='strict'))
+    if (fields.keys() - {'sni', 'alpn', 'insecure'} or fields.get('alpn', 'h3') != 'h3'
+            or fields.get('insecure', '0') != '0'):
+        raise ValueError
+    host, _, port = url.netloc.split('@')[1].rpartition(':')
+    user_id = None
+    if kind == 'tuic':
+        user = UUID(url.username)
+        if not user.int or str(user) != url.username.lower() or not url.password or ':' in url.password:
+            raise ValueError
+        user_id, value = str(user), url.password
+    else:
+        if url.password is not None:
+            raise ValueError
+        value = url.username
+    password = unquote(value, errors='strict')
+    if not re.fullmatch(r'[!-~]{12,128}', password):
+        raise ValueError
+    return host, port, fields['sni'], password, user_id
+
+
 def _node(line):
     if not 1 <= len(line) <= _MAX_LINE or not line.isascii() or not line.isprintable() or ' ' in line or '\\' in line:
         raise ValueError
     kind, _, value = line.partition('://')
-    if kind == 'vmess':
+    method = user_id = None
+    if kind in ('hysteria2', 'hy2', 'tuic'):
+        kind = 'hysteria2' if kind == 'hy2' else kind
+        host, port, sni, credential, user_id = _private_quic(line, kind)
+    elif kind == 'ss':
+        host, port, method, credential = _shadowsocks(value)
+        sni = None
+    elif kind == 'vmess':
         host, port, sni, credential = _vmess(value)
     elif kind in ('vless', 'trojan'):
         host, port, sni, credential = _uri(line, kind)
     else:
         raise ValueError
     public_ipv4(host)
-    hostname(sni)
+    if kind != 'ss':
+        hostname(sni)
     if not re.fullmatch('[1-9][0-9]{0,4}', port) or int(port) > 65535 or type(credential) is not str:
         raise ValueError
     if kind == 'trojan':
         if not re.fullmatch(r'[!-~]{12,128}', credential):
             raise ValueError
-    else:
+    elif kind in ('vmess', 'vless'):
         identity = UUID(credential)
         if not identity.int or str(identity) != credential.lower():
             raise ValueError
         credential = str(identity)
-    return Node(kind, host, int(port), sni, credential)
+    return Node(kind, host, int(port), sni, credential, method, user_id)
 
 
 def parse(raw):
@@ -161,10 +236,19 @@ def client_profile(node, target, port, client, password):
     if client != 'sing-box' or type(port) is not int or not 1024 <= port <= 65535 or not password:
         raise VpnError('invalid_client_selection')
     outbound = dict(type=node.kind, tag='Personal', server=node.server, server_port=node.port,
-                    network='tcp', tls=dict(enabled=True, server_name=node.sni, insecure=False))
-    if node.kind == 'trojan':
-        outbound.update(password=node.credential)
+                    network='tcp')
+    if node.kind == 'ss':
+        outbound.update(type='shadowsocks', method=node.method, password=node.credential)
     else:
+        outbound['tls'] = dict(enabled=True, server_name=node.sni, insecure=False)
+    if node.kind in ('hysteria2', 'tuic'):
+        outbound.update(password=node.credential)
+        outbound['tls']['alpn'] = ['h3']
+        if node.kind == 'tuic':
+            outbound['uuid'] = node.user_id
+    elif node.kind == 'trojan':
+        outbound.update(password=node.credential)
+    elif node.kind != 'ss':
         outbound.update(uuid=node.credential)
         if node.kind == 'vmess':
             outbound.update(security='auto', alter_id=0)

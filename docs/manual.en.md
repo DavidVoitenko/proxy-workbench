@@ -28,6 +28,8 @@ proxy-workbench
 
 This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**Source checkout.** For [signed data and core files](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#mirror-behavior), you can approve a private HTTPS mirror with a public DNS address. Verify its URL and publisher key separately.
+
 **Source checkout.** For a [Linux AppImage on FAT32](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#fat32-usb-drives-on-linux), use a trusted volume that permits execution and keeps both directories and files private. Use `--quit` and wait for shutdown before ejecting the drive.
 
 **Source checkout.** On Linux, [check the tray at sign-in](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/platform-tray.md#x11-sign-in-check). The menu now refreshes as soon as the local interface becomes available.
@@ -98,6 +100,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 ## First check
 
+**Source checkout.** In **Sources → Check profile gallery**, select a [community entry from approved main](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/gallery-bundle.md#community-desktop). Review the file hash and settings before importing. If the branch changes, refresh the list. An approved update keeps the existing profile ID and history.
+
 **Source checkout.** [Compare measured exits with an offline PX10 file](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/connection-review.md#add-a-local-ip2proxy-snapshot) in **Gateway → Check setup**. The file needs an independent SHA-256. A match never pauses a connection on its own.
 
 **Source checkout.** In [IP review](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/connection-review.md#what-the-offline-check-covers), expired or overridden signals cannot establish the current risk. Neither signal proves someone is using your device.
@@ -138,7 +142,7 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 **Source checkout.** The [temporary dual-stack service](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#run-the-temporary-family-echo-on-your-server) reports the IP family it observes from the TCP connection. A [Browser Use check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#browser-use) tests one owned page through your approved personal port.
 
-**Source checkout.** In **Results**, [include your latest personal TLS checks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#see-live-results-and-continue-a-stopped-check). If a check stopped, review the unfinished rows in Gateway. For a long job, [see which rows had a matching direct check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/control-intervals.md). To repeat an import check, [review all matching Scrapoxy accounts](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#repeat-a-check-for-all-matching-accounts).
+**Source checkout.** In **Results**, [include your latest personal node checks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#see-live-results-and-continue-a-stopped-check). If a check stopped, review the unfinished rows in Gateway. For a long job, [see which rows had a matching direct check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/control-intervals.md). To repeat an import check, [review all matching Scrapoxy accounts](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#repeat-a-check-for-all-matching-accounts).
 
 **Source checkout.** During a long job, [record one direct control](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#capture-a-control-during-a-long-check) for a service you own. It exposes your direct IP. Read the separate interval result for the part of the queue that the control covers.
 
@@ -243,6 +247,10 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** For [private QUIC nodes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#use-a-private-quic-server), allow UDP to the node. Applications still use TCP 443. For Linux Wi-Fi with DHCP, [regenerate and install the service kit](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#dhcp-sleep-and-portal-sign-in-in-one-session) to detect a changed source address behind the same gateway.
+
+**Source checkout.** During [provider allowlist maintenance](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#retry-verification-on-an-unstable-connection), `--retry-reads` can repeat an interrupted verification read. A changed plan ends the attempt without another write.
+
 **Source checkout.** In Linux, [use an organization’s Kerberos proxy](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#pac-gateway) with a pinned PAC file. Check the proxy and direct exceptions before enabling all matching HTTPS names. A failed login blocks the request.
 
 **Source checkout.** With [NetworkManager and mobile data](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#return-on-mobile-data-and-pause-at-home-on-linux), restrict a metered port to the current mobile connection. Confirm automatic return separately. When [Linux TUN recovery](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#recover-after-a-network-change) is enabled, the supervisor also detects a completed sleep on kernels that expose the suspend counter. For [roaming within one Wi-Fi network](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#wi-fi-roaming-with-an-active-linux-tunnel), regenerate and reinstall the service kit with `--pause-on-portal`.
@@ -291,7 +299,7 @@ Test your own page from that application. If a browser cannot connect, check tha
 
 **Source checkout.** An administrator can enable [Linux tunnel recovery after a network change](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#recover-after-a-network-change). The running service may reconnect through a different network. In Windows, [review the exact Kerberos service](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md#windows-kerberos-в-desktop) before opening a corporate PAC port.
 
-**Source checkout.** Open [Personal TLS nodes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#check-nodes-in-desktop) to test your own VLESS, VMess or Trojan entries. Only a successful check can open the selected port. You can also [save an SSH profile in My proxies](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#my-ssh-servers-in-my-proxies).
+**Source checkout.** Open [Personal nodes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#check-nodes-in-desktop) to test your own VLESS, VMess, Trojan, Shadowsocks AEAD, Hysteria 2 or TUIC v5 entries. Only a successful check can open the selected port. You can also [save an SSH profile in My proxies](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#my-ssh-servers-in-my-proxies).
 
 **Source checkout.** On a dedicated Linux gateway, [stop sharing while keeping the tunnel](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#control-home-sharing-in-desktop). Restarting the tunnel can resume sharing. For a trusted metered port, [automatic return](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-wake.md#events-and-limits) after Wi-Fi sign-in still requires a fresh check and prior authorization.
 
@@ -385,6 +393,10 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
+
+**Source checkout.** [Open a result by ID](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#open-a-result-card-while-a-list-is-loading) with `read.results.detail`. In [ProxyBroker](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#match-any-verified-protocol-in-an-existing-script) use `--verified-types` with `find` or `grab` to select by measured capabilities.
+
+**Source checkout.** To compare two approved ports, [open a signed test response in Chrome DevTools](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#inspect-a-signed-text-response-in-chrome-devtools). Recording requires a matching digest and separate consent.
 
 **Source checkout.** For a [ProxyBroker server script](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#require-response-codes-and-stop-on-errors), set matching thresholds on the private port before running the script. Only plain HTTP status codes are visible. A rejected request is never replayed.
 
@@ -492,9 +504,11 @@ To export existing measurements again without a new check, use the same director
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
 
+**Source checkout.** On Linux, use [Open in Clash](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-share-tls.md#open-a-subscription-on-the-recipient-device) after checking the subscription. Refresh it in the client. Revoking the address does not delete the saved profile. A [regional DNS update in sing-box](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#deliver-a-measured-regional-dns-revision-to-local-sing-box) requires a fresh measurement and approval.
+
 **Source checkout.** After [restoring a ZeroOmega backup](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/omega-profile.md#restore-your-previous-route), select your previous profile again. Restoring settings can leave the browser on the system proxy.
 
-**Source checkout.** For a verified personal TLS node, [export a password-protected local port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#export-a-local-port-for-mihomo-or-sing-box) for Mihomo or sing-box. Keep the output directory private. Check the client with the single approved service.
+**Source checkout.** For a verified personal node, [export a password-protected local port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#export-a-local-port-for-mihomo-or-sing-box) for Mihomo or sing-box. Keep the output directory private. Check the client with the single approved service.
 
 **Source checkout.** In **Rotating Gateway → Group ports**, [export local HTTP ports as CSV](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/group-csv.md). Match the column order and delimiter to your client. The file contains no passwords.
 
@@ -504,7 +518,7 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 **Source checkout.** For a one-time transfer, [create a private Git bundle](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#transfer-one-private-snapshot-offline) with the selected local group ports. Keep the unencrypted file private and check its expiry.
 
-**Source checkout.** For a successful private TLS check in **Results**, [download a split TUN profile](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#download-from-desktop). To share your own SOCKS5 settings with your phone, [export a Telegram page from the encrypted file](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#export-from-the-encrypted-file). Keep both files private. The page and its QR codes contain plaintext credentials.
+**Source checkout.** For a successful private node check in **Results**, [download a split TUN profile](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#download-from-desktop). To share your own SOCKS5 settings with your phone, [export a Telegram page from the encrypted file](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#export-from-the-encrypted-file). Keep both files private. The page and its QR codes contain plaintext credentials.
 
 **Source checkout.** [Export personal IPv6 matches](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#export-ipv6-matches-for-your-program) from the stopped encrypted vault after checking both the exit and the target. An export with credentials contains plaintext secrets. For local port snapshots, [resume the same Git history](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#continue-the-same-history) after checking the previous commit.
 

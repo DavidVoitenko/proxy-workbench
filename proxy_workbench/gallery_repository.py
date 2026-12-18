@@ -29,6 +29,7 @@ _OUTPUTS = {
     'PULL_REQUEST_TEMPLATE.md': '.github/PULL_REQUEST_TEMPLATE.md',
     'moderation.yml': '.github/workflows/moderation.yml',
     'review_pr.py': 'packaging/review_pr.py',
+    'gitea_review.py': 'packaging/gitea_review.py',
 }
 
 

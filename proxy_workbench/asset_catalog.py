@@ -15,6 +15,7 @@ import time
 from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
+from . import asset_catalog_mirrors
 from . import check_bundle, delivery_signature, domain_blocklist, offline_delivery, offline_kit as kit
 from . import corporate_bundle as files, db, gallery_bundle, geoip, servicecatalog
 from . import pipx_mirror, profile_gallery, source_bundle, vpn_distribution as dist
@@ -411,10 +412,9 @@ def _read_asset(response, limit, deadline):
 
 
 def _get(source, version, name, limit, deadline):
-    provider, _, bucket = source.partition(':')
-    path = f'/{bucket}/proxy-workbench/assets/v{version}/{name}'
+    path = f'/proxy-workbench/assets/v{version}/{name}'
     try:
-        with dist._response(dist._BUCKET_HOSTS[provider], path, deadline) as response:
+        with asset_catalog_mirrors.response(source, path, deadline) as response:
             return _read_asset(response, limit, deadline)
     except VpnError:
         raise
@@ -533,8 +533,7 @@ def _resume(args, mirrors, target, parent, public, highest, required):
 
 
 def _fetch(args, *, required=(), resume=False, mirrors=None):
-    sources = dist._sources(args.mirror)
-    _require('github' not in sources, 'invalid_mirrors')
+    sources = asset_catalog_mirrors.sources(args.mirror)
     cache = dist._local(args.cache)
     public = pipx_mirror._key(cache, args.public_key_file)
     _require(os.name != 'nt' or sys.version_info >= (3, 13), 'private_storage_unavailable')
@@ -607,7 +606,7 @@ def _parser():
         elif action in ('update-bundles', 'update-set', 'update-core'):
             cmd.add_argument('--data', type=Path, required=True, help='Workbench folder with asset-publisher.pub')
             cmd.add_argument('--mirror', action='append',
-                             help='with --preview, fetch if missing from gcs:BUCKET or s3:BUCKET')
+                             help='approve gcs:BUCKET, s3:BUCKET or your https://HOST/PATH for --preview')
             cmd.add_argument('--resume', action='store_true',
                              help=('keep interrupted archive bytes and recheck the complete download'
                                    if action == 'update-core' else
@@ -633,7 +632,8 @@ def _parser():
             choice.add_argument('--restore-sha256', help='use restore_sha256 from the recovery preview')
         else:
             cmd.add_argument('--cache', type=Path, required=True, help='private directory for all releases')
-            cmd.add_argument('--mirror', action='append', required=True, help='gcs:BUCKET or s3:BUCKET, in order')
+            cmd.add_argument('--mirror', action='append', required=True,
+                             help='approve gcs:BUCKET, s3:BUCKET or your https://HOST/PATH, in order')
     return parser
 
 

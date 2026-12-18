@@ -249,7 +249,7 @@ async def _read(target, transfer, signer, max_bytes, timeout, on_pause, include_
                     name in response.headers for name in sourcedesk.RETRY_AFTER_HEADERS)):
                 on_pause(response.headers)
             if fixture:
-                owner_fetch_har.check_fixture_headers(response)
+                owner_fetch_har.check_fixture_headers(response, plain=capture.text_role is not None)
                 max_bytes = min(max_bytes, owner_fetch_har.MAX_FIXTURE_BYTES)
             if not 200 <= status < 300:
                 return dict(status=status, headers={}, body_base64='', bytes=0)
@@ -283,7 +283,8 @@ async def _read(target, transfer, signer, max_bytes, timeout, on_pause, include_
             transfer.reading_body = False
             if fixture:
                 capture.fixture = owner_fetch_har.verified_fixture(
-                    data, response.request.headers['accept-language'], capture.fixture_sha256)
+                    data, response.request.headers['accept-language'], capture.fixture_sha256,
+                    plain=capture.text_role is not None)
             if capture is not None:
                 result = dict(status=status)
                 if tag_exit is not None and (address := _reported_ip(fields)):
@@ -365,11 +366,14 @@ class OwnerFetch:
                    allow_exit_tag=os.environ.get('PROXY_WORKBENCH_FETCH_EXIT_TAG') == '1',
                    allow_har=os.environ.get('PROXY_WORKBENCH_FETCH_HAR') == '1',
                    fixture_sha256=os.environ.get('PROXY_WORKBENCH_FETCH_HAR_FIXTURE_SHA256'),
+                   text_sha256=os.environ.get('PROXY_WORKBENCH_FETCH_HAR_TEXT_SHA256'),
                    compare_group=os.environ.get('PROXY_WORKBENCH_FETCH_COMPARE_GROUP'))
 
     def __init__(self, url, group, agent, key, *, token_hash=None, allow_exit_ip=False, max_retries=0,
                  allow_har=False, data=None, presets=None, allow_feedback=False, allow_exit_tag=False,
-                 compare_group=None, fixture_sha256=None):
+                 compare_group=None, fixture_sha256=None, text_sha256=None):
+        self._text_sha256 = text_sha256
+        self._text_started = False
         self._fixture_sha256 = fixture_sha256
         self._compare_group = compare_group
         self._pending_pair = None
@@ -414,7 +418,8 @@ class OwnerFetch:
         except (OSError, ValueError):
             raise OwnerFetchError('pause_unavailable') from None
 
-    def _capture(self, *scope, paired=False, fixture_sha256=None, fixture_log=None, repeat_entry=None):
+    def _capture(self, *scope, paired=False, fixture_sha256=None, fixture_log=None, repeat_entry=None,
+                 text_role=None):
         try:
             key = self._memory_key if self._data is None else owner_fetch_pause.comparison_key(self._data)
         except (ValueError, OSError):
@@ -427,11 +432,13 @@ class OwnerFetch:
         # Keep the original digest-bound scope. Only fixture comparisons may
         # match across pins, still within this page, signer, group and preset.
         fixture_scope = None
-        if fixture_sha256 is not None:
+        if text_role is not None:
+            scope += ('text-v1', fixture_sha256)
+        elif fixture_sha256 is not None:
             fixture_scope = tag((*scope, 'fixture-v1'))
             scope += ('fixture-v1', fixture_sha256)
         capture = owner_fetch_har.Capture(tag(scope), paired=paired, fixture_sha256=fixture_sha256,
-                                          fixture_scope=fixture_scope)
+                                          fixture_scope=fixture_scope, text_role=text_role)
         if fixture_log is not None:
             # One page, group, country selection, agent and signing key. Each
             # row may have its own Desktop preset and approved response pin.
@@ -612,7 +619,7 @@ class OwnerFetch:
             return self._feedback(body)
         if (type(body) is not dict or set(body) - {
                 'url', 'group', 'country', 'retries', 'include_exit_ip', 'record_har', 'preset',
-                'request_receipt', 'repeat_scope', 'compare_group', 'repeat_digest', 'fixture_sha256',
+                'request_receipt', 'repeat_scope', 'compare_group', 'repeat_digest', 'fixture_sha256', 'text_sha256',
                 'save_session', 'client_session', 'delivery_id', 'compare_exit', 'fixture_log', 'repeat_entry'}
                 or type(body.get('request_receipt', False)) is not bool
                 or ('preset' in body and (type(body['preset']) is not str or not _LABEL.fullmatch(body['preset'])))
@@ -662,6 +669,16 @@ class OwnerFetch:
                 raise OwnerFetchError('invalid_request')
             if (fixture_sha256 != self._fixture_sha256 or preset is None or preset.accept != 'application/json'):
                 raise OwnerFetchError('scope_refused')
+        text_role = None
+        if 'text_sha256' in body:
+            fixture_sha256 = body['text_sha256']
+            if (not paired or {'fixture_sha256', 'fixture_log', 'repeat_entry'} & body.keys()
+                    or type(fixture_sha256) is not str or not re.fullmatch('[a-f0-9]{64}', fixture_sha256)):
+                raise OwnerFetchError('invalid_request')
+            if (fixture_sha256 != self._text_sha256 or preset is None or preset.accept != 'text/plain'
+                    or preset.marker is not None or preset.user_agent is not None):
+                raise OwnerFetchError('scope_refused')
+            text_role = 'comparison' if second else 'primary'
         fixture_log = body.get('fixture_log')
         repeat_entry = body.get('repeat_entry')
         if 'fixture_log' in body or 'repeat_entry' in body:
@@ -685,6 +702,8 @@ class OwnerFetch:
             token_hash = self._token_hash
             origin = _target(target)
             self._check_pause(origin, groups)
+            if text_role == 'primary' and self._text_started:
+                raise OwnerFetchError('scope_refused')
             manager = groups()
             country = body.get('country')
             requested = (group, other) if paired else (group,)
@@ -732,7 +751,7 @@ class OwnerFetch:
                     nonce = self._pair_nonce(body)
                     scope += (other, bindings[0].route_binding, bindings[1].route_binding, nonce)
                 capture = self._capture(*scope, paired=paired, fixture_sha256=fixture_sha256,
-                                        fixture_log=fixture_log, repeat_entry=repeat_entry)
+                                        fixture_log=fixture_log, repeat_entry=repeat_entry, text_role=text_role)
                 # Compare the approved request before opening a tunnel. Never derive it from a HAR.
                 if 'repeat_scope' in body and not hmac.compare_digest(capture.scope, body['repeat_scope']):
                     raise OwnerFetchError('scope_refused')
@@ -755,6 +774,9 @@ class OwnerFetch:
             # A second leg must be the next transfer. Consume before the first
             # connection attempt, even if it fails or the listener changes.
             self._pending_pair = None
+            if text_role == 'primary':
+                # One text comparison per Desktop launch, even on a failed first transfer.
+                self._text_started = True
             try:
                 with self._reserve(origin) as save:
                     # Recheck after acquisition in case another desktop just finished.

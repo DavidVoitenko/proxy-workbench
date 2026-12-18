@@ -10,6 +10,7 @@ from dataclasses import dataclass, replace
 import hashlib
 import io
 import json
+import logging
 import os
 import re
 import socket
@@ -32,6 +33,7 @@ _TYPES = ('HTTP', 'HTTPS', 'SOCKS5', 'SOCKS5H')
 _STRICT_TYPES = frozenset(('HTTP', 'HTTPS', 'SOCKS5'))
 _COUNTRY = re.compile('[A-Z]{2}')
 _FORMATS = ('default', 'text', 'txt', 'json')
+_LOG_LEVELS = ('NOTSET', 'DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL')
 _MAX_PAGE = 100
 _CURSOR = re.compile(r'q1[0-9a-f]{84}')  # 10-byte position and SHA-256 checksum
 _LOOPBACK = '127.0.0.1'
@@ -45,6 +47,9 @@ class BrokerError(ValueError):
 class Geo(NamedTuple):
     code: str | None
     name: str | None = None
+
+    # Legacy attribute access without changing the existing two-value tuple.
+    region_code = region_name = city_name = None
 
 
 class _Evidence(NamedTuple):
@@ -101,6 +106,18 @@ class Proxy:
         return dict.fromkeys(self._checked_types or (self.scheme.upper(),))
 
     @property
+    def schemes(self):
+        # HTTP client schemes per 0.3.2, distinct from the endpoint URI scheme.
+        types = self.types
+        if 'SOCKS5' in types:
+            return ('HTTP', 'HTTPS')
+        return tuple(name for name in ('HTTP', 'HTTPS') if name in types)
+
+    @property
+    def avgRespTime(self):
+        return self.avg_resp_time
+
+    @property
     def uri(self):
         host = f'[{self.host}]' if ':' in self.host else self.host
         return f'{self.scheme}://{host}:{self.port}'
@@ -153,11 +170,13 @@ def _codes(values, *, countries=False):
     return result
 
 
-def _protocols(types, strict, source):
+def _protocols(types, strict, source, verified_types=False):
     if type(strict) is not bool or strict and (source is None or types is None):
         raise BrokerError('unsupported_mode')
     requested = _codes(types)
-    if strict and not requested <= _STRICT_TYPES:
+    if verified_types and source is None:
+        raise BrokerError('unsupported_mode')
+    if (strict or verified_types) and requested and not requested <= _STRICT_TYPES:
         raise BrokerError('unsupported_mode')
     return requested
 
@@ -212,7 +231,13 @@ def _serve_filter(types, countries, limit, max_resp_time=None, *, prefer_connect
     return matches
 
 
-def _check_defaults(timeout, max_conn, max_tries, judges, providers, verify_ssl, *, personal=False, streams=False):
+def _check_defaults(timeout, max_conn, max_tries, judges, providers, verify_ssl, *, personal=False, streams=False,
+                    max_concurrent_conn=_UNSET, attempts_conn=_UNSET):
+    # Accept deprecated 0.3.2 constructor keywords only as explicit offline
+    # defaults. A second spelling can never override an unsupported setting.
+    for value, default in ((max_concurrent_conn, 200), (attempts_conn, 3)):
+        if value is not _UNSET and (personal or type(value) is not int or value != default):
+            raise BrokerError('unsupported_mode')
     # Explicit legacy defaults remain valid. Only an async personal lease
     # can constrain its own loopback connections to tighter bounds.
     if (type(timeout) is not int or timeout != 8 and not (streams and 1 <= timeout <= 3)
@@ -723,27 +748,32 @@ def _matches(rows, protocols, regions, limit, maximum, fastest, addresses, *, at
 
 
 def _results(file, types, countries, limit, page_size, cursor, *, source=None, max_latency_ms=None, sort=None,
-             data=None, strict=False, providers=None, details=False):
+             data=None, strict=False, providers=None, details=False, verified_types=False):
     if type(limit) is not int or limit < 0 or source is not None and limit > personal.MAX_ROWS:
         raise BrokerError('invalid_limit')
     if page_size is not None and (type(page_size) is not int or not 1 <= page_size <= _MAX_PAGE or limit):
         raise BrokerError('invalid_page_size')
     if cursor is not None and (page_size is None or type(cursor) is not str or not _CURSOR.fullmatch(cursor)):
         raise BrokerError('invalid_cursor')
-    protocols = _protocols(types, strict, source)
+    protocols = _protocols(types, strict, source, verified_types)
     regions = _codes(countries, countries=True)
     addresses = _addresses(data, required=protocols if strict else None)
     maximum, fastest = _latency_options(max_latency_ms, sort)
     # Validate and fingerprint the same read, including rows outside this page.
-    raw, rows = _read_source(file, source, evidence=details or strict or page_size is not None)
+    raw, rows = _read_source(file, source, evidence=details or strict or verified_types or page_size is not None)
     if providers is not None:
         rows = [row for row in rows if _selected(row, providers)]
+    # CLI address lists are plain text. Keep the original set for the cursor.
+    selection = _VerifiedAddresses(addresses, {}) if verified_types and addresses is not None else addresses
     if page_size is None:
-        return _matches(rows, protocols, regions, limit, maximum, fastest, addresses, strict=strict), None
+        return _matches(rows, protocols, regions, limit, maximum, fastest, selection,
+                        strict=strict, verified_types=verified_types), None
 
     filters = [sorted(protocols or ()), sorted(regions or ())]
     if strict:
         filters.append('strict')
+    if verified_types:
+        filters.append('verified_types')
     if maximum is not None or fastest:
         filters.extend((maximum, fastest))
     if addresses is not None:
@@ -765,7 +795,8 @@ def _results(file, types, countries, limit, page_size, cursor, *, source=None, m
 
     # Rebuild the original order *before* skipping newly expired entries.
     # Expiry must neither shift the offset nor promote a later duplicate.
-    original = _matches(rows, protocols, regions, 0, maximum, fastest, addresses, at=started, strict=strict)
+    original = _matches(rows, protocols, regions, 0, maximum, fastest, selection, at=started,
+                        strict=strict, verified_types=verified_types)
     if cursor is not None and offset >= len(original):
         raise BrokerError('invalid_cursor')
     page = []
@@ -783,10 +814,13 @@ def _output_rows(rows, legacy):
     return [replace(row, _legacy_output=True) for row in rows] if legacy else rows
 
 
-def _render(rows, format, page_size=None, next_cursor=None):
+def _render(rows, format, page_size=None, next_cursor=None, *, legacy_output=False):
     if page_size is not None:
         return json.dumps(dict(items=[row.as_json() for row in rows], next_cursor=next_cursor)) + '\n'
     if format == 'json':
+        if legacy_output:
+            # Match handle()/outformat() down to the empty array and final byte.
+            return '[\n' + ',\n'.join(json.dumps(row.as_json()) for row in rows) + '\n]'
         return json.dumps([row.as_json() for row in rows]) + '\n'
     if format == 'txt':
         return ''.join(row.uri.partition('://')[2] + '\n' for row in rows)
@@ -1092,7 +1126,7 @@ class _QueueProducer:
         if ordered:
             matches = select(collected)
             if destination:
-                await asyncio.to_thread(_save, destination, _render(matches, format))
+                await asyncio.to_thread(_save, destination, _render(matches, format, legacy_output=legacy_output))
             await self._deliver(matches)
 
     def show_stats(self, verbose=False, **options):
@@ -1113,8 +1147,9 @@ class Broker(_QueueProducer):
 
     def __init__(self, queue=None, timeout=8, max_conn=200, max_tries=3, judges=None, providers=None,
                  verify_ssl=False, loop=None, *, file=None, app=None, source=None, confirm_owner=False,
-                 consumers=1):
+                 consumers=1, max_concurrent_conn=_UNSET, attempts_conn=_UNSET):
         _check_defaults(timeout, max_conn, max_tries, judges, providers, verify_ssl,
+                        max_concurrent_conn=max_concurrent_conn, attempts_conn=attempts_conn,
                         personal=app is not None, streams=app is not None and queue is not None)
         if queue is None and app is None:
             queue = asyncio.Queue()
@@ -1347,8 +1382,10 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
 
     class Broker(_QueueProducer):
         def __init__(self, queue=None, timeout=8, max_conn=200, max_tries=3, judges=None, providers=None,
-                     verify_ssl=False, loop=None, *, consumers=1, **options):
+                     verify_ssl=False, loop=None, *, consumers=1, max_concurrent_conn=_UNSET,
+                     attempts_conn=_UNSET, **options):
             _check_defaults(timeout, max_conn, max_tries, judges, providers, verify_ssl,
+                            max_concurrent_conn=max_concurrent_conn, attempts_conn=attempts_conn,
                             personal=approved_port is not None, streams=approved_port is not None and queue is not None)
             self._sync = queue is None and approved_port is not None
             self._monitor = None
@@ -1388,9 +1425,8 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
                     raise BrokerError('unsupported_mode')
                 if type(limit) is not int or limit < 0 or source is not None and limit > personal.MAX_ROWS:
                     raise BrokerError('invalid_limit')
-                protocols, regions = _protocols(types, strict, source), _codes(countries, countries=True)
-                if verified_types and protocols and not protocols <= _STRICT_TYPES:
-                    raise BrokerError('unsupported_mode')
+                protocols = _protocols(types, strict, source, verified_types)
+                regions = _codes(countries, countries=True)
                 selection = await asyncio.to_thread(_addresses, data, required=protocols if strict else None,
                                                     verified=verified_types)
                 maximum, fastest = _latency_options(max_latency_ms, sort)
@@ -1406,7 +1442,7 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
                 matches = _matches(rows, protocols, regions, limit, maximum, fastest or ordered, selection, strict=strict)
                 matches = _output_rows(matches, legacy_output)
                 if destination:
-                    await asyncio.to_thread(_save, destination, _render(matches, format))
+                    await asyncio.to_thread(_save, destination, _render(matches, format, legacy_output=legacy_output))
                 await self._deliver(matches)
 
             active.add(self)
@@ -1600,6 +1636,8 @@ def _source_options(command, *, launch=False):
     if launch:
         mode.add_argument('--port', action='append', type=int, metavar='PORT',
                           help='Running personal port, only with main(..., app=app) inside Desktop')
+    command.add_argument('--verified-types', action='store_true',
+                         help='Match any requested protocol proven by a private collection, or all in strict mode')
     command.add_argument('--legacy-output', action='store_true',
                          help='Use ProxyBroker 0.3.2 display and nested JSON for saved results')
     mode.add_argument('--file', help='Workbench Fresh JSON for your own endpoints')
@@ -1641,8 +1679,27 @@ def _cli_source(args):
     return source
 
 
+def _log_option(parser, dest):
+    parser.add_argument('--log', dest=dest, choices=_LOG_LEVELS, nargs='?', action='append', const='WARNING',
+                        help='Log local find/grab counts on stderr at this level (default CRITICAL)')
+
+
+def _log_selection(level, command, source, count):
+    # Keep host logging configuration and potentially sensitive library logs
+    # out of this invocation, even at DEBUG or NOTSET.
+    logger = logging.Logger('proxybroker', level)
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(name)s - %(message)s', '[%H:%M:%S]'))
+    logger.addHandler(handler)
+    logger.debug('%s source: %s', command, 'private collection' if source else 'Fresh JSON')
+    if not count:
+        logger.warning('%s: no matching saved results', command)
+    logger.info('%s: selected %d', command, count)
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = _Parser(prog='proxy-workbench proxybroker', description=__doc__, allow_abbrev=False)
+    _log_option(parser, 'global_log')
     parser.add_argument('-v', '--version', action='version', version=f'Proxy Workbench {__version__}')
     parser.add_argument('--provider', '--providers', dest='provider_files', action='append', metavar='FILE',
                         help='One or more local .txt or .list filters for find/grab')
@@ -1658,8 +1715,6 @@ def _parser() -> argparse.ArgumentParser:
     launch = commands.add_parser('run', allow_abbrev=False,
                                  help='Run a trusted local Python script with the temporary proxybroker import')
     _source_options(launch, launch=True)
-    launch.add_argument('--verified-types', action='store_true',
-                        help='Match any recorded protocol in a private collection, or all with strict=True')
     launch.add_argument('script', help='Trusted local .py script, executed with your normal Python permissions')
     launch.add_argument('script_args', nargs=argparse.REMAINDER, help='Arguments passed to the script')
     scopes = commands.add_parser('scopes', allow_abbrev=False, help='List private collection and profile revisions')
@@ -1718,6 +1773,7 @@ def _parser() -> argparse.ArgumentParser:
     for name in ('find', 'grab'):
         command = commands.add_parser(name, allow_abbrev=False, help='Filter local checked results')
         _source_options(command)
+        _log_option(command, 'log')
         command.add_argument('--provider', '--providers', dest='providers', nargs='+', action='extend', metavar='FILE',
                              help='Select entries in any of these local .txt or .list files (up to 16)')
         command.add_argument('-p', '--types', nargs='+', help='Endpoint schemes: ' + ', '.join(_TYPES))
@@ -1743,14 +1799,20 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _provider_args(argv):
-    """Expand a list before the command without letting nargs='+' consume the command itself."""
+    """Expand provider lists and keep a bare --log from consuming the command name."""
     argv = list(sys.argv[1:] if argv is None else argv)
     files = False
     options = ('--provider', '--providers')
     for index, token in enumerate(argv):
         if token in ('find', 'grab', 'serve', 'scopes', 'run'):
+            # Refuse the upstream SSL switch before argparse can expand
+            # -ssl1 to -s -s -l1. Never interpret a 'run' script's own args.
+            if token in ('find', 'grab') and any(part.startswith('-ssl') for part in argv[index + 1:]):
+                raise BrokerError('invalid_arguments')
             yield from argv[index:]
             return
+        if token == '--log' and index + 1 < len(argv) and argv[index + 1] in ('find', 'grab'):
+            token = '--log=WARNING'
         if token.startswith('-'):
             files = token in options
         elif files and argv[index - 1] not in options:
@@ -1772,7 +1834,7 @@ def main(argv=None, *, app=None):
         args = _parser().parse_args(_provider_args(argv))
         if app is not None and args.command != 'run':
             raise BrokerError('invalid_source')
-        if (args.provider_files or args.show_stats) and args.command not in ('find', 'grab'):
+        if (args.provider_files or args.show_stats or args.global_log) and args.command not in ('find', 'grab'):
             raise BrokerError('invalid_arguments')
         if args.command in ('scopes', 'run'):
             if args.global_timeout or args.global_connections or args.global_tries:
@@ -1812,7 +1874,8 @@ def main(argv=None, *, app=None):
         # Forwarded constructor defaults cannot change the local selection or start checks.
         if args.timeout not in (None, 8) or args.max_conn not in (None, 200) or args.max_tries not in (None, 3):
             raise BrokerError('invalid_arguments')
-        if len(args.outfile or []) > 1 or len(args.format or []) > 1:
+        log = (args.global_log or []) + (args.log or [])
+        if len(log) > 1 or len(args.outfile or []) > 1 or len(args.format or []) > 1:
             raise BrokerError('invalid_arguments')
         outfile = args.outfile[0] if args.outfile else '-'
         format = args.format[0] if args.format else None
@@ -1824,9 +1887,10 @@ def main(argv=None, *, app=None):
         rows, next_cursor = _results(args.file, args.types, args.countries, args.limit, args.page_size,
                                      args.cursor, source=source, max_latency_ms=args.max_latency_ms,
                                      sort=args.sort, data=_input_data(args), strict=args.strict,
-                                     providers=_provider_lists(providers or None, cli=True), details=args.legacy_output)
+                                     providers=_provider_lists(providers or None, cli=True), details=args.legacy_output,
+                                     verified_types=args.verified_types)
         rows = _output_rows(rows, args.legacy_output)
-        content = _render(rows, format, args.page_size, next_cursor)
+        content = _render(rows, format, args.page_size, next_cursor, legacy_output=args.legacy_output)
         if destination:
             _save(destination, content)
     except BrokerError as error:
@@ -1834,6 +1898,8 @@ def main(argv=None, *, app=None):
         return 2
     if destination is None:
         sys.stdout.write(content)
+    if log:
+        _log_selection(log[0], args.command, source, len(rows))
     if args.show_stats:
         print(json.dumps(_summary(rows), sort_keys=True), file=sys.stderr)
     return 0
