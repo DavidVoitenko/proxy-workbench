@@ -54,15 +54,16 @@ import hashlib
 from itertools import zip_longest
 import json
 import math
+import os
 from pathlib import Path
 import shutil
 import sqlite3
+import stat
 import tempfile
-import threading
 import time
 from typing import Callable
-from weakref import WeakValueDictionary
 
+from . import db_startup
 from .backup_guard import contains_credential, database_contains_credentials
 
 __all__ = [
@@ -1487,8 +1488,15 @@ def connect(path, *, read_only=False):
     what "every migration runs in one transaction" means in practice. A data folder
     is accepted anywhere a database file is, and resolves to its ``DB_FILENAME``.
     """
-    path = _source_database(path)
-    if read_only:
+    return _connect(_source_database(path), read_only=read_only)
+
+
+def _connect(path, *, read_only=False, expected=None):
+    if expected is not None:
+        # Never recreate a disappeared file between backup and writer open.
+        conn = sqlite3.connect(f"{path.absolute().as_uri()}?mode=rw", uri=True, isolation_level=None,
+                               factory=_Connection)
+    elif read_only:
         if not path.is_file():
             raise DbError(E_FOREIGN_DB, "database file does not exist", path=path)
         conn = sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True, isolation_level=None,
@@ -1511,6 +1519,8 @@ def connect(path, *, read_only=False):
         conn.execute("SELECT count(*) FROM sqlite_master").fetchone()
         # foreign_keys is a no-op inside a transaction, so it is set before any BEGIN.
         conn.execute("PRAGMA foreign_keys=ON")
+        if expected is not None:
+            _check_startup(conn, path, *expected)
         if not read_only:
             conn.execute(f"PRAGMA cache_size=-{_PAGE_CACHE_KIB}")
             conn.execute("PRAGMA journal_mode=WAL")
@@ -1520,7 +1530,7 @@ def connect(path, *, read_only=False):
             page_size = int(conn.execute("PRAGMA page_size").fetchone()[0])
             checkpoint_pages = max(1, _WAL_CHECKPOINT_BYTES // page_size)
             conn.execute(f"PRAGMA wal_autocheckpoint={checkpoint_pages}")
-    except sqlite3.Error:
+    except (DbError, OSError, sqlite3.Error):
         # A file that is not a database fails right here; the handle must not leak.
         conn.close()
         raise
@@ -1533,19 +1543,47 @@ def read_header(conn):
             int(conn.execute("PRAGMA application_id").fetchone()[0]))
 
 
+def _idle_stamp(path):
+    # Even a mode=ro connection can create -wal and -shm beside a closed
+    # WAL database. Only trust a sidecar-free read while the file is stable.
+    path = path.resolve(strict=True)
+    for suffix in ("-wal", "-journal", "-shm"):
+        try:
+            Path(str(path) + suffix).lstat()
+        except FileNotFoundError:
+            continue
+        return None
+    info = path.stat()
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
 def probe(path):
     """Read the version of a database without writing anything into it."""
     path = _source_database(path)
     if not path.is_file() or path.stat().st_size == 0:
         return 0, 0
-    conn = sqlite3.connect(f"{path.absolute().as_uri()}?mode=ro", uri=True, isolation_level=None)
-    try:
-        conn.execute("SELECT count(*) FROM sqlite_master").fetchone()
-        return read_header(conn)
-    except sqlite3.DatabaseError as exc:
-        raise DbCorruptError(E_DB_CORRUPT, str(exc), path=path) from exc
-    finally:
-        conn.close()
+    stamp = _idle_stamp(path)
+    if stamp is not None:
+        try:
+            header = _probe(path, immutable=True)
+        except DbCorruptError:
+            if _idle_stamp(path) == stamp:
+                raise
+        else:
+            if _idle_stamp(path) == stamp:
+                return header
+    return _probe(path)
+
+
+def _probe(path, *, immutable=False):
+    uri = path.absolute().as_uri() + "?mode=ro" + ("&immutable=1" if immutable else "")
+    with closing(sqlite3.connect(uri, uri=True, isolation_level=None)) as conn:
+        try:
+            conn.execute("BEGIN")
+            conn.execute("SELECT count(*) FROM sqlite_master").fetchone()
+            return read_header(conn)
+        except sqlite3.DatabaseError as exc:
+            raise DbCorruptError(E_DB_CORRUPT, str(exc), path=path) from exc
 
 
 def current_version(path):
@@ -1626,12 +1664,11 @@ def _require_space(directory, required, *, backup=False):
                     path=directory)
 
 
-# SQLite serializes individual writes, but the header check and backup
-# precede BEGIN IMMEDIATE and each migration commits separately. GUI threads
-# opening the same file must wait for the full sequence before probing it.
-# Keep locks only while a caller is using or waiting for them.
-_migration_locks = WeakValueDictionary()
-_migration_locks_guard = threading.Lock()
+def _check_startup(conn, path, identity, header):
+    if not os.path.samestat(identity, path.stat()):
+        raise DbError(E_MIGRATION_FAILED, "database file changed during startup", path=path)
+    if read_header(conn) != header:
+        raise DbError(E_MIGRATION_FAILED, "database version changed during startup", path=path)
 
 
 def migrate(path, *, backup_dir=None, app_version=None, now=None, create=True):
@@ -1642,35 +1679,60 @@ def migrate(path, *, backup_dir=None, app_version=None, now=None, create=True):
     DDL, journal row and version together. No backup is needed on first install
     or if the database is already current.
     """
+    return _startup(path, return_connection=False, backup_dir=backup_dir, app_version=app_version,
+                    now=now, create=create)
+
+
+def open_db(path, **kwargs):
+    """Drop-in replacement for the unversioned ``open_db``: connection + report."""
+    return _startup(path, return_connection=True, **kwargs)
+
+
+def _startup(path, *, return_connection, backup_dir=None, app_version=None, now=None, create=True):
     path = _source_database(path)
     try:
-        key = path.resolve()
-        with _migration_locks_guard:
-            lock = _migration_locks.setdefault(key, threading.Lock())
-        with lock:
-            return _migrate(path, backup_dir, app_version, _now(now), create)
+        if not path.parent.is_dir():
+            if not create:
+                raise DbError(E_PATH_CONFLICT, "database file does not exist", path=path)
+            path.parent.mkdir(parents=True, exist_ok=True)
+        # Each migration commits separately. Even the initial header check
+        # must wait, or a peer can back up a half-installed schema.
+        with db_startup.locked(path):
+            report, identity = _migrate(path, backup_dir, app_version, _now(now), create)
+            if not return_connection:
+                return report
+            conn = _connect(path, expected=(identity, (report.schema_version, report.application_id)))
+            try:
+                assert_current(conn)
+            except BaseException:
+                conn.close()
+                raise
+            return conn, report
     except (OSError, sqlite3.Error) as exc:
         raise DbError(E_MIGRATION_FAILED, str(exc), path=path) from exc
 
 
 def _migrate(path, backup_dir, app_version, now, create):
     try:
-        existed = path.stat().st_size > 0
+        identity = path.stat()
     except FileNotFoundError:
-        existed = False
+        identity = None
+    if identity and not stat.S_ISREG(identity.st_mode):
+        raise DbError(E_PATH_CONFLICT, "database must be a regular file", path=path)
+    existed = identity is not None and identity.st_size > 0
     if not existed and not create:
         raise DbError(E_PATH_CONFLICT, "database file does not exist", path=path)
-    if not existed:
-        path.parent.mkdir(parents=True, exist_ok=True)
 
     user_version, application_id = probe(path) if existed else (0, 0)
     if application_id not in (0, APPLICATION_ID):
         raise DbForeignError(
             E_FOREIGN_DB, f"application_id {application_id} does not belong to this package")
     _reject_newer_schema(user_version)
+    if existed and not os.path.samestat(identity, path.stat()):
+        raise DbError(E_MIGRATION_FAILED, "database file changed during startup", path=path)
     if existed and user_version == SCHEMA_VERSION:
         return MigrationReport(str(path), "current", user_version, SCHEMA_VERSION,
-                               application_id, (), None, 0)
+                               application_id, (), None, 0), identity
 
     # Allow for schema pages and the migration journal. Rebuilds can need
     # another database's worth of space. Recheck after the backup, which can
@@ -1682,11 +1744,24 @@ def _migrate(path, backup_dir, app_version, now, create):
         backup = create_backup(path, backup_dir or path.parent / BACKUP_DIRNAME,
                                reason="pre-migration", app_version=app_version, now=now, verify=True)
         _require_space(path.parent, workspace)
-
-    conn = connect(path)
-    try:
-        if read_header(conn) != (user_version, application_id):
+        if (backup.schema_version, backup.application_id) != (user_version, application_id):
             raise DbError(E_MIGRATION_FAILED, "database version changed during backup", path=path)
+        if not os.path.samestat(identity, path.stat()):
+            raise DbError(E_MIGRATION_FAILED, "database file changed during backup", path=path)
+
+    if identity is None:
+        # A plain SQLite opener (including the API key manager) may already
+        # have created an empty file. Never adopt a nonempty one unexamined.
+        try:
+            path.touch(mode=0o600, exist_ok=False)
+        except FileExistsError:
+            pass
+        identity = path.stat()
+        if not stat.S_ISREG(identity.st_mode) or identity.st_size:
+            raise DbError(E_MIGRATION_FAILED, "database appeared during startup", path=path)
+    header = user_version, application_id
+    conn = _connect(path, expected=(identity, header))
+    try:
         context = _MigrationContext(now=now, app_version=app_version, backup=backup)
         applied = []
         for migration in MIGRATIONS:
@@ -1694,6 +1769,7 @@ def _migrate(path, backup_dir, app_version, now, create):
                 continue
             try:
                 conn.execute("BEGIN IMMEDIATE")
+                _check_startup(conn, path, identity, header)
                 migration.apply(conn, context)
                 # The boundary migration runs again on upgrades. Keep its
                 # original timestamp, app version and pre-upgrade backup path.
@@ -1704,6 +1780,7 @@ def _migrate(path, backup_dir, app_version, now, create):
                     (migration.version, now, app_version, backup.path if backup else None))
                 conn.execute(f"PRAGMA user_version={migration.version}")
                 conn.execute("COMMIT")
+                header = (migration.version, APPLICATION_ID if migration.version == 0 else header[1])
             except sqlite3.Error as exc:
                 # SQLITE_FULL may have already rolled back the transaction.
                 if conn.in_transaction:
@@ -1715,22 +1792,11 @@ def _migrate(path, backup_dir, app_version, now, create):
             applied.append((migration.version, migration.name))
 
         status = "created" if (not existed and applied) else ("migrated" if applied else "current")
-        return MigrationReport(str(path), status, user_version, SCHEMA_VERSION, APPLICATION_ID,
-                               tuple(applied), backup, context.legacy_candidates)
+        _check_startup(conn, path, identity, header)
+        return MigrationReport(str(path), status, user_version, SCHEMA_VERSION, header[1],
+                               tuple(applied), backup, context.legacy_candidates), identity
     finally:
         conn.close()
-
-
-def open_db(path, **kwargs):
-    """Drop-in replacement for the unversioned ``open_db``: connection + report."""
-    report = migrate(path, **kwargs)
-    conn = connect(path)
-    try:
-        assert_current(conn)
-    except DbError:
-        conn.close()
-        raise
-    return conn, report
 
 
 # ---------------------------------------------------------------------------

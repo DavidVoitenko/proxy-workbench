@@ -155,6 +155,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** If an update stops, [compare private data](update-preflight.md#check-what-happened-to-private-data) with the verified backup before restoring. In `user_data` check for changed or missing original records. An `unknown` result leaves the counts unconfirmed.
 
+**After 3.2.0, from source.** When [several processes open a profile](storage.md#workbench-database-backups) at once, one creates or upgrades the database. Other launches wait up to 60 seconds. If the wait times out, let the first process finish and try again. Keep the backup after an interruption.
+
 **After 3.2.0, from source.** Before updating a closed profile, [preview database changes](doctor.md#plan-an-upgrade-of-a-stopped-database) with `doctor --migration-plan --data ./work`. Add `--rehearse-in ./private` to try the upgrade on a temporary unencrypted copy. Use an existing private directory outside the profile.
 
 **After 3.2.0, from source.** In **How it works → Version notifications**, [check downloads offline](signing.md#check-downloads-offline-in-desktop). Select release 3.2.0 or 3.1.0, then choose your files. For all attachments, select **Entire release**. Matching SHA-256 values do not verify the publisher or the build origin.
