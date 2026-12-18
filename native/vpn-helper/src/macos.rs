@@ -15,6 +15,10 @@ use vpn_helper_peer::launchd;
 const ROOT: &str = "/Library/PrivilegedHelperTools/ProxyWorkbench";
 const HELPER: &str = "vpn-helper";
 const CODESIGN: &str = "/usr/bin/codesign";
+const PLIST: &str = "/Library/LaunchDaemons/org.proxyworkbench.personal-tun.plist";
+// Exact output of vpn_macos_service._launchd(), including disabled automatic startup.
+const PLIST_PIN: &str = "5e922c5f04a6232489d2cb22b14ead1916d5749d19bc66735c09edc357fe4048";
+const APP: &str = "/Applications/Proxy Workbench.app";
 const DEVELOPER_ID: &str = concat!(
     "=anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists ",
     "and certificate leaf[field.1.2.840.113635.100.6.1.13] exists"
@@ -32,13 +36,63 @@ pub fn macos_service() -> Result<(), Denied> {
         return Err(Denied);
     }
     // Establish trust from / downwards before opening any descendant.
-    for parent in [root.parent().ok_or(Denied)?, Path::new("/usr/bin")] {
+    for parent in [
+        root.parent().ok_or(Denied)?,
+        Path::new("/Library/LaunchDaemons"),
+        Path::new("/bin"),
+        Path::new("/usr/bin"),
+        Path::new("/sbin"),
+    ] {
         for dir in parent.ancestors().collect::<Vec<_>>().into_iter().rev() {
             directory(dir, 0, false)?;
         }
     }
     let _codesign = TrustedFile::open(CODESIGN.into(), 0, Kind::Executable)?;
-    start(root, 0, preflight::release()?, invoke)
+    let _pfctl = TrustedFile::open(control::pf::TOOL.into(), 0, Kind::Executable)?;
+    control::check_service_tools()?;
+    start(
+        &Installation::system()?,
+        invoke,
+        &mut control::pf::System,
+        control::service_generation,
+    )
+}
+
+struct Installation<'a> {
+    root: &'a Path,
+    uid: u32,
+    release: (u64, Revision),
+    plist: &'a Path,
+    app: &'a Path,
+}
+
+impl Installation<'static> {
+    fn system() -> Result<Self, Denied> {
+        Ok(Self {
+            root: Path::new(ROOT),
+            uid: 0,
+            release: preflight::release()?,
+            plist: Path::new(PLIST),
+            app: Path::new(APP),
+        })
+    }
+}
+
+impl Installation<'_> {
+    fn plist(&self) -> Result<TrustedFile, Denied> {
+        let file = TrustedFile::open(self.plist.into(), self.uid, Kind::Cache)?;
+        file.pinned(Revision::parse(PLIST_PIN)?, 65536)?;
+        Ok(file)
+    }
+}
+
+// An inaccessible file or dangling link must never select an unguarded mode.
+fn absent(path: &Path) -> Result<bool, Denied> {
+    match fs::symlink_metadata(path) {
+        Err(err) if err.kind() == ErrorKind::NotFound => Ok(true),
+        Ok(_) => Ok(false),
+        _ => Err(Denied),
+    }
 }
 
 fn directory(path: &Path, uid: u32, private: bool) -> Result<(), Denied> {
@@ -110,6 +164,14 @@ impl TrustedFile {
         self.check()?;
         Ok(bytes)
     }
+
+    fn pinned(&self, pin: Revision, max: u64) -> Result<(), Denied> {
+        let len = self.original.len();
+        if !(1..=max).contains(&len) || !sha256::matches(&self.read(len)?, pin) {
+            return Err(Denied);
+        }
+        Ok(())
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -145,27 +207,46 @@ fn installed(
 
 #[path = "macos_control.rs"]
 mod control;
+#[path = "macos_desktop.rs"]
+mod desktop;
 pub use control::macos_control;
 
 fn start(
-    root: &Path,
-    uid: u32,
-    (size, pin): (u64, Revision),
+    install: &Installation<'_>,
     mut call: impl FnMut(Step, Command, Option<File>) -> Result<(), Denied>,
+    firewall: &mut impl control::pf::Backend,
+    mut generation: impl FnMut() -> Result<u32, Denied>,
 ) -> Result<(), Denied> {
+    let (root, uid) = (install.root, install.uid);
     directory(root, uid, false)?;
     let helper = TrustedFile::open(root.join(HELPER), uid, Kind::Executable)?;
+    // launchctl kickstart may briefly overlap its requesting controller.
+    // Only the service waits. An active release/arm cannot race a new core.
+    let deadline = Instant::now() + Duration::from_secs(3);
+    loop {
+        match helper.file.try_lock() {
+            Ok(()) => break,
+            Err(std::fs::TryLockError::WouldBlock) if Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            Err(_) => return Err(Denied),
+        }
+    }
+    let plist = install.plist()?;
+    let runs = generation()?;
+    let pairing = desktop::Pairing::open(install)?;
     // Verify the live process, so replacing its on-disk image cannot vouch for it.
     let mut verify = Command::new(CODESIGN);
     verify
         .env_clear()
         .current_dir("/")
-        .args(["--verify", "--strict", "-R", DEVELOPER_ID])
+        .args(["--verify", "--strict", "-R", &pairing.requirement()])
         .arg(std::process::id().to_string());
     call(Step::Signature, verify, None)?;
     helper.check()?;
 
-    let (core, digest, profile, _) = installed(root, uid, (size, pin))?;
+    let (core, digest, profile, profile_pin) = installed(root, uid, install.release)?;
+    pairing.verify(&helper, profile_pin, |cmd| call(Step::Signature, cmd, None))?;
 
     let run = root.join("run");
     match DirBuilder::new().mode(0o700).create(&run) {
@@ -193,6 +274,13 @@ fn start(
         // are shared across clones, so rewind after the completed test.
         let mut input = profile.file.try_clone().map_err(|_| Denied)?;
         input.rewind().map_err(|_| Denied)?;
+        if generation()? != runs {
+            return Err(Denied);
+        }
+        control::pf::ensure_clear(root, firewall)?;
+        pairing.check()?;
+        helper.check()?;
+        plist.check()?;
         digest.check()?;
         profile.check()?;
         core.check()?;

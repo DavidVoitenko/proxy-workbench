@@ -67,8 +67,11 @@ daemon or request elevation.
 Review the original profile, checksum and property list together.
 The job uses the [fixed installation layout](vpn-helper.md#macos-launchd-service).
 The administrator supplies a trusted, Developer ID Application signed
-helper and verifies the intended publisher independently. The runtime
-checks the certificate class without pinning a specific Team ID.
+helper and verifies the intended publisher independently. In a standalone
+installation the service checks the certificate class and the administrator
+commands also check the supplied Team ID. For installations that depend
+on a particular Desktop build, [pair the two signed programs](#pair-the-helper-with-signed-desktop)
+before the first start.
 The reviewed profile must be installed as `default.json` with its exact
 digest. The administrator owns all files, including the system property
 list in `/Library/LaunchDaemons`. Do not load a property list from a
@@ -79,6 +82,58 @@ traffic may resume after it stops. Before trusting the connection, verify
 [the service and route status](vpn-macos-status.md) and check the real
 DNS and traffic path with your own observer. Stop the service before any
 file change. No automatic update or live revocation of this copy is provided.
+
+## Pair the helper with signed Desktop
+
+**Source checkout after 3.2.0.** This optional step applies to one
+administrator-installed `/Applications/Proxy Workbench.app` and the
+separately installed system helper on the same Mac. It does not install
+or sign either program. Both need Developer ID Application signatures
+from the same independently verified team. Use the Desktop version built
+for this helper. The unsigned installer test and an ad hoc local build
+cannot establish this pairing.
+
+1. Have the administrator install the fixed files above and load the system
+   job **without starting it**. Keep the Desktop bundle, its Contents and
+   MacOS directories and its launcher owned by root, free of extended ACLs
+   and group or other write access. Keep the launcher readable by the
+   ordinary account. Confirm no root Mihomo process remains and the
+   dedicated PF anchor and its receipt are clear.
+2. As the ordinary account, use your original private export and the
+   publisher's independently obtained ten-character Team ID.
+
+   ```sh
+   proxy-workbench vpn-policy macos-status installed approve-install \
+     --profile ./macos-personal-default-tun.yaml --team-id "${TEAM_ID:?}"
+   ```
+
+3. Check `desktop_version`, `desktop_signature_verified`, the stopped job
+   and the exact helper, profile and Desktop **launcher** hashes in
+   `administrator_command` against your independent build and profile
+   records. The preview makes no changes. The administrator reviews and
+   runs that single command as described [below](#control-an-installed-job).
+   Require `approved signed Desktop installation, observed stopped`.
+4. Repeat with `status`. Require `desktop_approval_present` in the preview
+   and `verified signed Desktop installation, observed stopped` from the
+   administrator command. Only the latter confirms the protected record.
+   If the first reply was lost, check status before trying again.
+
+The helper creates a private `desktop.approved` file once. It binds the
+publisher, app version and launcher, helper, core, system plist and
+profile. The service and control commands check that record on subsequent
+starts. A damaged record, changed signed app or missing Desktop stops
+startup and PF activation. Normal `stop` still checks the job, core and
+profile without depending on Desktop. PF recovery needs neither the app
+nor the profile.
+
+A separate standalone installation has no pairing file. If you expect
+a paired installation and see `standalone` or a missing approval, stop
+and have the administrator investigate. Protect the record with the
+other installation files. Do not remove it to resolve a mismatch.
+Before updating or retiring a pair, stop the job, confirm core exit,
+complete any [PF recovery](#local-recovery) and unload the job under
+local administration. Review and approve a fresh installation together.
+There is no in-place overwrite or automatic pairing on upgrade.
 
 ## Control an installed job
 
@@ -105,8 +160,11 @@ proxy-workbench vpn-policy macos-status installed "$ACTION" \
 2. Review `administrator_command` privately with the administrator. It
    contains the fixed helper path, `macos-control`, action, Team ID,
    helper and profile SHA-256 values, run count, PID and a digest of the
-   process start time. A stopped job uses two final dashes. Compare the
-   profile digest to the **contents** of the approved `default.sha256`
+   process start time. A stopped job uses dashes for PID and start time.
+   Paired commands include the launcher hash. The administrator must
+   use `approve-install`, `start` and `pf-arm` previews within two minutes
+   of their `--reviewed-at` time. Regenerate expired or older commands.
+   Compare the profile digest to the **contents** of the approved `default.sha256`
    and verify the installed executable separately. Treat this output as
    sensitive. Do not pipe it into a shell or share it in diagnostics.
 3. If approved, the administrator runs only that reviewed command in an
@@ -120,6 +178,12 @@ proxy-workbench vpn-policy macos-status installed "$ACTION" \
    Acceptance does not establish completion. Check again with a fresh
    `status` preview and the [ordinary route and DNS check](vpn-macos-status.md).
    Direct traffic may resume after stopping.
+
+Start requires a readable, empty dedicated PF anchor with no outstanding
+`pf.expected` receipt, even if PF was reloaded. This check does not enable PF.
+The helper also checks for an existing root Mihomo process. An unknown
+result blocks a start. Inspect the installation and PF status locally.
+There is no automatic restart or automatic release.
 
 If the job or process changes, wait for the transition to finish and prepare
 a fresh command. After a timeout, check status before attempting another
@@ -172,8 +236,8 @@ local terminal open and check recovery first.
 
    Review it using the same administrator checks as for `stop`. The
    administrator explicitly accepts the disconnection risk by running
-   the reviewed command including its final flag. No endpoint, interface,
-   anchor or rule text is supplied by the caller. The helper checks the
+   the reviewed command including its final flag within two minutes.
+   The caller supplies no endpoint, interface, anchor or rules. The helper checks the
    installed HTTPS exit, the running job's utun socket, both sampled routes
    and the rules read back from PF. Repeat the administrator status check.
    An error after loading may leave the block in force.
@@ -184,13 +248,29 @@ local terminal open and check recovery first.
 
 ### Local recovery
 
-At the physical console, use the reviewed administrator `pf-status` command.
-When direct traffic is acceptable, run the reviewed `pf-release` command
-with `--accept-direct`, then repeat `pf-status` and require `PF anchor empty`.
-These two actions work without the profile, Internet access or a loaded
-job. After a lost reply, inspect status and repeat release if necessary.
-If the receipt or rules differ, the helper refuses to clear an occupied
-anchor. Have the administrator compare its listing with the protected
+1. At the physical console, keep sensitive programs closed. Use the
+   reviewed administrator `pf-status` command. After a lost connection
+   or a crash the block can remain in place. If direct traffic is still
+   unacceptable, leave the filter loaded.
+2. Use normal `stop` if the service is running. Confirm the job is stopped
+   or unloaded and the root Mihomo process is gone. Check any other
+   root Mihomo jobs with the administrator first. An active or changing
+   job, ambiguous output or a remaining core prevents release.
+3. When direct traffic is acceptable for all users, run the reviewed
+   administrator `pf-release` command with `--accept-direct`. To clear the
+   rules or a leftover receipt, type `RELEASE`, a space and the six digits
+   displayed in that terminal within 60 seconds. There is no confirmation
+   through a pipe. Repeat `pf-status` and require `PF anchor empty` and
+   exit code zero. Verify normal routes and DNS separately.
+
+These two PF actions work without the profile, Internet access or a loaded
+job. A terminal prompt cannot prove physical presence. Use a local session.
+After a lost reply, inspect status and repeat release if necessary, including
+when the anchor is already empty but a receipt remains. A new activation
+requires a fresh start and separate PF approval.
+If PF is disabled, the first hook changes or the receipt and rules differ,
+the helper refuses to clear an occupied anchor. Have the administrator
+compare its listing with the protected
 `pf.expected` file and reconcile only that dedicated anchor using the
 site's local PF recovery procedure. Never flush global rules or states.
 
@@ -208,7 +288,10 @@ on this workflow.
 On macOS ARM64, Chrome exported a test account after explicit consent.
 Mihomo 1.19.35 accepted the profile with its syntax check. The CLI
 generated both files and Apple's `plutil -lint` accepted the property list.
-The ordinary CLI and Rust control path were tested together with temporary
-files and simulated tool responses, including rejected signatures and changed
-processes. The signed system job, network changes, ownership of a live utun, DNS
-behavior and cleanup on a physical Mac have not been verified.
+The ordinary CLI, Rust control and service paths were tested together with
+private fixtures and simulated OS responses. [These tests](../tests/test_macguard155.py)
+cover approval, mismatched signatures, changed installations, stale starts,
+remaining core processes, refused releases and recovery after a lost reply.
+The real signed pair, terminal interaction, system job, PF, network changes,
+ownership of a live utun, DNS behavior and cleanup on a physical Mac
+have not been verified.

@@ -6,13 +6,13 @@ use std::ffi::OsString;
 use std::io::{Read, Write};
 
 #[path = "macos_pf.rs"]
-mod pf;
+pub(super) mod pf;
 
 const CTL: &str = "/bin/launchctl";
 const TARGET: &str = "system/org.proxyworkbench.personal-tun";
-const PLIST: &str = "/Library/LaunchDaemons/org.proxyworkbench.personal-tun.plist";
-// Exact output of vpn_macos_service._launchd(), including disabled automatic startup.
-const PLIST_PIN: &str = "5e922c5f04a6232489d2cb22b14ead1916d5749d19bc66735c09edc357fe4048";
+const MISSING: &str =
+    "Could not find service \"org.proxyworkbench.personal-tun\" in domain for system";
+const ROOT_CORES: &[&str] = &["-ww", "-x", "-U", "0", "-o", "uid=,comm="];
 
 struct Request<'a> {
     action: &'a str,
@@ -20,42 +20,58 @@ struct Request<'a> {
     helper: Revision,
     profile: Revision,
     runs: &'a str,
+    reviewed: Option<u64>,
+    desktop: Option<Revision>,
     running: Option<(&'a str, Revision)>,
 }
 
 impl<'a> Request<'a> {
     fn parse(args: &[&'a str]) -> Result<Self, Denied> {
-        let fields = match args {
-            [action @ ("pf-status" | "pf-release"), team, helper, flags @ ..] => {
-                if (*action == "pf-status" && !flags.is_empty())
-                    || (*action == "pf-release" && flags != ["--accept-direct"])
-                {
-                    return Err(Denied);
-                }
-                [*action, *team, *helper, *helper, "0", "-", "-"]
-            }
-            ["pf-arm", team, helper, profile, runs, pid, start, "--accept-disconnect"] => {
-                ["pf-arm", *team, *helper, *profile, *runs, *pid, *start]
-            }
-            [action @ ("status" | "start" | "stop"), team, helper, profile, runs, pid, start] => {
-                [*action, *team, *helper, *profile, *runs, *pid, *start]
+        let (fields, options) = match args {
+            ["pf-status", team, helper] => (
+                ["pf-status", *team, *helper, *helper, "0", "-", "-"],
+                &[][..],
+            ),
+            ["pf-release", team, helper, "--accept-direct"] => (
+                ["pf-release", *team, *helper, *helper, "0", "-", "-"],
+                &[][..],
+            ),
+            [action @ ("approve-install" | "pf-arm" | "status" | "start" | "stop"), team, helper, profile, runs, pid, start, options @ ..] => {
+                (
+                    [*action, *team, *helper, *profile, *runs, *pid, *start],
+                    options,
+                )
             }
             _ => return Err(Denied),
         };
         let [action, team, helper, profile, runs, pid, start] = fields;
-        if team.len() != 10 {
-            return Err(Denied);
+        let (desktop, options) = match options {
+            ["--desktop-sha256", app, tail @ ..] if action != "stop" => {
+                (Some(Revision::parse(app)?), tail)
+            }
+            _ if action != "approve-install" => (None, options),
+            _ => return Err(Denied),
         };
-        if !team
-            .bytes()
-            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
+        let stamp = match (action, options) {
+            ("start" | "approve-install", ["--reviewed-at", time])
+            | ("pf-arm", ["--reviewed-at", time, "--accept-disconnect"]) => Some(*time),
+            ("pf-status" | "pf-release" | "status" | "stop", []) => None,
+            _ => return Err(Denied),
+        };
+        let reviewed = stamp
+            .map(|text| {
+                let time = text.parse::<u64>().map_err(|_| Denied)?;
+                (time.to_string() == text).then_some(time).ok_or(Denied)
+            })
+            .transpose()?;
+        if !desktop::team_valid(team)
             || runs.parse::<u32>().map_err(|_| Denied)?.to_string() != runs
         {
             return Err(Denied);
         }
         let running = match (pid, start) {
             ("-", "-") if !matches!(action, "stop" | "pf-arm") => None,
-            _ if action != "start" && runs != "0" => {
+            _ if !matches!(action, "start" | "approve-install") && runs != "0" => {
                 let n = pid.parse::<u32>().map_err(|_| Denied)?;
                 if !(2..=99999).contains(&n) || n.to_string() != pid {
                     return Err(Denied);
@@ -70,18 +86,33 @@ impl<'a> Request<'a> {
             helper: Revision::parse(helper)?,
             profile: Revision::parse(profile)?,
             runs,
+            reviewed,
+            desktop,
             running,
         })
     }
 
-    fn job(&self, output: &str) -> Result<(), Denied> {
+    fn fresh(&self) -> Result<(), Denied> {
+        if let Some(reviewed) = self.reviewed {
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_err(|_| Denied)?
+                .as_secs();
+            if !matches!(now.checked_sub(reviewed), Some(0..=120)) {
+                return Err(Denied);
+            }
+        }
+        Ok(())
+    }
+
+    fn job(output: &str) -> Result<(&str, Option<&str>), Denied> {
         let mut lines = output.lines();
         if lines.next() != Some(&format!("{TARGET} = {{")) || lines.next_back() != Some("}") {
             return Err(Denied);
         }
         let first = lines.clone().next().ok_or(Denied)?;
         let indent = &first[..first.len() - first.trim_start().len()];
-        if indent.is_empty() {
+        if indent.is_empty() || !indent.bytes().all(|b| matches!(b, b' ' | b'\t')) {
             return Err(Denied);
         }
         let mut fields = std::collections::HashMap::new();
@@ -117,13 +148,16 @@ impl<'a> Request<'a> {
             || get("program") != Some(helper.as_str())
             || get("type") != Some("LaunchDaemon")
             || get("path") != Some(PLIST)
-            || get("runs") != Some(self.runs)
-            || get("pid") != self.running.map(|p| p.0)
         {
             return Err(Denied);
         }
-        match (self.running, get("state")) {
-            (Some(_), Some("running")) | (None, Some("not running" | "exited")) => Ok(()),
+        let runs = get("runs").ok_or(Denied)?;
+        if runs.parse::<u32>().map_err(|_| Denied)?.to_string() != runs {
+            return Err(Denied);
+        }
+        match (get("pid"), get("state")) {
+            (Some(pid), Some("running")) => Ok((runs, Some(pid))),
+            (None, Some("not running" | "exited")) => Ok((runs, None)),
             _ => Err(Denied),
         }
     }
@@ -132,7 +166,10 @@ impl<'a> Request<'a> {
         &self,
         read: &mut impl FnMut(&str, &[&str]) -> Result<String, Denied>,
     ) -> Result<(), Denied> {
-        self.job(&read(CTL, &["print", TARGET])?)?;
+        self.fresh()?;
+        if Self::job(&read(CTL, &["print", TARGET])?)? != (self.runs, self.running.map(|p| p.0)) {
+            return Err(Denied);
+        }
         if let Some((pid, pin)) = self.running {
             let ps = read(
                 "/bin/ps",
@@ -150,6 +187,69 @@ impl<'a> Request<'a> {
         }
         Ok(())
     }
+}
+
+// A missing job does not rule out an orphaned core. Keep recovery independent
+// of the installation files and reject ambiguous or partial observations.
+fn no_core(
+    inspect: &mut impl FnMut(&str, &[&str]) -> Result<String, Denied>,
+) -> Result<(), Denied> {
+    let output = inspect("/bin/ps", ROOT_CORES)?;
+    if output.is_empty() || !output.ends_with('\n') {
+        return Err(Denied);
+    }
+    let mut launchd = false;
+    for line in output.lines() {
+        let line = line.trim_start();
+        let process = line.strip_prefix("0 ").ok_or(Denied)?.trim();
+        launchd |= process == "/sbin/launchd";
+        if process.is_empty()
+            || Path::new(process)
+                .file_name()
+                .is_none_or(|name| name == "mihomo")
+        {
+            return Err(Denied);
+        }
+    }
+    launchd.then_some(()).ok_or(Denied)
+}
+
+pub(super) fn check_service_tools() -> Result<(), Denied> {
+    for path in [CTL, "/bin/ps"] {
+        TrustedFile::open(path.into(), 0, Kind::Executable)?;
+    }
+    Ok(())
+}
+
+pub(super) fn service_generation() -> Result<u32, Denied> {
+    serving(&mut read)
+}
+
+fn serving(
+    inspect: &mut impl FnMut(&str, &[&str]) -> Result<String, Denied>,
+) -> Result<u32, Denied> {
+    no_core(inspect)?;
+    let job = inspect(CTL, &["print", TARGET])?;
+    let (runs, pid) = Request::job(&job)?;
+    if runs == "0" || pid != Some(&std::process::id().to_string()) {
+        return Err(Denied);
+    }
+    runs.parse().map_err(|_| Denied)
+}
+
+fn stopped(
+    inspect: &mut impl FnMut(&str, &[&str]) -> Result<String, Denied>,
+) -> Result<Option<u32>, Denied> {
+    no_core(inspect)?;
+    let job = inspect(CTL, &["print", TARGET])?;
+    if job == MISSING {
+        return Ok(None);
+    }
+    let (runs, pid) = Request::job(&job)?;
+    if pid.is_some() {
+        return Err(Denied);
+    }
+    Ok(Some(runs.parse().map_err(|_| Denied)?))
 }
 
 // Mihomo inherits the approved profile as its standard input. Reject another
@@ -190,7 +290,48 @@ fn read(tool: &str, args: &[&str]) -> Result<String, Denied> {
     run_read(tool, args, None)
 }
 
+fn checked_output(
+    job: bool,
+    code: Option<i32>,
+    text: String,
+    diagnostic: &str,
+) -> Result<String, Denied> {
+    if job
+        && code == Some(113)
+        && text.is_empty()
+        && diagnostic
+            .strip_prefix("Bad request.\n")
+            .unwrap_or(diagnostic)
+            .trim_end_matches('\n')
+            == MISSING
+    {
+        return Ok(MISSING.into());
+    }
+    if code != Some(0) || text.len() > 65536 || !diagnostic.is_empty() || (job && text == MISSING) {
+        return Err(Denied);
+    }
+    Ok(text)
+}
+
+#[test]
+fn only_the_exact_service_lookup_failure_means_unloaded() {
+    for diagnostic in [MISSING.to_owned(), format!("Bad request.\n{MISSING}\n")] {
+        assert_eq!(
+            checked_output(true, Some(113), String::new(), &diagnostic),
+            Ok(MISSING.into())
+        );
+        for code in [None, Some(1), Some(0)] {
+            assert!(checked_output(true, code, String::new(), &diagnostic).is_err());
+        }
+        assert!(checked_output(true, Some(113), "partial".into(), &diagnostic).is_err());
+        assert!(checked_output(false, Some(113), String::new(), &diagnostic).is_err());
+    }
+    assert!(checked_output(true, Some(0), MISSING.into(), "").is_err());
+    assert!(checked_output(true, Some(113), String::new(), "no access").is_err());
+}
+
 fn run_read(tool: &str, args: &[&str], input: Option<&str>) -> Result<String, Denied> {
+    let job = tool == CTL && args == ["print", TARGET];
     let mut child = Command::new(tool)
         .env_clear()
         .env("LC_ALL", "C")
@@ -201,7 +342,7 @@ fn run_read(tool: &str, args: &[&str], input: Option<&str>) -> Result<String, De
         } else {
             Stdio::null()
         })
-        .stderr(Stdio::null())
+        .stderr(if job { Stdio::piped() } else { Stdio::null() })
         .stdout(Stdio::piped())
         .spawn()
         .map_err(|_| Denied)?;
@@ -221,27 +362,29 @@ fn run_read(tool: &str, args: &[&str], input: Option<&str>) -> Result<String, De
         }
     }
     let stdout = child.stdout.take().ok_or(Denied)?;
+    let stderr = child.stderr.take();
     let (send, recv) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let mut text = String::new();
-        let result = stdout.take(65537).read_to_string(&mut text);
-        let _ = send.send(result.map(|_| text));
+        let mut diagnostic = String::new();
+        let result = stdout.take(65537).read_to_string(&mut text).and_then(|_| {
+            if let Some(err) = stderr {
+                err.take(1025).read_to_string(&mut diagnostic)?;
+            }
+            Ok((text, diagnostic))
+        });
+        let _ = send.send(result);
     });
     let deadline = Instant::now() + Duration::from_secs(2);
     loop {
         match child.try_wait() {
-            Ok(Some(status)) if status.success() => {
-                let text = recv
+            Ok(Some(status)) => {
+                let (text, diagnostic) = recv
                     .recv_timeout(deadline.saturating_duration_since(Instant::now()))
                     .map_err(|_| Denied)?
                     .map_err(|_| Denied)?;
-                return if text.len() <= 65536 {
-                    Ok(text)
-                } else {
-                    Err(Denied)
-                };
+                return checked_output(job, status.code(), text, &diagnostic);
             }
-            Ok(Some(_)) => return Err(Denied),
             Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(10)),
             _ => {
                 let _ = child.kill();
@@ -252,55 +395,43 @@ fn run_read(tool: &str, args: &[&str], input: Option<&str>) -> Result<String, De
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 fn control(
     request: Request<'_>,
-    root: &Path,
-    plist: &Path,
-    uid: u32,
-    release: (u64, Revision),
+    install: &Installation<'_>,
     mut inspect: impl FnMut(&str, &[&str]) -> Result<String, Denied>,
     mut call: impl FnMut(Command) -> Result<(), Denied>,
     firewall: &mut impl pf::Backend,
 ) -> Result<&'static str, &'static str> {
+    let (root, uid) = (install.root, install.uid);
+    request
+        .fresh()
+        .map_err(|_| "preview expired, review again")?;
     directory(root, uid, false).map_err(|_| "untrusted installation")?;
     let helper = TrustedFile::open(root.join(HELPER), uid, Kind::Executable)
         .map_err(|_| "untrusted helper")?;
-    let check = |file: &TrustedFile, pin: Revision, max: u64| {
-        let len = file.original.len();
-        len > 0
-            && len <= max
-            && file
-                .read(len)
-                .is_ok_and(|bytes| sha256::matches(&bytes, pin))
-    };
-    if !check(&helper, request.helper, 64 * 1024 * 1024) {
-        return Err("helper changed");
-    }
+    helper.file.try_lock().map_err(|_| "control busy")?;
+    helper
+        .pinned(request.helper, 64 * 1024 * 1024)
+        .map_err(|_| "helper changed")?;
     let mut cmd = Command::new(CODESIGN);
-    let requirement = format!(
-        "{DEVELOPER_ID} and certificate leaf[subject.OU] = \"{}\"",
-        request.team
-    );
+    let requirement = desktop::requirement(request.team);
     cmd.env_clear()
         .current_dir("/")
         .args(["--verify", "--strict", "-R", &requirement])
         .arg(std::process::id().to_string());
     call(cmd).map_err(|_| "signature unverified")?;
-    // Serialize all PF transitions using the fixed, verified helper inode.
-    if request.action.starts_with("pf-") {
-        helper.file.try_lock().map_err(|_| "PF control busy")?;
-        helper.check().map_err(|_| "helper changed")?;
-        if request.action != "pf-arm" {
-            return pf::recover(root, uid, request.action == "pf-release", firewall);
-        }
+    helper.check().map_err(|_| "helper changed")?;
+    if matches!(request.action, "pf-status" | "pf-release") {
+        return pf::recover(root, uid, request.action == "pf-release", firewall, || {
+            helper.check()?;
+            stopped(&mut inspect)
+        });
     }
-    let plist = TrustedFile::open(plist.into(), uid, Kind::Cache).map_err(|_| "untrusted plist")?;
-    if !check(&plist, Revision::parse(PLIST_PIN).unwrap(), 65536) {
-        return Err("unexpected plist");
-    }
+    let plist = install
+        .plist()
+        .map_err(|_| "untrusted or unexpected plist")?;
     let (core, digest, profile, pin) =
-        installed(root, uid, release).map_err(|_| "invalid core or profile")?;
+        installed(root, uid, install.release).map_err(|_| "invalid core or profile")?;
     if pin != request.profile {
         return Err("profile changed");
     }
@@ -315,10 +446,60 @@ fn control(
         descriptors(&output, pid, &core.original, &profile.original)
             .map_err(|_| "open core or profile mismatch")?;
     }
-    request.observe(&mut inspect).map_err(|_| changed)?;
-    for file in [&helper, &plist, &core, &digest, &profile] {
-        file.check().map_err(|_| "installation changed")?;
+    let mut stable = || {
+        if matches!(request.action, "approve-install" | "start") {
+            no_core(&mut inspect)?;
+        }
+        request.observe(&mut inspect)?;
+        for file in [&helper, &plist, &core, &digest, &profile] {
+            file.check()?;
+        }
+        request.fresh()
+    };
+    let guard = "check PF anchor and receipt before starting or approving";
+    let pairing_error = "signed Desktop installation approval unverified";
+    if request.action == "approve-install" {
+        let app = request.desktop.ok_or(pairing_error)?;
+        desktop::approve(
+            install,
+            request.team,
+            (request.helper, pin, app),
+            &helper,
+            call,
+            || {
+                pf::ensure_clear(root, firewall)?;
+                stable()
+            },
+        )
+        .map_err(|_| "approval unconfirmed, check installed status and PF")?;
+        return Ok("approved signed Desktop installation, observed stopped");
     }
+    // Damage to Desktop must never prevent stopping the verified running job.
+    let pairing = if request.action != "stop" {
+        let pairing = desktop::Pairing::open(install).map_err(|_| pairing_error)?;
+        if pairing.launcher_pin() != request.desktop
+            || (request.desktop.is_some() && pairing.requirement() != requirement)
+        {
+            return Err(pairing_error);
+        }
+        pairing
+            .verify(&helper, pin, &mut call)
+            .map_err(|_| pairing_error)?;
+        Some(pairing)
+    } else {
+        None
+    };
+    if request.action == "start" {
+        pf::ensure_clear(root, firewall).map_err(|_| guard)?;
+    }
+    let mut verify = || {
+        stable()?;
+        if let Some(pairing) = &pairing {
+            pairing.check()?;
+        }
+        Ok(())
+    };
+    verify().map_err(|_: Denied| changed)?;
     if request.action == "pf-arm" {
         let pid = request
             .running
@@ -329,13 +510,7 @@ fn control(
         let bytes = profile
             .read(profile.original.len())
             .map_err(|_| "profile changed")?;
-        return pf::arm(root, uid, pid, &bytes, firewall, || {
-            request.observe(&mut inspect)?;
-            for file in [&helper, &plist, &core, &digest, &profile] {
-                file.check()?;
-            }
-            Ok(())
-        });
+        return pf::arm(root, uid, pid, &bytes, firewall, verify);
     }
     let mut command = Command::new(CTL);
     command.env_clear().current_dir("/");
@@ -343,11 +518,14 @@ fn control(
         "start" => command.args(["kickstart", TARGET]),
         "stop" => command.args(["kill", "SIGTERM", TARGET]),
         _ => {
-            return Ok(if request.running.is_some() {
-                "verified installation, observed running"
-            } else {
-                "verified installation, observed stopped"
-            })
+            return Ok(
+                match (request.desktop.is_some(), request.running.is_some()) {
+                    (true, true) => "verified signed Desktop installation, observed running",
+                    (true, false) => "verified signed Desktop installation, observed stopped",
+                    (false, true) => "verified standalone installation, observed running",
+                    (false, false) => "verified standalone installation, observed stopped",
+                },
+            )
         }
     };
     call(command).map_err(|_| "launchctl result unknown, check status")?;
@@ -371,15 +549,13 @@ pub fn macos_control(args: &[OsString]) -> Result<(), &'static str> {
         .ok_or("invalid request")?;
     let request = Request::parse(&values).map_err(|_| "invalid request")?;
     let mut paths = vec![root.join(HELPER), CODESIGN.into()];
-    if !matches!(request.action, "pf-status" | "pf-release") {
-        paths.extend([
-            PathBuf::from(PLIST),
-            CTL.into(),
-            "/bin/ps".into(),
-            "/usr/sbin/lsof".into(),
-        ]);
+    if request.action != "pf-status" {
+        paths.extend([CTL.into(), "/bin/ps".into()]);
     }
-    if request.action.starts_with("pf-") {
+    if !matches!(request.action, "pf-status" | "pf-release") {
+        paths.extend([PathBuf::from(PLIST), "/usr/sbin/lsof".into()]);
+    }
+    if request.action.starts_with("pf-") || matches!(request.action, "start" | "approve-install") {
         paths.push(pf::TOOL.into());
         if request.action == "pf-arm" {
             paths.push(pf::ROUTE.into());
@@ -401,10 +577,7 @@ pub fn macos_control(args: &[OsString]) -> Result<(), &'static str> {
     }
     let result = control(
         request,
-        root,
-        Path::new(PLIST),
-        0,
-        preflight::release().map_err(|_| "unsupported core")?,
+        &Installation::system().map_err(|_| "unsupported core")?,
         read,
         |cmd| invoke(Step::Signature, cmd, None),
         &mut pf::System,
@@ -468,16 +641,19 @@ fn python_control_handoff() {
             let mut reads = 0;
             let result = control(
                 Request::parse(&fields).unwrap(),
-                &root,
-                &root.join("job.plist"),
-                uid,
-                (
-                    3,
-                    Revision::parse(
-                        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-                    )
-                    .unwrap(),
-                ),
+                &Installation {
+                    root: &root,
+                    plist: &root.join("job.plist"),
+                    app: &root.join("Desktop.app"),
+                    uid,
+                    release: (
+                        3,
+                        Revision::parse(
+                            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+                        )
+                        .unwrap(),
+                    ),
+                },
                 |tool, args| match tool {
                     CTL => {
                         assert_eq!(args, ["print", TARGET]);
@@ -488,6 +664,7 @@ fn python_control_handoff() {
                             job.clone()
                         })
                     }
+                    "/bin/ps" if args == ROOT_CORES => Ok("   0 /sbin/launchd\n".into()),
                     "/bin/ps" if variant == "pid" => {
                         Ok(load("process").replace("12:34:56", "12:34:57"))
                     }
@@ -528,7 +705,7 @@ fn python_control_handoff() {
                     }
                     Ok(())
                 },
-                &mut pf::Unreachable,
+                &mut pf::Clear,
             );
             assert_eq!(
                 result.is_ok(),

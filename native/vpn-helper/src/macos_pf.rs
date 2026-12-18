@@ -2,10 +2,11 @@
 //! Optional administrator-operated filter. Never enable PF or load root rules.
 #![forbid(unsafe_code)]
 use super::*;
+use std::io::{BufRead, IsTerminal};
 use std::net::Ipv4Addr;
 use std::os::unix::fs::OpenOptionsExt;
 
-pub(super) const TOOL: &str = "/sbin/pfctl";
+pub(in crate::macos) const TOOL: &str = "/sbin/pfctl";
 pub(super) const ROUTE: &str = "/sbin/route";
 const ANCHOR: &str = "org.proxyworkbench.personal-tun";
 const RECEIPT: &str = "pf.expected";
@@ -15,12 +16,15 @@ const LOAD: &[&str] = &["-a", ANCHOR, "-R", "-o", "none", "-f", "-"];
 const UNKNOWN: &str = "PF result unknown, use local pf-status and recovery";
 const FOREIGN: &str = "PF anchor or receipt mismatch, inspect locally";
 
-pub(super) trait Backend {
+pub(in crate::macos) trait Backend {
     fn pf(&mut self, args: &[&str], input: Option<&str>) -> Result<String, Denied>;
     fn tunnel(&mut self, pid: i32) -> Result<u32, Denied>;
+    fn confirm_release(&mut self) -> Result<(), Denied> {
+        Err(Denied)
+    }
 }
 
-pub(super) struct System;
+pub(in crate::macos) struct System;
 impl Backend for System {
     fn pf(&mut self, args: &[&str], input: Option<&str>) -> Result<String, Denied> {
         run_read(TOOL, args, input)
@@ -33,6 +37,47 @@ impl Backend for System {
         }
         Ok(n)
     }
+
+    fn confirm_release(&mut self) -> Result<(), Denied> {
+        // The offline command may predate this activation. Require a fresh
+        // human decision on the terminal while the verified receipt is held.
+        if !std::io::stdin().is_terminal() || !std::io::stderr().is_terminal() {
+            return Err(Denied);
+        }
+        let started = std::time::SystemTime::now();
+        let challenge = started
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(|_| Denied)?
+            .subsec_nanos()
+            % 1_000_000;
+        eprint!("Direct traffic may resume for all users. Type RELEASE {challenge:06} within 60 seconds: ");
+        let (send, receive) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let accepted = confirmation(std::io::stdin().lock(), challenge);
+            let _ = send.send(accepted);
+        });
+        let limit = Duration::from_secs(60);
+        if receive.recv_timeout(limit) == Ok(true)
+            && started.elapsed().is_ok_and(|age| age <= limit)
+        {
+            Ok(())
+        } else {
+            Err(Denied)
+        }
+    }
+}
+
+fn confirmation(input: impl BufRead, challenge: u32) -> bool {
+    let mut line = Vec::new();
+    input.take(32).read_until(b'\n', &mut line).is_ok()
+        && line == format!("RELEASE {challenge:06}\n").as_bytes()
+}
+
+pub(in crate::macos) fn ensure_clear(root: &Path, io: &mut impl Backend) -> Result<(), Denied> {
+    if !absent(&root.join(RECEIPT))? || !io.pf(SHOW, None)?.is_empty() {
+        return Err(Denied);
+    }
+    Ok(())
 }
 
 fn route(text: &str, addr: &str, n: u32) -> Result<(), Denied> {
@@ -173,6 +218,10 @@ fn ready(io: &mut impl Backend) -> Result<(), Denied> {
     Ok(())
 }
 
+fn listing(text: &str) -> bool {
+    text.lines().count() == 260 && text.lines().all(|l| l.starts_with("block drop out quick "))
+}
+
 pub(super) fn arm(
     root: &Path,
     uid: u32,
@@ -192,11 +241,7 @@ pub(super) fn arm(
     let expected = io
         .pf(DRY, Some(&source))
         .map_err(|_| "PF syntax check failed")?;
-    if expected.lines().count() != 260
-        || !expected
-            .lines()
-            .all(|l| l.starts_with("block drop out quick "))
-    {
+    if !listing(&expected) {
         return Err("unrecognized PF syntax check");
     }
     if io.tunnel(pid) != Ok(n) {
@@ -222,14 +267,21 @@ pub(super) fn arm(
     if receipt.read(expected.len() as u64).map_err(|_| FOREIGN)? != expected.as_bytes() {
         return Err(FOREIGN);
     }
+    if io.tunnel(pid) != Ok(n) {
+        return Err(route_error);
+    }
+    stable().map_err(|_| "job changed")?;
+    ready(io).map_err(|_| "PF changed")?;
     if !io.pf(SHOW, None).map_err(|_| UNKNOWN)?.is_empty() {
         return Err(FOREIGN);
     }
+    receipt.check().map_err(|_| FOREIGN)?;
     io.pf(LOAD, Some(&source)).map_err(|_| UNKNOWN)?;
     if io.pf(SHOW, None).map_err(|_| UNKNOWN)? != expected
         || ready(io).is_err()
         || io.tunnel(pid) != Ok(n)
         || stable().is_err()
+        || receipt.check().is_err()
     {
         return Err(UNKNOWN);
     }
@@ -241,33 +293,52 @@ pub(super) fn recover(
     uid: u32,
     release: bool,
     io: &mut impl Backend,
+    mut stopped: impl FnMut() -> Result<Option<u32>, Denied>,
 ) -> Result<&'static str, &'static str> {
     let current = io.pf(SHOW, None).map_err(|_| UNKNOWN)?;
     let path = root.join(RECEIPT);
-    if current.is_empty() && !path.try_exists().map_err(|_| FOREIGN)? {
+    if current.is_empty() && absent(&path).map_err(|_| FOREIGN)? {
         return Ok("PF anchor empty");
     }
     let receipt = TrustedFile::open(path.clone(), uid, Kind::Private).map_err(|_| FOREIGN)?;
     let len = receipt.original.len();
-    if !(1..=65536).contains(&len)
-        || (!current.is_empty() && current.as_bytes() != receipt.read(len).map_err(|_| FOREIGN)?)
+    if !(1..=65536).contains(&len) {
+        return Err(FOREIGN);
+    }
+    let expected = receipt.read(len).map_err(|_| FOREIGN)?;
+    if !listing(std::str::from_utf8(&expected).map_err(|_| FOREIGN)?)
+        || (!current.is_empty() && current.as_bytes() != expected)
     {
         return Err(FOREIGN);
+    }
+    let hook = "PF disabled or hook changed, anchor still present";
+    if !current.is_empty() {
+        ready(io).map_err(|_| hook)?;
     }
     if !release {
         if current.is_empty() {
             return Err("PF anchor empty, use pf-release to clear receipt");
         }
-        ready(io).map_err(|_| "PF disabled or hook changed, anchor still present")?;
         return Ok("PF anchor matches, tunnel and traffic protection unverified");
     }
+    let busy = "stop the job and verify core exit before release";
+    let state = stopped().map_err(|_| busy)?;
+    io.confirm_release()
+        .map_err(|_| "direct traffic not confirmed at terminal")?;
+    if stopped() != Ok(state) {
+        return Err(busy);
+    }
     if !current.is_empty() {
-        if io.pf(SHOW, None).map_err(|_| UNKNOWN)? != current {
-            return Err(FOREIGN);
-        }
+        ready(io).map_err(|_| hook)?;
+    }
+    if io.pf(SHOW, None).map_err(|_| UNKNOWN)? != current {
+        return Err(FOREIGN);
+    }
+    receipt.check().map_err(|_| FOREIGN)?;
+    if !current.is_empty() {
         io.pf(LOAD, Some("")).map_err(|_| UNKNOWN)?;
     }
-    if !io.pf(SHOW, None).map_err(|_| UNKNOWN)?.is_empty() {
+    if !io.pf(SHOW, None).map_err(|_| UNKNOWN)?.is_empty() || stopped() != Ok(state) {
         return Err(UNKNOWN);
     }
     receipt.check().map_err(|_| FOREIGN)?;
@@ -276,11 +347,12 @@ pub(super) fn recover(
 }
 
 #[cfg(test)]
-pub(super) struct Unreachable;
+pub(in crate::macos) struct Clear;
 #[cfg(test)]
-impl Backend for Unreachable {
-    fn pf(&mut self, _: &[&str], _: Option<&str>) -> Result<String, Denied> {
-        panic!()
+impl Backend for Clear {
+    fn pf(&mut self, args: &[&str], input: Option<&str>) -> Result<String, Denied> {
+        assert_eq!((args, input), (SHOW, None));
+        Ok(String::new())
     }
     fn tunnel(&mut self, _: i32) -> Result<u32, Denied> {
         panic!()

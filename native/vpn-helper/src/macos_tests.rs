@@ -29,6 +29,7 @@ impl Fixture {
         let uid = fs::metadata(&root).unwrap().uid();
         let fixture = Self { root, uid };
         fixture.write(HELPER, b"fixture", 0o755);
+        fixture.write("job.plist", include_bytes!("macos_test.plist"), 0o644);
         fixture.write(preflight::CORE, b"abc", 0o500);
         fixture.write("default.json", preflight::PROFILE, 0o600);
         fixture.write(
@@ -48,9 +49,13 @@ impl Fixture {
     fn run(&self, mut on_step: impl FnMut(Step) -> Result<(), Denied>) -> Result<(), Denied> {
         let run = self.root.join("run");
         start(
-            &self.root,
-            self.uid,
-            (3, Revision::parse(CORE_PIN).unwrap()),
+            &Installation {
+                root: &self.root,
+                uid: self.uid,
+                release: (3, Revision::parse(CORE_PIN).unwrap()),
+                plist: &self.root.join("job.plist"),
+                app: &self.root.join("Desktop.app"),
+            },
             |step, cmd, input| {
                 let args = cmd.get_args().collect::<Vec<_>>();
                 if step == Step::Signature {
@@ -84,6 +89,8 @@ impl Fixture {
                 }
                 on_step(step)
             },
+            &mut control::pf::Clear,
+            || Ok(1),
         )
     }
 
@@ -214,7 +221,13 @@ fn rejects_permissions_links_and_special_files() {
 
 #[test]
 fn detects_replacement_even_with_identical_bytes_after_test() {
-    for name in [preflight::CORE, "default.json", "default.sha256"] {
+    for name in [
+        HELPER,
+        "job.plist",
+        preflight::CORE,
+        "default.json",
+        "default.sha256",
+    ] {
         let f = Fixture::new();
         assert_eq!(
             f.run(|s| {

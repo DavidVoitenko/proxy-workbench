@@ -499,7 +499,7 @@ def main(argv=None):
                                  help='Read the local tunnel or prepare an administrator command')
     installed = status.add_subparsers(dest='scope').add_parser('installed', allow_abbrev=False)
     controls = installed.add_subparsers(dest='operation', required=True)
-    for operation in ('status', 'start', 'stop', 'pf-arm', 'pf-status', 'pf-release'):
+    for operation in ('approve-install', 'status', 'start', 'stop', 'pf-arm', 'pf-status', 'pf-release'):
         action = controls.add_parser(operation, allow_abbrev=False)
         if operation not in ('pf-status', 'pf-release'):
             action.add_argument('--profile', required=True)

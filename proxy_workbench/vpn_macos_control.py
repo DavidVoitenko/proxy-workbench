@@ -7,11 +7,48 @@ import os
 import re
 import stat
 import sys
+import time
+from pathlib import Path
 
 from . import device_bundle, vpn_distribution, vpn_macos_status as status
+from .branding import PRODUCT_NAME, PRODUCT_VERSION
 from .vpn_exits import VpnError
 from .vpn_macos_service import BASE
 from .vpn_profile_review import approved_default
+
+_BUNDLE = Path('/Applications') / (PRODUCT_NAME + '.app')
+
+
+def _paired():
+    # Read only the protected marker's metadata. A stale standalone command
+    # must not silently cross an administrator's installation change.
+    try:
+        info = (BASE / 'desktop.approved').lstat()
+    except FileNotFoundError:
+        return False
+    if (info.st_uid or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+            or stat.S_IMODE(info.st_mode) != 0o600 or not 0 < info.st_size <= 512):
+        raise VpnError('unsafe_installation')
+    return True
+
+
+def _desktop(team):
+    """Bind the launcher to its complete signed Desktop bundle at the fixed target."""
+    from .desktop_updates_macos import _app_requirement
+    launcher = _BUNDLE / 'Contents' / 'MacOS' / PRODUCT_NAME
+    for path in (_BUNDLE, _BUNDLE / 'Contents', launcher.parent):
+        info = path.lstat()
+        if info.st_uid or not stat.S_ISDIR(info.st_mode) or info.st_mode & 0o7022:
+            raise VpnError('unsafe_installation')
+    with vpn_distribution._read(launcher, private=False) as (stream, info):
+        if (info.st_uid or info.st_mode & 0o7022 or not info.st_mode & 0o100
+                or not 0 < info.st_size <= 64 * 1024**2):
+            raise VpnError('unsafe_installation')
+        requirement = _app_requirement(team, PRODUCT_VERSION)
+        if status._read('/usr/bin/codesign', '--verify', '--strict', '--deep',
+                        '-R', requirement, str(_BUNDLE))[0] != 0:
+            raise VpnError('desktop_signature_unverified')
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
 def _helper(team):
@@ -36,6 +73,10 @@ def _preview(action, profile, team):
     raw = device_bundle._read(profile, 65536)
     approved_default(raw, target='macos')
     helper = _helper(team)
+    paired = action != 'stop' and _paired()
+    if action == 'approve-install' and paired:
+        raise VpnError('approval_exists')
+    desktop = _desktop(team) if action == 'approve-install' or paired else None
     service, job = status._job(installed=True)
     if service not in ('running', 'stopped'):
         raise VpnError('service_' + service)
@@ -46,28 +87,42 @@ def _preview(action, profile, team):
         if core != 'matched':
             raise VpnError('process_unverified')
         start_digest = hashlib.sha256(' '.join(start).encode('ascii')).hexdigest()
-    if (status._job(installed=True) != (service, job)
+    if ((action != 'stop' and paired != _paired())
+            or status._job(installed=True) != (service, job)
             or (pid and status._core(pid) != (core, start))):
         raise VpnError('service_changed')
-    if (action in ('stop', 'pf-arm') and not pid) or (action == 'start' and pid):
+    if (action in ('stop', 'pf-arm') and not pid) or (action in ('start', 'approve-install') and pid):
         raise VpnError('wrong_state')
     # No paths or uncontrolled strings from the profile enter this command.
     command = [status._HELPER, 'macos-control', action, team, helper,
                hashlib.sha256(raw).hexdigest(), runs, pid or '-', start_digest]
+    if desktop:
+        command.extend(['--desktop-sha256', desktop])
+    if action in ('start', 'approve-install', 'pf-arm'):
+        command.extend(['--reviewed-at', str(int(time.time()))])
     if action == 'pf-arm':
         command.append('--accept-disconnect')
-    return dict(service=service, action=action, administrator_command=' '.join(command),
-                requested=False, installed_profile_verified=False, protection_verified=False)
+    report = dict(service=service, action=action, administrator_command=' '.join(command),
+                  requested=False, installed_profile_verified=False, protection_verified=False)
+    if desktop:
+        report.update(desktop_version=PRODUCT_VERSION, desktop_signature_verified=True)
+    if action != 'stop':
+        report['desktop_approval_present'] = paired
+    if action == 'approve-install':
+        report['warning'] = 'Binds this installation to the signed Desktop build. Review both publisher hashes.'
+    return report
 
 
 def main(args):
     if args in (['-h'], ['--help']):
         print('usage: proxy-workbench vpn-policy macos-status installed ACTION [OPTIONS]\n'
-              '  {status,start,stop} --profile FILE --team-id TEAM\n'
+              '  {approve-install,status,start,stop} --profile FILE --team-id TEAM\n'
               '  pf-arm --profile FILE --team-id TEAM --accept-disconnect\n'
               '  pf-status --team-id TEAM\n'
               '  pf-release --team-id TEAM --accept-direct\n'
+              'approve-install binds a stopped job to the signed /Applications Desktop build.\n'
               'WARNING: PF may disconnect this Mac until local recovery. Release permits direct traffic.\n'
+              'Release requires a stopped or unloaded job and fresh administrator terminal confirmation.\n'
               'Prepare a fixed command for the administrator. No elevation or service changes.')
         return 0
     try:
@@ -81,7 +136,7 @@ def main(args):
             options.remove(flag)
         independent = action in ('pf-status', 'pf-release')
         required = {'--team-id'} if independent else {'--profile', '--team-id'}
-        if (not independent and action not in ('status', 'start', 'stop', 'pf-arm')
+        if (not independent and action not in ('approve-install', 'status', 'start', 'stop', 'pf-arm')
                 or len(options) != 2 * len(required) or set(options[::2]) != required):
             raise VpnError('invalid_arguments')
         options = dict(zip(options[::2], options[1::2]))
