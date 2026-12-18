@@ -109,10 +109,13 @@ def _parser():
                         help='offline only, replay one pinned exchange to --output with --confirm-replay')
     parser.add_argument('--replay-series', nargs=4, action='append',
                         metavar=('HAR', 'HAR_SHA256', 'FORMAT', 'BODY_SHA256'),
-                        help='offline only, repeat for 2 to 32 exchanges (FORMAT json or text), '
-                             'use --entry N --confirm-replay --output FILE')
+                        help='offline only, repeat for 2 to 32 exchanges (json or text), '
+                             'use --confirm-replay with --entry N --output FILE or --replay-all')
+    parser.add_argument('--replay-all', action='store_true',
+                        help='run the full verified --replay-series offline and print a body-free report. '
+                             'Also accepts --replay-series HAR HAR_SHA256 diagnostic - for a status only')
     parser.add_argument('--confirm-replay', action='store_true',
-                        help='authorize one offline replay of the approved test response')
+                        help='authorize one offline replay of the approved selection')
     parser.add_argument('--compare-group', metavar='ID', action=_Selection,
                         help='record the primary group, or with --repeat test the separately approved group once')
     parser.add_argument('--entry', type=int, metavar='N', action=_Selection,
@@ -534,14 +537,37 @@ def replay_transport(path, har_sha256, *, fixture_sha256=None, text_sha256=None,
     return series._replay_transport(report)
 
 
-def _series_entry(items, entry):
-    if not 2 <= len(items) <= owner_fetch_har.MAX_FIXTURE_ENTRIES or not 1 <= entry <= len(items):
+def _series_reports(items, *, diagnostics=False):
+    if type(items) not in (list, tuple) or not 2 <= len(items) <= owner_fetch_har.MAX_FIXTURE_ENTRIES:
         raise ValueError
     originals = []
-    for path, digest, format_name, pin in items:
+    for item in items:
+        if type(item) not in (list, tuple):
+            raise ValueError
+        path, digest, format_name, pin = item
+        if diagnostics and format_name == 'diagnostic' and pin == '-':
+            originals.append({'diagnostic': _read(path), 'har_sha256': digest})
+            continue
         field = {'json': 'fixture_sha256', 'text': 'text_sha256'}[format_name]
         originals.append({'har': _read(path).decode('utf-8'), 'har_sha256': digest, field: pin})
-    return series.review_exchange_series(originals)[entry - 1]
+    return series.review_exchange_series(originals, diagnostics=diagnostics)
+
+
+def _approved_series(items, confirm_replay):
+    if confirm_replay is not True:
+        raise ValueError('confirm one offline replay of the series')
+    try:
+        return tuple(series._reply(report) for report in _series_reports(items, diagnostics=True))
+    except (OSError, ValueError, KeyError, TypeError, RecursionError, OverflowError, NotImplementedError):
+        raise ValueError('check each private recording, format and approved SHA-256 values') from None
+
+
+def replay_series_transport(items, *, confirm_replay=False) -> httpx.MockTransport:
+    """Verify all (path, HAR digest, format, body pin) rows before serving one ordered pass.
+
+    Send bodyless GETs to REPLAY_URL. A request mismatch cancels the rest of the pass.
+    """
+    return series._series_transport(_approved_series(items, confirm_replay))
 
 
 def _replay_exchange(args):
@@ -550,7 +576,9 @@ def _replay_exchange(args):
     selected = {}
     try:
         if args.replay_series is not None:
-            report = _series_entry(args.replay_series, args.entry)
+            if not 1 <= args.entry <= len(args.replay_series):
+                raise ValueError
+            report = _series_reports(args.replay_series)[args.entry - 1]
             selected.update(entry=args.entry, entries=len(args.replay_series), result=report['result'])
         else:
             report = _verified_exchange(*args.replay_exchange, args.fixture_sha256, args.text_sha256)
@@ -571,6 +599,17 @@ def _replay_exchange(args):
 
 
 def _run(args):
+    if args.replay_all:
+        allowed = {'replay_series', 'replay_all', 'confirm_replay'}
+        if (not args.replay_series or not args.confirm_replay or any(
+                v is not None and v is not False for name, v in vars(args).items() if name not in allowed)):
+            raise _Error('use --replay-all only with --replay-series and --confirm-replay')
+        try:
+            report = series._replay_all(_approved_series(args.replay_series, args.confirm_replay))
+        except (ValueError, httpx.HTTPError):
+            raise _Error('offline series replay failed, check each private recording, format and SHA-256 values') from None
+        print(json.dumps(report, allow_nan=False))
+        return 0
     if args.replay_series is not None:
         allowed = {'replay_series', 'entry', 'confirm_replay', 'output'}
         if args.entry is None or any(v is not None and v is not False
