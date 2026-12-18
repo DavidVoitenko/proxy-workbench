@@ -22,6 +22,7 @@ import java.io.IOException;
 
 /** Owned by MainActivity. No background service, permission prompt, network request or saved state. */
 final class UsbPanel {
+    private static final long REVIEW_MS = 5 * 60_000L;
     private final Activity activity;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ConnectivityManager networks;
@@ -102,28 +103,43 @@ final class UsbPanel {
                     Toast.LENGTH_LONG).show();
                 return;
             }
-            dialog.dismiss();
-            show(new AlertDialog.Builder(activity).setTitle("Проверка назначения")
-                .setMessage("Подтверждаю, что это мой телефон и мой HTTPS-сервис\n\n"
-                    + target.host + "\n" + target.address + ":443\n\n"
-                    + "Разрешаю трафик по мобильной сети до 8 МиБ за 5 минут. Оператор может списать плату. "
-                    + "Прокси остановится при сворачивании или потере сети.")
-                .setNegativeButton("Отмена", null).setPositiveButton("Подтверждаю и запускаю", null));
-            AlertDialog review = dialog;
-            approve().setOnClickListener(button -> {
-                if (dialog == review && review.isShowing()) start(target);
-            });
+            review(target, null);
         });
     }
 
-    private void start(UsbProtocol target) {
-        dialog.dismiss();
+    // Keep only the reviewed destination. A network change never restarts a listener.
+    private void review(UsbProtocol target, String interruption) {
+        stop();
+        boolean retry = interruption != null;
+        long deadline = SystemClock.elapsedRealtime() + REVIEW_MS;
+        String reminder = retry ? interruption + "\nУберите ручной проброс ADB на ПК. "
+            + "Когда мобильная сеть вернётся, подтвердите новый сеанс. Пароль изменится.\n\n" : "";
+        show(new AlertDialog.Builder(activity).setTitle(retry ? "Прокси остановлен" : "Проверка назначения")
+            .setMessage(reminder + "Подтверждаю, что это мой телефон и мой HTTPS-сервис\n\n"
+                + target.host + "\n" + target.address + ":443\n\n"
+                + "Разрешаю трафик по мобильной сети до 8 МиБ за 5 минут. Оператор может списать плату. "
+                + "Прокси остановится при сворачивании или потере сети.")
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton(retry ? "Подтверждаю новый сеанс" : "Подтверждаю и запускаю", null));
+        AlertDialog review = dialog;
+        approve().setOnClickListener(button -> {
+            if (dialog != review || !review.isShowing()) return;
+            if (SystemClock.elapsedRealtime() >= deadline) stop();
+            else start(target, retry);
+        });
+        main.postDelayed(() -> { if (dialog == review) stop(); }, REVIEW_MS);
+    }
+
+    private void start(UsbProtocol target, boolean retry) {
         try {
             Network selected = networks.getActiveNetwork();
             if (TunnelService.active >= 0 || TunnelService.starting() || !CoreSession.current(networks, selected, true)) {
-                finish("Нужна основная мобильная сеть с доступом в интернет без VPN");
+                if (!retry) stop();
+                Toast.makeText(activity, "Нужна основная мобильная сеть с доступом в интернет без VPN",
+                    Toast.LENGTH_LONG).show();
                 return;
             }
+            stop();
             proxy = new UsbProxy(target, (socket, destination) -> {
                 if (!CoreSession.current(networks, selected, true)) throw new IOException();
                 selected.bindSocket(socket);
@@ -171,22 +187,24 @@ final class UsbPanel {
         }
         session.tick();
         if (proxy.closed) {
-            if (session.failure() == UsbSession.Failure.TIMEOUT)
-                finish("Android не подтвердил доступ к мобильной сети за 10 секунд");
-            else if (session.failure() == UsbSession.Failure.NETWORK)
-                finish("Прокси остановлен. Мобильная сеть изменилась или недоступна");
-            else if (proxy.trafficLimit) finish("Прокси остановлен по лимиту трафика");
+            if (proxy.trafficLimit) finish("Прокси остановлен по лимиту трафика");
             else if (proxy.secondsLeft() <= 0) finish("Время истекло");
-            else finish("Прокси остановлен. Проверьте мобильную сеть и сервер");
+            else if (session.failure() == UsbSession.Failure.TIMEOUT)
+                review(target, "Android не подтвердил доступ к мобильной сети за 10 секунд.");
+            else if (session.failure() == UsbSession.Failure.NETWORK)
+                review(target, "Мобильная сеть изменилась или недоступна.");
+            else review(target, "Проверьте мобильную сеть и сервер.");
             return;
         }
         if (proxy.port > 0) {
             dialog.setMessage(target.host + "\n" + target.address + ":443\n"
                 + "Осталось " + proxy.secondsLeft() + " с · " + proxy.remaining + " байт\n\n"
-                + "На ПК подставьте серийный номер USB вместо SERIAL\n"
+                + "Порт телефона для проверки на ПК\n--phone-port " + proxy.port
+                + "\nПароль на сеанс\n" + proxy.password
+                + "\n\nДля ручного проброса вместо SERIAL укажите серийный номер USB\n"
                 + "adb -s SERIAL forward tcp:0 tcp:" + proxy.port
                 + "\n\nHTTP-прокси на ПК\n127.0.0.1:ПОРТ\nПОРТ выдаст ADB.\n"
-                + "Логин workbench\nПароль на сеанс\n" + proxy.password
+                + "Логин workbench"
                 + "\n\nПосле остановки уберите порт на ПК\nadb -s SERIAL forward --remove tcp:ПОРТ");
         }
         main.postDelayed(() -> update(target, session), session.starting() ? 100 : 1000);
