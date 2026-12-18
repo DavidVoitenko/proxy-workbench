@@ -1080,6 +1080,48 @@ class JobStore:
             self._emit(conn, job_id, 'job.progress', CODE_OK, {'queued': total})
             return total
 
+    def append_run_members(self, job_id, *, rowid_window=None):
+        """Add unqueued members of a resumed or growing run without a Python item list."""
+        from .db import PUBLIC_ACCESS_ID
+        from .proxytool import _ordered_member_query, _queue_protocols
+
+        with self._write() as conn:
+            job, _, sealed, limit = self._run_batch_scope(conn, job_id)
+            if sealed:
+                raise StateConflict('the run queue is sealed')
+            queued = conn.execute('SELECT count(*) FROM job_item WHERE job_id=?', (job_id,)).fetchone()[0]
+            if limit is not None and queued >= limit:
+                return 0
+            # Read one extra member to distinguish an exact fit from an
+            # overflow. The job's explicit limit always takes precedence.
+            available = max(0, self.max_queue_items - queued)
+            maximum = min(available + 1, 2**63 - 1)
+            if limit is not None:
+                maximum = min(maximum, limit - queued)
+            patterns = _queue_protocols(job.scope.filters.get('protocol', 'all'))
+            query, params = _ordered_member_query(conn, job.collection_id, patterns, maximum, job_id, rowid_window)
+            # Use one statement so no appends can change a live selection
+            # cursor. The outer SELECT keeps the order of the limited rows.
+            last = conn.execute('SELECT coalesce(max(rowid),0) FROM job_item').fetchone()[0]
+            added = conn.execute(
+                'INSERT INTO job_item(job_id,item_id,endpoint_id,access_id,access_revision,state) '
+                "SELECT ?,endpoint_id,endpoint_id,?,1,'pending' FROM (" + query + ')',
+                (job_id, PUBLIC_ACCESS_ID, *params)).rowcount
+            if added > available:
+                raise QueueLimit(f'run exceeds max_queue_items={self.max_queue_items}')
+            if added:
+                # Check the same invariant as QueueItem before committing,
+                # without rereading any of the old job or its observations.
+                count = 0
+                for key, in conn.execute('SELECT endpoint_id FROM job_item NOT INDEXED '
+                                         'WHERE rowid>? AND job_id=?', (last, job_id)):
+                    _validate_queue_identity(key, key, 1)
+                    count += 1
+                if count != added:
+                    raise StateConflict('incomplete run queue batch')
+                self._emit(conn, job_id, 'job.progress', CODE_OK, {'queued': added})
+            return added
+
     def append_run_batch(self, job_id: str, items: Iterable[QueueItem], *, seal: bool = False) -> list[QueueItem]:
         """Admit public members once while an opted-in API run is collecting.
 

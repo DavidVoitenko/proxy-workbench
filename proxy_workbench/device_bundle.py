@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+from contextlib import contextmanager, ExitStack
 from dataclasses import dataclass
 import hashlib
 import hmac
@@ -71,20 +72,23 @@ def _parser():
                         help='check saved profiles with pinned clients and an installed core or reviewed snapshot')
     parser.add_argument('--recheck-bundle', nargs=2, action='append', metavar=('DIRECTORY', 'SHA256'),
                         help='repeat for 2–16 saved bundles with trusted manifest digests and one server policy '
-                             '(16 profiles total, read only). Offline unless both --running-server and '
+                             '(16 profiles total). Offline unless both --running-server and '
                              '--confirm-running-exchange are given on isolated Linux')
     parser.add_argument('--verify-files', action='store_true',
                         help='with --recheck or --recheck-bundle, verify saved files against trusted '
                              'manifests without executing clients or probing a server')
     parser.add_argument('--reissue', action='append', metavar='DIRECTORY',
                         help='with --recheck, preview a new complete bundle and write only with --confirm')
+    parser.add_argument('--reissue-batch', action='append', metavar='DIRECTORY',
+                        help='with --recheck-bundle, preview numbered bundles in one new directory '
+                             'and publish them together only with --confirm')
     parser.add_argument('--manifest-sha256', action='append', metavar='SHA256',
                         help='for --recheck, trusted manifest digest from the approved preview')
     parser.add_argument('--confirm-owner', action='store_true', help='I reviewed and own all input accesses')
     parser.add_argument('--include-credentials', action='store_true', help='retain credentials in the selected files')
     parser.add_argument('--confirm-credentials', action='store_true',
                         help='I accept plaintext credentials in exported or checked files')
-    parser.add_argument('--confirm', metavar='SHA256', help='write the exact plan returned by the preview')
+    parser.add_argument('--confirm', action='append', metavar='SHA256', help='write the exact plan returned by the preview')
     parser.add_argument('--table', action='store_true', help='print a compact table instead of JSON')
     return parser
 
@@ -443,48 +447,71 @@ def _destination(path):
     return output, parent
 
 
-def _publish(target, parent_info, files, recheck):
+@contextmanager
+def _stage_directory(parent_fd, path, files, children=()):
+    """Keep the directory open and remove only our own entries on failure."""
+    from . import workspace_transfer as transfer
+
+    ref = path if parent_fd is None else path.name
+    os.mkdir(ref, 0o700, dir_fd=parent_fd)
+    made = os.stat(ref, dir_fd=parent_fd, follow_symlinks=False)
+    created = {}
+    try:
+        vpn_distribution._safe(made, directory=True)
+        with corporate_bundle._directory(ref, parent_fd) as fd:
+            if fd is not None and not os.path.samestat(made, os.fstat(fd)):
+                raise VpnError('changed_directory')
+            for name, content in files.items():
+                transfer._write_exclusive(fd, path, name, content, created)
+
+            def verify():
+                if set(os.listdir(path if fd is None else fd)) != set(files).union(children):
+                    raise VpnError('changed_directory')
+                for name, saved in created.items():
+                    entry = path / name if fd is None else name
+                    current = os.stat(entry, dir_fd=fd, follow_symlinks=False)
+                    vpn_distribution._safe(current)
+                    if transfer._stat_stamp(saved) != transfer._stat_stamp(current):
+                        raise VpnError('changed_file')
+                if fd is not None:
+                    os.fsync(fd)
+                current = os.stat(ref, dir_fd=parent_fd, follow_symlinks=False)
+                vpn_distribution._safe(current, directory=True)
+                if not os.path.samestat(made, current):
+                    raise VpnError('changed_directory')
+
+            yield fd, verify
+    except BaseException:
+        transfer._cleanup_stage(parent_fd, ref, path, made, created)
+        raise
+
+
+def _publish(target, parent_info, files, recheck, *, bundles=None):
     from . import workspace_transfer as transfer
 
     parent = target.parent
     with corporate_bundle._directory(parent) as fd:
         if fd is not None and not os.path.samestat(parent_info, os.fstat(fd)):
             raise VpnError('changed_directory')
-        temp = '.pwb-device-' + os.urandom(16).hex()
-        stage = parent / temp
-        ref = stage if fd is None else temp
-        os.mkdir(ref, 0o700, dir_fd=fd)
-        made = os.stat(ref, dir_fd=fd, follow_symlinks=False)
-        created = {}
+        stage = parent / ('.pwb-device-' + os.urandom(16).hex())
+        bundles = bundles or {}
         try:
-            vpn_distribution._safe(made, directory=True)
-            with corporate_bundle._directory(ref, fd) as stage_fd:
-                if stage_fd is not None and not os.path.samestat(made, os.fstat(stage_fd)):
-                    raise VpnError('changed_directory')
-                for name, content in files.items():
-                    transfer._write_exclusive(stage_fd, stage, name, content, created)
+            with ExitStack() as stack:
+                root, verify_root = stack.enter_context(_stage_directory(fd, stage, files, bundles))
+                checks = []
+                for name, contents in bundles.items():
+                    _, verify = stack.enter_context(_stage_directory(root, stage / name, contents))
+                    checks.append(verify)
                 recheck()
-                if set(os.listdir(stage if stage_fd is None else stage_fd)) != set(files):
+                for verify in checks:
+                    verify()
+                verify_root()
+                if not os.path.samestat(parent_info, _destination(target)[1]):
                     raise VpnError('changed_directory')
-                for name, saved in created.items():
-                    path = stage / name if stage_fd is None else name
-                    current = os.stat(path, dir_fd=stage_fd, follow_symlinks=False)
-                    vpn_distribution._safe(current)
-                    if transfer._stat_stamp(saved) != transfer._stat_stamp(current):
-                        raise VpnError('changed_file')
-                if stage_fd is not None:
-                    os.fsync(stage_fd)
-            current = os.stat(ref, dir_fd=fd, follow_symlinks=False)
-            vpn_distribution._safe(current, directory=True)
-            if not os.path.samestat(parent_info, _destination(target)[1]) or not os.path.samestat(made, current):
-                raise VpnError('changed_directory')
-            corporate_bundle._publish(fd, ref, target if fd is None else target.name)
+                corporate_bundle._publish(fd, stage if fd is None else stage.name,
+                                          target if fd is None else target.name)
         except transfer.WorkspaceTransferError:
-            transfer._cleanup_stage(fd, ref, stage, made, created)
             raise VpnError('output_unavailable') from None
-        except BaseException:
-            transfer._cleanup_stage(fd, ref, stage, made, created)
-            raise
 
 
 def _manifest(plan, files):
@@ -824,6 +851,23 @@ def _check_saved(args, saved, pins, minimums, server):
     return plan
 
 
+def _reissue_files(plan, saved, confirm_credentials):
+    plan.update(reissue=True, credentials_confirmed=confirm_credentials)
+    files = {}
+    for row in plan['clients']:
+        kind, version = row['client'], row['version']
+        data = saved.candidates[kind, version]
+        release = row['client_check']['installed_version'] if version else None
+        if release and not exportsvc.check_singbox(json.loads(data), release)[0]:
+            raise VpnError('incompatible_target')
+        filename = _filename(kind, release)
+        if filename in files:
+            raise VpnError('duplicate_client')
+        row.update(ready=True, filename=filename)
+        files[filename] = data
+    return files
+
+
 def _batch(args, pairs):
     bundles = [dict(index=i, ok=False, code='not_run', clients=[]) for i in range(1, len(pairs) + 1)]
     result = dict(schema='device-bundle-batch/1', ok=False, code='batch_failed', written=False, bundles=bundles)
@@ -848,6 +892,10 @@ def _batch(args, pairs):
             row['code'] = exc.code if isinstance(exc, VpnError) else 'bundle_failed'
     if len(saved) != len(bundles):
         return result
+    if args.reissue_batch:
+        output, parent = _destination(args.reissue_batch[0])
+        if (parent.st_dev, parent.st_ino) in identities:
+            raise VpnError('invalid_arguments')
 
     try:
         pins, minimums = _client_pins(args, targets)
@@ -882,15 +930,47 @@ def _batch(args, pairs):
             if row['ok']:
                 row.update(ok=False, code=result['code'])
         return result
-    if all(row['ok'] for row in bundles):
-        result.update(ok=True, code='ok')
+    if not all(row['ok'] for row in bundles):
+        return result
+    result.update(ok=True, code='ok')
+    if not args.reissue_batch:
+        return result
+
+    # Bind each complete single-bundle plan in command order. Even identical
+    # client labels in different directories must retain separate candidates.
+    digest = hashlib.sha256(b'device-bundle-reissue-batch/1')
+    directories = {}
+    for row, item in zip(bundles, saved, strict=True):
+        name = f"bundle-{row['index']:02d}"
+        row['directory'] = name
+        files = _reissue_files(row, item, args.confirm_credentials)
+        _add_snapshot(row, files, server, manifest=True)
+        token = _fingerprint(row, files, item.folder, item.raw, output / name, server, pins)
+        digest.update(bytes.fromhex(token))
+        directories[name] = files
+    result['reissue_batch'] = True
+    if args.confirm is None:
+        return dict(result, confirmation=digest.hexdigest())
+    if not re.fullmatch('[0-9a-f]{64}', args.confirm) or not hmac.compare_digest(args.confirm, digest.hexdigest()):
+        raise VpnError('plan_changed')
+
+    def final_check():
+        # The reporting callback above records individual failures. During
+        # publication every failure must instead abort the entire rename.
+        for item in saved:
+            item.check_source()
+
+    _publish(output, parent, {}, lambda: _verify_plan(rows, pins, server, final_check), bundles=directories)
+    for row in bundles:
+        row['written'] = True
+    result['written'] = True
     return result
 
 
 def _recheck(args):
     if (args.with_manifest or args.input is not None or args.input_format
             or args.client or args.output is not None or args.include_credentials
-            or len(args.reissue or []) > 1 or args.confirm is not None and not args.reissue):
+            or len(args.reissue or []) > 1 or args.confirm is not None and not (args.reissue or args.reissue_batch)):
         raise VpnError('invalid_arguments')
     if not args.confirm_owner:
         raise VpnError('confirmation_required')
@@ -925,19 +1005,7 @@ def _recheck(args):
         server.recheck()
         saved.check_source()
 
-    plan.update(reissue=True, credentials_confirmed=args.confirm_credentials)
-    files = {}
-    for row in rows:
-        kind, version = row['client'], row['version']
-        data = saved.candidates[kind, version]
-        release = row['client_check']['installed_version'] if version else None
-        if release and not exportsvc.check_singbox(json.loads(data), release)[0]:
-            raise VpnError('incompatible_target')
-        filename = _filename(kind, release)
-        if filename in files:
-            raise VpnError('duplicate_client')
-        row.update(ready=True, filename=filename)
-        files[filename] = data
+    files = _reissue_files(plan, saved, args.confirm_credentials)
     # The trusted manifest binds both the saved snapshot and every original
     # profile. Never render a replacement from the parsed entries.
     return _finish(plan, files, folder, saved.raw, output, parent, server, pins, saved.check_source,
@@ -945,6 +1013,12 @@ def _recheck(args):
 
 
 def _bundle(args):
+    if args.confirm is not None:
+        if len(args.confirm) != 1:
+            raise VpnError('invalid_arguments')
+        args.confirm = args.confirm[0]
+    if args.reissue_batch and (not args.recheck_bundle or len(args.reissue_batch) != 1):
+        raise VpnError('invalid_arguments')
     if args.verify_files:
         return _verify_files(args)
     if args.recheck or args.recheck_bundle:
@@ -1023,13 +1097,16 @@ def _bundle(args):
                    manifest=args.with_manifest, confirm=args.confirm)
 
 
-def _finish(plan, files, source, original, output, parent, server, pins, check_source, *, manifest, confirm):
+def _add_snapshot(plan, files, server, manifest):
     if server and (server.pin or manifest) and files:
         plan['server_snapshot'] = 'server.json'
         files[plan['server_snapshot']] = vpn_core._encode(server.snapshot).to_bytes() if server.pin else server.raw
         if manifest:
             files['bundle.json'] = _manifest(plan, files)
             plan['manifest_sha256'] = hashlib.sha256(files['bundle.json']).hexdigest()
+
+
+def _fingerprint(plan, files, source, original, output, server, pins):
     digest = hashlib.sha256(json.dumps(plan, sort_keys=True, separators=(',', ':')).encode('ascii'))
     for value in (os.fsencode(source), os.fsencode(output), original, *files.values()):
         digest.update(hashlib.sha256(value).digest())
@@ -1044,7 +1121,12 @@ def _finish(plan, files, source, original, output, parent, server, pins, check_s
     for pin in bound_pins:
         digest.update(hashlib.sha256(os.fsencode(pin.path)).digest())
         digest.update(bytes.fromhex(pin.sha256))
-    fingerprint = digest.hexdigest()
+    return digest.hexdigest()
+
+
+def _finish(plan, files, source, original, output, parent, server, pins, check_source, *, manifest, confirm):
+    _add_snapshot(plan, files, server, manifest)
+    fingerprint = _fingerprint(plan, files, source, original, output, server, pins)
     if confirm is None:
         if plan.get('client_matrix_required'):
             _verify_plan(plan['clients'], pins, server, check_source)
@@ -1091,6 +1173,11 @@ def _show(plan):
             if 'previous_server_version' in row:
                 _show(row)
         print('Batch', plan['code'])
+        if plan.get('reissue_batch'):
+            if plan['written']:
+                print('Batch written. Client import unknown.')
+            else:
+                print('Preview only. Repeat with --confirm', plan['confirmation'])
         return
     if plan.get('client_matrix_required'):
         print('Client matrix', 'passed' if plan['ok'] else plan['code'])
@@ -1109,13 +1196,16 @@ def _show(plan):
                   (' | ' + _loopback_label(check) if loopback else '') +
                   (' | ' + check['running_exchange'] if exchange else ''))
         if plan.get('reissue'):
+            if 'directory' in plan:
+                print('Directory', plan['directory'])
             for row in plan['clients']:
                 print('Profile', row['filename'])
             print('Manifest SHA-256', plan['manifest_sha256'])
-            if plan['written']:
-                print('Bundle written. Client import unknown.')
-            else:
-                print('Preview only. Repeat with --confirm', plan['confirmation'])
+            if 'directory' not in plan:
+                if plan['written']:
+                    print('Bundle written. Client import unknown.')
+                else:
+                    print('Preview only. Repeat with --confirm', plan['confirmation'])
         else:
             print('No files written. Client import unknown.')
         return

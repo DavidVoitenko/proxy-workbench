@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import hmac
 import io
 import json
 import re
+import secrets
 import socket
 import time
 
@@ -22,21 +24,35 @@ _AUTH = (b'HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Bas
          b'Connection: close\r\nContent-Length: 0\r\n\r\n')
 
 
-def _service(stream):
+def _service(stream, args):
+    checking = args.preflight is not None
+    limit = 16384 if checking else 1024
     try:
         if stream is None or stream.isatty():
             raise ValueError
-        raw = stream.read(1025)
-        if len(raw) > 1024:
+        raw = stream.read(limit + 1)
+        if len(raw) > limit:
             raise ValueError
         data = json.loads(raw, object_pairs_hook=unique_fields)
-        if type(data) is not dict or set(data) != {'host', 'address', 'token'}:
+        if type(data) is not dict or not {'host', 'address'} <= data.keys():
             raise ValueError
-        host, token = data['host'], data['token']
-        if (normalize_domain(host) != host or not re.fullmatch('[a-zA-Z0-9_-]{43}', token)
-                or len(set(token)) < 12):
+        if normalize_domain(data['host']) != data['host']:
             raise ValueError
-        return host, public_ipv4(data['address']), token.encode('ascii')
+        public_ipv4(data['address'])
+        fields = data.keys() - {'host', 'address'}
+        if checking:
+            if not fields and not args.require_review:
+                return data
+            if (fields != {'reviews'} or type(data['reviews']) is not dict
+                    or not data['reviews'].keys() <= set(map(str, args.preflight))):
+                raise ValueError
+            return data
+        if fields != ({'token', 'review'} if args.require_review else {'token'}):
+            raise ValueError
+        token = data['token']
+        if not re.fullmatch('[a-zA-Z0-9_-]{43}', token) or len(set(token)) < 12:
+            raise ValueError
+        return data
     except (ValueError, TypeError, OSError, RecursionError):
         raise VpnError('invalid_mobile_service') from None
 
@@ -73,6 +89,67 @@ def _bound(route):
     except (OSError, AttributeError, VpnError):
         sock.close()
         raise VpnError('mobile_bind_unavailable') from None
+
+
+def _review(slot, host, route, salt):
+    # The existing private fingerprint includes the activation, operator,
+    # destination and route. Add the USB path, kernel index and approved name.
+    evidence = json.dumps([salt, slot, host, route.physical, route.index]).encode()
+    return salt + hashlib.sha256(evidence + route.fingerprint).hexdigest()
+
+
+def _match(review, slot, host, route):
+    if type(review) is not str or not re.fullmatch('[0-9a-f]{96}', review):
+        raise VpnError('invalid_mobile_review')
+    if not hmac.compare_digest(review, _review(slot, host, route, review[:32])):
+        raise VpnError('mobile_path_mismatch')
+
+
+def _preflight(args, stream, report):
+    slots = args.preflight
+    if (any(value is not None for value in (args.select, args.gateway, args.diagnostic_port,
+                                           args.seconds, args.max_bytes))
+            or len(set(slots)) != len(slots) or not all(1 <= slot <= 64 for slot in slots)):
+        raise VpnError('invalid_arguments')
+    if not args.confirm_owned_service:
+        raise VpnError('confirmation_required')
+    data = _service(stream, args)
+    host, address, reviews = data['host'], data['address'], data.get('reviews')
+    rows = []
+    observed = {}
+    for slot in slots:
+        row = dict(slot=slot, ready=False, route=False, binding=None, matched=None)
+        rows.append(row)
+        try:
+            route = _route(slot, address)
+            row['route'] = True
+            if reviews is not None:
+                row['matched'] = False
+                _match(reviews.get(str(slot)), slot, host, route)
+                row['matched'] = True
+            # A hotplug between two independent checks can move an already
+            # checked device to the next slot. Never count the same link twice.
+            for key in (route.physical, route.interface, route.index):
+                observed.setdefault(key, []).append(row)
+            row['binding'] = False
+            with _bound(route):
+                pass
+            row.update(binding=True, ready=True)
+            if reviews is None:
+                row['review'] = _review(slot, host, route, secrets.token_hex(16))
+        except VpnError as exc:
+            row['reason'] = exc.code
+        except OSError:
+            row.update(ready=False, reason='mobile_bind_unavailable')
+    for group in observed.values():
+        if len(group) > 1:
+            for row in group:
+                row['ready'] = False
+                row.setdefault('reason', 'network_ambiguous')
+                row.pop('review', None)
+    ready = all(row['ready'] for row in rows)
+    report(state='preflight', ready=ready, slots=rows)
+    return 0 if ready else 3
 
 
 async def _connect(route, address):
@@ -153,8 +230,12 @@ async def _hello(reader, host):
 class _Port:
     def __init__(self, args, stream):
         self.slot = args.select
-        self.host, self.address, self.token = _service(stream)
+        data = _service(stream, args)
+        self.host, self.address = data['host'], data['address']
+        self.token = data['token'].encode('ascii')
         self.route = _route(self.slot, self.address)
+        if args.require_review:
+            _match(data['review'], self.slot, self.host, self.route)
         self.budget = TrafficBudget(args.max_bytes)
         self.stop = asyncio.Event()
         self.failure = None
@@ -280,6 +361,8 @@ class _Port:
 
 
 def run(args, stream, report):
+    if args.preflight is not None:
+        return _preflight(args, stream, report)
     if (args.select is None or not 1 <= args.select <= 64 or args.gateway is not None
             or args.diagnostic_port is None or not (args.diagnostic_port == 0 or 1024 <= args.diagnostic_port <= 65535)
             or args.seconds is None or not 1 <= args.seconds <= 900

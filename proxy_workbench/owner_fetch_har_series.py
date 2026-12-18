@@ -57,12 +57,26 @@ def fixture_samples(document, pin):
     return samples
 
 
-def compare_fixture_logs(before, after):
+def parse_fixture(raw, pin, *, offline):
+    """Use the same strict decoder for CLI files and Desktop selections."""
+    if type(pin) is not str or not re.fullmatch('[a-f0-9]{64}', pin):
+        raise ValueError('invalid_fixture_pin')
+    document = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+    if offline and har.SCOPE_FIELD not in document['log']:
+        return fixture_samples(document, pin)
+    if len(raw) > har.MAX_HAR_BYTES or har.FIXTURE_SCOPE_FIELD not in document['log']:
+        raise ValueError
+    har.check_layout(document, fixture_sha256=pin)
+    har_report_compare.analyze(document, 'recording', {'owner.invalid'})
+    return document
+
+
+def compare_fixture_logs(before, after, *, first=0, second=0):
     # All rows in each validated log have the same request headers and exact
     # pinned bytes. Compare the fields once and include every timing.
     if set(map(har.recording_digest, before)).intersection(map(har.recording_digest, after)):
         raise ValueError('overlapping_fixture_logs')
-    report = har.compare_fixtures(before[0], after[0])
+    report = har.compare_fixtures(before[first], after[second])
     report['kind'] = 'owner_fixture_log_compare'
     for name, samples in (('before', before), ('after', after)):
         stats, _, _, _ = _summary([sample['log']['entries'][0] for sample in samples])
@@ -180,8 +194,38 @@ def _observations(rows):
                  result=row['_result'], time_ms=row['time']) for row in rows]
 
 
+def _fixture_selection(item):
+    if type(item) is not dict or set(item) != {'har', 'sha256', 'entry'}:
+        raise ValueError
+    raw = _uploaded(item['har'], har.MAX_HAR_BYTES * har.MAX_FIXTURE_ENTRIES)
+    data = parse_fixture(raw, item['sha256'], offline=True)
+    journal = type(data) is list
+    samples = data if journal else [data]
+    entry = item['entry']
+    if type(entry) is not int or not 1 <= entry <= len(samples):
+        raise ValueError
+    return journal, samples, entry - 1
+
+
+def _desktop_fixtures(payload):
+    journal, before, first = _fixture_selection(payload['before'])
+    other, after, second = _fixture_selection(payload['after'])
+    if journal != other:
+        raise ValueError
+    if journal:
+        report = compare_fixture_logs(before, after, first=first, second=second)
+    else:
+        report = har.compare_fixtures(before[0], after[0])
+    for side, samples, index in (('before', before, first), ('after', after, second)):
+        row = samples[index]['log']['entries'][0]
+        report.setdefault(side, {}).update(entry=index + 1, time_ms=row['time'])
+    return report
+
+
 def desktop(payload):
     """Inspect a saved series or compare two, without the live fetch service."""
+    if type(payload) is dict and set(payload) == {'mode', 'before', 'after'} and payload['mode'] == 'fixtures':
+        return _desktop_fixtures(payload)
     if (type(payload) is not dict or set(payload) not in ({'before'}, {'before', 'after'})
             or any(type(items) is not list for items in payload.values())):
         raise ValueError

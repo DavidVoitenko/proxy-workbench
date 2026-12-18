@@ -87,7 +87,8 @@ public final class MainActivity extends Activity {
         backup.setText("Если проверка DNS не пройдёт, разрешаю пробовать другие серверы этого пула по порядку");
         page.addView(backup);
         connect = button("Подключить", this::request);
-        stop = button("Отключить", () -> stopService(new Intent(this, TunnelService.class)));
+        stop = button("Отключить", () -> startService(
+            new Intent(this, TunnelService.class).setAction(TunnelService.STOP)));
         label("Только свои серверы Trojan TLS. Импортируйте локальный TXT с 1–8 строками. "
             + "Чтобы изменить пул или режим резервирования, отключите VPN.", 15);
         replace = button("Открыть файл", () -> {
@@ -106,7 +107,8 @@ public final class MainActivity extends Activity {
                 load();
             }).show());
         label("Проверка DNS по TCP через выбранный сервер при подключении и каждые 15 минут. "
-            + "По умолчанию переключение вручную. После отказа всего пула повтор через 15 минут.", 14);
+            + "По умолчанию переключение вручную. После отказа всего пула повтор через 15 минут. "
+            + "При восстановлении сети VPN проверит сервер раньше. До проверки трафик заблокирован.", 14);
         mobile = new UsbPanel(this);
         usb = button("Мобильный прокси по USB", mobile::open);
         label("Для одного своего HTTPS-сервиса. Отключите VPN и используйте мобильную сеть.", 14);

@@ -326,6 +326,40 @@ For an Android phone with its own mobile connection, see
 The `android-usb` command uses an existing local ADB forward. It does not
 need a NetworkManager profile or change the computer's routes.
 
+### Check several USB slots before starting ports
+
+On Linux, review the current [USB list](#check-an-active-usb-modem-on-linux).
+For your own active modems and one owned HTTPS service, run the following
+command from a launcher with a private input pipe. Supply only `host` and
+`address` as described [below](#run-a-private-https-port-per-usb-modem).
+No password is needed. List each slot once, including secondary links.
+
+```sh
+python -m proxy_workbench trusted-networks modems --preflight 1 2 --confirm-owned-service
+```
+
+The command checks each route twice against the pinned IPv4. It tries
+the same device and source address binding as the port and closes the
+socket immediately. It never listens, resolves a name, connects, activates
+a modem or changes a route. It cannot verify Internet access or the public
+exit address, or reserve a port. A later start always checks again.
+
+The single JSON report has `state: preflight` and a `slots` array in request
+order. Each row shows `slot`, `route`, `binding`, `matched` and `ready`.
+`null` means that step was skipped. A failure gives a `reason` and the
+other checks continue. For example, a missing route skips binding.
+An ambiguous inventory can prevent verification of all slots. Exit code
+0 and top-level `ready: true` require every slot to pass. On exit code 3
+inspect the failed rows or the overall input error before starting ports.
+
+Keep each successful row's opaque `review` private in the launcher. To
+compare a group again, add `--require-review` and include `reviews` in the
+input, mapping each slot number as a string to its original value. Check
+`matched` on each row. Missing or malformed values fail that slot. If a
+slot now points to a different activation, device, route or service, it
+fails with `mobile_path_mismatch` before binding. A comparison never
+issues replacement reviews. Review the list again after a change.
+
 ### Run a private HTTPS port per USB modem
 
 On Linux, first list the active USB slots as above. Use this separate
@@ -338,9 +372,12 @@ and automatic return rules above stay unchanged.
 Run one process per slot. Give each a fresh password, a lifetime of
 1–900 seconds and a combined tunnel allowance of 1–67,108,864 bytes.
 Choose a free port from 1024 through 65535 or let the system choose
-with `--diagnostic-port 0`. Never reuse the Desktop token. Supply exactly
+with `--diagnostic-port 0`. Never reuse the Desktop token. Supply
 `host`, `address` and `token` in a JSON object on private standard input,
-then close the pipe. Use the exact lower-case ASCII hostname, a fixed
+then close the pipe. To require the same slot you checked earlier, add
+`--require-review` and the single `review` value for that slot. Without
+this option, the port selects by current position only and accepts no
+`review` field. Use the exact lower-case ASCII hostname, a fixed
 public IPv4 for that service and a password from
 `secrets.token_urlsafe(32)`. Interactive input is refused.
 
@@ -356,17 +393,30 @@ import secrets
 import subprocess
 import sys
 
-def start(slot, host, address):
+def preflight(host, address):
+    result = subprocess.run(
+        [sys.executable, "-m", "proxy_workbench", "trusted-networks", "modems",
+         "--preflight", "1", "2", "--confirm-owned-service"],
+        input=json.dumps(dict(host=host, address=address)), text=True, capture_output=True,
+    )
+    report = json.loads(result.stdout)
+    if result.returncode or not report.get("ready"):
+        for row in report.get("slots", []):
+            print(row["slot"], row.get("reason", "ready"))
+        raise RuntimeError(report.get("reason", "Review the USB slots"))
+    return {row["slot"]: row["review"] for row in report["slots"]}
+
+def start(slot, host, address, review):
     token = secrets.token_urlsafe(32)
     child = subprocess.Popen(
         [sys.executable, "-m", "proxy_workbench", "trusted-networks", "modems",
          "--select", str(slot), "--diagnostic-port", "0", "--seconds", "120",
-         "--max-bytes", "1048576", "--confirm-owned-service"],
+         "--max-bytes", "1048576", "--confirm-owned-service", "--require-review"],
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
     )
     try:
         with child.stdin:
-            json.dump(dict(host=host, address=address, token=token), child.stdin)
+            json.dump(dict(host=host, address=address, token=token, review=review), child.stdin)
         ready = json.loads(child.stdout.readline())
         if ready.get("state") != "listening":
             raise RuntimeError(ready.get("reason"))
@@ -379,10 +429,11 @@ def start(slot, host, address):
         child.wait()
         raise
 
+reviews = preflight(host, address)
 running = []
 try:
     for slot in (1, 2):
-        running.append(start(slot, host, address))
+        running.append(start(slot, host, address, reviews[slot]))
     for child, client in running:
         client.request("HEAD", "/")
         with client.getresponse() as reply:

@@ -1,4 +1,5 @@
 import AppKit
+import Network
 import NetworkExtension
 
 private func text(_ en: String, _ ru: String) -> String {
@@ -18,7 +19,7 @@ private func statusText(_ status: NEVPNStatus) -> String {
 }
 
 @MainActor final class PersonalApp: NSObject, NSApplicationDelegate {
-    private let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 540, height: 410),
+    private let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 540, height: 460),
                                   styleMask: [.titled, .closable, .miniaturizable],
                                   backing: .buffered, defer: false)
     private let host = NSTextField(string: "")
@@ -27,6 +28,9 @@ private func statusText(_ status: NEVPNStatus) -> String {
     private let save = NSButton()
     private let start = NSButton()
     private let stop = NSButton()
+    private let cancelRetry = NSButton()
+    private var monitor: NWPathMonitor?
+    private var retryTask: Task<Void, Never>?
     private let remove = NSButton()
     private let reload = NSButton()
     private var session: PersonalSession?
@@ -90,7 +94,8 @@ private func statusText(_ status: NEVPNStatus) -> String {
         connection.orientation = .horizontal
         connection.spacing = 8
         for (control, title, action) in [(start, text("Connect", "Подключить"), #selector(connect)),
-                                         (stop, text("Disconnect", "Отключить"), #selector(disconnect))] {
+                                         (stop, text("Disconnect", "Отключить"), #selector(disconnect)),
+                                         (cancelRetry, text("Cancel retry", "Отменить повтор"), #selector(disarm))] {
             control.title = title
             control.bezelStyle = .rounded
             control.target = self
@@ -124,8 +129,13 @@ private func statusText(_ status: NEVPNStatus) -> String {
             return
         }
         session = PersonalSession(native)
-        NotificationCenter.default.addObserver(self, selector: #selector(observed),
+        NotificationCenter.default.addObserver(self, selector: #selector(statusChanged(_:)),
                                                name: .NEVPNStatusDidChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(configurationChanged(_:)),
+                                               name: .NEVPNConfigurationChange, object: nil)
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspace.addObserver(self, selector: #selector(willSleep(_:)), name: NSWorkspace.willSleepNotification, object: nil)
+        workspace.addObserver(self, selector: #selector(didWake(_:)), name: NSWorkspace.didWakeNotification, object: nil)
         refresh()
     }
 
@@ -135,7 +145,11 @@ private func statusText(_ status: NEVPNStatus) -> String {
             status.stringValue = message
         } else if let snapshot, let account = snapshot.account {
             let enabled = snapshot.enabled ? "" : text(" · Disabled", " · Выключено")
+            let retry = session?.waiting == true
+                ? text("Waiting to retry once", "Ожидание повторной попытки")
+                : text("One retry allowed", "Разрешена одна повторная попытка")
             status.stringValue = "\(statusText(snapshot.status))\(enabled)\n\(account.host) · \(account.user)"
+                + (session?.retryEnabled == true ? "\n" + retry : "")
         } else {
             status.stringValue = text("No profile saved by this app.", "У приложения нет сохранённого профиля.")
         }
@@ -143,7 +157,8 @@ private func statusText(_ status: NEVPNStatus) -> String {
             host.stringValue = snapshot?.account?.host ?? ""
             login.stringValue = snapshot?.account?.user ?? ""
         }
-        let idle = snapshot?.idle == true && !busy
+        cancelRetry.isHidden = session?.retryEnabled != true
+        let idle = snapshot?.idle == true && !busy && session?.waiting != true
         host.isEnabled = idle
         login.isEnabled = idle
         save.isEnabled = idle
@@ -151,14 +166,73 @@ private func statusText(_ status: NEVPNStatus) -> String {
         start.isEnabled = idle && snapshot?.enabled == true && snapshot?.account != nil && snapshot?.status == .disconnected
         stop.isEnabled = !busy && snapshot?.canStop == true
         reload.isEnabled = !busy && session != nil
+        if !busy { scheduleRetry() }
     }
 
-    @objc private func observed() {
+    private func stopMonitoring() {
+        retryTask?.cancel()
+        retryTask = nil
+        monitor?.cancel()
+        monitor = nil
+        session?.pathChanged(available: false)
+    }
+
+    private func scheduleRetry() {
+        guard let session, session.shouldMonitor else { stopMonitoring(); return }
+        if monitor == nil {
+            let path = NWPathMonitor()
+            monitor = path
+            path.pathUpdateHandler = { [weak self, weak path] update in
+                MainActor.assumeIsolated {
+                    guard let self, let path, self.monitor === path else { return }
+                    self.session?.pathChanged(available: update.status == .satisfied)
+                    self.observed()
+                }
+            }
+            path.start(queue: .main)
+        }
+        retryTask?.cancel()
+        guard let ticket = session.retryTicket else { return }
+        retryTask = Task { @MainActor [weak self] in
+            do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            guard let self, !self.busy, ticket == self.session?.retryTicket else { return }
+            self.perform(nil, ticket: ticket)
+        }
+    }
+
+    @objc private func disarm() {
+        session?.cancelRetry()
+        stopMonitoring()
+        show(current)
+    }
+
+    @objc private func willSleep(_ notification: Notification) {
+        session?.sleeping(true)
+        stopMonitoring()
+    }
+
+    @objc private func didWake(_ notification: Notification) {
+        session?.sleeping(false)
+        observed()
+    }
+
+    @objc private func configurationChanged(_ notification: Notification) {
+        session?.cancelRetry()
+        observed()
+    }
+
+    @objc private func statusChanged(_ notification: Notification) {
+        session?.statusChanged((notification.object as? NEVPNConnection)?.status)
+        observed()
+    }
+
+    private func observed() {
         if busy { deferredRefresh = true } else { perform(nil) }
     }
     @objc private func refresh() { perform(nil, populate: true) }
 
-    private func perform(_ action: Operation?, password: String? = nil, populate: Bool = false) {
+    private func perform(_ action: Operation?, password: String? = nil, populate: Bool = false,
+                         retryOnce: Bool = false, ticket: Int? = nil) {
         guard let session, !busy else { return }
         let reviewed = current
         busy = true
@@ -168,9 +242,10 @@ private func statusText(_ status: NEVPNStatus) -> String {
                 let snapshot: Snapshot
                 if let action {
                     guard let reviewed else { throw VPNProblem.changed }
-                    snapshot = try await session.apply(action, reviewed: reviewed, password: password)
+                    snapshot = try await session.apply(action, reviewed: reviewed, password: password,
+                                                       retryOnce: retryOnce)
                 } else {
-                    snapshot = try await session.refresh()
+                    snapshot = try await session.refresh(retryTicket: ticket)
                 }
                 busy = false
                 show(snapshot, populate: populate)
@@ -187,16 +262,21 @@ private func statusText(_ status: NEVPNStatus) -> String {
         }
     }
 
-    private func ask(_ title: String, _ details: String, input: NSSecureTextField? = nil) -> Bool {
+    private func ask(_ title: String, _ details: String, input: NSSecureTextField? = nil,
+                     retry: NSButton? = nil) -> Bool {
         let prompt = NSAlert()
         prompt.messageText = title
         prompt.informativeText = details
         prompt.addButton(withTitle: text("Cancel", "Отмена"))
         prompt.addButton(withTitle: title)
-        if let input {
-            input.frame = NSRect(x: 0, y: 0, width: 290, height: 24)
+        if let input, let retry {
+            let accessory = NSView(frame: NSRect(x: 0, y: 0, width: 340, height: 60))
+            input.frame = NSRect(x: 0, y: 34, width: 340, height: 24)
             input.placeholderString = text("EAP password", "Пароль EAP")
-            prompt.accessoryView = input
+            retry.frame = NSRect(x: 0, y: 0, width: 340, height: 24)
+            accessory.addSubview(input)
+            accessory.addSubview(retry)
+            prompt.accessoryView = accessory
             prompt.window.initialFirstResponder = input
         }
         let reviewed = current
@@ -212,8 +292,8 @@ private func statusText(_ status: NEVPNStatus) -> String {
         }
         let previous = current?.account.map { "\($0.host) · \($0.user)\n→ " } ?? ""
         let details = previous + "\(account.host) · \(account.user)\n\n" + text(
-            "macOS will store the server and username. This does not connect. The password is requested each time you connect.",
-            "macOS сохранит сервер и логин. Подключение выполняется отдельно. Пароль запрашивается при каждом подключении.")
+            "macOS will store the server and username. Choose Connect separately to enter the password.",
+            "macOS сохранит сервер и логин. Чтобы ввести пароль, отдельно выберите «Подключить».")
         if ask(text("Save VPN", "Сохранить VPN"), details) { perform(.save(account), populate: true) }
     }
 
@@ -224,17 +304,24 @@ private func statusText(_ status: NEVPNStatus) -> String {
             return
         }
         let field = NSSecureTextField()
+        let retry = NSButton(checkboxWithTitle: text("Retry once after sleep or network loss",
+                                                     "Один повтор после сна или потери сети"), target: nil, action: nil)
+        retry.state = .off
         defer { field.stringValue = "" }
         let details = "\(account.host) · \(account.user)\n\n" + text(
             "This changes the system routes and may interrupt access to local devices or the internet. Quitting the window does not stop the VPN. To disconnect use this app or System Settings.",
             "Изменятся системные маршруты. Возможна потеря доступа к локальным устройствам и интернету. Закрытие окна не отключает VPN. Для отключения используйте приложение или системные настройки.")
-        if ask(text("Connect", "Подключить"), details, input: field), !field.stringValue.isEmpty {
-            perform(.connect, password: field.stringValue)
+            + "\n\n" + text(
+                "Optional retry keeps the password in app memory until the attempt, cancellation or exit. The VPN can restart automatically on another network.",
+                "Для повтора пароль останется в памяти приложения до попытки, отмены или выхода. VPN может подключиться автоматически в другой сети.")
+        if ask(text("Connect", "Подключить"), details, input: field, retry: retry), !field.stringValue.isEmpty {
+            perform(.connect, password: field.stringValue, retryOnce: retry.state == .on)
         }
     }
 
     @objc private func disconnect() {
         guard let account = current?.account else { return }
+        if session?.retryEnabled == true { disarm() }
         if ask(text("Disconnect", "Отключить"), account.host + "\n" + text(
             "Traffic may resume over the ordinary connection.", "Трафик может пойти через обычное подключение.")) {
             perform(.disconnect)
@@ -246,6 +333,11 @@ private func statusText(_ status: NEVPNStatus) -> String {
         if ask(text("Remove saved VPN", "Удалить сохранённый VPN"), "\(account.host) · \(account.user)") {
             perform(.remove, populate: true)
         }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        session?.cancelRetry()
+        stopMonitoring()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }

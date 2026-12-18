@@ -128,6 +128,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 ## First check
 
+**Source checkout.** Under **Results**, [compare HTTPS services](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#confirm-a-service-recovery) across saved jobs. After all measured paths recover, you can approve one direct check of your service. It exposes your direct IP. If a provider sync stops, [resume a Decodo list](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#resume-an-interrupted-decodo-user-list) with the same encrypted file and settings when the server supports ranges.
+
 **Source checkout.** Use [the service report](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#did-the-service-recover-or-did-one-proxy-path-fail) to distinguish one failed proxy from a shared HTTP error. After `paths_recovered`, [confirm recovery](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#confirm-a-service-recovery) only if you agree to reveal your direct IP to your service. In a saved [IPv6 site and echo check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#recheck-selected-site-or-echo-results), preview failed measurements and repeat just the selected checks.
 
 **Source checkout.** In **Gateway → Personal nodes**, [review up to four of your own HTTPS subscriptions](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#check-private-https-subscriptions-in-desktop). Keep each file, hostname and digest together. For a local evaluation of saved measurements, use [Check exit trust](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-policy.md#check-the-same-files-in-desktop).
@@ -315,6 +317,8 @@ For regular checks, [save the pair in a personal profile](https://github.com/Dav
 
 ## Connect an application
 
+**Source checkout.** If connectivity drops, [Android VPN](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md#on-the-phone) holds its routes while checking the network again. The [Mac app](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-macos.md#retry-once-after-sleep-or-network-loss) can retry once with your consent. Ordinary routing may resume on Mac while the VPN is down. On Linux, [check multiple USB modems](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#check-several-usb-slots-before-starting-ports) before opening a port for each device.
+
 **Source checkout.** On an unstable connection, set [SSH connection attempts](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#retry-a-failed-tcp-connection) before approving the saved profiles. Only the initial TCP connection can be retried. In a [DNS delivery receipt](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#follow-up-on-partial-delivery), review outstanding devices before asking their owners to refresh.
 
 **Source checkout.** To run two temporary inputs for one service on your own Linux server, [review `ssh-port host`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#start-a-temporary-private-server). Check the server key and ports before approving the transfer. The HTTPS subscription and QR link grant access. Keep the command running while using them.
@@ -489,6 +493,8 @@ In the [browser extension](https://github.com/DavidVoitenko/proxy-workbench/blob
 
 ## Read the local API
 
+**Source checkout.** [Wait for distinct addresses](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#wait-for-distinct-addresses-across-jobs) with `watch-jobs --snapshot-matches --until-unique N`. Add `--sort latency` to keep the fastest measured copy of each address. A [resumed streaming search](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#поведение-после-возобновления) fills its remaining queue without rebuilding previously admitted items.
+
 **Source checkout.** Run [`watch-jobs --inspect-matches FILE`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#inspect-a-saved-wait-offline) to see how much time and how many requests remain after an interruption. Only a resume with the original key verifies the checkpoint.
 
 **Source checkout.** For a joint wait across restarts, save [`--match-checkpoint FILE`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#resume-a-group-wait) with `--snapshot-matches --until-matches N`. Resume in the same workspace with `--resume-matches FILE` and the original order, key and limits.
@@ -621,6 +627,8 @@ To read fresh results without starting another check, use [the saved matches end
 <a id="export"></a>
 
 ## Export results
+
+**Source checkout.** [Reissue several client bundles](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#reissue-several-bundles-together) under a new folder with one approval. In **Results**, [compare verified JSON fields](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#compare-verified-json-fields-in-desktop) in two local HAR files without repeating the requests.
 
 **Source checkout.** [Verify saved bundles](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#verify-the-files-before-handoff) offline with `--verify-files` and the original manifest digests before sending them. You can also [reuse a ProxyBroker text report](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#reuse-a-saved-text-report) as a filter on current local results.
 

@@ -5,7 +5,7 @@ import hmac
 import json
 import secrets
 
-from . import personal, provider_decodo, providers
+from . import personal, provider_decodo, provider_lists, providers
 
 
 def _exists(conn):
@@ -113,9 +113,16 @@ def clear_gateway(conn):
 def save_gateway(conn, retry):
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-    # No tag means only "check the public gateway first". Never persist
-    # an unvalidated response, a user list or the proxy credentials.
-    data = json.dumps([retry.tag, retry.reading, retry.size], allow_nan=False).encode()
+    # A partial set of validated IDs must never become a successful
+    # gateway reading. Keep the existing completed-list format unchanged.
+    if retry.prefix:
+        record = {'users': vars(retry.prefix), 'settings': retry.settings}
+    elif retry.pending:
+        record = [retry.tag, retry.reading, retry.size]
+    else:
+        clear_gateway(conn)
+        return
+    data = json.dumps(record, allow_nan=False, separators=(',', ':')).encode()
     nonce = secrets.token_bytes(12)
     sealed = AESGCM(retry.binding).encrypt(nonce, data, b'decodo/gateway/1')
     conn.execute("""CREATE TABLE IF NOT EXISTS provider_decodo_gateway(
@@ -175,17 +182,29 @@ def restore_gateway(store, account, payload):
 
     conn = store.conn
     retry = provider_decodo.GatewayRetry(_account_binding(store, account, payload, b'decodo/gateway/1'))
+    retry.settings = (provider_decodo._USERS, account['automatic'], account['interval_minutes'])
     if _has_gateway(conn):
         row = conn.execute("SELECT nonce,sealed FROM provider_decodo_gateway WHERE source='decodo'").fetchone()
         if row is not None:
             try:
                 nonce, sealed = row
-                if type(nonce) is not bytes or len(nonce) != 12 or type(sealed) is not bytes or len(sealed) > 1024:
+                if type(nonce) is not bytes or len(nonce) != 12 or type(sealed) is not bytes or len(sealed) > 96 * 1024:
                     raise ValueError
                 data = AESGCM(retry.binding).decrypt(nonce, sealed, b'decodo/gateway/1')
-                retry.tag, retry.reading, retry.size = json.loads(data)
-                retry.pending = True
-            except (InvalidTag, ValueError, TypeError, RecursionError):
+                record = json.loads(data)
+                if isinstance(record, dict):
+                    prefix = provider_decodo.UserPrefix(**record['users'])
+                    if (record['settings'] != list(retry.settings)
+                            or not 0 < prefix.offset < prefix.total <= provider_lists._LIMIT
+                            or not 0 < len(prefix.ids) == len(prefix.names) < personal.MAX_ROWS
+                            or provider_lists.strong_etag({'etag': prefix.tag}) != prefix.tag
+                            or any(value in prefix.tag for value in payload.password.split('\n'))):
+                        raise ValueError
+                    retry.prefix = prefix
+                else:
+                    retry.tag, retry.reading, retry.size = record
+                    retry.pending = True
+            except (InvalidTag, ValueError, TypeError, RecursionError, KeyError):
                 clear_gateway(conn)
                 raise personal.PersonalError('provider_conflict') from None
     return retry

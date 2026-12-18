@@ -81,7 +81,7 @@ def _load(directory, digest, *, watched=None):
         return stream.read(_MAX + 1)
 
 
-def _alerts(results, counts):
+def _alerts(results, counts, categories=None):
     """Reconcile the vendor rows with the summary before attributing any detection."""
     if not isinstance(results, dict):
         raise Refused('engine_results_required')
@@ -93,7 +93,10 @@ def _alerts(results, counts):
             raise Refused('invalid_engine_results')
         category = row['category']
         totals[category] += 1
-        if category in ('malicious', 'suspicious'):
+        if categories is not None:
+            # Compare exact identities in memory only. Two unknown engines are distinct.
+            categories[engine] = category if category in _COUNTS else 'inconclusive'
+        elif category in ('malicious', 'suspicious'):
             alerts.append({'engine': engine if engine in _ENGINES else None,
                            'category': category, 'vendor_url': _CHANNELS.get(engine)})
     if totals != Counter(counts):
@@ -101,7 +104,7 @@ def _alerts(results, counts):
     return alerts
 
 
-def _classify(raw, digest, size, now, *, packet=False, vendor=None):
+def _classify(raw, digest, size, now, *, packet=False, vendor=None, categories=None):
     if raw is None:
         return {'status': 'no_report'}
     if not 0 < len(raw) <= _MAX:
@@ -130,14 +133,27 @@ def _classify(raw, digest, size, now, *, packet=False, vendor=None):
         status = 'no_alert_reported'
     summary = {'status': status, 'last_analysis_date': when,
                'counts': {field: counts[field] for field in _COUNTS}}
-    if packet or vendor is not None:
+    if packet or vendor is not None or categories is not None:
         rows = attrs.get('last_analysis_results')
-        summary.update(alerts=_alerts(rows, counts), stale=now - when > _MAX_AGE)
+        alerts = _alerts(rows, counts, categories)
+        summary['stale'] = now - when > _MAX_AGE
+        if categories is None:
+            summary['alerts'] = alerts
         if vendor is not None:
             category = rows.get(vendor, {}).get('category')
             summary['vendor_category'] = category if category in _COUNTS else (
                 'inconclusive' if vendor in rows else 'engine_missing')
     return summary
+
+
+def _read_checksums(listing):
+    stamp = files._stamp(listing)
+    with files._checked_open(listing, stamp) as stream:
+        raw = stream.read(check_download.MAX_LIST_BYTES + 1)
+    error, entries = check_download._entries(raw)
+    if error:
+        raise Refused('invalid_checksums')
+    return stamp, entries, hashlib.sha256(raw).hexdigest()
 
 
 def _check_windows_release(identities, tag, commit, checksums):
@@ -152,12 +168,7 @@ def _check_windows_release(identities, tag, commit, checksums):
             raise Refused('unexpected_windows_artifact')
         listing = checksums or path.with_name(path.name + '.sha256')
         if listing not in listings:
-            stamp = files._stamp(listing)
-            with files._checked_open(listing, stamp) as stream:
-                error, entries = check_download._entries(stream.read(check_download.MAX_LIST_BYTES + 1))
-            if error:
-                raise Refused('invalid_checksums')
-            listings[listing] = stamp, entries
+            listings[listing] = _read_checksums(listing)[:2]
         if listings[listing][1].get(path.name) != digest:
             raise Refused('checksum_mismatch')
     return listings
@@ -346,6 +357,136 @@ def _vendor_review(args):
     return outcome
 
 
+def _release_inventory(root, tag, watched):
+    """Verify the build attachments even before the common index is published."""
+    expected = origin.asset_names(tag)
+    actual = {path.name for path in root.iterdir()}
+    embedded = f'proxy-workbench-{tag[1:]}-windows-x64-embedded.zip'
+    if embedded in actual:
+        expected.update((embedded, embedded + '.sha256'))
+    if actual - {origin.INDEX} != expected:
+        raise Refused('incomplete_release')
+    digests = {}
+    lists = {}
+    for name in sorted(expected):
+        path = root / name
+        if name.endswith('.sha256') or name.startswith('SHA256SUMS-macos-'):
+            watched[path], lists[name], digests[name] = _read_checksums(path)
+        else:
+            watched[path], digests[name] = _identity(path)
+    for name, entries in lists.items():
+        if name.endswith('.sha256'):
+            targets = {name.removesuffix('.sha256')}
+        else:
+            arch = name.removeprefix('SHA256SUMS-macos-')
+            targets = {n for n in expected if f'-macos-{arch}.' in n}
+        if entries != {n: digests[n] for n in targets}:
+            raise Refused('checksum_mismatch')
+    if origin.INDEX in actual:
+        index = root / origin.INDEX
+        watched[index], entries, index_hash = _read_checksums(index)
+        if entries != digests:
+            raise Refused('checksum_mismatch')
+        digests[origin.INDEX] = index_hash
+    return digests
+
+
+def _compare_reports(directories, digest, size, now, watched):
+    reports = []
+    old, new = {}, {}
+    for directory, engines in zip(directories, (old, new), strict=True):
+        raw = _load(directory, digest, watched=watched)
+        report = _classify(raw, digest, size, now, categories=engines)
+        if raw is not None:
+            report['report_sha256'] = hashlib.sha256(raw).hexdigest()
+        else:
+            watched[directory / (digest + '.json')] = None
+        reports.append(report)
+    before, after = reports
+    if ('last_analysis_date' in before and 'last_analysis_date' in after
+            and after['last_analysis_date'] <= before['last_analysis_date']):
+        raise Refused('newer_analysis_required')
+
+    changes = []
+    alert = ('malicious', 'suspicious')
+    for engine in sorted(old.keys() | new.keys()):
+        previous = old.get(engine, 'no_report' if before['status'] == 'no_report' else 'engine_missing')
+        current = new.get(engine, 'no_report' if after['status'] == 'no_report' else 'engine_missing')
+        if previous not in alert and current not in alert:
+            continue
+        if current in alert:
+            status = 'alert_persists' if previous in alert else 'new_alert'
+            if before['status'] == 'no_report':
+                status = 'no_baseline'
+        elif after['status'] == 'no_report':
+            status = 'no_report'
+        elif after['stale']:
+            status = 'stale_report'
+        elif current in ('harmless', 'undetected'):
+            status = 'vendor_no_alert'
+        else:
+            status = current
+        changes.append({'engine': engine if engine in _ENGINES else None, 'status': status,
+                        'original': previous, 'follow_up': current})
+    return {'original': before, 'follow_up': after, 'alerts': changes,
+            'unresolved': sum(c['status'] != 'vendor_no_alert' for c in changes),
+            'new_alerts': sum(c['status'] == 'new_alert' for c in changes)}
+
+
+def _release_follow_up(args):
+    if (args.reports is None or not args.follow_up_reports or len(args.artifacts) != 1
+            or args.vendor is not None or args.vendor_draft or args.check_draft or args.review_packet
+            or args.checksums or args.release_group):
+        raise Refused('offline_release_follow_up_required')
+    if not origin.TAG.fullmatch(args.tag or '') or not origin.COMMIT.fullmatch(args.commit or ''):
+        raise Refused('release_tag_and_commit_required')
+    root, original, later, target = map(corporate_bundle.local_path, (
+        args.artifacts[0], args.reports, args.follow_up_reports, args.follow_up_packet))
+    if target.suffix != '.json' or ':' in target.name:
+        raise Refused('offline_json_packet_required')
+    for folder in (root, original, later):
+        _check_directory(folder)
+        if target.parent.samefile(folder):
+            raise Refused('separate_packet_directory_required')
+    if original.samefile(later):
+        raise Refused('separate_reports_required')
+    watched = {}
+    digests = _release_inventory(root, args.tag, watched)
+    now = int(time.time())
+    comparisons = {}
+    packages = []
+    results = []
+    for name, digest in digests.items():
+        if not name.endswith(_TYPES):
+            continue
+        size = watched[root / name][2]
+        if digest not in comparisons:
+            comparisons[digest] = _compare_reports((original, later), digest, size, now, watched)
+        evidence = comparisons[digest]
+        packages.append(dict(name=name, size=size, sha256=digest, **evidence))
+        results.append({'item': len(packages), 'sha256': digest, 'original': evidence['original']['status'],
+                        'follow_up': evidence['follow_up']['status'], 'stale': evidence['follow_up'].get('stale'),
+                        'unresolved': evidence['unresolved'], 'new_alerts': evidence['new_alerts']})
+    flags = {'accepted': False, 'mode': 'offline', 'files_uploaded': False, 'new_scan': False,
+             'safety_guaranteed': False, 'manual_review_required': True}
+    packet = {'format': 'proxy-workbench-release-follow-up-v1', 'files': packages, 'sha256': digests,
+              'declared_origin': {'tag': args.tag, 'commit': args.commit, 'checksums_matched': True,
+                                  'publisher_verified': False, 'attestation_verified': False}, **flags}
+    content = (json.dumps(packet, sort_keys=True, indent=2) + '\n').encode()
+    for path, stamp in watched.items():
+        if stamp is None:
+            try:
+                path.lstat()
+            except FileNotFoundError:
+                continue
+            raise Refused('report_set_changed')
+        files._require_unchanged(path, stamp)
+    if {path.name for path in root.iterdir()} != digests.keys():
+        raise Refused('incomplete_release')
+    corporate_bundle.publish_private_file(target, content)
+    return dict(files=results, packet_written=True, **flags)
+
+
 _GROUPS = ('source', 'python', 'windows', 'arm64', 'x86_64')
 
 
@@ -423,14 +564,18 @@ def main(argv=None):
     drafts.add_argument('--check-draft', type=Path, metavar='EXISTING.txt',
                         help='Match the saved draft against the original local evidence')
     parser.add_argument('--follow-up-reports', type=Path, metavar='DIR',
-                        help='With --check-draft, compare a later local report for the same engine and file')
+                        help='Later local reports for --check-draft or --follow-up-packet')
+    parser.add_argument('--follow-up-packet', type=Path, metavar='NEW.json',
+                        help='Compare both local report sets for a complete release directory, including sidecars')
     parser.add_argument('--tag', help='Declared release tag, e.g. v3.1.0')
     parser.add_argument('--commit', help='Declared source commit (40 lowercase hex digits)')
     parser.add_argument('--checksums', type=Path, help='Release checksum list (default: .sha256 sidecars)')
     parser.add_argument('artifacts', nargs='+', type=Path)
     args = parser.parse_args(argv)
     try:
-        if args.vendor is not None or args.vendor_draft or args.check_draft or args.follow_up_reports:
+        if args.follow_up_packet:
+            outcome = _release_follow_up(args)
+        elif args.vendor is not None or args.vendor_draft or args.check_draft or args.follow_up_reports:
             outcome = _vendor_review(args)
         elif args.verify_staged:
             if len(args.artifacts) != 1 or args.release_group or args.review_packet or args.checksums:

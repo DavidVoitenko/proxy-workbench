@@ -266,6 +266,14 @@ and body comparisons, never borrow the later service's result.
 
 ##### Did the service recover, or did one proxy path fail?
 
+In Desktop open **Results → Local check failures → Compare the whole job**.
+Choose **Compare connectivity across saved jobs** to include earlier
+jobs with the same profile revision. Expand **HTTPS by service · Proxy
+paths and direct checks**. Each service has its own assessment. The
+proxy counts describe the selected job. The assessment covers the
+latest comparable interval and shows how many jobs contributed. A
+successful proxy check alone cannot establish direct access.
+
 Run `python -m proxy_workbench service-evidence --data ./data --batch`.
 For service 2, start with `https_comparisons[1].review.summary` and
 `recommendation`. Add `--job-id` to select an earlier job. The review
@@ -670,6 +678,35 @@ the paired finding stays `unknown`. The proxy counts remain separate.
 
 #### Confirm a service recovery
 
+**Desktop** can check a service you own even if the new job has no
+failed rows. Select the latest completed job for that profile revision,
+then [compare it with earlier jobs](#did-the-service-recover-or-did-one-proxy-path-fail).
+
+1. Look for a shared HTTP 5xx followed by successful checks on the same
+   proxy paths. While those measurements are fresh and the job still has
+   its direct check available, choose **Preview a direct recovery check**
+   under the affected service. Comparing jobs and previewing are offline.
+2. Verify the service number, URL and profile revision. Confirm ownership
+   and separately authorize recovery checking. **The service sees your
+   direct IP.** Choose **Check recovery directly once**. This uses the
+   [same device probes and time limits](#check-your-own-endpoint-once-in-desktop)
+   as a direct status check and sends at most one HTTPS GET without
+   redirects, retries or body measurement.
+3. Read the updated comparison. **Recovery confirmed** means the same
+   paths and the direct check passed. A saved result alone cannot
+   establish recovery. If only the direct check failed, the service
+   entry shows that failure. You can reopen the comparison offline.
+
+For the authenticated Desktop API, `POST /api/results/direct-control`
+with `action: preview_recovery`, `job_id`, `item` (Desktop uses queue
+position 1) and the explicit one-based `service`. Use `action: run_recovery`
+with that same selection, the single-use `preview_token` and all three
+booleans `owner`, `confirm` and `confirm_recovery` set to true. The
+comparison's `recovery_ms` is a display time limit only. Desktop checks
+the evidence again before sending and before saving the result.
+
+**CLI**
+
 When `--batch` shows `review.event` equal to `paths_recovered` for your
 service, a shared HTTP 5xx was followed by successful checks on the same
 paths. To check whether the service now answers directly as well, use
@@ -788,8 +825,10 @@ Omitting it selects the first service. Use the same service, job and row
 with the single-use preview token. Only the preview returns the exact URL.
 Body actions always use service 1 and omit `service`.
 
-Desktop requires a complete series with a failure for the selected
-target, a unique GET without custom headers, a public HTTPS domain on port
+Ordinary status and body checks require a complete series with a failure
+for the selected target. The [recovery check](#confirm-a-service-recovery)
+has separate eligibility and consent requirements. All three require
+a unique GET without custom headers, a public HTTPS domain on port
 443 and a simple path without credentials, query or fragment. IP literals,
 internal names, suspicious paths and ambiguous destinations are refused.
 DNS runs only after consent. It must return one distinct public address.

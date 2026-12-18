@@ -234,35 +234,42 @@ def order(sort):
     return lambda item: (not item['reused'], item['proxy'])
 
 
+_MEMBER_JOINS = """LEFT JOIN candidate_meta c ON c.proxy=e.canonical
+                   CROSS JOIN membership m ON m.endpoint_id=e.id"""
+
+
 def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum, valid_after):
     """Bind each hint to the finished item's own current measurement."""
     poll_at = now if poll is not None else None
     # Compare the payload, as in _matches. An absent job_id means reused.
     fields = quick_find._latency_fields(poll_at, extra_keys=('job_id',))
-    # With intact membership, checking the observation and its deadline
-    # first saves three lookups per expired item. If ownership or country
-    # changed for many members, keep filtering those before reading JSON.
-    # The sample chooses only the join order, never the rows to admit.
-    members_sql = """CROSS JOIN endpoints e ON e.id=j.endpoint_id
-                     LEFT JOIN candidate_meta c ON c.proxy=e.canonical
-                     CROSS JOIN membership m ON m.endpoint_id=j.endpoint_id"""
+    # When few items are still owned or in the requested country, filter
+    # those first. The sample only chooses when to check membership.
+    endpoints_sql = 'CROSS JOIN endpoints e ON e.id=j.endpoint_id'
+    members_sql = f'{endpoints_sql} {_MEMBER_JOINS}'
     results_sql = 'CROSS JOIN results r ON r.endpoint_id=j.endpoint_id'
     dense = conn.execute(f"""SELECT 1 FROM (SELECT endpoint_id FROM job_item
                              WHERE job_id=? AND state IN ('done','partial') LIMIT 16) j
                              {members_sql} WHERE m.collection_id=? AND {condition}
                              LIMIT 1 OFFSET 11""", (queue.id, *params)).fetchone()
-    first, second = (results_sql, members_sql) if dense else (members_sql, results_sql)
+    # Dense queues need only the canonical tie-breaker up front. Resolve
+    # membership and country for each page as it reaches admission.
+    if dense:
+        joins, country = f'{results_sql} {endpoints_sql}', 'NULL'
+        restriction, bindings = '', ()
+    else:
+        joins, country = f'{members_sql} {results_sql}', 'c.country'
+        restriction, bindings = f'AND m.collection_id=? AND {condition}', params
     rows = conn.execute(f"""
-        SELECT e.canonical,c.country,{fields},
+        SELECT e.canonical,{country},{fields},
                CASE WHEN json_valid(r.payload) THEN (r.payload -> '$.job_id') IS json_quote(j.job_id) END,
                CASE WHEN json_valid(r.payload) THEN json_extract(r.payload,'$.network_id') IS ? END
-        FROM job_item j {first} {second}
-        WHERE j.job_id=? AND j.state IN ('done','partial')
-          AND m.collection_id=? AND {condition}
+        FROM job_item j {joins}
+        WHERE j.job_id=? AND j.state IN ('done','partial') {restriction}
           AND r.profile_id=? AND r.profile_revision=? AND r.access_id=? AND r.access_revision=1
           AND r.observation_id IS j.observation_id
           {engine._KEEP_POSSIBLY_FRESH} {quick_find._KEEP_POSSIBLY_PASSING}""",
-        (identity.network_id, queue.id, *params, identity.profile_id, identity.profile_revision,
+        (identity.network_id, queue.id, *bindings, identity.profile_id, identity.profile_revision,
          engine.PUBLIC_ACCESS_ID, valid_after - 1))
     rows.row_factory = None
     members = {}
@@ -271,13 +278,13 @@ def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum, 
     for address, declared, endpoint, token, timing, observed, direct, same_network in rows:
         # Multiple legacy items may refer to one endpoint, but the current
         # results key guarantees a single matching observation.
-        if endpoint in members:
+        if endpoint in members or not isinstance(address, str):
             continue
         bound = quick_find._latency_bound(token, timing, observed, valid_after, poll_at, maximum)
         if bound is None:
             useful = True
             continue
-        members[endpoint] = address, declared
+        members[endpoint] = None if dense else (address, declared)
         ranked.append((bound[0], bool(direct), address, endpoint))
         # A whole page of ambiguous payloads or a changed network
         # makes a second scan wasteful. This probe only chooses the
@@ -286,7 +293,21 @@ def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum, 
         if len(ranked) == 32 and not useful:
             return None
     ranked.sort()
-    return members, ranked
+    return (None if dense else members), ranked
+
+
+def _ranked_members(conn, ids, condition, params):
+    """Check each possible winner in the same snapshot as the timing hints."""
+    capacity = conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - len(params)
+    page = {}
+    for start in range(0, len(ids), capacity):
+        chunk = ids[start:start + capacity]
+        rows = conn.execute(f"""
+            SELECT e.id,e.canonical,c.country FROM endpoints e {_MEMBER_JOINS}
+            WHERE e.id IN ({','.join('?' * len(chunk))}) AND m.collection_id=? AND {condition}""", (*chunk, *params))
+        for endpoint, address, country in rows:
+            page[endpoint] = address, country
+    return page
 
 
 def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sort=None, max_latency_ms=None,
@@ -318,8 +339,11 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sor
 
         def read(ids, cutoff):
             selected, endpoints = {}, []
+            page = members if members is not None else _ranked_members(wb.conn, ids, condition, params)
             for endpoint in ids:
-                address, declared = members[endpoint]
+                if endpoint not in page:
+                    continue
+                address, declared = page[endpoint]
                 eligible, country = quick_find._eligible_member(
                     endpoint, address, declared, flags['protocol'], flags['countries'], geo)
                 if eligible:

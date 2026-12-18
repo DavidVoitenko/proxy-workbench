@@ -208,3 +208,35 @@ python packaging/review_release_reports.py --reports ./reports --vendor Microsof
 - In `follow_up.status`, `alert_persists` means another detection. `vendor_no_alert` means `undetected` or `harmless` **for that engine only**. Check the overall `follow_up.counts` for other alerts.
 - `no_report`, `stale_report`, `engine_missing` and `inconclusive` indicate a missing follow-up report, analysis older than seven days, a missing engine or no conclusive result respectively. Exit **2** indicates an error such as an edited draft, a checksum mismatch or a follow-up analysis timestamp no later than the original.
 - Both actions are offline. A match cannot establish report authenticity, a vendor decision or file safety. The tool makes no requests, initiates no scans and sends nothing.
+
+### Повторная сверка всего выпуска после ответов производителей
+
+Соберите в отдельной папке `dist` все 22 вложения одной сборки. В них входят 10 пакетов (исходники, wheel, четыре сборки Windows x64, ZIP и DMG для каждой архитектуры macOS), манифесты и списки сумм. Общий `SHA256SUMS` учитывается автоматически, если он уже есть. Дополнительно можно положить Windows x64 embedded ZIP с его `.sha256`. Оставьте за пределами папки заметки к выпуску, каталог обновлений и прочие файлы.
+
+Сохраните полные исходные отчёты VirusTotal v3 по каждому пакету в `reports`, более поздние в `later`. В обеих папках используйте имена `<sha256>.json` в нижнем регистре. Нужны доверенные исходные JSON с таблицей движков. Письма производителей, черновики и сводки для этого не подходят. Подставьте тег и полный хеш коммита. Заранее создайте отдельную закрытую папку `private`.
+
+```sh
+python packaging/review_release_reports.py --reports ./reports --follow-up-reports ./later --follow-up-packet ./private/follow-up.json --tag vVERSION --commit COMMIT ./dist
+```
+
+Код **1** и `packet_written: true` означают, что новый приватный файл готов. Выпуск остаётся на паузе. В JSON есть SHA-256 вложений и исходных отчётов. Для каждого пакета проверьте статусы `original` и `follow_up`, возраст анализа и список `alerts`. Значение `null` вместо имени движка требует сверки с исходным отчётом.
+
+- `unresolved` считает нерешённые предупреждения, включая повторные `alert_persists` и новые `new_alert`. Число новых также указано в `new_alerts`.
+- `no_baseline` означает срабатывание без исходного отчёта. При `no_report`, `engine_missing`, `inconclusive` или `stale: true` (анализ старше семи дней) проверьте недостающие или устаревшие данные. Даже при нулевых счётчиках предупреждений отчёты могут быть неполными.
+- `vendor_no_alert` означает, что в свежем повторном отчёте конкретный движок показал `harmless` или `undetected`. Это не подтверждает решение производителя или безопасность файла.
+
+Код **2** означает ошибку, например неполный состав выпуска, несовпадение сумм, противоречивый отчёт, повторный анализ не позднее первого или попытку перезаписи. Команда работает локально, без запросов, сканирования и отправки. Подлинность отчётов, происхождение сборки и подписи проверяйте отдельно.
+
+### Whole-release follow-up after vendor replies
+
+Collect all 22 build attachments in a dedicated `dist` folder. Include the 10 packages (source archive, wheel, four Windows x64 builds, ZIP and DMG for each macOS architecture), manifests and checksum lists. The tool checks the common `SHA256SUMS` automatically when present. You may also include the Windows x64 embedded ZIP with its `.sha256`. Keep release notes, the update catalog and unrelated files outside this folder.
+
+Use the command above with the tag and full commit hash. Prepare a separate private folder for the new file. For each package, place trusted full VirusTotal v3 JSON responses with engine results in `reports` and later responses in `later`, both named `<lowercase-sha256>.json`. Vendor emails, drafts and summaries cannot substitute for those reports.
+
+Exit **1** with `packet_written: true` means the new private packet is ready. Keep the release on hold. The packet records attachment and report SHA-256 values. For each package inspect `original`, `follow_up`, analysis age and `alerts`. A `null` engine name means you need to consult the source report.
+
+- `unresolved` counts outstanding alerts, including repeat detections (`alert_persists`) and new detections (`new_alert`, also counted in `new_alerts`).
+- `no_baseline` identifies a detection without an original report. Check missing or outdated evidence for `no_report`, `engine_missing`, `inconclusive` or `stale: true` (analysis older than seven days). Zero alert counts can still accompany incomplete evidence.
+- `vendor_no_alert` means that engine returned `harmless` or `undetected` in a fresh follow-up. It cannot confirm a vendor decision or file safety.
+
+Exit **2** indicates an error such as incomplete release contents, a checksum mismatch, inconsistent results, a follow-up analysis no later than the original or an existing output file. The command makes no requests, initiates no scans and sends nothing. Verify report authenticity, build origin and signatures separately.

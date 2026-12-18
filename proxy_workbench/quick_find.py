@@ -381,7 +381,10 @@ def _latency_fields(poll_at, *, extra_keys=()):
     # Keep full payloads in SQLite until admission. Gate all hints
     # on the deadline. Escaped and repeated keys require Python decoding
     # because SQLite takes the first value and Python takes the last.
-    unambiguous = ' AND '.join(f"""r.payload NOT GLOB '*"{key}"*"{key}"*'""" for key in keys)
+    # Start at the key to avoid retries at every quote. If two suffixes
+    # match, require both opening quotes before rejecting the hint.
+    unambiguous = ' AND '.join(f"""(r.payload NOT GLOB '*{key}"*{key}"*'
+                                 OR r.payload NOT GLOB '*"{key}"*"{key}"*')""" for key in keys)
     fields = f"""r.endpoint_id, CASE WHEN typeof(r.payload)='text' AND json_valid(r.payload)
                      AND r.payload NOT GLOB '*\\*' AND {unambiguous}
                      THEN CAST(r.payload -> '$.valid_until' AS BLOB) END"""

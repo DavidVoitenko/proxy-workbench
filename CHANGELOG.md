@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Wait for distinct matches across jobs, rank the fastest eligible copies and append large resumed queues directly in SQLite.
+- Resume interrupted Decodo reads from an encrypted checkpoint when the provider supports byte ranges. Compare approved JSON recordings and confirm service recovery from Desktop.
+- Reissue several private device bundles together, check USB modem bindings and handle network changes in the Android and Mac VPN clients.
+- Compare follow-up vendor reports across the release files offline.
 - Confirm recovery after a shared service failure with one separately approved direct status check on the latest matching job.
 - Reserve each client port until startup. Let Linux load verified TLS files through procfs on minimal systems and deliver an HTTP refusal for a rejected small JSON request.
 - Diagnose failures for each service and retry selected IPv6 measurements. Read saved wait limits offline, filter by earlier ProxyBroker reports and decode fewer results for small private searches.

@@ -35,7 +35,10 @@ key or debug keystore in this project.
   Their URLs and SHA-256 values are in `build.sh`. No Android Studio, SDK
   manager, Gradle daemon or NDK is needed.
 
-The script runs the input validator on the JVM and exercises descriptor
+The script runs the input validator and network recovery tests on the JVM.
+A simulated clock, network and worker exercise loss and return, changes
+during cooldown, repeated callbacks, stale results and explicit stop.
+The Go test exercises descriptor
 passing, Mihomo configuration and an encrypted Trojan/DNS exchange on
 loopback. Incorrect server names and passwords must fail before recovery.
 The JVM USB test produces a real ClientHello using SSLEngine and checks
@@ -167,10 +170,23 @@ and individual apps need separate checks. If the DNS check fails, the core
 exits. Android's service retains the TUN descriptor. By default it retries
 the same endpoint after 15 minutes. With backup permission, a failed DNS
 check advances to the next listed server, wrapping to the first as needed.
-A full unsuccessful pass triggers a 15-minute wait. Success resets the
+A full unsuccessful pass normally triggers a 15-minute wait. Success resets the
 attempt count. A local process failure waits and retries the same endpoint.
 A refused page or application response is never a trigger. The service
 displays the current server number in its foreground notification.
+
+While the service is running, it watches the default network for its
+excluded UID. Loss, suspension, blocking or replacement stops the child
+and cancels any pending retry. The service keeps the same TUN, including
+both default routes. It waits for an unblocked, unsuspended non-VPN
+network with the Internet capability. When the network returns, even
+with the same identity, the service gives it two seconds to settle and
+starts a fresh pass with the interrupted server or the next scheduled
+retry. Network-triggered passes start at most once per minute. This can
+shorten the 15-minute wait. Android revalidation is another recovery
+signal. Android validation is optional and never replaces the DNS check.
+Stopping the VPN cancels all retries and unregisters the network callback.
+
 Stopping the service, losing permission or killing the app can restore ordinary networking.
 Always-on VPN and a device-wide kill switch are unsupported.
 
@@ -213,7 +229,12 @@ Interrupt that server, observe the failed check, restore it and observe a
 successful retry. Repeat with backup permission and verify the next server
 is selected automatically. Disconnect both test endpoints and verify that
 the client waits after one pass and does not send application traffic
-directly. Manually change servers and compare the source again.
+directly. During the 15-minute wait, restore one server and cycle the
+default network. Check that the client retries early. Repeat with a
+Wi-Fi to cellular change while connected and with a temporary suspension
+of the same network. Verify no direct app traffic during either transition.
+Stop while offline and verify the VPN stays off when the network returns.
+Manually change servers and compare the source again.
 Verify stopping from the notification, revocation from Android Settings,
 reopening the encrypted pool, and deleting it. Keep credentials out of
 screenshots and logs. These device checks remain outstanding.

@@ -1,5 +1,6 @@
 """Read-only device-bundle batches through an existing isolated Linux server."""
 from dataclasses import replace
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -152,5 +153,25 @@ class RunningBatch(unittest.TestCase):
             self.assertTrue(item['running_exchange_required'])
             self.assertEqual([(r['client_check']['program'], r['client_check']['running_exchange'])
                               for r in item['clients']], [('mihomo', 'passed'), ('sing-box', 'passed')])
+        destination = self.home / 'PRIVATE-set'
+        reissue = [*pairs, _FLAG, '--reissue-batch', str(destination)]
+        plan = self.cli(*reissue)
+        self.assertFalse(destination.exists())
+        self.assertEqual([b['directory'] for b in plan['bundles']], ['bundle-01', 'bundle-02'])
+        result = self.cli(*reissue, '--confirm', plan['confirmation'])
+        self.assertTrue(result['written'])
+        renewed = []
+        for row in result['bundles']:
+            folder = destination / row['directory']
+            manifest = (folder / 'bundle.json').read_bytes()
+            self.assertEqual(hashlib.sha256(manifest).hexdigest(), row['manifest_sha256'])
+            self.assertTrue(json.loads(manifest)['running_exchange_required'])
+            renewed.extend(['--recheck-bundle', str(folder), row['manifest_sha256']])
+        rechecked = self.cli(*renewed, _FLAG)
+        self.assertEqual(rechecked['server_source'], 'running_core')
+        self.assertTrue(rechecked['ok'])
+        self.assertEqual(len(rechecked['bundles']), 2)
+        for bundle in rechecked['bundles']:
+            self.assertEqual([r['client_check']['running_exchange'] for r in bundle['clients']], ['passed'] * 2)
         self.assertEqual(files(), before)
         self.assertEqual(config.read_bytes(), original)

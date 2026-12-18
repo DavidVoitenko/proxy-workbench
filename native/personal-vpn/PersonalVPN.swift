@@ -1,5 +1,5 @@
 // NetworkExtension's built-in IKEv2 client. There is no packet proxy, helper
-// daemon, application keychain entry or unattended connection attempt.
+// daemon or application keychain entry.
 import Foundation
 import NetworkExtension
 import Security
@@ -60,7 +60,7 @@ struct Account: Equatable {
     }
 
     static func read(_ config: NEVPNProtocol?, name: String?, automatic: Bool) throws -> Account? {
-        if config == nil && !automatic { return nil }
+        if config == nil && !automatic && ((name ?? "").isEmpty || name == serviceName) { return nil }
         guard name == serviceName, !automatic, let c = config as? NEVPNProtocolIKEv2,
               let host = c.serverAddress, let user = c.username, c.remoteIdentifier == host,
               c.authenticationMethod == .none, c.useExtendedAuthentication, c.disableRedirect,
@@ -91,6 +91,7 @@ struct Snapshot: Equatable {
     func install(_ account: Account) async throws
     func remove() async throws
     func connect(_ account: Account, password: String) throws
+    func disconnectError() async -> NSError?
     func stop()
 }
 
@@ -127,6 +128,15 @@ struct Snapshot: Equatable {
     }
 
     func stop() { manager.connection.stopVPNTunnel() }
+
+    func disconnectError() async -> NSError? {
+        do {
+            try await manager.connection.fetchLastDisconnectError()
+            return nil
+        } catch {
+            return error as NSError
+        }
+    }
 }
 
 enum Operation { case save(Account), connect, disconnect, remove }
@@ -136,19 +146,109 @@ enum Operation { case save(Account), connect, disconnect, remove }
     private var busy = false
     init(_ store: PersonalStore) { self.store = store }
 
-    func refresh() async throws -> Snapshot {
+    // Only an explicit manual start can arm this. A path change or wake by
+    // itself never grants permission, nor does observing an existing tunnel.
+    private struct Retry {
+        enum Phase { case starting, connected, waiting }
+        let account: Account
+        let password: String
+        var phase = Phase.starting
+    }
+    private var retry: Retry?
+    private var revision = 0
+    private var online = false
+    private var asleep = false
+    var retryEnabled: Bool { retry != nil }
+    var shouldMonitor: Bool { retryEnabled && retry?.phase != .starting && !asleep }
+    var waiting: Bool { retry?.phase == .waiting }
+    var retryTicket: Int? { waiting && online && !asleep ? revision : nil }
+
+    func cancelRetry() {
+        retry = nil
+        revision += 1
+    }
+
+    func pathChanged(available: Bool) {
+        online = available
+        revision += 1
+    }
+
+    func sleeping(_ value: Bool) {
+        asleep = value
+        online = false
+        revision += 1
+    }
+
+    func statusChanged(_ status: NEVPNStatus?) {
+        if status == .disconnecting || status == .invalid {
+            cancelRetry()
+            return
+        }
+        // Invalidate pending checks even if the next snapshot looks identical.
+        if waiting { revision += 1 }
+    }
+
+    private func observe(_ snapshot: Snapshot, initial: Bool = false) {
+        guard retryEnabled else { return }
+        guard snapshot.enabled, snapshot.account == retry?.account else { return cancelRetry() }
+        switch snapshot.status {
+        case .connected where !waiting:
+            retry?.phase = .connected
+        case .connecting where retry?.phase == .starting, .reasserting where !waiting:
+            break
+        case .disconnected where initial:
+            // The start request may return before macOS reports .connecting.
+            break
+        case .disconnected where retry?.phase == .connected || waiting:
+            retry?.phase = .waiting
+        default:
+            cancelRetry()
+        }
+    }
+
+    func refresh(retryTicket ticket: Int? = nil) async throws -> Snapshot {
         guard !busy else { throw VPNProblem.busy }
         busy = true
         defer { busy = false }
-        return try await store.load()
+        do {
+            let snapshot = try await store.load()
+            observe(snapshot)
+            guard waiting, !asleep else { return snapshot }
+            // Require the OS to identify the loss. A normal stop, unknown
+            // cause, login failure or certificate problem must stay stopped.
+            guard let error = await store.disconnectError(), error.domain == NEVPNConnectionErrorDomain,
+                  let code = NEVPNConnectionError(rawValue: error.code),
+                  [NEVPNConnectionError.overslept, .noNetworkAvailable, .unrecoverableNetworkChange].contains(code)
+            else {
+                cancelRetry()
+                return snapshot
+            }
+            guard let ticket, ticket == retryTicket else { return snapshot }
+            let current = try await store.load()
+            guard current == snapshot else { throw VPNProblem.changed }
+            guard ticket == retryTicket, let permitted = retry else { return current }
+            // No suspension between the final checks, consuming the single
+            // attempt and starting it. A failed start cannot create a loop.
+            cancelRetry()
+            try store.connect(permitted.account, password: permitted.password)
+            let after = try await store.load()
+            guard after.account == current.account, after.enabled else { throw VPNProblem.changed }
+            return after
+        } catch {
+            cancelRetry()
+            throw error
+        }
     }
 
     // Every command is bound to the exact profile the user just reviewed.
     // The password is supplied only at connect time, never serialized.
-    func apply(_ action: Operation, reviewed: Snapshot, password: String? = nil) async throws -> Snapshot {
+    func apply(_ action: Operation, reviewed: Snapshot, password: String? = nil,
+               retryOnce: Bool = false) async throws -> Snapshot {
+        cancelRetry()
         guard !busy else { throw VPNProblem.busy }
         busy = true
         defer { busy = false }
+        let consent = revision
         let current = try await store.load()
         guard current == reviewed else { throw VPNProblem.changed }
         switch action {
@@ -159,11 +259,19 @@ enum Operation { case save(Account), connect, disconnect, remove }
             guard after.account == account, after.enabled else { throw VPNProblem.changed }
             return after
         case .connect:
-            guard let account = current.account, current.enabled, current.status == .disconnected
+            guard let account = current.account, current.enabled, current.status == .disconnected,
+                  !asleep, consent == revision
             else { throw VPNProblem.inactive }
             guard let secret = password, (1...1024).contains(secret.utf8.count), !secret.contains("\0")
             else { throw VPNProblem.invalidPassword }
             try store.connect(account, password: secret)
+            let after = try await store.load()
+            guard after.account == account, after.enabled else { throw VPNProblem.changed }
+            if retryOnce && consent == revision {
+                retry = Retry(account: account, password: secret)
+                observe(after, initial: true)
+            }
+            return after
         case .disconnect:
             guard current.canStop else { throw VPNProblem.inactive }
             store.stop()

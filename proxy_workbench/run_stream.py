@@ -174,6 +174,21 @@ class RunStream:
                 except sqlite3.Error as exc:
                     self.failed = exc
                     raise
+            # The scanner reads this journal by rowid. A large backlog
+            # after a pause, or a large later source, needs only a count.
+            if self.remaining_items is None or self.remaining_items >= 1024:
+                end = self.conn.execute('SELECT coalesce(max(rowid),0) FROM membership').fetchone()[0]
+                if existing or (start is not None and end - start >= 1024):
+                    try:
+                        count = self.store.append_run_members(
+                            self.job.id, rowid_window=None if existing else (start, end))
+                    except sqlite3.Error as exc:
+                        self.failed = exc
+                        raise
+                    batches.last_row = end
+                    if self.remaining_items is not None:
+                        self.remaining_items -= count
+                    return self.job if existing else count
             if start is None or self.remaining_items is not None:
                 from .proxytool import collection_queue
                 batches.last_row = self.conn.execute('SELECT coalesce(max(rowid),0) FROM membership').fetchone()[0]

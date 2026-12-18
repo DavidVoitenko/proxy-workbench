@@ -143,8 +143,142 @@
       controls, node('div', 'button-row', submit, clear), status, output);
   }
 
-  document.addEventListener('pwb:language', reset);
-  document.addEventListener('pwb:tab', () => { if (currentTab !== 'results') reset(); });
-  window.addEventListener('pagehide', reset);
-  reset();
+  const fields = (key, values) => uiLabel('ownerFields.' + key, values);
+  const panel = node('details', 'advanced-accordion');
+  panel.id = 'owner-fields-panel';
+  root.closest('details').after(panel);
+
+  function showFields(report, output, status) {
+    const headers = [label('before'), label('after')];
+    if (report.changes.length) {
+      status.textContent = fields('different', {count: report.changes.length});
+      const value = flag => flag === null ? fields('absent') : String(flag);
+      const rows = report.changes.map(({field, before, after}) => [
+        field, value(before), value(after),
+        fields(before === null ? 'added' : after === null ? 'removed' : 'changed')
+      ]);
+      output.append(table(fields('title'), [fields('field'), ...headers, label('delta')], rows));
+    } else {
+      status.textContent = fields(report.bytes_changed ? 'bytes' : 'same');
+    }
+    const format = new Intl.NumberFormat(lang, {maximumFractionDigits: 4});
+    const metric = (title, key) => [label(title), format.format(report.before[key]), format.format(report.after[key])];
+    const times = [metric('entry', 'entry'), metric('duration', 'time_ms')];
+    if (report.before.samples) {
+      times.push(metric('sample', 'samples'), metric('median', 'median_ms'), metric('p95', 'p95_ms'));
+    }
+    output.append(table(fields('times'), [t('results.compareMetric'), ...headers], times));
+  }
+
+  function resetFields() {
+    const submit = node('button', 'button', fields('compare'));
+    const clear = node('button', 'button light', t('chip.clear'));
+    submit.type = clear.type = 'button';
+    submit.disabled = true;
+    const status = node('p', 'hint');
+    status.setAttribute('role', 'status');
+    const output = node('div');
+    let version = 0;
+    const sides = [];
+    function update(message = '') {
+      version++;
+      output.replaceChildren();
+      status.textContent = message;
+      submit.disabled = !sides.every(side => side.har && /^[a-f0-9]{64}$/.test(side.pin.value));
+    }
+
+    for (const side of ['before', 'after']) {
+      const title = fields(side === 'before' ? 'chooseBefore' : 'chooseAfter');
+      const choose = node('button', 'button light', title);
+      choose.type = 'button';
+      const picker = node('input');
+      picker.type = 'file';
+      picker.accept = '.har,.json,application/json';
+      picker.hidden = true;
+      picker.setAttribute('aria-label', title);
+      const pin = node('input');
+      pin.type = 'password';
+      pin.autocomplete = 'off';
+      pin.spellcheck = false;
+      const entry = node('select');
+      entry.disabled = true;
+      const selection = node('span', 'hint');
+      const control = {
+        pin, entry, har: '', revision: 0,
+        row: node('div', 'button-row',
+          node('div', '', choose, picker, selection),
+          node('label', '', node('span', '', label(side) + ' · SHA-256'), pin),
+          node('label', '', node('span', '', label(side) + ' · ' + label('entry')), entry))
+      };
+      sides.push(control);
+      pin.addEventListener('input', () => update());
+      entry.addEventListener('change', () => update());
+      choose.addEventListener('click', () => picker.click());
+      picker.addEventListener('change', async () => {
+        const file = picker.files[0];
+        picker.value = '';
+        const ticket = ++control.revision;
+        control.har = '';
+        entry.replaceChildren();
+        entry.disabled = true;
+        selection.textContent = '';
+        update();
+        try {
+          if (!file || !file.size || file.size > 131072) throw new Error();
+          const [text] = await read([file]);
+          if (!picker.isConnected || ticket !== control.revision) return;
+          // Only populate row numbers here. Send the original text on explicit
+          // comparison so the shared strict reader can detect duplicate keys.
+          const {log} = JSON.parse(text);
+          const rows = log.entries;
+          if (!Array.isArray(rows) || !rows.length || rows.length > 32 ||
+              (log._workbenchOwnerScope && file.size > 4096) ||
+              !rows.every(row => row.request.url === 'https://owner.invalid/' &&
+                row.response.content.mimeType === 'application/json' &&
+                (log._workbenchFixtureScope || row._workbenchFixtureScope))) throw new Error();
+          control.har = text;
+          rows.forEach((_, index) => entry.add(new Option(String(index + 1))));
+          entry.disabled = rows.length === 1;
+          selection.textContent = fields('loaded', {count: rows.length});
+          update();
+        } catch {
+          if (picker.isConnected && ticket === control.revision) update(fields('invalidFile'));
+        }
+      });
+    }
+
+    clear.addEventListener('click', () => {
+      resetFields();
+      panel.querySelector('button').focus();
+    });
+    submit.addEventListener('click', async () => {
+      const ticket = ++version;
+      submit.disabled = true;
+      output.replaceChildren();
+      status.textContent = label('busy');
+      try {
+        const [before, after] = sides.map(({har, pin, entry}) => ({
+          har, sha256: pin.value, entry: Number(entry.value)
+        }));
+        const report = await api('/api/owner-archive', {mode: 'fixtures', before, after});
+        if (ticket === version && submit.isConnected) showFields(report, output, status);
+      } catch {
+        if (ticket === version && submit.isConnected) update(fields('invalid'));
+      } finally {
+        if (ticket === version && submit.isConnected) submit.disabled = false;
+      }
+    });
+    panel.replaceChildren(node('summary', '', fields('title')), node('section', 'card',
+      node('p', 'hint', fields('intro')), node('p', 'hint', fields('hint')),
+      ...sides.map(side => side.row), node('div', 'button-row', submit, clear), status, output));
+  }
+
+  function resetPanels() {
+    reset();
+    resetFields();
+  }
+  document.addEventListener('pwb:language', resetPanels);
+  document.addEventListener('pwb:tab', () => { if (currentTab !== 'results') resetPanels(); });
+  window.addEventListener('pagehide', resetPanels);
+  resetPanels();
 })();

@@ -790,14 +790,9 @@ def collection_queue(conn, collection_id, *, limit=None, protocol='all', exclude
 def collection_queue_keys(conn, collection_id, *, limit=None, protocol='all', exclude_job_id=None, rowid_window=None):
     """Stream ordered membership IDs. Do not mutate the source tables while iterating."""
     maximum = -1 if limit is None else min(limit, 2**63 - 1)
-    if protocol not in PROTOCOLS:
-        raise ValueError('unsupported protocol')
+    patterns = _queue_protocols(protocol)
     if maximum == 0 or (rowid_window is not None and rowid_window[0] >= rowid_window[1]):
         return
-    patterns = []
-    if protocol != 'all':
-        patterns = [protocol + '://*']
-        patterns.extend(alias + '://*' for alias, group in PROTOCOL_ALIASES.items() if group == protocol)
     if rowid_window is None and exclude_job_id is None and 0 < maximum <= CANDIDATE_PAGE:
         # A dense prefix can fill a short queue without sorting the whole
         # collection. A resume usually already owns this prefix.
@@ -813,6 +808,20 @@ def collection_queue_keys(conn, collection_id, *, limit=None, protocol='all', ex
                 yield row[0]
             return
 
+    query, params = _ordered_member_query(conn, collection_id, patterns, maximum, exclude_job_id, rowid_window)
+    for row in conn.execute(query, params):
+        yield row[0]
+
+
+def _queue_protocols(protocol):
+    if protocol not in PROTOCOLS:
+        raise ValueError('unsupported protocol')
+    if protocol == 'all':
+        return []
+    return [protocol + '://*', *(alias + '://*' for alias, group in PROTOCOL_ALIASES.items() if group == protocol)]
+
+
+def _ordered_member_query(conn, collection_id, patterns, maximum, exclude_job_id, rowid_window):
     # A resumed stream already owns both finished and pending items.
     # Exclude them before sorting or applying the queue limit.
     scope = 'm.collection_id=?'
@@ -826,7 +835,7 @@ def collection_queue_keys(conn, collection_id, *, limit=None, protocol='all', ex
     if rowid_window is None and _prefer_protocol_index(conn, collection_id, patterns):
         # A large collection can seek directly to each scheme in the
         # canonical index. Merge the ordered ranges before applying LIMIT.
-        part = ('SELECT e.id, e.canonical FROM endpoints e WHERE e.canonical GLOB ? '
+        part = ('SELECT e.id AS endpoint_id, e.canonical FROM endpoints e WHERE e.canonical GLOB ? '
                 f'AND EXISTS (SELECT 1 FROM membership m WHERE m.endpoint_id=e.id AND {scope})')
         query = ' UNION ALL '.join([part] * len(patterns)) + ' ORDER BY canonical LIMIT ?'
         params = [value for pattern in patterns for value in (pattern, *args)]
@@ -840,8 +849,7 @@ def collection_queue_keys(conn, collection_id, *, limit=None, protocol='all', ex
             query += ' AND (' + ' OR '.join(['e.canonical GLOB ?'] * len(patterns)) + ')'
         query += ' ORDER BY e.canonical LIMIT ?'
         params = [*args, *patterns]
-    for row in conn.execute(query, (*params, maximum)):
-        yield row[0]
+    return query, (*params, maximum)
 
 
 def _publish_legacy_files(directory, generation, names, report, before_commit=None):

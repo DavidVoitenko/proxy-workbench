@@ -91,7 +91,8 @@ reused items first and sorts each group by address. Use
 The limit accepts fractions and must be greater than zero and at most
 600000. Either option includes `latency_ms` when available.
 
-Both options work independently and with `--until-matches`. The API applies
+Both options work independently and with `--until-matches` or
+`--until-unique`. The API applies
 them to eligible measurements before each queue limit and the original
 search goal. They leave the worker's stopping rule, progress and the
 `check.result` stream unchanged. For example, to take the first two
@@ -152,7 +153,7 @@ The optional `--match-limit` sets a smaller goal for each read. The API
 allows up to 50 IDs and 1000 addresses in total. The client's response
 limit of 256 KiB also applies. Lower the goal or split large requests if
 needed. This mode reads no event pages and does not accept `--resume`.
-Match checkpoints require `--until-matches`. For continuous updates use
+Match checkpoints require `--until-matches` or `--until-unique`. For continuous updates use
 `--batch-matches`.
 
 ### Wait for every selected job
@@ -182,6 +183,45 @@ exit 0. If the output stream stalls until a measurement expires, the
 command reports `matches_expired` with exit 2. Discard the entire line.
 Check validity again when you use the results.
 
+### Wait for distinct addresses across jobs
+
+Use `--snapshot-matches --until-unique N` when any of the selected jobs
+can supply the addresses. For example, one job could supply all five,
+or two jobs could supply three and two.
+
+```sh
+./run.sh watch-jobs --job "${first_id:?}" --job "${second_id:?}" \
+  --snapshot-matches --until-unique 5 --sort latency \
+  --max-latency-ms 150 --min-valid-seconds 120 --max-seconds 45
+```
+
+In Python use `await watch_jobs([first_id, second_id], snapshot_matches=True,
+until_unique=5, sort="latency", max_latency_ms=150, min_valid_seconds=120,
+max_seconds=45)`. Both formats print one private `matches.union` JSON line
+and the Python call returns `None`. The line contains the common `as_of`,
+`found` equal to N, `missing` equal to zero, a `reused` count and exactly N
+`items`. Each item includes the source `job_id` alongside its match fields.
+
+The client reads the jobs in command order and keeps the first occurrence
+of each full `proxy` address, including scheme and port. With `--sort latency`
+it ranks all candidates together before removing duplicates. Lower measured
+times win, unknown times come last and ties follow the API's reused-first
+and address order. Equal copies keep the earlier job's measurement.
+
+Choose N from 1 through 1000. The per-job `--match-limit` defaults to N.
+Each job's approved goal still applies. The sum of the effective limits
+must cover N. The API accepts at most 1000 returned addresses before
+deduplication. Reduce `--match-limit` if the group would exceed that cap.
+A lower limit can hide results behind duplicates. Use only one of
+`--until-unique` and `--until-matches`.
+
+Every address must qualify in the same response. If even one job is
+unavailable, the whole read fails without printing the others. An empty
+completed job does not stop a wait while another job can still contribute.
+Exit 4 means all jobs have ended and the current selection falls short.
+The group shares one deadline and request and byte budgets. Use the line
+only on exit 0 and recheck each `valid_until` before use.
+
 ### Resume a group wait
 
 Choose a new checkpoint in a private local directory. To keep the same
@@ -198,6 +238,11 @@ only after an interruption.
   --max-seconds 300 --resume-matches "$HOME/group.wait"
 ```
 
+For a distinct-address wait, replace `--until-matches 5` with
+`--until-unique 5` in both commands. Keep the same per-job limit too.
+The checkpoint stores no addresses. Every restart repeats the whole
+selection and deduplication on a fresh response.
+
 Keep the same workspace, API key, port, job IDs **in order**, filters
 and limits. Use a server that supplies [`match_scope`](api.md#read-private-matches-for-several-jobs-together).
 The first GET after a restart requests the whole group without an ETag.
@@ -208,7 +253,8 @@ results from one response can satisfy the goal.
 
 In Python add `match_checkpoint=path` to the group call above, then use
 `resume_matches=path` in its place. Success writes one `matches.snapshot`
-line and returns `None`. The [checkpoint rules](#continue-an-interrupted-wait-for-matches)
+line for a per-job goal or one `matches.union` line for a distinct-address
+goal and returns `None`. The [checkpoint rules](#continue-an-interrupted-wait-for-matches)
 apply to the whole group, including time away and all previous requests.
 
 ## Follow several private searches
@@ -248,7 +294,7 @@ for result pages and updates. Only measurements count toward `--max-events`
 and advance `--resume`. Restarting reads all selections afresh.
 For a shared goal, switch to [a snapshot wait](#wait-for-every-selected-job).
 Match checkpoints work with `--until-matches` in the single-job and
-group snapshot modes only.
+group snapshot modes, and with `--until-unique` in the group snapshot mode.
 
 ## Stop after the first N current matches
 

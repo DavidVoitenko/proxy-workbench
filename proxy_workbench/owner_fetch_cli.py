@@ -263,14 +263,7 @@ def _read_fixture(source, *, offline=False):
             raise ValueError
         limit = owner_fetch_har.MAX_HAR_BYTES
         raw = _read(path, limit * owner_fetch_har.MAX_FIXTURE_ENTRIES if offline else limit)
-        document = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
-        if offline and owner_fetch_har.SCOPE_FIELD not in document['log']:
-            return series.fixture_samples(document, pin)
-        if len(raw) > limit or owner_fetch_har.FIXTURE_SCOPE_FIELD not in document['log']:
-            raise ValueError
-        owner_fetch_har.check_layout(document, fixture_sha256=pin)
-        har_report_compare.analyze(document, 'recording', {'owner.invalid'})
-        return document
+        return series.parse_fixture(raw, pin, offline=offline)
     except (OSError, ValueError, TypeError, KeyError, RecursionError):
         raise _Error('expected a new private 0600 fixture recording with its approved SHA-256') from None
 

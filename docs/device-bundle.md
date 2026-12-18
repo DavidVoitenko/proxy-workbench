@@ -706,9 +706,10 @@ Other bundles show `not_run`. A saved client matrix applies only to its
 own bundle. Adding `--require-client-matrix` requires each bundle to pass
 its own matrix. An installed-core matrix still requires `--server-data`.
 
-Batch mode leaves the bundles unchanged. Use the single `--recheck`
-command with `--manifest-sha256` for a reissue, a version-only check of
-a running process or a temporary server test (`--confirm-loopback-check`).
+Batch mode leaves the original bundles unchanged. To create new copies,
+[reissue the batch](#reissue-several-bundles-together). Use the single
+`--recheck` command with `--manifest-sha256` for a version-only check of a
+running process or a temporary server test (`--confirm-loopback-check`).
 
 ### Recheck several bundles through one running server
 
@@ -745,6 +746,51 @@ Every exchange must pass for exit 0. If the final check detects a change
 to the process or its private configuration, all earlier bundle successes
 are invalidated. Check the overall `code` as well as each bundle's result.
 Workbench never falls back to a snapshot or a replacement server.
+
+## Reissue several bundles together
+
+Add `--reissue-batch DIRECTORY` to a [batch recheck](#recheck-several-saved-bundles-offline).
+Choose a new directory outside all original bundles under a trusted
+local parent. The owner must have permission to use **every** profile.
+If any profile has logins, add `--confirm-credentials` to both commands.
+Each new copy retains the exact checked bytes, including any credentials.
+
+For example, preview two new bundles against a reviewed server snapshot.
+
+```sh
+python -m proxy_workbench device-bundle \
+  --recheck-bundle ./laptop "$LAPTOP_MANIFEST_SHA256" \
+  --recheck-bundle ./phone "$PHONE_MANIFEST_SHA256" \
+  --server-requirements ./current-server.json \
+  --minimum-client clash 1.19.35 --minimum-client sing-box@1.14.0 1.11.0 \
+  --check-client clash /opt/clients/mihomo "$MIHOMO_SHA256" \
+  --check-client sing-box@1.14.0 /opt/clients/sing-box "$SING_BOX_SHA256" \
+  --confirm-client-check --confirm-owner --reissue-batch ./updated-devices
+```
+
+Review each `bundles[].directory`, the checked versions and proposed
+filenames. The laptop will be in `updated-devices/bundle-01` and the phone
+in `updated-devices/bundle-02`, in command order. Each gets its own profiles,
+current `server.json` and new `bundle.json`. Keep each new
+`bundles[].manifest_sha256` separately with its directory number for future
+checks. A sing-box upgrade changes the target label as in a
+[single reissue](#reissue-a-checked-bundle).
+
+Repeat the command with the **original** manifest digests and one
+`--confirm "$CONFIRMATION"` from the preview's top-level `confirmation`.
+It covers the ordered inputs, destination, policy, pinned programs,
+check results and exact output. A changed plan needs a fresh preview.
+`--table` also shows the directory numbers, new digests and one approval.
+
+Every client must pass again, including each saved matrix and any
+[required running server exchange](#recheck-several-bundles-through-one-running-server).
+File-only verification cannot authorize publication. Workbench stages all
+copies privately, checks the inputs, versions and server again, and
+publishes the entire directory in one rename. Exit 2 means the operation
+failed. A failure leaves no partial batch at the destination. An existing
+destination, even an empty directory, is never replaced. After a successful
+write, `written` is true. Hand off only the intended numbered subdirectory
+to each recipient.
 
 ## Reissue a checked bundle
 

@@ -13,7 +13,7 @@ does not send an API key, contact the dashboard or count as a remote sync.
 | [Decodo Residential](#decodo-residential) | API key, exact proxy username and proxy password | One selected active sub-user, the default HTTPS gateway and reported traffic. |
 | [Proxy-Seller](https://docs.proxy-seller.com/api-v2/actions-with-proxies-2/retrieve-active-proxy) | API key or [local JSON](personal-import.md) | Active v2 entries with an HTTP port, login and password. A local file requires no key. |
 
-**Preview list** is a read operation initiated by the user. The app supplies credentials only to the selected provider host, never to a location supplied by an earlier page. A sync never orders proxies or buys bandwidth. Responses are bounded to 1,000 records, 4 MiB and a 30-second budget. Duplicate records, empty usable lists, unrecognized data and failed pages leave saved accounts in place. Proxy-Cheap and Proxy-Seller must send the whole list in one response. Workbench rejects a response with a `Content-Range` header even if it contains valid JSON and reports HTTP 200. Pending and expired Proxy-Cheap rows are excluded. Automatic refresh waits for any open review in the same storage mode to finish.
+**Preview list** is a read operation initiated by the user. The app supplies credentials only to the selected provider host, never to a location supplied by an earlier page. A sync never orders proxies or buys bandwidth. Responses are bounded to 1,000 records, 4 MiB and a 30-second budget. Duplicate records, empty usable lists, unrecognized data and failed pages leave saved accounts in place. Proxy-Cheap and Proxy-Seller must send the whole list in one response. Workbench rejects unsolicited ranges, including a `Content-Range` header on HTTP 200. Only a [requested Decodo suffix](#resume-an-interrupted-decodo-user-list) can complete a list with HTTP 206. Pending and expired Proxy-Cheap rows are excluded. Automatic refresh waits for any open review in the same storage mode to finish.
 
 All four providers can ask Workbench to pause manual and automatic refreshes.
 
@@ -290,9 +290,10 @@ The calendar's `batch` field holds the current or last result for this session.
 
 After an interrupted or incomplete download, reopen the calendar and choose
 **Retry failed accounts**. Review the provider and storage names in the
-confirmation. Each confirmed retry starts a new batch. Webshare resumes
-from a compatible encrypted file checkpoint if available. Otherwise, a
-batch retry starts at page one. The last successful list remains available
+confirmation. Each confirmed retry starts a new batch. With a compatible
+encrypted file checkpoint, Webshare can resume an interrupted page and
+Decodo can resume an interrupted user list. Other list downloads restart
+from the beginning. The last successful list remains available
 until the full response passes validation. Removing a managed ID still
 requires separate review.
 
@@ -344,6 +345,36 @@ disconnect the provider, then [change the existing login](personal.md).
 Reconnecting the same login while a manual copy still exists is refused
 to avoid replacing manual entries. A new connection needs a separate store
 or removal of that manual copy after you have preserved the required data.
+
+### Resume an interrupted Decodo user list
+
+Under **Sources → Providers**, select **Decodo** and the same encrypted
+file. Unlock it after a restart. Choose **Refresh Decodo** when any
+provider pause ends, or let an enabled schedule run. The previous entry
+and traffic reading stay available until the user list and gateway pass
+all checks.
+
+If the server advertises `Accept-Ranges: bytes`, supplies a strong ETag
+and a full byte length, and permits storage, Workbench can resume after
+a broken connection or a timeout. Otherwise the next attempt reads the
+whole list. This depends on the response headers. Support on a live
+Decodo account has not been verified.
+
+Decodo supplies an array. After an interruption Workbench keeps the byte
+position after the last fully validated record and its comma. It seals
+the position, length, ETag, numeric IDs, keyed username digests and any
+selected traffic reading in the encrypted file. It saves no response
+body. A change to the account, credentials, managed entry, automatic
+setting or interval invalidates this progress. The first attempt clears
+incompatible progress and stops before sending a request.
+
+The next GET uses `Range` and `If-Range` on the same fixed URL. HTTP 206
+must supply the exact remaining bytes with the same strong ETag. Duplicate
+checks and size and record limits cover the whole list. An inconsistent
+range clears progress. A complete HTTP 200 replaces the partial read.
+HTTP 412 or 416 discards the range before one fresh request. Preview,
+session storage and the system password store always read the entire user
+list again after an interrupted body.
 
 ### Recovering a Decodo refresh
 

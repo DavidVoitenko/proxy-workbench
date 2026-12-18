@@ -22,8 +22,9 @@ export GOTOOLCHAIN=local CGO_ENABLED=0
   GOOS=android GOARCH=arm64 go build -mod=readonly -buildvcs=false -trimpath \
     -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -ldflags '-s -w -buildid=' -o "$out/libowned.so" .
 )
-javac -d "$out/jvm" src/Pool.java src/UsbProtocol.java src/UsbProxy.java tests/PoolTest.java tests/UsbProxyTest.java
+javac -d "$out/jvm" src/Pool.java src/Recovery.java src/UsbProtocol.java src/UsbProxy.java tests/PoolTest.java tests/RecoveryTest.java tests/UsbProxyTest.java
 java -cp "$out/jvm" org.proxyworkbench.vpn.PoolTest
+java -cp "$out/jvm" org.proxyworkbench.vpn.RecoveryTest
 java -cp "$out/jvm" org.proxyworkbench.vpn.UsbProxyTest
 
 # Get only the public API stubs and two open-source Android build tools.

@@ -718,10 +718,13 @@ A waiting reader rechecks the snapshot, visibility, access policy and
 remaining lifetime. A changed selection or an uncacheable response
 requires a new scan. A finished group is never retained as a result cache.
 
-When sorting a large queue by latency, the server can compare deadlines
-before loading country and membership records for expired items. A
-sample of up to 16 items determines lookup order only. The same checks
-of membership, observations, timing and scope apply to all candidates.
+For both single jobs and groups, a latency sort can check the remaining
+lifetime and latency ceiling before looking up membership and country.
+A sample of up to 16 items determines the lookup order. If most sampled
+items still qualify, the server checks membership and country in small
+batches starting with the fastest potential matches. It continues down
+the ranking to replace rejected items. Every delivered address passes
+the same checks in the same database snapshot.
 
 For a command-line client see [one private snapshot](watch-jobs.md#take-one-private-snapshot).
 

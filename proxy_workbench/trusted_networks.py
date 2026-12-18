@@ -689,11 +689,15 @@ def _parser():
     modems = commands.add_parser('modems', allow_abbrev=False, help='inspect active Linux USB modems or serve one owned HTTPS destination')
     modems.add_argument('--select', type=int, help='one-based USB profile (primary only for inspection)')
     modems.add_argument('--gateway', type=int, help='also check this metered Desktop port (owner session on stdin)')
+    modems.add_argument('--preflight', type=int, nargs='+', action='extend', metavar='SLOT',
+                        help='check routes and socket binding without connecting or opening listeners')
+    modems.add_argument('--require-review', action='store_true',
+                        help='require a matching preflight review on stdin before starting a port or rechecking')
     modems.add_argument('--diagnostic-port', type=int, help='Linux loopback CONNECT port, 0 for automatic')
     modems.add_argument('--seconds', type=int, help='diagnostic lifetime (1–900 seconds)')
     modems.add_argument('--max-bytes', type=int, help='combined tunnel limit (1–67108864 bytes)')
     modems.add_argument('--confirm-owned-service', action='store_true',
-                        help='approve this modem and owned HTTPS service (host, address and token on stdin)')
+                        help='approve selected modems and one owned HTTPS service (private JSON on stdin)')
     for name in ('init', 'show', 'trust', 'forget', 'check', 'interactive'):
         sub = commands.add_parser(name, allow_abbrev=False)
         sub.add_argument('--policy', required=True, type=Path)
@@ -747,8 +751,8 @@ def main(argv=None, *, stdin=None, stdout=None):
             _emit(stdout, dict(result, command='android-usb', applied=False))
             return 0 if result['outcome'] == 'passed' else 1
         if args.command == 'modems':
-            if (args.diagnostic_port is not None or args.confirm_owned_service
-                    or args.seconds is not None or args.max_bytes is not None):
+            if (args.preflight is not None or args.require_review or args.confirm_owned_service
+                    or args.diagnostic_port is not None or args.seconds is not None or args.max_bytes is not None):
                 from . import trusted_modems_port
 
                 def report(**event):

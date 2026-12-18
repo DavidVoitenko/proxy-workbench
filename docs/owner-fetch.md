@@ -1097,7 +1097,7 @@ Desktop sends the selected UTF-8 contents to its authenticated loopback
 handler in memory. It sends no filenames or paths, saves no copies and
 makes no site requests. Reports omit addresses, timestamps, scope tags,
 headers and bodies. Only select redacted recordings of your own service.
-For pinned JSON recordings use the [fixture comparison](#compare-verified-json-fields).
+For pinned JSON recordings use [Compare verified JSON fields](#compare-verified-json-fields-in-desktop).
 
 ## Compare stability and speed offline
 
@@ -1504,6 +1504,40 @@ proxy-workbench owner-har --fixture-before test.har "$first" --fixture-after cha
   across different pins. The original owner scope still includes the pin.
   Older files lacking the new tag cannot be compared this way. The tags
   cannot authenticate edited files or establish which exit delivered them.
+
+### Compare verified JSON fields in Desktop
+
+Open **Results → Compare verified JSON fields** to compare existing
+`owner-har` recordings of your own service. The group can stay stopped.
+No signing key or fetch setup is needed for review.
+
+1. Click **Choose earlier HAR** and **Choose later HAR**. Use two
+   [single recordings](#record-a-verified-test-response) up to 4 KiB
+   each or two [exported JSON journals](#keep-verified-json-in-desktop)
+   up to 128 KiB and 32 entries each. Keep the same page, group, signer,
+   country selection and preset. The two files must have no records in common.
+2. Enter each approved response SHA-256 from your known test data as 64
+   lowercase hexadecimal digits. Never copy a digest from an untrusted HAR.
+   Desktop checks every entry against the digest for that file. Each
+   journal must contain one request configuration and one approved body.
+   Mixed presets and mixed bodies in a single journal are rejected.
+3. For journals, select an **Entry** on each side, numbered from 1 in
+   file order. Click **Compare JSON fields**. The report shows added,
+   removed and changed boolean fields. **Absent** means the field was
+   missing. For the example above, `database` changes from true to false,
+   `cache` disappears and `queue` appears. A change only to field order
+   or the final line break is reported separately. Check the selected
+   transfer times and, for journals, the median and P95 across all entries.
+4. Click **Clear** to release both selections, digests and the report.
+   Leaving Results or changing language also clears them. Original files
+   remain unchanged.
+
+Desktop passes the contents and digests to its authenticated loopback
+handler in memory. It sends no filenames or paths, writes no copies and
+makes no requests to your service. The report omits raw bodies, headers,
+digests and scope tags. Keep original private files. Browser selection
+cannot verify permissions, and offline comparison cannot authenticate
+the HMACs or establish recording order.
 
 ## Read the response
 

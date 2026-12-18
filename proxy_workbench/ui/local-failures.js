@@ -150,8 +150,9 @@
     parts.push(controlLabel(read.direct_comparison || 'direct_unconfirmed'));
     return node('p', '', parts.join(' · '));
   }
-  function directCheck(selection, current, refresh, targets) {
+  function directCheck(selection, current, refresh, targets, recoveryUntil = 0) {
     const route = '/api/results/direct-control';
+    const recover = recoveryUntil > 0;
     const panel = node('section');
     const status = node('div');
     status.setAttribute('role', 'status');
@@ -174,42 +175,55 @@
       if (!current()) return;
       const code = error?.code;
       const known = ['control_preview','control_changed','control_unavailable','control_busy','control_exists',
-        'control_first','control_expired','control_target','control_dns','control_address','control_unsaved'];
+        'control_first','control_recovery','control_expired','control_target','control_dns','control_address','control_unsaved'];
       status.replaceChildren(controlLabel(known.includes(code) ? code : 'unknown'));
       busy(false);
+      if (recover && (performance.now() >= recoveryUntil ||
+          ['control_recovery','control_expired','control_exists','control_changed'].includes(code))) preview.disabled = true;
+      if (recover && !preview.disabled) armExpiry();
+    }
+    function armExpiry() {
+      clearTimeout(timer);
+      timer = setTimeout(() => failed({code:'control_expired'}), recoveryUntil - performance.now());
     }
     async function openPreview(measure) {
       if (!current() || preview.disabled || (measure && number() !== 1)) return;
       const chosen = number();
-      const request = chosen === 1 ? selection : {...selection, service:chosen};
+      const request = chosen === 1 && !recover ? selection : {...selection, service:chosen};
+      if (recover && performance.now() >= recoveryUntil) return failed({code:'control_expired'});
       clearTimeout(timer);
       busy(true);
       status.textContent = uiLabel('provider.loading');
       try {
         const start = performance.now();
-        const data = await api(route, {...request, action:measure ? 'preview_body' : 'preview'});
+        const action = recover ? 'preview_recovery' : measure ? 'preview_body' : 'preview';
+        const data = await api(route, {...request, action});
         if (!current()) return;
-        if (chosen !== number() || (data.service ?? 1) !== chosen) return failed({code:'control_changed'});
-        const remaining = data.expires_ms - (performance.now() - start);
+        if (chosen !== number() || (recover ? data.service : data.service ?? 1) !== chosen)
+          return failed({code:'control_changed'});
+        const deadline = Math.min(start + data.expires_ms, recoveryUntil || Infinity);
+        const remaining = deadline - performance.now();
         if (!(remaining > 0 && remaining <= 30000)) return failed({code:'control_preview'});
         if (measure && !(Number.isSafeInteger(data.limit_bytes) && data.limit_bytes > 0))
           return failed({code:'control_preview'});
         const owner = node('input'), consent = node('input');
-        const approved = () => owner.checked && (!measure || consent.checked);
-        const run = button(controlLabel(measure ? 'runBody' : 'run'), async () => {
+        const approved = () => owner.checked && (!(measure || recover) || consent.checked);
+        const run = button(controlLabel(recover ? 'runRecovery' : measure ? 'runBody' : 'run'), async () => {
           if (!current() || !approved() || run.disabled || !status.contains(run) || chosen !== number()) return;
+          if (recover && performance.now() >= recoveryUntil) return failed({code:'control_expired'});
+          if (performance.now() >= deadline) return failed({code:'control_preview'});
           run.disabled = true;
           busy(true);
           clearTimeout(timer);
           status.textContent = controlLabel('wait');
           try {
-            const action = measure
+            const action = recover ? {action:'run_recovery', confirm_recovery:consent.checked} : measure
               ? {action:'run_body', confirm_body:consent.checked, limit_bytes:data.limit_bytes}
               : {action:'run'};
             const result = await api(route, {...request, ...action, preview_token:data.preview_token,
               owner:owner.checked, confirm:true});
             if (!current()) return;
-            if (result.saved !== true || (result.service ?? 1) !== chosen) throw new Error();
+            if (result.saved !== true || (recover ? result.service : result.service ?? 1) !== chosen) throw new Error();
             await refresh(result);
           } catch (error) { failed(error); }
         });
@@ -219,10 +233,12 @@
           input.autocomplete = 'off';
           input.addEventListener('change', () => { run.disabled = !approved(); });
         }
-        timer = setTimeout(() => failed({code:'control_preview'}), remaining);
-        const info = controlLabel(chosen === 1 ? 'target' : 'serviceReview',
+        if (deadline === recoveryUntil) armExpiry();
+        else timer = setTimeout(() => failed({code:'control_preview'}), remaining);
+        const info = controlLabel(chosen === 1 && !recover ? 'target' : 'serviceReview',
           {number:fmt(chosen), revision:fmt(data.revision), seconds:fmt(Math.ceil(remaining / 1000))});
         const actions = node('div', 'button-row', node('label', '', owner, controlLabel('owner')));
+        if (recover) actions.append(node('label', '', consent, controlLabel('recoveryConsent', {number:fmt(chosen)})));
         if (measure) actions.append(node('label', '', consent, controlLabel('bodyConsent', {limit:fmt(data.limit_bytes)})));
         actions.append(run);
         status.replaceChildren(node('p', '', info), node('code', '', data.target),
@@ -230,13 +246,14 @@
         busy(false);
       } catch (error) { failed(error); }
     }
-    const preview = button(controlLabel('preview'), () => openPreview(false));
+    const preview = button(controlLabel(recover ? 'previewRecovery' : 'preview'), () => openPreview(false));
     const bodyPreview = button(controlLabel('previewBody'), () => openPreview(true));
     if (targets.length > 1) {
       panel.append(node('label', '', controlLabel('serviceChoice'), service),
         node('p', 'hint', controlLabel('oneOnly')));
     }
-    panel.append(node('div', 'button-row', preview, bodyPreview), status);
+    panel.append(node('div', 'button-row', preview, ...(recover ? [] : [bodyPreview])), status);
+    if (recover) armExpiry();
     return panel;
   }
   const batchLabel = (key, values) => uiLabel('batchHealth.' + key, values);
@@ -349,13 +366,13 @@
     section.append(node('p', 'hint', batchLabel('familyScope')));
     return section;
   }
+  const httpsLabels = {path:'httpsPath', proxy_paths:'httpsProxies', direct_only:'httpsDirect',
+    shared:'httpsShared', passed:'httpsPassed'};
   function httpsSummary(info) {
-    const labels = {path:'httpsPath', proxy_paths:'httpsProxies', direct_only:'httpsDirect',
-      shared:'httpsShared', passed:'httpsPassed'};
-    if (!info || !Object.hasOwn(labels, info.finding)) return null;
+    if (!info || !Object.hasOwn(httpsLabels, info.finding)) return null;
     const title = info.target ? batchLabel('httpsSelected', {number:fmt(info.target + 1)}) : batchLabel('httpsTitle');
     const section = node('section', '', node('h4', '', title),
-      node('p', '', batchLabel(labels[info.finding], {item:info.failed_item})));
+      node('p', '', batchLabel(httpsLabels[info.finding], {item:info.failed_item})));
     section.dataset.httpsComparison = info.finding;
     addHttpsStage(section, info);
     return section;
@@ -366,9 +383,44 @@
     if (info.stage === 'certificate_verification') section.append(node('p', '', batchLabel('httpsCertificate')));
     if (info.latest_window_fresh === false) section.append(node('p', 'hint', batchLabel('historyOnly')));
   }
-  function httpsByService(rows) {
-    const block = node('details', 'advanced-accordion',
-      node('summary', '', batchLabel('httpsServices')),
+  function serviceReview(info, offer) {
+    const review = info.review;
+    const area = node('section');
+    area.dataset.serviceReview = review.finding;
+    if (review.event) area.dataset.serviceEvent = review.event;
+    if (review.finding === 'unknown') {
+      area.append(node('p', 'hint', batchLabel('reviewUnknown')));
+      return area;
+    }
+    const fields = [batchLabel('reviewJobs', {count:fmt(review.jobs)})];
+    if (review.stage === 'none') fields.push('HTTP ' + review.http_status);
+    const recovered = review.event === 'paths_recovered' || review.event === 'recovery';
+    if (!recovered) fields.push(batchLabel(review.finding === 'paths_passed' ? 'reviewPaths' : httpsLabels[review.finding],
+      {item:review.failed_item}));
+    area.append(node('p', '', fields.join(' · ')));
+    if (recovered) {
+      const message = batchLabel(review.event === 'recovery' ? 'reviewRecovered' : 'reviewPathsBack',
+        {status:review.previous_status, seconds:fmt(review.elapsed_s)});
+      area.append(node('strong', '', message));
+    } else if (review.event === 'unconfirmed') {
+      area.append(node('p', '', batchLabel('reviewDifferent')));
+    }
+    if (review.finding === 'shared' && review.http_status >= 500)
+      area.append(node('p', '', batchLabel('reviewGateway')));
+    // Keep the selected queue's proxy counts separate from the reviewed interval.
+    if (review.stage !== info.stage || review.http_status !== info.http_status)
+      addHttpsStage(area, review);
+    else if (!review.latest_window_fresh && info.latest_window_fresh)
+      area.append(node('p', 'hint', batchLabel('historyOnly')));
+    if (review.event === 'paths_recovered' && review.finding === 'paths_passed' &&
+        review.latest_window_fresh === true && info.recovery_ms > 0)
+      area.append(offer(info));
+    return area;
+  }
+  function httpsByService(rows, offer) {
+    const comparable = rows.some(info => info.finding !== 'unknown');
+    const block = node(comparable ? 'details' : 'section', comparable ? 'advanced-accordion' : '',
+      node(comparable ? 'summary' : 'h4', '', batchLabel('reviewServices')),
       node('p', 'hint', batchLabel('httpsScope')));
     const list = node('ul', '');
     for (const info of rows) {
@@ -382,13 +434,15 @@
         if (info.failed_item) item.append(' · ', batchLabel('httpsPosition', {item:fmt(info.failed_item)}));
         addHttpsStage(item, info);
       }
+      if (info.review) item.append(serviceReview(info, offer));
       list.append(item);
     }
     block.append(list);
-    block.open = rows.some(info => info.failed_paths > 0);
+    if (comparable)
+      block.open = rows.some(info => info.failed_paths > 0 || info.review?.event || info.review?.finding === 'direct_only');
     return block;
   }
-  function batchSummary(report, recovery) {
+  function batchSummary(report, recovery, offer) {
     const counts = (values, paired = false) => Object.entries(values).map(([key, n]) => {
       const match = paired && {connection:'pairedConnection', passed:'pairedPass'}[key];
       return (match ? text(match) : batchSignal(key)) + ' × ' + fmt(n);
@@ -412,8 +466,8 @@
       const selected = httpsSummary(row.direct_comparison);
       if (selected) summary.append(selected);
     }
-    if (report.https_comparisons?.length && (report.https_comparisons.length > 1 || !https))
-      summary.append(httpsByService(report.https_comparisons));
+    if (report.https_comparisons?.length)
+      summary.append(httpsByService(report.https_comparisons, offer));
     if (report.connectivity) summary.append(timeline(report.connectivity));
     const win = report.control_window;
     if (win) {
@@ -522,18 +576,29 @@
       detail.focus();
       return {current, content};
     }
-    async function compareJob(earlier) {
+    async function compareJob(earlier, direct = null) {
       if (compare.disabled || !dialog.open) return;
       const job_id = jobs.value;
       const title = batchLabel(earlier ? 'priorJobs' : 'open');
       const {current, content} = openDetail(compare, title, revision, job_id);
+      if (direct) {
+        const status = direct.status == null ? controlLabel('noStatus') : 'HTTP ' + direct.status;
+        content.before(node('p', '', controlLabel('recoverySaved', {number:fmt(direct.service), status})));
+      }
       try {
         const body = {job_id, batch:true};
         if (earlier) body.connectivity = true;
+        const start = performance.now();
         const report = await api(path, body, {timeoutMs:60000});
         if (!current()) return;
         content.replaceChildren(batchSummary(report,
-          item => historyButton({item}, revision, job_id, compare)));
+          item => historyButton({item}, revision, job_id, compare),
+          info => directCheck({job_id, item:1}, current, result => compareJob(true, result),
+            [{target:info.target + 1}], start + info.recovery_ms)));
+        if (direct) {
+          const block = content.querySelector(`[data-proxy-service="${direct.service}"]`)?.closest('details');
+          if (block) block.open = true;
+        }
         if (!earlier && jobs.options.length > 1)
           content.prepend(button(batchLabel('priorJobs'), () => compareJob(true)));
         if (earlier && !report.connectivity) content.prepend(node('p', 'hint', text('unknown')));

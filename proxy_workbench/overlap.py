@@ -179,8 +179,10 @@ class CheckBatches:
                     exhausted = None
                     if any(value <= 0 for value in limits.values()):
                         exhausted = 'DEADLINE_EXCEEDED' if limits.get('deadline_s', 1) <= 0 else 'E_LIMIT_BUDGET'
-                        if isinstance(queue, list) and self.batches:
-                            waiting = len(queue)
+                        if isinstance(queue, (list, int)) and self.batches:
+                            # A large incremental API batch is already in the
+                            # journal. Only the number of waiting rows crosses.
+                            waiting = queue if isinstance(queue, int) else len(queue)
                             self.summary.update(state='partial', stop_reason=exhausted)
                             self.stop_readers(exhausted)
                             break
@@ -226,7 +228,8 @@ class CheckBatches:
         # Its addresses remain available for the next scan.
         if self.stopped:
             self.draining = True
-            waiting += len(take_queue(self))
+            tail = take_queue(self)
+            waiting += tail if isinstance(tail, int) else len(tail)
             if waiting:
                 self.summary['scope_candidates'] += waiting
                 self.summary['pending'] += waiting

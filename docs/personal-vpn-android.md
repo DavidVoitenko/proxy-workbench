@@ -66,10 +66,17 @@ rejects the entire export. You can also prepare this local file yourself.
    another row and tap **Переключить сервер**. Recovery retries only the
    current server unless you approved the rest of the pool. With approval
    a failed DNS check advances through the list. If all fail, the service
-   waits 15 minutes before trying again. A successful TCP DNS check does
-   not verify UDP, IPv6 or every application.
-4. Tap **Отключить** in the app or notification to return to ordinary
-   networking. To forget the encrypted pool and its key tap **Удалить пул**.
+   normally waits 15 minutes before trying again. A successful TCP DNS
+   check does not verify UDP, IPv6 or every application.
+4. If the default network disappears or Android blocks or suspends it,
+   the VPN keeps its routes and pauses traffic. When that network returns
+   or another one takes over, the app waits at least two seconds and
+   checks DNS again before resuming traffic. This can end the 15-minute
+   wait early. Repeated network changes trigger at most one new pass per
+   minute. Your original backup choice still applies.
+5. Tap **Отключить** in the app or notification to cancel retries and
+   return to ordinary networking. Restoring the network will leave the
+   VPN off. To forget the encrypted pool and its key tap **Удалить пул**.
 
 The app routes both IP families through Android's
 [VpnService](https://developer.android.com/develop/connectivity/vpn) and
@@ -181,6 +188,10 @@ selection and issued no pool after an HTTP 429. After two 204 replies,
 the private file was written with mode 0600. The Android Java parser
 read the same bytes and found two servers. The [Desktop scenario](../tests/test_androidpool219.py)
 checked the download in Chrome using simulated measurements.
+
+The JVM recovery test simulated a return to the same network, a change
+during the retry wait, repeated network changes, stale worker results
+and a stop with a retry pending. The unsigned arm64 APK built locally.
 
 The app's Go core was also compiled for Linux ARM64 and given a real TUN
 descriptor over a Unix socket. Both approved servers delivered HTTPS over IPv4 and IPv6,

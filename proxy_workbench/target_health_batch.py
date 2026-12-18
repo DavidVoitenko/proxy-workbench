@@ -30,7 +30,8 @@ def desktop(conn, body):
     try:
         scope, raw = history._profile(conn, key)
         config = health._decode(raw)
-        return review(conn, scope, config, time.time(), keys=keys if body.get('connectivity') else None)
+        return review(conn, scope, config, time.time(), keys=keys if body.get('connectivity') else None,
+                      desktop=True)
     except (ValueError, KeyError, TypeError, RecursionError, OverflowError, AttributeError, IndexError):
         raise local_failures.LocalFailureError('batch_unavailable') from None
 
@@ -529,14 +530,34 @@ def _job(conn, scope, config, now):
     report['https_comparison'], services = https.result(report)
     report['https_comparisons'] = services
     if evidence:
-        evidence.update(https=services, https_end=max(window.end, https.latest or 0),
+        evidence.update(https=services, https_end=max(window.end, https.latest or 0), https_expires=https.expires,
                         https_control_end=control_end, https_index=control_target,
                         https_paths=window.endpoints if window.rows == total == len(window.endpoints) else None,
                         https_failed=tuple(path.endpoint for path in https.paths))
     return report, evidence
 
 
-def review(conn, scope, config, now, *, keys=None):
+def _offer_recovery(conn, scope, keys, records, service, now):
+    """An offline display hint only. Desktop reauthorizes from scratch at preview and execution."""
+    decision = service['review']
+    if (decision.get('event') != 'paths_recovered' or decision['finding'] != 'paths_passed'
+            or not decision['latest_window_fresh']):
+        return
+    key = scope['job_id']
+    if conn.execute('SELECT 1 FROM checkpoint WHERE job_id=? AND name=?', (key, history._CONTROL)).fetchone():
+        return
+    for newer in keys[:keys.index(key)]:
+        if conn.execute('SELECT 1 FROM job WHERE id=? AND profile_id=? AND profile_revision=?',
+                        (newer, scope['profile_id'], scope['profile_revision'])).fetchone():
+            return
+    # The review groups by measurement time, independent of job creation order.
+    current = sorted(records, key=lambda r: r['start'])[-decision['jobs']:]
+    until = min(current[0]['start'] + TARGET_OUTAGE_WINDOW_S, *(r['https_expires'] for r in current))
+    if until > now:
+        service['recovery_ms'] = int((until - now) * 1000)
+
+
+def review(conn, scope, config, now, *, keys=None, desktop=False):
     """Keep the original queue report. Optionally compare earlier complete jobs."""
     report, selected = _job(conn, scope, config, now)
     if not selected:
@@ -566,6 +587,8 @@ def review(conn, scope, config, now, *, keys=None):
     records.reverse()
     for service in report['https_comparisons']:
         service['review'] = target_health_https.review(records, service['target'])
+        if desktop and keys:
+            _offer_recovery(conn, scope, keys, records, service, now)
     report['service_review'] = target_health_diagnosis.service_review(records, TARGET_OUTAGE_WINDOW_S, stopped)
     if len(records) > 1 or stopped:
         result = connectivity.from_jobs(records, TARGET_OUTAGE_WINDOW_S)

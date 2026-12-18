@@ -970,6 +970,8 @@ class Sync:
                     # Bind to this connection and the entire credential, including
                     # the chosen sub-user. A key alone may cover several logins.
                     if storage == 'file':
+                        if _account(conn, source) != account:
+                            raise personal.PersonalError('provider_conflict')
                         decodo_retry = provider_sync_pages.restore_gateway(store, account, payload)
                     else:
                         context = (storage, account['ref'], account['last_sync'], payload.revision, key)

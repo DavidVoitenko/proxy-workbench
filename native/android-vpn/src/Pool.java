@@ -40,6 +40,10 @@ final class Pool {
             this.waitBeforeRetry = waitBeforeRetry;
         }
 
+        Selection restart() {
+            return new Selection(index, size, automatic);
+        }
+
         Selection afterFailure(boolean pathFailed, boolean previouslyHealthy) {
             // A local process error is not evidence against the current node.
             if (!automatic || !pathFailed) return new Selection(index, size, automatic, size, true);

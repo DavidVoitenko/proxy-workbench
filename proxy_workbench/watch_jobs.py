@@ -62,17 +62,20 @@ def _parser():
                         help='with a matches mode, show lower measured latencies first and unknown timings last')
     parser.add_argument('--max-latency-ms', type=float, metavar='MS',
                         help='with a matches mode, require measured latency at or below MS (0 < MS <= 600000)')
-    parser.add_argument('--until-matches', type=int, metavar='N',
-                        help='wait for N current matches per job with --matches or --snapshot-matches and exit (1 to 1000)')
+    goals = parser.add_mutually_exclusive_group()
+    goals.add_argument('--until-matches', type=int, metavar='N',
+                       help='wait for N current matches per job with --matches or --snapshot-matches and exit (1 to 1000)')
+    goals.add_argument('--until-unique', type=int, metavar='N',
+                       help='with --snapshot-matches, wait for N distinct addresses across all jobs (1 to 1000)')
     parser.add_argument('--min-valid-seconds', type=int, metavar='S',
                         help='with a matches mode, require more than S seconds left (0 to 86400)')
     parser.add_argument('--api-port', type=int, default=8765, help='local control API port')
     files = parser.add_mutually_exclusive_group()
     files.add_argument('--resume', metavar='FILE', help='private measurement cursor for this set of jobs')
     files.add_argument('--match-checkpoint', metavar='FILE',
-                       help='start --until-matches with a new private checkpoint')
+                       help='start a match wait with a new private checkpoint')
     files.add_argument('--resume-matches', metavar='FILE',
-                       help='continue --until-matches with the same key, ordered jobs, options and remaining limits')
+                       help='continue a match wait with the same key, ordered jobs, options and remaining limits')
     parser.add_argument('--format', choices=('summary', 'jsonl'), default='summary')
     parser.add_argument('--wait-s', type=int, default=12, help='long poll seconds, 1 to 15')
     parser.add_argument('--max-seconds', type=int, default=300, help='overall timeout, 1 to 3600')
@@ -762,13 +765,13 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, matches=Fal
                 await asyncio.sleep(delay)
 
 
-def _snapshot_rows(raw, ids, filters, minimum, limit):
+def _snapshot_rows(raw, ids, filters, minimum, limit, *, unique=False):
     """Validate every address in the batch before exposing any."""
     page = _decode(raw)
     rows = page.get('items')
     _require(type(rows) is list and len(ids) == page.get('requested') == len(rows))
     batch = []
-    terminal_shortfall = False
+    terminal_shortfall = aged = False
     for job, row in zip(ids, rows, strict=True):
         _require(type(row) is dict and row.get('id') == job)
         _require(row.get('status') == 200, 'job_unavailable')
@@ -776,16 +779,36 @@ def _snapshot_rows(raw, ids, filters, minimum, limit):
         info = _counts(row)
         selection = _selection(row.get('matches'), job, min_valid_seconds=minimum, **filters)
         _require(selection['found'] + selection['missing'] <= (limit or 1000))
+        if selection['found'] < row['matches']['found']:
+            aged = True
         if info['state'] in jobs.TERMINAL_JOB_STATES and row['matches']['missing']:
             terminal_shortfall = True
         batch.append(dict(selection, progress=info))
+    if unique:
+        _require(_number(page.get('visible')) and page['visible'] == len(ids), 'job_unavailable')
     stamp = batch[0]['as_of']
     _require(all(item['as_of'] == stamp for item in batch))
-    _require(sum(item['found'] for item in batch) <= 1000)
-    return batch, terminal_shortfall, page.get('match_scope')
+    _require(sum(row['matches']['found'] for row in rows) <= 1000)
+    return batch, terminal_shortfall, aged, page.get('match_scope')
 
 
-def _deliver_snapshot(batch, sink, minimum, deadline, target, *, refill=False, checkpoint=None):
+def _unique_matches(batch, target, sort):
+    # Each row is already validated and credential-free. Keep one whole
+    # measurement per address, never fields combined from different jobs.
+    rows = [dict(row, job_id=item['job_id']) for item in batch for row in item['items']]
+    if sort:
+        from .private_matches import order
+        rows.sort(key=order(sort))
+    winners = {}
+    for row in rows:
+        winners.setdefault(row['proxy'], row)
+        if len(winners) == target:
+            return dict(type='matches.union', as_of=batch[0]['as_of'], found=target, missing=0,
+                        reused=sum(item['reused'] for item in winners.values()), items=list(winners.values()))
+
+
+def _deliver_snapshot(batch, sink, minimum, deadline, target, *, refill=False, checkpoint=None,
+                      unique=False, sort=None, aged=False):
     stamp = batch[0]['as_of']
 
     def checked_time():
@@ -797,8 +820,13 @@ def _deliver_snapshot(batch, sink, minimum, deadline, target, *, refill=False, c
         return now
 
     while True:
-        ready = not target or all(item['found'] == target for item in batch)
-        line = _line(dict(type='matches.snapshot', as_of=stamp, jobs=batch)) if ready else None
+        if unique:
+            record = _unique_matches(batch, target, sort)
+        elif not target or all(item['found'] == target for item in batch):
+            record = dict(type='matches.snapshot', as_of=stamp, jobs=batch)
+        else:
+            record = None
+        line = _line(record) if record else None
         now = checked_time()
         expired = False
         expires = float('inf')
@@ -808,29 +836,35 @@ def _deliver_snapshot(batch, sink, minimum, deadline, target, *, refill=False, c
                 expired = True
                 item.update(items=live, found=len(live), missing=item['missing'] + item['found'] - len(live),
                             reused=sum(row['reused'] for row in live))
-            if target and len(live) < target and item['progress']['state'] in jobs.TERMINAL_JOB_STATES:
-                if refill:
-                    # A completed job still has other rows behind the server
-                    # limit. A fresh read can promote one of those rows.
-                    return False, None
-                if checkpoint:
-                    checkpoint.save(closed=True)
-                raise WatchError('match_shortfall')
             for row in live:
                 expires = min(expires, row['valid_until'] - minimum)
-        if not ready:
-            return False, expires
-        if not expired:
-            _write(sink, line)
-            if target:
+        if expired:
+            aged = True
+            continue
+        if not record:
+            terminal = [item for item in batch if item['progress']['state'] in jobs.TERMINAL_JOB_STATES]
+            short = len(terminal) == len(batch) if unique else any(item['found'] < target for item in terminal)
+            if not short:
+                return False, expires
+            # A terminal job can still have a replacement behind the server cap.
+            if refill and (aged or not unique):
+                return False, None
+            if checkpoint:
+                checkpoint.save(closed=True)
+            raise WatchError('match_shortfall')
+        if unique:
+            expires = min(row['valid_until'] - minimum for row in record['items'])
+        _write(sink, line)
+        if target:
+            _require(checked_time() < expires, 'matches_expired')
+            if checkpoint:
+                checkpoint.save(closed=True)
                 _require(checked_time() < expires, 'matches_expired')
-                if checkpoint:
-                    checkpoint.save(closed=True)
-                    _require(checked_time() < expires, 'matches_expired')
-            return True, expires
+        return True, expires
 
 
-async def _snapshot_matches(reader, ids, sink, filters, minimum, limit, deadline, *, target=None, wait_s=12):
+async def _snapshot_matches(reader, ids, sink, filters, minimum, limit, deadline, *, target=None, unique=False,
+                            wait_s=12):
     """A single group validator, one snapshot per read, no cross-poll merging."""
     query = dict(filters, ids=','.join(ids), matches='true')
     if minimum:
@@ -852,17 +886,18 @@ async def _snapshot_matches(reader, ids, sink, filters, minimum, limit, deadline
         raw, tag = await reader.get('jobs/progress', params, etag=tag)
         unchanged = raw is None
         if not unchanged:
-            batch, terminal_shortfall, identity = _snapshot_rows(raw, ids, filters, minimum, limit)
-            if target:
+            batch, terminal_shortfall, aged, identity = _snapshot_rows(raw, ids, filters, minimum, limit, unique=unique)
+            if unique:
+                _require(sum(item['found'] + item['missing'] for item in batch) >= target, 'invalid_limit')
+            elif target:
                 _require(all(item['found'] + item['missing'] == target for item in batch), 'invalid_limit')
             if checkpoint:
                 checkpoint.bind_group(identity, batch)
             stamp = batch[0]['as_of']
-            # Only a group with all terminal jobs satisfied *at the server*
-            # can justify one extra read if an entry ages out in transit.
-            refill = target and not refilled and not terminal_shortfall
+            refill = target and not refilled and (unique or not terminal_shortfall)
             delivered, expires = _deliver_snapshot(batch, sink, minimum, deadline, target,
-                                                    refill=refill, checkpoint=checkpoint)
+                                                    refill=refill, checkpoint=checkpoint, unique=unique,
+                                                    sort=filters.get('sort'), aged=aged)
             del raw, batch
             if delivered:
                 return
@@ -908,7 +943,7 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                      max_requests=120, max_events=1000, max_bytes=8 * 1024**2, retries=3, output=None,
                      until_matches=None, min_valid_seconds=None, sort=None, max_latency_ms=None,
                      match_checkpoint=None, resume_matches=None, batch_matches=False,
-                     snapshot_matches=False, match_limit=None):
+                     snapshot_matches=False, match_limit=None, until_unique=None):
     """Stream events or explicitly select private addresses in one snapshot or a live watch."""
     _require(isinstance(job_ids, (list, tuple)) and 1 <= len(job_ids) <= apiv1.BATCH_LIMIT
              and all(type(job) is str and apiv1.ID_PATTERN.fullmatch(job) and job not in ('.', '..')
@@ -929,6 +964,12 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
         _require(private, 'invalid_arguments')
         _require(type(max_latency_ms) in (int, float) and 0 < max_latency_ms <= 600000, 'invalid_limit')
         filters['max_latency_ms'] = max_latency_ms
+    if until_unique is not None:
+        _require(snapshot_matches and until_matches is None, 'invalid_arguments')
+        _require(type(until_unique) is int and 1 <= until_unique <= 1000, 'invalid_limit')
+        if match_limit is None:
+            match_limit = until_unique
+        _require(until_unique <= len(job_ids) * match_limit, 'invalid_limit')
     if until_matches is not None:
         _require(matches or snapshot_matches, 'invalid_arguments')
         _require(type(until_matches) is int and 1 <= until_matches <= 1000, 'invalid_limit')
@@ -946,7 +987,7 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
     _require(format in ('summary', 'jsonl'), 'invalid_format')
     path = resume_matches if resume_matches is not None else match_checkpoint
     if path is not None:
-        _require(until_matches is not None and resume is None
+        _require((until_matches is not None or until_unique is not None) and resume is None
                  and (match_checkpoint is None or resume_matches is None), 'invalid_arguments')
     key = os.environ.get('PROXY_WORKBENCH_KEY', '')
     _require(re.fullmatch(r'[!-~]{1,4096}', key), 'key_required')
@@ -959,6 +1000,8 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                 file = stack.enter_context(_private_file(path))
                 options = [ids, api_port, format, wait_s, max_events, until_matches, min_valid_seconds or 0,
                            sort, float(max_latency_ms) if max_latency_ms is not None else None]
+                if until_unique is not None:
+                    options.extend(['until-unique', until_unique, match_limit])
                 checkpoint = _MatchWait(file, resume_matches is not None, key, options, max_seconds,
                                         max_requests, max_bytes, retries, group=snapshot_matches)
             async with asyncio.timeout(checkpoint.remaining() if checkpoint else max_seconds) as timer:
@@ -971,7 +1014,8 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                     sink = output if output is not None else sys.stdout
                     if snapshot_matches:
                         return await _snapshot_matches(reader, ids, sink, filters, min_valid_seconds or 0,
-                                                       match_limit, timer.when(), target=until_matches, wait_s=wait_s)
+                                                       match_limit, timer.when(), target=until_matches or until_unique,
+                                                       unique=until_unique is not None, wait_s=wait_s)
                     if batch_matches:
                         return await _batch_watch(reader, ids, positions, save, sink, format, wait_s,
                                                   min_valid_seconds or 0, timer.when(), filters)

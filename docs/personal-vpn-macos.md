@@ -37,10 +37,11 @@ at the same time.
    is the same DNS name. Select **Save VPN** and verify the replacement
    details if an earlier profile exists. Review the system permission
    request. macOS stores the server and username. The app manages only
-   its own configuration. Automatic activation is disabled.
+   its own configuration. VPN On Demand stays off.
 5. Select **Connect**, check the displayed server and enter the EAP
-   password in the secure field. The app passes it to NetworkExtension
-   for this attempt. It never writes the password to a file, command line,
+   password in the secure field. Leave the [optional retry](#retry-once-after-sleep-or-network-loss)
+   unchecked for a single manual attempt. The app passes the password to
+   NetworkExtension. It never writes the password to a file, command line,
    log or Workbench database. Only the system status **Connected** indicates
    an established session. A pending request does not prove connectivity.
 6. Use **Refresh** to reload the saved values. Choose **Disconnect** to
@@ -54,6 +55,29 @@ enabled and does not request a local network exception. Actual routes,
 DNS handling and operating system exceptions need to be tested on the
 target computer. A change to the saved account or connection state
 invalidates a pending approval. Refresh before trying again.
+
+## Retry once after sleep or network loss
+
+To allow one automatic restart, check **Retry once after sleep or network
+loss** in the password dialog before confirming **Connect**. Keep the app
+open. It holds the password in memory for this retry, which can occur on
+a different network. The setting starts unchecked for each manual connection.
+An existing tunnel found when the app opens cannot trigger a retry.
+
+After the app sees **Connected**, macOS gets the first chance to maintain
+or restore the tunnel. If the tunnel disconnects and macOS reports prolonged
+sleep, loss of network access or an unrecoverable network change, the app
+shows **Waiting to retry once**. It waits until the Mac is awake and a
+network path has been available for two seconds. It checks the reason and
+the saved, enabled account again before requesting a start. No profile is
+created or replaced. The attempt uses up the permission even if it fails.
+Check for **Connected** again. Ordinary routing may resume during the gap.
+
+Choose **Cancel retry** to release the stored password and keep any current
+tunnel running. Choosing **Disconnect** cancels the retry immediately, even
+if you then dismiss the confirmation. Quitting, a profile change, an observed
+**Disconnecting** state, an unknown cause, or an authentication or certificate
+error also cancels it. Use **Connect** again for a fresh attempt.
 
 ## Build and inspect offline
 
@@ -105,7 +129,11 @@ unverified, rejected or incomplete build private.
 The local build ran the ARM64 preflight and checked both ARM64 and x86_64
 slices with lipo. [Offline Swift tests](../native/personal-vpn/OfflineTests.swift)
 created real IKEv2 protocol objects and exercised an in-memory implementation
-of the preferences and connection operations. [CLI tests](../tests/test_personalvpn214.py)
+of the preferences and connection operations. Simulated sleep, wake, path
+changes and disconnect errors covered the one-retry limit, cancellation
+during a preference read and refusal after profile changes. The live path
+monitor and system notifications still need a provisioned Mac test.
+[CLI tests](../tests/test_personalvpn214.py)
 covered publisher and path checks, a changed executable, missing capability
 and a tampered bundle. Developer ID, entitlement issuance, notarization,
 native authorization dialogs, an actual IKEv2 connection and Intel execution

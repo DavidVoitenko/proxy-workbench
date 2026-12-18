@@ -1,15 +1,19 @@
 """Read one owner's Decodo Residential sub-user. No account or traffic mutations."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+import codecs
 import hashlib
+import hmac
+import json
 import math
 import re
 import time
+from dataclasses import dataclass
 
 import httpx
 
-from . import personal, provider_lists as lists
+from . import personal
+from . import provider_lists as lists
 
 _USERS = 'https://api.decodo.com/v2/sub-users'
 _ENDPOINTS = 'https://api.decodo.com/v2/endpoints/random'
@@ -29,6 +33,17 @@ def credentials(key, username, password):
 
 
 @dataclass(repr=False)
+class UserPrefix:
+    """Validated complete records before a comma boundary. No response bodies."""
+    tag: str
+    total: int
+    offset: int
+    ids: list
+    names: list
+    reading: tuple | None
+
+
+@dataclass(repr=False)
 class GatewayRetry:
     """Only a selected numeric reading may be reused after revalidation."""
     binding: bytes
@@ -36,21 +51,120 @@ class GatewayRetry:
     tag: str | None = None
     reading: tuple | None = None
     size: int | None = None
+    settings: tuple | None = None
+    prefix: UserPrefix | None = None
 
 
-def _read(url, key, *, transport, cancelled, deadline, retry=None, checkpoint=None):
+def _interrupted(raw, total, tag, retry, credentials):
+    """Only skip records ending in a comma, even across a torn UTF-8 character."""
+    from . import providers
+
+    previous = retry.prefix
+    text = codecs.getincrementaldecoder('utf-8' if previous else 'utf-8-sig')().decode(raw)
+    if previous:
+        start, pos = previous.offset, 0
+    else:
+        start = len(codecs.BOM_UTF8) if raw.startswith(codecs.BOM_UTF8) else 0
+        opening = re.match(r'[ \r\n\t]*\[', text)
+        if not opening:
+            return
+        pos = opening.end()
+    decoder = json.JSONDecoder(object_pairs_hook=providers._object, parse_constant=lists._reject_constant)
+    space = re.compile(r'[ \r\n\t]*')
+    rows = []
+    while True:
+        try:
+            row, end = decoder.raw_decode(text, space.match(text, pos).end())
+        except json.JSONDecodeError:
+            break
+        end = space.match(text, end).end()
+        if text[end:end + 1] != ',':
+            break
+        if not isinstance(row, dict):
+            raise lists._invalid()
+        rows.append(row)
+        if len(rows) >= personal.MAX_ROWS:
+            raise personal.PersonalError('provider_limit')
+        pos = end + 1
+    if rows:
+        ids, names, reading = _scan(rows, credentials[1], retry)
+        if len(ids) >= personal.MAX_ROWS:
+            raise personal.PersonalError('provider_limit')
+        offset = start + len(text[:pos].encode())
+        retry.prefix = UserPrefix(tag, total, offset, sorted(ids), sorted(names), reading)
+        retry.pending = False
+
+
+def _body(reply, retry, checkpoint, credentials, check):
+    prefix = retry.prefix if retry else None
+    if 'link' in reply.headers:
+        raise lists._invalid()
+    if prefix:
+        # A partial response is meaningful only for the requested suffix
+        # of this exact representation. Never concatenate two versions.
+        headers = reply.headers.copy()
+        expected = f'bytes {prefix.offset}-{prefix.total - 1}/{prefix.total}'
+        if (headers.pop('content-range', None) != expected or lists.strong_etag(headers) != prefix.tag
+                or headers.get('content-encoding', 'identity').lower() != 'identity'
+                or headers.get('content-length') != str(prefix.total - prefix.offset)
+                or 'transfer-encoding' in headers or 'multipart/' in headers.get('content-type', '').lower()):
+            raise lists._invalid()
+        tag, total, start = prefix.tag, prefix.total, prefix.offset
+    else:
+        tag, total, start = lists.strong_etag(reply.headers), lists._list_length(reply), 0
+    resumable = (retry and retry.settings and tag and total and checkpoint
+                 and (prefix or reply.headers.get('accept-ranges', '').lower() == 'bytes')
+                 and 'transfer-encoding' not in reply.headers
+                 and not any(value in tag for value in credentials))
+    raw = bytearray()
+    try:
+        for chunk in reply.iter_bytes():
+            check(resumable)
+            size = start + len(raw) + len(chunk)
+            if size > lists._LIMIT:
+                raise personal.PersonalError('provider_limit')
+            if total is not None and size > total:
+                raise lists._invalid()
+            raw.extend(chunk)
+        check(resumable)
+        if total is not None and start + len(raw) != total:
+            if not resumable:
+                raise lists._invalid()
+            raise httpx.ReadError('incomplete')
+    except (httpx.TransportError, OSError):
+        if resumable and raw and start + len(raw) < total:
+            _interrupted(raw, total, tag, retry, credentials)
+            if retry.prefix is not prefix:
+                checkpoint(save=True)
+        raise
+    text = '[' + raw.decode('utf-8') if prefix else raw.decode('utf-8-sig')
+    rows = lists._decode(text)
+    if (not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows)
+            or (prefix and not rows)):
+        raise lists._invalid()
+    if len(rows) > personal.MAX_ROWS:
+        raise personal.PersonalError('provider_limit')
+    return rows, tag, start + len(raw)
+
+
+def _read(url, key, *, transport, cancelled, deadline, retry=None, checkpoint=None, credentials=None):
     headers = {'Accept': 'application/json', 'Accept-Encoding': 'identity'}
-    validator = retry.tag if retry else None
+    prefix = retry.prefix if retry else None
+    validator = retry.tag if retry and retry.pending else None
     if key is not None:
         headers['Authorization'] = key
-        if validator:
+        if prefix:
+            headers.update({'Range': f'bytes={prefix.offset}-', 'If-Range': prefix.tag})
+        elif validator:
             headers['If-None-Match'] = validator
     # Use distinct clients. No authentication header or account cookies may
     # accompany the public gateway lookup, even on the same origin.
-    def check():
+    def check(resumable=False):
         if cancelled and cancelled():
             raise personal.PersonalError('unavailable')
         if time.monotonic() >= deadline:
+            if resumable or prefix:
+                raise httpx.ReadTimeout('deadline')
             raise personal.PersonalError('provider_limit')
 
     check()
@@ -59,6 +173,12 @@ def _read(url, key, *, transport, cancelled, deadline, retry=None, checkpoint=No
             if reply.status_code in (401, 403):
                 raise personal.PersonalError('provider_key')
             lists.check_rate_limit(reply)
+            if prefix and reply.status_code in (200, 412, 416):
+                # Drop the old prefix durably before reading a replacement.
+                retry.prefix = None
+                checkpoint(save=True)
+                if reply.status_code != 200:
+                    return None, None, None
             if validator and reply.status_code in (200, 304, 412):
                 if (reply.status_code == 304 and lists.strong_etag(reply.headers) == validator
                         and 'link' not in reply.headers
@@ -76,26 +196,11 @@ def _read(url, key, *, transport, cancelled, deadline, retry=None, checkpoint=No
                     return None, None, None
             if reply.status_code in (304, 412):
                 raise lists._invalid()
-            if reply.status_code != 200:
+            if reply.status_code == 206 and not prefix:
+                raise lists._invalid()
+            if reply.status_code not in (200, 206):
                 raise personal.PersonalError('provider_unavailable')
-            declared = lists._list_length(reply)
-            if 'link' in reply.headers:
-                raise lists._invalid()
-            raw = bytearray()
-            for chunk in reply.iter_bytes():
-                check()
-                if len(raw) + len(chunk) > lists._LIMIT:
-                    raise personal.PersonalError('provider_limit')
-                raw.extend(chunk)
-            check()
-            if declared is not None and declared != len(raw):
-                raise lists._invalid()
-            rows = lists._decode(raw.decode('utf-8-sig'))
-            if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
-                raise lists._invalid()
-            if len(rows) > personal.MAX_ROWS:
-                raise personal.PersonalError('provider_limit')
-            return rows, lists.strong_etag(reply.headers), len(raw)
+            return _body(reply, retry, checkpoint, credentials, check)
 
 
 def _amount(value):
@@ -104,23 +209,36 @@ def _amount(value):
     return value
 
 
-def _selected(rows, username):
-    seen_ids, seen_names = set(), set()
-    account = None
+def _scan(rows, username, retry):
+    prefix = retry.prefix if retry else None
+    seen_ids = set(prefix.ids) if prefix else set()
+    seen_names = set(prefix.names) if prefix else set()
+    account = prefix.reading if prefix else None
+    if len(seen_ids) + len(rows) > personal.MAX_ROWS:
+        raise personal.PersonalError('provider_limit')
+    name_key = hmac.digest(retry.binding, b'decodo/names/1', 'sha256') if retry and retry.settings else None
     for row in rows:
         number, name = row.get('id'), row.get('username')
         if (type(number) is not int or not 0 < number < 2**63 or number in seen_ids
-                or type(name) is not str or not name or name in seen_names
+                or type(name) is not str or not name
                 or row.get('status') != 'active' or row.get('service_type') != 'residential_proxies'):
             raise lists._invalid()
         seen_ids.add(number)
-        seen_names.add(name)
+        marker = hmac.digest(name_key, name.encode(), 'sha256').hex() if name_key else name
+        if marker in seen_names:
+            raise lists._invalid()
+        seen_names.add(marker)
         if name == username:
             used = _amount(row['traffic'])
             limit = None if row['traffic_limit'] is None else _amount(row['traffic_limit'])
             if limit is not None and used >= limit:
                 raise personal.PersonalError('decodo_exhausted')
             account = (number, used, limit)
+    return seen_ids, seen_names, account
+
+
+def _selected(rows, username, retry=None):
+    _, _, account = _scan(rows, username, retry)
     if not account:
         raise personal.PersonalError('decodo_unavailable')
     return account
@@ -152,14 +270,19 @@ def decodo(token, *, transport=None, cancelled=None, retry=None, checkpoint=None
             _gateway(options)
             if checkpoint:
                 checkpoint(save=False)
-        rows, tag, size = _read(_USERS, key, retry=retry if resuming else None,
-                                checkpoint=checkpoint, **options)
+        elif retry and retry.prefix and checkpoint:
+            checkpoint(save=False)
+        user_options = dict(options, retry=retry, checkpoint=checkpoint, credentials=(key, username, password))
+        rows, tag, size = _read(_USERS, key, **user_options)
         if rows is None and tag is None:
-            rows, tag, size = _read(_USERS, key, **options)
-        reading = retry.reading if rows is None else _selected(rows, username)
+            if checkpoint:
+                checkpoint(save=False)
+            rows, tag, size = _read(_USERS, key, **user_options)
+        reading = retry.reading if rows is None else _selected(rows, username, retry)
         number, used, limit = reading
         if not resuming:
             if retry is not None:
+                retry.prefix = None
                 retry.pending = True
                 if tag and not any(value in tag for value in (key, username, password)):
                     retry.tag, retry.reading, retry.size = tag, reading, size
