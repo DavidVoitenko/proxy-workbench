@@ -180,8 +180,8 @@ class InstalledMihomo(InstalledCore):
         self.assertEqual((blocked.status_code, blocked.content), (503, b''))
         self.assertNotIn('etag', blocked.headers)
         self.preview.subscriptions.status()
-        with page.expect_response(lambda response: response.url.endswith(_PANEL)
-                                  and response.request.post_data_json.get('action') == 'refresh-status'):
+        with panel.page.expect_response(lambda response: response.url.endswith(_PANEL)
+                                        and response.request.post_data_json.get('action') == 'refresh-status'):
             panel.get_by_role('button', name='Refresh devices').click()
         preview.click()
         apply.click()
