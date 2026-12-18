@@ -149,6 +149,23 @@ def _expect(stream, payload):
         payload = payload[len(block):]
 
 
+def _mac_linked(client, server, port):
+    """Match both owners of the established client-to-server socket."""
+    result = subprocess.run(
+        ['/usr/sbin/lsof', '-nP', '-a', '-p', str(client), f'-iTCP@{_HOST}:{port}', '-sTCP:ESTABLISHED', '-Fn'],
+        env={'LC_ALL': 'C'}, stdin=subprocess.DEVNULL, capture_output=True, timeout=2)
+    lines = result.stdout.splitlines()
+    if (result.returncode or result.stderr or not result.stdout.endswith(b'\n')
+            or len(lines) != 3 or lines[0] != f'p{client}'.encode()
+            or not lines[1].startswith(b'f') or not lines[1][1:].isdigit()
+            or not mac._connection_field(lines[2], port)):
+        return False
+    address, _, peer = lines[2].partition(b'->')
+    if not address.startswith(f'n{_HOST}:'.encode()) or peer != f'{_HOST}:{port}'.encode():
+        return False
+    return mac._owns(server, port, int(address.split(b':')[1]), strict=True)
+
+
 def _exchange(client, server_pid, ports, listener, sock):
     destination = listener.getsockname()[1]
     if sys.platform == 'linux':
@@ -164,7 +181,8 @@ def _exchange(client, server_pid, ports, listener, sock):
             host, source = origin.getpeername()
             if host != _HOST or not owns(server_pid, source, destination):
                 raise VpnError('loopback_unverified_peer')
-            if sys.platform == 'linux' and not linux.linked(client.pid, server_pid, ports.control_port):
+            linked = linux.linked if sys.platform == 'linux' else _mac_linked
+            if not linked(client.pid, server_pid, ports.control_port):
                 raise VpnError('loopback_unverified_peer')
             _expect(origin, request)
             # A CONNECT success, reflected request or fixed reply cannot pass.
@@ -175,16 +193,21 @@ def _exchange(client, server_pid, ports, listener, sock):
                 raise VpnError('loopback_unavailable')
 
 
-def _probe(kind, client_pin, server_pin, protocol):
+def _probe(kind, client_pin, server, protocol, client_version):
     if protocol not in ('http', 'https', 'socks5'):
         raise VpnError('loopback_unsupported')
     if (sys.platform not in ('darwin', 'linux') or os.geteuid() == 0
-            or client_pin is None or server_pin is None):
+            or client_pin is None or server is None or server.pin is None or client_version is None):
         raise VpnError('loopback_unavailable')
     # Fresh verified copies, separate from the offline profile parser. Neither
     # running process gets any user-supplied profile, address or credential.
-    with (device_bundle_check._versioned_binary('clash', server_pin) as (server_dir, _, _),
-          device_bundle_check._versioned_binary(kind, client_pin) as (client_dir, _, _)):
+    with (device_bundle_check._versioned_binary('clash', server.pin) as (server_dir, _, server_release),
+          device_bundle_check._versioned_binary(kind, client_pin) as (client_dir, _, client_release)):
+        # Only the releases that passed the installed-core and minClientVer
+        # checks may start listeners, including on a later batch member.
+        if (server_release != device_bundle_check.release(server.snapshot['serverVersion'])
+                or client_release != device_bundle_check.release(client_version)):
+            raise VpnError('loopback_version_mismatch')
         if sys.platform == 'linux':
             linux.probe(kind, protocol, server_dir, client_dir)
         else:
@@ -245,9 +268,9 @@ def running_exchange(kind, pin, version, server):
     return 'passed'
 
 
-def check(kind, client_pin, server_pin, protocol='http'):
+def check(kind, client_pin, server, protocol='http', *, client_version=None):
     try:
-        _probe(kind, client_pin, server_pin, protocol)
+        _probe(kind, client_pin, server, protocol, client_version)
     except VpnError as exc:
         return exc.code if exc.code.startswith('loopback_') else 'loopback_failed'
     except (TimeoutError, subprocess.TimeoutExpired):

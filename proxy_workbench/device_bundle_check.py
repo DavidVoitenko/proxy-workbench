@@ -280,7 +280,8 @@ def check(kind, requested, pin, data, *, approved=None, server=None, previous=No
 
             results = report['loopback_protocols']
             for protocol in results:
-                results[protocol] = device_bundle_loopback.check(kind, pin, loopback_server, protocol)
+                results[protocol] = device_bundle_loopback.check(
+                    kind, pin, loopback_server, protocol, client_version=report['installed_version'])
             report['loopback_status'] = next((v for v in results.values() if v != 'passed'),
                                               'passed' if results else 'loopback_unsupported')
             if report['loopback_status'] != 'passed':

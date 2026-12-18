@@ -364,7 +364,10 @@ verification fails, Workbench blocks the export. It never retries on
 the host network. Use only trusted executables. Network namespaces
 do not restrict access to your files.
 
-Workbench checks the socket owners, sends random bytes
+Workbench compares the versions reported by both private copies with
+the releases that passed the installed server and offline client checks.
+A difference gives `loopback_version_mismatch` before either listener starts.
+Workbench checks the socket owners on all three hops, sends random bytes
 and requires a separate random reply through the same tunnel. It stops
 the temporary processes and removes their private directories. The
 running pair receives no private profile data. The test cannot verify the
@@ -804,7 +807,8 @@ its own matrix. An installed-core matrix still requires `--server-data`.
 Batch mode leaves the original bundles unchanged. To create new copies,
 [reissue the batch](#reissue-several-bundles-together). Use the single
 `--recheck` command with `--manifest-sha256` for a version-only check of a
-running process or a temporary server test (`--confirm-loopback-check`).
+running process. To require a local exchange for each protocol, use the
+[temporary server test](#test-each-protocol-across-several-bundles).
 
 ### Check different upgrades of the same client
 
@@ -850,6 +854,64 @@ whole batch. After updating the laptop, use the new path and digest with
 its saved label and add [`--reissue-batch`](#reissue-several-bundles-together).
 Review the new filenames and each recipient's selection. Changing any
 assignment requires a fresh preview and fresh omission approvals.
+
+### Test each protocol across several bundles
+
+After changing the server's client minima or updating a device, check
+several private folders together with `--server-data` and
+`--confirm-loopback-check`. This uses the same [local pair test](#test-a-local-server-and-client-together)
+on macOS and Linux as the initial export. Supply the original trusted
+manifest digest for each folder and the current pins and approved minima.
+For example, the server now requires sing-box 1.14.9.
+
+```sh
+python -m proxy_workbench device-bundle \
+  --recheck-bundle ./laptop "$LAPTOP_MANIFEST_SHA256" \
+  --recheck-bundle ./phone "$PHONE_MANIFEST_SHA256" \
+  --server-data ./data --server-minimum mihomo 1.19.35 --server-minimum sing-box 1.14.9 \
+  --minimum-client clash 1.19.35 --minimum-client sing-box@1.14.9 1.11.0 \
+  --check-client clash /opt/clients/mihomo "$MIHOMO_SHA256" \
+  --check-client sing-box@1.14.9 /opt/clients/sing-box "$SING_BOX_SHA256" \
+  --confirm-owner --confirm-client-check --confirm-loopback-check --table
+```
+
+Add `--confirm-credentials` if you approve the logins in the saved files.
+The offline checker reads each exact candidate. Only protocols retained
+in that candidate receive tests. Each profile gets its own fresh pairs,
+even for the same client and protocol in two folders. The running pairs
+use synthetic loopback settings. They never receive saved addresses or
+logins. A client below the required minimum shows `version_too_old` and
+its exchanges show `not_run`.
+
+Read the **Loopback** column or
+`bundles[].clients[].client_check.loopback_protocols`. Exit 0 requires
+every profile to pass. To publish new copies, add
+[`--reissue-batch`](#reissue-several-bundles-together) and keep the
+loopback flag on the confirmed run. A failed exchange withholds the
+entire batch. Each new manifest requires the flag on future checks
+and reissues, including folders previously checked only offline.
+For a batch, choose either these temporary pairs or the existing Linux
+process below. A snapshot alone cannot start temporary pairs. Hiddify
+supports offline checks only.
+
+To repeat the automated test with [both pinned archives](ci-checks.md),
+use a regular account on a macOS ARM64 or isolated Linux ARM64 runner.
+From the checkout, with `assets` set to the absolute archive directory,
+the macOS command is
+
+```sh
+python -IB packaging/ci_clients.py --confirm-loopback-check \
+  --mihomo-archive "$assets/mihomo-darwin-arm64-v1.19.35.gz" \
+  --sing-box-archive "$assets/sing-box-1.14.9-darwin-arm64.tar.gz"
+```
+
+For Linux use both `linux-arm64` archives. This run requires all three
+offline checks plus the batch exchange test. It checks different approved
+selections, refusal of a higher minimum, a policy update and a narrower
+reissue, then checks the new files again. The binaries stay at their
+pinned releases. On macOS run this command separately from the offline
+job's network-denying wrapper. Each validator and each temporary process
+uses its own sandbox. The command fails if isolation or any test fails.
 
 ### Recheck several bundles through one running server
 
@@ -924,7 +986,8 @@ check results and exact output. A changed plan needs a fresh preview.
 `--table` also shows the directory numbers, new digests and one approval.
 
 Every client must pass again, including each saved matrix and any
-[required running server exchange](#recheck-several-bundles-through-one-running-server).
+required [temporary pair tests](#test-each-protocol-across-several-bundles)
+or [running server exchanges](#recheck-several-bundles-through-one-running-server).
 File-only verification cannot authorize publication. Workbench stages all
 copies privately, checks the inputs, versions and server again, then
 reads back the staged files before publishing the entire directory in
