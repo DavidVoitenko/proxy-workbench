@@ -2341,6 +2341,14 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           <button type="button" class="button light chip" id="jobs-next" data-i18n="jobs.older" disabled>Older</button>
           <span id="jobs-list-status" class="hint" role="status"></span>
         </div>
+        <div id="jobs-compare-controls" hidden>
+          <div class="button-row">
+            <button type="button" class="button light" id="jobs-compare" aria-controls="jobs-comparison" disabled
+                    data-i18n="workspace.runForecast.compare">Compare forecasts</button>
+            <span class="hint" id="jobs-compare-status" role="status"></span>
+          </div>
+          <div id="jobs-comparison"></div>
+        </div>
         <div class="catalog-list" id="jobs-list"></div>
 
         <details class="advanced-accordion" id="jobs-detail-box">

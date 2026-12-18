@@ -6097,6 +6097,20 @@ class App(SavedViewsMixin, ResultPagesMixin, CollectionsMixin, MaintenanceMixin)
             except (jobs_module.JobError, KeyError) as exc:
                 raise ValueError from exc
 
+    def compare_run_forecasts(self, ids):
+        """Read only the selected run forecasts in one desktop snapshot."""
+        from . import jobs as jobs_module
+        conn = self.read_connection()
+        if conn is None:
+            raise ValueError
+        with closing(conn):
+            store = jobs_module.JobStore(conn)
+            visible = store.progress_many(ids)
+            if len(visible) != len(ids) or any(row['kind'] != 'run' for row in visible.values()):
+                raise ValueError
+            store.eta_progress(visible)
+            return dict(items=[dict(id=key, forecast=visible[key]['eta']) for key in ids])
+
     def jobs_view(self, query=None):
         """Page through recent or paused jobs without creating a database on launch."""
         from . import jobs as jobs_module
@@ -6828,10 +6842,14 @@ class Handler(BaseHTTPRequestHandler):
             if path.path == '/api/diagnostics':
                 return self.respond(200, self.app.diagnostics_view(query))
             if path.path == '/api/jobs/forecast':
-                if set(query) != {'id'} or len(query['id']) != 1:
+                query = parse_qs(path.query, keep_blank_values=True)
+                ids = query.get('ids', [])
+                single = set(query) == {'id'} and len(query['id']) == 1
+                if not single and (set(query) != {'ids'} or not 2 <= len(ids) <= 8
+                                   or len(set(ids)) != len(ids) or any(not key or len(key) > 128 for key in ids)):
                     return self.respond(400, dict(code='invalid_request'))
                 try:
-                    data = self.app.run_forecast(query['id'][0])
+                    data = self.app.run_forecast(query['id'][0]) if single else self.app.compare_run_forecasts(ids)
                 except ValueError:
                     return self.respond(404, dict(code='not_found'))
                 return self.respond(200, data)
