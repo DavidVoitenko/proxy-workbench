@@ -1,9 +1,11 @@
-"""Owner-only panels, request limits and host availability."""
+"""Owner-only panels, request limits and host availability.
+
+Resolve the platform on gui so the page and its owner routes always agree.
+"""
 from __future__ import annotations
 
 import os
 import re
-import sys
 
 from . import personal
 from .gui_http import MAX_BODY
@@ -48,6 +50,7 @@ _OWNER_JSON_LIMITS = {
 
 class OwnerPanelsMixin:
     def _ssh_port_enabled(self):
+        from .gui import sys
         panel = getattr(self.app, '_ssh_port', None)
         return (sys.platform in ('darwin', 'linux', 'win32') and panel is not None
                 and panel.host.server is self.server and panel.host.app is self.app
@@ -67,6 +70,7 @@ class OwnerPanelsMixin:
                 and not panel.host._quitting and not panel.closed)
 
     def _windows_tun_enabled(self):
+        from .gui import sys
         host = getattr(self.app, '_desktop_host', None)
         return (sys.platform == 'win32' and self._host_vpn_enabled() and self.app.vpn_preview is not None
                 and getattr(self.app, '_windows_tun_panel', None) is not None and host is not None
@@ -74,6 +78,7 @@ class OwnerPanelsMixin:
                 and self.server.server_port == self.app._gui_port)
 
     def _linux_tun_enabled(self):
+        from .gui import sys
         host = getattr(self.app, '_desktop_host', None)
         return (sys.platform == 'linux' and self._host_vpn_enabled() and self.app.vpn_preview is not None
                 and getattr(self.app, '_linux_tun_panel', None) is not None and host is not None
@@ -81,11 +86,13 @@ class OwnerPanelsMixin:
                 and self.server.server_port == self.app._gui_port)
 
     def _host_vpn_enabled(self):
+        from .gui import sys
         return (sys.platform in ('darwin', 'linux', 'win32') and os.environ.get('PROXY_WORKBENCH_HOST_VPN') == '1'
                 and self.server.server_address[0] == '127.0.0.1')
 
     def _owner_panel(self, path, payload):
         """Keep desktop-only operations behind the owner session and strict JSON reader."""
+        from .gui import sys
         from .vpn_exits import VpnError
         from .outage_retry import RetryError
         from .renewal_panel import RenewalPanelError
