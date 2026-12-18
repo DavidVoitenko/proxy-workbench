@@ -42,8 +42,13 @@ def _load(path):
         raw = handle.read(1025)
     try:
         record = json.loads(raw)
-        if (type(record) is not dict or set(record) != {'schema', 'job', 'digest', 'binding'}
-                or record['schema'] != 'quick-find/1' or _encoded(record).encode() != raw
+        fields = {'schema', 'job', 'digest', 'binding'}
+        if type(record) is dict and record.get('schema') == 'quick-find/2':
+            fields.add('pause_on_interruption')
+            if record.get('pause_on_interruption') is not True:
+                raise Refusal('invalid_plan')
+        if (type(record) is not dict or set(record) != fields
+                or record['schema'] not in ('quick-find/1', 'quick-find/2') or _encoded(record).encode() != raw
                 or not re.fullmatch(r'job-[0-9a-f]{16}', record['job'])
                 or any(not re.fullmatch('[0-9a-f]{64}', record[k]) for k in ('digest', 'binding'))):
             raise Refusal('invalid_plan')
@@ -60,8 +65,11 @@ def _policies(wb, queues, *, desktop=False):
     """Load one active policy for queues with the same verified scope in this transaction."""
     job = queues[0]
     flags = job.scope.filters
-    owner = (flags.get('desktop_find') is True and flags.get('desktop_queue') is True and not job.cli_owned
-             if desktop else flags.get('cli_run') == 'quick-find-v1' and flags.get('quick_find_plan') == 1)
+    if desktop:
+        owner = flags.get('desktop_find') is True and flags.get('desktop_queue') is True and not job.cli_owned
+    else:
+        owner = job.protected_cli_search or (flags.get('cli_run') == 'quick-find-v1'
+                                             and flags.get('quick_find_plan') == 1)
     if (not owner or flags.get('no_sources') is not True
             or not wb.conn.execute("SELECT 1 FROM collections WHERE id=? AND kind='private' AND archived_at IS NULL",
                                    (job.collection_id,)).fetchone()):
@@ -125,6 +133,9 @@ def _verify_queue(job, rows, geo, prefix, deny_digest):
         raise Refusal('plan_queue_changed')
     binding = _digest([*prefix, membership.hexdigest(), deny_digest])
     pointer = dict(schema='quick-find/1', job=job.id, digest=digest, binding=binding)
+    if job.protected_cli_search:
+        # An older CLI must refuse this plan rather than silently drop the guard.
+        pointer.update(schema='quick-find/2', pause_on_interruption=True)
     return pointer, selected
 
 
@@ -165,7 +176,7 @@ def _history(wb, saved):
         history.append(job)
         if 'next' not in marker:
             break
-        if (job.state != 'succeeded' or store.unfinished(job.id)
+        if (job.protected_cli_search or job.state != 'succeeded' or store.unfinished(job.id)
                 or len(history) == 1 and marker.get('collection_revision') != _collection_revision(wb, job)
                 or not re.fullmatch('job-[0-9a-f]{16}', marker['next'])):
             raise Refusal('plan_changed')
@@ -207,7 +218,8 @@ def _results(wb, queues, plan, want):
 
 def _next_members(wb, root, job, selected, state, left, *, preview=False):
     cap = job.scope.budgets.get('max_items')
-    if (not cap or len(selected) != cap or job.state != 'succeeded' or wb.jobs().unfinished(job.id)
+    if (job.protected_cli_search or not cap or len(selected) != cap
+            or job.state != 'succeeded' or wb.jobs().unfinished(job.id)
             or min(left.values()) <= 0 or 'inflight_hold' in state
             or service_stop(state, now=time.time(), started=job.created_at).get('next_attempt_at') is not None):
         return {}
@@ -265,9 +277,85 @@ def _successor(wb, job, members, state, left, *, desktop=False):
     return child, new_plan
 
 
+def _save_execution(store, job, state):
+    if not job.protected_cli_search:
+        store.save_checkpoint(job.id, 'execution', state, emit=False)
+        return
+    from . import outage_retry
+    # Keep the balance, holds and settled positions bound even across a
+    # process exit between a transport reservation and the final pause.
+    with store._write():
+        store.save_checkpoint(job.id, 'execution', state, emit=False)
+        outage_retry.save_search_receipt(store, job, state)
+
+
+def _protection(wb, job, plan, previous):
+    """Validate opt-in before writing the pointer, and on every continuation."""
+    from . import outage_retry
+    store = wb.jobs()
+    receipt = store.checkpoint(job.id, 'find_pause')
+    if not receipt or receipt['state'] != outage_retry._search_receipt(store, job, previous):
+        raise Refusal('plan_checkpoint_changed')
+    if job.terminal:
+        return None
+    options = {'denylist': plan[6], 'min_success': plan[5], 'rate': job.scope.budgets['rate'],
+               'want': job.scope.filters['want']}
+    try:
+        return outage_retry.protected_run(wb, job, plan[2], options, previous)
+    except outage_retry.RetryError as exc:
+        raise Refusal('protected_profile_required' if exc.code == 'profile' else 'plan_changed') from None
+
+
+def _review(wb, job, plan, state):
+    """Only publish the bounded evidence, never the profile or its request data."""
+    from . import outage_retry
+    if 'interruption' not in state:
+        if (job.terminal and state.get('pending') and state['found'] < job.scope.filters['want']
+                and 0 in state.get('budget_remaining', {}).values()):
+            return {'status': 'spent'}
+        # A later job can request a delay between --plan-only and --resume.
+        if not job.terminal:
+            until = outage_retry._later_delay(wb.conn, job, job.created_at, None)
+            if until and until > time.time():
+                return {'status': 'wait', 'until': until}
+        return {'status': 'not_recorded'}
+    report = outage_retry._continuation(wb.conn, job, state, plan[6], wb.data)
+    status = report.get('reason') or ('eligible' if 'resume_seq' in report else 'history')
+    if status == 'changed':
+        raise Refusal('plan_checkpoint_changed')
+    return dict(status=status, windows=report['windows'], services=report['service_history'],
+                **({'until': report['until']} if status == 'wait' else {}))
+
+
+def _protected_hint(review, default):
+    if review['status'] == 'rate':
+        return tr('Сервис вернул HTTP 429. Продолжение этого плана заблокировано.',
+                  'The service returned HTTP 429. This plan cannot continue.')
+    if review['status'] == 'spent':
+        return tr('Квота плана исчерпана.', 'The plan budget is exhausted.')
+    if not review.get('windows'):
+        return default
+    latest = review['windows'][-1]
+    if 'failed_item' in latest:
+        return tr('Проверьте соединение для позиции {number} исходной очереди.',
+                  'Check the connection for entry {number} of the original queue.').format(number=latest['failed_item'])
+    if latest['reason'] in ('NETWORK_UNCERTAIN', 'INCONCLUSIVE'):
+        return tr('Причина сбоя неясна. Перед продолжением проверьте сеть устройства, DNS и сервис.',
+                  'The cause is uncertain. Check device connectivity, DNS and service availability before continuing.')
+    return default
+
+
+def _finish_without_dispatch(store, job, pending, reason):
+    # Caller holds the transaction that validated the saved balance.
+    store.resume(job.id, scope=job.scope)
+    store.start(job.id)
+    return store.finish(job.id, state='partial' if pending else 'succeeded', reason_code=reason)
+
+
 def _prepare(wb, args, countries, path, started):
     store = wb.jobs()
     history = []
+    recovery = None
     with store._write():
         if hasattr(args, 'resume'):
             saved = _load(path)
@@ -292,13 +380,28 @@ def _prepare(wb, args, countries, path, started):
             if 'max_items' in job.scope.budgets:
                 marker['collection_revision'] = _collection_revision(wb, job)
             store.save_checkpoint(job.id, 'quick_plan', marker, emit=False)
-            store.save_checkpoint(job.id, 'execution', dict(requests=0, bytes=0, seconds=0,
-                                  checked=0, pending=len(plan[1]), found=0), emit=False)
+            _save_execution(store, job, {'requests': 0, 'bytes': 0, 'seconds': 0,
+                                         'checked': 0, 'pending': len(plan[1]), 'found': 0})
+        record = store.checkpoint(job.id, 'execution')
+        if not record:
+            raise Refusal('plan_cost_missing')
+        if job.protected_cli_search:
+            recovery = _protection(wb, job, plan, record['state'])
+        state = _settle_crash(store, job, plan[3], record)
+        if recovery:
+            # The last measurement may have committed just before the
+            # process exited, leaving only the state transition unfinished.
+            pending = store.unfinished(job.id)
+            limited = state.get('interruption', {}).get('limited')
+            if not pending or state['found'] >= job.scope.filters['want'] or limited:
+                reason = 'RATE_LIMITED' if limited else state.get('stop_reason')
+                job = _finish_without_dispatch(store, job, pending, reason)
+        if not hasattr(args, 'resume'):
             write_new_file(path, _encoded(saved))
             if _load(path) != saved:
                 raise Refusal('plan_changed')
         version = wb.conn.execute('PRAGMA data_version').fetchone()[0]
-    return saved, history, job, plan, version
+    return saved, history, job, plan, version, recovery, state
 
 
 def _budgets(job, spec, saved):
@@ -323,11 +426,13 @@ def _budgets(job, spec, saved):
 
 class _Pass:
     """Use scan's real journal, accounting and backoff with a durable in-flight allowance."""
-    def __init__(self, wb, job, plan, previous, remaining, version):
+    def __init__(self, wb, job, plan, previous, remaining, version, recovery=None):
         self.wb, self.job, self.store = wb, job, wb.jobs()
         _, _, self.config, self.spec, self.groups, self.minimum, self.denylist = plan
         self.previous, self.remaining = previous, remaining
         self.version = version
+        self.recovery = recovery
+        self.lost = None
         self.started = time.monotonic()
         self.limits = {'max_' + k: v for k, v in remaining.items()}
         self.batches = overlap.CheckBatches(max_requests=remaining['requests'], max_bytes=remaining['bytes'],
@@ -339,6 +444,8 @@ class _Pass:
     def save(self, counters):
         values = dict(counters)
         values.update(self.batches.limiter.backoff)
+        if self.recovery:
+            self.recovery.capture(values)
         jobrunner._account_segment(values, self.previous, self.started, self.limits)
         if self.active:
             # An abrupt process exit can lose the final settlement. Hold
@@ -351,7 +458,17 @@ class _Pass:
             values['inflight_hold'] = dict(requests=count, bytes=size)
         if self.previous.get('conservative'):
             values['conservative'] = True
-        self.store.save_checkpoint(self.job.id, 'execution', values, emit=False)
+        if self.lost:
+            self.lost.counters = values
+            raise self.lost
+        try:
+            _save_execution(self.store, self.job, values)
+        except Exception as exc:
+            if self.recovery:
+                self.lost = jobrunner._LostCheckpoint('execution', values)
+                raise self.lost from exc
+            raise
+        return values
 
     async def probe(self, proxy, config, rate):
         if self.failed:
@@ -394,6 +511,8 @@ class _Pass:
         state = {}
         limits = job.scope.budgets
         with store._write():
+            if self.recovery and self.wb.conn.execute('PRAGMA data_version').fetchone()[0] != self.version:
+                raise Refusal('plan_changed')
             store.resume(job.id, scope=job.scope)
             store.start(job.id)
         try:
@@ -407,7 +526,8 @@ class _Pass:
                 probe=self.probe, provider_of=engine.local_provider_resolver(self.wb.data),
                 service_limits=jobrunner._service_limits(self.spec, self.groups) if self.spec else None,
                 deadline_s=self.remaining['seconds'], max_requests=self.remaining['requests'],
-                max_bytes=self.remaining['bytes'], on_checkpoint=self.save, _batches=self.batches)
+                max_bytes=self.remaining['bytes'], on_checkpoint=self.save, _batches=self.batches,
+                _recovery_run=self.recovery)
             runner = jobrunner.JobRunner(self.wb.data)
             asyncio.run(runner._controlled(self.wb, job, task))
             if self.failed:
@@ -417,14 +537,17 @@ class _Pass:
             self.batches.summary = state
             self.batches.settle(final=True)
             with store._write():
-                self.save(state)
-                if store.unfinished(job.id) and state.get('found', 0) < job.scope.filters['want']:
+                saved = self.save(state)
+                blocked = self.recovery and (self.recovery.limited or min(saved['budget_remaining'].values()) <= 0)
+                if not blocked and store.unfinished(job.id) and state.get('found', 0) < job.scope.filters['want']:
                     store.pause(job.id, reason_code=state.get('stop_reason') or jobs.CODE_INTERRUPTED)
                 else:
                     store.finish(job.id, state='partial' if store.unfinished(job.id) else 'succeeded',
                                  reason_code=state.get('stop_reason'))
         except BaseException:
             self.wb.conn.rollback()
+            if self.lost:
+                jobrunner._pause_lost_batch(self.wb.conn, store, job, self.lost)
             if store.job(job.id).state == 'running':
                 store.pause(job.id, reason_code=jobs.CODE_INTERRUPTED)
             raise
@@ -447,7 +570,7 @@ def _settle_crash(store, job, spec, record):
         state[key] += used
         left[key] -= used
     state.update(conservative=True, budget_remaining=left, active_requests=0)
-    store.save_checkpoint(job.id, 'execution', state, emit=False)
+    _save_execution(store, job, state)
     return state
 
 
@@ -462,22 +585,25 @@ def run(args, data, countries, output):
     if db_path.is_symlink() or db_path.stat().st_nlink != 1:
         raise Refusal('unsafe_database')
     with maintenance.exclusive_lock(data / 'workbench.lock'), engine.Workbench(data) as wb:
-        pointer, history, job, plan, version = _prepare(wb, args, countries, path, started)
+        pointer, history, job, plan, version, recovery, saved = _prepare(wb, args, countries, path, started)
+        protected = job.protected_cli_search
         _, selected, _, spec, _, _, _ = plan
         store = wb.jobs()
         want = job.scope.filters['want']
         if getattr(args, 'plan_only', False):
             return dict(planned_only=True, job_id=job.id, state='paused', eligible=len(selected),
-                        requested=want, can_resume=True, requests=0, bytes=0)
-        record = store.checkpoint(job.id, 'execution')
-        if not record:
-            raise Refusal('plan_cost_missing')
-        saved = _settle_crash(store, job, spec, record)
+                        requested=want, can_resume=True, requests=0, bytes=0,
+                        **({'pause_on_interruption': True} if protected else {}))
         limits, left = _budgets(job, spec, saved)
         cooldown = service_stop(saved, now=time.time(), started=job.created_at)
+        review = _review(wb, job, plan, saved) if protected else {}
         pending = store.unfinished(job.id)
         reason = None
-        if cooldown.get('next_attempt_at') is not None:
+        if review.get('status') == 'rate':
+            reason = 'RATE_LIMITED'
+        elif review.get('status') == 'wait':
+            reason = saved.get('stop_reason') or 'TARGET_UNAVAILABLE'
+        elif cooldown.get('next_attempt_at') is not None:
             reason = cooldown['stop_reason']
         elif job.terminal:
             reason = saved.get('stop_reason') or job.state
@@ -495,14 +621,16 @@ def run(args, data, countries, output):
             if not needed:
                 reason = 'want_reached'
             elif left['seconds'] > 0:
-                _Pass(wb, job, plan, saved, left, version).execute(needed)
+                _Pass(wb, job, plan, saved, left, version, recovery).execute(needed)
             else:
                 reason = 'DEADLINE_EXCEEDED'
         if (not pending or reason in ('E_LIMIT_BUDGET', 'DEADLINE_EXCEEDED')) and not job.terminal:
             with store._write():
-                store.resume(job.id, scope=job.scope)
-                store.start(job.id)
-                store.finish(job.id, state='partial' if pending else 'succeeded', reason_code=reason)
+                if protected and reason == 'DEADLINE_EXCEEDED':
+                    saved.update(seconds=limits['max_seconds'], budget_remaining=dict(left, seconds=0),
+                                 stop_reason=reason)
+                    _save_execution(store, job, saved)
+                _finish_without_dispatch(store, job, pending, reason)
         job = store.job(job.id)
         state = store.checkpoint(job.id, 'execution')['state']
         _, left = _budgets(job, spec, state)
@@ -513,6 +641,8 @@ def run(args, data, countries, output):
         with store._write():
             if wb.conn.execute('PRAGMA data_version').fetchone()[0] != version:
                 _history(wb, pointer)
+            if protected:
+                review = _review(wb, job, plan, state)
             now, items = _results(wb, queues, plan, want)
             can_advance = False
             if len(items) < want:
@@ -523,12 +653,17 @@ def run(args, data, countries, output):
                 now = at
                 items = [item for item in items if item['valid_until'] > now]
         reason = reason or state.get('stop_reason') or job.state
+        if review.get('status') == 'rate':
+            reason = 'RATE_LIMITED'
         if len(items) == want and reason not in ('TARGET_UNAVAILABLE', 'RATE_LIMITED'):
             reason = 'want_reached'
         elif reason in ('succeeded', 'complete', 'want_reached'):
             reason = 'want_short_endpoint'
-        can_resume = bool(pending and not job.terminal and len(items) < want and min(left.values()) > 0)
+        can_resume = bool(pending and not job.terminal and len(items) < want and min(left.values()) > 0
+                          and review.get('status') != 'rate')
         hint = None if len(items) == want else quick_find._hint(reason, selected, flags['countries'])
+        if protected:
+            hint = _protected_hint(review, hint)
         if can_advance:
             hint = tr('Есть ещё адреса. Для следующей очереди добавьте к --resume',
                       'More addresses are available. For the next queue add to --resume') + ' --advance ' + job.id
@@ -544,7 +679,9 @@ def run(args, data, countries, output):
                                                        seconds=limits['max_seconds'], workers=limits['workers'],
                                                        rate=limits['rate'],
                                                        **({'max_items': limits['max_items']} if 'max_items' in limits else {})),
-                    as_of=now, next_attempt_at=state.get('next_attempt_at'), can_resume=can_resume, can_advance=can_advance,
+                    as_of=now, next_attempt_at=review.get('until', state.get('next_attempt_at')),
+                    can_resume=can_resume, can_advance=can_advance,
+                    **({'pause_on_interruption': True, 'recovery': review} if protected else {}),
                     conservative=bool(state.get('conservative')), items=items,
                     reused=sum(item['reused'] for item in items),
                     measured_in_plan=sum(not item['reused'] for item in items), hint=hint)

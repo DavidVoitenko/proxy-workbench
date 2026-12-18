@@ -49,6 +49,8 @@ def _parser(*, resume=False, batch=False):
                         help='with --cached-only, return the fastest measurements first, unknowns last')
     parser.add_argument('--plan', metavar='FILE', help='create a private resume file before checking')
     parser.add_argument('--plan-only', action='store_true', help='save the queue without starting checks')
+    parser.add_argument('--pause-on-interruption', action='store_true',
+                        help='with --plan, protect one fixed HTTPS queue of up to 500 private entries')
     parser.add_argument('--collection', required=True, help='active collection ID')
     parser.add_argument('--profile', '--profile-id', required=True, help='saved profile ID without a revision suffix')
     parser.add_argument('--profile-revision', '--revision', type=int, default=1)
@@ -193,14 +195,20 @@ def _queue(wb, args, countries, geo, started, *, desktop=False, planned=False,
            require_robots=False):
     if max_items is None:
         max_items = getattr(args, 'max_items', None)
+    protect = planned and getattr(args, 'pause_on_interruption', False)
     store = wb.jobs()
     with store._write() as conn:
         if not api_request and store.jobs(state='running', limit=1):
             raise Refusal('worker_busy')
         if prepared is None:
             _, raw, config, _, minimum = _search_profile(wb, args)
+            # Without an explicit prefix, reject an oversized protected queue
+            # before saving a plan. Never silently shorten the requested set.
+            cap = jobs.PROTECTED_QUEUE_LIMIT + 1 if protect and max_items is None else max_items
             size, items, selected = _selection(conn, args.collection, args.protocol, countries, geo,
-                                               owned_only=desktop or planned or bool(api_request), max_items=max_items)
+                                               owned_only=desktop or planned or bool(api_request), max_items=cap)
+            if protect and not 1 <= len(items) <= jobs.PROTECTED_QUEUE_LIMIT:
+                raise Refusal('protected_queue_size')
         else:
             # Recomputed and verified under the caller's BEGIN IMMEDIATE.
             raw, config, minimum, size, items, selected = prepared
@@ -223,7 +231,9 @@ def _queue(wb, args, countries, geo, started, *, desktop=False, planned=False,
             filters['desktop_find'] = True
             if max_items is not None:
                 filters['desktop_queue'] = True
-        if planned:
+        if protect:
+            filters.update(quick_find_plan=2, cli_run='quick-find-v2', pause_on_interruption=True)
+        elif planned:
             filters.update(quick_find_plan=1, cli_run='quick-find-v1')
         scope = jobs.Scope(args.collection, args.profile, args.profile_revision,
                            profile_digest=jobrunner._sample_profile_digest(raw) if desktop or planned or api_request else '',
@@ -1041,8 +1051,10 @@ def main(argv=None):
                     or not args.cached_only and (args.min_valid_seconds is not None
                                                  or args.max_latency_ms is not None or args.sort or args.stable_only)):
                 raise Refusal('invalid_options')
-            if args.plan_only and not args.plan:
+            if (args.plan_only or args.pause_on_interruption) and not args.plan:
                 raise Refusal('plan_file_required')
+            if args.pause_on_interruption and (args.max_items or args.want) > jobs.PROTECTED_QUEUE_LIMIT:
+                raise Refusal('protected_queue_size')
         output = _local(args.output) if args.output is not None else None
         if output is not None:
             if output.resolve().is_relative_to(data):
@@ -1094,7 +1106,8 @@ def main(argv=None):
                 print(tr('Осталось в очереди {pending}. Остаток запросов {requests}, байтов {bytes}, времени {seconds:.2f} с.',
                          'Pending {pending}. Remaining requests {requests}, bytes {bytes}, time {seconds:.2f} s.')
                       .format(pending=result['pending'], **result['budget_remaining']), file=sys.stderr)
-                if result.get('next_attempt_at'):
+                if (result.get('next_attempt_at')
+                        and (result.get('can_resume') or not result.get('pause_on_interruption'))):
                     print(tr('Повтор не раньше (Unix)', 'Retry no earlier than (Unix)'),
                           result['next_attempt_at'], file=sys.stderr)
             if result.get('can_resume'):

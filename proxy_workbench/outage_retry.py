@@ -68,7 +68,8 @@ def _profile(conn, job):
 def _permitted(job, cfg, *, stored_run=False):
     # A run without feeds is eligible only for same-job continuation after
     # its private queue was sealed. It cannot authorize a separate retry.
-    if ((job.kind not in ('check', 'recheck') and not stored_run) or job.cli_owned
+    if ((job.kind not in ('check', 'recheck') and not stored_run)
+            or job.cli_owned and not (stored_run and job.protected_cli_search)
             or any(key in job.scope.filters for key in ('schedule_id', 'interactive_recheck', 'outage_parent'))
             or any(cfg.get(k) for k in ('anonymity', 'speedtest', 'capabilities', 'confirm_passed'))
             or (cfg.get('reputation') or {}).get('dnsbl_enabled')):
@@ -82,6 +83,7 @@ def _permitted(job, cfg, *, stored_run=False):
                 or proxytool._is_blocked_source_hostname(host)
                 or ip is not None and proxytool._is_blocked_source_ip(ip)
                 or not isinstance(rule.get('statuses'), list) or not rule['statuses']
+                or job.protected_cli_search and 429 in rule['statuses']
                 or any(type(n) is not int or not 100 <= n <= 599 for n in rule['statuses'])):
             return False
     return True
@@ -120,7 +122,7 @@ def _later_delay(conn, job, since, until):
 
 def _stored_run(conn, job):
     flags = job.scope.filters
-    search = job.private_search
+    search = job.private_search or job.protected_cli_search
     if (flags.get('no_sources') is not True or flags.get('reuse_fresh') is not search
             or flags.get('check_as_collected') or flags.get('collect_budget') or flags.get('private_find')
             or not search and jobs._digest_rows(job.kind, job.scope, ())[0] != job.input_digest):
@@ -136,14 +138,16 @@ def _stored_run(conn, job):
 
 
 def _search_queue(conn, job, cfg, data):
-    """Only the fixed endpoint search submitted by Desktop or the private API."""
+    """Only a fixed endpoint search, with exactly one submitting client."""
     flags = job.scope.filters
-    want, cap = flags.get('want'), job.scope.budgets.get('max_items')
-    if (type(want) is not int or type(cap) is not int or not 1 <= want <= min(1000, cap) or cap > 5000
+    cli = job.protected_cli_search
+    maximum = _MAX_REVIEW if cli else 5000
+    want, cap = flags.get('want'), job.scope.budgets.get('max_items', maximum if cli else None)
+    if (type(want) is not int or type(cap) is not int or not 1 <= want <= min(1000, cap) or cap > maximum
             or flags.get('count_what') != 'endpoint' or flags.get('cancel_on_goal') is not True
             or flags.get('max_per_host') != 1 or job.scope.profile_digest != jobrunner._sample_profile_digest(cfg)
             or (flags.get('desktop_queue') is True) != (flags.get('desktop_find') is True)
-            or bool(flags.get('find_request')) == bool(flags.get('desktop_find'))):
+            or sum((cli, bool(flags.get('find_request')), bool(flags.get('desktop_find')))) != 1):
         raise RetryError('changed')
     from . import geoip
     jobrunner.check_desktop_queue(conn, job)
@@ -152,7 +156,7 @@ def _search_queue(conn, job, cfg, data):
 
 def _protected_queue(conn, job, cfg, rules, data):
     """Validate the frozen private queue on dispatch, including Jobs → Resume."""
-    search = job.private_search
+    search = job.private_search or job.protected_cli_search
     if (job.collection_id in (db.PUBLIC_COLLECTION_ID, db.LEGACY_COLLECTION_ID)
             or any(job.scope.filters.get(k) for k in ('source_sample', 'local_inputs', 'require_robots'))
             or not search and any(job.scope.filters.get(k) for k in ('want', 'reuse_fresh', 'desktop_find',
@@ -233,7 +237,8 @@ def protected_run(workbench, job, cfg, options, previous):
     queue = _protected_queue(conn, job, cfg, options['denylist'], workbench.data)
     windows = (target_health_pause.history(previous, digest, len(cfg['targets']))
                if 'interruption' in previous else [])
-    if windows and job.private_search and previous['interruption']['goal'] != options['want']:
+    if (windows and (job.private_search or job.protected_cli_search)
+            and previous['interruption']['goal'] != options['want']):
         raise RetryError('changed')
     armed = bool(windows) or target_health_pause._recent_pass(conn, job, cfg)
     return target_health_pause.RecoveryRun(cfg, options, armed=armed, digest=digest,
@@ -245,7 +250,7 @@ def _continuation(conn, job, execution, rules, data):
     windows = target_health_pause.history(execution, digest, len(cfg['targets']))
     store = jobs.JobStore(conn)
     progress = store.queue_progress(job)
-    search = job.private_search
+    search = job.private_search or job.protected_cli_search
     goal_met = False
     if search:
         goal = execution['interruption']['goal']
@@ -267,9 +272,10 @@ def _continuation(conn, job, execution, rules, data):
         cap = job.scope.budgets.get('max_' + field)
         if field == 'seconds':
             cap = jobrunner._minimum(cap, job.scope.budgets.get('timeout_s'), job.scope.budgets.get('deadline_s'))
-            if job.kind == 'run' and cap is not None:
+            if job.kind == 'run' and not job.cli_owned and cap is not None:
                 # The check clock starts after membership selection. The
-                # original deadline also paid for that single handoff.
+                # original deadline also paid for that single handoff. CLI
+                # plans count preparation directly in the execution ledger.
                 cap = max(0, cap - _stored_run(conn, job)['seconds'])
         if cap is not None:
             left = max(0, cap - cost)
@@ -318,7 +324,8 @@ def resume_ready(workbench, job, previous):
 
 def recovery_summary(service, store, job):
     """Project only validated, per-service observations for this scoped job."""
-    if job.state not in ('paused', 'succeeded', 'partial') or job.kind not in ('run', 'check', 'recheck'):
+    if (job.protected_cli_search or job.state not in ('paused', 'succeeded', 'partial')
+            or job.kind not in ('run', 'check', 'recheck')):
         return {'status': 'not_recorded'}
     try:
         execution = _execution(store._conn, job.id)
@@ -436,6 +443,8 @@ def _limits(job, count, requests):
 def _plan(app, conn, job_id, expires, denylist):
     store = jobs.JobStore(conn)
     parent = store.job(job_id)
+    if parent.protected_cli_search:
+        return None
     execution = _execution(conn, job_id)
     if 'interruption' in execution:
         report = _continuation(conn, parent, execution, denylist, app.data)
