@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
 import re
 import shlex
 import sys
 
-from . import file_vault, proxybroker as broker, proxybroker_serve as serve, secrets
+from . import file_vault, proxybroker as broker, proxybroker_serve as serve, secrets, workspace_transfer
 from .broker_limits import Limits
 
 _MAX_CHARS = 65536
@@ -73,12 +75,7 @@ def _arguments(argv):
         words.pop(0)
     elif words[0] in ('python', 'python3') and words[1:3] == ['-m', 'proxybroker']:
         del words[:3]
-    for i, word in enumerate(words):
-        if word == 'serve':
-            if i and words[i - 1] == '--log':
-                words[i - 1] = '--log=WARNING'
-            break
-    options = vars(_parser().parse_args(words))
+    options = vars(_parser().parse_args(broker._provider_args(words)))
     for key in ('timeout', 'max_conn', 'max_tries'):
         prefix = options.pop('global_' + key, [])
         if prefix:
@@ -95,6 +92,93 @@ def _local(files, *, providers=False):
             else bool(broker._local_path(path)) for path in files))
     except broker.BrokerError:
         return False
+
+
+class _Filters:
+    """Bind the settings, file identities and bytes used for one comparison."""
+
+    def __init__(self, values):
+        self.files = {}
+        self.settings = {key: values.get(key) for key in (
+            'timeout', 'max_conn', 'max_tries', 'backlog', 'types', 'countries', 'limit', 'log',
+            'min_req_proxy', 'max_error_rate', 'max_resp_time', 'http_allowed_codes')}
+        self.settings.update(host=values.get('host', broker._LOOPBACK), port=values.get('port', 0),
+                             strict=bool(values.get('strict')), prefer_connect=bool(values.get('prefer_connect')))
+
+    @staticmethod
+    def _read(name, limit):
+        try:
+            name = broker._local_path(name)
+            if name == '-' or ':' in os.path.splitdrive(name)[1]:
+                raise ValueError
+            path = workspace_transfer._local_path(name)
+            raw, info = workspace_transfer._read_regular_file(path, limit)
+            return raw, dict(path=str(path), size=info.st_size, stat=workspace_transfer._stat_stamp(info),
+                             sha256=hashlib.sha256(raw).hexdigest())
+        except (workspace_transfer.WorkspaceTransferError, OSError, ValueError):
+            raise broker.BrokerError('invalid_filter') from None
+
+    def matches(self, item, key, value):
+        remaining = broker.personal.MAX_INPUT
+        records = self.files[key] = []
+
+        def read(name):
+            nonlocal remaining
+            raw, stamp = self._read(name, remaining)
+            remaining -= len(raw)
+            records.append(stamp)
+            return raw
+
+        if key == 'provider':
+            addresses = broker._provider_lists(value, cli=True, reader=read)
+        else:
+            try:
+                addresses = broker._addresses(read(value).decode('ascii'), personal_port=True)
+            except UnicodeError:
+                raise broker.BrokerError('invalid_filter') from None
+        return broker._selected_uri(item['proxy'], addresses)
+
+    def confirm(self, item, vault, args):
+        # Wait for the selected account and revision before reading any list.
+        try:
+            if (args.input_file and not self.matches(item, 'data', args.input_file[0])
+                    or args.provider_files and not self.matches(item, 'provider', args.provider_files)):
+                raise serve.ServeError('account_filter_mismatch')
+        except broker.BrokerError:
+            raise serve.ServeError('invalid_filter') from None
+        if self.digest(vault, item) != args.confirm_preflight[0]:
+            raise serve.ServeError('preflight_mismatch')
+
+    def require_current(self):
+        for records in self.files.values():
+            for record in records:
+                try:
+                    _, current = self._read(record['path'], record['size'])
+                except broker.BrokerError:
+                    raise serve.ServeError('filter_changed') from None
+                if current != record:
+                    raise serve.ServeError('filter_changed')
+
+    def digest(self, vault, item):
+        approved = (str(vault.path), vault.stamp, item['id'], item['revision'], item['proxy'],
+                    item['checked_at'], item['expires'], item['country'], item['latency_ms'])
+        payload = ('proxybroker-preflight-1', approved, self.settings, self.files)
+        return hashlib.sha256(json.dumps(payload, sort_keys=True, allow_nan=False).encode()).hexdigest()
+
+
+def confirmed_filters(args, providers, log):
+    """Only a TCP listener with explicit local files can consume a review."""
+    if (len(args.confirm_preflight) != 1 or not re.fullmatch('[a-f0-9]{64}', args.confirm_preflight[0])
+            or args.list_accounts or args.pac or args.udp_target or args.dns_profile
+            or not (args.input_file or providers) or len(args.input_file or ()) > 1):
+        raise broker.BrokerError('invalid_arguments')
+    values = vars(args).copy()
+    values['log'] = log[0] if log else None
+    for key in ('max_resp_time', 'min_req_proxy', 'max_error_rate', 'http_allowed_codes'):
+        if values[key]:
+            values[key] = values[key][0]
+    args.provider_files = providers
+    return _Filters(values)
 
 
 def _account(item):
@@ -116,7 +200,7 @@ def _account(item):
     return 'blocked', 'The saved check falls outside the freshness window.'
 
 
-def _report(options, item, piped):
+def _report(options, item, piped, *, review=None, line_stdin=False):
     checks = []
 
     def add(key, status, detail):
@@ -157,15 +241,27 @@ def _report(options, item, piped):
         test('limit', values['limit'] > 0, 'Use a positive cap. A personal port always has one account.')
     if 'log' in values:
         test('log', values['log'] in broker._LOG_LEVELS, 'Use one of ' + ', '.join(broker._LOG_LEVELS) + '.')
-    if 'provider' in values:
-        valid = _local(values['provider'], providers=True)
-        add('provider', 'pending' if valid else 'blocked',
-            'Use up to 16 local .txt or .list files. The account must match their union. URLs cannot be fetched.')
-    if 'data' in values:
-        valid = _local([values['data']]) and not (piped and values['data'] == '-')
-        add('data', 'pending' if valid else 'blocked',
-            'Keep --data as a local address filter with --workbench-data DIR. The account must also match this '
-            'list. A passphrase and an address list cannot share stdin.')
+    for key, detail in (
+        ('provider', 'Use up to 16 local .txt or .list files. The account must match their union. '
+                     'URLs cannot be fetched.'),
+        ('data', 'Use one local address filter with --workbench-data DIR. The account must also match this '
+                 'list. A passphrase, command and address list cannot share stdin.'),
+    ):
+        if key not in values:
+            continue
+        value = values[key]
+        valid = (_local(value, providers=True) if key == 'provider' else
+                 _local([value]) and not (value == '-' and (piped or line_stdin or review is not None)))
+        if not valid or review is None:
+            add(key, 'pending' if valid else 'blocked', detail)
+            continue
+        try:
+            included = review.matches(item, key, value)
+        except broker.BrokerError:
+            add(key, 'blocked', 'Use readable, bounded local files with valid credential-free entries. '
+                'Links and stdin are unavailable for file review.')
+        else:
+            add(key, 'matched' if included else 'blocked', detail)
 
     prefer = values.get('prefer_connect', False)
     strict = values.get('strict', False)
@@ -229,12 +325,13 @@ def _report(options, item, piped):
                          'The default is an automatic port for 300 seconds. No rotation.')
 
 
-def check(argv, data, account, revision, confirm_owner, piped):
+def check(argv, data, account, revision, confirm_owner, piped, *, check_files=False, line_stdin=False):
     options = _arguments(argv)
-    if type(piped) is not bool or type(confirm_owner) is not bool:
+    if (type(piped) is not bool or type(confirm_owner) is not bool or type(check_files) is not bool
+            or check_files and (line_stdin or not options.keys() & {'data', 'provider'})):
         raise broker.BrokerError('invalid_arguments')
-    if data is account is revision is None and not confirm_owner and not piped:
-        return _report(options, None, False)
+    if data is account is revision is None and not confirm_owner and not piped and not check_files:
+        return _report(options, None, False, line_stdin=line_stdin)
     if (data is None or not confirm_owner or type(account) is not str or not re.fullmatch('acc_[a-f0-9]{24}', account)
             or type(revision) is not int or revision < 1):
         raise broker.BrokerError('confirmation_required')
@@ -247,7 +344,14 @@ def check(argv, data, account, revision, confirm_owner, piped):
             store = desk._store('file')
             if not store.usable(desk._access(store, item)):
                 raise serve.ServeError('check_first')
-            report = _report(options, item, piped)
+            review = _Filters({k: entries[0] for k, entries in options.items()}) if check_files else None
+            report = _report(options, item, piped, review=review, line_stdin=line_stdin)
+            if review and report['result'] == 'matched':
+                review.require_current()
+                if not serve._fresh(item):
+                    raise serve.ServeError('check_first')
+                report['preflight_sha256'] = review.digest(vault, item)
+                report['at_start'] += ' Pass preflight_sha256 to serve with --confirm-preflight and the same filters.'
             try:
                 vault.require_current(unlock)
             except file_vault.VaultError:
@@ -263,7 +367,7 @@ def run(args):
     if any(len(group or ()) > 1 for group in (args.workbench_data, args.account, args.revision)):
         raise broker.BrokerError('invalid_arguments')
     if args.line_stdin:
-        if args.legacy or args.passphrase_stdin:
+        if args.legacy or args.passphrase_stdin or args.check_files:
             raise broker.BrokerError('invalid_arguments')
         try:
             candidate = sys.stdin.read(_MAX_CHARS + 1)
@@ -274,6 +378,7 @@ def run(args):
     else:
         raise broker.BrokerError('invalid_arguments')
     report = check(candidate, *(group[0] if group else None for group in (
-        args.workbench_data, args.account, args.revision)), args.confirm_owner, args.passphrase_stdin)
+        args.workbench_data, args.account, args.revision)), args.confirm_owner, args.passphrase_stdin,
+        check_files=args.check_files, line_stdin=args.line_stdin)
     print(json.dumps(report, ensure_ascii=True))
     return 1 if report['result'] == 'blocked' else 0

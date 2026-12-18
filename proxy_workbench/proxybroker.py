@@ -1024,7 +1024,7 @@ def _selected_uri(uri, addresses):
     return addresses is None or uri in addresses or uri.partition('://')[2] in addresses
 
 
-def _provider_lists(providers, *, cli=False):
+def _provider_lists(providers, *, cli=False, reader=None):
     """Pin the union of bounded local lists. Never instantiate a provider."""
     if providers is None:
         return None
@@ -1037,7 +1037,7 @@ def _provider_lists(providers, *, cli=False):
         path = _local_path(file)
         if not path.lower().endswith(('.txt', '.list')):
             raise BrokerError(error)
-        raw = _read_bytes(path)
+        raw = (reader or _read_bytes)(path)
         size += len(raw)
         if size > personal.MAX_INPUT:
             raise BrokerError('invalid_filter')
@@ -2547,10 +2547,11 @@ def _log_selection(level, command, source, count):
     logger.info('%s: selected %d', command, count)
 
 
-def preflight(argv, *, data=None, account=None, revision=None, confirm_owner=False, passphrase_stdin=False):
+def preflight(argv, *, data=None, account=None, revision=None, confirm_owner=False, passphrase_stdin=False,
+              check_files=False):
     """Assess 0.3.2 serve arguments or a quoted command line without executing it."""
     from .proxybroker_preflight import check
-    return check(argv, data, account, revision, confirm_owner, passphrase_stdin)
+    return check(argv, data, account, revision, confirm_owner, passphrase_stdin, check_files=check_files)
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -2586,6 +2587,8 @@ def _parser() -> argparse.ArgumentParser:
     review.add_argument('--revision', action='append', type=int, help='Approved revision of this account')
     review.add_argument('--confirm-owner', action='store_true', help='Approve reading the selected account')
     review.add_argument('--passphrase-stdin', action='store_true', help='Read the vault passphrase from a private pipe')
+    review.add_argument('--check-files', action='store_true',
+                        help='Read the named local filters for a confirmed account and pin a matching review')
     review.add_argument('--line-stdin', action='store_true', help='Read a single quoted command from stdin instead of -- ARGS')
     review.add_argument('legacy', nargs=argparse.REMAINDER, help='Use -- followed by the old serve command and arguments')
     serve = commands.add_parser('serve', allow_abbrev=False,
@@ -2646,6 +2649,8 @@ def _parser() -> argparse.ArgumentParser:
     serve.add_argument('--confirm-direct-host', action='append', metavar='NAME',
                        help='Require an explicit PAC DIRECT decision for this exact confirmed owned host only (repeatable)')
     serve.add_argument('--preview-pac', action='store_true', help='Verify PAC and selected account without listening')
+    serve.add_argument('--confirm-preflight', action='append', metavar='SHA256',
+                       help='Require the matching preflight --check-files result and monitor the local filters')
     serve.add_argument('--passphrase-stdin', action='store_true', help='Read one line from a private pipe')
     serve.add_argument('--json', action='store_true', help='Emit the local address as JSON')
     for name in ('find', 'grab'):
@@ -2920,11 +2925,18 @@ def main(argv=None, *, app=None):
             if args.list_accounts and any(value is not None for value in
                                           (args.limit, args.types, args.countries, args.max_resp_time)):
                 raise BrokerError('invalid_arguments')
+            args.review = None
+            if args.confirm_preflight:
+                from .proxybroker_preflight import confirmed_filters
+                args.review = confirmed_filters(args, providers, log)
+                addresses = sources = None  # The review loads both lists after unlocking.
+            else:
+                addresses = _addresses(_input_data(args), personal_port=True)
+                sources = _provider_lists(providers or None, cli=True)
             args.matches = _serve_filter(args.types, args.countries, 100 if args.limit is None else args.limit,
                                          args.max_resp_time[0] if args.max_resp_time else None,
                                          prefer_connect=args.prefer_connect, strict=args.strict,
-                                         addresses=_addresses(_input_data(args), personal_port=True),
-                                         providers=_provider_lists(providers or None, cli=True))
+                                         addresses=addresses, providers=sources)
             try:
                 return run(args)
             except ServeError as exc:

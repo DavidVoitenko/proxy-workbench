@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import ExitStack, closing, contextmanager
+from datetime import date
 import getpass
 import json
 import os
@@ -94,6 +95,7 @@ def _fresh(item):
     history = item.get('history') or {}
     return (item['storage'] == 'file' and item['auth'] and item['status'] == 'passed'
             and not item['over_limit'] and type(stamp) in (float, int)
+            and (not item.get('expires') or item['expires'] >= date.today().isoformat())
             and 0 <= time.time() - stamp < core.DEFAULT_MAX_AGE_SECONDS
             and not history.get('quarantined') and history.get('last_ok') == stamp
             and history.get('revision') == item['revision'])
@@ -167,6 +169,12 @@ def _serve(desk, args, stop):
                 udp = Approval(desk, item, args.udp_target[0], stop)
             except ValueError:
                 raise ServeError('udp_unavailable') from None
+        if args.review:
+            args.review.confirm(item, vault, args)
+            args.review.require_current()
+            vault.require_current(unlock)
+            if not _fresh(item):
+                raise ServeError('check_first')
         try:
             desk._open_listener([item], request, port=args.port, upstream_dns=upstream_dns,
                                 udp_associate=udp, pac_guard=guard,
@@ -204,6 +212,10 @@ def _serve(desk, args, stop):
                 if guard and (guard.time_remaining() <= 0 or stop.is_set()):
                     break
                 raise
+            if args.review:
+                args.review.require_current()
+                if not _fresh(item):
+                    raise ServeError('check_first')
             remaining = min(deadline - time.monotonic(), wall - time.time())
             if remaining <= 0 or stop.is_set() or not alive():
                 break

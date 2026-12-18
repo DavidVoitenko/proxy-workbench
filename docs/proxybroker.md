@@ -118,7 +118,7 @@ To repeat the release tests from this repository, set
 `examples` directory and run the following command.
 
 ```sh
-python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231 tests.test_localbroker233 tests.test_broker239 tests.test_broker241 tests.test_broker243 tests.test_broker245 tests.test_broker321 tests.test_broker323 tests.test_broker_post163 tests.test_broker_preflight166
+python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231 tests.test_localbroker233 tests.test_broker239 tests.test_broker241 tests.test_broker243 tests.test_broker245 tests.test_broker321 tests.test_broker323 tests.test_broker_post163 tests.test_broker_preflight166 tests.test_proxybroker171
 ```
 
 The tests check SHA-256 before running each example in temporary storage.
@@ -1484,9 +1484,9 @@ proxy-workbench proxybroker preflight --workbench-data DATA \
 Read each `checks` entry for the option, status and local requirement.
 A supported setting can still require the account to match. The check uses
 the current account revision, freshness, quarantine and account traffic limit.
-It compares scheme, country and saved latency when requested. It inspects
-only the spelling of `--data` and `--provider` paths. Their contents and
-account membership remain pending until startup.
+It compares scheme, country and saved latency when requested. By default it
+inspects only the spelling of `--data` and `--provider` paths. To check
+membership before startup, [opt in to reading your local files](#check-and-pin-local-filters).
 
 | JSON result | CLI exit | Meaning |
 |---|---|---|
@@ -1513,6 +1513,80 @@ report = preflight(["serve", "--types", "HTTP", "--post"])
 for check in report["checks"]:
     if check["status"] == "blocked":
         print(check["option"], check["detail"])
+```
+
+### Check and pin local filters
+
+With Desktop closed, check the exact files you intend to use. Put
+`--check-files` and the four account options before `--`. Review the
+paths yourself. This mode reads files named in the proposed command.
+
+```sh
+proxy-workbench proxybroker preflight --check-files --workbench-data DATA \
+  --account ACCOUNT_ID --revision REVISION --confirm-owner \
+  -- --provider west.txt east.list serve --types HTTP -s --data owned.txt
+```
+
+The account must appear in `owned.txt` and in at least one provider list.
+You can also use either filter alone. A bare host and port match any
+transport. A scheme in an address must match the stored scheme too.
+Use [personal port inputs](#limit-a-personal-port-by-address-list).
+The data file accepts complete legacy reports. Workbench JSON pages and
+queue objects cannot qualify a personal port. A missing, invalid or
+mismatched filter gets its own `blocked` entry. No address is imported.
+
+- Supply one data file and/or up to 16 provider files ending in `.txt` or
+  `.list`. The data file and the combined provider lists each allow up to
+  2 MiB of ASCII and 1,000 entries. Omit credentials. Use regular local
+  files and keep links, URLs and parent traversal out of file paths.
+- Use explicit arguments. `--line-stdin` and an address list on stdin
+  (`--data -`) are unavailable here. A private passphrase pipe still works.
+- Only a fully `matched` file review returns `preflight_sha256`. Copy
+  that value to the following command and repeat your approval.
+
+```sh
+proxy-workbench proxybroker --provider west.txt east.list serve --types HTTP -s \
+  --data owned.txt --workbench-data DATA --account ACCOUNT_ID \
+  --revision REVISION --confirm-owner --confirm-preflight SHA256 --seconds 60
+```
+
+The digest binds the vault snapshot, account, revision, saved check,
+proposed TCP settings and the ordered files for each filter, including
+their paths, identities and contents. Keep the same settings and file
+order. You can choose the listener lifetime and JSON output separately.
+This comparison is available for ordinary TCP only. It grants no access
+by itself. The usual freshness, policy, budget and port checks still apply.
+
+A change detected before binding prevents startup, even if a replacement
+file still contains the address. The listener rechecks the files before
+announcing the port and on its monitoring loop (about once per second).
+If it detects a change or loses read access, it closes the port and
+reports `filter_changed`. Changes between observations may go undetected.
+After a mismatch, a vault update or an expired check, review the current
+inputs again. A new review requires a current successful account check.
+
+Python can obtain the same result and start the same synchronous CLI
+entry point. Supply `directory`, `account_id` and `revision` from your
+own approved account. Both calls prompt for the vault passphrase.
+
+```python
+from proxy_workbench import proxybroker
+
+command = ["--provider", "west.txt", "east.list", "serve",
+           "--types", "HTTP", "-s", "--data", "owned.txt"]
+report = proxybroker.preflight(command, data=directory, account=account_id,
+                               revision=revision, confirm_owner=True, check_files=True)
+if report["result"] == "matched":
+    print("Local filters match. Review before starting.")
+```
+
+Once you decide to start the port, call the following in the same session.
+
+```python
+status = proxybroker.main([*command, "--workbench-data", str(directory),
+                           "--account", account_id, "--revision", str(revision),
+                           "--confirm-owner", "--confirm-preflight", report["preflight_sha256"],
+                           "--seconds", "60"])
 ```
 
 ## Start a personal port from the CLI
@@ -1602,8 +1676,9 @@ The approved upstream must occur in `owned.txt` and in at least one of
 the provider files. Use the same [credential-free list formats](#filter-by-an-existing-address-list)
 as for `find`, with the upstream address, excluding its login. The files
 cannot choose an account, change the destination policy or enable rotation.
-The command reads them once before opening the listener. Empty or mismatched
-lists cannot start the port. Never use `--data -` or `-i -` together with
+By default the command reads them once before opening the listener.
+[Confirm a file review](#check-and-pin-local-filters) to monitor them during use.
+Empty or mismatched lists cannot start the port. Never use `--data -` or `-i -` together with
 `--passphrase-stdin`. Omit these filters with `--list-accounts`.
 
 Without `-s`, the schemes in `--types` are alternatives. With `-s` or
