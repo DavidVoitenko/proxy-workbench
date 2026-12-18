@@ -87,33 +87,45 @@ class ProgressVersion:
                 return {job: visible[job] for job in ids if job in visible}
         return self._shared_read(key, read)
 
-    def result_window(self, path, version, store, job, after, size):
-        """Skip only a previously scanned empty prefix of this exact snapshot."""
+    def result_window(self, path, version, store, job, after, size, *, full_batch=False):
+        """Remember only the index positions of sparse windows in one commit."""
         key = job.id, after
         start = after
         if version is not None:
             with self._lock:
                 saved = self._result_gaps.get(key) if self._version == version else None
-            # The first sample precedes BEGIN and the job lookup pinned
-            # this snapshot. Membership can change without a new job event.
-            if saved is not None:
-                if self.sample(path) == version:
-                    start = saved
+            # Membership can change without a new job event. Bracket the
+            # snapshot with samples before skipping *any* part of a scan.
+            if saved is not None and self.sample(path) == version:
+                positions, end = saved
+                if positions and (size <= len(positions) or end is not None):
+                    selected = positions[:size]
+                    rows = store._result_rows(job, after, size, selected)
+                    if len(rows) == len(selected):
+                        return rows, None if len(rows) == size else end
                 else:
-                    version = None
-        rows = store.result_events(job, after_seq=start, limit=size)
+                    # A larger page may extend beyond the saved positions.
+                    # A known empty window can advance straight to its end.
+                    start = positions[0] - 1 if positions else end
+
+        # After 32 matches the small-queue probes are unlikely to help.
+        # The unrestricted query still checks every row in the new snapshot.
+        if full_batch:
+            rows = store._result_rows(job, start, size)
+        else:
+            rows = store.result_events(job, after_seq=start, limit=size)
         end = None if len(rows) == size else store.last_seq(job.id)
-        if version is not None and start == after:
-            # A partial item has a verdict but no observation. Remember
-            # only long gaps before the first SQL row, never its contents
-            # or the result of any subsequent Python validation.
-            stop = rows[0][0] - 1 if rows else end
+        if version is not None:
+            # Include gaps between rows and after the last row. Store up
+            # to 32 sequence numbers, before any Python validation. Never
+            # retain observations, addresses or the caller's response.
+            stop = rows[-1][0] if end is None else end
             if stop - after >= 128 and self.sample(path) == version:
                 with self._lock:
                     if self._version == version:
                         if len(self._result_gaps) >= 32 and key not in self._result_gaps:
                             self._result_gaps.pop(next(iter(self._result_gaps)))
-                        self._result_gaps[key] = stop
+                        self._result_gaps[key] = tuple(row[0] for row in rows), end
         return rows, end
 
     def result_hints(self, path, version, store, job, batch, history):
@@ -579,6 +591,7 @@ def results(service, call):
         apiv1.require_permission(call.principal, permission, service.clock())
     with service._job_reader(stream=True) as store:
         job = service._read_job(store, call, job_id)
+        previous_job = store._last_job
         if job.kind not in ('check', 'recheck', 'quick_test', 'run'):
             raise apiv1.field_error('id', 'expected a check job')
         # After a server restart no in-memory history can reject a bad
@@ -587,20 +600,31 @@ def results(service, call):
             raise apiv1.field_error('cursor', 'expected a positive result sequence')
 
     def read():
+        nonlocal previous_job
         after = int(call.query.get('cursor_seq', 0))
         remaining = min(int(call.query.get('limit') or 100), apiv1.MAX_PAGE_LIMIT)
         until = time.monotonic() + float(call.query.get('wait_s', 0))
+        resume = 'cursor_seq' in call.query
+        version = None
+        if service._reuse_stream_reader and (resume or call.query.get('history')):
+            # One sample precedes every batch. Check it again inside the
+            # snapshot before using any shared positions or history.
+            version = service._progress_version.sample(service.db_path)
+        full_batch = False
         while remaining:
             # Bound payload materialization even for long sample histories.
             size = min(32, remaining)
-            version = None
-            resume = after == call.query.get('cursor_seq')
-            if service._reuse_stream_reader and (resume or call.query.get('history')):
-                version = service._progress_version.sample(service.db_path)
             with service._job_reader(stream=True) as store:
+                # Reuse the frozen input only within this subscription.
+                # _read_job still checks access and JobStore compares every
+                # column against a fresh row before reusing a decoded scope.
+                if store is not None:
+                    store._last_job = previous_job
                 job = service._read_job(store, call, job_id)
+                previous_job = store._last_job
                 rows, end = service._progress_version.result_window(
-                    service.db_path, version if resume else None, store, job, after, size)
+                    service.db_path, version if resume else None, store, job, after, size, full_batch=full_batch)
+                full_batch = len(rows) == 32
                 batch = []
                 history = []
                 for seq, at, item, state, address, measured_in, raw in rows:
@@ -660,8 +684,7 @@ def events(service, call):
     job_id = str(call.params.get('id') or '')
     after = int(call.query.get('cursor_seq') or 0)
     with service._job_reader(stream=True) as store:
-        service._read_job(store, call, job_id)
-        events = store.events(job_id, after_seq=after, limit=min(int(call.query.get('limit') or 200), 1000))
-    items = [_event_dict(event) for event in events]
+        job = service._read_job(store, call, job_id)
+        items = store._event_page(job, after, min(int(call.query.get('limit') or 200), 1000))
     return {'items': items, 'stream_id': apiv1_stream(job_id), 'next_seq': None,
             'last_seq': items[-1]['seq'] if items else after}

@@ -18,6 +18,57 @@ Repeated pages can reuse two kinds of work.
   positions. Scans over temporary lists and masks containing access checks
   are evaluated again.
 
+## Resuming a saved job over HTTP
+
+For `GET /v1/jobs/{id}/results` and `GET /v1/jobs/{id}/events`, pass the last
+received SSE `id` back as `cursor` on the same stream. The next frame has a
+higher sequence number. Results can skip sequences because the journal also
+contains other events and some measurements no longer belong to the live
+collection. A cursor can survive a server restart. While the server is running,
+its bounded history can evict a cursor and return HTTP 409.
+
+The results reader checks job access and reads a new SQLite snapshot for each
+batch of up to 32 rows. It reuses the decoded job input within that request
+only while every stored job column matches. After a full batch it can skip
+the extra index probes used to detect small queues. For cursor reads, the
+server remembers up to 32 sparse windows of at most 32 sequence numbers each.
+It checks the database version around the snapshot, then fetches the rows
+again with the usual collection, membership, profile and observation checks.
+A commit or an uncertain version forces a fresh scan. Event pages decode
+each stored payload once and still remove the writer's idempotency key.
+
+### Local comparison with `550385a1`
+
+Each loopback HTTP server on macOS ARM64 with CPython 3.14.10 served one
+completed check with 50,000 synthetic observations and 100,004 job events.
+Each client opened its own connection using a synthetic scoped key. A
+barrier released the clients together. The table gives wall time in
+milliseconds until all clients read their full responses. Each value is the
+median of 12 paired trials after one warm-up per case. Two server processes
+used identical copies of the database and took turns going first. Response
+bodies matched byte for byte between versions.
+
+| Stream and page | 1 client before | 1 client after | 4 clients before | 4 clients after |
+| --- | ---: | ---: | ---: | ---: |
+| 128 results | 6.19 | 6.08 | 45.97 | 35.32 |
+| 500 events | 13.29 | 9.81 | 68.55 | 56.77 |
+| 128 results, large input | 123.52 | 16.65 | 498.86 | 74.74 |
+| 500 events, large input | 36.45 | 20.45 | 122.76 | 69.41 |
+| 2 results, sparse page | 25.36 | 1.51 | 191.04 | 5.99 |
+
+The cursors came from one-frame HTTP responses near verdict 40,000. The
+large-input case stored all 50,000 endpoint IDs in the job's `ids` filter.
+The sparse case kept the default input and removed 9,998 memberships between
+the two remaining results after the cursor. The first sparse read still scans
+the gap. With four clients that first read took 183.4 ms on the revised server.
+Dense pages with small inputs have little work to reuse. Timings depend on
+local load and the SQLite build.
+
+Run the loopback regression checks with
+`python -B -m unittest tests.test_saved_job_pages157 tests.test_job_stream169 tests.test_reads244 tests.test_api_pages196`.
+They exercise changes between batches, concurrent writers, membership
+restoration, redaction, permissions and cursor reuse after a restart.
+
 ## Simultaneous private batches
 
 The [batch endpoint](api.md#compare-saved-matches-from-one-collection) can share
