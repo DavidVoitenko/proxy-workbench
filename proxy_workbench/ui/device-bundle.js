@@ -38,6 +38,7 @@
     if (code === 'files_unverified') return uiLabel('personal.blocked');
     if (code === 'invalid_server_requirements') return compat('invalidPolicy');
     if (code === 'invalid_client_minimum') return text('minimum') + ' · ' + text('invalid');
+    if (code === 'client_release_mismatch') return text('conflict');
     if (code === 'invalid_version') return compat('invalidVersion');
     if (code === 'client_mismatch' || code === 'server_mismatch') {
       return (code === 'client_mismatch' ? compat('program') : 'server.json') + ' · ' + text('mismatch');
@@ -48,8 +49,11 @@
 
   function show(report, output) {
     const view = document.createDocumentFragment();
+    const release = report.client_platform
+      ? [text('recognized'), report.declared_version, report.client_platform].join(' · ')
+      : compat('saved') + ' ' + report.declared_version;
     view.append(node('h3', '', text('within_limits') + ' · ' + report.within_limits),
-      hint([report.program + ' · SHA-256 ✓', compat('saved') + ' ' + report.declared_version,
+      hint([report.program + ' · SHA-256 ✓', release,
         text('minimum') + ' ' + report.approved_minimum, compat('server') + ' ' + report.server_version +
         ' · SHA-256 ✓ (≥ ' + (report.server_minimum || '—') + ')'].join(' · ')), hint(compat('scope')));
     for (const bundle of report.bundles) {
@@ -100,13 +104,30 @@
     const minimum = input('text', {placeholder:'X.Y.Z', maxLength:11});
     for (const name of ['sing-box', 'mihomo', 'hiddify-core']) program.append(new Option(name, name));
     const owner = input('checkbox'), credentials = input('checkbox');
+    const identity = hint('');
+    identity.setAttribute('aria-live', 'polite');
     const bundles = [];
-    let revision = 0;
+    let revision = 0, selectedCore, known, observed;
+    let programChosen = false;
+    program.addEventListener('change', () => { programChosen = true; });
+    binary.addEventListener('change', identify);
+    // Chromium also emits cancel when the same path is reselected after replacement.
+    binary.addEventListener('cancel', () => {
+      if (binary.files[0] !== selectedCore) identify();
+    });
+    function conflict() {
+      if (!known) return '';
+      if (program.value !== known.program || version.value !== known.version) return text('conflict');
+      return binaryPin.value.toLowerCase() !== observed ? text('mismatch') : '';
+    }
     function invalidate(event) {
       revision++;
       output.replaceChildren();
       if (![owner, credentials].includes(event?.target)) owner.checked = credentials.checked = false;
-      check.disabled = !owner.checked;
+      const warning = conflict();
+      if (known) identity.textContent = [text('recognized'), known.program, known.version, known.platform,
+        warning].filter(Boolean).join(' · ');
+      check.disabled = !owner.checked || !observed || !!warning;
     }
     const add = button(text('add'), () => {
       if (bundles.length >= 16) return;
@@ -129,8 +150,8 @@
     });
     const check = button(uiLabel('assetReview.verify'), review);
     form.append(hint(text('help')), row(field(compat('policy'), server), field('server.json · SHA-256', serverPin)),
-      hint(text('release')), row(field(compat('program'), program), field(compat('version'), version),
-        field(text('minimum'), minimum)), row(field(compat('program'), binary), field('SHA-256', binaryPin)),
+      hint(text('release')), row(field(compat('program'), binary), field('SHA-256', binaryPin)), identity,
+      row(field(compat('program'), program), field(compat('version'), version), field(text('minimum'), minimum)),
       sets, row(add, remove), node('p', '', node('label', '', owner, text('owner'))),
       node('p', '', node('label', '', credentials, text('credentials'))), check);
     form.addEventListener('input', invalidate);
@@ -140,6 +161,45 @@
     panel.addEventListener('toggle', () => { if (!panel.open && panel.isConnected) render(); });
     root.replaceChildren(panel);
     add.click();
+
+    function resetClient(message = '') {
+      if (selectedCore) {
+        program.selectedIndex = -1;
+        programChosen = false;
+        version.value = binaryPin.value = minimum.value = '';
+      }
+      selectedCore = known = observed = null;
+      identity.textContent = message;
+      invalidate();
+    }
+
+    async function identify() {
+      resetClient();
+      const core = selectedCore = binary.files[0];
+      if (!core) return;
+      if (!core.size || core.size > 256 * mib) {
+        identity.textContent = text('invalid');
+        return;
+      }
+      identity.textContent = uiLabel('personal.working');
+      try {
+        // Fetch public pins only. No user digest or file is sent during identification.
+        const [{releases}, hash] = await Promise.all([
+          api('/api/device-bundle-review', {action:'client_releases'}), digest(core)
+        ]);
+        if (core !== selectedCore || !panel.isConnected) return;
+        known = releases[hash];
+        observed = hash;
+        if (known) {
+          if (!programChosen) program.value = known.program;
+          version.value ||= known.version;
+          binaryPin.value ||= hash;
+        } else identity.textContent = text('manual');
+        invalidate();
+      } catch {
+        if (core === selectedCore && panel.isConnected) identity.textContent = text('changed');
+      }
+    }
 
     async function selection() {
       const core = binary.files[0], policy = server.files[0];
@@ -164,12 +224,18 @@
         body.bundles.push({sha256:set.sha256, files, unexpected});
       }
       body.server.content = await encode(policy);
-      body.client.observed_sha256 = await digest(core);
+      body.client.observed_sha256 = await digest(core).catch(() => null);
+      if (core !== selectedCore) throw new Error();
+      if (body.client.observed_sha256 !== observed) {
+        binary.value = '';
+        resetClient(text('changed'));
+        throw new Error();
+      }
       return JSON.stringify(body);
     }
 
     async function review() {
-      if (form.disabled || !owner.checked) return;
+      if (form.disabled || check.disabled || !owner.checked) return;
       const ticket = ++revision;
       const live = () => ticket === revision && panel.open && panel.isConnected;
       form.disabled = true;
@@ -186,7 +252,7 @@
         const result = await response.json();
         if (!response.ok) throw Object.assign(new Error(), {code:result.code});
         verifying = true;
-        if (body !== await selection()) throw new Error();
+        if (result.client_platform !== (known?.platform ?? null) || body !== await selection()) throw new Error();
         if (live()) show(result, output);
       } catch (error) {
         if (live()) output.textContent = reason(verifying ? 'changed' : error.code);
