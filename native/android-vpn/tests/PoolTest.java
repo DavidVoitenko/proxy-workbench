@@ -62,33 +62,58 @@ public class PoolTest {
     private static void checks() {
         for (int size = 1; size <= 8; size++) {
             for (int mask = 0; mask < (1 << size); mask++) {
+                // Keep the first worker occupied while the second drains the queue.
                 Pool.Checks pass = new Pool.Checks(size, 100);
-                for (int i = 0; i < size; i++) {
+                if (pass.claim(100) != 0 || !pass.row(0).contains("Проверка…"))
+                    throw new AssertionError("Missing first worker");
+                for (int step = 1; step <= size; step++) {
+                    int i = step % size;
+                    long now = 100 + 10 * step;
+                    if (i != 0 && pass.claim(now) != i || pass.claim(now) >= 0)
+                        throw new AssertionError("Wrong launch order or more than two workers");
+                    if (pass.complete() || pass.selectable(1, now)
+                            || pass.record(-1, Pool.Check.ERROR, now) || pass.record(i, null, now)
+                            || pass.record(step + 1, Pool.Check.PASSED, now))
+                        throw new AssertionError("Accepted an unstarted or partial result");
                     Pool.Check outcome = (mask & (1 << i)) != 0 ? Pool.Check.PASSED :
                         i % 2 == 0 ? Pool.Check.FAILED : Pool.Check.ERROR;
-                    if (pass.pending() != i || pass.firstPassed(101) >= 0
-                            || pass.record(i + 1, outcome, 101) || !pass.record(i, outcome, 101)
-                            || pass.record(i, Pool.Check.PASSED, 102))
-                        throw new AssertionError("Out-of-order, duplicate or partial result accepted");
+                    if (!pass.record(i, outcome, now + 5) || pass.record(i, Pool.Check.PASSED, now + 6))
+                        throw new AssertionError("Missed or duplicated a result");
                 }
-                int expected = mask == 0 ? -1 : Integer.numberOfTrailingZeros(mask);
-                if (pass.firstPassed(103) != expected || pass.pending() >= 0
-                        || pass.firstPassed(100 + Pool.Checks.LIMIT_MS) >= 0)
-                    throw new AssertionError("Wrong first server or expired selection");
-                pass.stop();
-                if (pass.firstPassed(104) >= 0) throw new AssertionError("Cancelled selection");
+                if (!pass.complete() || pass.claim(200) >= 0 || pass.selectable(-1, 200)
+                        || pass.selectable(size, 200))
+                    throw new AssertionError("Invalid completed pass");
+                for (int i = 0; i < size; i++) {
+                    boolean passed = (mask & (1 << i)) != 0;
+                    String status = passed ? "DNS работает" :
+                        i % 2 == 0 ? "DNS не подтверждён" : "Ошибка проверки";
+                    String expected = "№" + (i + 1) + "  ·  " + status + "  ·  "
+                        + (i == 0 ? 10 * size + 5 : 5) + " мс";
+                    if (pass.selectable(i, 200) != passed || !pass.row(i).equals(expected))
+                        throw new AssertionError("Wrong choice, duration or label");
+                }
+                if (pass.selectable(0, 100 + Pool.Checks.LIMIT_MS) || pass.valid(200))
+                    throw new AssertionError("Expired pass revived");
             }
         }
         Pool.Checks partial = new Pool.Checks(3, 0);
-        partial.record(0, Pool.Check.PASSED, 1);
-        partial.record(1, Pool.Check.ERROR, 2);
-        if (!partial.report().equals("№1  ·  DNS работает\n№2  ·  Ошибка проверки\n№3  ·  Проверка…"))
-            throw new AssertionError("Unexpected report");
+        partial.claim(1);
+        partial.claim(2);
+        if (!partial.row(2).contains("В очереди") || partial.record(1, Pool.Check.PASSED, 1))
+            throw new AssertionError("Invalid queue or negative time");
         partial.stop();
-        if (partial.record(2, Pool.Check.PASSED, 3) || partial.pending() >= 0 || partial.firstPassed(3) >= 0)
+        if (partial.record(0, Pool.Check.PASSED, 3) || partial.record(1, Pool.Check.ERROR, 3)
+                || partial.claim(3) >= 0 || partial.selectable(0, 3))
             throw new AssertionError("Accepted a result after stop");
-        if (new Pool.Checks(1, 0).record(0, Pool.Check.PASSED, Pool.Checks.LIMIT_MS))
+        Pool.Checks expiring = new Pool.Checks(1, 0);
+        expiring.claim(0);
+        if (expiring.record(0, Pool.Check.PASSED, Pool.Checks.LIMIT_MS))
             throw new AssertionError("Accepted an expired result");
+        Pool.Checks closed = new Pool.Checks(1, 0);
+        closed.claim(0);
+        closed.record(0, Pool.Check.PASSED, 1);
+        closed.stop();
+        if (closed.selectable(0, 2)) throw new AssertionError("Selected after closing report");
         System.out.println("Foreground pool checks OK");
     }
 

@@ -121,6 +121,7 @@ public final class MainActivity extends Activity {
             packages.setVisibility(selected ? View.VISIBLE : View.GONE);
         });
         checks = new CheckPanel(this);
+        cellularOnly.setOnCheckedChangeListener((box, selected) -> checks.stop());
         check = button("Проверить пул без VPN", () -> {
             if (vault != null && idle() && preview == null)
                 checks.open(vault, cellularOnly.isChecked(), index -> options.check(index + 1));

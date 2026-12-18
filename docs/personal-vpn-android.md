@@ -208,27 +208,37 @@ no VPN. Android may remember an earlier system VPN permission.
 
 ### Check the pool before connecting
 
-While disconnected, select **Только на мобильной сети…** first if the
-check should use mobile data only. Tap **Проверить пул без VPN** and
-then **Проверить все**. This sends one TCP DNS query for the root name
-servers through each imported Trojan/TLS server in order, using your
-approved resolver. Mobile charges can apply. It uses the current default
-network and stops if that network changes, becomes blocked or loses
-eligibility. Mobile-only checks require validated cellular data as the
-default and never wait for Wi-Fi to disconnect.
+1. Disconnect VPN. If you want to use mobile data only, select
+   **Только на мобильной сети…** first. Tap **Проверить пул без VPN**.
+   Review the server count, DNS address and network mode. Mobile data
+   charges can apply.
+2. Tap **Проверить все**. Android has ten seconds to confirm the default
+   network. In mobile-only mode it must already be validated cellular data.
+   The app checks at most two of your saved servers at a time. Each check
+   sends one TCP DNS query for the root name servers through the selected
+   Trojan/TLS server to your approved resolver. There are no retries.
+3. Compare results in the saved order. Each row shows the server and
+   elapsed time in milliseconds, from dispatch to completion. This includes
+   local startup, TLS and DNS.
+   **DNS работает** means a matching answer arrived. **DNS не подтверждён**
+   means the path check failed. **Ошибка проверки** means the app could
+   not complete the measurement. A single exchange cannot predict
+   throughput or how another app will perform.
+4. When all rows finish, tap any row marked **DNS работает**, then
+   **Выбрать №…**. This changes the selected row on the main screen.
+   **Закрыть** keeps the previous choice, even if you marked another row.
+   If no server passed, close the report. The saved order, passwords and
+   backup permission stay unchanged.
+5. Tap **Подключить** separately to start VPN. It checks the chosen
+   server again. To make it the default for this saved pool,
+   see [editing the saved pool](#edit-the-saved-pool).
 
-The report uses the current saved server numbers. **DNS работает**
-means the server returned a matching answer. **DNS не подтверждён**
-means the path check failed. **Ошибка проверки** means the app could
-not complete the measurement. After the pass, **Выбрать №…** selects
-the first successful server. **Закрыть** keeps your selection. If none
-passed, the selection stays unchanged. Tap **Подключить** separately
-to start VPN, which repeats its own check. Backup permission is separate.
-
-Tap **Отмена** or leave the app to stop. The report is discarded on
-close, cancellation, a network change or five minutes after starting.
-There are no background checks, retries or VPN permission prompts from
-this action. A passed check covers only this DNS exchange.
+Tap **Отмена** or leave the app to stop and discard the report. The
+check also stops if the pool changes or the default network changes,
+becomes blocked or loses eligibility. Results expire five minutes after
+**Проверить все**, including time spent waiting for replies. Returning
+to the app or network does not resume a check. The app never picks a
+server or requests VPN permission during the check.
 
 ### Pause on Wi-Fi
 
@@ -469,10 +479,21 @@ a document directly instead of interacting with a file picker. It did not
 exercise a physical phone or establish hardware-backed key protection.
 
 The JVM pool test covered removal, promotion, rejected edits, credential
-redaction in previews, backup order and ordered results for one to eight servers,
-cancellation, expiration and the first successful selection. Local Go
+redaction in previews, backup order and all combinations of successful
+rows for one to eight servers. Simulated replies arrived out of order.
+The test checked the two-worker limit, elapsed times, cancellation,
+expiration and selection of any successful row after the pass. Local Go
 tests exercised the descriptor-free request, configuration without TUN
 and encrypted DNS on loopback. The Android connection is assessed separately from these core tests.
+
+An isolated Android 13 guest without a network adapter ran the test APK.
+It rejected a pool check while offline. Cancelling and recreating the
+screen left the encrypted pool intact. A separate lab build simulated
+network approval and delayed worker replies. It demonstrated the second
+server finishing first, selection only after both replies, closing
+without applying a choice, and rejection of stale replies and a changed
+pool. These UI checks did not measure real network latency or test
+parallel connections on a phone.
 
 JVM tests covered app selection, both routing modes, stale approval,
 partial setup failures, removal during recovery and retention through a
