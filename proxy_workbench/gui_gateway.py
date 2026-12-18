@@ -130,7 +130,7 @@ class GatewayMixin:
                     # DeliveryGuard keeps delivery blocked on failure. Still
                     # revoke the independent LAN grant, without logging secrets.
                     import logging
-                    logging.getLogger(__name__).error('vpn_interrupt_failed')
+                    logging.getLogger('proxy_workbench.gui').error('vpn_interrupt_failed')
             runner = getattr(self, 'gateway', None)
             if runner is None or getattr(self, '_gateway_closing', False):
                 return
