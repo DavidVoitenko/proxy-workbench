@@ -2,7 +2,7 @@
 import { withTieredDesktopSession } from './monitor.mjs';
 
 export { withTieredDesktopSession };
-export { withDesktopProxyConfiguration } from './monitor.mjs';
+export { reportRefusal, withDesktopProxyConfiguration } from './monitor.mjs';
 
 export async function withDesktopSession({ apiPort, apiToken, accessId, port, ownerHost, maxChecks }, use) {
     if (typeof use !== 'function') throw new Error('Specify a session callback');

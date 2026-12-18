@@ -258,6 +258,17 @@ its goal while the filtered list still has a shortfall. Progress and the
 measurement stream cover the original queue. Keep the same latency options
 when polling with an ETag.
 
+To keep reused addresses first while polling a running job, omit `sort`.
+
+```sh
+workbench_api "$base/jobs/${job_id:?}?progress=true&matches=true&max_latency_ms=150" | jq .matches
+```
+
+On current databases with SQLite 3.38 or later, Workbench can skip decoding
+saved results that clearly exceed the limit as it reads each address page.
+Ambiguous measurements still go through the full checks. A future-dated
+observation can prevent an ETag even if its latency exceeds the limit.
+
 For a short latency-ranked list from a long job, SQLite first reads the
 measurements that can affect the ranking. Workbench validates each
 potential winner against the job and the current access rules before

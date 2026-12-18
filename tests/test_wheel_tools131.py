@@ -79,7 +79,7 @@ class WheelResources(unittest.TestCase):
                        'export_events_bundle', 'export_events_github', 'vpn_linux_portal', 'mcp_playwright_windows',
                        'change_monitor_snapshot', 'exit_screen', 'ipv6_pair_export', 'portable_upgrade',
                        'desktop_updates_database', 'asset_catalog_restore', 'ipv6_pair_checkpoint',
-                       'telegram_probe', 'vpn_linux_recovery',
+                       'telegram_probe', 'vpn_linux_recovery', '_node_yaml',
                        'desktop_updates_restart', 'device_bundle_linux', 'personal_dial', 'scrapoxy_port',
                        'group_network_lab', 'network_lab', 'network_recovery', 'proposal_sample', 'source_sample',
                        'private_matches', 'phone_control_port', 'api_job_reads', 'api_collections',

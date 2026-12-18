@@ -96,6 +96,16 @@
 чтение списков отменяется при ближайшей записи прогресса. Начатые проверки
 завершаются с прежними ограничениями и учётом расхода.
 
+Если при достижении `want` вы поставили задание на паузу во время
+отмены другого списка или произошёл сбой при закрытии очереди, возобновите
+то же задание. Служба сначала пересчитает найденные адреса по действующим
+замерам. Если их достаточно, она завершит поиск без повторного чтения
+отменённого списка. Уже начатый запрос останется в расходе сбора.
+
+Если за время паузы замер устарел и цель снова не достигнута, служба
+возобновит чтение недостающего списка одновременно с проверкой ожидающих
+адресов. Обе операции используют остатки своих бюджетов.
+
 При повторном выборе тех же списков их порядок и дубликаты не влияют
 на восстановление. Если связь оборвалась во время чтения одного списка,
 служба повторно загружает только его.
@@ -292,7 +302,7 @@ CLI сверяет оставшиеся адреса со следующими �
 ## Проверка
 
 ```sh
-python -m unittest tests.test_run_stream_recovery tests.test_resume_recovery_127 tests.test_pipeline_find_pause tests.test_run_resume_129
+python -m unittest tests.test_run_stream_recovery tests.test_recovery227 tests.test_resume_recovery_127 tests.test_pipeline_find_pause tests.test_run_resume_129
 python -m unittest tests.test_run_feed_recovery130 tests.test_run_queue_cost131 tests.test_run_resume_cost131
 python -m unittest tests.test_run_unstable_resume131 tests.test_run_protocol_resume132 tests.test_run_batch_limit133 tests.test_run_start134 tests.test_run_eta135 tests.test_cli_run_eta136
 python -m unittest tests.test_resume_recovery168 tests.test_cli_resume_close tests.test_cli_recovery_budget tests.test_stream_continue196

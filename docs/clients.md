@@ -136,6 +136,47 @@ Neither changes the behavior of `launch_chromium`, ordinary spider requests
 or `ScrapyGatewayMiddleware`. Do not retry a failure by scheduling the URL
 through an unsigned client.
 
+## Report a signed service refusal
+
+An operator may want a client to stop a particular route if their own
+health endpoint returns a known refusal page with status 200. Enable
+[route headers and feedback](owner-fetch.md#request-route-headers-on-the-local-http-response)
+and issue the normal authenticated local POST with
+`request_receipt:true` and `route_headers:true`. Save a trusted SHA-256
+digest of the exact refusal body separately. Use nonempty fixture bytes
+from your own service. Do not derive the expected digest from the reply
+under test.
+
+In a synchronous Playwright request handler, give the **local Desktop
+API response** to the helper. Keep the capability and response out of
+traces, caches, queue metadata and shared logs. Use your actual loopback
+GUI port and private header file.
+
+```python
+from pathlib import Path
+from proxy_workbench import clients
+
+options = dict(port=8765, header_file=Path.home() / "wba-private/fetch.header",
+               refusal_sha256=known_refusal_digest)
+result = clients.report_playwright_refusal(response, **options)
+```
+
+In an async Scrapy callback for the same local request, use
+
+```python
+result = await clients.report_scrapy_refusal(response, **options)
+```
+
+Both helpers require an exact `http://127.0.0.1:PORT/api/fetch` response,
+successful delivery and valid receipt. The comparison uses the decoded
+response body. A mismatch returns `{"reported": false}` without loading
+the capability file. A match sends exactly one local report and returns
+`reported: true` and `retry_after` in seconds. Stop requests for at least
+this period. On `GatewayError`, stop and check the service and receipt.
+The helper cannot resolve a lost reply by sending the report again.
+There is no request to the remote page, metadata inspection of another
+session or automatic change of proxy.
+
 ## Verification scope
 
 The local integration check used HTTPX 0.29.0, Requests 2.34.2, Scrapy 2.20.0 and Playwright 1.66.0 with installed Chrome. Each client made one request through a password-protected loopback gateway. The test server received all four requests without the gateway password. Additional checks verified that HTTPX and Requests returned HTTP 429 without retrying.

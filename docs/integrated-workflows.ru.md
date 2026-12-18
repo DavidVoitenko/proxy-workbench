@@ -6,6 +6,9 @@
 
 ## Новые команды и действия
 
+- Восстановление поиска в [CLI и службе](run-stream-recovery.md#поведение-после-возобновления) сверяет сохранённую цель по действующим замерам. Для [сайта и эхо по IPv6](personal-history.md#resume-a-site-and-echo-check) можно выбрать до четырёх параллельных строк.
+- [Сохранённых клиентов Scrapoxy](migration-from-scrapoxy.md#возобновление-работы-клиентов-после-перезапуска) можно перепроверить перед запуском порта. Из [файла ссылок SOCKS5](telegram-profile.md#import-your-own-socks5-links) в выгрузку попадают только совпавшие записи со свежими проверками.
+- [Ожидание профиля](vpn-subscription.md#watch-one-refresh-after-a-core-or-profile-change) в API владельца позволяет отозвать ссылку во время ожидания. Для нескольких программ доступна [обязательная проверка совместимости](device-bundle.md#require-every-client-to-pass-in-offline-ci).
 - [Ожидание результатов](watch-jobs.md#continue-an-interrupted-wait-for-matches) продолжается после перезапуска с исходным сроком. [Уже полученные пары IPv6](personal-history.md#export-completed-site-and-echo-matches) можно выгрузить без нового запроса.
 - [Проверка SSH с `--exact`](ssh-port.md#keep-completed-failures-when-resuming-from-the-cli) сохраняет и ошибки. [Выбор одного узла](personal-nodes.md#open-one-passed-row-from-a-fresh-cli-check) по квитанции не требует повторной проверки всех строк.
 - Для согласованного запроса к своей странице [резервная группа](owner-fetch.md#allow-a-second-listener-before-connect) доступна только до CONNECT. [Ожидание восстановления VPN](vpn-linux-status.md#wait-for-recovery-after-a-wi-fi-interruption) требует нового события и более поздней сверки правил.

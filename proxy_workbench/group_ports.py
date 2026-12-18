@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from contextlib import closing
 from dataclasses import dataclass
+import hmac
 import ipaddress
 import json
 import os
@@ -136,12 +137,49 @@ def _tagged(data, tag):
                     for value in item['tags'])}
 
 
+class _ServiceHolds:
+    """Forget reports on Desktop exit. Only group ports in this manager share them."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._until = {}
+        self._key = secrets.token_bytes(32)
+
+    def _pair(self, endpoint, host):
+        name = str(host).lower().removesuffix('.')
+        return hmac.digest(self._key, (endpoint + '\0' + name).encode('utf-8'), 'sha256')
+
+    def pause(self, endpoint, host, seconds):
+        key = self._pair(endpoint, host)
+        with self._lock:
+            now = time.monotonic()
+            live = {k: end for k, end in self._until.items() if end > now}
+            if len(live) >= 32 and key not in live:
+                raise GroupPortError('busy')
+            live[key] = max(live.get(key, 0), now + seconds)
+            self._until = live
+
+    def blocked(self, endpoint, host, port):
+        if port != 443 or not self._until:
+            return False
+        key = self._pair(endpoint, host)
+        with self._lock:
+            end = self._until.get(key)
+            if end is None:
+                return False
+            if end > time.monotonic():
+                return True
+            self._until.pop(key)
+            return False
+
+
 class _GroupPool(gateway.Pool):
     """Filter before installing rows so neither client options nor retries can broaden the group."""
 
     def __init__(self, *args, group, exports, scope, reserved_ports, quarantine_cache=None,
-                 target_index=None, **kwargs):
+                 target_index=None, service_holds=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.service_holds = service_holds
         self.exports = exports
         self.group = group
         self.route_policy = route_policy.Policy(group['route_policy']) if 'route_policy' in group else None
@@ -279,6 +317,7 @@ class GroupPorts:
         self._clock = clock
         self._exports = api.Exports(self.data / 'exports')
         self._quarantine_cache = gateway_quarantine.for_folder(self.data)
+        self._service_holds = _ServiceHolds()
         self._target_index = group_targets.TargetIndex(self.data)
         self._groups = {}
         self._listeners = {}
@@ -459,7 +498,8 @@ class GroupPorts:
                                   profile_revision=scope[2])
         return _GroupPool(self.data, filters=filters, default_binding=binding, group=group,
                           exports=self._exports, scope=scope, reserved_ports=self._reserved_ports,
-                          quarantine_cache=self._quarantine_cache, target_index=self._target_index)
+                          quarantine_cache=self._quarantine_cache, target_index=self._target_index,
+                          service_holds=self._service_holds)
 
     def _reserved_ports(self):
         # Edits replace the dictionary as a whole. A gateway refresh must
@@ -572,6 +612,13 @@ class GroupPorts:
                     or binding.port != group['port'] or not self.verify_listener_binding(binding)):
                 raise GroupPortError('binding_mismatch')
             return binding
+
+    def pause_delivery(self, binding, endpoint, host, seconds):
+        # Only the signed delivery handler can supply this in-process binding.
+        with self._lock:
+            if not self.verify_listener_binding(binding):
+                raise GroupPortError('binding_mismatch')
+            self._service_holds.pause(endpoint, host, seconds)
 
     def resolve_group(self, selector):
         """Resolve a configured group by 16-hex id or exact unique name."""

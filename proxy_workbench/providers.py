@@ -105,7 +105,7 @@ class WebsharePages:
                 raise _invalid()
             self.expected = result['count']
             self._pages[page] = (len(result['results']), signature)
-            if self.checkpoint and tag:
+            if self.checkpoint and tag and _safe_validator(tag, result):
                 # Do not keep arbitrary provider fields or the continuation URL.
                 fields = ('id', 'valid', 'proxy_address', 'port', 'username', 'password', 'country_code')
                 rows = [{key: row.get(key) for key in fields} if row['valid']
@@ -114,6 +114,12 @@ class WebsharePages:
                                                     next='more' if result['next'] is not None else None))
             else:
                 self.cache.pop(page, None)
+
+    def forget_body(self, page):
+        # Only encrypted checkpoints contain cached rows. Retain the proof
+        # so a later full response must still match the original page.
+        self.cache.pop(page)
+        self.checkpoint()
 
     def pause(self):
         with self._lock:
@@ -127,6 +133,13 @@ class WebsharePages:
             return dict(progress_id=self.progress_id, state='cancelling' if self.cancel.is_set() else self.state,
                         page=self.page, pages=len(self._pages), records=sum(x[0] for x in self._pages.values()),
                         expected=self.expected)
+
+
+def _safe_validator(tag, result):
+    # A provider can echo a proxy credential in a syntactically valid ETag.
+    # Check restored pages too, including checkpoints from earlier versions.
+    return not any(row[field] in tag for row in result['results'] if row['valid']
+                   for field in ('username', 'password'))
 
 
 def _check_page_time(deadline, resume, code='provider_limit'):
@@ -143,6 +156,9 @@ def _check_page_time(deadline, resume, code='provider_limit'):
 def _webshare_page(client, url, params, headers, cached, resume, cancelled, deadline, remaining):
     # A validator is local to this exact account and page. A weak, missing or
     # mismatched response tag cannot authorize reusing rows, even on a 304.
+    if cached and not _safe_validator(cached[0], cached[2]):
+        resume.forget_body(params['page'])
+        cached = None
     for candidate in ((cached, None) if cached else (None,)):
         if cancelled and cancelled():
             raise personal.PersonalError('unavailable')
@@ -150,6 +166,8 @@ def _webshare_page(client, url, params, headers, cached, resume, cancelled, dead
         request_headers = dict(headers)
         if candidate:
             request_headers['If-None-Match'] = candidate[0]
+        # A provider cookie must not change which list a later page selects.
+        client.cookies.clear()
         with client.stream('GET', url, params=params, headers=request_headers) as reply:
             if reply.status_code in (401, 403):
                 raise personal.PersonalError('provider_key')
@@ -157,14 +175,23 @@ def _webshare_page(client, url, params, headers, cached, resume, cancelled, dead
                 resume.retryable = reply.status_code in (408, 429, 500, 502, 503, 504)
             provider_lists.check_rate_limit(reply)
             tag = provider_lists.strong_etag(reply.headers)
-            if reply.status_code == 304 and candidate:
-                if tag != candidate[0]:
+            if candidate and reply.status_code in (200, 304, 412):
+                previous, size, result = candidate
+                if (reply.status_code == 304 and tag == previous
+                        and reply.headers.get('content-length', str(size)) == str(size)
+                        and reply.headers.get('content-encoding', 'identity').lower() == 'identity'):
+                    if size > remaining:
+                        raise personal.PersonalError('provider_limit')
+                    _check_page_time(deadline, resume)
+                    return result, tag, size
+                # Keep the proof but revoke the old body before a replacement
+                # can fail mid-read or the one unconditional GET can be paused.
+                if reply.status_code != 200 or tag != previous:
+                    resume.forget_body(params['page'])
+                if reply.status_code != 200:
                     continue
-                _, size, result = candidate
-                if size > remaining:
-                    raise personal.PersonalError('provider_limit')
-                _check_page_time(deadline, resume)
-                return result, tag, size
+            if reply.status_code in (304, 412):
+                raise _invalid()
             if reply.status_code != 200:
                 raise personal.PersonalError('provider_unavailable')
             declared = provider_lists._list_length(reply)

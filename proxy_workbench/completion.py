@@ -40,7 +40,7 @@ _LIST_INPUT = '--format= --plain= --except-file= --except-name='
 _TOOLS = {
     'verify-release': '--all= --commit= --json',
     'verify-release/save': '--commit= --proof= --json',
-    'verify-release/check': '--commit= --proof= --proof-sha256= --file= --json',
+    'verify-release/check': '--commit= --proof= --proof-sha256= --file= --platform= --json',
     'wireguard-profile': '--conf= --stdin --register-nm --connect-nm= --disconnect-nm= --export-nm= --nm-user= --confirm=',
     'vpn': '--data= --archive= --repair= --download --mirror= --status --inventory --rollback',
     'vpn-leaks': '--before= --after= --policy= --webrtc-before= --webrtc-after= --timezone',
@@ -289,6 +289,8 @@ def _grammar(names):
     table['value/home-metrics/--format'] = home_metrics.OUTPUT_FILES.keys()
     table['value/vpn-conflicts/--format'] = ['auto', 'json', *(k for k in vpn_conflicts.FORMATS if k != 'records')]
     table['value/vpn-conflicts/--lang'] = vpn_conflicts.LANGUAGES
+    from . import release_provenance
+    table['value/verify-release/check/--platform'] = release_provenance.PLATFORMS
     table['value/vpn-policy/windows-service/--arch'] = ['amd64', 'arm64']
     table['value/vpn-policy/linux-guard/--systemd'] = ['arm64', 'amd64']
     table['value/vpn-policy/admission/--transport'] = ['tcp', 'udp', 'quic']

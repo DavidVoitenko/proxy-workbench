@@ -7,6 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import stat
 import sys
 from tempfile import TemporaryDirectory
 
@@ -22,25 +23,69 @@ class InvalidProof(Exception):
 
 
 def check_folder(folder):
-    if (str(folder).startswith(('//', '\\\\')) or folder.is_symlink() or not folder.is_dir()
-            or getattr(folder, 'is_junction', lambda: False)()):
+    folder = folder.absolute()
+    if str(folder).startswith(('//', '\\\\')):
         raise origin.VerificationError('local_files')
+    # macOS uses system aliases for its temporary directories.
+    if sys.platform == 'darwin' and folder.parts[1:2] in (('tmp',), ('var',)):
+        folder = Path('/private', *folder.parts[1:])
+    for part in (*reversed(folder.parents), folder):
+        info = part.lstat()
+        if (not stat.S_ISDIR(info.st_mode)
+                or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+            raise origin.VerificationError('local_files')
 
 
-def inventory(folder, names, *, exact):
+def file_stamp(path):
+    info = path.lstat()
+    if info.st_nlink != 1:
+        raise files.Refusal('local_file_required')
+    return files._file_stamp(info)
+
+
+def inventory(folder, names):
     check_folder(folder)
     entries = {p.name for p in folder.iterdir()}
-    if not names <= entries or (exact and names != entries):
+    if names != entries:
         raise origin.VerificationError('local_files')
-    return {folder / name: files._stamp(folder / name) for name in sorted(names)}
+    return {folder / name: file_stamp(folder / name) for name in sorted(names)}
 
 
-def digest_assets(stamps):
-    digests = {}
-    for path, stamp in stamps.items():
-        with files._checked_open(path, stamp) as stream:
-            digests[path.name] = files._digest(stream, stamp[2])
-    return digests
+class DirectoryError(origin.VerificationError):
+    def __init__(self, missing, extra, mismatched, unsafe):
+        code = 'local_files' if missing or extra or unsafe else 'mismatch'
+        super().__init__(code, next(iter(missing or unsafe or mismatched), None))
+        self.details = dict(missing_files=missing, extra_files=extra,
+                            mismatched_files=mismatched, unsafe_files=unsafe)
+
+
+def file_digest(path, stamp):
+    with files._checked_open(path, stamp) as stream:
+        return files._digest(stream, stamp[2])
+
+
+def check_directory(folder, names, expected, *, exact):
+    """Compare every expected local asset before passing any paths to gh."""
+    entries = {path.name for path in folder.iterdir()}
+    missing, extra = sorted(names - entries), sorted(entries - names) if exact else []
+    stamps, mismatched, unsafe = {}, [], []
+    # Extra names are diagnostic data only. Never open them or descend into them.
+    for name in sorted(names & entries):
+        path = folder / name
+        try:
+            stamp = file_stamp(path)
+            digest = file_digest(path, stamp)
+        except (OSError, files.Refusal):
+            unsafe.append(name)
+            continue
+        if digest != expected[name]:
+            mismatched.append(name)
+        stamps[path] = stamp
+    if missing or extra or mismatched or unsafe:
+        raise DirectoryError(missing, extra, mismatched, unsafe)
+    if exact and inventory(folder, names) != stamps:
+        raise origin.VerificationError('changed')
+    return stamps
 
 
 def check_index(digests):
@@ -49,7 +94,7 @@ def check_index(digests):
 
 
 def read_proof(path, pin, expected, names):
-    stamp = files._stamp(path)
+    stamp = file_stamp(path)
     with files._checked_open(path, stamp) as stream:
         raw = stream.read(MAX_PROOF + 1)
     if len(raw) > MAX_PROOF or hashlib.sha256(raw).hexdigest() != pin:
@@ -106,15 +151,17 @@ def verify(args):
             raise origin.VerificationError('local_files')
     else:
         folder = args.directory.absolute()
-        selected = assets
+        selected = origin.asset_names(args.tag, args.platform) if args.platform else assets
     names = selected | {origin.INDEX}
-    stamps = inventory(folder, names, exact=not args.file)
+    check_folder(folder)
+    check_folder(args.proof.parent)
     if str(args.proof).startswith(('//', '\\\\')) or args.proof.parent.samefile(folder):
         raise InvalidProof(tr('Сохраните доказательство вне папки загрузок.',
                               'Keep the proof outside the downloads.'))
-    digests = digest_assets(stamps)
     proof = dict(format='release-attestations-v1', tag=args.tag, commit=args.commit)
     if saving:
+        stamps = inventory(folder, names)
+        digests = {path.name: file_digest(path, stamp) for path, stamp in stamps.items()}
         check_index(digests)
         if args.proof.exists() or args.proof.is_symlink():
             raise InvalidProof(tr('Укажите новое имя файла доказательства.', 'Use a new proof file.'))
@@ -128,9 +175,7 @@ def verify(args):
         proof.update(digests=digests, root=trusted_root.decode('utf-8'), bundles={})
     else:
         proof, proof_stamp = read_proof(args.proof, args.proof_sha256, proof, assets | {origin.INDEX})
-        for name, digest in digests.items():
-            if digest != proof['digests'][name]:
-                raise origin.VerificationError('mismatch', name)
+        stamps = check_directory(folder, names, proof['digests'], exact=not args.file)
 
     with TemporaryDirectory() as temp:
         scratch = Path(temp).absolute()
@@ -152,14 +197,17 @@ def verify(args):
         if origin.release_info(args.tag, args.commit)[1] != digests:
             raise origin.VerificationError('changed')
     else:
-        files._require_unchanged(args.proof, proof_stamp)
+        check_folder(args.proof.parent)
+        if file_stamp(args.proof) != proof_stamp:
+            raise origin.VerificationError('changed')
     if args.file:
         # Unselected entries do not affect this result. Recheck every selected
         # file and the shared index without listing the downloads a second time.
         check_folder(folder)
         for path, stamp in stamps.items():
-            files._require_unchanged(path, stamp)
-    elif inventory(folder, names, exact=True) != stamps:
+            if file_stamp(path) != stamp:
+                raise origin.VerificationError('changed', path.name)
+    elif inventory(folder, names) != stamps:
         raise origin.VerificationError('changed')
     if saving:
         raw = json.dumps(proof, sort_keys=True, separators=(',', ':')).encode('utf-8')
@@ -168,7 +216,7 @@ def verify(args):
         with args.proof.open('xb') as stream:
             stream.write(raw)
         return hashlib.sha256(raw).hexdigest(), sorted(digests)
-    return args.proof_sha256, sorted(digests)
+    return args.proof_sha256, sorted(names)
 
 
 class _Once(argparse.Action):
@@ -197,11 +245,14 @@ def main(argv=None, *, prog=None):
             'все аттестованные файлы с SHA256SUMS, без updates.json и посторонних файлов',
             'all attested files including SHA256SUMS, excluding updates.json and other extras'))
         if action == 'check':
+            command.add_argument('--platform', action='append', choices=origin.PLATFORMS, help=tr(
+                'для DIR требовать только указанные комплекты платформ и SHA256SUMS, можно повторять',
+                'for DIR require exactly the selected platform sets and SHA256SUMS, repeat to combine sets'))
             target.add_argument('--file', type=Path, action='append', metavar='FILE', help=tr(
                 'повторите для каждого файла выпуска с исходным именем в одной папке с SHA256SUMS',
                 'repeat for each release asset with its original name in the same folder as SHA256SUMS'))
         else:
-            command.set_defaults(file=None)
+            command.set_defaults(file=None, platform=None)
         command.add_argument('--commit', required=True, action=_Once, type=str.lower, help=tr(
             'независимо проверенный коммит (40 шестнадцатеричных цифр)',
             'independently reviewed commit (40 hex digits)'))
@@ -214,6 +265,9 @@ def main(argv=None, *, prog=None):
                 'independently retained SHA-256 printed by save (64 hex digits)'))
         command.add_argument('--json', action='store_true', help=tr('отчёт JSON', 'print JSON report'))
     args = parser.parse_args(argv)
+    if args.platform and (args.file or len(set(args.platform)) != len(args.platform)):
+        parser.error(tr('Для --platform укажите папку и разные платформы.',
+                        'Use --platform with a directory and distinct platforms.'))
     if args.file and len(set(args.file)) != len(args.file):
         parser.error(tr('Повтор пути в --file', 'Duplicate --file path'))
     if args.action == 'check' and not re.fullmatch('[a-f0-9]{64}', args.proof_sha256):
@@ -223,6 +277,8 @@ def main(argv=None, *, prog=None):
                   workflow=origin.WORKFLOW, publisher_verified=False, malware_scan_performed=False,
                   scope='release' if not args.file else 'file' if len(args.file) == 1 else 'files',
                   ok=False, verified_files=[])
+    if args.platform:
+        report.update(scope='platforms', platforms=sorted(args.platform))
     try:
         pin, verified = verify(args)
         report.update(ok=True, code='verified', tag=args.tag, commit=args.commit, proof_sha256=pin,
@@ -231,11 +287,16 @@ def main(argv=None, *, prog=None):
                           'Publisher and file safety unchecked. Offline checks cannot detect later uploads.'))
     except origin.VerificationError as error:
         message = origin.MESSAGES[error.code]
+        if isinstance(error, DirectoryError):
+            report.update(error.details)
         if error.code == 'invalid_target':
             message = tr('Нужны тег vX.Y.Z и полный хеш коммита.', 'Supply a vX.Y.Z tag and full commit hash.')
         elif error.code == 'local_files' and args.file:
             message = tr('Укажите разные файлы одного выпуска с исходными именами в одной папке с SHA256SUMS.',
                          'Use distinct original filenames from one release in the same folder as SHA256SUMS.')
+        elif error.code == 'local_files' and args.platform:
+            message = tr('Нужны только обычные файлы выбранных платформ и SHA256SUMS, без ссылок.',
+                         'Use only regular files for the selected platforms and SHA256SUMS, without links.')
         elif error.code == 'local_files':
             message = tr('Нужна отдельная папка со всеми аттестованными файлами, включая SHA256SUMS.',
                          'Use a dedicated folder with exactly the attested files including SHA256SUMS.')
@@ -250,7 +311,7 @@ def main(argv=None, *, prog=None):
             'Файл недоступен, повреждён или изменился во время проверки.',
             'File unavailable, malformed or changed during verification.'))
     if args.json:
-        print(json.dumps(report, ensure_ascii=False))
+        print(json.dumps(report, ensure_ascii='extra_files' in report))
     elif report['ok']:
         if args.action == 'save':
             print('Proof SHA-256', report['proof_sha256'])
@@ -261,7 +322,18 @@ def main(argv=None, *, prog=None):
         else:
             print(tr('Проверено файлов: {} для {} ({})', '{} files verified for {} ({})').format(
                 len(report['verified_files']), args.tag, args.commit))
+            if args.platform:
+                print(tr('Только платформы', 'Selected platforms only'), ', '.join(report['platforms']))
         print(report['message'])
     else:
-        print(report['message'], report.get('failed_file') or '', file=sys.stderr)
+        if 'missing_files' in report:
+            print(report['message'], file=sys.stderr)
+            for key, label in [('missing_files', tr('Отсутствуют', 'Missing')),
+                               ('extra_files', tr('Лишние', 'Extra')),
+                               ('mismatched_files', tr('Не совпадает SHA-256', 'SHA-256 mismatch')),
+                               ('unsafe_files', tr('Недоступны или небезопасны', 'Unavailable or unsafe'))]:
+                if report[key]:
+                    print(label, ', '.join(ascii(name) for name in report[key]), file=sys.stderr)
+        else:
+            print(report['message'], report.get('failed_file') or '', file=sys.stderr)
     return 0 if report['ok'] else 1

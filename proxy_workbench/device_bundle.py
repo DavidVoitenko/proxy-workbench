@@ -56,6 +56,9 @@ def _parser():
                         help='with --server-data, specify the server minimum for each program (mihomo, sing-box or hiddify-core)')
     parser.add_argument('--confirm-client-check', action='store_true',
                         help='allow pinned local programs to check private profiles offline, even in preview')
+    parser.add_argument('--require-client-matrix', action='store_true',
+                        help='require at least two distinct pinned client releases against one server policy '
+                             'and fail even preview if any client cannot pass')
     parser.add_argument('--confirm-loopback-check', action='store_true',
                         help='with --server-data, require every client and protocol to pass a synthetic '
                              'exchange (HTTP, HTTPS and SOCKS5 over TCP, macOS or Linux, even in preview)')
@@ -201,6 +204,13 @@ def _client_pins(args, targets):
             minimums[target] = device_bundle_check.approved_minimum(target[0], text)
         if minimums.keys() != pins.keys():
             raise VpnError('missing_client_minimum')
+    if args.require_client_matrix:
+        if len(targets) < 2:
+            raise VpnError('multiple_clients_required')
+        if len(pins) != len(targets):
+            raise VpnError('missing_client_pin')
+        if not (args.server_data or args.server_requirements):
+            raise VpnError('server_probe_required')
     return pins, minimums
 
 
@@ -483,6 +493,8 @@ def _manifest(plan, files):
     # reject unfamiliar sources rather than silently weaken the next check.
     if plan['server_source'] != 'installed_core':
         doc['server_source'] = plan['server_source']
+    if plan.get('client_matrix_required'):
+        doc['client_matrix_required'] = True
     if plan.get('loopback_required'):
         doc['loopback_required'] = True
     if plan.get('running_exchange_required'):
@@ -498,6 +510,9 @@ def _approved_profiles(raw, digest):
         source = 'installed_core'
         if type(doc) is dict and doc.get('server_source') in ('snapshot', 'running_core'):
             source = doc.pop('server_source')
+        matrix = type(doc) is dict and doc.get('client_matrix_required') is True
+        if matrix:
+            del doc['client_matrix_required']
         loopback = type(doc) is dict and doc.get('loopback_required') is True
         if loopback and source != 'snapshot':
             del doc['loopback_required']
@@ -517,7 +532,9 @@ def _approved_profiles(raw, digest):
                 raise ValueError
             previous = device_bundle_check.approved_minimum(kind, item['installed'])
             profiles[kind, version] = previous, item['sha256']
-        return profiles, doc['server_sha256'], source, loopback, exchange
+        if matrix and len(profiles) < 2:
+            raise ValueError
+        return profiles, doc['server_sha256'], source, loopback, exchange, matrix
     except (ValueError, KeyError, TypeError, RecursionError):
         raise VpnError('invalid_manifest') from None
 
@@ -533,6 +550,27 @@ def _inventory(folder, names):
     if files.keys() != names:
         raise VpnError('missing_file')
     return workspace_transfer._stat_stamp(info), files
+
+
+def _client_outcome(rows, matrix):
+    checks = [row['client_check'] for row in rows]
+    if any(check['compatibility'] == 'incompatible' for check in checks):
+        return 'client_incompatible'
+    if any(check['status'] != 'passed' or check['compatibility'] != 'compatible' for check in checks):
+        return 'client_unverified'
+    # Two previously distinct sing-box labels can now refer to the same release.
+    if matrix and len({(c['program'], c['installed_version']) for c in checks}) != len(checks):
+        return 'duplicate_client'
+    return 'ok'
+
+
+def _verify_plan(rows, pins, server, check_source):
+    checked = [(row['client'], pins[row['client'], row['version']], row['client_check']['installed_version'])
+               for row in rows if 'client_check' in row and row['client_check']['status'] == 'passed']
+    with device_bundle_check.verified_versions(checked):
+        if server:
+            server.recheck()
+        check_source()
 
 
 def _recheck(args):
@@ -558,8 +596,12 @@ def _recheck(args):
         raw = _read(folder / 'bundle.json', 8192)
     except FileNotFoundError:
         raise VpnError('missing_manifest') from None
-    profiles, snapshot_hash, previous_source, required, exchange = _approved_profiles(
+    profiles, snapshot_hash, previous_source, required, exchange, matrix = _approved_profiles(
         raw, args.manifest_sha256[0].lower())
+    if matrix:
+        args.require_client_matrix = True
+        if previous_source == 'installed_core' and not args.server_data:
+            raise VpnError('server_probe_required')
     if previous_source == 'running_core' and not args.running_server:
         raise VpnError('running_server_required')
     if exchange and not args.confirm_running_exchange:
@@ -614,12 +656,7 @@ def _recheck(args):
                                            loopback_server=server.pin if args.confirm_loopback_check else None)
         server.check_exchange(kind, pins[target], report)
         rows.append(dict(client=kind, version=version, client_check=report))
-    outcomes = {row['client_check']['compatibility'] for row in rows}
-    code = 'ok'
-    if 'incompatible' in outcomes:
-        code = 'client_incompatible'
-    elif 'unverified' in outcomes:
-        code = 'client_unverified'
+    code = _client_outcome(rows, args.require_client_matrix)
     plan = dict(schema='device-bundle-recheck/1', ok=code == 'ok', code=code, written=False,
                 previous_server_version=snapshot['serverVersion'], previous_server_source=previous_source,
                 server_version=current_version, server_source=server.source, clients=rows, client_import='unknown')
@@ -627,11 +664,18 @@ def _recheck(args):
         plan['loopback_required'] = True
     if args.confirm_running_exchange:
         plan['running_exchange_required'] = True
-    if not args.reissue or not plan['ok'] or args.confirm is None:
+    if args.require_client_matrix:
+        plan['client_matrix_required'] = True
+    if not args.reissue or not plan['ok']:
+        if args.require_client_matrix and plan['ok']:
+            _verify_plan(rows, pins, server, check_source)
+        else:
+            server.recheck()
+            check_source()
+        return plan
+    if args.confirm is None and not args.require_client_matrix:
         server.recheck()
         check_source()
-    if not args.reissue or not plan['ok']:
-        return plan
 
     plan.update(reissue=True, credentials_confirmed=args.confirm_credentials)
     files = {}
@@ -701,12 +745,18 @@ def _bundle(args):
         plan['clients'].append(row)
         if data is not None:
             files[row['filename']] = data
-    if server and args.confirm is None:
+    if server and args.confirm is None and not args.require_client_matrix:
         server.recheck_running()
     if args.confirm_loopback_check:
         plan['loopback_required'] = True
     if args.confirm_running_exchange:
         plan['running_exchange_required'] = True
+    if args.require_client_matrix:
+        plan['client_matrix_required'] = True
+        code = _client_outcome(plan['clients'], True)
+        if code != 'ok':
+            server.recheck_running()
+            return dict(plan, ok=False, written=False, confirmation=None, code=code)
     if args.confirm_loopback_check or args.confirm_running_exchange:
         if any(not row['ready'] for row in plan['clients']):
             # Keep each row's own diagnosis, but never offer partial approval.
@@ -746,6 +796,8 @@ def _finish(plan, files, source, original, output, parent, server, pins, check_s
         digest.update(bytes.fromhex(pin.sha256))
     fingerprint = digest.hexdigest()
     if confirm is None:
+        if plan.get('client_matrix_required'):
+            _verify_plan(plan['clients'], pins, server, check_source)
         return dict(plan, ok=True, written=False, confirmation=fingerprint if files else None)
     if not files:
         if all(row.get('client_check', {}).get('compatibility') == 'unverified' for row in plan['clients']):
@@ -755,12 +807,7 @@ def _finish(plan, files, source, original, output, parent, server, pins, check_s
         raise VpnError('plan_changed')
 
     def recheck():
-        checked = [(row['client'], pins[row['client'], row['version']], row['client_check']['installed_version'])
-                   for row in plan['clients'] if row['ready'] and 'client_check' in row]
-        with device_bundle_check.verified_versions(checked):
-            if server:
-                server.recheck()
-            check_source()
+        _verify_plan(plan['clients'], pins, server, check_source)
 
     _publish(output, parent, files, recheck)
     return dict(plan, ok=True, written=True)
@@ -772,6 +819,8 @@ def _loopback_label(check):
 
 
 def _show(plan):
+    if plan.get('client_matrix_required'):
+        print('Client matrix', 'passed' if plan['ok'] else plan['code'])
     if 'previous_server_version' in plan:
         print('Server version', plan['previous_server_version'], '->', plan['server_version'])
         print('Server source', plan['previous_server_source'], '->', plan['server_source'])
@@ -830,6 +879,8 @@ def _show(plan):
         print('Bundle written')
     elif plan['confirmation']:
         print('Preview only. Repeat with --confirm', plan['confirmation'])
+    elif plan.get('client_matrix_required'):
+        print('Bundle withheld. Every client must pass.')
     elif plan.get('code') == 'running_exchange_incomplete':
         print('Bundle withheld. Every client must pass the running server check.')
     elif plan.get('code') == 'loopback_incomplete':

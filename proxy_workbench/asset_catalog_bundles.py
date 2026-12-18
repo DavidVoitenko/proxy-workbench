@@ -175,8 +175,17 @@ def update_set(args, public, doc, signature, raw, unchanged):
     def load(path, key):
         return _set_selection(path, key, folder, args)
 
+    def check_install():
+        # Before reserving a newer floor, authenticate the restored status,
+        # selection and history. install() already hashes the live database.
+        unchanged()
+        highest = country_db._history_version(history)
+        if highest and highest < args.version and _stamp(history / f'v{highest}' / 'set-restored'):
+            from .asset_catalog_restore import country_revision
+            country_revision(target, revalidate=True)
+
     with (nullcontext() if args.preview else dist._writer(cache)):
-        geo = country_db.install(review, public, doc, signature, raw, unchanged, allow_current=True)
+        geo = country_db.install(review, public, doc, signature, raw, check_install, allow_current=True)
         if args.recover_set is not None:
             _require(geo['code'] == 'geoip_current' or geo.get('metadata_only'), 'set_recovery_unavailable')
         pair = select(review, public, doc, unchanged, load=load)
@@ -211,7 +220,7 @@ def update_set(args, public, doc, signature, raw, unchanged):
             else:
                 args.install_geoip = geo_pin
                 checkpoint = plan if before is not None and pair_pin is not None else None
-                geo = country_db.install(args, public, doc, signature, raw, unchanged, writer=writer,
+                geo = country_db.install(args, public, doc, signature, raw, check_install, writer=writer,
                                          set_plan=checkpoint)
                 geo.pop('install_sha256')
             installed = country_db._stamps(target)

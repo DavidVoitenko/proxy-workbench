@@ -2307,6 +2307,8 @@
     'workspace.scrapoxy.saveClients': "保存端口和客户端分配",
     'workspace.scrapoxy.saveClientsHelp': "将加密文件中所有已保存的客户端分配替换为此端口、所选行及其国家。密码不会保存。",
     'workspace.scrapoxy.clientsSaved': "端口和客户端分配已保存。",
+    'workspace.scrapoxy.recheckClients': "重新检查已保存的客户端",
+    'workspace.scrapoxy.recheckClientsHelp': "选择支持出口国家识别的已保存 HTTPS 配置文件。仅检查分配给这些客户端的账户。检查后，请分别确认端口和新密码的发放。",
     'workspace.scrapoxy.resumeClients': "恢复已保存的客户端",
     'workspace.scrapoxy.resumeHelp': "请核对已保存的端口和登录名。确认后，每个客户端都需要新密码。",
     'workspace.scrapoxy.resumeBlocked': "没有符合已保存国家的可用匹配。请再次检查账户。",

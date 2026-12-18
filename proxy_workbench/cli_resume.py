@@ -203,6 +203,44 @@ class CollectionRun:
             batches.deadline_s -= self.cost.get('seconds', 0)
             batches.deadline = batches.started_at + batches.deadline_s
 
+    async def replay_goal(self, config, *, geo, recheck, **selection):
+        """Check the saved queues before reopening any input or contacting a judge."""
+        from .overlap import CheckBatches
+        from .proxytool import country_resolver, scan
+
+        want = self.scope.filters['want']
+        # A saved progress counter can lag a committed observation or include
+        # evidence which has since expired. Use the queue only as an upper bound.
+        done = sum(self.db.execute(
+            "SELECT count(*) FROM job_item WHERE job_id=? AND state='done'", (job_id,)
+        ).fetchone()[0] for job_id in self.recovered)
+        if done < want:
+            return None
+
+        # The scanner owns freshness, current membership and selection rules.
+        # Keep its distinct IP sets separate until the whole goal is proven.
+        replay = CheckBatches(max_requests=None, max_bytes=None, deadline_s=None)
+        replay.summary.update(self.batches.summary)
+        for job_id in self.recovered:
+            state = {}
+            country_of = country_resolver(self.db, geo, job_id=job_id if selection['country_basis'] == 'endpoint'
+                                          else None)
+            await scan(self.db, config, job_store=self.store, job_id=job_id, country_of=country_of,
+                       run_state=state, progress=False, include_finished=True, _finished_only=True,
+                       _batches=replay, want=want, recheck=recheck, **selection)
+            replay.summary = replay.combined(state)
+            replay.batches += 1
+        summary = replay.summary
+        if summary.get('found', 0) < want:
+            return None
+
+        # The final source commit may have outlived the last frozen batch.
+        replay.draining = True
+        waiting = len(self.take_queue(replay))
+        summary.update(state='partial' if waiting else 'complete', stop_reason='want_reached',
+                       pending=waiting, scope_candidates=summary['checked'] + waiting)
+        return summary
+
     def _save_progress(self, state, summary=None):
         # Recovery replays each immutable batch to rebuild the distinct
         # result sets. Retain the previous snapshot until replay catches up.
@@ -263,17 +301,27 @@ class CollectionRun:
             self.save_batches()
             return job_id
 
-    def finish(self, summary):
+    def finish(self, summary, *, replayed=False):
         with self.store._write():
             # A limit or a goal may stop a recovered run before it visits
             # every paused queue. Do not strand an orphaned CLI job.
             for job_id in self.pending:
-                if self.store.job(job_id).state == 'paused':
+                paused = self.store.job(job_id).state == 'paused'
+                if paused:
                     self.start(job_id)
-                    self.store.finish(job_id, state='partial', reason_code=summary.get('stop_reason'))
+                    self.store.finish(job_id, state=None if replayed else 'partial',
+                                      reason_code=summary.get('stop_reason'))
+                if paused or replayed:
                     count = self.store.unfinished(job_id)
                     summary['pending'] += count
                     summary['scope_candidates'] += count
+            if replayed:
+                if summary['pending']:
+                    summary['state'] = 'partial'
+                self.pending.clear()
+                if self.previous.get('active_requests'):
+                    self.store.save_checkpoint(self.root, 'collection',
+                                               dict(self.previous, active_requests=0), emit=False)
             self._save_progress('succeeded' if summary.get('state') == 'complete' else 'partial', summary)
             self.store.drop_checkpoint(self.root, 'cli_resume')
 

@@ -8,6 +8,7 @@ from contextlib import ExitStack, closing
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import hashlib
+import hmac
 from html import escape
 from importlib.resources import files
 import json
@@ -281,6 +282,16 @@ def _candidates(desk, ids=None):
     return rows
 
 
+def _vault_measurement(desk, item, endpoint):
+    store = desk._store('file')
+    access = desk._access(store, item)
+    with store.resolve(access.id, access_revision=item['revision']) as resolved:
+        credentials = (personal._credential(resolved.username, 'socks5', login=True),
+                       personal._credential(resolved.password, 'socks5'))
+    stamp = item['checked_at']
+    return _Measurement(endpoint, stamp, stamp + core.DEFAULT_MAX_AGE_SECONDS, item['latency_ms'], credentials)
+
+
 def _from_vault(desk, selected, target, parent):
     from . import workspace_transfer
     rows = _candidates(desk)
@@ -292,16 +303,7 @@ def _from_vault(desk, selected, target, parent):
     chosen = [rows[token] for token in selected]
     if len({endpoint for _, endpoint, _ in chosen}) != len(chosen):
         raise ProfileError('duplicate_endpoint')
-    store = desk._store('file')
-    results = []
-    for item, endpoint, _ in chosen:
-        access = desk._access(store, item)
-        with store.resolve(access.id, access_revision=item['revision']) as resolved:
-            credentials = (personal._credential(resolved.username, 'socks5', login=True),
-                           personal._credential(resolved.password, 'socks5'))
-        stamp = item['checked_at']
-        results.append(_Measurement(endpoint, stamp, stamp + core.DEFAULT_MAX_AGE_SECONDS,
-                                    item['latency_ms'], credentials))
+    results = [_vault_measurement(desk, item, endpoint) for item, endpoint, _ in chosen]
     results.sort(key=lambda result: result.latency)
     _require_fresh(results)
 
@@ -325,7 +327,7 @@ def _check_selection(args, source, token_pattern):
             or any(not re.fullmatch(token_pattern, token) for token in args.select)):
         raise ProfileError('invalid_arguments')
     if args.select and (not args.confirm or checking and not args.confirm_network
-                        or export and not args.confirm_credentials):
+                        or export and not args.file and not args.confirm_credentials):
         raise ProfileError('confirmation_required')
 
 
@@ -333,7 +335,8 @@ def _vault_command(args):
     from . import file_vault, group_plan, proxybroker_serve, proxytool, secrets, workspace_transfer
     from .maintenance import exclusive_lock
 
-    _check_selection(args, args.data, '[a-f0-9]{32}')
+    if not args.socks_links:
+        _check_selection(args, args.data, '[a-f0-9]{32}')
     if not file_vault.supported():
         raise ProfileError('vault_unsupported')
     try:
@@ -356,6 +359,8 @@ def _vault_command(args):
                 raise ProfileError('gui_or_manager_busy') from None
             desk = stack.enter_context(closing(personal.PersonalDesk(data, file_only=True)))
             proxybroker_serve._unlock(desk, args.passphrase_stdin)
+            if args.socks_links:
+                return _socks_import(args, desk)
             return _from_vault(desk, args.select, target, parent)
     except ProfileError:
         raise
@@ -455,7 +460,7 @@ def _private_path(value):
     return path, parent
 
 
-def _mtproto_source(source):
+def _private_source(source):
     from . import workspace_transfer
     path, parent = _private_path(source)
     info = path.lstat()
@@ -468,6 +473,146 @@ def _mtproto_source(source):
         raise ProfileError('source_changed')
     stamp = (str(path), parent.st_dev, parent.st_ino, workspace_transfer._stat_stamp(info))
     return raw, stamp
+
+
+def _socks_link(line):
+    prefix, _, query = line.partition('?')
+    if prefix not in ('tg://socks', 'https://t.me/socks') or query.count('&') not in (1, 3):
+        raise ValueError
+    fields = {}
+    for part in query.split('&'):
+        key, _, value = part.partition('=')
+        # Decode values once. Require escapes for delimiters, including a
+        # literal plus, so re-encoding cannot silently change credentials.
+        if (key not in ('server', 'port', 'user', 'pass') or key in fields
+                or not re.fullmatch(r'(?:[A-Za-z0-9._~:-]|%[0-9A-Fa-f]{2})+', value)):
+            raise ValueError
+        fields[key] = unquote(value, errors='strict')
+    server = fields.get('server', '')
+    host = route_policy._host(server)
+    if (str(host) != server or type(host) is str and vpn_sensitive._name(host) != host
+            or not re.fullmatch('[1-9][0-9]{0,4}', fields.get('port', '')) or int(fields['port']) > 65535):
+        raise ValueError
+    endpoint = Endpoint('socks5', server, int(fields['port']), getattr(host, 'version', None))
+    user, password = fields.get('user'), fields.get('pass')
+    if user is not None:
+        personal._credential(user, 'socks5', login=True)
+        personal._credential(password, 'socks5')
+        if '\ufffd' in user + password:
+            raise ValueError
+    _link('socks', fields)
+    return personal.Entry(endpoint, user, password)
+
+
+def _socks_rows(raw):
+    try:
+        text = raw.decode('ascii').replace('\r\n', '\n').removesuffix('\n')
+        lines = text.split('\n', MAX_BATCH) if text else []
+        if not 1 <= len(lines) <= MAX_BATCH:
+            raise ProfileError('invalid_batch_size')
+        rows = {}
+        for number, line in enumerate(lines, 1):
+            link = _socks_link(line)
+            if link.endpoint in rows:
+                raise ProfileError('duplicate_endpoint')
+            rows[link.endpoint] = number, link
+        return rows
+    except ProfileError:
+        raise
+    except (ValueError, personal.PersonalError):
+        raise ProfileError('invalid_socks_link') from None
+
+
+def _socks_matches(args, desk, links):
+    if desk is None:
+        source = args.file[0]
+        snapshot = _snapshot(source)
+        results = _measurements(snapshot[1], batch=True)
+        _require_fresh(results)
+
+        def recheck():
+            if _snapshot(source, 'source_changed') != snapshot:
+                raise ProfileError('source_changed')
+            _require_fresh(results)
+
+        proof = hashlib.sha256(json.dumps(snapshot[0]).encode() + snapshot[1]).hexdigest()
+        return {result.endpoint: (proof, result) for result in results
+                if result.endpoint in links and links[result.endpoint][1].username is None}, recheck
+
+    matches = {}
+    for token, (item, endpoint, _) in _candidates(desk).items():
+        if endpoint not in links:
+            continue
+        _, link = links[endpoint]
+        if link.username is None:
+            continue
+        result = _vault_measurement(desk, item, endpoint)
+        username, password = result.credentials
+        if hmac.compare_digest(username.encode(), link.username.encode()) and hmac.compare_digest(
+                password.encode(), link.password.encode()):
+            if endpoint in matches:
+                raise ProfileError('duplicate_endpoint')
+            matches[endpoint] = token, result
+
+    def recheck():
+        current = _candidates(desk)
+        if any(token not in current for token, _ in matches.values()):
+            raise ProfileError('selection_changed')
+
+    return matches, recheck
+
+
+def _socks_import(args, desk=None):
+    from . import workspace_transfer
+    try:
+        source = args.socks_links[0]
+        snapshot = _private_source(source)
+        links = _socks_rows(snapshot[0])
+        matches, check_proof = _socks_matches(args, desk, links)
+        rows = {}
+        for endpoint, (proof, result) in matches.items():
+            number, _ = links[endpoint]
+            # No credential hash in the preview. File identity and the
+            # exact check bind the row, and we compare credentials anew.
+            binding = [snapshot[1], number, proof, endpoint.canonical]
+            token = 's5-' + hashlib.sha256(json.dumps(binding).encode()).hexdigest()[:32]
+            rows[token] = result, dict(file_row=number, token=token, checked_at=result.checked,
+                                       latency_ms=result.latency)
+        status = dict(protocol='socks5', telegram_tested=False)
+        if not args.select:
+            preview = sorted((row for _, row in rows.values()), key=lambda row: row['latency_ms'])
+            return dict(status, rows=preview, unmatched=len(links) - len(rows))
+        if not rows.keys() >= set(args.select):
+            raise ProfileError('selection_changed')
+        results = sorted((rows[token][0] for token in args.select), key=lambda result: result.latency)
+        target, parent = _private_path(args.output[0])
+        if target.suffix.lower() != '.html':
+            raise ProfileError('html_required')
+        if target.exists():
+            raise ProfileError('output_exists')
+
+        def recheck():
+            check_proof()
+            if _private_source(source) != snapshot:
+                raise ProfileError('source_changed')
+            if not os.path.samestat(_private_path(target)[1], parent):
+                raise ProfileError('unsafe_path')
+            _require_fresh(results)
+
+        workspace_transfer._publish_file(target, _page(results), parent, recheck)
+        return dict(status, written=True, format='html', count=len(results))
+    except ProfileError:
+        raise
+    except workspace_transfer.WorkspaceTransferError as exc:
+        raise ProfileError(exc.code) from None
+    except FileNotFoundError:
+        raise ProfileError('invalid_path') from None
+    except (OSError, TypeError, ValueError, NotImplementedError):
+        raise ProfileError('unavailable') from None
+
+
+def _mtproto_source(source):
+    return _private_source(source)
 
 
 def _mtproto_command(args):
@@ -544,6 +689,8 @@ def _parser() -> argparse.ArgumentParser:
                         help='Preview your private MTProto JSON file offline (no handshake or app test)')
     source.add_argument('--mtproto-links', action='append', metavar='PATH',
                         help='Preview a private local file with one personal tg://proxy or https://t.me/proxy link per line')
+    parser.add_argument('--socks-links', action='append', metavar='PATH',
+                        help='Match private tg://socks or https://t.me/socks links offline against --file or --data')
     parser.add_argument('--select', nargs='+', action='extend', default=[], metavar='TOKEN',
                         help=f'Select 1–{MAX_BATCH} preview tokens. Offline MTProto export preserves selection order')
     parser.add_argument('--check-mtproto', action='store_true',
@@ -567,7 +714,13 @@ def main(argv=None):
         if ((args.check_mtproto or args.confirm_network) and not (args.mtproto or args.mtproto_links)
                 or args.confirm_network and not args.check_mtproto):
             raise ProfileError('invalid_arguments')
-        if args.data:
+        if args.socks_links:
+            if (len(args.socks_links) != 1 or not (args.file or args.data)
+                    or args.file and (args.confirm_credentials or args.passphrase_stdin)):
+                raise ProfileError('invalid_arguments')
+            _check_selection(args, args.data or args.file, 's5-[a-f0-9]{32}')
+            result = _vault_command(args) if args.data else _socks_import(args)
+        elif args.data:
             result = _vault_command(args)
         elif args.mtproto or args.mtproto_links:
             result = _mtproto_command(args)

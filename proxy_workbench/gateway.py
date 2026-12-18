@@ -1653,6 +1653,8 @@ class Gateway:
         won = False
         strict = bool(session and self.pool._sticky(binding, sticky) == 'strict')
 
+        holds = getattr(self.pool, 'service_holds', None)
+
         def start_next():
             if self.traffic_budget is not None and self.traffic_budget.exhausted:
                 raise TrafficLimit
@@ -1660,6 +1662,11 @@ class Gateway:
                                       sticky=sticky, binding=binding, commit_session=strict)
             if lease is None:
                 return False
+            if holds is not None and holds.blocked(lease.proxy, host, port):
+                # A site-specific report stops this request. Do not penalize
+                # the endpoint globally, retry it or select a replacement.
+                lease.release()
+                raise DestinationDenied('SERVICE_PAUSED')
             tried.add(lease.proxy)
             self.pool.stats['retries'] += len(tried) > 1
             task = asyncio.ensure_future(asyncio.wait_for(

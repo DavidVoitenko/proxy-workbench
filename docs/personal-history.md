@@ -553,8 +553,8 @@ with code 3. Setup errors give 2 and Ctrl+C gives 130.
 
 1. Add `--checkpoint morning` to the command above. Pick a new name
    starting with a lowercase ASCII letter, followed by up to 31 lowercase
-   letters, digits, underscores or hyphens. A checkpoint runs the echo
-   first and saves each result before starting the next GET.
+   letters, digits, underscores or hyphens. Each line runs the echo
+   first and saves its result before starting the site GET.
 2. Press Ctrl+C once to pause, or let the command stop at its deadline
    or a service refusal. Check `progress.remaining` for the number of
    unfinished GETs. Honor any service pause. If `progress.retry_at` is
@@ -565,7 +565,7 @@ with code 3. Setup errors give 2 and Ctrl+C gives 130.
    order, proxy addresses, logins and passwords. The command checks the
    local denylist again. It also works in a new terminal process.
 
-Only missing and interrupted sides run again. A recorded HTTP failure
+By default, only missing and interrupted sides run again. A recorded HTTP failure
 (including a refusal) remains a result. For example, after the first echo
 finishes in a three-line batch, five GETs remain. The report keeps all three
 lines in order and shows `progress.reused` as 1. Resuming a completed batch
@@ -585,6 +585,31 @@ the original inputs and local route information. Anyone able to reproduce
 those values could read the checkpoint. The file contains no raw addresses,
 credentials, URLs or response bodies. Remove the JSON file when you no
 longer need it and the command has exited.
+
+##### Check several lines in parallel
+
+Add `--checkpoint morning --workers 2` to the site command above when
+both services allow two simultaneous requests. Choose 1–4 workers. The
+default is one. Each worker checks one line at a time. A slow echo on
+line 1 can overlap a complete check on line 2. Results stay in input
+order and each line uses its own proxy login and socket observations.
+All workers share four request starts per second and one 120-second
+deadline per invocation. There are still at most two GETs per line.
+
+A refusal or service pause stops new starts across all workers. Requests
+already in flight can finish. If several services specify a wait, the
+latest `progress.retry_at` applies. Resume with `--resume morning` and
+the same input and confirmations. Omit `--workers` or repeat the original
+value shown in `limits.workers`.
+
+With two or more workers the command saves a reservation before each
+request. If the command stops before it saves the reply, that side stays
+`unconfirmed`, even if the request never reached the service. Resume
+skips reserved sides to avoid sending a duplicate. `progress.remaining`
+counts only sides still eligible to run. `progress.reused` includes
+prior reservations. Check `progress.unconfirmed` for the number without
+a confirmed outcome. Even when nothing remains to send, such a run exits
+with code 3 and those sides supply no match.
 
 ##### Export completed site and echo matches
 

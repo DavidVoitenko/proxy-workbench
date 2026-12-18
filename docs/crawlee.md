@@ -5,6 +5,8 @@ or run health checks through an existing **private** Proxy Workbench gateway. Th
 an in-memory request queue and a single operator-supplied DNS name. Each
 check makes one local `GET /status` and, when ready, one HTTPS
 `HEAD /health` on port 443. Only the HTTP status is returned.
+For a response you already received through signed owner fetch, use the
+separate [refusal callback](#report-a-refusal-for-one-signed-delivery).
 
 Use the lowercase DNS name of a test service you own where `HEAD /health`
 is permitted. Supply the hostname alone, without a scheme, port, user
@@ -15,7 +17,7 @@ for the entire check.
 ## Install the local packages
 
 Both adapters ship in `integrations/crawlee` in the source checkout. Their
-public entry points require an authenticated Desktop session, an explicitly
+monitor entry points require an authenticated Desktop session, an explicitly
 selected personal listener port and the exact approved host. Installation
 does not start a listener or contact Desktop. Neither package needs to be
 published. Use the absolute path to your checkout in place of
@@ -45,6 +47,70 @@ npm ls @crawlee/basic@4.0.1
 npm install --offline --ignore-scripts --no-audit --install-links /path/to/proxy-workbench/integrations/crawlee
 node --input-type=module -e "import { withDesktopSession, monitorFromDesktop, withTieredDesktopSession } from 'proxy-workbench-crawlee'"
 ```
+
+## Report a refusal for one signed delivery
+
+Use this callback inside your own Crawlee request handler when your approved
+service has returned a known denial in a successful signed response. Keep
+the signed response and the scoped fetch token in private application memory.
+Avoid request queues, dataset storage, logs and command-line arguments.
+The personal listener HEAD monitor has no signed delivery to report.
+
+1. [Configure signed owner fetch](owner-fetch.md#configure-the-desktop)
+   for the exact service and group. Before launching Desktop enable
+   `PROXY_WORKBENCH_FETCH_FEEDBACK=1`, `PROXY_WORKBENCH_FETCH_UPSTREAM=1`
+   and `PROXY_WORKBENCH_FETCH_ROUTE_FEEDBACK=1`. Limit this access to
+   callers trusted with upstream addresses.
+2. Use the [saved session](owner-fetch.md#session-requests-from-local-scripts)
+   pair from that response or a fresh receipt from a signed request made
+   with both `request_receipt: true` and `route_headers: true`. Keep the
+   receipt with the original response. Both forms expire within 120 seconds.
+3. Disable retries and stop processing the service on refusal, including
+   when reporting fails. Call the helper once with the verified Desktop
+   port and the scoped `pwb_fetch_…` capability. Never pass the general
+   Desktop token. The helper sends only the delivery identifiers and
+   refusal flags to `POST /api/fetch` on `127.0.0.1`, authenticated with
+   `X-Workbench-Fetch-Token`. It follows no redirects and opens no tunnel.
+
+For a saved delivery, supply the boolean result of your own refusal check.
+Here `saved` is the original session response. A private session file
+already contains the two fields used for `delivery`.
+
+```python
+from proxy_workbench_crawlee import report_refusal
+
+pause = await report_refusal(
+    api_port=desktop_port, fetch_token=fetch_token,
+    delivery={"client_session": saved["client_session"],
+              "delivery_id": saved["delivery"]["delivery_id"]},
+    refused=owner_refused,
+)
+```
+
+For a receipt, the helper can match the original response bytes to a
+known SHA-256 digest of your service's denial message. Configure the
+64 lowercase hex digits independently of the response under test.
+
+```js
+import { reportRefusal } from 'proxy-workbench-crawlee';
+
+const pause = await reportRefusal({
+    apiPort: desktopPort, fetchToken,
+    delivery: { receipt: response.receipt },
+    body: Buffer.from(response.body_base64, 'base64'),
+    denialSha256: knownDenialDigest,
+});
+```
+
+Either language accepts either identifier form and either check. Use
+`refused` alone or provide nonempty `body` bytes and `denial_sha256`
+(JavaScript `denialSha256`). A false decision or digest mismatch returns
+`None` or `null` without contacting Desktop. Body bytes stay local.
+Only a confirmed [service pause](owner-fetch.md#pause-a-reported-proxy-for-your-own-service)
+returns `{"paused":true,"scope":"endpoint_service","retry_after":900}`.
+Honor the actual returned delay in seconds, which can be longer.
+Invalid inputs, stale deliveries, rejected reports and unconfirmed pauses
+raise an error. Do not resubmit a report or switch routes.
 
 ## Read the approved port from Desktop
 
@@ -322,6 +388,11 @@ original status. There is no automatic retry, direct connection fallback,
 link discovery or change of gateway. Stop the private listener when finished.
 
 ## Offline verification
+
+Run `python -m unittest tests.test_crawl227` on POSIX with Node.js 24.5+
+for both refusal callbacks. The test supplies stand-ins for the SDK imports
+and uses a real local Desktop, group and TLS service. It checks one report
+per signed delivery and verifies that the service receives no second GET.
 
 Run `python -m unittest tests.test_crawlee138 tests.test_crawlee197.LocalPackages`
 from the checkout root. The packaging tests use local build tools to

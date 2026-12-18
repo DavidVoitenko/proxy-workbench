@@ -244,8 +244,10 @@
               'encryptedFile' : 'thisSessionOnly'), p.token));
           }
           const chosen = () => plan.profiles.find(p => p.token === profiles.value);
+          let clientCheck;
           function describe() {
             const spec = chosen()?.spec;
+            if (clientCheck) clientCheck.disabled = spec?.exit_lookup !== true || profiles.disabled;
             url.disabled = !!spec;
             details.textContent = !spec ? '' : [spec.target, spec.expected_status && 'HTTP ' + spec.expected_status,
               spec.contains, spec.interval_min && personal('targetMinInterval') + ' ' + spec.interval_min,
@@ -255,9 +257,11 @@
           }
           profiles.addEventListener('change', describe);
           let run, generation = 0;
-          const start = button(text('groupStart'), async () => {
-            if (!active() || start.disabled) return;
+          const start = button(text('groupStart'), () => launchCheck());
+          async function launchCheck(saved) {
+            if (!active() || start.disabled || profiles.disabled) return;
             const p = chosen();
+            if (saved && (p?.spec.exit_lookup !== true || saved !== plan.clients || !plan.slot)) return;
             if (!p && !url.reportValidity()) return;
             if (!p) {
               const target = new URL(url.value);
@@ -266,15 +270,19 @@
                 return;
               }
             }
-            if (!confirm([text('groupStart'), store, t('results.selectedCount', {count:plan.lines.length}),
-                lines, ...(p ? [profiles.selectedOptions[0].text, details.textContent] : [url.value]),
+            const scope = saved ? [text('recheckClients'), store, '127.0.0.1:' + saved.port,
+              ...saved.profiles.map(row => 'workbench-' + row.line + ' · ' + personal('line') + ' ' +
+                row.line + ' · ' + row.country), text('recheckClientsHelp')] :
+              [text('groupStart'), store, t('results.selectedCount', {count:plan.lines.length}), lines];
+            if (!confirm([...scope, ...(p ? [profiles.selectedOptions[0].text, details.textContent] : [url.value]),
                 text('own')].join('\n'))) return;
             start.disabled = profiles.disabled = url.disabled = file.disabled = true;
             summary.inert = true;
             notice.textContent = personal('working');
             try {
               const result = await post({action:'check-group', batch:plan.batch, approval:plan.approval,
-                confirm:true, ...(p ? {profile:p.token} : {target:url.value})});
+                confirm:true, ...(saved ? {resume:plan.slot} : {}),
+                ...(p ? {profile:p.token} : {target:url.value})});
               if (!active()) return;
               clearTimeout(expiration);
               ticket = recompare = null;
@@ -296,7 +304,7 @@
             } finally {
               summary.inert = false;
             }
-          });
+          }
           function release() {
             stop.hidden = true;
             file.disabled = profiles.disabled = start.disabled = false;
@@ -332,7 +340,7 @@
               if (data.running) setTimeout(() => poll(version), 600);
               else {
                 document.dispatchEvent(new Event('pwb:personal-change'));
-                if (!data.expired && data.rows.some(row => row.country)) await refreshPorts();
+                if (!data.expired && (plan.clients || data.rows.some(row => row.country))) await refreshPorts();
                 else if (!data.expired) ports([]);
                 release();
                 start.disabled = data.expired;
@@ -361,10 +369,12 @@
             if (!active()) return;
             plan.approval = review.approval;
             plan.slot = review.slot;
+            plan.resume_blocked = review.resume_blocked;
             plan.clients = review.clients;
             ports(review.exits);
           }
           function ports(exits) {
+            clientCheck = null;
             gateway.replaceChildren(hint(text('portCheck')));
             const name = e => personal('line') + ' ' + e.line + ' · ' + e.country;
             const assignment = e => 'workbench-' + e.line + ' · ' + name(e);
@@ -374,11 +384,13 @@
               const resume = button(text('resumeClients'), () => {
                 if (!resume.disabled) startPort(ready, saved.port, {resume:plan.slot});
               });
-              resume.disabled = !ready.every(Boolean);
+              resume.disabled = !!plan.resume_blocked || !ready.every(Boolean);
               gateway.append(hint(text('resumeHelp')), node('code','','127.0.0.1:' + saved.port));
               saved.profiles.forEach((p, i) => gateway.append(hint(assignment(p) +
                 (ready[i] ? '' : ' · ' + text('resumeBlocked')))));
-              gateway.append(resume);
+              clientCheck = button(text('recheckClients'), () => launchCheck(saved));
+              gateway.append(resume, hint(text('recheckClientsHelp')), clientCheck);
+              describe();
             }
             if (!exits.length) return;
             const account = node('select');

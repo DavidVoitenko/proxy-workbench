@@ -170,6 +170,8 @@ class Preview:
         self.desk = desk
         self._clock = clock
         self.lock = threading.Lock()
+        # Keep capacity for revocation and ordinary control requests.
+        self._profile_waits = threading.BoundedSemaphore(4)
         self.delivery = DeliveryGuard()
         if tracker is not None:
             self.delivery.attach_tracker(tracker)
@@ -255,6 +257,8 @@ class Preview:
     def action(self, body):
         if type(body) is not dict:
             raise personal.PersonalError('invalid_request')
+        if body.get('action') == 'wait-profile':
+            return self._wait_profile(body)
         if not self.lock.acquire(blocking=False):
             raise personal.PersonalError('busy')
         try:
@@ -265,6 +269,31 @@ class Preview:
             raise personal.PersonalError(error.code) from None
         finally:
             self.lock.release()
+
+    def _wait_profile(self, body):
+        # Do not park the owner's lock while a device is refreshing. In
+        # particular the same owner must be able to revoke a link meanwhile.
+        if (set(body) != {'action', 'id', 'revision', 'after', 'timeout'}
+                or type(body['timeout']) is not int or not 0 <= body['timeout'] <= 10):
+            raise personal.PersonalError('invalid_request')
+        if not self._profile_waits.acquire(blocking=False):
+            raise personal.PersonalError('busy')
+        try:
+            if self.closed or not self.delivery.permits_delivery():
+                raise VpnError('unavailable')
+            owner = self.subscriptions
+            revision = self.delivery.state()['revision']
+            result = owner.wait_for_profile(body['id'], revision=body['revision'],
+                                            after=body['after'], timeout=body['timeout'])
+            if (self.closed or not self.delivery.matches_revision(revision)
+                    or not self.delivery.permits_delivery()
+                    or self.subscriptions is not owner and result['result'] not in ('revoked', 'expired')):
+                raise VpnError('preview_expired')
+            return result
+        except VpnError as error:
+            raise personal.PersonalError(error.code) from None
+        finally:
+            self._profile_waits.release()
 
     def _cancel_unpublished(self, issued):
         grant_id = issued['grant']['id']

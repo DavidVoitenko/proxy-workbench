@@ -85,12 +85,22 @@ URLs and checks the full list for duplicate IDs and logins.
 
 If a page has a strong HTTP ETag and permits storage, Workbench saves the
 fields needed for import in encrypted form inside the same file. On a
-retry, a 304 response with that exact tag lets it reuse the page without
-downloading its body. With no usable tag, Workbench reads the page again
-and compares a keyed digest of the imported fields. An inconclusive 304
-triggers a regular request for that page. A changed count or a mismatch
-on any recorded page clears progress and leaves the previous list in
-place. The next refresh starts from page one.
+retry, a 304 response with that exact tag and consistent length and
+encoding lets it reuse the page without downloading its body. Workbench
+ignores tags containing the API key or a login or password from the page.
+It sends no provider cookies between requests.
+
+If Webshare rejects the tag with HTTP 412 or returns an inconclusive
+304, Workbench drops that cached page and requests it once without the
+tag. The original time and size limits still apply. If a provider pause
+or connection failure interrupts this read, the next permitted attempt
+requests the page without the old tag, even after a restart. Other pages
+keep their own valid tags.
+
+Workbench compares each newly downloaded page with a keyed digest of
+the recorded fields. A changed count or a mismatch on any recorded page
+clears progress and leaves the previous list in place. The next refresh
+starts from page one.
 
 A checkpoint belongs to its file, connected account, API credential
 revision and managed entries. An incompatible checkpoint stops the attempt

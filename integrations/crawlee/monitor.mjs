@@ -1,5 +1,6 @@
 /** HTTPS health checks on an owned service via a private Workbench port. */
 import http from 'node:http';
+import { createHash } from 'node:crypto';
 import https from 'node:https';
 import net from 'node:net';
 import {
@@ -41,13 +42,52 @@ function localJson(port, path, token, payload) {
             return;
         }
         const body = JSON.stringify(payload);
+        const credential = path === '/api/fetch' ? 'X-Workbench-Fetch-Token' : 'X-Workbench-Token';
         const headers = {
-            'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body), 'X-Workbench-Token': token,
+            'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body),
         };
         const request = http.request({ ...options, method: 'POST', headers }, receive);
+        // NODE_DEBUG=net can print the connection options, including initial headers.
+        request.setHeader(credential, token);
         request.on('error', failed);
         request.end(body);
     });
+}
+
+/** Report one saved owner delivery on explicit refusal or an exact body match. */
+export async function reportRefusal({ apiPort, fetchToken, delivery, refused, body, denialSha256, ...extra }) {
+    if (Object.keys(extra).length || !Number.isInteger(apiPort) || apiPort < 1 || apiPort > 65535 ||
+        typeof fetchToken !== 'string' || !/^pwb_fetch_[a-f0-9]{64}$/.test(fetchToken)) {
+        throw new Error('Specify the Desktop API port and scoped fetch token');
+    }
+    const isKey = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+    const fields = delivery && typeof delivery === 'object' ? Object.keys(delivery) : [];
+    const { receipt, client_session, delivery_id } = delivery ?? {};
+    let payload;
+    if (fields.length === 1 && fields.includes('receipt') && isKey(receipt)) {
+        payload = { receipt };
+    } else if (fields.length === 2 && fields.includes('client_session') && fields.includes('delivery_id') &&
+               isKey(client_session) &&
+               typeof delivery_id === 'string' && /^[a-f0-9]{32}$/.test(delivery_id)) {
+        payload = { client_session, delivery_id };
+    } else {
+        throw new Error('Specify one saved delivery or receipt');
+    }
+
+    if (refused === undefined && body instanceof Uint8Array && body.length > 0 && isKey(denialSha256)) {
+        refused = createHash('sha256').update(body).digest('hex') === denialSha256;
+    } else if (typeof refused !== 'boolean' || body !== undefined || denialSha256 !== undefined) {
+        throw new Error('Provide a refusal decision or response bytes and a known denial digest');
+    }
+    if (!refused) return null;
+    const reply = await localJson(apiPort, '/api/fetch', fetchToken, {
+        ...payload, feedback: 'refused', pause_upstream: true,
+    });
+    if (Object.keys(reply).length !== 3 || reply.paused !== true || reply.scope !== 'endpoint_service' ||
+        !Number.isSafeInteger(reply.retry_after) || reply.retry_after <= 0) {
+        throw new Error('Desktop did not confirm a pause');
+    }
+    return reply;
 }
 
 async function head(target, gateway) {

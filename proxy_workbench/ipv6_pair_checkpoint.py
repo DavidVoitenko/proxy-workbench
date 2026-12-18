@@ -36,7 +36,8 @@ def _remaining(rows):
 def execute(args, data, entries, configs, rules):
     name = args.checkpoint if args.resume is None else args.resume
     with locked(data, name) as path:
-        checkpoint = _Checkpoint(path, args.confirm_owned, entries, resume=args.resume is not None)
+        checkpoint = _Checkpoint(path, args.confirm_owned, entries, resume=args.resume is not None,
+                                 workers=args.workers)
         report = pair._execute(entries, configs, rules, _SIDES, checkpoint=checkpoint)
         checkpoint.finish(report)
         return report
@@ -84,10 +85,61 @@ def inspect_saved(path, targets, entries):
     return checkpoint.revision, checkpoint.started, rows, matches['both_ipv6']
 
 
+class _CheckpointRun(pair._PairRun):
+    """One admission clock and stop signal across every selected line."""
+
+    def __init__(self, configs, jobs, checkpoint):
+        super().__init__(configs, jobs)
+        self.checkpoint = checkpoint
+        self.on_delay = checkpoint.delay
+        self.slots = {}
+        self.refusals = {}
+        if checkpoint.last_start is not None:
+            self.next = time.perf_counter() + max(0, checkpoint.last_start + self.interval - time.time())
+
+    def stop(self, reason):
+        if not self.backoff:
+            self.backoff = dict(stop_reason=reason)
+            self.control.pause()
+            self.want_reached()
+
+    def ready(self):
+        if not self.backoff:
+            if not self.checkpoint.current():
+                self.stop('network_changed')
+            elif not 0 <= time.time() - self.checkpoint.started <= family._MAX_GAP:
+                self.stop('checkpoint_expired')
+        return not self.backoff
+
+    def defer(self, target, status, headers, *, require_pause=False):
+        # A sibling may also be receiving a response. Attribute the status
+        # to the actual HTTPS request, never to a waiter or a CONNECT.
+        self.refusals[asyncio.current_task()] = status
+        return super().defer(target, status, headers, require_pause=require_pause)
+
+    def dispatched(self):
+        # Called by both the rate gate and the transport hook. Journal once,
+        # after the shared pacing wait, before handing off to the transport.
+        task = asyncio.current_task()
+        if task not in self.started:
+            if not self.ready():
+                self.check()
+            if self.checkpoint.workers > 1:
+                row, key = self.slots[task]
+                self.checkpoint.last_start = time.time()
+                row[key] = family.outcome('unconfirmed', self.checkpoint.last_start)
+                self.checkpoint.save()
+        super().dispatched()
+
+
 class _Checkpoint:
-    def __init__(self, path, targets, entries, *, resume):
+    def __init__(self, path, targets, entries, *, resume, workers=None):
         self.path = path
         self.resume = resume
+        self.workers = workers
+        self.last_start = None
+        self.limiter = None
+        self.storage_failed = False
         self.size = len(entries)
         self.routes = local_network.route_addresses()
         if not self.routes:
@@ -104,6 +156,7 @@ class _Checkpoint:
         if not self.resume:
             if saved is not None:
                 raise ReferenceError('checkpoint_exists')
+            self.workers = self.workers or 1
             self.salt = secrets.token_bytes(file_vault.SALT)
             self.cipher = file_vault._cipher(self.scope, self.salt)
             self.started = time.time()
@@ -124,6 +177,10 @@ class _Checkpoint:
                 raw = self.cipher.decrypt(nonce, bytes.fromhex(saved['sealed']), self.salt)
                 state = json.loads(raw)
                 self.started, self.retry_at, self.rows = state['started'], state['retry_at'], state['rows']
+                workers = state.get('workers', 1)
+                if type(workers) is not int or not 1 <= workers <= 4:
+                    raise ValueError
+                self.last_start = state.get('last_start')
                 if [r['line'] for r in self.rows] != list(range(1, self.size + 1)):
                     raise ValueError
                 now = time.time()
@@ -132,6 +189,9 @@ class _Checkpoint:
                     for row in self.rows for side in (row['echo'], row['ipv6']))
             except (InvalidTag, KeyError, TypeError, ValueError, RecursionError):
                 raise ReferenceError('checkpoint_changed') from None
+            if self.workers is not None and self.workers != workers:
+                raise ReferenceError('checkpoint_workers_changed')
+            self.workers = workers
             if not valid:
                 raise ReferenceError('checkpoint_expired')
         self.remaining = _remaining(self.rows)
@@ -139,9 +199,18 @@ class _Checkpoint:
 
     def save(self):
         nonce = secrets.token_bytes(file_vault.NONCE)
-        raw = json.dumps(dict(started=self.started, retry_at=self.retry_at, rows=self.rows)).encode()
+        raw = json.dumps(dict(started=self.started, retry_at=self.retry_at, rows=self.rows,
+                              workers=self.workers, last_start=self.last_start)).encode()
         sealed = self.cipher.encrypt(nonce, raw, self.salt)
-        ssh_port_saved.write_private(self.path, dict(salt=self.salt.hex(), nonce=nonce.hex(), sealed=sealed.hex()))
+        try:
+            ssh_port_saved.write_private(self.path, dict(salt=self.salt.hex(), nonce=nonce.hex(), sealed=sealed.hex()))
+        except VpnError:
+            # A failure in an HTTP hook may be caught by the transport.
+            # Close the gate immediately and surface it at the CLI boundary.
+            self.storage_failed = True
+            if self.limiter:
+                self.limiter.stop('checkpoint_storage')
+            raise
 
     def delay(self, when):
         self.retry_at = when
@@ -160,64 +229,83 @@ class _Checkpoint:
             row['network'] = 'changed' if not same else 'same' if verified else 'unverified'
 
     def finish(self, report):
+        if self.storage_failed:
+            raise ReferenceError('checkpoint_storage')
         self.verify_network()
+        report['limits']['workers'] = self.workers
         report['limits']['requests'] = self.remaining
         report['progress'] = dict(started=self.started, reused=len(self.rows) * 2 - self.remaining,
                                   remaining=_remaining(self.rows), retry_at=self.retry_at)
+        if self.workers > 1:
+            report['progress']['unconfirmed'] = sum(row[key].get('status') == 'unconfirmed'
+                                                     for row in self.rows for key in _SIDES)
 
     async def measure(self, rows, store, jobs, configs, rules, columns):
-        limiter = pair._PairRun(configs, jobs)
-        limiter.on_delay = self.delay
         if self.remaining and self.retry_at and self.retry_at > time.time():
             return 'retry_after'
         self.retry_at = None
+        self.limiter = limiter = _CheckpointRun(configs, jobs, self)
+        pins = {c['targets'][0]['ipv6_pin']['address'] for c in configs}
+        # Workers claim a whole row synchronously. Only the event loop mutates
+        # the rows and writes the sealed snapshot under the existing file lock.
+        pending = ((row, job) for row, job in zip(rows, jobs) if any(_pending(row[k]) for k in columns))
+
+        async def worker():
+            for row, (endpoint, access) in pending:
+                if not limiter.ready():
+                    return
+                try:
+                    if rules.match(endpoint.canonical):
+                        return limiter.stop('local_denied')
+                    async with asyncio.timeout(configs[0]['connect_timeout']):
+                        address = await personal_check.resolve_address(endpoint)
+                    if address in pins:
+                        return limiter.stop('local_denied')
+                except ValueError:
+                    return limiter.stop('local_denied')
+                except OSError:
+                    return limiter.stop('proxy_unavailable')
+                # Never pass credentials to a different DNS answer on resume.
+                resolved = _digest(address)
+                if row.setdefault('_address', resolved) != resolved:
+                    self.changed = True
+                    return limiter.stop('network_changed')
+                for key, config in zip(columns, configs):
+                    if not _pending(row[key]):
+                        continue
+                    if not limiter.ready():
+                        return
+                    await self.side(row, key, store, endpoint, access, config, limiter, rules, address)
+                    if self.changed:
+                        return limiter.stop('network_changed')
+                    if limiter.backoff:
+                        return
+
         try:
             async with asyncio.timeout(pair.DEADLINE):
-                for row, (endpoint, access) in zip(rows, jobs):
-                    if not any(_pending(row[k]) for k in columns):
-                        continue
-                    if not self.current():
-                        return 'network_changed'
-                    try:
-                        if rules.match(endpoint.canonical):
-                            return 'local_denied'
-                        async with asyncio.timeout(configs[0]['connect_timeout']):
-                            address = await personal_check.resolve_address(endpoint)
-                        if address in {c['targets'][0]['ipv6_pin']['address'] for c in configs}:
-                            return 'local_denied'
-                    except ValueError:
-                        return 'local_denied'
-                    except OSError:
-                        return 'proxy_unavailable'
-                    # Never pass credentials to a different DNS answer on resume.
-                    resolved = _digest(address)
-                    if row.setdefault('_address', resolved) != resolved:
-                        self.changed = True
-                        return 'network_changed'
-                    for key, config in zip(columns, configs):
-                        if not _pending(row[key]):
-                            continue
-                        if not self.current():
-                            return 'network_changed'
-                        if not 0 <= time.time() - self.started <= family._MAX_GAP:
-                            return 'checkpoint_expired'
-                        await self.side(row, key, store, endpoint, access, config, limiter, rules, address)
-                        if self.changed:
-                            return 'network_changed'
-                        if limiter.backoff:
-                            return limiter.backoff['stop_reason']
+                workers = [asyncio.create_task(worker()) for _ in range(min(self.workers, len(rows)))]
+                try:
+                    await asyncio.gather(*workers)
+                finally:
+                    for task in workers:
+                        task.cancel()
+                    await asyncio.gather(*workers, return_exceptions=True)
         except TimeoutError:
             return 'deadline'
-        return None
+        finally:
+            self.limiter = None
+        return limiter.backoff.get('stop_reason')
 
     async def side(self, row, key, store, endpoint, access, config, limiter, rules, address):
-        # Stage one side until the actual local and peer socket addresses agree.
-        # The CLI's concurrent mode uses the same observer for two in-flight GETs.
+        # Scope the socket observer and admission record to this one side.
         staged = {'echo': None}
+        task = asyncio.current_task()
+        limiter.started.discard(task)
+        limiter.refusals.pop(task, None)
+        limiter.slots[task] = row, key
         with personal_check_ipv6.PairNetwork(None) as network:
             try:
-                await asyncio.create_task(pair._check(staged, key, store, endpoint, access, config, limiter,
-                                                      rules, address=address))
+                await pair._check(staged, key, store, endpoint, access, config, limiter, rules, address=address)
             finally:
                 proof = network.proof(1)
                 self.changed |= network.changed
@@ -227,6 +315,9 @@ class _Checkpoint:
                         self.changed |= row.setdefault('_path', path) != path
                     elif not _pending(staged[key]):
                         row['_unverified'] = True
-                    if not self.changed:
+                    # Keep a parallel reservation if the outcome is uncertain.
+                    if not self.changed and not (self.workers > 1 and _pending(staged[key])):
+                        if task in limiter.refusals:
+                            staged[key]['http_status'] = limiter.refusals[task]
                         row[key] = staged[key]
                         self.save()

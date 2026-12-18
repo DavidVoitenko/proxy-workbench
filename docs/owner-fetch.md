@@ -582,6 +582,126 @@ expired session or stale delivery ID returns 403. Missing or ambiguous
 tunnel evidence returns 409. A continuation retires the old match. To
 disable the lookup, unset the variable and restart Desktop.
 
+### Request route headers on the local HTTP response
+
+Use this with a fixed, approved [signed GET](#configure-the-desktop).
+Enable `PROXY_WORKBENCH_FETCH_FEEDBACK=1` and
+`PROXY_WORKBENCH_FETCH_UPSTREAM=1` before starting Desktop. To also read
+the address reported by the site, enable `PROXY_WORKBENCH_FETCH_EXIT_IP=1`.
+Add the following fields to the authenticated HTTP POST to `/api/fetch`.
+
+~~~json
+{"request_receipt":true, "route_headers":true, "include_exit_ip":true}
+~~~
+
+The desktop response can contain the following private HTTP headers.
+
+| Header | Meaning |
+| --- | --- |
+| `X-Workbench-Upstream` | Scheme, host and port of the proxy bound to this connection. No credentials. |
+| `X-Workbench-Exit-IP` | The single normalized address from the HTTPS service, if available and requested. |
+
+These are local API headers. Workbench never sends them to the site or
+adds them to arbitrary browser traffic. Disable header logging and keep
+the entire response private. A successful GET and an unambiguous tunnel
+match are required. The service may see a different IP from the proxy
+endpoint. A missing address cannot be inferred from the other field.
+An ambiguous service header, an expired receipt or a missing tunnel match
+does not authorize another GET. Use this mode without HAR capture or group
+failover. The desktop response body contains the usual receipt, status,
+selected content headers and Base64 body.
+
+When a successful response contains your service's known refusal page,
+the authenticated client can send a second POST containing only
+
+~~~json
+{"receipt":"<receipt from the response>", "feedback":"refused", "pause_upstream":true}
+~~~
+
+Enable `PROXY_WORKBENCH_FETCH_ROUTE_FEEDBACK=1` at startup first. The same
+[limits and pause](#pause-a-reported-proxy-for-your-own-service) apply to
+this report and one from a session. The receipt is single-use and valid
+for 120 seconds. No caller-supplied host, port or address is accepted.
+For automatic reporting on an exact test fixture match, see
+[Playwright and Scrapy](clients.md#report-a-signed-service-refusal) and
+[Crawlee](crawlee.md#report-a-refusal-for-one-signed-delivery).
+
+### Read the service IP alongside the proxy
+
+The gateway can identify the proxy it used. The HTTPS service can
+independently report the IP it saw. These addresses can differ. To retain
+the service report for one delivery, set `PROXY_WORKBENCH_FETCH_EXIT_IP=1`
+in the Desktop shell in addition to the [upstream lookup settings](#identify-the-proxy-for-one-delivery).
+Use a service you operate that returns exactly one
+[`X-Workbench-Client-IP` header](#optional-exit-ip-reported-by-your-service).
+
+~~~sh
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --preset health --country DE --confirm-get --output one.har \
+  --save-session one.session --remember-exit-ip
+
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --session-file one.session --include-upstream --include-exit-ip
+~~~
+
+The lookup prints private addresses. You can request just one. Only the
+first command sends a signed GET. Use the same owner session and current
+delivery ID for lookup within 120 seconds. Omit `--remember-exit-ip` on
+any new recording to leave that delivery without a stored address.
+Neither the HAR nor the session file contains the IP. No comparison key,
+tag or other lookup can recover an address that was never recorded.
+
+For `POST /api/fetch`, set `remember_exit_ip:true` on the session recording
+and include the delivery ID when requesting either address.
+
+~~~json
+{"client_session":"<key>","delivery_id":"<id>","include_upstream":true,"include_exit_ip":true}
+~~~
+
+The response includes the usual delivery card and the fields requested.
+An ambiguous, missing or invalid header leaves no address for lookup.
+A request for both fields returns no partial answer if either is
+unavailable. HTTP 409 indicates missing evidence and HTTP 403 indicates
+a stale delivery, expired session or missing permission.
+
+### Pause a reported proxy for your own service
+
+If your approved HTTPS page returned a successful response whose content
+indicates refusal, you can stop new attempts through that observed proxy
+for the same destination. This requires a session and upstream lookup as
+above. Also set `PROXY_WORKBENCH_FETCH_ROUTE_FEEDBACK=1` in the Desktop shell
+before startup. Storing or requesting an exit IP is optional.
+
+~~~sh
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --session-file one.session --report-refused
+~~~
+
+For the same local API, submit only the following fields.
+
+~~~json
+{"client_session":"<key>","delivery_id":"<id>","feedback":"refused","pause_upstream":true}
+~~~
+
+The owner service checks that the recorded listener still exists with
+the same identity. It derives the proxy and target from the delivery.
+The caller cannot specify a different proxy, URL or duration. A successful
+report consumes the receipt and returns `scope: "endpoint_service"`.
+Wait for the entire `Retry-After` before trying the page again.
+
+- For 15 minutes the group ports in this Desktop process refuse a new
+  connection when the selected proxy and the destination hostname on
+  port 443 match the report. HTTP CONNECT returns 403 and SOCKS5 returns
+  rule rejection. The gateway does not retry or select a replacement
+  on a match. The proxy can still serve other sites.
+- Stopping and reopening the group keeps the pause. Existing connections
+  remain open. The match covers the observed name, not DNS aliases or an
+  IP address used in place of that name. It ends when Desktop exits.
+- The [origin pause](#report-an-incomplete-response) on signed reads also
+  applies for at least five minutes. A longer service delay still applies.
+  An HTTP or TLS error does not by itself produce a successful session
+  delivery or authorize a report.
+
 ## Repeat one recorded GET
 
 To check the same page again, choose a private HAR made by
@@ -1213,8 +1333,8 @@ This setting is off by default. It affects only the signed GET service.
    groups for the same HTTPS origin in this working directory.
 
 Workbench keeps up to 32 live receipt hashes in memory, each with its
-expiration, scope digest, listener digest when available, site status
-and [optional exit tag](#match-an-exit-to-a-receipt).
+expiration, scope digest, listener digest when available, site status,
+the observed endpoint if you requested route headers and an [optional exit tag](#match-an-exit-to-a-receipt).
 A successful report invalidates all outstanding receipts and sessions. They cannot
 be used after restart. A receipt does not replace caller authentication.
 A report never issues another GET, selects a different address, changes

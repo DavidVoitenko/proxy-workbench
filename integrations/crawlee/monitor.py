@@ -1,5 +1,6 @@
 """HTTPS health checks on an owned service via a private Workbench port."""
 import asyncio
+import hashlib
 import json
 import os
 import re
@@ -29,9 +30,11 @@ def _validate(owner_host):
 def _post(port, token, path, payload):
     """Only direct loopback requests to Desktop. Never return error text."""
     conn = HTTPConnection('127.0.0.1', port, timeout=3)
+    credential = 'X-Workbench-Fetch-Token' if path == '/api/fetch' else 'X-Workbench-Token'
     try:
+        conn.set_debuglevel(0)
         conn.request('POST', path, json.dumps(payload), headers={
-            'Content-Type': 'application/json', 'X-Workbench-Token': token,
+            'Content-Type': 'application/json', credential: token,
         })
         with conn.getresponse() as response:
             if response.status == 200:
@@ -45,6 +48,40 @@ def _post(port, token, path, payload):
     finally:
         conn.close()
     raise RuntimeError('Desktop API unavailable')
+
+
+async def report_refusal(*, api_port: int, fetch_token: str, delivery: dict,
+                         refused: bool | None = None, body: bytes | None = None,
+                         denial_sha256: str | None = None) -> dict | None:
+    """Report one saved owner delivery on explicit refusal or an exact body match."""
+    if (type(api_port) is not int or not 1 <= api_port <= 65535
+            or type(fetch_token) is not str or not re.fullmatch('pwb_fetch_[a-f0-9]{64}', fetch_token)):
+        raise ValueError('Specify the Desktop API port and scoped fetch token')
+    payload = delivery.copy() if type(delivery) is dict else {}
+    if payload.keys() == {'receipt'}:
+        key = payload['receipt']
+    elif (payload.keys() == {'client_session', 'delivery_id'}
+          and type(payload['delivery_id']) is str and re.fullmatch('[a-f0-9]{32}', payload['delivery_id'])):
+        key = payload['client_session']
+    else:
+        raise ValueError('Specify one saved delivery or receipt')
+    if type(key) is not str or not re.fullmatch('[a-f0-9]{64}', key):
+        raise ValueError('Specify one saved delivery or receipt')
+
+    if (refused is None and type(body) is bytes and body
+            and type(denial_sha256) is str and re.fullmatch('[a-f0-9]{64}', denial_sha256)):
+        refused = hashlib.sha256(body).hexdigest() == denial_sha256
+    elif type(refused) is not bool or body is not None or denial_sha256 is not None:
+        raise ValueError('Provide a refusal decision or response bytes and a known denial digest')
+    if not refused:
+        return None
+    payload.update(feedback='refused', pause_upstream=True)
+    reply = await asyncio.to_thread(_post, api_port, fetch_token, '/api/fetch', payload)
+    if (reply.keys() != {'paused', 'scope', 'retry_after'} or reply['paused'] is not True
+            or reply['scope'] != 'endpoint_service' or type(reply['retry_after']) is not int
+            or not 0 < reply['retry_after'] <= 2**53 - 1):
+        raise RuntimeError('Desktop did not confirm a pause')
+    return reply
 
 
 def _validate_session(owner_host, max_checks):

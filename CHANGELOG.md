@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Resume a combined search without reopening pending lists when saved measurements still meet its goal. Skip decoding clearly slow results when a private job has a latency limit.
+- Recheck saved Scrapoxy clients before reopening their port. Resume Webshare downloads after a rejected ETag. Check up to four IPv6 rows concurrently under one rate limit.
+- Import approved Clash YAML lists and match private Telegram SOCKS5 links to saved checks. Require all selected clients to accept an offline bundle and watch delivery of a changed subscription.
+- Review the proxy and the service-reported IP for one approved session. Pause the observed proxy for that service without sending another GET.
+- Check complete sets of signed release files by platform. Reuse a verified GeoIP generation for unchanged Desktop lookups on POSIX.
 - Rank short lists from active private searches with fewer record reads. Concurrent clients can share one ranking. Resume a wait for fresh matches without resetting its deadline.
 - Reopen one reviewed node, resume SSH batches with completed failures intact and export completed IPv6 pairs offline. Import private Telegram links from a file.
 - Allow a separate approved group for a signed read of your own page after a local connection failure before CONNECT. Require disjoint selections and respect service pauses.

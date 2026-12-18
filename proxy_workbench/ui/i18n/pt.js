@@ -2307,6 +2307,8 @@
     'workspace.scrapoxy.saveClients': "Salvar a porta e as atribuições de clientes",
     'workspace.scrapoxy.saveClientsHelp': "Substituir todas as atribuições de clientes salvas no arquivo criptografado por esta porta, as linhas selecionadas e seus países. As senhas não são salvas.",
     'workspace.scrapoxy.clientsSaved': "Porta e atribuições de clientes salvas.",
+    'workspace.scrapoxy.recheckClients': "Verificar novamente os clientes salvos",
+    'workspace.scrapoxy.recheckClientsHelp': "Escolha um perfil HTTPS salvo com detecção do país de saída. Apenas as contas atribuídas a esses clientes serão verificadas. Após a verificação, confirme separadamente a porta e a emissão de novas senhas.",
     'workspace.scrapoxy.resumeClients': "Retomar os clientes salvos",
     'workspace.scrapoxy.resumeHelp': "Confira a porta e os nomes de usuário salvos. Após a confirmação, cada cliente precisará de uma nova senha.",
     'workspace.scrapoxy.resumeBlocked': "Nenhuma correspondência elegível para o país salvo. Verifique a conta novamente.",

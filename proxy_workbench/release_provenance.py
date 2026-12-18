@@ -54,21 +54,26 @@ class VerificationError(Exception):
         self.name = name
 
 
-def asset_names(tag):
+PLATFORMS = ('windows-x64', 'macos-arm64', 'macos-x86_64', 'linux')
+
+
+def asset_names(tag, platforms=PLATFORMS):
     """Only these build outputs can be selected. Never use remote names as paths."""
     if not TAG.fullmatch(tag):
         raise VerificationError('invalid_target')
     version = tag[1:]
     windows = f'proxy-workbench-{version}-windows-x64'
-    names = {
-        f'proxy-workbench-{tag}.tar.gz', f'proxy_workbench-{version}-py3-none-any.whl',
-        'proxy-workbench-gui.exe', 'proxy-workbench-cli.exe',
-        f'{windows}-portable.zip', f'{windows}-setup.exe', f'{windows}.manifest.json',
-    }
+    names = set()
+    if 'linux' in platforms:
+        names.update((f'proxy-workbench-{tag}.tar.gz', f'proxy_workbench-{version}-py3-none-any.whl'))
+    if 'windows-x64' in platforms:
+        names.update(('proxy-workbench-gui.exe', 'proxy-workbench-cli.exe',
+                      f'{windows}-portable.zip', f'{windows}-setup.exe', f'{windows}.manifest.json'))
     names |= {f'{name}.sha256' for name in names}
     for arch in ('arm64', 'x86_64'):
-        mac = f'proxy-workbench-{version}-macos-{arch}'
-        names.update((f'{mac}.zip', f'{mac}.dmg', f'{mac}.manifest.json', f'SHA256SUMS-macos-{arch}'))
+        if f'macos-{arch}' in platforms:
+            mac = f'proxy-workbench-{version}-macos-{arch}'
+            names.update((f'{mac}.zip', f'{mac}.dmg', f'{mac}.manifest.json', f'SHA256SUMS-macos-{arch}'))
     return names
 
 
@@ -258,10 +263,10 @@ def main(argv=None):
         formatter_class=argparse.RawDescriptionHelpFormatter, epilog=tr(
             'Для сборки по тегу с известным коммитом (нужен gh):\n'
             '  proxy-workbench verify-release save --help   сохранить доказательства всего выпуска онлайн\n'
-            '  proxy-workbench verify-release check --help  проверить офлайн весь выпуск или выбранные файлы (--file)',
+            '  proxy-workbench verify-release check --help  проверить офлайн весь выпуск, платформы (--platform) или файлы (--file)',
             'For a tag build with an independently reviewed commit (requires gh):\n'
             '  proxy-workbench verify-release save --help   save evidence for the complete release online\n'
-            '  proxy-workbench verify-release check --help  check the full release or selected files (--file) offline'))
+            '  proxy-workbench verify-release check --help  check the release, platforms (--platform) or files (--file) offline'))
     parser.add_argument('tag', metavar='vVERSION')
     target = parser.add_mutually_exclusive_group(required=True)
     target.add_argument('file', nargs='?', metavar='FILE', type=Path, help=tr(

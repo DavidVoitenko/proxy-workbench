@@ -2307,6 +2307,8 @@
     'workspace.scrapoxy.saveClients': "Portu ve istemci atamalarını kaydet",
     'workspace.scrapoxy.saveClientsHelp': "Şifrelenmiş dosyadaki tüm kayıtlı istemci atamalarını bu port, seçilen satırlar ve ülkeleriyle değiştirin. Parolalar kaydedilmez.",
     'workspace.scrapoxy.clientsSaved': "Port ve istemci atamaları kaydedildi.",
+    'workspace.scrapoxy.recheckClients': "Kayıtlı istemcileri yeniden kontrol et",
+    'workspace.scrapoxy.recheckClientsHelp': "Çıkış ülkesi tespiti olan kayıtlı bir HTTPS profili seçin. Yalnızca bu istemcilere atanan hesaplar kontrol edilecek. Kontrolden sonra bağlantı noktasını ve yeni parolaların verilmesini ayrı ayrı onaylayın.",
     'workspace.scrapoxy.resumeClients': "Kayıtlı istemcileri sürdür",
     'workspace.scrapoxy.resumeHelp': "Kayıtlı portu ve kullanıcı adlarını kontrol edin. Onaydan sonra her istemci için yeni bir parola gerekir.",
     'workspace.scrapoxy.resumeBlocked': "Kayıtlı ülke için uygun eşleşme yok. Hesabı yeniden kontrol edin.",

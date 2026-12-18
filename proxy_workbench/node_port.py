@@ -44,7 +44,7 @@ def _parser():
     add = parser.add_argument
     once = wireguard_profile._Once
     add('--data', required=True, action=once, help='Data directory with an installed pinned Mihomo')
-    add('--conf', required=True, action=once, help='Private .conf with up to eight encrypted nodes (links or Clash/Mihomo JSON proxies) or one approved HTTPS source URL')
+    add('--conf', required=True, action=once, help='Private .conf with up to eight encrypted nodes (links or Clash/Mihomo JSON or YAML proxies) or one approved HTTPS source URL')
     add('--target', required=True, action=once, help='One to eight comma-separated HTTPS hostnames you operate, port 443')
     add('--resumable', action='store_true', help='Issue a receipt to continue a check or select one passed row')
     add('--resume', action=once, metavar='RECEIPT', help='Review only unfinished rows of an interrupted check')

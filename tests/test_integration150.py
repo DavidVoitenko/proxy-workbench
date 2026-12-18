@@ -139,7 +139,11 @@ class IntegratedCommands(unittest.TestCase):
         self.assertIn('--restore-sha256', table['flags/asset-catalog/restore-set'])
         for task, flags in {
             'watch-jobs': ('--match-checkpoint', '--resume-matches'),
-            'telegram-profile': ('--mtproto-links',),
+            'telegram-profile': ('--mtproto-links', '--socks-links'),
+            'owner-har': ('--remember-exit-ip', '--include-exit-ip', '--report-refused'),
+            'ipv6-pair/site': ('--workers',),
+            'device-bundle': ('--require-client-matrix',),
+            'verify-release/check': ('--platform',),
             'ssh-port/check-saved': ('--exact', '--workers'),
             'ipv6-pair/export': ('--checkpoint',),
             'node-port': ('--from-check',),

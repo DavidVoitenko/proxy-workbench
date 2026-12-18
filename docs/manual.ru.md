@@ -17,7 +17,7 @@ description: Установка, первая проверка личного с
 
 **Рабочая ветка.** Перед обновлением [подписанной переносимой сборки Windows](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#recover-a-signed-windows-kit-after-a-failed-upgrade) сохраните пакет и профиль командой `backup`. Для восстановления в новую папку укажите сохранённый хеш и идентификатор копии в `restore`. Испытания в Windows ещё предстоят.
 
-**Рабочая ветка.** Для проверки нескольких [файлов одного выпуска](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/signing.md#repeat-the-check-offline) повторите `--file ПУТЬ` в автономной команде. Держите файлы и `SHA256SUMS` в одной папке. После перезапуска [проверьте состояние базы](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#check-the-running-app-after-an-update). Сравнение количества записей не исключает замену данных.
+**Рабочая ветка.** Для проверки нескольких [файлов одного выпуска](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/signing.md#repeat-the-check-offline) повторите `--file ПУТЬ` в автономной команде. Держите файлы и `SHA256SUMS` в одной папке. После перезапуска [проверьте состояние базы](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#check-the-running-app-after-an-update). Сравнение количества записей не исключает замену данных. Для проверки папки укажите `--platform` для каждой ожидаемой платформы.
 
 **Рабочая ветка.** Для [возврата предыдущего подписанного набора](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#restore-the-previous-complete-set) остановите другие процессы чтения, вызовите `asset-catalog restore-set` с `--preview` и подтвердите новый хеш. Нужны оба выпуска. Workbench не загружает базу стран, пока восстановление не завершено.
 
@@ -120,6 +120,8 @@ proxy-workbench
 
 ## Первая проверка
 
+**Рабочая ветка.** После прерывания повторите [тот же поиск](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#поведение-после-возобновления). Если свежие замеры по-прежнему подтверждают цель `--want`, Workbench пропустит оставшиеся загрузки. При устаревших результатах сбор может продолжиться в исходных пределах. Для проверки сайта и эхо по IPv6 с сохранением прогресса [`--workers 2`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#resume-a-site-and-echo-check) запускает две строки параллельно.
+
 **Рабочая ветка.** Чтобы [продолжить проверку сайта и эхо](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#resume-a-site-and-echo-check), начните `ipv6-pair site` с `--checkpoint morning`. В течение часа укажите `--resume morning` с прежними параметрами и новым подтверждением. Выполненные измерения сохраняются. С теми же исходными данными [`ipv6-pair export --checkpoint morning`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#export-completed-site-and-echo-matches) выгружает готовые совпадения без сети.
 
 **Рабочая ветка.** Для [проверки своих серверов MTProto](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#check-your-own-mtproto-servers) выполните предпросмотр `telegram-profile --mtproto ФАЙЛ` и добавьте `--select TOKEN --check-mtproto --confirm --confirm-network`. Сервер увидит ваш IP. Проверяется только первый ответ. Для [личных ссылок](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#import-your-own-mtproto-links) вместо параметра JSON используйте `--mtproto-links FILE`.
@@ -152,7 +154,7 @@ proxy-workbench
 
 **Рабочая ветка.** Для [HTTPS-подписки с закреплённой суммой](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#check-and-resume-a-pinned-subscription-in-memory) запустите `node-port --resumable`. Подтвердите просмотр и проверки отдельно. После прерывания используйте последнюю квитанцию в пределах исходных пяти минут.
 
-**Рабочая ветка.** Для своего HTTPS-сервиса [выберите 2–8 личных узлов в нужном порядке](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#choose-an-available-node-before-opening-one-port). Первый доступный узел должен пройти HTTPS-проверку до открытия порта. Из CLI можно [открыть порт из подписки в памяти](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#open-a-local-port-from-a-subscription-without-saving-the-list), отдельно подтвердив две загрузки. Со свежей квитанцией [`--from-check RECEIPT --serve N`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#open-one-passed-row-from-a-fresh-cli-check) повторно проверяет все согласованные сервисы только для выбранного узла.
+**Рабочая ветка.** Для своего HTTPS-сервиса [выберите 2–8 личных узлов в нужном порядке](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#choose-an-available-node-before-opening-one-port). Первый доступный узел должен пройти HTTPS-проверку до открытия порта. Из CLI можно [открыть порт из подписки в памяти](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#open-a-local-port-from-a-subscription-without-saving-the-list), отдельно подтвердив две загрузки. Со свежей квитанцией [`--from-check RECEIPT --serve N`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#open-one-passed-row-from-a-fresh-cli-check) повторно проверяет все согласованные сервисы только для выбранного узла. Можно также [открыть список Clash YAML](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#import-a-clash-or-mihomo-yaml-list), содержащий только согласованные узлы.
 
 **Рабочая ветка.** В полной форме **Найти и проверить** теперь [проверяет адреса во время загрузки списков](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#обычный-поиск-из-desktop). Чтобы продолжить сбор после остановки, снова нажмите **Найти и проверить** с теми же настройками. **Продолжить** проверяет только базу.
 
@@ -295,7 +297,9 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Подключить приложение к шлюзу
 
-**Рабочая ветка.** Для подписанного GET к своей странице [разрешите две группы без общих адресов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#allow-a-second-listener-before-connect). При наличии `failover_group` и разрешённого повтора второй порт используется только при сбое подключения TCP до CONNECT. При отказе сервиса запрос завершается.
+**Рабочая ветка.** Чтобы заново открыть [сохранённый порт Scrapoxy](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#возобновление-работы-клиентов-после-перезапуска), выберите сохранённый профиль HTTPS с определением страны. Нажмите **Перепроверить сохранённых клиентов**. Подтвердите порт и выдачу новых паролей отдельно после успешной проверки всех назначенных записей и стран.
+
+**Рабочая ветка.** Для подписанного GET к своей странице [разрешите две группы без общих адресов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#allow-a-second-listener-before-connect). При наличии `failover_group` и разрешённого повтора второй порт используется только при сбое подключения TCP до CONNECT. При отказе сервиса запрос завершается. Для отдельно сохранённой сессии можно [посмотреть IP по данным сайта](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#read-the-service-ip-alongside-the-proxy) или [сообщить об отказе](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#pause-a-reported-proxy-for-your-own-service) без нового GET. Чтобы Playwright или Scrapy могли [сообщить о совпадении с образцом отказа](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/clients.md#report-a-signed-service-refusal), запросите заголовки маршрута и не передавайте квитанцию посторонним.
 
 **Рабочая ветка.** В разделе [«Мои узлы»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#open-a-subscription-port-in-desktop) выберите «Открыть порт по HTTPS-подписке». Подтвердите первую загрузку, сверьте строки, подтвердите повторную загрузку и открытие порта. Для семейной подписки [проверяйте время полной отправки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#check-which-file-was-sent) отдельно от импорта на самом устройстве.
 
@@ -453,6 +457,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Получить результаты через локальный API
 
+**Рабочая ветка.** В [`wait-profile`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#watch-one-refresh-after-a-core-or-profile-change) передайте ревизию подписки и прежнее значение счётчика. Поле `full` показывает новую полную запись. Ни 304, ни успешная отправка не подтверждают импорт файла на телефоне.
+
 **Рабочая ветка.** Чтобы [продолжить ожидание свежих результатов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#continue-an-interrupted-wait-for-matches), укажите `--match-checkpoint FILE` вместе с `--until-matches`. После прерывания замените его на `--resume-matches FILE`. Сохраните ключ, фильтры и лимиты. Клиент заново запросит результаты в пределах исходного срока.
 
 **Рабочая ветка.** Во время частного поиска укажите [`watch-jobs --matches --sort latency --max-latency-ms 150`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#select-by-measured-latency). Те же параметры доступны в [API](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#poll-the-results-of-a-private-job). Меняется выдача, задание продолжает работать с исходной целью.
@@ -573,6 +579,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 <a id="export"></a>
 
 ## Выгрузить результаты
+
+**Рабочая ветка.** Для сверки [личных ссылок SOCKS5](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#import-your-own-socks5-links) используйте `telegram-profile --socks-links FILE` с сохранёнными проверками. Для [комплекта нескольких клиентов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#require-every-client-to-pass-in-offline-ci) параметр `--require-client-matrix` блокирует выдачу при ошибке или пропуске обязательной проверки.
 
 В «Результатах» задайте фильтры и посмотрите итоговое количество. Для списка адресов по одному на строку выберите TXT, для таблицы — CSV, для передачи другой программе — JSON. Файл фиксирует состояние на момент выгрузки. Перед повторным использованием проверьте свежесть данных. Не публикуйте личные списки, пароли и отчёты диагностики.
 

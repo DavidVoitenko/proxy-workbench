@@ -7257,7 +7257,7 @@ class Handler(BaseHTTPRequestHandler):
     COMPRESSIBLE = frozenset(('application/json', 'text/html', 'text/javascript', 'text/css'))
 
     def respond(self, code, payload, mime='application/json; charset=utf-8', *, etag=None, cache='no-store',
-                attachment=None, result_count=None, retry_after=None):
+                attachment=None, result_count=None, retry_after=None, fetch_route=None):
         if not isinstance(payload, bytes):
             payload = json.dumps(payload, ensure_ascii=False).encode()
         if etag and self.etag_matches(etag):
@@ -7267,6 +7267,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Cache-Control', cache)
         if type(retry_after) is int and 0 < retry_after <= 253402300799:
             self.send_header('Retry-After', str(retry_after))
+        if fetch_route is not None:
+            # Only the exact signed-fetch handler supplies these values. Never
+            # copy headers verbatim from an upstream proxy or remote page.
+            self.send_header('X-Workbench-Upstream', fetch_route[0])
+            if fetch_route[1] is not None:
+                self.send_header('X-Workbench-Exit-IP', fetch_route[1])
         if attachment is not None:
             self.send_header('Content-Disposition', f'attachment; filename="{attachment}"')
             self.send_header('X-Result-Count', str(result_count))
@@ -8049,7 +8055,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(status, error, retry_after=exc.retry_after)
             except Exception:
                 return self.respond(502, dict(code='fetch_failed'))
-            return self.respond(200, reply, retry_after=retry_after)
+            route = None
+            if payload.get('route_headers') is True and 'observed_proxy' in reply:
+                # The tunnel and the peer IP have already been normalized by
+                # the signed-fetch handler before creating this receipt.
+                route = reply.pop('observed_proxy'), reply.get('exit_ip')
+            return self.respond(200, reply, retry_after=retry_after, fetch_route=route)
         if path in ('/api/browser-groups', '/api/group-network-lab'):
             from . import browser_groups, group_network_lab, group_ports
             if self.path != path or type(payload) is not dict:

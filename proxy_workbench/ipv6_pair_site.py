@@ -30,12 +30,16 @@ def _parser():
                           help='Save each side under --data (new name, e.g. morning)')
     progress.add_argument('--resume', metavar='NAME',
                           help='Continue with the same selection, network and confirmations within one hour')
+    parser.add_argument('--workers', type=int, choices=(1, 2, 3, 4),
+                        help='Concurrent lines with --checkpoint (default 1). Resume keeps this limit.')
     return parser
 
 
 def _check(args):
     if args.confirm_owned != [args.target, args.ipv6, args.echo, args.echo_ipv6]:
         raise ReferenceError('confirmation_mismatch')
+    if args.workers is not None and args.checkpoint is None and args.resume is None:
+        raise ReferenceError('checkpoint_required')
     data, entries, rules = pair._inputs(args)
     configs = configs_for(args.target, args.ipv6, args.echo, args.echo_ipv6, rules,
                           {entry.endpoint.host for entry in entries})

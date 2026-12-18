@@ -2307,6 +2307,8 @@
     'workspace.scrapoxy.saveClients': "ポートとクライアントの割り当てを保存",
     'workspace.scrapoxy.saveClientsHelp': "暗号化ファイルに保存されているクライアントの割り当てをすべて、このポート、選択した行、その国に置き換えます。パスワードは保存されません。",
     'workspace.scrapoxy.clientsSaved': "ポートとクライアントの割り当てを保存しました。",
+    'workspace.scrapoxy.recheckClients': "保存済みクライアントを再確認",
+    'workspace.scrapoxy.recheckClientsHelp': "出口の国を検出できる保存済みHTTPSプロファイルを選択してください。これらのクライアントに割り当てられたアカウントのみを確認します。確認後、ポートと新しいパスワードの発行をそれぞれ確定してください。",
     'workspace.scrapoxy.resumeClients': "保存済みクライアントを再開",
     'workspace.scrapoxy.resumeHelp': "保存済みのポートとログイン名を確認してください。確認後、各クライアントに新しいパスワードが必要です。",
     'workspace.scrapoxy.resumeBlocked': "保存された国に適合する候補がありません。アカウントを再確認してください。",

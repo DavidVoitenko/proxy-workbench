@@ -2307,6 +2307,8 @@
     'workspace.scrapoxy.saveClients': "Enregistrer le port et les affectations des clients",
     'workspace.scrapoxy.saveClientsHelp': "Remplacer toutes les affectations de clients enregistrées dans le fichier chiffré par ce port, les lignes sélectionnées et leurs pays. Les mots de passe ne sont pas enregistrés.",
     'workspace.scrapoxy.clientsSaved': "Port et affectations des clients enregistrés.",
+    'workspace.scrapoxy.recheckClients': "Revérifier les clients enregistrés",
+    'workspace.scrapoxy.recheckClientsHelp': "Choisissez un profil HTTPS enregistré avec détection du pays de sortie. Seuls les comptes attribués à ces clients seront vérifiés. Après la vérification, confirmez séparément le port et l’émission de nouveaux mots de passe.",
     'workspace.scrapoxy.resumeClients': "Reprendre les clients enregistrés",
     'workspace.scrapoxy.resumeHelp': "Vérifiez le port et les identifiants enregistrés. Après confirmation, chaque client aura besoin d’un nouveau mot de passe.",
     'workspace.scrapoxy.resumeBlocked': "Aucune correspondance admissible pour le pays enregistré. Vérifiez à nouveau le compte.",

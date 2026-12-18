@@ -191,13 +191,24 @@
    зашифрованный файл и нажмите **Открыть сохранённую группу Scrapoxy**.
    Сверьте список логинов и адрес. Если хотя бы одна строка недоступна
    или её страна не подтверждена свежим замером, кнопка возобновления
-   недоступна. Повторите проверку группы с профилем определения страны.
-3. Нажмите **Возобновить работу клиентов** и подтвердите весь список.
+   недоступна. Если все замеры свежие, можно сразу перейти к шагу 5.
+3. Выберите **Сохранённый профиль проверки** с HTTPS и определением страны.
+   Нажмите **Перепроверить сохранённых клиентов**. Сверьте адрес проверки,
+   порт, логины, номера строк и страны, затем подтвердите запуск проверки.
+   Desktop проверит только назначенные строки. Остальные доступы из
+   выгрузки не используются. Шлюз остаётся выключенным.
+4. Дождитесь итогов. Для каждой строки обе базы должны подтвердить прежнюю
+   страну в этой проверке. После остановки, пропуска строки, ошибки или
+   смены страны возобновление останется заблокированным даже при повторном
+   открытии файла. Проверьте срок действия, карантин, интервал и лимиты в
+   **Моих прокси**. Устраните причину и повторите шаг 3 для всего набора
+   клиентов. Если время сверки истекло, откройте группу заново.
+5. Нажмите **Возобновить работу клиентов** и подтвердите весь список.
    Автоматического запуска нет. Desktop повторно проверит допуски и
    лимиты. При отказе одной строки или занятом порте ни один клиент
    не запустится. После запуска откройте каждый новый пароль один раз
    и обновите его в соответствующем клиенте. Порт и логины прежние.
-4. Для замены привязок остановите шлюз и запустите новый состав с тем же
+6. Для замены привязок остановите шлюз и запустите новый состав с тем же
    флажком. Замена или удаление сохранённой группы сбрасывает привязки.
 
 ### Проверка новых записей
@@ -589,14 +600,25 @@ the protocol.
 2. After stopping the gateway or restarting Desktop, unlock the same file
    and choose **Open saved Scrapoxy group**. Review the usernames and
    address. If any record is unavailable or lacks a recent check confirming
-   its saved country, the resume button is disabled. Check the group again
-   with a profile that includes exit country lookup.
-3. Choose **Resume saved clients** and confirm the entire list. The gateway
+   its saved country, the resume button is disabled. If all records are
+   ready, you can skip to step 5.
+3. Select a **Saved check profile** with HTTPS and exit country lookup.
+   Choose **Recheck saved clients**. Verify the check URL, port, usernames,
+   line numbers and countries before confirming the check. Desktop checks
+   only the assigned records. Other accounts from the export receive no
+   requests. The gateway stays off.
+4. Wait for the final results. Both databases must confirm each saved
+   country in this run. A stop, skipped record, error or country change
+   keeps resume blocked even after reopening the file. Check expiry,
+   quarantine, minimum interval and limits in **My proxies**. Resolve the
+   cause and repeat step 3 for the complete set of clients. If the review
+   expires, open the saved group again.
+5. Choose **Resume saved clients** and confirm the entire list. The gateway
    never starts automatically. Desktop checks eligibility and limits again.
    One rejected account or an occupied port prevents the whole group from
    starting. Reveal each new password once and update the corresponding
    client. Keep the same port and usernames.
-4. To replace assignments, stop the gateway and start a new selection
+6. To replace assignments, stop the gateway and start a new selection
    with the same option enabled. Replacing or forgetting the saved group
    clears its assignments.
 

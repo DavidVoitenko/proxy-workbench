@@ -137,6 +137,22 @@ service and `example.com`, opens TCP to `1.1.1.1:443` and sends a direct HTTPS
 GET to the approved service. The URL may remain in your shell history.
 Workbench retains the count, limit and read state without the body.
 
+With `route_headers:true` and a receipt, the [signed fetch](owner-fetch.md)
+can return the proxy address and, with separate permission, the IP seen
+by your service in the local HTTP response headers. Keep HTTP logs and
+traces private. The receipt can retain the proxy address in memory for
+up to 120 seconds. Reporting a matched test response sends the one-use
+receipt or delivery identifiers to Desktop only. The report contains
+neither the response body nor the expected digest.
+
+For a saved signed GET, enabling `PROXY_WORKBENCH_FETCH_EXIT_IP=1` and
+requesting `--remember-exit-ip` makes the address reported by the service
+available in memory for a 120-second session lookup. `--include-exit-ip`
+prints it. The address stays out of the HAR and session file.
+With `PROXY_WORKBENCH_FETCH_ROUTE_FEEDBACK=1` and upstream lookup enabled,
+an explicit refusal report can pause the proxy for that service for
+15 minutes. Desktop checks a keyed digest of the pair held in memory. The ordinary signed service pause also applies.
+
 With `PROXY_WORKBENCH_FETCH_UPSTREAM=1`, a caller authorized to look up a
 [private delivery](owner-fetch.md) with the session and delivery ID can also
 request the proxy protocol, host, port and ID for up to 120 seconds.

@@ -237,6 +237,71 @@ async def signed_scrapy_fetch(crawler, url: str, *, signer, port=None, method: s
                                                 'Install Scrapy in your application environment.')) from None
 
 
+def _report_refusal(response, body, port, header_file, refusal_sha256):
+    """An exact operator-provided fixture, never a general refusal heuristic."""
+    import base64
+    import httpx
+    import hashlib
+    import re
+    from . import owner_fetch_cli
+    from .route_policy import unique_fields
+
+    try:
+        if (type(port) is not int or not 1 <= port <= 65535
+                or response.url != f'http://127.0.0.1:{port}/api/fetch' or response.status != 200
+                or type(refusal_sha256) is not str or not re.fullmatch('[0-9a-f]{64}', refusal_sha256)
+                or type(body) is not bytes or len(body) > 384 * 1024):
+            raise ValueError
+        data = json.loads(body.decode('utf-8'), object_pairs_hook=unique_fields)
+        if (type(data) is not dict or type(data['status']) is not int or not 200 <= data['status'] < 300
+                or type(data['bytes']) is not int or not 0 < data['bytes'] <= 262144
+                or not re.fullmatch('[a-f0-9]{64}', data['receipt'])):
+            raise ValueError
+        payload = base64.b64decode(data['body_base64'], validate=True)
+        if len(payload) != data['bytes']:
+            raise ValueError
+        if hashlib.sha256(payload).hexdigest() != refusal_sha256:
+            return {'reported': False}
+        # Never use a URL or credential supplied by the response. One report,
+        # no redirects, second GET or scheduled retry, even after a lost reply.
+        token = owner_fetch_cli._header_token(header_file)
+        raw, wait = owner_fetch_cli._post(port, token, dict(receipt=data['receipt'],
+                                                         feedback='refused', pause_upstream=True))
+        answer = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+        if (type(answer) is not dict or set(answer) != {'scope', 'paused', 'retry_after'}
+                or answer['scope'] != 'endpoint_service' or answer['paused'] is not True
+                or type(answer['retry_after']) is not int or answer['retry_after'] < 900
+                or answer['retry_after'] != wait):
+            raise ValueError
+        return {'reported': True, 'retry_after': wait}
+    except (owner_fetch_cli._Error, httpx.HTTPError, ValueError, TypeError, KeyError, OSError, RecursionError, AttributeError):
+        raise GatewayError('unconfirmed_feedback', tr(
+            'Пауза не подтверждена. Остановите запросы и проверьте квитанцию.',
+            'Pause unconfirmed. Stop requests and check the receipt.')) from None
+
+
+def report_playwright_refusal(response, *, port, header_file, refusal_sha256):
+    """Check a sync Playwright response to the local owner POST and report an exact refusal once."""
+    from playwright.sync_api import APIResponse, Error
+
+    try:
+        if not isinstance(response, APIResponse):
+            raise ValueError
+        return _report_refusal(response, response.body(), port, header_file, refusal_sha256)
+    except (Error, ValueError):
+        raise GatewayError('invalid_response', tr('Ответ недоступен.', 'Response unavailable.')) from None
+
+
+async def report_scrapy_refusal(response, *, port, header_file, refusal_sha256):
+    """Check an existing Scrapy response to the local owner POST, outside the downloader."""
+    from scrapy.http import Response
+    from scrapy.utils.asyncio import run_in_thread
+
+    if not isinstance(response, Response):
+        raise GatewayError('invalid_response', tr('Ответ недоступен.', 'Response unavailable.'))
+    return await run_in_thread(_report_refusal, response, response.body, port, header_file, refusal_sha256)
+
+
 def launch_chromium(playwright, *, port=None, headless=True, channel=None):
     """Launch bundled Chromium or a supported browser channel via sync_playwright()."""
     gateway = _gateway(port)

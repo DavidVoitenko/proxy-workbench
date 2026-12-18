@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from contextlib import ExitStack
+import ipaddress
 import json
 import os
 import re
@@ -52,6 +53,12 @@ def _parser():
                         help='read latest delivery locally, or continue with --save-session and a GET')
     parser.add_argument('--include-upstream', action='store_true',
                         help='print the private upstream address for this exact saved delivery, no new GET')
+    parser.add_argument('--remember-exit-ip', action='store_true',
+                        help='keep the IP reported by your service in memory for a saved session delivery')
+    parser.add_argument('--include-exit-ip', action='store_true',
+                        help='print the IP reported by your service for this exact saved delivery')
+    parser.add_argument('--report-refused', action='store_true',
+                        help='pause this proxy for the approved service using the latest saved delivery')
     parser.add_argument('--report-unavailable', action='store_true',
                         help='pause the service for the latest delivery in --session-file, without a GET')
     source = parser.add_mutually_exclusive_group()
@@ -144,6 +151,17 @@ def _read(path, limit=owner_fetch_har.MAX_HAR_BYTES):
             return data
 
 
+def _header_token(path):
+    try:
+        header = _read(path)
+        match = re.fullmatch(rb'X-Workbench-Fetch-Token: (pwb_fetch_[0-9a-f]{64})\n?', header)
+        if not match:
+            raise ValueError
+    except (OSError, ValueError):
+        raise _Error('check the private 0600 fetch header file') from None
+    return match[1].decode('ascii')
+
+
 def _post(port, token, body):
     headers = {'X-Workbench-Fetch-Token': token, 'Accept-Encoding': 'identity'}
     url = f'http://127.0.0.1:{port}/api/fetch'
@@ -170,6 +188,9 @@ def _post(port, token, body):
                 reason = 'check transfer, fixture consent, headers, body and SHA-256'
             if response.status_code == 403 and ('client_session' in body or 'save_session' in body):
                 reason = 'check access, HAR and feedback permission, scope and session expiry or reuse'
+            if body.get('include_exit_ip') and response.status_code in (403, 409):
+                reason = ('check exit IP permission and current delivery' if response.status_code == 403
+                          else 'no unambiguous service IP was retained for this delivery')
             if body.get('include_upstream') and response.status_code in (403, 409):
                 reason = ('check upstream permission, session expiry and delivery ID' if response.status_code == 403
                           else 'no unambiguous upstream was recorded for this delivery')
@@ -310,23 +331,42 @@ def _checked_endpoint(row):
 
 def _local(args, token, pair, receipt):
     body = dict(pair, feedback='unavailable') if args.report_unavailable else dict(client_session=pair['client_session'])
-    if args.include_upstream:
-        body = dict(pair, include_upstream=True)
+    if args.report_refused:
+        body = dict(pair, feedback='refused', pause_upstream=True)
+    elif args.include_upstream or args.include_exit_ip:
+        body = dict(pair)
+        if args.include_upstream:
+            body['include_upstream'] = True
+        if args.include_exit_ip:
+            body['include_exit_ip'] = True
     try:
         raw, delay = _post(args.port, token, body)
         result = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
-        if args.report_unavailable:
-            if (not delay or set(result) != {'paused', 'retry_after'} or result['paused'] is not True
+        if args.report_unavailable or args.report_refused:
+            fields = {'paused', 'retry_after'}
+            if args.report_refused:
+                fields.add('scope')
+                if type(result) is not dict or result.get('scope') != 'endpoint_service':
+                    raise ValueError
+            if (not delay or set(result) != fields or result['paused'] is not True
                     or type(result['retry_after']) is not int or not 300 <= result['retry_after'] < 10**12):
                 raise ValueError
             report = result
         else:
-            if args.include_upstream:
+            if args.include_upstream or args.include_exit_ip:
                 if type(result) is not dict or result.get('delivery_id') != pair['delivery_id']:
                     raise ValueError
+            if args.include_exit_ip:
+                address = result.pop('exit_ip')
+                if (type(address) is not str or '%' in address or str(ipaddress.ip_address(address)) != address
+                        or result.pop('exit_ip_source') != owner_fetch._IP_SOURCE):
+                    raise ValueError
+            if args.include_upstream:
                 endpoint = _checked_endpoint(result.pop('upstream'))
             report = _public_card(result)
             report['current'] = result['delivery_id'] == pair['delivery_id']
+            if args.include_exit_ip:
+                report.update(exit_ip=address, exit_ip_source=owner_fetch._IP_SOURCE)
             if args.include_upstream:
                 report['upstream'] = endpoint
     except (httpx.HTTPError, OSError, ValueError, TypeError, KeyError, RecursionError):
@@ -400,6 +440,13 @@ def _run(args):
     if args.entry is not None and args.repeat is None and args.repeat_fixture is None:
         raise _Error('--entry requires --repeat or --repeat-fixture')
     local = args.session_file is not None and args.save_session is None
+    if args.remember_exit_ip and args.save_session is None:
+        raise _Error('--remember-exit-ip requires --save-session')
+    if args.report_refused and (not local or args.report_unavailable or args.include_upstream
+                                or args.include_exit_ip or args.save_receipt is not None):
+        raise _Error('use --report-refused only with the latest --session-file')
+    if args.include_exit_ip and (not local or args.report_unavailable):
+        raise _Error('--include-exit-ip requires a read-only --session-file lookup')
     if args.include_upstream and (not local or args.report_unavailable):
         raise _Error('--include-upstream requires a read-only --session-file lookup')
     if args.report_unavailable and not local:
@@ -415,17 +462,13 @@ def _run(args):
     body = None if local else _request(args)
     if args.save_session is not None:
         body.update(save_session=True, **pair)
-    try:
-        header = _read(args.header_file)
-        match = re.fullmatch(rb'X-Workbench-Fetch-Token: (pwb_fetch_[0-9a-f]{64})\n?', header)
-        if not match:
-            raise ValueError
-    except (OSError, ValueError):
-        raise _Error('check the private 0600 fetch header file') from None
+        if args.remember_exit_ip:
+            body['remember_exit_ip'] = True
+    capability = _header_token(args.header_file)
     if local:
         with ExitStack() as stack:
             receipt = _destination(stack, args.save_receipt) if args.save_receipt is not None else None
-            return _local(args, match[1].decode('ascii'), pair, receipt)
+            return _local(args, capability, pair, receipt)
     previous_fixture = _read_fixture(args.fixture_before) if args.fixture_before is not None else None
     if journal:
         path = args.repeat_fixture if args.repeat_fixture is not None else args.append_fixture
@@ -480,7 +523,7 @@ def _run(args):
             if started <= previous:
                 raise _Error('check the local clock, timeline starts must increase')
         try:
-            raw, delay = _post(args.port, match[1].decode('ascii'), body)
+            raw, delay = _post(args.port, capability, body)
         except (httpx.HTTPError, OSError, ValueError):
             raise _Error('Desktop connection failed, the GET may already have been sent') from None
         try:

@@ -17,6 +17,23 @@ def _selection(storage, pairs):
     return dict(ids=[key for key, _ in pairs], expected_accesses=[[storage, rev] for _, rev in pairs])
 
 
+def _client_limits(desk, rows):
+    """Do not spend a check on a group already outside its gateway allowances."""
+    from . import provider_budget, provider_ledger
+
+    conn = desk._db['file']
+    keys = {row['id'] for row in rows}
+    logins = [provider_ledger.limit_key(r['account_id']) for r in provider_ledger._logins(conn, 'file')
+              if r['entry'] in keys]
+    if len(set(logins)) != len(keys):
+        _stale()
+    limits = provider_budget._read_many(conn, logins, individual=True)
+    shared = provider_budget.action(desk, dict(storage='file', provider='Scrapoxy'))['budget']
+    if (any(r['over_limit'] for r in rows) or shared and shared['exhausted']
+            or any(provider_budget._budget(r).exhausted for r in limits.values() if r['limit_bytes'] is not None)):
+        raise personal.PersonalError('budget_exhausted')
+
+
 class Group:
     """One short-lived selection under the personal desk lock, with no raw export or passwords."""
 
@@ -26,7 +43,7 @@ class Group:
         self.reopened = entries is None
         self.bindings = {} if self.reopened else {key: self._tag(entries[n].endpoint.canonical, entries[n].username, entries[n].password)
                          for n, (key, _) in matches.items()}
-        self.approval = self.run = None
+        self.approval = self.run = self.client_slot = None
 
     def _tag(self, *values):
         return hmac.digest(self.key, json.dumps(values, sort_keys=True).encode('ascii'), 'sha256')
@@ -93,6 +110,24 @@ class Group:
         else:
             spec = dict(target=payload['target'])
         rows = self.rows(desk, batch)
+        scope = self.matches
+        if 'resume' in payload:
+            if not self.reopened or spec.get('exit_lookup') is not True:
+                _stale()
+            if desk.listener is not None:
+                raise personal.PersonalError('disconnect_first')
+            matches, slot, clients = scrapoxy_saved.read(desk)
+            if slot != payload['resume'] or not clients or matches != self.matches:
+                _stale()
+            # Only the sealed assignments can select a subset. Never use
+            # current eligibility or a list of lines supplied by the caller.
+            scope = {p['line']: matches[p['line']] for p in clients['profiles']}
+            rows = [row for n, row in zip(matches, rows, strict=True) if n in scope]
+            if any(not row['auth'] for row in rows):
+                _stale()
+            if any(row['status'] == 'expired' for row in rows):
+                raise personal.PersonalError('expired')
+            _client_limits(desk, rows)
         admitted = [(r['id'], r['revision']) for r in rows if r['status'] != 'expired']
         if not admitted:
             raise personal.PersonalError('expired')
@@ -100,6 +135,16 @@ class Group:
             desk.handle('check', dict(_selection(batch.storage, admitted), **spec))
         except engine._PublicRefusal:
             raise personal.PersonalError('invalid_denylist') from None
+        if 'resume' in payload:
+            # The private worker needs this same lock before its first request.
+            try:
+                scrapoxy_saved.set_recheck(desk, True)
+            except Exception:
+                desk.stop.set()
+                raise
+        self.run_matches = scope
+        self.client_slot = payload.get('resume')
+        self.task = desk._remaining.spec[0]
         # Admission, remaining-set capture and publication all hold the same lock.
         # End a still-open preview without retaining the export during the run.
         if desk.ticket:
@@ -113,11 +158,34 @@ class Group:
         self.approval = secrets.token_hex(32)
         return dict(run=self.run, approval=self.approval)
 
+    def finish_clients(self, desk):
+        """Only a complete, current run can remove the saved resume block."""
+        from . import vpn_personal
+
+        if (not self.client_slot or self.progress is not desk.progress or desk.running or desk.stop.is_set()
+                or self.pending or self.progress.get('error') or self.progress['skipped']
+                or desk.outcomes['passed'] != len(self.run_matches)):
+            return
+        matches, slot, clients = scrapoxy_saved.read(desk)
+        if self.client_slot != slot or matches != self.matches or not clients:
+            _stale()
+        rows = desk._selected(_selection('file', self.run_matches.values()))
+        for row, expected in zip(rows, clients['profiles'], strict=True):
+            if (row['provider'] != 'Scrapoxy' or row.get('managed') or not row['auth'] or row['over_limit']
+                    or vpn_personal.observed_country(row) != expected['country']
+                    or row['history'].get('quarantined') is not False
+                    or row['history']['sites'][0]['profile_id'] != self.task
+                    or row['checked_at'] <= (self.initial[row['id']][2] or 0)):
+                return
+        scrapoxy_saved.set_recheck(desk, False)
+        self.client_slot = None
+
     def report(self, desk, batch, payload):
         if not self.run or payload['run'] != self.run or self.progress is not desk.progress:
             _stale()
         if payload['action'] == 'stop-group' and desk.running:
             desk.handle('stop', {})
+        self.finish_clients(desk)
         # Never show a previous pass for a pending, skipped or cancelled record.
         ids = tuple(self.initial.keys() - self.pending.keys())
         saved = {}
@@ -125,7 +193,7 @@ class Group:
             saved = {r['id']: r for r in personal._records(
                 desk._db[batch.storage], access_ids=ids if len(ids) <= 500 else None)}
         results = []
-        for line, (key, revision) in self.matches.items():
+        for line, (key, revision) in self.run_matches.items():
             row = saved.get(key)
             item = dict(line=line, status='pending')
             if key in self.expired:
@@ -177,7 +245,10 @@ def group_action(desk, payload):
     else:
         fields = {'action', 'batch'}
         if action == 'check-group':
-            fields.update(('approval', 'confirm', 'profile' if 'profile' in payload else 'target'))
+            if 'resume' in payload:
+                fields.update(('approval', 'confirm', 'profile', 'resume'))
+            else:
+                fields.update(('approval', 'confirm', 'profile' if 'profile' in payload else 'target'))
         elif action == 'save-group':
             fields.update(('slot', 'approval', 'confirm'))
         elif action != 'review-group':
@@ -210,7 +281,10 @@ def group_action(desk, payload):
                 matches, slot, clients = scrapoxy_saved.read(desk)
             extra.update(slot=slot, reopened=group.reopened)
             if group.reopened and clients and group.matches == matches:
+                group.finish_clients(desk)
                 extra.update(clients=clients)
+                if scrapoxy_saved.recheck_pending(desk._db['file']):
+                    extra.update(resume_blocked=True)
         return dict(**extra, batch=batch.token, approval=group.approval, storage=batch.storage,
                     lines=list(group.matches), profiles=list(group.profiles(desk)), exits=list(choices(group, rows)),
                     expired=[n for n, r in zip(group.matches, rows, strict=True) if r['status'] == 'expired'])

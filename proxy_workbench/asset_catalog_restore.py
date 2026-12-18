@@ -17,7 +17,7 @@ def _commit(active, status):
     return _json(dict(active=active, status_sha256=_sha(status)))
 
 
-def _restored_digest(target, folder, public, selection, *, current):
+def _restored_digest(target, folder, public, selection, *, current, watched=None):
     """Authenticate the commit against the original plan, status and previous signed manifest."""
     issue = 'set_restore_changed'
     highest = int(folder.name[1:])
@@ -40,28 +40,82 @@ def _restored_digest(target, folder, public, selection, *, current):
              and geo_plan.get('previous_status_sha256', before['meta_sha256']) == before['meta_sha256']
              == _sha(status) and country._installed_status(status, active['version'])
              and _read_bounded(folder / 'set-restored', 1024, issue) == _commit(active, status), issue)
-    previous = catalog._catalog(folder.parent / f"v{active['version']}", public, active['version'], current=current)
+    old = folder.parent / f"v{active['version']}"
+    if watched is not None:
+        watched.update(_watch((old / catalog._CATALOG, old / catalog._SIGNATURE)))
+    previous = catalog._catalog(old, public, active['version'], current=current)
     catalog._confirm(previous, active['catalog_sha256'])
     _require('geoip' in previous['assets'] and before['sha256'] == previous['assets']['geoip']['sha256'], issue)
     return before['sha256']
 
 
-def country_revision(path):
-    """Return a generation for a reader or cache, without rehashing a large file on cache hits."""
+# A single process-local hint for Desktop's existing in-memory country index.
+# Publish a complete snapshot in one assignment. Concurrent misses can safely
+# replace it. Only POSIX ctime tracks edits even if mtime was put back.
+_last_restore = None
+
+
+def _revision(path):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    return (*geoip._file_revision(info), info.st_mode, info.st_uid, info.st_nlink)
+
+
+def _watch(paths):
+    return {path: _revision(path) for path in paths}
+
+
+def _restore_inputs(target, folder, cache, key, selection):
+    # Check parents before children. Directory changes invalidate the history
+    # listing, and chmod on an older version invalidates that directory itself.
+    history = folder.parent
+    watched = _watch((target.parent.parent, target.parent, history))
+    watched.update(_watch(path for path in history.iterdir() if path.name.startswith('v')))
+    watched.update(_watch((cache, key, selection, target, geo.meta_path(target))))
+    watched.update(_watch(folder / name for name in (
+        catalog._CATALOG, catalog._SIGNATURE, 'before.json', 'set-plan.json',
+        'restored', 'set-restore', 'set-restored')))
+    return watched
+
+
+def _unchanged(watched):
+    return all(_revision(path) == stamp for path, stamp in watched.items())
+
+
+def country_revision(path, *, revalidate=False):
+    """Reuse a verified generation only for an unchanged, already indexed database."""
+    global _last_restore
     with kit._errors('set_restore_changed'):
+        cached = _last_restore
+        if not revalidate and cached and cached[0] == path:
+            dist._local(path.parent.parent)
+            if _unchanged(cached[1]):
+                return cached[2]
         target, history = country._paths(path.parent.parent)
         state = country._stamps(target)
         highest = country._history_version(history)
         folder = history / f'v{highest}'
         committed = _stamp(folder / 'set-restored') if highest else None
-        digest = None
+        digest = watched = None
         if committed:
             cache, key, selection = bundles._locations(target.parent.parent, allow_missing_cache=True)
+            if os.name == 'posix':
+                watched = _restore_inputs(target, folder, cache, key, selection)
             public = pipx_mirror._key(cache, key)
-            digest = _restored_digest(target, folder, public, bundles._read(selection, public), current=False)
+            digest = _restored_digest(target, folder, public, bundles._read(selection, public),
+                                      current=False, watched=watched)
         country._check(target, state)
         _require(state['database'], 'geoip_changed')
-        return state['database'], (highest, committed, state['metadata']), digest
+        revision = state['database'], (highest, committed, state['metadata']), digest
+        if watched is not None:
+            _require(country._paths(path.parent.parent) == (target, history)
+                     and bundles._locations(target.parent.parent, allow_missing_cache=True) == (cache, key, selection)
+                     and country._history_version(history) == highest
+                     and _stamp(folder / 'set-restored') == committed and _unchanged(watched), 'changed_file')
+            _last_restore = path, watched, revision
+        return revision
 
 
 def check_active(data, public, selection):

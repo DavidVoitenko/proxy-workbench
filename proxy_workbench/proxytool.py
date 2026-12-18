@@ -2114,6 +2114,9 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     for protocol in DETECT_PROTOCOLS]
         return next((o for o in ('accepted', 'blocked') if o in outcomes), 'invalid')
 
+    def cli_readers_stopped():
+        return _batches is not None and not _batches.single_job and _batches.stopped
+
     def collection_deadline_expired():
         if (_batches is not None and _batches.deadline is not None
                 and time.monotonic() >= _batches.deadline):
@@ -2549,9 +2552,9 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                 nonlocal attempts
                 current_url = request_url
                 for redirect_count in range(max_source_redirects + 1):
-                    # Preparing source identity, a redirect or waiting for the
-                    # transport semaphore may have used the remaining time.
-                    if collection_deadline_expired():
+                    # A response close can consume cancellation. Check again
+                    # before charging the next page, redirect or retry.
+                    if cli_readers_stopped() or collection_deadline_expired():
                         raise asyncio.CancelledError
                     for limit_name, used_name, code in (
                             ('max_items', 'items', 'SOURCE_ITEM_BUDGET'),
@@ -2727,6 +2730,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                                 error = exc.code if isinstance(exc, SourceFetchError) else type(exc).__name__
                                 if isinstance(exc, SourceFetchError) and not exc.retryable:
                                     break
+                                if cli_readers_stopped():
+                                    raise asyncio.CancelledError
                                 if retry == 0:
                                     # Injected so a test can exercise a retry
                                     # without spending a wall-clock second.
@@ -3056,8 +3061,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                 for index, (kind, url, plan) in enumerate(specs, 1):
                     # The CLI can stop checking while a later local file is
                     # still being read, before there were any tasks to cancel.
-                    if (goal_reached or collection_deadline_expired()
-                            or (_batches is not None and not _batches.single_job and _batches.stopped)):
+                    if goal_reached or cli_readers_stopped() or collection_deadline_expired():
                         break
                     if _completed_feeds is not None and digests[index - 1] in _completed_feeds:
                         reports.append(dict(source=index, rows=0, attempts=0, bytes=0, complete=True, resumed=True))
@@ -5553,7 +5557,10 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         return not countries or country_of(proxy) in countries
 
     def counts_as_passed(row):
-        return (result_allowed(row, min_success, denylist=active_denylist, strict=strict, min_anonymity=min_anonymity)
+        # A completed check can have reached the target and failed a later
+        # stage. Its transport success alone cannot seed a resumed search.
+        return (row.get('check_passed', True) is True
+                and result_allowed(row, min_success, denylist=active_denylist, strict=strict, min_anonymity=min_anonymity)
                 and matches_selection(row, protocol, max_latency)
                 and core._country_criterion_reason(row, admission_policy) is None)
 
@@ -6283,9 +6290,16 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     if probe is _HTTP_CHECKER or service_limits is not None or expensive_probe is not None:
         planned_requests = _requests_per_item(
             config, pending_count, max_requests, judge=expensive_probe is not None and bool(config.get('anonymity')))
+    def found_goal():
+        limiter.want_reached()
+        # A CLI check may still be draining in-flight replies. Stop the
+        # source readers now, before another retry or page is dispatched.
+        if _batches is not None and not _batches.single_job and not _batches.stopped:
+            _batches.stop_readers('want_reached')
+
     config_chain = chain.PipelineConfig(
         sources=(chain.SourceSpec(source_id=f'collection:{collection_id}', fetch=candidates),),
-        budgets=budgets, limits=limits, find=find, on_want_reached=limiter.want_reached,
+        budgets=budgets, limits=limits, find=find, on_want_reached=found_goal,
         cancel_on_goal=cancel_on_goal,
         requests_per_item=planned_requests,
         # What the store already proves in the requested unit.  Those verdicts are
@@ -10467,6 +10481,7 @@ def _dispatch(p, args, resources=None):
     # It is optional, so a read-only run still works.
     scan_workbench = None
     collection_run = None
+    recovered_goal = skip_sources = None
     current_job_id = ['']
     try:
         scan_workbench = Workbench(args.data, db_path=args.data / 'proxies.sqlite3', conn=db)
@@ -10530,6 +10545,13 @@ def _dispatch(p, args, resources=None):
                                max_requests=args.max_requests or None,
                                max_bytes=args.run_max_bytes or None)
 
+            scan_selection = dict(
+                rate=args.rate, min_success=args.min_success, denylist=denylist,
+                min_anonymity=args.min_anonymity, protocol=args.protocol,
+                max_latency=args.max_latency or None, countries=countries, country_exclude=country_exclude,
+                country_basis=country_basis, country_unknown=country_unknown,
+                exclude_hosting=args.no_hosting, provider_of=provider_of,
+                collection_id=args.collection or None, count_what=args.count_what)
             if args.command == 'run' and scan_workbench is not None:
                 from .cli_resume import CollectionRun
                 from .overlap import CheckBatches
@@ -10537,6 +10559,16 @@ def _dispatch(p, args, resources=None):
                 collection_run = CollectionRun(scan_workbench, args, profile, job_filters, job_budgets)
                 batches = CheckBatches(**job_budgets)
                 collection_run.restore_checks(batches)
+                if collection_run.recovered:
+                    if args.want:
+                        replay = collection_run.replay_goal(config, geo=geo, **scan_selection,
+                                                            recheck=args.recheck or args.recheck_passing)
+                        recovered_goal = asyncio.run(stoppable(replay, args.stop_file))
+                    if recovered_goal is not None:
+                        skip_sources = 'want_reached'
+                    elif any(limit is not None and batches.summary[key] >= limit for key, limit in
+                             (('requests', batches.request_limit), ('bytes', batches.byte_limit))):
+                        skip_sources = 'E_LIMIT_BUDGET'
         if args.command in ('collect', 'run'):
             stage = 'collect'
             # F13: without an explicit `--sources` the collection follows the
@@ -10558,7 +10590,7 @@ def _dispatch(p, args, resources=None):
                                                          profile_id=profile, min_success=args.min_success)
                 return sources
 
-            def collect_inputs(batches=None):
+            async def collect_inputs(batches=None):
                 options = {}
                 limits = dict(max_items=args.collect_max_items,
                               max_requests=source_limit(args.collect_max_requests, args.max_requests),
@@ -10569,7 +10601,18 @@ def _dispatch(p, args, resources=None):
                                    on_checkpoint=collection_run.checkpoint, _keep_completed_page=True)
                     for key, counter in (('max_requests', 'requests'), ('max_bytes', 'bytes'), ('max_items', 'added')):
                         limits[key] = collection_run.remaining(counter, limits[key])
-                return collect_to_size(
+                if skip_sources:
+                    # Report this invocation's zero spend without opening a list
+                    # or overwriting the original collection checkpoint.
+                    remaining = limits['max_items']
+                    limits['max_items'] = 0
+                    report = await collect_to_size(db, args.collection, selected_sources, args.input,
+                                                   denylist=collect_denylist, **limits)
+                    report['budget']['max_items'] = remaining
+                    report.update(stop_reason=skip_sources, stopped_early=True,
+                                  sources_total=collection_run.previous.get('sources_total', 0))
+                    return report
+                return await collect_to_size(
                     db, args.collection, selected_sources, args.input,
                     want=args.want if args.command == 'collect' else 0,
                     **limits, **options,
@@ -10597,7 +10640,7 @@ def _dispatch(p, args, resources=None):
 
             if not args.check_as_collected or scan_workbench is None:
                 async def collect_first():
-                    if collection_run is None or batches.deadline is None:
+                    if collection_run is None or skip_sources or batches.deadline is None:
                         return await collect_inputs()
                     # The normal sequential path has no concurrent checker
                     # to wake and cancel the outstanding source readers.
@@ -10645,7 +10688,7 @@ def _dispatch(p, args, resources=None):
             basic_config = config
             own_ips = ()
             if config.get('anonymity') or config.get('speedtest'):
-                if config.get('anonymity'):
+                if config.get('anonymity') and (not skip_sources or args.watch):
                     stage = 'judge'
                     try:
                         if collection_run is not None and batches.deadline is not None:
@@ -10713,22 +10756,13 @@ def _dispatch(p, args, resources=None):
                 scan_interrupted = False
                 scan_in_progress = True
                 try:
-                    await scan(db, config, workers=workers, rate=args.rate,
-                               probe=probe, on_progress=report_progress, min_success=args.min_success,
-                               screen=reputation_check, denylist=denylist,
-                               min_anonymity=args.min_anonymity, protocol=args.protocol,
-                               max_latency=args.max_latency or None, countries=countries,
-                               country_exclude=country_exclude,
-                               country_basis=country_basis,
-                               country_unknown=country_unknown,
+                    await scan(db, config, workers=workers, **scan_selection,
+                               probe=probe, on_progress=report_progress, screen=reputation_check,
                                country_of=country_of, prefilter=prefilter,
-                               exclude_hosting=args.no_hosting, provider_of=provider_of,
                                prefilter_timeout=min(args.prefilter_timeout, args.connect_timeout),
-                               collection_id=args.collection or None,
                                deadline_s=limits.get('deadline_s'),
                                max_requests=limits.get('max_requests'),
                                max_bytes=limits.get('max_bytes'),
-                               count_what=args.count_what,
                                max_per_host=args.max_per_host,
                                min_host_interval_s=args.min_host_interval,
                                target_inflight=args.judge_concurrency,
@@ -10830,12 +10864,15 @@ def _dispatch(p, args, resources=None):
                     collection_run.collection_done = True
                     return report
 
-                report, summary = await batches.run(produce, collection_run.take_queue, check_batch, args.want)
+                if recovered_goal is not None:
+                    report, summary = await produce(batches), recovered_goal
+                else:
+                    report, summary = await batches.run(produce, collection_run.take_queue, check_batch, args.want)
                 if args.check_as_collected:
                     # Keep the durable cursor until the atomic rename succeeds.
                     # A process killed here cannot rely on finally/interrupt().
                     save_collection(report)
-                collection_run.finish(summary)
+                collection_run.finish(summary, replayed=recovered_goal is not None)
                 country_of = country_resolver(db, geo)
                 update_progress(dict(summary, candidates=summary['scope_candidates'], phase='scanning'))
                 return summary

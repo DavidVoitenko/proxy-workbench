@@ -75,9 +75,10 @@ def handle(desk, body):
         matches, slot, clients = scrapoxy_saved.read(desk)
         if matches != group.matches or any(body[key] != slot for key in mode):
             raise personal.PersonalError('scrapoxy_stale')
-        if 'resume' in body and clients != dict(port=port, profiles=[
-                dict(line=p['line'], country=p['country']) for p in requested]):
-            raise personal.PersonalError('scrapoxy_stale')
+        if 'resume' in body:
+            expected = dict(port=port, profiles=[dict(line=p['line'], country=p['country']) for p in requested])
+            if clients != expected or scrapoxy_saved.recheck_pending(desk._db['file']):
+                raise personal.PersonalError('scrapoxy_stale')
     eligible = {entry['line']: entry for entry in choices(group, rows)}
     indexed = dict(zip(group.matches, rows, strict=True))
     selected = {}

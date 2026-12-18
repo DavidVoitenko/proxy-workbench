@@ -2307,6 +2307,8 @@
     'workspace.scrapoxy.saveClients': "Salva la porta e le assegnazioni dei client",
     'workspace.scrapoxy.saveClientsHelp': "Sostituisci tutte le assegnazioni dei client salvate nel file cifrato con questa porta, le righe selezionate e i relativi paesi. Le password non vengono salvate.",
     'workspace.scrapoxy.clientsSaved': "Porta e assegnazioni dei client salvate.",
+    'workspace.scrapoxy.recheckClients': "Ricontrolla i client salvati",
+    'workspace.scrapoxy.recheckClientsHelp': "Scegli un profilo HTTPS salvato con rilevamento del paese di uscita. Verranno controllati solo gli account assegnati a questi client. Dopo il controllo, conferma separatamente la porta e l’emissione di nuove password.",
     'workspace.scrapoxy.resumeClients': "Riprendi i client salvati",
     'workspace.scrapoxy.resumeHelp': "Controlla la porta e i nomi utente salvati. Dopo la conferma, ogni client avrà bisogno di una nuova password.",
     'workspace.scrapoxy.resumeBlocked': "Nessuna corrispondenza idonea per il paese salvato. Controlla di nuovo l’account.",

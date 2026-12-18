@@ -92,16 +92,19 @@ def _member_rows(conn, queue, condition, params, limit):
     yield from cursor
 
 
-def _windows(conn, job, geo, now, filled, rows, current):
+def _windows(conn, job, geo, now, filled, rows, current, *, maximum=None, poll_at=None):
     flags = job.scope.filters
     key = (job.profile_id, job.profile_revision, engine.PUBLIC_ACCESS_ID)
     verdict = ''
     deadline = ()
+    fields = None
     # Only current schemas have exactly one measurement per endpoint and key.
     # Older schemas need the usual full recency comparison across jobs.
     if current:
         verdict = engine._KEEP_POSSIBLY_FRESH + _KEEP_POSSIBLY_PASSING
         deadline = (now - 1,)
+        if maximum is not None and sqlite3.sqlite_version_info >= (3, 38):
+            fields = quick_find._latency_fields(poll_at)
     previous = None
     while page := list(islice(rows, 64)):
         # Check observations after sorting so a short reply need not inspect
@@ -111,14 +114,27 @@ def _windows(conn, job, geo, now, filled, rows, current):
         only_reused = bool(verdict) and filled()
         restriction = _KEEP_POSSIBLY_REUSED if only_reused else ''
         job_filter = (job.id,) if only_reused else ()
-        valid = conn.execute(f"""
-            WITH page(endpoint,obs) AS (VALUES {marks})
-            SELECT p.endpoint FROM page p
-            WHERE EXISTS (
-                SELECT 1 FROM results r WHERE r.endpoint_id=p.endpoint
-                AND r.profile_id=? AND r.profile_revision=? AND r.access_id=? AND r.access_revision=1
-                AND r.observation_id IS p.obs {restriction} {verdict})""", (*bindings, *key, *job_filter, *deadline))
-        ids = {row[0] for row in valid}
+        page_sql = f'WITH page(endpoint,obs) AS (VALUES {marks})'
+        where = f"""r.endpoint_id=p.endpoint
+            AND r.profile_id=? AND r.profile_revision=? AND r.access_id=? AND r.access_revision=1
+            AND r.observation_id IS p.obs {restriction} {verdict}"""
+        params = (*bindings, *key, *job_filter, *deadline)
+        if fields:
+            # Filter within the same address window. A hint can rule out
+            # a row, never admit it or change the reused-first order.
+            valid = conn.execute(f"""{page_sql} SELECT {fields} FROM page p
+                                     CROSS JOIN results r WHERE {where}""", params)
+            valid.row_factory = None
+            ids = {endpoint for endpoint, token, timing, observed in valid
+                   if quick_find._latency_bound(token, timing, observed, now, poll_at, maximum) is not None}
+            # A whole page of fast or ambiguous results suggests that
+            # extracting hints only adds work for this queue.
+            if len(ids) == len(page):
+                fields = None
+        else:
+            valid = conn.execute(f"""{page_sql} SELECT p.endpoint FROM page p
+                                     WHERE EXISTS (SELECT 1 FROM results r WHERE {where})""", params)
+            ids = {row[0] for row in valid}
         selected, endpoints = {}, []
         for endpoint, address, declared, _ in page:
             # Several legacy job items can refer to the same endpoint.
@@ -246,7 +262,9 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sor
         def filled():
             return not fastest and count >= limit
 
-        for selected, window in _windows(wb.conn, queue, geo, now, filled, rows, current):
+        for selected, window in _windows(wb.conn, queue, geo, now, filled, rows, current,
+                                         maximum=None if fastest else max_latency_ms,
+                                         poll_at=now if poll is not None else None):
             if timing and not current:
                 selected = _legacy_selection(wb, queue, identity, policy, now, selected, window)
             for row in matches(queue, selected, window):

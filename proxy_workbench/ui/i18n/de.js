@@ -2307,6 +2307,8 @@
     'workspace.scrapoxy.saveClients': "Port und Client-Zuordnungen speichern",
     'workspace.scrapoxy.saveClientsHelp': "Alle gespeicherten Client-Zuordnungen in der verschlüsselten Datei durch diesen Port, die ausgewählten Zeilen und deren Länder ersetzen. Passwörter werden nicht gespeichert.",
     'workspace.scrapoxy.clientsSaved': "Port und Client-Zuordnungen gespeichert.",
+    'workspace.scrapoxy.recheckClients': "Gespeicherte Clients erneut prüfen",
+    'workspace.scrapoxy.recheckClientsHelp': "Wählen Sie ein gespeichertes HTTPS-Profil mit Ermittlung des Ausgangslandes. Es werden nur die diesen Clients zugewiesenen Konten geprüft. Bestätigen Sie nach der Prüfung den Port und die Vergabe neuer Passwörter separat.",
     'workspace.scrapoxy.resumeClients': "Gespeicherte Clients fortsetzen",
     'workspace.scrapoxy.resumeHelp': "Prüfen Sie den gespeicherten Port und die Anmeldenamen. Nach Ihrer Bestätigung benötigt jeder Client ein neues Passwort.",
     'workspace.scrapoxy.resumeBlocked': "Kein geeigneter Treffer für das gespeicherte Land. Prüfen Sie das Konto erneut.",

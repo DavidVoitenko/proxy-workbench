@@ -479,8 +479,19 @@ After an interruption repeat the same preview, check `resume` and approve
 the new digest. A completed restore reports `set_already_restored` on
 retry. Keep the public key, selection and signed history in place. When
 loading the restored database Workbench checks the commit, status and
-country file against that history. Use a newer signed release for the
-next country update. A separate manual CSV stays independent. On an
+country file against that history.
+
+On POSIX systems, Desktop can reuse its in-memory country index while
+the database, status, key, selection, restore records, signed manifests
+and history directories remain unchanged. It checks their file revisions
+and permissions on each lookup. A change triggers fresh verification.
+New database and status reads verify the restore again. Both `@signed`
+previews still check the selected release independently. Windows keeps
+the full checks on each lookup.
+
+Use a newer signed release for the next country update. Before
+`update-set` replaces a restored set, it verifies the restored history
+and status again. A separate manual CSV stays independent. On an
 unexpected change, expiry or failed verification, keep checks paused
 and use a trusted independent backup if needed. Never remove markers or
 edit history to force a retry.

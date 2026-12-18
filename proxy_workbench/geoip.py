@@ -61,19 +61,19 @@ def _file_revision(info):
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
-def country_revision(path):
+def country_revision(path, *, revalidate=False):
     """A pending restore has no readable generation, even when the file is unchanged."""
     path = Path(path).absolute()
     if _managed(path):
         from . import asset_catalog_restore
-        return asset_catalog_restore.country_revision(path)
+        return asset_catalog_restore.country_revision(path, revalidate=revalidate)
     return _file_revision(path.stat()), None, None
 
 
 @contextmanager
 def country_reader(path, raw, *, revision=None):
     """Pin the open file and reject a switch that overlaps indexing."""
-    before = revision or country_revision(path)
+    before = revision or country_revision(path, revalidate=True)
     stamp, _, expected = before
     if stamp != _file_revision(os.fstat(raw.fileno())):
         raise ValueError('geoip_changed')
@@ -83,7 +83,7 @@ def country_reader(path, raw, *, revision=None):
             raise ValueError('geoip_changed')
         raw = io.BytesIO(body)
     yield raw
-    if before != country_revision(path):
+    if before != country_revision(path, revalidate=True):
         raise ValueError('geoip_changed')
 
 
@@ -174,7 +174,7 @@ class CountryDB:
         path = Path(path)
         if _managed(path):
             from . import vpn_distribution as dist
-            revision = country_revision(path)
+            revision = country_revision(path, revalidate=True)
             source = dist._read(dist._local(path), private=False)
             with source as (stream, _), country_reader(path, stream, revision=revision) as raw:
                 with gzip.open(raw, 'rt', encoding='utf-8', newline='') as handle:

@@ -1,9 +1,10 @@
 """Crawlee sessions restricted to explicitly selected Desktop listeners."""
 from contextlib import asynccontextmanager
 
-from .monitor import desktop_proxy_configuration, tiered_desktop_session
+from .monitor import desktop_proxy_configuration, report_refusal, tiered_desktop_session
 
-__all__ = ['desktop_proxy_configuration', 'desktop_session', 'monitor_from_desktop', 'tiered_desktop_session']
+__all__ = ['desktop_proxy_configuration', 'desktop_session', 'monitor_from_desktop', 'report_refusal',
+           'tiered_desktop_session']
 
 
 @asynccontextmanager

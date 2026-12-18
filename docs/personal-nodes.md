@@ -10,7 +10,9 @@ Use only nodes and the HTTPS test service you operate.
 
 Keep one through eight nodes in a private local UTF-8 file with the
 extension `.conf`. Use one link per line, a Base64 encoding of the complete
-link list, or a [Clash or Mihomo JSON list](#import-a-clash-or-mihomo-json-list).
+link list, or a Clash or Mihomo list in
+[YAML](#import-a-clash-or-mihomo-yaml-list) or
+[JSON](#import-a-clash-or-mihomo-json-list).
 The limit is 16 KiB for the file and 4,096 ASCII characters per link.
 On macOS and Linux, use a regular file owned by you
 with mode 0600 or 0400 and no extra hard links. On Windows use Python
@@ -38,6 +40,51 @@ file. Certificate exceptions, plaintext or unauthenticated ciphers, plugins,
 arbitrary core settings and legacy links that wrap the entire Shadowsocks
 address in Base64 are unsupported. Never paste a link in command arguments,
 logs or screenshots. The file contains credentials.
+
+### Import a Clash or Mihomo YAML list
+
+Save the YAML as a private `nodes.conf` using the file permissions above.
+In **Gateway → Personal nodes**, enter the absolute path and your HTTPS
+test hostname, then choose **Review nodes**. For the [CLI](#use-the-cli),
+pass the path to `node-port --conf`. Review the protocol and row number
+before confirming ownership. Workbench omits labels and credentials
+from previews.
+
+Use one `proxies` list with one to eight rows. Replace the three
+placeholders with your server address, certificate name and password.
+
+```yaml
+proxies:
+  - name: 'Office'
+    type: trojan
+    server: '<public IPv4>'
+    port: 443
+    sni: '<certificate hostname>'
+    password: '<private password>'
+```
+
+Use the [same fields and types as JSON](#import-a-clash-or-mihomo-json-list).
+The YAML reader accepts a limited subset.
+
+- Start each row with `- ` followed by its first field or a single-line
+  mapping in braces. Use spaces for indentation and after each field
+  colon. Align the dashes, and align fields within each row.
+- Use unquoted decimal integers without leading zeros, and lowercase
+  `true` or `false` for booleans. For QUIC, omit `alpn` or use `[h3]`.
+- Quote names, passwords and keys so punctuation and digits stay literal.
+  Use single quotes and double any embedded apostrophe, or use double
+  quotes with JSON escapes. Keep each value on one line within 1,024
+  characters including quotes and escapes. The field limits below apply
+  to the decoded text. A space followed by `#` outside quotes begins a comment.
+- An ambiguous value, repeated key, invalid row or extra setting rejects
+  the entire list with `invalid_node_list`. Remove directives, document
+  markers, anchors, aliases, merge keys, tags, providers, groups and rules.
+  Only validated node fields enter the generated profile.
+
+Your [pinned private subscription](#fetch-a-pinned-private-subscription)
+can return the same UTF-8 YAML. Put only its HTTPS URL in `source.conf`.
+Obtain the SHA-256 of the exact response independently. Even a comment
+or line-ending change requires a new digest and review.
 
 ### Import a Clash or Mihomo JSON list
 
@@ -92,7 +139,7 @@ Optional fields are limited to the following values.
 
 Omitting these connection options uses the values above. A duplicate
 key, repeated node even under a different name, unsupported setting or
-invalid row rejects the whole file. YAML, full core configurations,
+invalid row rejects the whole file. Full core configurations,
 provider URLs, routing rules, plugins and certificate exceptions are
 unsupported. Workbench builds its own restricted configuration from
 the validated rows.
@@ -727,6 +774,12 @@ target certificate stop selection. The [Desktop tests](../tests/test_nodepanel22
 also run the ordered selection in Chrome with the same local cores.
 They verify both client protocols, the selected and untried rows after a
 reload, the one-time password display and closure of the listener.
+
+The [YAML import tests](../tests/test_import227.py) compare all six types
+with JSON. The offline CLI tests cover selection of one local row, the
+two subscription approvals, changed response bytes, replay, invalid
+snapshots and rejection of unsupported fields. The publisher, core and
+HTTPS checks are simulated.
 
 The [JSON import tests](../tests/test_node221.py) compare all six types
 with their link equivalents. Chrome Desktop and a loopback HTTPS publisher

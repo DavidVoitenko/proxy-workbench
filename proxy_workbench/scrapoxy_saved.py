@@ -47,6 +47,32 @@ def read(desk):
     return matches, slot.hex(), clients
 
 
+def recheck_pending(conn):
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='scrapoxy_recheck'").fetchone():
+        return False
+    return conn.execute('SELECT 1 FROM scrapoxy_recheck LIMIT 1').fetchone() is not None
+
+
+def set_recheck(desk, pending):
+    """Keep interrupted runs fail-closed across unlocks, without saving any credentials or proofs."""
+    conn = current(desk)
+    try:
+        if recheck_pending(conn) == pending:
+            return
+        with conn:
+            conn.execute('BEGIN IMMEDIATE')
+            if pending:
+                # Replacing or forgetting the assignments removes their marker.
+                conn.execute('''CREATE TABLE IF NOT EXISTS scrapoxy_recheck(
+                    line INTEGER PRIMARY KEY REFERENCES scrapoxy_clients(line) ON DELETE CASCADE)''')
+                conn.execute('INSERT INTO scrapoxy_recheck SELECT line FROM scrapoxy_clients')
+            else:
+                conn.execute('DELETE FROM scrapoxy_recheck')
+    except sqlite3.Error:
+        raise personal.PersonalError('vault_write') from None
+    desk._save_file()
+
+
 def remember_clients(desk, port, selected):
     """Called only for a successfully bound protected group, under the desk lock."""
     conn = current(desk)

@@ -195,7 +195,7 @@ def _identity(value):
 
 
 def _validated_node(kind, host, port, sni, credential, method, user_id):
-    """Apply the same endpoint, identity and secret checks to links and JSON rows."""
+    """Apply the same endpoint, identity and secret checks to links and Clash rows."""
     public_ipv4(host)
     if kind != 'ss':
         hostname(sni)
@@ -259,7 +259,11 @@ def _clash_node(row, names):
 
 
 def _clash_nodes(text):
-    document = json.loads(text, object_pairs_hook=unique_fields)
+    if text.lstrip().startswith('{'):
+        document = json.loads(text, object_pairs_hook=unique_fields)
+    else:
+        from . import _node_yaml
+        document = _node_yaml.loads(text, max_bytes=wireguard_profile.MAX_CONF_BYTES, max_nodes=MAX_NODES)
     if type(document) is not dict or document.keys() != {'proxies'}:
         raise ValueError
     rows = document['proxies']
@@ -275,7 +279,7 @@ def parse(raw):
         if len(raw) > wireguard_profile.MAX_CONF_BYTES:
             raise ValueError
         text = raw.decode('utf-8-sig')
-        if text.lstrip().startswith('{'):
+        if text.lstrip().startswith(('{', 'proxies:', '#')):
             nodes = _clash_nodes(text)
         else:
             text = text.strip()

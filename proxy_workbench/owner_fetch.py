@@ -5,6 +5,7 @@ import asyncio
 import base64
 from collections import deque
 from contextlib import AsyncExitStack, contextmanager
+from dataclasses import dataclass, field
 from functools import partial
 import hashlib
 import hmac
@@ -15,6 +16,7 @@ import os
 import re
 import threading
 import time
+import weakref
 from typing import NamedTuple
 from urllib.parse import urlsplit
 
@@ -49,21 +51,25 @@ class _PendingPair(NamedTuple):
     digest: str
 
 
-class _Delivery(NamedTuple):
+@dataclass(frozen=True)
+class _Delivery:
     identifier: str
     har_scope: str
     size: int
     tag_until: float
-    upstream: str | None = None
+    upstream: str | None = field(default=None, repr=False)
+    exit_ip: str | None = field(default=None, repr=False)
 
 
-class _Receipt(NamedTuple):
+@dataclass(frozen=True)
+class _Receipt:
     expires: float
     scope: bytes
     route: bytes | None
     status: int
     exit_tag: str | None
     delivery: _Delivery | None = None
+    upstream: str | None = field(default=None, repr=False)
 
 
 def _valid_delivery(body):
@@ -397,6 +403,7 @@ class OwnerFetch:
                    allow_feedback=os.environ.get('PROXY_WORKBENCH_FETCH_FEEDBACK') == '1',
                    allow_exit_tag=os.environ.get('PROXY_WORKBENCH_FETCH_EXIT_TAG') == '1',
                    allow_upstream=os.environ.get('PROXY_WORKBENCH_FETCH_UPSTREAM') == '1',
+                   allow_route_feedback=os.environ.get('PROXY_WORKBENCH_FETCH_ROUTE_FEEDBACK') == '1',
                    allow_failover=os.environ.get('PROXY_WORKBENCH_FETCH_FAILOVER') == '1',
                    allow_har=os.environ.get('PROXY_WORKBENCH_FETCH_HAR') == '1',
                    fixture_sha256=os.environ.get('PROXY_WORKBENCH_FETCH_HAR_FIXTURE_SHA256'),
@@ -406,11 +413,12 @@ class OwnerFetch:
     def __init__(self, url, group, agent, key, *, token_hash=None, allow_exit_ip=False, max_retries=0,
                  allow_har=False, data=None, presets=None, allow_feedback=False, allow_exit_tag=False,
                  compare_group=None, fixture_sha256=None, text_sha256=None, allow_upstream=False,
-                 allow_failover=False):
+                 allow_failover=False, allow_route_feedback=False):
         self._text_sha256 = text_sha256
         self._text_started = False
         self._fixture_sha256 = fixture_sha256
         self._compare_group = compare_group
+        self._allow_route_feedback = allow_route_feedback is True
         self._allow_failover = allow_failover is True
         self._pending_pair = None
         self._data = data
@@ -422,6 +430,7 @@ class OwnerFetch:
         self._allow_upstream = allow_upstream is True
         self._tag_key = None
         self._tag_until = 0
+        self._expiry_timer = None
         self._receipts = {}
         self._reports = deque(maxlen=32)
         self._interruptions = deque(maxlen=32)
@@ -558,7 +567,29 @@ class OwnerFetch:
             self._tag_until = now + _RECEIPT_TTL
         return hmac.digest(self._tag_key, route + address.encode('ascii'), 'sha256')[:16].hex()
 
-    def _receipt(self, target, group, route, status, exit_tag, *, session=None, delivery=None):
+    def _schedule_expiry(self, now):
+        # At most one timer for the owner, even with many pending lookups.
+        # Its callback holds neither the owner nor any receipt or raw address.
+        if self._expiry_timer is None and self._receipts:
+            first = min(item.expires for item in self._receipts.values())
+            timer = threading.Timer(max(0.01, first - now), OwnerFetch._expire, (weakref.ref(self),))
+            timer.daemon = True
+            timer.start()
+            self._expiry_timer = timer
+
+    @staticmethod
+    def _expire(reference):
+        owner = reference()
+        if owner is not None:
+            with owner._lock:
+                if owner._expiry_timer is not threading.current_thread():
+                    return
+                owner._expiry_timer = None
+                now = time.monotonic()
+                owner._receipts = {k: v for k, v in owner._receipts.items() if v.expires > now}
+                owner._schedule_expiry(now)
+
+    def _receipt(self, target, group, route, status, exit_tag, *, session=None, delivery=None, upstream=None):
         # A receipt is not a bearer credential. A separately authenticated
         # caller has two minutes to report an issue with this one response.
         now = time.monotonic()
@@ -566,8 +597,10 @@ class OwnerFetch:
         if len(self._receipts) >= 32:
             del self._receipts[next(iter(self._receipts))]
         token = os.urandom(32) if session is None else bytes.fromhex(session)
-        item = _Receipt(now + _RECEIPT_TTL, _scope(target, group), route, status, exit_tag, delivery)
+        item = _Receipt(now + _RECEIPT_TTL, _scope(target, group), route, status, exit_tag, delivery, upstream)
         self._receipts[hashlib.sha256(token).digest()] = item
+        if upstream or delivery and (delivery.upstream or delivery.exit_ip):
+            self._schedule_expiry(now)
         return token.hex()
 
     def _live(self, token, now, *, session=False, identifier=None):
@@ -609,19 +642,30 @@ class OwnerFetch:
                     window_seconds=_WINDOW, reports=counts, interrupted_reads=interrupted,
                     listener_retry_after=delay), delay
 
-    def _feedback(self, body):
+    def _feedback(self, body, groups):
         if not self._allow_feedback:
             raise OwnerFetchError('scope_refused')
         session = 'client_session' in body
         upstream = 'include_upstream' in body
-        lookup = upstream or set(body) == {'client_session'}
-        if upstream:
-            if (set(body) != {'client_session', 'delivery_id', 'include_upstream'}
-                    or body['include_upstream'] is not True or not _valid_delivery(body)):
+        exit_ip = 'include_exit_ip' in body
+        hold = 'pause_upstream' in body
+        lookup = upstream or exit_ip or set(body) == {'client_session'}
+        if upstream or exit_ip:
+            fields = set(body) & {'include_upstream', 'include_exit_ip'}
+            if (set(body) - fields != {'client_session', 'delivery_id'}
+                    or any(body[key] is not True for key in fields) or not _valid_delivery(body)):
                 raise OwnerFetchError('invalid_request')
-            if not self._allow_upstream:
+            if (upstream and not self._allow_upstream) or (exit_ip and not self._allow_exit_ip):
                 raise OwnerFetchError('scope_refused')
-        if session:
+        if hold:
+            fields = {'client_session', 'delivery_id'} if session else {'receipt'}
+            if (set(body) != fields | {'feedback', 'pause_upstream'}
+                    or session and not _valid_delivery(body)
+                    or body['feedback'] != 'refused' or body['pause_upstream'] is not True):
+                raise OwnerFetchError('invalid_request')
+            if not self._allow_upstream or not self._allow_route_feedback:
+                raise OwnerFetchError('scope_refused')
+        elif session:
             if not lookup and (set(body) != {'client_session', 'delivery_id', 'feedback'}
                                or body['feedback'] != 'unavailable' or not _valid_delivery(body)):
                 raise OwnerFetchError('invalid_request')
@@ -644,21 +688,46 @@ class OwnerFetch:
                     parts = urlsplit(endpoint)
                     card['upstream'] = dict(endpoint_id=db.endpoint_id(endpoint), protocol=parts.scheme,
                                             host=parts.hostname, port=parts.port)
+                if exit_ip:
+                    if item.delivery.exit_ip is None:
+                        raise OwnerFetchError('group_unavailable')
+                    card.update(exit_ip=item.delivery.exit_ip, exit_ip_source=_IP_SOURCE)
                 return card, None
             with self._reserve(_target(self._url)) as save:
+                if hold:
+                    # The client cannot submit an arbitrary host, address or
+                    # duration. A restarted listener cannot authorize a report.
+                    endpoint = item.delivery.upstream if session else item.upstream
+                    if not endpoint:
+                        raise OwnerFetchError('group_unavailable')
+                    manager = groups()
+                    bound = manager.fetch_binding(self._group)
+                    if _route(_target(self._url), bound) != item.route:
+                        raise OwnerFetchError('group_changed')
+                    host = web_bot_auth._parts(self._url).hostname
+                    manager.pause_delivery(bound, endpoint, host, _LISTENER_PAUSE)
                 self._receipts.clear()
+                if self._expiry_timer:
+                    self._expiry_timer.cancel()
+                    self._expiry_timer = None
                 summary, listener_delay = self._diagnose(item, body['feedback'], now)
                 try:
+                    if hold:
+                        listener_delay = max(listener_delay, _LISTENER_PAUSE)
                     delay = max(listener_delay, self._pause(save, {'Retry-After': '300'}))
                 except OwnerFetchError as exc:
                     exc.retry_after = max(listener_delay, exc.retry_after or 0)
                     raise
+            if hold:
+                return dict(paused=True, scope='endpoint_service', retry_after=delay), delay
             reply = dict(paused=True, retry_after=delay)
             if body.get('diagnostics'):
                 if item.exit_tag is not None:
                     summary.update(exit_tag=item.exit_tag, exit_tag_source=_IP_SOURCE)
                 reply['diagnostics'] = summary
             return reply, delay
+        except group_ports.GroupPortError:
+            raise OwnerFetchError('group_unavailable') from None
         finally:
             self._lock.release()
 
@@ -668,13 +737,15 @@ class OwnerFetch:
 
     def submit_http(self, body, groups):
         """Return the local Retry-After alongside the reply, also normalized in diagnostic HARs."""
-        if type(body) is dict and ('feedback' in body or 'include_upstream' in body or set(body) == {'client_session'}):
-            return self._feedback(body)
+        if type(body) is dict and (
+                'feedback' in body or 'include_upstream' in body or 'pause_upstream' in body
+                or 'client_session' in body and ('include_exit_ip' in body or len(body) == 1)):
+            return self._feedback(body, groups)
         if (type(body) is not dict or set(body) - {
                 'url', 'group', 'country', 'retries', 'include_exit_ip', 'record_har', 'preset',
                 'request_receipt', 'repeat_scope', 'compare_group', 'repeat_digest', 'fixture_sha256', 'text_sha256',
                 'save_session', 'client_session', 'delivery_id', 'compare_exit', 'fixture_log', 'repeat_entry',
-                'har_diagnostics', 'failover_group'}
+                'har_diagnostics', 'failover_group', 'remember_exit_ip', 'route_headers'}
                 or type(body.get('request_receipt', False)) is not bool
                 or ('preset' in body and (type(body['preset']) is not str or not _LABEL.fullmatch(body['preset'])))
                 or type(body.get('record_har', False)) is not bool
@@ -699,7 +770,19 @@ class OwnerFetch:
                             or {'save_session', 'repeat_scope', 'compare_group', 'fixture_sha256'} & body.keys()):
             raise OwnerFetchError('invalid_request')
         receipt = body.get('request_receipt', False)
+        headers = 'route_headers' in body
+        if headers:
+            if body['route_headers'] is not True or not receipt or record_har or failover:
+                raise OwnerFetchError('invalid_request')
+            if not self._allow_upstream:
+                raise OwnerFetchError('scope_refused')
         session = 'save_session' in body
+        remember_ip = 'remember_exit_ip' in body
+        if remember_ip:
+            if not session or body['remember_exit_ip'] is not True:
+                raise OwnerFetchError('invalid_request')
+            if not self._allow_exit_ip:
+                raise OwnerFetchError('scope_refused')
         continuing = 'client_session' in body
         if 'compare_exit' in body and (body['compare_exit'] is not True or not continuing):
             raise OwnerFetchError('invalid_request')
@@ -858,10 +941,15 @@ class OwnerFetch:
                     # Invalidate before any network attempt. A failed transfer must
                     # never leave the preceding delivery looking like a fresh one.
                     del self._receipts[digest]
-            if (receipt or session) and self._allow_exit_tag and route is not None:
-                # Resolve the route after the transport has selected its listener.
+            reported_ip = None
+            if remember_ip or ((receipt or session) and self._allow_exit_tag and route is not None):
+                # Retain the bare address only for this explicitly approved
+                # session delivery. It never goes into the HAR or session file.
                 def tag_exit(address):
-                    return self._tag_exit(route, address)
+                    nonlocal reported_ip
+                    if remember_ip:
+                        reported_ip = address
+                    return self._tag_exit(route, address) if self._allow_exit_tag else None
 
             upstream = None
 
@@ -892,7 +980,7 @@ class OwnerFetch:
                                    include_exit_ip=include_exit_ip, retries=retries, reauthorize=reauthorize,
                                    _failover_port=bindings[1].port if failover else None,
                                    _capture=capture, _preset=preset, _tag_exit=tag_exit,
-                                   _observe_tls=observe_tls if session and self._allow_upstream else None)
+                                   _observe_tls=observe_tls if (session or headers) and self._allow_upstream else None)
                 if not current():
                     raise OwnerFetchError('group_changed', attempts=result.get('attempts'))
             except OwnerFetchError as exc:
@@ -914,8 +1002,11 @@ class OwnerFetch:
             if failover:
                 result['failover_used'] = result['attempts'] > 1
             if receipt and retry_after is None:
-                token = self._receipt(target, group, route, result['status'], result.get('exit_tag'))
+                selected = upstream if headers and 200 <= result['status'] < 300 else None
+                token = self._receipt(target, group, route, result['status'], result.get('exit_tag'), upstream=selected)
                 result = dict(result, receipt=token)
+                if selected is not None:
+                    result['observed_proxy'] = selected
             if capture is not None:
                 tag = result.get('exit_tag')
                 result = capture.document(retry_after=retry_after)
@@ -924,7 +1015,7 @@ class OwnerFetch:
                     result = dict(recording=result, fixture_seal=capture.seal_recording(digest))
                 if session and retry_after is None and 200 <= capture.status < 300:
                     delivery = _Delivery(os.urandom(16).hex(), capture.scope, capture.received, self._tag_until,
-                                         upstream)
+                                         upstream, reported_ip)
                     token = self._receipt(target, group, route, capture.status, tag,
                                           session=body.get('client_session'), delivery=delivery)
                     now = time.monotonic()

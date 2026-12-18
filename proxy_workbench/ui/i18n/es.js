@@ -2307,6 +2307,8 @@
     'workspace.scrapoxy.saveClients': "Guardar el puerto y las asignaciones de clientes",
     'workspace.scrapoxy.saveClientsHelp': "Reemplazar todas las asignaciones de clientes guardadas en el archivo cifrado por este puerto, las filas seleccionadas y sus países. No se guardan las contraseñas.",
     'workspace.scrapoxy.clientsSaved': "Puerto y asignaciones de clientes guardados.",
+    'workspace.scrapoxy.recheckClients': "Volver a comprobar los clientes guardados",
+    'workspace.scrapoxy.recheckClientsHelp': "Elija un perfil HTTPS guardado con detección del país de salida. Solo se comprobarán las cuentas asignadas a estos clientes. Después de la comprobación, confirme por separado el puerto y la emisión de nuevas contraseñas.",
     'workspace.scrapoxy.resumeClients': "Reanudar los clientes guardados",
     'workspace.scrapoxy.resumeHelp': "Revisa el puerto y los nombres de usuario guardados. Tras confirmar, cada cliente necesitará una contraseña nueva.",
     'workspace.scrapoxy.resumeBlocked': "No hay ninguna coincidencia válida para el país guardado. Revisa de nuevo la cuenta.",

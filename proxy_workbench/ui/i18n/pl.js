@@ -2307,6 +2307,8 @@
     'workspace.scrapoxy.saveClients': "Zapisz port i przypisania klientów",
     'workspace.scrapoxy.saveClientsHelp': "Zastąp wszystkie zapisane przypisania klientów w zaszyfrowanym pliku tym portem, wybranymi wierszami i ich krajami. Hasła nie są zapisywane.",
     'workspace.scrapoxy.clientsSaved': "Zapisano port i przypisania klientów.",
+    'workspace.scrapoxy.recheckClients': "Sprawdź ponownie zapisanych klientów",
+    'workspace.scrapoxy.recheckClientsHelp': "Wybierz zapisany profil HTTPS z wykrywaniem kraju wyjścia. Sprawdzone zostaną tylko konta przypisane do tych klientów. Po sprawdzeniu osobno potwierdź port i wydanie nowych haseł.",
     'workspace.scrapoxy.resumeClients': "Wznów pracę zapisanych klientów",
     'workspace.scrapoxy.resumeHelp': "Sprawdź zapisany port i nazwy użytkowników. Po potwierdzeniu każdy klient będzie wymagał nowego hasła.",
     'workspace.scrapoxy.resumeBlocked': "Brak odpowiedniego dopasowania dla zapisanego kraju. Sprawdź konto ponownie.",

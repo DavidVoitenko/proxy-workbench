@@ -51,6 +51,7 @@ class RunStream:
         self.sources = (saved or {}).get('state') or {}
         self.sealed = bool(self.sources.get('queue_ready'))
         self.finish_only = finish_only
+        self.replay_goal = None
         self.collect_limits = dict(job.scope.filters.get('collect_budget') or {})
         for unit in ('requests', 'bytes', 'items'):
             field = 'max_' + unit
@@ -114,6 +115,14 @@ class RunStream:
     async def collect(self, batches):
         if self.sealed or self.finish_only:
             return self.sources
+        if self.replay_goal is not None:
+            # The scanner rebuilds the goal from live observations before
+            # its first await. Sample that count, never the saved total.
+            # An expired or removed match must allow collection to proceed.
+            await self.replay_goal.wait()
+            batches.before_commit()
+            if batches.stopped:
+                return self.sources
         if ((jobrunner._budget_spent(self.collect_limits) or self.collect_limits.get('max_items') == 0)
                 and self._feeds_settled()):
             return self.sources
@@ -134,6 +143,10 @@ class RunStream:
             raise self.failed
         if self.store.job(self.job.id).state != 'running':
             raise asyncio.CancelledError
+        if self.replay_goal is not None:
+            # Release the producer on the first queue turn, even if the
+            # journal is now empty. Never wait for a probe to finish.
+            self.replay_goal.set()
         existing = self.cursor is None and self.conn.execute(
             'SELECT 1 FROM job_item WHERE job_id=? LIMIT 1', (self.job.id,)).fetchone() is not None
         if existing and not self.sealed and self.remaining_items is not None:
@@ -226,6 +239,11 @@ class RunStream:
                 summary.update(stop, state='partial', checked=progress['finished'], pending=progress['unfinished'],
                                scope_candidates=progress['total'])
             else:
+                # A pause or a failed queue seal can leave an already
+                # satisfied search with cancelled sibling feeds.
+                found = saved.get('found')
+                if want and type(found) is int and found >= want and self.runner.scan is None:
+                    self.replay_goal = asyncio.Event()
                 _, summary = await self.batches.run(self.collect, self.take_queue, self.check, want)
         except asyncio.CancelledError:
             if self.store.job(self.job.id).state != 'running':

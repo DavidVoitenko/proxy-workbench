@@ -3,7 +3,8 @@
 Save a private HTML page with a setup link and QR code for each address
 you own. For SOCKS5, choose a Fresh JSON download for addresses without
 credentials or the [encrypted personal file](storage.md) for addresses with
-a username and password. For [MTProto](#export-your-own-mtproto-addresses),
+a username and password. To [import your own SOCKS5 links](#import-your-own-socks5-links),
+match them against one of those sources. For [MTProto](#export-your-own-mtproto-addresses),
 use a private JSON file or [your own Telegram links](#import-your-own-mtproto-links).
 The default export is offline. A separate [initial MTProto
 check](#check-your-own-mtproto-servers) contacts only selected servers
@@ -89,6 +90,73 @@ after rechecking accounts or changing the data.
 The page sorts by increasing latency and keeps selection order for ties.
 The 213-byte limit applies to the whole encoded link, including
 the credentials. A longer link cancels the export (`qr_too_long`).
+
+## Import your own SOCKS5 links
+
+Use `--socks-links` to match a local text file against your saved checks,
+then export selected matches as a private page. This is an offline import
+for the current command. It saves no accounts, performs no DNS lookups,
+opens no links and makes no network connections. It cannot establish
+Telegram connectivity. Use only links for servers you own.
+
+**Links, QR codes and HTML may contain plaintext passwords.** Keep them
+in a private local folder outside the Workbench data directory. Keep
+links out of command arguments and shell history. On POSIX, own the
+input and output folders and deny group and other write access. Set the
+link file to `0600` or `0400`. On Windows use a private access control list.
+Use one regular file without symbolic links or hard links.
+
+Save 1–32 ASCII lines in `./private/socks.txt`, up to 64 KiB. These
+examples use documentation addresses and dummy credentials.
+
+```text
+tg://socks?server=192.0.2.1&port=1080
+https://t.me/socks?server=2001%3Adb8%3A%3A1&port=8090&user=phone&pass=demo%2Bonly
+```
+
+Use either exact prefix. Supply `server` and `port` once each, in any
+order. Include both `user` and `pass` for authenticated accounts. Use
+canonical IPv4, unbracketed compressed IPv6 or a fully qualified
+lowercase ASCII hostname. Ports run from 1 through 65535 without leading
+zeros. Use UTF-8 percent encoding in values. Encode a space as `%20` and
+a plus as `%2B`. Only letters, digits and `._~-:` may appear unescaped
+in values. Credentials must be nonempty and free of control characters.
+Usernames cannot contain a colon. Each re-encoded link must fit 213 bytes.
+A duplicate server and port, blank line, fragment, extra parameter or
+malformed link rejects the whole file.
+
+For links **without credentials**, use a trusted [Fresh JSON download](#prepare-and-export)
+with 1–32 distinct results, each with a recorded latency. Confirm you
+own the selected addresses and they need no credentials.
+
+```sh
+python -m proxy_workbench telegram-profile --socks-links ./private/socks.txt --file fresh.json
+python -m proxy_workbench telegram-profile --socks-links ./private/socks.txt --file fresh.json \
+  --select TOKEN --output ./private/phone.html --confirm
+```
+
+For links **with credentials**, use the [encrypted file workflow](#export-from-the-encrypted-file).
+Close Workbench first. Both commands require the vault passphrase. Only
+eligible accounts with a matching server, port, username and password
+qualify. `--confirm-credentials` approves the plaintext export.
+
+```sh
+python -m proxy_workbench telegram-profile --socks-links ./private/socks.txt --data ./workbench
+python -m proxy_workbench telegram-profile --socks-links ./private/socks.txt --data ./workbench \
+  --select TOKEN --output ./private/account.html --confirm --confirm-credentials
+```
+
+In each preview, `file_row` is the line number in the **link file**,
+starting at 1. Review `checked_at` and `latency_ms`. Replace `TOKEN` with
+one or more distinct preview tokens, separated by spaces. The page lists
+matches by increasing latency. `unmatched` counts lines without eligible
+evidence in the chosen source. For a mixed file, run each workflow
+separately. Fresh JSON never authorizes a credentialed link.
+
+After editing a file, changing local rules or updating checks, repeat
+the preview. A stale check or changed selection can cancel the export.
+The command rechecks the inputs before saving. Both commands report
+`telegram_tested` as false. Saved links never expire automatically.
 
 ## Export your own MTProto addresses
 
@@ -308,6 +376,6 @@ Only paths, flags and preview tokens belong on the command line. Workbench creat
 a new file without overwriting an existing path. On POSIX the file uses
 owner-only permissions. On Windows choose a folder with a private access
 control list. The command prints a JSON status without addresses, links
-or file paths. Batch, encrypted-file and MTProto exports include the exported `count`.
+or file paths. Batch, encrypted-file, SOCKS5 link and MTProto exports include the exported `count`.
 Exit 0 means the preview succeeded or the requested file was saved.
 Exit 2 returns a fixed error on stderr.

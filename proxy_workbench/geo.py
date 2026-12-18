@@ -1139,9 +1139,9 @@ def meta_path(path):
 def read_meta(path):
     """Recorded version and install time, or an empty mapping when there is none."""
     if geoip._managed(Path(path)):
-        before = geoip.country_revision(path)
+        before = geoip.country_revision(path, revalidate=True)
         data = _read_meta(path)
-        if before != geoip.country_revision(path):
+        if before != geoip.country_revision(path, revalidate=True):
             raise ValueError('geoip_changed')
         return data
     return _read_meta(path)
@@ -1182,7 +1182,7 @@ def database_status(path, kind=COUNTRY_DATABASE, now=None, database=None, max_ag
     moment = time.time() if now is None else float(now)
     path = Path(path) if path else None
     try:
-        before = geoip.country_revision(path) if path and geoip._managed(path) else None
+        before = geoip.country_revision(path, revalidate=True) if path and geoip._managed(path) else None
         meta = _read_meta(path) if path else {}
         stat = path.stat() if path else None
         if before:
@@ -1194,7 +1194,7 @@ def database_status(path, kind=COUNTRY_DATABASE, now=None, database=None, max_ag
                 body = _read_bounded(path, geoip.MAX_DOWNLOAD_BYTES, 'geoip_changed')
                 if hashlib.sha256(body).hexdigest() != expected:
                     raise ValueError('geoip_changed')
-            if before != geoip.country_revision(path):
+            if before != geoip.country_revision(path, revalidate=True):
                 raise ValueError('geoip_changed')
     except ValueError as exc:
         return DatabaseStatus(kind, False, str(path), attribution=geoip.ATTRIBUTION,

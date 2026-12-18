@@ -233,8 +233,24 @@ class RefreshReport:
     # Keep the successful write independent of the last attempt, including 304.
     transfers: dict = field(default_factory=dict)
 
-    def transfer(self, variant, revision, result, stamp, rows=None):
-        full = self.transfers.get(variant, {}).get('full')
+    # The panel's global request number includes page checks and startup files.
+    # Count ordinary profiles separately, beginning before rendering so a
+    # refresh already in flight cannot satisfy a later owner's checkpoint.
+    profile_number: int = 0
+    full_number: int = 0
+    profile_reason: str | None = None
+    profile_http: int | None = None
+
+    def transfer(self, variant, revision, result, stamp, rows=None, *, reason=None, http=None):
+        previous = self.transfers.get(variant, {})
+        if variant == 'profile':
+            # A rate-limited request can be refused before rendering starts.
+            if result == 'started' or previous.get('result') != 'started':
+                self.profile_number += 1
+            self.profile_reason, self.profile_http = reason, http
+            if result == 'sent':
+                self.full_number = self.profile_number
+        full = previous.get('full')
         if result == 'sent':
             full = dict(revision=revision, at=stamp)
             if variant == 'profile':
@@ -249,6 +265,19 @@ class RefreshReport:
                 full = dict(full, current=full['revision'] == revision)
             files[variant] = dict(attempt, full=full)
         return dict(revision=revision, files=files)
+
+    def profile_status(self, served, after=0):
+        revision = served.refresh.revision
+        attempt = self.transfers.get('profile', {})
+        recent = self.profile_number > after and attempt.get('revision') == revision
+        full = attempt.get('full')
+        current = full and self.full_number > after and full['revision'] == revision
+        return dict(revision=revision, number=self.profile_number,
+                    result=attempt['result'] if recent else 'waiting',
+                    reason=self.profile_reason if recent else None,
+                    http=self.profile_http if recent else None,
+                    full=dict(full, number=self.full_number) if current else None,
+                    client=served.client_summary(), pinned=served.binding is not None)
 
     def record(self, refresh, client, status, reason, stamp):
         version = client.version if client else None
@@ -729,6 +758,55 @@ class Subscriptions:
             self._https_only.discard(grant_id)
             return self._grants().revoke(grant_id)
 
+    def wait_for_profile(self, grant_id, *, revision, after=0, timeout=0) -> dict:
+        """Observe an activated link without authorizing a read or contacting a device.
+
+        Return the latest completed ordinary profile attempt after the checkpoint
+        for this revision. A full write remains visible across later attempts.
+        The timeout bounds waiting for a request, independent of the grant clock.
+        """
+        key = vpn_grants._grant_id(grant_id)
+        if (type(revision) is not int or revision < 0 or type(after) is not int or after < 0
+                or type(timeout) not in (int, float) or not 0 <= timeout <= 30):
+            raise VpnError('invalid_request')
+        deadline = time.monotonic() + timeout
+        number = None
+        while True:
+            if not self._lock.acquire(timeout=max(0, deadline - time.monotonic())):
+                raise VpnError('busy')
+            try:
+                report = self._refresh_reports.get(key)
+                # Revoking the last grant can close the service and clear the
+                # reports while an owner is waiting. Only an already recognized
+                # link can still return an end reason in that case.
+                if report is not None:
+                    number = report.profile_number
+                if number is None:
+                    raise VpnError('not_active')
+                with self._store._transaction(write=False) as conn:
+                    now, rolled = self._store._tick(conn, write=False)
+                    grant = conn.execute('SELECT state, ended_at, expires_at FROM grants WHERE id=?',
+                                         (key,)).fetchone()
+                if not grant or grant['state'] != 'active':
+                    return dict(result=ended_reason(grant), number=number, full=None)
+                if now >= grant['expires_at']:
+                    return dict(result='expired', number=number, full=None)
+                item = next((s for s in self._served.values() if s.grant_id == key), None)
+                if (report is None or item is None or key not in self._https_only or self._closed
+                        or self._desk.closed or rolled or not self._permits_delivery()):
+                    raise VpnError('not_active')
+                if revision != item.refresh.revision or after > report.profile_number:
+                    raise VpnError('plan_changed')
+                observation = report.profile_status(item, after)
+            finally:
+                self._lock.release()
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 or observation['full'] or observation['result'] not in ('waiting', 'started'):
+                return observation
+            # A separate owner process can revoke or shorten the grant without
+            # waking this process. Recheck the live store between short sleeps.
+            time.sleep(min(remaining, 0.2))
+
     def status(self) -> dict:
         with self._lock:
             served = {item.grant_id: item for item in self._served.values()}
@@ -751,6 +829,7 @@ class Subscriptions:
                         report = self._refresh_reports.get(item.grant_id)
                         if report is not None:
                             device['handoff'] = report.handoff(item.refresh.revision)
+                            device['profile_refresh'] = report.profile_status(item)
                         grants.append(device)
             port = self._server.server_address[1] if self._server is not None else None
             return dict(listening=port is not None, port=port, closed=self._closed, store=store,
@@ -1163,18 +1242,18 @@ class Subscriptions:
             if 'X-PWB-Invite-Check' in handler.headers:
                 variant = 'page_' + variant
 
-            def transfer(result, rows=None):
+            def transfer(result, rows=None, *, reason=None, http=None):
                 if report is not None:
                     stamp = None
                     with suppress(Exception):
                         stamp = int(self._store._now())
-                    report.transfer(variant, refresh.revision, result, stamp, rows)
+                    report.transfer(variant, refresh.revision, result, stamp, rows, reason=reason, http=http)
                     return stamp
 
             def observe(status, reason, rows=None):
                 if report is not None:
                     result = reason if reason in ('sent', 'not_modified', 'write_failed') else 'refused'
-                    stamp = transfer(result, rows)
+                    stamp = transfer(result, rows, reason=reason, http=status)
                     report.record(refresh, client, status, reason, stamp)
 
             if limited:
@@ -1256,7 +1335,7 @@ class Subscriptions:
                                                      self._clock(), self._monotonic())
                 elif not receipt.current(self, refresh) or not hmac.compare_digest(proof, receipt.profile):
                     self._fail()
-                    transfer('refused')
+                    transfer('refused', http=404)
                     return handler._reply(404)
             sent = handler._reply(304 if unchanged else 200, b'' if unchanged else body, _TYPES[served.kind],
                                   metadata=metadata, traffic=traffic, tag=tag, hours=refresh.hours,

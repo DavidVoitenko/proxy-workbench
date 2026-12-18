@@ -17,7 +17,7 @@ The installers below are for **3.1.0**. Features marked **source checkout** requ
 
 **Source checkout.** Before updating a [signed Windows portable kit](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#recover-a-signed-windows-kit-after-a-failed-upgrade), use `backup` to save the package and profile separately. Use `restore` with the recorded digest and backup ID to recover into a new directory. Native Windows verification is pending.
 
-**Source checkout.** To check several [files from one release](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/signing.md#repeat-the-check-offline), repeat `--file PATH` in the offline command. Keep the files and `SHA256SUMS` in one folder. After restart, [check your workspace separately](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#check-the-running-app-after-an-update). Counts cannot rule out replaced records.
+**Source checkout.** To check several [files from one release](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/signing.md#repeat-the-check-offline), repeat `--file PATH` in the offline command. Keep the files and `SHA256SUMS` in one folder. After restart, [check your workspace separately](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#check-the-running-app-after-an-update). Counts cannot rule out replaced records. To verify one platform directory, use `--platform` once for each expected platform.
 
 **Source checkout.** To [restore the previous signed set](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#restore-the-previous-complete-set), stop other readers, run `asset-catalog restore-set` with `--preview` and confirm the fresh digest. Keep both releases available. Workbench refuses to load a half-restored country database.
 
@@ -120,6 +120,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 ## First check
 
+**Source checkout.** After an interruption, repeat [the same search](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#поведение-после-возобновления). If current checks still satisfy `--want`, Workbench skips outstanding downloads. Expired results can reopen collection within the original limits. For paired IPv6 checks with a checkpoint, [`--workers 2`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#resume-a-site-and-echo-check) lets two rows proceed together.
+
 **Source checkout.** To [resume a site and echo pair](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#resume-a-site-and-echo-check), start `ipv6-pair site` with `--checkpoint morning`. Within an hour use `--resume morning` with the same settings and renewed confirmation. Completed measurements stay in place. Use [`ipv6-pair export --checkpoint morning`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#export-completed-site-and-echo-matches) with the same inputs to export completed matches offline.
 
 **Source checkout.** To [check your own MTProto servers](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#check-your-own-mtproto-servers), preview `telegram-profile --mtproto FILE`, then add `--select TOKEN --check-mtproto --confirm --confirm-network`. This reveals your IP and checks the first reply only. For [private setup links](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#import-your-own-mtproto-links), use `--mtproto-links FILE` instead of the JSON option.
@@ -152,7 +154,7 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 **Source checkout.** For a [pinned HTTPS subscription](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#check-and-resume-a-pinned-subscription-in-memory), use `node-port --resumable`. Review the download and checks separately. After an interruption use the latest receipt within the original five minutes.
 
-**Source checkout.** For one of your HTTPS services, [choose 2–8 personal nodes in order](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#choose-an-available-node-before-opening-one-port). The first available node must pass HTTPS before the local port opens. In the CLI, [open a port from an in-memory subscription](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#open-a-local-port-from-a-subscription-without-saving-the-list) with two separate download approvals. With a fresh check receipt, [`--from-check RECEIPT --serve N`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#open-one-passed-row-from-a-fresh-cli-check) rechecks only the chosen row on every approved service.
+**Source checkout.** For one of your HTTPS services, [choose 2–8 personal nodes in order](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#choose-an-available-node-before-opening-one-port). The first available node must pass HTTPS before the local port opens. In the CLI, [open a port from an in-memory subscription](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#open-a-local-port-from-a-subscription-without-saving-the-list) with two separate download approvals. With a fresh check receipt, [`--from-check RECEIPT --serve N`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#open-one-passed-row-from-a-fresh-cli-check) rechecks only the chosen row on every approved service. You can also [import a Clash YAML list](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#import-a-clash-or-mihomo-yaml-list) containing only the approved proxies.
 
 **Source checkout.** In the full form, **Find and check** now [checks addresses while lists are loading](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#обычный-поиск-из-desktop). To resume collection after a stop, use **Find and check** again with the same settings. **Continue** only checks the database.
 
@@ -295,7 +297,9 @@ For regular checks, [save the pair in a personal profile](https://github.com/Dav
 
 ## Connect an application
 
-**Source checkout.** For a signed GET to your own page, [approve two disjoint groups](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#allow-a-second-listener-before-connect). With `failover_group` and a retry allowance, the second port can take over only if the first TCP connection failed before CONNECT. A service refusal ends the request.
+**Source checkout.** To reopen a [saved Scrapoxy port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#resume-saved-clients-after-a-restart), choose a saved HTTPS profile with exit country lookup. Select **Recheck saved clients**. Confirm the port and new passwords separately after all assigned accounts pass with the expected countries.
+
+**Source checkout.** For a signed GET to your own page, [approve two disjoint groups](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#allow-a-second-listener-before-connect). With `failover_group` and a retry allowance, the second port can take over only if the first TCP connection failed before CONNECT. A service refusal ends the request. For a separate saved session, [look up the observed IP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#read-the-service-ip-alongside-the-proxy) or [report a refusal](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#pause-a-reported-proxy-for-your-own-service) without another GET. To let Playwright or Scrapy [report a known test response](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/clients.md#report-a-signed-service-refusal), request route headers and keep the receipt private.
 
 **Source checkout.** In [Personal nodes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#open-a-subscription-port-in-desktop), select **Open a port from an HTTPS subscription**. Approve the initial download, review the rows and approve the second download and port. For a family subscription, [check the last complete file write](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#check-which-file-was-sent) separately from the device’s import.
 
@@ -455,6 +459,8 @@ In the [browser extension](https://github.com/DavidVoitenko/proxy-workbench/blob
 
 ## Read the local API
 
+**Source checkout.** Use [`wait-profile`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#watch-one-refresh-after-a-core-or-profile-change) with a subscription revision and the earlier counter. Check `full` for a new complete write. A 304 or a completed write cannot prove that a phone imported the file.
+
 **Source checkout.** To [continue a wait for fresh matches](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#continue-an-interrupted-wait-for-matches), use `--match-checkpoint FILE` with `--until-matches`. After an interruption, replace it with `--resume-matches FILE`. Keep the key, filters and limits. The client reads a new snapshot within the original deadline.
 
 **Source checkout.** For a private search in progress, use [`watch-jobs --matches --sort latency --max-latency-ms 150`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#select-by-measured-latency). The same controls work in [the API](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#poll-the-results-of-a-private-job). They change the returned list, leaving the job running with its original goal.
@@ -575,6 +581,8 @@ To read fresh results without starting another check, use [the saved matches end
 <a id="export"></a>
 
 ## Export results
+
+**Source checkout.** Match [private SOCKS5 setup links](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#import-your-own-socks5-links) with `telegram-profile --socks-links FILE` and the original saved checks. For a [bundle for several clients](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#require-every-client-to-pass-in-offline-ci), `--require-client-matrix` stops delivery if a required check is missing or fails.
 
 In **Results**, apply filters first and review the count. Choose TXT for one address per line, CSV for a table or JSON for another program. Exported files are snapshots. Check freshness again before using an old file. Keep credentials, private lists and diagnostic reports out of public issues.
 

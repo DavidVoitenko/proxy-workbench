@@ -277,6 +277,90 @@ its last complete write in `full`. A missing entry or null `full` means
 no complete write for that variant. The summary stays in memory. Reading
 it sends no request to the phone or to the exits.
 
+## Watch one refresh after a core or profile change
+
+Use a separate activated HTTPS link for each client. Save the new settings
+or [verify the installed release](#verify-a-core-upgrade-on-the-same-https-link).
+Before asking the app to refresh, read the authenticated Desktop
+`status` response from `/api/personal/vpn-preview`. Match the full grant ID
+in `devices.served` and record its `profile_refresh.revision` and
+`profile_refresh.number`. The counter advances at the start of an ordinary
+profile request. It excludes invitation page checks, startup YAML and other
+links. The **Last request #** in Device subscription updates counts more
+types of requests and cannot serve as this checkpoint.
+
+Refresh the saved subscription on the device. Read status again. For the
+same revision, a `full.number` **greater than the checkpoint** means the
+server wrote the entire new profile. Check `full.members` against the exit
+endings you approved. A later conditional check can leave this write in
+place. Read `client.status` for the version declaration. A full write with
+`compatible` passed the requested core checks at delivery. With `pinned`
+set, it also matched the locally verified profile and release. A blank
+client or status `off` gives no version assurance.
+
+The authenticated Desktop owner can also send the following JSON to
+`POST /api/personal/vpn-preview`. Use the actual grant ID, revision and
+counter from the owner status. No device token is needed.
+
+```json
+{"action":"wait-profile","id":"<grant id>","revision":1,"after":4,"timeout":5}
+```
+
+Use whole seconds from 0 to 10. Zero returns immediately. At most four
+HTTP requests can wait together. The owner can revoke a link during the
+wait. On a network change, restart or revision conflict, read owner
+status again before waiting. Do not treat a timeout or a 304 as evidence
+of a new file. No request to a device is made by this action.
+
+The in-process owner can wait on the same live service. In this example
+`device` is the matching served entry recorded before the refresh. Run
+the wait outside Desktop request and listener locks.
+
+```python
+checkpoint = device["profile_refresh"]
+reply = preview.subscriptions.wait_for_profile(
+    device["grant"]["id"], revision=checkpoint["revision"],
+    after=checkpoint["number"], timeout=15,
+)
+```
+
+The method reads local state only. It returns on a completed attempt,
+a full write, link termination or timeout. Use 0 through 30 seconds.
+The default of zero reads once. Store access has its own busy timeout.
+With `after`, the method excludes earlier writes from `full` as well as
+earlier attempts from `result`. Omitting it includes the current revision
+since activation. A request already in progress at the checkpoint cannot
+qualify. A second wait for that same refresh should use the same checkpoint.
+
+| Latest result | Meaning |
+| --- | --- |
+| `waiting` or `started` | No qualifying request yet, or the request is still in progress. |
+| `sent` | The server finished writing the ordinary profile. |
+| `not_modified` | HTTP 304 sent no file. Check `full` separately for a complete write since the checkpoint. |
+| `write_failed` | The write was interrupted. Refresh again on the device. |
+| `refused` | Check `http` and `reason`. A 503 with `core_profile` can require reviewing the changed selection or executable again. |
+| `expired`, `revoked` or `access_conflict` | The grant ended or is unavailable. No full write is reported. |
+
+A changed revision or a counter ahead of this link raises `plan_changed`.
+Read fresh status. Retry a `busy` read after the current operation.
+Pending invitations, loopback HTTP and unavailable sessions raise
+`not_active`. Revoking the last device can close the service. An existing
+wait can still report revocation, but a new session has no history of it.
+
+This reports server writes only. Anyone holding the URL could have made
+the request. Verify import, exit membership and connectivity inside the
+client. Workbench makes no call to the device or its exits and spends no
+download use for the observation.
+
+For an offline check run `python -m unittest -v tests.test_snapshot227`.
+Use the [local client inputs](#repeat-the-two-client-test) to include
+both core checks on macOS. One isolated Mihomo process uses a one-second
+timer, temporary CA and authenticated controller. It keeps the previous
+exits during a pin conflict and loads the new selection from the same URL
+after approval. The sing-box check validates the downloaded bytes offline
+and tests refusal after executable replacement. It does not exercise a
+sing-box background timer.
+
 ## Check an import in Hiddify
 
 After adding the remote URL, check the exit names or addresses inside the

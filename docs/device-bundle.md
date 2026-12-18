@@ -32,7 +32,8 @@ record numbers with a reason and the proposed filename. Numbers start at
 one in the input member list or the decoded URI lines. The selector itself
 does not count as a member. One rejected record prevents that client's
 file from being written. Compatible clients still get the whole selection
-unless you require the whole bundle to pass an exchange through the
+unless you [require every client to pass](#require-every-client-to-pass-in-offline-ci)
+or require the whole bundle to pass an exchange through the
 [running server](#send-a-test-through-the-running-server) or a
 [temporary server](#test-a-local-server-and-client-together).
 
@@ -75,7 +76,7 @@ with Hiddify Core. That target always requires a pinned checker.
 
 Each checked row includes `client_check` with `program`,
 `minimum_version`, `installed_version`, `status` and `compatibility`.
-Only `passed` allows that file to be written. Preview can succeed even
+Only `passed` allows that file to be written. By default, preview can succeed even
 when some or all files are blocked. Check each row before confirming.
 
 | Compatibility | What the local check established |
@@ -438,6 +439,50 @@ Its `maximum_verified_version` is 1.15.0. Mihomo's project minimum covers
 the manual selector and routing rules as a group. Workbench also checks
 the final field names and refuses unreviewed options before running the
 client. Compatible targets remain eligible for writing.
+
+### Require every client to pass in offline CI
+
+Add `--require-client-matrix` to check one owned profile against at least
+two pinned client releases and one server policy. For example, run this
+preview on a private runner with the installed server and both clients
+already present.
+
+```sh
+python -m proxy_workbench device-bundle \
+  --input ./personal-device.yaml --input-format clash \
+  --server-data ./data --server-minimum mihomo 1.19.35 --server-minimum sing-box 1.11.0 \
+  --client clash --minimum-client clash 1.19.35 \
+  --check-client clash /opt/clients/mihomo "$MIHOMO_SHA256" \
+  --client sing-box@1.14.9 --minimum-client sing-box@1.14.9 1.11.0 \
+  --check-client sing-box@1.14.9 /opt/clients/sing-box "$SING_BOX_SHA256" \
+  --require-client-matrix --confirm-client-check --confirm-owner \
+  --with-manifest --output ./checked-matrix
+```
+
+For a remote installation, replace `--server-data` and both
+`--server-minimum` arguments with `--server-requirements ./server.json`.
+This tests the reviewed snapshot only. Neither example starts a listener.
+Each release needs its own checker and approved minimum. Two versions
+of sing-box also work. Generic URI files cannot serve as checked targets.
+
+Use the process exit status as the CI result. Exit 0 means every selected
+client accepted its complete candidate. Workbench verifies the pinned
+versions, server and source again before returning a successful preview.
+Exit 2 blocks the entire export. A single target gives
+`multiple_clients_required`. After validation, inspect each
+`clients[].client_check` for its release, effective minimum and result.
+An incompatible client gives `client_incompatible`. If the remaining
+problem is an inconclusive or skipped check, expect `client_unverified`.
+Both failures withhold confirmation and keep the per-client results
+even when you supplied an earlier confirmation.
+
+Keep the flag for the confirmed write. With `--with-manifest`, the
+trusted manifest carries `client_matrix_required` into rechecks and
+reissues automatically. An installed-core matrix still needs
+`--server-data`. Two saved targets upgraded to the same program and
+release give `duplicate_client` even if each file passes individually.
+Older Workbench versions may reject these manifests. You can add the
+flag when reissuing an older bundle to require it for the new one.
 
 ## Write the reviewed bundle
 
