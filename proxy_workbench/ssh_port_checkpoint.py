@@ -9,19 +9,29 @@ import stat
 import threading
 from contextlib import ExitStack, contextmanager
 
-from . import maintenance, ssh_port_saved
+from . import maintenance, ssh_port_check, ssh_port_saved
 from .ssh_port import _require
 from .vpn_exits import VpnError
 
 
+def _valid_outcome(value):
+    # No service details, worker diagnostics or profile names in the checkpoint.
+    return ssh_port_check.valid(value) or (
+        type(value) is dict and set(value) == {'result'}
+        and value['result'] in ('ssh_unavailable', 'ssh_closed', 'listener_unverified', 'review_changed', 'ssh_storage')
+    )
+
+
 class Checkpoint:
-    def __init__(self, data, name, resume, profiles):
+    def __init__(self, data, name, resume, profiles, *, exact=False):
         _require(ssh_port_saved.NAME.fullmatch(name))
         self.name = name
         self.mode = 'resume' if resume else 'checkpoint'
         self.path = data / f'ssh-batch-{name}.json'
         self.profiles = profiles
-        self.passed = [None] * len(profiles)
+        self.exact = exact
+        self.field = 'outcomes' if exact else 'passed'
+        self.slots = [None] * len(profiles)
         self.lock = threading.Lock()
         self.blocked = None
 
@@ -44,60 +54,80 @@ class Checkpoint:
                 raise VpnError('checkpoint_busy') from None
             yield
 
-    def _seal(self, revision, clean, passed):
-        values = ssh_port_saved.digest([revision, clean, passed])
+    def _seal(self, revision, clean, slots):
+        # write_private sorts object keys, including the nested HTTPS counters.
+        if self.exact:
+            slots = [sorted(value.items()) if value else None for value in slots]
+        values = ssh_port_saved.digest([revision, clean, slots])
         return hmac.digest(self._key, values.encode(), 'sha256').hex()
 
     def inspect(self, request, bindings, reviews, rows):
         """Rebind every slot, including skipped ones. Only a seal leaves memory."""
         scope = [(r.selection, r.pin) for r in reviews]
-        self._key = bytes.fromhex(ssh_port_saved.digest(
-            ['ssh-batch-progress-v1', self.name, request, bindings, scope]))
+        domain = 'ssh-batch-exact-v1' if self.exact else 'ssh-batch-progress-v1'
+        self._key = bytes.fromhex(ssh_port_saved.digest([domain, self.name, request, bindings, scope]))
         state = ssh_port_saved.read_private(self.path)
         if self.mode == 'checkpoint':
             _require(state is None, 'checkpoint_exists')
         else:
             _require(state is not None, 'checkpoint_missing')
-            _require(set(state) == {'revision', 'clean', 'passed', 'seal'}, 'checkpoint_changed')
-            revision, clean, passed = state['revision'], state['clean'], state['passed']
+            _require(set(state) == {'revision', 'clean', self.field, 'seal'}, 'checkpoint_changed')
+            revision, clean, slots = state['revision'], state['clean'], state[self.field]
             _require(type(revision) is str and len(revision) == 32 and type(clean) is bool
-                     and type(passed) is list and len(passed) == len(rows)
-                     and all(t is None or type(t) is int and 0 < t < 253402300800 for t in passed)
+                     and type(slots) is list and len(slots) == len(rows)
+                     and all(t is None or (_valid_outcome(t) if self.exact else
+                                          type(t) is int and 0 < t < 253402300800) for t in slots)
                      and type(state['seal']) is str and state['seal'].isascii()
-                     and hmac.compare_digest(state['seal'], self._seal(revision, clean, passed)),
+                     and hmac.compare_digest(state['seal'], self._seal(revision, clean, slots)),
                      'checkpoint_changed')
             _require(clean, 'cleanup_unconfirmed')
-            _require(None in passed, 'checkpoint_complete')
-            self.passed = passed
-        for row, checked_at in zip(rows, self.passed):
-            if checked_at is None:
+            _require(None in slots, 'checkpoint_complete')
+            self.slots = slots
+        for row, value in zip(rows, self.slots):
+            if value is None:
                 row['action'] = 'check'
+            elif self.exact:
+                row.update(action='reuse', previous=value)
             else:
-                row.update(action='previously_passed', checked_at=checked_at)
-        return [self.mode, self.name, state]
+                row.update(action='previously_passed', checked_at=value)
+        return [self.mode, self.name, self.field, state]
 
     def _write(self, clean):
         revision = secrets.token_hex(16)
-        state = {'revision': revision, 'clean': clean, 'passed': self.passed,
-                 'seal': self._seal(revision, clean, self.passed)}
+        state = {'revision': revision, 'clean': clean, self.field: self.slots,
+                 'seal': self._seal(revision, clean, self.slots)}
         ssh_port_saved.write_private(self.path, state)
 
     def _report(self, row):
         with self.lock:
             if row['result'] == 'cleanup_unconfirmed':
                 self.blocked = 'cleanup_unconfirmed'
+                return
+            if self.exact:
+                if row['result'] in ('cancelled', 'deadline'):
+                    return
+                value = {key: item for key, item in row.items() if key != 'profile'}
+                if not _valid_outcome(value):
+                    self.blocked = 'ssh_storage'
+                    return
             elif row['result'] == 'passed':
-                self.passed[self.profiles.index(row['profile'])] = row['checked_at']
-                try:
-                    self._write(False)
-                except VpnError:
-                    self.blocked = self.blocked or 'ssh_storage'
+                value = row['checked_at']
+            else:
+                return
+            self.slots[self.profiles.index(row['profile'])] = value
+            try:
+                self._write(False)
+            except VpnError:
+                self.blocked = self.blocked or 'ssh_storage'
 
     def execute(self, reviews, measure, check_owner, *, report=None):
         # Any abrupt exit after launch leaves cleanup unconfirmed on disk.
         self._write(False)
-        previous = {name: {'profile': name, 'result': 'previously_passed', 'checked_at': at}
-                    for name, at in zip(self.profiles, self.passed) if at is not None}
+        previous = {}
+        for name, value in zip(self.profiles, self.slots):
+            if value is not None:
+                previous[name] = (dict(value, profile=name) if self.exact else
+                                  {'profile': name, 'result': 'previously_passed', 'checked_at': value})
         pending = [r for r in reviews if r.selection[0] not in previous]
 
         def guard():
@@ -120,8 +150,13 @@ class Checkpoint:
                 self.blocked = 'ssh_storage'
         by_name = {**previous, **{row['profile']: row for row in current}}
         results = [by_name[name] for name in self.profiles]
-        ok = not self.blocked and None not in self.passed
-        summary = {'state': 'finished', 'ok': ok, 'results': results, 'resumable': not self.blocked and not ok}
+        remaining = self.slots.count(None)
+        ok = not self.blocked and not remaining and all(r['result'] in ('passed', 'previously_passed') for r in results)
+        summary = {'state': 'finished', 'ok': ok, 'results': results, 'resumable': not self.blocked and remaining > 0}
+        if self.exact:
+            summary.update(exact=True, remaining=remaining)
+            for row in results:
+                row.update(reused=row['profile'] in previous, ready=row['result'] == 'passed')
         if self.blocked:
             summary['code'] = self.blocked
         return summary

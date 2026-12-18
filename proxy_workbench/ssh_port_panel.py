@@ -228,6 +228,11 @@ class _Child(wireguard_port_panel._Child):
                 raise VpnError('ssh_unavailable')
             if row is not None:
                 break
+        if row == self.closed_event:
+            # The worker already finished teardown. Closing its owner pipe
+            # during interpreter shutdown could turn a clean exit into SIGTERM.
+            self.process.wait(timeout=2)
+            raise VpnError('ssh_unavailable')
         port = row.get('port')
         if (type(port) is not int or not 1024 <= port <= 65535 or type(row.get('seconds')) is not int
                 or row != {'state': 'listening', 'host': '127.0.0.1', 'username': 'workbench', 'port': port,

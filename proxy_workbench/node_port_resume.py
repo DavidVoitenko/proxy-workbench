@@ -1,4 +1,4 @@
-"""One-use continuations for approved personal-node CLI checks."""
+"""One-use receipts for continuing a private check or selecting one passed row."""
 from __future__ import annotations
 
 import hashlib
@@ -16,7 +16,7 @@ from .vpn_exits import VpnError
 # Only the consecutive prefix of non-refused measurements can be represented.
 _RESULT = r'(?:t|u|2[0-9]{2}-[0-9]{1,10})'
 _ROW = rf'{_RESULT}(?:;{_RESULT}){{0,7}}'
-_RECEIPT = re.compile(rf'nr1\.([0-9]{{10}})\.([0-9a-f]{{32}})\.({_ROW}(?:,{_ROW}){{0,6}})\.([0-9a-f]{{64}})')
+_RECEIPT = re.compile(rf'n[rc]1\.([0-9]{{10}})\.([0-9a-f]{{32}})\.({_ROW}(?:,{_ROW}){{0,7}})\.([0-9a-f]{{64}})')
 
 
 def summarize(checks):
@@ -65,13 +65,25 @@ class Continuation:
         self.key = hashlib.sha256(raw).digest()
         self.results = []
         self.previous = []
-        self.receipt = args.resume
+        self.selected_check = None
+        selection = getattr(args, 'from_check', None)
+        self.receipt = selection if selection is not None else args.resume
         if self.receipt is not None:
             match = _RECEIPT.fullmatch(self.receipt)
-            if not match or not hmac.compare_digest(self._sign(self.receipt.rsplit('.', 1)[0]), match[4]):
+            if (not match or selection is None and not self.receipt.startswith('nr1.')
+                    or not hmac.compare_digest(self._sign(self.receipt.rsplit('.', 1)[0]), match[4])):
                 raise VpnError('resume_changed')
             self.issued, self.nonce = int(match[1]), match[2]
             self.results = match[3].split(',')
+            if selection is not None:
+                # Reject unmeasured or unsuccessful choices before a subscription GET.
+                row = args.serve
+                if type(row) is not int or not 1 <= row <= len(self.results):
+                    raise VpnError('row_not_passed')
+                checked = _decode(self.results[row - 1], self.services)
+                if checked['result'] != 'passed':
+                    raise VpnError('row_not_passed')
+                self.selected_check = dict(row=row, **checked)
         if nodes is not None:
             self.load_nodes(nodes)
 
@@ -79,8 +91,14 @@ class Continuation:
         # A subscription receipt is authenticated before GET. Only the exact
         # pinned response can supply its protocols and total row count.
         self.total = len(nodes)
-        if not len(self.results) < self.total <= vpn_nodes.MAX_NODES:
+        complete = self.receipt is not None and self.receipt.startswith('nc1.')
+        if (not len(self.results) <= self.total <= vpn_nodes.MAX_NODES
+                or complete != (len(self.results) == self.total)):
             raise VpnError('resume_changed')
+        if self.selected_check:
+            # The port rechecks one row. Batch results must never be counted
+            # among its new measurements or shift the selected index.
+            return
         self.previous = [dict(row=i, protocol=nodes[i - 1].kind, **_decode(value, self.services))
                          for i, value in enumerate(self.results, 1)]
 
@@ -120,11 +138,22 @@ class Continuation:
         except FileExistsError:
             raise VpnError('confirmation_used') from None
 
-    def interrupted(self, rows):
-        if (len(rows) >= self.total or any(row['result'] == 'target_refused' for row in rows)
+    def report(self, rows):
+        if (len(rows) <= len(self.results) or any(row['result'] == 'target_refused' for row in rows)
                 or not 0 <= int(time.time()) - self.issued < 300
                 or local_network.route_addresses() != self.network):
             return {}
         values = ','.join(map(_encode, rows))
-        payload = f'nr1.{self.issued}.{self.nonce}.{values}'
-        return dict(resume=payload + '.' + self._sign(payload), expires_at=self.issued + 300)
+        partial = len(rows) < self.total
+        prefix = 'nr1' if partial else 'nc1'
+        payload = f'{prefix}.{self.issued}.{self.nonce}.{values}'
+        receipt = payload + '.' + self._sign(payload)
+        # Either action consumes the same marker, including across competing
+        # approvals. A refusal on a resumed check retires the old selection.
+        report = dict(resume=receipt) if partial else {}
+        available = [row['row'] for row in rows if row['result'] == 'passed']
+        if available:
+            report.update(available_rows=available, checked_receipt=receipt)
+        if report:
+            report.update(expires_at=self.issued + 300)
+        return report

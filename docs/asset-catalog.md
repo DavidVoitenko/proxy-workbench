@@ -468,13 +468,22 @@ individual changes can leave no eligible set.
 
 Confirmation locks both writers, rechecks the signatures, files, backup
 and live revisions, then records the restore before replacing files.
-The final marker makes the whole set available to `@signed`. Individual
-files change separately, so keep other GeoIP readers paused. If interrupted,
-`set_restore_pending` blocks signed use and independent changes. Repeat the
-same preview, check `resume` and approve the new digest. A completed restore
-reports `set_already_restored` on retry. On an unexpected change, expiry
-or failed verification, keep checks paused and use a trusted independent
-backup if needed. Never remove markers or edit history to force a retry.
+Until the final marker is in place, `set_restore_pending` blocks `@signed`,
+new Workbench reads of the workspace country database and independent
+changes. Workbench reports the database as unavailable and discards an
+index if the restore overlaps loading. Programs that open the CSV directly
+can still see individual file changes. Pause those programs throughout
+the restore and restart clients holding an older in-memory index.
+
+After an interruption repeat the same preview, check `resume` and approve
+the new digest. A completed restore reports `set_already_restored` on
+retry. Keep the public key, selection and signed history in place. When
+loading the restored database Workbench checks the commit, status and
+country file against that history. Use a newer signed release for the
+next country update. A separate manual CSV stays independent. On an
+unexpected change, expiry or failed verification, keep checks paused
+and use a trusted independent backup if needed. Never remove markers or
+edit history to force a retry.
 
 ### Recover lost bundle history
 

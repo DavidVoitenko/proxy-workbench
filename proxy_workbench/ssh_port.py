@@ -30,8 +30,9 @@ _TICKET = re.compile(r'sp1\.([0-9]{10})\.([0-9a-f]{32})\.([0-9a-f]{64})')
 _PREFIX = b'\x00\x00\x00\x0bssh-ed25519\x00\x00\x00\x20'
 _LOOPBACK = '127.0.0.1'
 _ZERO = bytes(6)
-# Private supervisor exit after reaping a previously connected SSH client.
+# Private supervisor exits after reaping the SSH client.
 _SSH_DISCONNECTED = 3
+_SSH_NOT_READY = 4
 
 
 def _require(test, code='invalid_arguments'):
@@ -259,7 +260,7 @@ def _supervise():
                         _require(stat.S_ISSOCK(info.st_mode) and info.st_uid == os.getuid())
                         print(json.dumps({'path': str(path), 'pid': proc.pid}), flush=True)
                         ready = True
-            return _SSH_DISCONNECTED if ready else 2
+            return _SSH_DISCONNECTED if ready else _SSH_NOT_READY
         finally:
             if proc.poll() is None:
                 proc.terminate()
@@ -481,9 +482,9 @@ def _start_unix(args, plan, password, stop, alive):
                 return
             _require(time.monotonic() < deadline, 'ssh_timeout')
         raw = proc.stdout.readline(1024)
-        _require(raw, 'ssh_unavailable')
-        channel = json.loads(raw)
-        asyncio.run(_listen(args, plan, password, proc, channel, stop, alive))
+        if raw:
+            channel = json.loads(raw)
+            asyncio.run(_listen(args, plan, password, proc, channel, stop, alive))
     except VpnError as exc:
         # Desktop can report a closed port and keep the saved rows visible
         # only after the listener unwound and the supervisor confirmed cleanup.
@@ -502,6 +503,12 @@ def _start_unix(args, plan, password, stop, alive):
             proc.terminate()
             proc.wait(timeout=3)
             raise VpnError('cleanup_unconfirmed') from None
+    if not raw:
+        # Only this explicit supervisor exit proves startup failed with a
+        # reaped client. The worker can signal closure without a listener.
+        if status == _SSH_NOT_READY and plan.get('checks') is not None:
+            return
+        raise VpnError('ssh_unavailable')
     if status and not stop:
         raise VpnError('ssh_unavailable')
 

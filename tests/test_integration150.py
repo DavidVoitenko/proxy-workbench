@@ -137,6 +137,17 @@ class IntegratedCommands(unittest.TestCase):
         self.assertEqual(table['after/asset-catalog'], [
             'create', 'fetch', 'restore-geoip', 'restore-set', 'update-bundles', 'update-core', 'update-set', 'verify'])
         self.assertIn('--restore-sha256', table['flags/asset-catalog/restore-set'])
+        for task, flags in {
+            'watch-jobs': ('--match-checkpoint', '--resume-matches'),
+            'telegram-profile': ('--mtproto-links',),
+            'ssh-port/check-saved': ('--exact', '--workers'),
+            'ipv6-pair/export': ('--checkpoint',),
+            'node-port': ('--from-check',),
+            'vpn-policy/linux-status': ('--wait-recovered',),
+        }.items():
+            with self.subTest(task=task):
+                self.assertTrue(set(flags) <= set(table['flags/' + task]))
+        self.assertEqual(table['value/ssh-port/check-saved/--workers'], ['1', '2'])
         self.assertIn('--check-mtproto', table['flags/telegram-profile'])
         self.assertIn('--max-latency-ms', table['flags/watch-jobs'])
         self.assertIn('--diagnostics', table['flags/owner-har'])

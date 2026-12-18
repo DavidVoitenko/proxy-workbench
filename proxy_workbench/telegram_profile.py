@@ -17,7 +17,7 @@ import sqlite3
 import stat
 import sys
 import time
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, unquote, urlencode
 
 from . import core, exportsvc, personal, route_policy, vpn_sensitive
 from .backup_guard import contains_credential
@@ -380,23 +380,57 @@ class _MTProto:
         return self.endpoint.authority
 
 
-def _mtproto_rows(raw, stamp):
+def _mtproto_link(line):
+    # Parse data only. Require the exact wrapper and literal keys before
+    # decoding values once, so escaping cannot introduce another field.
+    prefix, _, query = line.partition('?')
+    if prefix not in ('tg://proxy', 'https://t.me/proxy') or query.count('&') != 2:
+        raise ValueError
+    fields = {}
+    for part in query.split('&'):
+        key, _, value = part.partition('=')
+        if key not in ('server', 'port', 'secret') or key in fields or not value:
+            raise ValueError
+        fields[key] = unquote(value, encoding='ascii', errors='strict')
+    if not re.fullmatch('[1-9][0-9]{0,4}', fields['port']):
+        raise ValueError
+    fields['port'] = int(fields['port'])
+    secret = fields['secret']
+    if re.fullmatch(r'[A-Za-z0-9_-]{22}(?:==)?', secret):
+        # Only a canonical encoding of exactly 16 bytes. Never strip a
+        # transport prefix or truncate an extended secret to fit.
+        padded = secret[:22] + '=='
+        decoded = base64.urlsafe_b64decode(padded)
+        if base64.urlsafe_b64encode(decoded).decode('ascii') != padded:
+            raise ValueError
+        fields['secret'] = decoded.hex()
+    return fields
+
+
+def _mtproto_rows(raw, stamp, *, links=False):
+    invalid = 'invalid_mtproto_link' if links else 'invalid_mtproto'
     try:
-        entries = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
+        if links:
+            text = raw.decode('ascii').replace('\r\n', '\n').removesuffix('\n')
+            entries = text.split('\n', MAX_BATCH) if text else []
+        else:
+            entries = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
         if type(entries) is not list or not 1 <= len(entries) <= MAX_BATCH:
             raise ProfileError('invalid_batch_size')
         # Bind each selection to this entire file, including unselected rows.
         binding = hashlib.sha256(json.dumps(stamp).encode() + raw).digest()
         rows, seen = {}, set()
         for number, entry in enumerate(entries, 1):
+            if links:
+                entry = _mtproto_link(entry)
             if type(entry) is not dict or entry.keys() != {'server', 'port', 'secret'}:
-                raise ProfileError('invalid_mtproto')
+                raise ProfileError(invalid)
             server, port, secret = entry['server'], entry['port'], entry['secret']
             host = route_policy._host(server)
             if (str(host) != server or (type(host) is str and vpn_sensitive._name(host) != host)
                     or type(port) is not int or not 1 <= port <= 65535
                     or type(secret) is not str or not re.fullmatch('[0-9a-fA-F]{32}', secret)):
-                raise ProfileError('invalid_mtproto')
+                raise ProfileError(invalid)
             if (server, port) in seen:
                 raise ProfileError('duplicate_endpoint')
             seen.add((server, port))
@@ -408,7 +442,7 @@ def _mtproto_rows(raw, stamp):
     except ProfileError:
         raise
     except (ValueError, TypeError, RecursionError, OverflowError):
-        raise ProfileError('invalid_mtproto') from None
+        raise ProfileError(invalid) from None
 
 
 def _private_path(value):
@@ -440,11 +474,12 @@ def _mtproto_command(args):
     from . import workspace_transfer
     if args.passphrase_stdin:
         raise ProfileError('invalid_arguments')
-    _check_selection(args, args.mtproto, 'mt-[a-f0-9]{32}')
+    paths = args.mtproto or args.mtproto_links
+    _check_selection(args, paths, 'mt-[a-f0-9]{32}')
     try:
-        source = args.mtproto[0]
+        source = paths[0]
         snapshot = _mtproto_source(source)
-        rows = _mtproto_rows(*snapshot)
+        rows = _mtproto_rows(*snapshot, links=bool(args.mtproto_links))
         status = dict(protocol='mtproto', handshake_tested=False, telegram_tested=False)
         if not args.select:
             return dict(status, rows=[dict(file_row=i, token=token) for i, token in enumerate(rows, 1)])
@@ -507,8 +542,10 @@ def _parser() -> argparse.ArgumentParser:
                         help='Preview eligible personal.pwv entries in a stopped Workbench folder')
     source.add_argument('--mtproto', action='append', metavar='PATH',
                         help='Preview your private MTProto JSON file offline (no handshake or app test)')
+    source.add_argument('--mtproto-links', action='append', metavar='PATH',
+                        help='Preview a private local file with one personal tg://proxy or https://t.me/proxy link per line')
     parser.add_argument('--select', nargs='+', action='extend', default=[], metavar='TOKEN',
-                        help=f'Export 1–{MAX_BATCH} preview tokens from --data by latency or --mtproto in selection order')
+                        help=f'Select 1–{MAX_BATCH} preview tokens. Offline MTProto export preserves selection order')
     parser.add_argument('--check-mtproto', action='store_true',
                         help='Ask selected owner MTProxies for one initial MTProto response and rank by latency')
     parser.add_argument('--confirm-network', action='store_true',
@@ -527,12 +564,12 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv=None):
     try:
         args = _parser().parse_args(argv)
-        if ((args.check_mtproto or args.confirm_network) and not args.mtproto
+        if ((args.check_mtproto or args.confirm_network) and not (args.mtproto or args.mtproto_links)
                 or args.confirm_network and not args.check_mtproto):
             raise ProfileError('invalid_arguments')
         if args.data:
             result = _vault_command(args)
-        elif args.mtproto:
+        elif args.mtproto or args.mtproto_links:
             result = _mtproto_command(args)
         else:
             if (len(args.file) != 1 or len(args.output or ()) != 1 or args.select

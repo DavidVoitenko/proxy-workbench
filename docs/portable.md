@@ -136,7 +136,8 @@ Use the `upgrade` command from a trusted source checkout on Windows with
 and the Windows SDK's x64 SignTool. Run as your ordinary desktop account.
 Use absolute paths on fixed local NTFS drives with private folders owned
 by your account. Copy a removable installation to private local storage
-first. Keep a separate backup.
+first. Make a [separate backup](#recover-a-signed-windows-kit-after-a-failed-upgrade)
+before updating.
 
 1. Quit Desktop with the old CLI's `--quit` and stop all workers and writers.
    Keep the original kit ZIP for the installed version and obtain the newer
@@ -187,6 +188,80 @@ locks, an invalid database or changes since preview can block the upgrade.
 On exit 2, keep the old copy, resolve the reported problem and preview
 again. Never start a partial staging folder. This procedure requires
 signed kits and does not imply that a signed release is available.
+
+## Recover a signed Windows kit after a failed upgrade
+
+If the previous folder is intact, use the rollback instructions above.
+For recovery even if that folder or drive is lost, run `backup` **before
+updating**. Use the same Windows account, private fixed local storage,
+trusted checkout, Python and signing tools as for the
+[signed upgrade](#upgrade-a-signed-windows-kit-and-keep-the-previous-copy).
+The commands use local files and never launch the kit. Windows certificate
+verification may require access to certificate services.
+
+1. Quit Desktop and stop every writer. Use the original marked ZIP that
+   matches your working folder. A recognized profile and a verified
+   Workbench database are required. Choose an unused destination in a
+   private folder, preferably on a separate fixed NTFS disk. Substitute
+   the original archive SHA-256 and publisher thumbprint from independent
+   trusted release records. Preview in PowerShell from the checkout root.
+
+   ```powershell
+   $backup = @(
+     'backup', 'C:\Private\proxy-workbench-3.1.0-windows-x64-portable-kit.zip',
+     '--current', 'C:\Private\Current', '--into', 'D:\Safe\Before',
+     '--sha256', 'OLD_SHA256', '--publisher', 'CERTIFICATE_THUMBPRINT'
+   )
+   python -B packaging/build_portable.py @backup
+   ```
+
+2. Review `version`, `publisher`, `schema`, `profile_bytes` and `backup_archive`.
+   Both installed programs must match the archive and pass timestamped
+   Authenticode checks. Repeat with the preview's `plan_id`.
+
+   ```powershell
+   python -B packaging/build_portable.py @backup --confirm BACKUP_PLAN_ID
+   ```
+
+   Wait for `ready`. **Save the returned `backup_id`, original SHA-256 and
+   publisher thumbprint separately** in a trusted location. The backup
+   holds the original ZIP alongside the stopped profile, cache and logs.
+   Runtime locks stay behind. Credentials and logs retain their original
+   protection with no added encryption. Keep this directory private.
+   You can move it as a unit. Leave the ZIP sealed and its name unchanged.
+
+3. To recover, stop the failed copy and leave its data separate. Specify
+   the ZIP inside the backup, the three saved values and a fresh destination.
+   You can recover without the original installation or download.
+
+   ```powershell
+   $restore = @(
+     'restore', 'D:\Safe\Before\proxy-workbench-3.1.0-windows-x64-portable-kit.zip',
+     '--backup-id', 'BACKUP_ID', '--into', 'C:\Private\Recovered',
+     '--sha256', 'OLD_SHA256', '--publisher', 'CERTIFICATE_THUMBPRINT'
+   )
+   python -B packaging/build_portable.py @restore
+   ```
+
+   Check `action` is `restore` and review `destination` and `launch`.
+   Use this **restore** preview's `plan_id` to confirm.
+
+   ```powershell
+   python -B packaging/build_portable.py @restore --confirm RESTORE_PLAN_ID
+   ```
+
+   Confirmation verifies both staged programs with SignTool and the
+   timestamped publisher check before copying data. After `ready`, check
+   the recovered paths and profile list as in the upgrade instructions.
+   Changes made after backup stay in the other folders.
+
+Both commands check the copied files and publish the whole folder in one
+rename without replacement. On exit 2 or interruption, keep the originals,
+check permissions, free space and stopped writers, then preview again.
+Never launch from `.pwb-upgrade-*`. For `backup_id_mismatch`, locate the
+matching intact backup and trusted ID. The ID covers the archive name and
+digest, publisher, profile file paths and contents, including empty folders.
+Do not substitute a new ID derived from a suspect copy.
 
 ## Upgrade a Linux AppImage and keep the previous copy
 
@@ -860,8 +935,12 @@ separate checks. The simulated Windows fixture does not verify native
 Windows startup. `tests.test_winportable209` runs the Windows kit upgrade
 command with synthetic PE files and simulated Windows platform, ACL handles
 and signature tools. The packaged Python CLI reopens the same saved profile
-from each folder. Native Windows locking, ACLs, SDK verification and signed
-executable launches still need a Windows test.
+from each folder. `tests.test_upgrade226` uses the same simulation to back
+up a stopped kit, upgrade it and recover from a relocated backup with the
+original folder and ZIP unavailable. It checks refusal on tampering,
+signature failure, disk exhaustion and a competing destination. Native
+Windows locking, ACLs, SDK verification and signed executable launches
+still need a Windows test.
 
 | Part | State |
 | --- | --- |
@@ -874,7 +953,7 @@ executable launches still need a Windows test.
 | Verified Linux source folder | `packaging/build_linux_portable.py` |
 | Linux portable source launch | `packaging/linux_portable.py` |
 | AppDir and Linux type-2 AppImage builder | `packaging/build_linux_appimage.py` builds offline. Native arm64 CLI and desktop host verified with FUSE and extraction. |
-| Portable updates | Windows [signed kit upgrade](#upgrade-a-signed-windows-kit-and-keep-the-previous-copy) keeps the old folder. Windows verified `install --update` preserves the marker decision. Linux [confirmed side-by-side upgrade](#upgrade-a-linux-appimage-and-keep-the-previous-copy) keeps the old pair. No unattended binary replacement. |
+| Portable updates | Windows [signed kit upgrade](#upgrade-a-signed-windows-kit-and-keep-the-previous-copy) keeps the old folder. [Backup and restore](#recover-a-signed-windows-kit-after-a-failed-upgrade) can recover the old kit and profile on another disk. Windows verified `install --update` preserves the marker decision. Linux [confirmed side-by-side upgrade](#upgrade-a-linux-appimage-and-keep-the-previous-copy) keeps the old pair. No unattended binary replacement. |
 | Signed builds, antivirus false-positive work | separate tasks. The kit only records signing state |
 
 ## Pass an echo key to one AppImage session

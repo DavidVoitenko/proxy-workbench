@@ -8,7 +8,7 @@ import sqlite3
 import sys
 import time
 
-from . import file_vault, group_plan, integrity, personal, personal_check_ipv6, personal_history
+from . import file_vault, group_plan, integrity, integrity_pair, personal, personal_check_ipv6, personal_history
 from . import personal_profiles, proxytool, reference_store, secrets
 from .ipv6_pair import MAX_ROWS
 from .maintenance import exclusive_lock
@@ -18,13 +18,18 @@ from .reference_store import ReferenceError
 def _parser():
     parser = reference_store._Parser(prog='proxy-workbench ipv6-pair export', description=__doc__,
                                      allow_abbrev=False)
-    parser.add_argument('--data', required=True, help='Stopped Workbench folder containing personal.pwv')
+    parser.add_argument('--data', required=True, help='Directory containing personal.pwv or the site checkpoint')
     parser.add_argument('--target', required=True, help='Exact saved HTTPS domain URL without a query')
-    parser.add_argument('--ipv6', required=True, help='Public IPv6 address pinned in the saved profile')
-    parser.add_argument('--window', choices=('last_24h', 'two_24h', 'last_7d', 'two_7d'), default='last_24h')
+    parser.add_argument('--ipv6', required=True, help='Public IPv6 address pinned for the site')
+    parser.add_argument('--window', choices=('last_24h', 'two_24h', 'last_7d', 'two_7d'), help='Vault only (default last_24h)')
     parser.add_argument('--passphrase-stdin', action='store_true', help='Read the vault password from a pipe')
+    site = parser.add_argument_group('Saved site and echo run (all four options required)')
+    site.add_argument('--checkpoint', metavar='NAME', help='Read without resuming, within one hour of start')
+    site.add_argument('--input', help='Original ordered private proxy file')
+    site.add_argument('--echo', help='Exact HTTPS echo URL used for this run')
+    site.add_argument('--echo-ipv6', help='Original IPv6 pin for the echo')
     parser.add_argument('--select', nargs='+', action='extend', default=[], metavar='TOKEN',
-                        help=f'Choose 1–{MAX_ROWS} preview tokens from one profile, in output order')
+                        help=f'Choose 1–{MAX_ROWS} preview tokens from one profile or checkpoint, in output order')
     parser.add_argument('--output', help='New local .txt file outside the data folder. Provide only with --select')
     parser.add_argument('--confirm-credentials', action='store_true', help='Allow plaintext logins in the new file')
     return parser
@@ -42,13 +47,17 @@ def _profiles(desk, args):
     return profiles
 
 
-def _candidates(desk, args, profiles, *, ids=None):
+def _rules(data):
     from .proxybroker_serve import _regular
-    data = desk.path.parent
     _regular(data / 'denylist.txt', missing=True)
     rules = proxytool.load_local_denylist(data)
     if rules.error or rules.invalid:
         raise ReferenceError('invalid_denylist')
+    return rules
+
+
+def _candidates(desk, args, profiles, *, ids=None):
+    rules = _rules(desk.path.parent)
     rows = {}
     for position, item in enumerate(desk._items(access_ids=ids), 1):
         history = item.get('history') or {}
@@ -103,11 +112,82 @@ def _export(desk, args, transfer, output):
     return dict(exported=len(ids), window=args.window)
 
 
-def _run(args):
-    if (bool(args.select) != (args.output is not None) or args.confirm_credentials and not args.select
-            or len(args.select) > MAX_ROWS or len(set(args.select)) != len(args.select)
-            or any(not re.fullmatch('[a-f0-9]{32}', token) for token in args.select)):
-        raise ReferenceError('invalid_selection')
+def _exclusions(row, matched):
+    echo, site = row['echo'], row['ipv6']
+    reasons = []
+    for key, side in (('echo', echo), ('site', site)):
+        if side['result'] == 'missing' or side.get('status') == 'interrupted':
+            reasons.append(key + '_incomplete')
+        elif side['result'] != 'passed' or side.get('status') != 'passed':
+            reasons.append(key + '_failed')
+        elif key == 'echo' and side['exit_family'] != 6:
+            reasons.append('exit_ipv4' if side['exit_family'] == 4 else 'exit_unknown')
+    if not reasons:
+        if not matched:
+            reasons.append('network_unverified')
+        elif echo['checked_at'] > site['checked_at']:
+            reasons.append('inconsistent_times')
+    return reasons
+
+
+def _site_candidates(args, path, transfer):
+    from . import ipv6_pair_checkpoint, ipv6_pair_site
+    entries = integrity_pair._addresses(transfer._local_path(args.input))
+    if len(entries) > MAX_ROWS:
+        raise ReferenceError('too_many_accesses')
+    targets = [args.target, args.ipv6, args.echo, args.echo_ipv6]
+    rules = _rules(path.parent)
+    ipv6_pair_site.configs_for(*targets, rules, {entry.endpoint.host for entry in entries})
+    revision, started, rows, matched = ipv6_pair_checkpoint.inspect_saved(path, targets, entries)
+    candidates = {}
+    excluded = []
+    for entry, row in zip(entries, rows, strict=True):
+        line = row['line']
+        reasons = _exclusions(row, line in matched)
+        if rules.match(entry.endpoint.canonical):
+            reasons.append('local_denied')
+        if reasons:
+            excluded.append(dict(line=line, reasons=reasons))
+            continue
+        # The authenticated ciphertext changes on every save, even with identical inputs.
+        token = reference_store._digest(f'ipv6-site-export/{revision}/{line}')[:32]
+        candidates[token] = (entry, dict(token=token, line=line, auth=entry.username is not None,
+                                         checked_at=row['ipv6']['checked_at'], echo_at=row['echo']['checked_at'],
+                                         target_family=6, exit_family=6))
+    return candidates, dict(started=started, rows=[row for _, row in candidates.values()], excluded=excluded)
+
+
+def _export_site(args, path, transfer, output):
+    candidates, preview = _site_candidates(args, path, transfer)
+    if not args.select:
+        return preview
+    if not candidates.keys() >= set(args.select):
+        raise ReferenceError('selection_changed')
+    urls = []
+    for token in args.select:
+        entry, row = candidates[token]
+        if row['auth'] and not args.confirm_credentials:
+            raise ReferenceError('confirmation_required')
+        urls.append(entry.endpoint.url(entry if row['auth'] else None))
+
+    def recheck():
+        current, _ = _site_candidates(args, path, transfer)
+        if not current.keys() >= set(args.select):
+            raise ReferenceError('selection_changed')
+
+    transfer._publish_file(output, ('\n'.join(urls) + '\n').encode(), output.parent.lstat(), recheck)
+    return dict(exported=len(urls), started=preview['started'])
+
+
+def _validate_source(args):
+    site_options = (args.input, args.echo, args.echo_ipv6)
+    if args.checkpoint is not None:
+        if not all(site_options) or args.window is not None or args.passphrase_stdin:
+            raise ReferenceError('invalid_arguments')
+        return
+    if any(value is not None for value in site_options):
+        raise ReferenceError('invalid_arguments')
+    args.window = args.window or 'last_24h'
     try:
         if '?' in args.target:
             raise ValueError
@@ -117,6 +197,14 @@ def _run(args):
         raise ReferenceError('invalid_target') from None
     if not file_vault.supported():
         raise ReferenceError('vault_unsupported')
+
+
+def _run(args):
+    if (bool(args.select) != (args.output is not None) or args.confirm_credentials and not args.select
+            or len(args.select) > MAX_ROWS or len(set(args.select)) != len(args.select)
+            or any(not re.fullmatch('[a-f0-9]{32}', token) for token in args.select)):
+        raise ReferenceError('invalid_selection')
+    _validate_source(args)
     from . import proxybroker_serve as vault_cli, workspace_transfer as transfer
     try:
         data = group_plan._check_folder(transfer._local_path(args.data))
@@ -128,6 +216,10 @@ def _run(args):
             group_plan._check_folder(output.parent)
             if output.exists():
                 raise ReferenceError('output_exists')
+        if args.checkpoint is not None:
+            from . import ipv6_pair_checkpoint
+            with ipv6_pair_checkpoint.locked(data, args.checkpoint) as path:
+                return _export_site(args, path, transfer, output)
         lock = data / group_plan.LOCK
         vault_cli._regular(lock, missing=True)
         vault_cli._regular(data / file_vault.FILENAME)

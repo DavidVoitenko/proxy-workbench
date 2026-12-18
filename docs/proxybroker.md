@@ -25,6 +25,7 @@ local source or account. Use `-v` or `--version` to see the Workbench version.
 | `grab -c DE -l 10 -f JSON` | Read the same checked sources. No unchecked addresses enter the queue. |
 | `serve --host 127.0.0.1 --port 8888 --types HTTP -l 10` | Require an approved HTTP account. The pool contains only this account. Supply the vault directory, account, revision and confirmation. |
 | `from proxybroker import Broker` | Launch a trusted queue script with `run`, or use the temporary import inside the owner process. |
+| `from proxybroker.cli import cli, handle` | [Keep a command wrapper or queue writer](#keep-a-command-wrapper-or-queue-writer) inside a saved-result script. |
 
 These commands use `python -m proxy_workbench proxybroker` followed by
 the arguments shown. Replace the sample paths and vault selection with
@@ -102,12 +103,15 @@ To repeat the release tests from this repository, set
 `examples` directory and run the following command.
 
 ```sh
-python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217
+python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226
 ```
 
 The tests check SHA-256 before running each example in temporary storage.
 They need no upstream installation. The local server case uses an existing
 `aiohttp` installation and restricts test sockets to loopback.
+With the tagged source tree alongside `examples`, the writer test also
+checks the digest of `proxybroker/cli.py` and compares output bytes with
+the original `handle` and `outformat` functions for empty and populated queues.
 
 ## Keep a shared command prefix
 
@@ -615,6 +619,67 @@ For a file or collection, use the following queue operations.
   anonymity tuples, network tuning and `serve` are refused in these sessions.
   For paging use the direct Workbench import below. For `serve`, the Python
   host must [select a running personal listener](#serve-an-existing-personal-port).
+
+## Keep a command wrapper or queue writer
+
+For scripts importing `proxybroker.cli`, choose a Fresh file or private
+collection in [the launcher](#run-an-existing-script). For example, save
+this wrapper as `report.py` or use an existing wrapper with the same call.
+
+```python
+from proxybroker.cli import cli
+
+cli()
+```
+
+Place the original command after the script name. With the
+[collection arguments](#read-a-private-collection-directly) in `"$@"`,
+the last command requires both saved HTTP and HTTPS evidence.
+
+```sh
+python -m proxy_workbench proxybroker run --file fresh.json --confirm-owner report.py grab -c DE NL -l 10 -f json
+python -m proxy_workbench proxybroker run "$@" -i allowed.txt report.py find --types HTTP HTTPS -s --data wanted.txt -o selected.json -f JSON
+```
+
+- `cli()` reads the script arguments. `cli(['grab', '-c', 'DE'])` accepts
+  an explicit list. Call it outside a running asyncio loop. It returns
+  `None` on success and leaves the host's idle loop available.
+- `find` requires `--types`. Its `--data` takes a local address list or
+  redirected input with `-`, including when the launcher uses a collection.
+  Only entries in both lists above can qualify. Each call uses the same
+  pinned source and [queue order](#stream-a-collection-to-several-consumers)
+  as the script's Broker. A wrapper cannot replace the launch source.
+- Both commands support `-c`, `-l`, `-o`, `-f default`, `-f json` and
+  `--show-stats`. The [0.3.2 output](#keep-proxybroker-032-output) applies
+  automatically. Stats go to stderr. A named output receives the complete
+  result in a [new private file](#save-a-queue-to-a-new-file).
+  Invalid selections raise `BrokerError` before publication. Uncaught
+  broker errors give launcher exit code 2. This wrapper supports only
+  saved `find` and `grab` commands.
+
+Inside an async script, use the original `handle` call to write a queue.
+
+```python
+import asyncio
+import sys
+from proxybroker import Broker
+from proxybroker.cli import handle
+
+async def main():
+    queue = asyncio.Queue(maxsize=1)
+    broker = Broker(queue)
+    await asyncio.gather(broker.grab(limit=10), handle(queue, sys.stdout, 'json'))
+    await queue.join()
+
+asyncio.run(main())
+```
+
+Use one dedicated queue and pass stdout, `io.StringIO` or an open regular
+text file you control. Choose `None`, `'default'` or `'json'`. The writer
+acknowledges each item, waits for the first `None`, rechecks expiry and
+writes once. It leaves the stream open. The script controls permissions
+and any earlier truncation of an open file. Always await the producer
+to distinguish a stopped or failed call from a complete selection.
 
 ## Read a legacy queue report
 

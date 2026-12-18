@@ -174,22 +174,28 @@ def _reused_sources(answer, checkpoint):
 def detail(service, call, version=None):
     from . import private_find_api
 
-    poll = None
-    if call.query.get('matches'):
-        for permission in ('read.results', 'read.results.detail'):
-            apiv1.require_permission(call.principal, permission, service.clock())
-        if type(call) is apiv1._MatchCall:
-            poll = private_find_api._MatchPoll(service, call)
-            version = poll.version
-    answer = _detail(service, call, version, poll)
-    if poll is None:
-        return answer
-    for permission in ('jobs.read', 'read.results', 'read.results.detail'):
+    if not call.query.get('matches'):
+        return _detail(service, call, version, None)
+    for permission in ('read.results', 'read.results.detail'):
         apiv1.require_permission(call.principal, permission, service.clock())
-    return poll.response(answer, nested=True)
+    if type(call) is not apiv1._MatchCall:
+        return _detail(service, call, version, None)
+
+    def read(request, previous=None):
+        poll = private_find_api._MatchPoll(service, request)
+        answer = _detail(service, request, poll.version, poll, previous)
+        for permission in ('jobs.read', 'read.results', 'read.results.detail'):
+            apiv1.require_permission(request.principal, permission, service.clock())
+        return poll.response(answer, nested=True)
+
+    # Wait only on identical cold rankings, before opening a read transaction.
+    # Conditional requests already have a cheap path and their own wait budget.
+    if not call.offered and call.query.get('sort') == 'latency':
+        return private_find_api._parallel_read(service, call, read)
+    return read(call)
 
 
-def _detail(service, call, version, poll):
+def _detail(service, call, version, poll, previous=None):
     # HTTP progress polls can borrow the same idle reader as streams.
     # Each poll still starts and releases its own snapshot.
     with service._job_reader(stream=version is not None) as store:
@@ -201,9 +207,16 @@ def _detail(service, call, version, poll):
                 service, store, job, poll=poll, sort=call.query.get('sort'),
                 max_latency_ms=call.query.get('max_latency_ms'))
             if answer['matches'] is None:
-                if job.terminal:
-                    poll.recheck_at = 0
-                return None
+                if previous is None:
+                    if job.terminal:
+                        poll.recheck_at = 0
+                    return None
+                # Only an internal 304 can reach here. The snapshot, scope,
+                # local rules and expiry all match. Share no mutable payload
+                # and still build this reader's progress from its own snapshot.
+                saved = previous['matches']
+                answer['matches'] = dict(saved, as_of=poll.checked_at,
+                                         items=[dict(row) for row in saved['items']])
         if call.query.get('eta') and job.kind != 'run':
             raise apiv1.field_error('eta', 'run only')
         progress = None

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import asyncio
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import hashlib
 import json
 import os
@@ -35,6 +35,16 @@ def _remaining(rows):
 
 def execute(args, data, entries, configs, rules):
     name = args.checkpoint if args.resume is None else args.resume
+    with locked(data, name) as path:
+        checkpoint = _Checkpoint(path, args.confirm_owned, entries, resume=args.resume is not None)
+        report = pair._execute(entries, configs, rules, _SIDES, checkpoint=checkpoint)
+        checkpoint.finish(report)
+        return report
+
+
+@contextmanager
+def locked(data, name):
+    """Serialize resume and offline selection against the same checkpoint."""
     if not ssh_port_saved.NAME.fullmatch(name):
         raise ReferenceError('invalid_checkpoint_name')
     path = data / f'ipv6-site-{name}.json'
@@ -56,29 +66,40 @@ def execute(args, data, entries, configs, rules):
         except (RuntimeError, OSError):
             raise ReferenceError('checkpoint_busy') from None
         try:
-            checkpoint = _Checkpoint(path, args, entries)
-            report = pair._execute(entries, configs, rules, _SIDES, checkpoint=checkpoint)
-            checkpoint.finish(report)
-            return report
+            yield path
         except VpnError:
             raise ReferenceError('checkpoint_storage') from None
 
 
+def inspect_saved(path, targets, entries):
+    """Authenticate the original selection without entering the measurement loop."""
+    checkpoint = _Checkpoint(path, targets, entries, resume=True)
+    rows = checkpoint.load()
+    checkpoint.verify_network()
+    if checkpoint.changed:
+        raise ReferenceError('network_changed')
+    matches, _ = family.site_matches(rows, 'line', checkpoint.started, time.time())
+    if not all(row['fresh'] for row in rows):
+        raise ReferenceError('checkpoint_expired')
+    return checkpoint.revision, checkpoint.started, rows, matches['both_ipv6']
+
+
 class _Checkpoint:
-    def __init__(self, path, args, entries):
+    def __init__(self, path, targets, entries, *, resume):
         self.path = path
-        self.resume = args.resume is not None
+        self.resume = resume
+        self.size = len(entries)
         self.routes = local_network.route_addresses()
         if not self.routes:
             raise ReferenceError('network_unverified')
         # Never write the input, a plain password digest or a reusable route ID.
         # A fresh salt scopes even two runs of exactly the same selection.
         bindings = [(e.endpoint.canonical, e.username, e.password) for e in entries]
-        self.scope = _digest(['ipv6-site/1', str(path.parent.resolve() / path.name), args.confirm_owned, bindings, self.routes])
+        self.scope = _digest(['ipv6-site/1', str(path.parent.resolve() / path.name), targets, bindings, self.routes])
         self.retry_at = None
         self.changed = False
 
-    def load(self, rows):
+    def load(self, rows=None):
         saved = ssh_port_saved.read_private(self.path)
         if not self.resume:
             if saved is not None:
@@ -94,6 +115,7 @@ class _Checkpoint:
             try:
                 if saved.keys() != {'salt', 'nonce', 'sealed'}:
                     raise ValueError
+                self.revision = _digest([saved['salt'], saved['nonce'], saved['sealed']])
                 self.salt = bytes.fromhex(saved['salt'])
                 nonce = bytes.fromhex(saved['nonce'])
                 if len(self.salt) != file_vault.SALT or len(nonce) != file_vault.NONCE:
@@ -102,7 +124,7 @@ class _Checkpoint:
                 raw = self.cipher.decrypt(nonce, bytes.fromhex(saved['sealed']), self.salt)
                 state = json.loads(raw)
                 self.started, self.retry_at, self.rows = state['started'], state['retry_at'], state['rows']
-                if [r['line'] for r in self.rows] != list(range(1, len(rows) + 1)):
+                if [r['line'] for r in self.rows] != list(range(1, self.size + 1)):
                     raise ValueError
                 now = time.time()
                 valid = now - family._MAX_GAP <= self.started <= now and all(
@@ -129,13 +151,16 @@ class _Checkpoint:
         self.changed |= self.routes != local_network.route_addresses()
         return not self.changed
 
-    def finish(self, report):
+    def verify_network(self):
         same = self.current()
         for row in self.rows:
             row.pop('_address', None)
             path = row.pop('_path', None)
             verified = not row.pop('_unverified', False) and path is not None
             row['network'] = 'changed' if not same else 'same' if verified else 'unverified'
+
+    def finish(self, report):
+        self.verify_network()
         report['limits']['requests'] = self.remaining
         report['progress'] = dict(started=self.started, reused=len(self.rows) * 2 - self.remaining,
                                   remaining=_remaining(self.rows), retry_at=self.retry_at)

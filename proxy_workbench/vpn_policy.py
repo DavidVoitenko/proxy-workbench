@@ -466,6 +466,8 @@ def main(argv=None):
                        help='Require the active dedicated home forwarding service')
     linux.add_argument('--verify-firewall', action='store_true',
                        help='Require the matching fresh administrator snapshot')
+    linux.add_argument('--wait-recovered', metavar='SECONDS',
+                       help='Wait 3 to 120 seconds for a new supervised recovery and firewall verification')
     windows = commands.add_parser('windows-status', allow_abbrev=False,
                                   help='Read the Windows adapter and selected routes without sending test traffic')
     windows.add_argument('--split-stdin', action='store_true',

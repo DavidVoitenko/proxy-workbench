@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 import base64
 from collections import deque
-from contextlib import contextmanager
+from contextlib import AsyncExitStack, contextmanager
 from functools import partial
 import hashlib
 import hmac
@@ -124,6 +124,7 @@ def _presets(raw):
 
 class OwnerFetchError(ValueError):
     def __init__(self, code, *, attempts=None, retry_after=None, interrupted=False):
+        self.failover_used = None
         self.interrupted = interrupted
         self.retry_after = retry_after
         self.code = code
@@ -160,9 +161,9 @@ def _reported_ip(fields):
 
 
 class _Transfer:
-    """One budget and one pinned listener for the entire signed transfer."""
+    """One deadline and attempt budget across the pinned local listeners."""
 
-    def __init__(self, gateway, binding, retries, reauthorize, capture, preset, observe_tls):
+    def __init__(self, gateway, binding, retries, reauthorize, capture, preset, observe_tls, failover):
         self.headers = {'Accept-Encoding': 'identity'}
         if preset is not None:
             self.headers.update({'Accept': preset.accept, 'Accept-Language': preset.language})
@@ -173,6 +174,7 @@ class _Transfer:
         self.capture = capture
         self.observe_tls = observe_tls
         self.gateway = gateway
+        self.failover = failover
         self.binding = binding
         self.retries = retries
         self.reauthorize = reauthorize
@@ -183,7 +185,7 @@ class _Transfer:
     def reported(self):
         return self.attempts if self.retries else None
 
-    async def send(self, client, target, signer, deadline):
+    async def send(self, stack, target, signer, deadline):
         def check():
             _check_bound(self.binding)
             if asyncio.get_running_loop().time() >= deadline:
@@ -194,7 +196,7 @@ class _Transfer:
             # A ConnectError can also mean TLS failed. Only the exact initial
             # TCP start/failure pair proves no CONNECT or GET was written.
             if (stage == 'new' and event == 'connection.connect_tcp.started'
-                    and info.get('host') == '127.0.0.1' and info.get('port') == self.gateway.port):
+                    and info.get('host') == '127.0.0.1' and info.get('port') == gateway.port):
                 stage = 'connecting'
             elif stage == 'connecting' and event == 'connection.connect_tcp.failed':
                 stage = 'failed'
@@ -222,12 +224,23 @@ class _Transfer:
                 check()
                 self.observe_tls(info.get('return_value'))
 
+        gateway = None
         while True:
             if self.attempts:
                 await asyncio.sleep(.05 * self.attempts)
                 check()
                 self.reauthorize()
             check()
+            # Only a confirmed TCP failure reaches another iteration. Once
+            # switched, any remaining retry stays on the second listener.
+            selected = self.failover if self.attempts and self.failover else self.gateway
+            if selected is not gateway:
+                gateway = selected
+                proxy = httpx.Proxy(gateway.server, headers=gateway.headers())
+                client = await stack.enter_async_context(httpx.AsyncClient(
+                    proxy=proxy, trust_env=False, follow_redirects=False,
+                    timeout=deadline - asyncio.get_running_loop().time()))
+                check()
             stage = 'new'
             request = client.build_request('GET', target, headers=self.headers,
                                            extensions={'trace': trace})
@@ -247,17 +260,15 @@ class _Transfer:
 
 
 async def _read(target, transfer, signer, max_bytes, timeout, on_pause, include_exit_ip, tag_exit):
-    gateway = transfer.gateway
-    proxy = httpx.Proxy(gateway.server, headers=gateway.headers())
     deadline = asyncio.get_running_loop().time() + timeout
-    async with asyncio.timeout_at(deadline), httpx.AsyncClient(
-            proxy=proxy, trust_env=False, follow_redirects=False, timeout=timeout) as client:
-        response = await transfer.send(client, target, signer, deadline)
+    async with asyncio.timeout_at(deadline), AsyncExitStack() as stack:
+        response = await transfer.send(stack, target, signer, deadline)
         try:
             status = response.status_code
             capture = transfer.capture
             fixture = capture is not None and capture.fixture_sha256 is not None
-            strict_pause = capture is not None and (capture.paired or capture.session or fixture)
+            strict_pause = transfer.failover is not None or (
+                capture is not None and (capture.paired or capture.session or fixture))
             if on_pause is not None and (status in (429, 503) or strict_pause and any(
                     name in response.headers for name in sourcedesk.RETRY_AFTER_HEADERS)):
                 on_pause(response.headers)
@@ -325,12 +336,15 @@ async def _read(target, transfer, signer, max_bytes, timeout, on_pause, include_
 
 def fetch(target, *, port, signer, max_bytes=MAX_BODY, timeout=_MAX_TIME, binding=None, on_pause=None,
           include_exit_ip=False, retries=0, reauthorize=None, _capture=None, _preset=None, _tag_exit=None,
-          _observe_tls=None):
+          _observe_tls=None, _failover_port=None):
     """Fetch only through the specified loopback route. Never return response data on refusal."""
     if (type(port) is not int or not 1 <= port <= 65535 or type(max_bytes) is not int or not 1 <= max_bytes <= MAX_BODY
             or type(timeout) not in (int, float) or not 0 < timeout <= _MAX_TIME or type(include_exit_ip) is not bool
             or type(retries) is not int or not 0 <= retries <= _MAX_RETRIES
             or (retries and (binding is None or reauthorize is None))
+            or (_failover_port is not None and (
+                not retries or type(_failover_port) is not int or not 1 <= _failover_port <= 65535
+                or _failover_port == port or _observe_tls is not None))
             or (_preset is not None and (binding is None or type(_preset) is not _Preset or not _preset.valid()))
             or (_capture is not None and (binding is None or retries or include_exit_ip))):
         raise OwnerFetchError('invalid_request')
@@ -338,11 +352,15 @@ def fetch(target, *, port, signer, max_bytes=MAX_BODY, timeout=_MAX_TIME, bindin
         raise OwnerFetchError('origin_mismatch')
     # App-owned group ports do not use the password of the general gateway.
     gateway = clients._Gateway(port, '') if binding is not None else clients._gateway(port)
-    transfer = _Transfer(gateway, binding, retries, reauthorize, _capture, _preset, _observe_tls)
+    failover = clients._Gateway(_failover_port, '') if _failover_port is not None else None
+    transfer = _Transfer(gateway, binding, retries, reauthorize, _capture, _preset, _observe_tls, failover)
     try:
         _check_bound(binding)
         gateway.available()
         _check_bound(binding)
+        if failover is not None:
+            failover.available()
+            _check_bound(binding)
         result = asyncio.run(_read(target, transfer, signer, max_bytes, timeout, on_pause, include_exit_ip, _tag_exit))
         _check_bound(binding)
         if retries:
@@ -379,6 +397,7 @@ class OwnerFetch:
                    allow_feedback=os.environ.get('PROXY_WORKBENCH_FETCH_FEEDBACK') == '1',
                    allow_exit_tag=os.environ.get('PROXY_WORKBENCH_FETCH_EXIT_TAG') == '1',
                    allow_upstream=os.environ.get('PROXY_WORKBENCH_FETCH_UPSTREAM') == '1',
+                   allow_failover=os.environ.get('PROXY_WORKBENCH_FETCH_FAILOVER') == '1',
                    allow_har=os.environ.get('PROXY_WORKBENCH_FETCH_HAR') == '1',
                    fixture_sha256=os.environ.get('PROXY_WORKBENCH_FETCH_HAR_FIXTURE_SHA256'),
                    text_sha256=os.environ.get('PROXY_WORKBENCH_FETCH_HAR_TEXT_SHA256'),
@@ -386,11 +405,13 @@ class OwnerFetch:
 
     def __init__(self, url, group, agent, key, *, token_hash=None, allow_exit_ip=False, max_retries=0,
                  allow_har=False, data=None, presets=None, allow_feedback=False, allow_exit_tag=False,
-                 compare_group=None, fixture_sha256=None, text_sha256=None, allow_upstream=False):
+                 compare_group=None, fixture_sha256=None, text_sha256=None, allow_upstream=False,
+                 allow_failover=False):
         self._text_sha256 = text_sha256
         self._text_started = False
         self._fixture_sha256 = fixture_sha256
         self._compare_group = compare_group
+        self._allow_failover = allow_failover is True
         self._pending_pair = None
         self._data = data
         self._presets = _presets(presets)
@@ -481,7 +502,7 @@ class OwnerFetch:
             raise OwnerFetchError('scope_refused')
         return pending.nonce
 
-    def _check_pause(self, origin, groups, *, reserved=False):
+    def _check_pause(self, origin, groups, requested, *, reserved=False):
         until = 0.0
         if self._data is not None:
             if os.name != 'posix' or not hasattr(os, 'O_NOFOLLOW'):
@@ -504,11 +525,12 @@ class OwnerFetch:
             if self._listener_pauses:
                 # Return the longest applicable wait even for a request
                 # refused before normal listener authorization.
-                try:
-                    bound = groups().get_listener_binding(self._group)
-                except group_ports.GroupPortError:
-                    bound = None
-                remaining = max(remaining, self._listener_pauses.get(_route(origin, bound), 0) - tick)
+                for group in requested:
+                    try:
+                        bound = groups().get_listener_binding(group)
+                    except group_ports.GroupPortError:
+                        continue
+                    remaining = max(remaining, self._listener_pauses.get(_route(origin, bound), 0) - tick)
             raise OwnerFetchError('service_pause', retry_after=math.ceil(remaining))
 
     def _pause(self, save, headers):
@@ -652,7 +674,7 @@ class OwnerFetch:
                 'url', 'group', 'country', 'retries', 'include_exit_ip', 'record_har', 'preset',
                 'request_receipt', 'repeat_scope', 'compare_group', 'repeat_digest', 'fixture_sha256', 'text_sha256',
                 'save_session', 'client_session', 'delivery_id', 'compare_exit', 'fixture_log', 'repeat_entry',
-                'har_diagnostics'}
+                'har_diagnostics', 'failover_group'}
                 or type(body.get('request_receipt', False)) is not bool
                 or ('preset' in body and (type(body['preset']) is not str or not _LABEL.fullmatch(body['preset'])))
                 or type(body.get('record_har', False)) is not bool
@@ -664,6 +686,14 @@ class OwnerFetch:
         retries = body.get('retries', 0)
         include_exit_ip = body.get('include_exit_ip', False)
         record_har = body.get('record_har', False)
+        failover = 'failover_group' in body
+        if failover:
+            other = body['failover_group']
+            if (not retries or record_har or 'compare_group' in body
+                    or type(other) is not str or not _GROUP.fullmatch(other)):
+                raise OwnerFetchError('invalid_request')
+            if not self._allow_failover or other != self._compare_group or other == self._group:
+                raise OwnerFetchError('scope_refused')
         diagnostics = 'har_diagnostics' in body
         if diagnostics and (body['har_diagnostics'] is not True or not record_har or 'preset' not in body
                             or {'save_session', 'repeat_scope', 'compare_group', 'fixture_sha256'} & body.keys()):
@@ -737,23 +767,39 @@ class OwnerFetch:
             target, group, agent, key = self._url, self._group, self._agent, self._key
             token_hash = self._token_hash
             origin = _target(target)
-            self._check_pause(origin, groups)
+            requested = (group, other) if paired or failover else (group,)
+            self._check_pause(origin, groups, requested)
             if text_role == 'primary' and self._text_started:
                 raise OwnerFetchError('scope_refused')
             manager = groups()
             country = body.get('country')
-            requested = (group, other) if paired else (group,)
             bindings = [manager.fetch_binding(g, country=country) for g in requested]
             for expected, listener in zip(requested, bindings):
                 if listener.host != '127.0.0.1' or listener.group_id != expected:
                     raise OwnerFetchError('group_changed')
+            if paired or failover:
+                if (any(_route(origin, b) is None for b in bindings) or bindings[0].port == bindings[1].port
+                        or bindings[0].route_binding == bindings[1].route_binding):
+                    raise OwnerFetchError('group_changed')
+            if failover:
+                # A different loopback port alone can still select the same
+                # proxy. The running groups pin their explicit selections
+                # for the lifetime of these verified listener bindings.
+                selected = [manager.resolve_group(g)['selection'] for g in requested]
+                if not all(selected) or not set(selected[0]).isdisjoint(selected[1]):
+                    raise OwnerFetchError('group_changed')
             bound = bindings[-1] if second else bindings[0]
             route = _route(origin, bound) if self._allow_feedback else None
-            if self._listener_pauses:
+
+            def check_listeners():
+                if not self._listener_pauses:
+                    return
                 until = max(self._listener_pauses.get(_route(origin, b), 0) for b in bindings)
                 delay = until - time.monotonic()
                 if delay > 0:
                     raise OwnerFetchError('service_pause', retry_after=math.ceil(delay))
+
+            check_listeners()
 
             def current():
                 return all(manager.verify_listener_binding(b) for b in bindings)
@@ -765,15 +811,22 @@ class OwnerFetch:
                 retry_after = self._pause(save, headers)
 
             def reauthorize():
-                self._check_pause(origin, groups, reserved=True)
+                nonlocal route
+                self._check_pause(origin, groups, requested, reserved=True)
+                check_listeners()
                 if (retries > self._max_retries or (include_exit_ip and not self._allow_exit_ip)
+                        or (receipt and not self._allow_feedback)
+                        or (failover and (not self._allow_failover or other != self._compare_group))
                         or (self._url, self._group, self._agent, self._key) != (target, group, agent, key)
                         or self._presets.get(preset_name) != preset or self._token_hash != token_hash):
                     raise OwnerFetchError('scope_refused')
-                if groups() is not manager or manager.fetch_binding(group, country=country) != bound:
+                if groups() is not manager or any(manager.fetch_binding(g, country=country) != b
+                                                  for g, b in zip(requested, bindings)):
                     raise OwnerFetchError('group_changed')
                 if web_bot_keys.thumbprint(web_bot_keys.load(key).public_key()) != signer._id:
                     raise OwnerFetchError('signer_unavailable')
+                if failover:
+                    route = _route(origin, bindings[1])
 
             _check_bound(current)
             signer = web_bot_auth.Signer(web_bot_keys.load(key), agent=agent, origin=origin)
@@ -784,8 +837,6 @@ class OwnerFetch:
                 if diagnostics:
                     scope += ('diagnostics-v1',)
                 if paired:
-                    if any(_route(origin, b) is None for b in bindings) or bindings[0].port == bindings[1].port:
-                        raise OwnerFetchError('group_changed')
                     nonce = self._pair_nonce(body)
                     scope += (other, bindings[0].route_binding, bindings[1].route_binding, nonce)
                 capture = self._capture(*scope, paired=paired, fixture_sha256=fixture_sha256,
@@ -808,7 +859,9 @@ class OwnerFetch:
                     # never leave the preceding delivery looking like a fresh one.
                     del self._receipts[digest]
             if (receipt or session) and self._allow_exit_tag and route is not None:
-                tag_exit = partial(self._tag_exit, route)
+                # Resolve the route after the transport has selected its listener.
+                def tag_exit(address):
+                    return self._tag_exit(route, address)
 
             upstream = None
 
@@ -833,13 +886,19 @@ class OwnerFetch:
             try:
                 with self._reserve(origin) as save:
                     # Recheck after acquisition in case another desktop just finished.
-                    self._check_pause(origin, groups, reserved=True)
+                    self._check_pause(origin, groups, requested, reserved=True)
+                    check_listeners()
                     result = fetch(target, port=bound.port, signer=signer, binding=current, on_pause=pause,
                                    include_exit_ip=include_exit_ip, retries=retries, reauthorize=reauthorize,
+                                   _failover_port=bindings[1].port if failover else None,
                                    _capture=capture, _preset=preset, _tag_exit=tag_exit,
                                    _observe_tls=observe_tls if session and self._allow_upstream else None)
+                if not current():
+                    raise OwnerFetchError('group_changed', attempts=result.get('attempts'))
             except OwnerFetchError as exc:
                 exc.retry_after = retry_after or exc.retry_after
+                if failover and exc.attempts is not None:
+                    exc.failover_used = exc.attempts > 1
                 if receipt and route is not None and exc.interrupted and current():
                     self._interruptions.append((time.monotonic(), route))
                 if fixture_sha256 is not None:
@@ -852,8 +911,8 @@ class OwnerFetch:
                 if capture.proxy_refused:
                     return capture.document(retry_after=capture.proxy_delay), capture.proxy_delay
                 return capture.document(exc.code, retry_after=retry_after), retry_after
-            if not current():
-                raise OwnerFetchError('group_changed', attempts=result.get('attempts'), retry_after=retry_after)
+            if failover:
+                result['failover_used'] = result['attempts'] > 1
             if receipt and retry_after is None:
                 token = self._receipt(target, group, route, result['status'], result.get('exit_tag'))
                 result = dict(result, receipt=token)

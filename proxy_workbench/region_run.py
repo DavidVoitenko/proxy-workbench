@@ -375,8 +375,8 @@ def _country_ranges(stream):
                 raise RegionRunError('country_db_too_large')
             yield raw.decode('utf-8')
 
-    for count, row in enumerate(geoip._parse_rows(lines()), 1):
-        if count > MAX_COUNTRY_RANGES:
+    for row_number, row in enumerate(geoip._parse_rows(lines()), 1):
+        if row_number > MAX_COUNTRY_RANGES:
             raise RegionRunError('country_db_too_large')
         yield row
 
@@ -391,7 +391,7 @@ def load_country_db(path):
         too_large_code='country_db_too_large',
     )
     try:
-        with os.fdopen(fd, 'rb') as raw_stream:
+        with os.fdopen(fd, 'rb') as handle, geoip.country_reader(resolved, handle) as raw_stream:
             if resolved.suffix == '.gz':
                 with gzip.GzipFile(fileobj=raw_stream, mode='rb') as gz_stream:
                     db = geoip.CountryDB(_country_ranges(gz_stream))

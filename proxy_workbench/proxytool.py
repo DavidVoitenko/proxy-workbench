@@ -8209,8 +8209,9 @@ async def download_geoip(path, timeout=60, url=None, validate=None):
             path = Path(path)
             path.parent.mkdir(parents=True, exist_ok=True)
             temp = path.with_name(path.name + '.tmp')
-            temp.write_bytes(body)
-            temp.replace(path)
+            with geoip.country_update(path):
+                temp.write_bytes(body)
+                temp.replace(path)
             return month
     raise ValueError(error or 'GEOIP_UNAVAILABLE')
 
@@ -10434,6 +10435,11 @@ def _dispatch(p, args, resources=None):
     except (OSError, EOFError, UnicodeError, csv.Error):
         print(tr('База стран повреждена; выполните update-geoip.', 'The country database is damaged; run update-geoip.'), file=sys.stderr)
         geo = None
+    except ValueError:
+        print(tr('База стран не прошла проверку. Проверьте состояние восстановления.',
+                 'The country database could not be verified. Check the restore status.'), file=sys.stderr)
+        lock.close()
+        return 2
     if countries and geo is None:
         print(tr('База стран не найдена: страна известна только для адресов из Geonode. '
               'Скачайте базу командой update-geoip.', 'No country database: countries are known only for Geonode addresses. '

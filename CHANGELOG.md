@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Rank short lists from active private searches with fewer record reads. Concurrent clients can share one ranking. Resume a wait for fresh matches without resetting its deadline.
+- Reopen one reviewed node, resume SSH batches with completed failures intact and export completed IPv6 pairs offline. Import private Telegram links from a file.
+- Allow a separate approved group for a signed read of your own page after a local connection failure before CONNECT. Require disjoint selections and respect service pauses.
+- Wait for a new Linux tunnel recovery and firewall snapshot, restore a signed portable Windows kit to a new directory and block GeoIP reads during an incomplete signed restore.
 - Export a reviewed Trojan/TLS pool for the separate Android client. Recheck every selected node and request explicit approval to transfer credentials for device-wide use. An optional test APK uses an isolated package ID and a disposable signer.
 - Require verified service certificates when reading private ProxyBroker results. Report nested TLS certificate errors separately from connection failures.
 - Check an IPv6 site and a separate echo in Desktop, reconcile an individual Webshare replacement from its saved history and test Mac application routes with system curl or nc.

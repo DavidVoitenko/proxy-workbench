@@ -104,6 +104,10 @@ In Python pass `sort="latency"` and `max_latency_ms=150` alongside
 `matches=True`. A later check may yield a faster address after the reader
 has exited.
 
+For short ranked lists from long queues, the API can avoid decoding
+measurements that cannot win. Simultaneous readers can [share a ranking](api.md#concurrent-reads-of-a-running-job)
+without sharing permissions, time limits or the cursor file.
+
 ## Stop after the first N current matches
 
 Use `--matches --until-matches N` with one private job to get a single
@@ -151,6 +155,54 @@ async def first_pair(job_id):
 
 As with ordinary reads, failures raise `WatchError`. The error code for
 a terminal shortfall is `match_shortfall`.
+
+## Continue an interrupted wait for matches
+
+To keep one wait across client restarts, choose a new file in a trusted
+local directory. Start the wait with `--match-checkpoint FILE`.
+
+```sh
+./run.sh watch-jobs --job "${job_id:?}" --matches --until-matches 2 \
+  --sort latency --max-latency-ms 150 --min-valid-seconds 60 \
+  --max-requests 20 --max-seconds 300 --match-checkpoint "$HOME/pair.wait"
+```
+
+After an interruption, repeat the command with `--resume-matches FILE`
+in place of `--match-checkpoint FILE`. Use the same API key, local port,
+job ID, filters, format and limits. Keep stdout private on both runs.
+
+```sh
+./run.sh watch-jobs --job "${job_id:?}" --matches --until-matches 2 \
+  --sort latency --max-latency-ms 150 --min-valid-seconds 60 \
+  --max-requests 20 --max-seconds 300 --resume-matches "$HOME/pair.wait"
+```
+
+The first request after restart is a fresh, authorized GET without an
+ETag. It checks the job's identity, scope and journal position against
+the last validated snapshot. The reader selects from the new reply alone.
+A revoked key cannot read a saved list. The versioned file contains only
+time and budget counters, retry state, a journal position, a completion
+flag and keyed authentication codes. It omits the API key, job ID,
+addresses, ETags and response bodies. The same private file and lock
+rules as for measurement cursors apply. Use only one of the three file
+options per invocation. In Python use `match_checkpoint=path` for the
+first call and `resume_matches=path` for the next one.
+
+The deadline includes time spent away. Requests, response bytes and
+retries already spent stay charged. Any outstanding retry delay still
+applies. The reader reserves one request and up to 256 KiB before each
+GET. An abrupt process kill during the request can leave the unused
+part of that reservation charged. An orderly interruption returns unused
+bytes. Exhausted request, byte or time limits return 3 across restarts.
+
+A successful flush and final validity check, terminal shortfall or
+exhausted retries close the checkpoint. To start a separate wait, use
+a new file. A crash between delivery and recording completion can cause
+a second delivery on resume. Discard output after any nonzero exit.
+Exit 2 covers a missing, existing, malformed, incompatible, changed or
+closed checkpoint. For example, `checkpoint_mismatch` means the key,
+options, file contents or job identity differ. Check the original
+command and workspace before starting another wait.
 
 ## What survives a restart
 

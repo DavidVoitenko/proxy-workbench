@@ -1,4 +1,4 @@
-"""Advisory local TUN history. Never supplies evidence for ready or leak checks."""
+"""Local TUN history. Ordinary status treats it as advisory. Never proves leak safety."""
 from __future__ import annotations
 
 import json
@@ -150,6 +150,16 @@ def _restarts(events, count, token, limited):
 def _report(timeline):
     return dict(outcome=timeline[-1]['outcome'] if timeline else _UNKNOWN,
                 timeline=timeline, leak_evidence=_UNKNOWN)
+
+
+def recovered_ms(details, recovery):
+    """Extract boot time only from a live, validated supervisor recovery."""
+    text = details.get('StatusText')
+    if (not text or recovery['outcome'] != 'recovered'
+            or recovery['timeline'][-1]['guard_check'] != 'matched_at_recovery'):
+        return None
+    # summary() validated the full history, token and ordering with _supervisor.
+    return int(text.rsplit(',', 1)[-1].split(':', 1)[0])
 
 
 def summary(core, details, read, unit, name, uid):

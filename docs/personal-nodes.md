@@ -374,6 +374,63 @@ creates one empty `.pwb-node-used-*` file under `--data` to prevent replay.
 Keep that directory private and writable. Leave markers in place until
 their series expires.
 
+### Open one passed row from a fresh CLI check
+
+Check your own file with `--resumable`, or follow the
+[pinned subscription check](#check-and-resume-a-pinned-subscription-in-memory).
+Include all required service names in `--target` from the start. For
+example, use `status.example.test,assets.example.test`. A resumed check
+also includes the earlier completed rows.
+
+Look for `available_rows` in the final or interrupted report. Each listed
+row passed **every** service. Other rows can time out or remain untested.
+A refusal such as HTTP 429 ends the whole series and prevents selection.
+Keep the report's `checked_receipt` privately as `CHECKED`. On an interrupted
+batch, `resume` and `checked_receipt` share one use. Choose either to
+continue checking or to open a passed row. After continuing, use the
+latest report.
+
+Keep the original data directory, private file and service order. Replace
+`--resumable` or `--resume` with `--from-check` and exactly one `--serve`
+row from `available_rows`. For example, if row 2 passed in a local file,
+preview it and use the new `confirm` value as `PORT_APPROVAL`.
+
+```sh
+set -- node-port --data ./data --conf ./nodes.conf \
+  --target status.example.test,assets.example.test \
+  --from-check "${CHECKED:?}" --serve 2 --seconds 600
+proxy-workbench "$@"
+proxy-workbench "$@" --confirm-owner --confirm "${PORT_APPROVAL:?}"
+```
+
+For a subscription, keep the private URL file, publisher and digest.
+Review `selected_check`, the service order, port and lifetime before
+approving the first direct GET with `GET_APPROVAL`. Then check the row
+number, protocol and maximum request count. Use the second preview's
+`confirm` as `PORT_APPROVAL` for a second direct GET and the node recheck.
+Each GET verifies the exact response bytes. The second GET consumes the
+receipt even if the download fails.
+
+```sh
+set -- node-port --data ./data --conf ./source.conf \
+  --subscription-host profiles.example.test --fetch-sha256 "${EXPECTED_SHA256:?}" \
+  --target status.example.test,assets.example.test \
+  --from-check "${CHECKED:?}" --serve 2 --seconds 600
+proxy-workbench "$@"
+proxy-workbench "$@" --confirm-owner --confirm-credentials --confirm "${GET_APPROVAL:?}"
+proxy-workbench "$@" --confirm-owner --confirm-credentials --confirm "${PORT_APPROVAL:?}"
+```
+
+Enter a fresh local password at the prompt. The five-minute deadline
+still runs from the original batch preview. Changes to the source,
+network addresses, core or local policy invalidate the review. Workbench
+rechecks only the chosen row on a separate temporary listener, with
+one verified HTTPS `HEAD /` per service. Any failure stops the attempt.
+There is no fallback or retry. Wait for `listening` and verify `active_row`.
+Use the reported loopback port for HTTP CONNECT or SOCKS5 with username
+`workbench`. The approved lifetime starts when the application port opens.
+Press Ctrl+C to close it early.
+
 ## Fetch a pinned private subscription
 
 Put the single URL in a separate private `source.conf`. Use an HTTPS
@@ -532,7 +589,8 @@ same private source file, SHA-256, network, target, data directory, core
 and local policy. Each approved GET consumes its approval before traffic
 and leaves one empty replay marker. The second GET also consumes the
 receipt, even if the download fails. If that happens, start a new series.
-This workflow cannot serve a port or export a tunnel.
+To use a passing row, [review a separate port operation](#open-one-passed-row-from-a-fresh-cli-check).
+This check cannot export a tunnel.
 
 ## Send approved rows to Workbench VPN for Android
 
@@ -646,6 +704,12 @@ Stopping the client can also restore a direct route. This file is separate
 from the administrator-installed default-route service.
 
 ## Verification scope
+
+The [CLI selection tests](../tests/test_selected226.py) use a loopback
+HTTPS publisher, pinned Mihomo and a private sing-box peer on macOS.
+They check two service names, open one reviewed row and exercise HTTP
+CONNECT and SOCKS5. Simulated cases cover partial results, expiry,
+changed inputs, replay and refusal.
 
 The [Desktop subscription tests](../tests/test_subdesktop225.py) use
 Chrome, a loopback TLS publisher and the pinned Mac cores. They exercise

@@ -271,7 +271,7 @@ def cached(service, call):
 def _parallel_read(service, call, read):
     """Temporarily share a selection only while its first reader is still running."""
     p = call.principal
-    key = apiv1.digest_of((call.params, call.query, p.key_id, p.kind, p.collections, p.pools,
+    key = apiv1.digest_of((call.operation, call.params, call.query, p.key_id, p.kind, p.collections, p.pools,
                             sorted(p.permissions), p.expires_at, p.revoked_at, p.rotation_grace_until))
     started = time.monotonic()
     end = started + (call.deadline_s or 15)
@@ -309,7 +309,8 @@ def _parallel_read(service, call, read):
     elapsed = time.monotonic() - started
     if elapsed >= (call.deadline_s or 15):
         raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
-    result['elapsed_s'] = round(elapsed, 3)
+    if call.operation == 'collections.matches':
+        result['elapsed_s'] = round(elapsed, 3)
     return result
 
 

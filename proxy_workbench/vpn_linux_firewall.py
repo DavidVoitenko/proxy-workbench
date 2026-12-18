@@ -41,19 +41,25 @@ def _read(path):
         return raw.decode('ascii')
 
 
-def _query(*command):
+def _query(*command, deadline=None):
+    timeout = 3 if deadline is None else min(3, (deadline - _now()) / 1e9)
+    if timeout <= 0:
+        raise ValueError
     process = subprocess.run(command, env={'LC_ALL': 'C', 'PATH': '/usr/sbin:/usr/bin:/sbin:/bin'},
-                             stdin=subprocess.DEVNULL, capture_output=True, timeout=3, check=True)
+                             stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout, check=True)
     if process.stderr or len(process.stdout) > 65536:
         raise ValueError
     return process.stdout.decode('ascii')
 
 
-def _binding():
+def _binding(*, deadline=None, expected_guard=None):
     # The operator can stat the private pair but need not read it or the profile.
     invocation = _query('/usr/bin/systemctl', '--system', '--no-pager', '--no-ask-password',
-                        'show', '--property=InvocationID', '--value', 'proxy-workbench-guard.service').strip()
+                        'show', '--property=InvocationID', '--value', 'proxy-workbench-guard.service',
+                        deadline=deadline).strip()
     if not re.fullmatch('[a-f0-9]{32}', invocation) or int(invocation, 16) == 0:
+        raise ValueError
+    if expected_guard is not None and invocation != expected_guard:
         raise ValueError
     parts = [Path('/proc/sys/kernel/random/boot_id').read_text('ascii'), invocation]
     for namespace in ('net', 'user'):
@@ -195,7 +201,7 @@ def _capture():
     return 0 if verified else 1
 
 
-def snapshot():
+def snapshot(*, deadline=None, after_ms=None, expected_guard=None):
     """Validate an administrator's snapshot, never a user-selected file."""
     try:
         raw = _read(_RECEIPT)
@@ -205,7 +211,12 @@ def snapshot():
                 or receipt['version'] != 1 or type(receipt['started']) is not int
                 or type(receipt['verified']) is not bool):
             return 'unknown', None
-        if receipt['binding'] != _binding() or raw != _read(_RECEIPT):
+        if (receipt['binding'] != _binding(deadline=deadline, expected_guard=expected_guard)
+                or raw != _read(_RECEIPT)):
+            return 'stale', None
+        # The supervisor records boot time truncated to milliseconds. A
+        # capture in that same millisecond cannot prove the order of events.
+        if after_ms is not None and receipt['started'] // 1_000_000 <= after_ms:
             return 'stale', None
         age = _now() - receipt['started']
         if not 0 <= age <= _MAX_AGE_NS:

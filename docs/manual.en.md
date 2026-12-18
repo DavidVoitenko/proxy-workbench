@@ -15,9 +15,11 @@ The installers below are for **3.1.0**. Features marked **source checkout** requ
 
 ## Install Proxy Workbench
 
+**Source checkout.** Before updating a [signed Windows portable kit](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/portable.md#recover-a-signed-windows-kit-after-a-failed-upgrade), use `backup` to save the package and profile separately. Use `restore` with the recorded digest and backup ID to recover into a new directory. Native Windows verification is pending.
+
 **Source checkout.** To check several [files from one release](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/signing.md#repeat-the-check-offline), repeat `--file PATH` in the offline command. Keep the files and `SHA256SUMS` in one folder. After restart, [check your workspace separately](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#check-the-running-app-after-an-update). Counts cannot rule out replaced records.
 
-**Source checkout.** To [restore the previous signed set](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#restore-the-previous-complete-set), stop other readers, run `asset-catalog restore-set` with `--preview` and confirm the fresh digest. Keep both releases available.
+**Source checkout.** To [restore the previous signed set](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#restore-the-previous-complete-set), stop other readers, run `asset-catalog restore-set` with `--preview` and confirm the fresh digest. Keep both releases available. Workbench refuses to load a half-restored country database.
 
 Choose your platform on the [3.1.0 release page](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0). On Windows choose the x64 installer or extract the entire portable ZIP. On Mac choose the DMG for Apple Silicon or Intel according to **About This Mac**.
 
@@ -118,9 +120,9 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 ## First check
 
-**Source checkout.** To [resume a site and echo pair](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#resume-a-site-and-echo-check), start `ipv6-pair site` with `--checkpoint morning`. Within an hour use `--resume morning` with the same settings and renewed confirmation. Completed measurements stay in place.
+**Source checkout.** To [resume a site and echo pair](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#resume-a-site-and-echo-check), start `ipv6-pair site` with `--checkpoint morning`. Within an hour use `--resume morning` with the same settings and renewed confirmation. Completed measurements stay in place. Use [`ipv6-pair export --checkpoint morning`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#export-completed-site-and-echo-matches) with the same inputs to export completed matches offline.
 
-**Source checkout.** To [check your own MTProto servers](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#check-your-own-mtproto-servers), preview `telegram-profile --mtproto FILE`, then add `--select TOKEN --check-mtproto --confirm --confirm-network`. This reveals your IP and checks the first reply only.
+**Source checkout.** To [check your own MTProto servers](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#check-your-own-mtproto-servers), preview `telegram-profile --mtproto FILE`, then add `--select TOKEN --check-mtproto --confirm --confirm-network`. This reveals your IP and checks the first reply only. For [private setup links](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#import-your-own-mtproto-links), use `--mtproto-links FILE` instead of the JSON option.
 
 **Source checkout.** In **My proxies**, [check a site and an IPv6 exit](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-a-site-and-a-separate-ipv6-echo) for up to 20 selected rows. Confirm both destinations. A successful echo does not prove that the site responded. For [certificate errors](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/error-messages.md), verify the name, clock and trust chain before retrying.
 
@@ -150,11 +152,11 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 **Source checkout.** For a [pinned HTTPS subscription](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#check-and-resume-a-pinned-subscription-in-memory), use `node-port --resumable`. Review the download and checks separately. After an interruption use the latest receipt within the original five minutes.
 
-**Source checkout.** For one of your HTTPS services, [choose 2–8 personal nodes in order](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#choose-an-available-node-before-opening-one-port). The first available node must pass HTTPS before the local port opens. In the CLI, [open a port from an in-memory subscription](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#open-a-local-port-from-a-subscription-without-saving-the-list) with two separate download approvals.
+**Source checkout.** For one of your HTTPS services, [choose 2–8 personal nodes in order](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#choose-an-available-node-before-opening-one-port). The first available node must pass HTTPS before the local port opens. In the CLI, [open a port from an in-memory subscription](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#open-a-local-port-from-a-subscription-without-saving-the-list) with two separate download approvals. With a fresh check receipt, [`--from-check RECEIPT --serve N`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#open-one-passed-row-from-a-fresh-cli-check) rechecks only the chosen row on every approved service.
 
 **Source checkout.** In the full form, **Find and check** now [checks addresses while lists are loading](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#обычный-поиск-из-desktop). To resume collection after a stop, use **Find and check** again with the same settings. **Continue** only checks the database.
 
-**Source checkout.** Add `--checkpoint morning` to the preview and confirmation for [a saved SSH batch](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#resume-an-interrupted-cli-batch). Use `--resume morning` and a new confirmation to retry only outstanding checks. Earlier successes retain their original timestamps.
+**Source checkout.** Add `--checkpoint morning` to the preview and confirmation for [a saved SSH batch](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#resume-an-interrupted-cli-batch). Use `--resume morning` and a new confirmation to retry only outstanding checks. Earlier successes retain their original timestamps. Use [`--exact`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#keep-completed-failures-when-resuming-from-the-cli) from the start to keep failures too. Set `--workers` to 1 or 2.
 
 **Source checkout.** In [My SSH servers](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#save-and-resume-in-desktop), choose **Save progress** and name the batch. After restarting Desktop, choose **Resume saved checks** with the same name and profile order. Approve only the outstanding checks.
 
@@ -292,6 +294,8 @@ For regular checks, [save the pair in a personal profile](https://github.com/Dav
 <a id="gateway"></a>
 
 ## Connect an application
+
+**Source checkout.** For a signed GET to your own page, [approve two disjoint groups](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#allow-a-second-listener-before-connect). With `failover_group` and a retry allowance, the second port can take over only if the first TCP connection failed before CONNECT. A service refusal ends the request.
 
 **Source checkout.** In [Personal nodes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#open-a-subscription-port-in-desktop), select **Open a port from an HTTPS subscription**. Approve the initial download, review the rows and approve the second download and port. For a family subscription, [check the last complete file write](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#check-which-file-was-sent) separately from the device’s import.
 
@@ -450,6 +454,8 @@ In the [browser extension](https://github.com/DavidVoitenko/proxy-workbench/blob
 <a id="api"></a>
 
 ## Read the local API
+
+**Source checkout.** To [continue a wait for fresh matches](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#continue-an-interrupted-wait-for-matches), use `--match-checkpoint FILE` with `--until-matches`. After an interruption, replace it with `--resume-matches FILE`. Keep the key, filters and limits. The client reads a new snapshot within the original deadline.
 
 **Source checkout.** For a private search in progress, use [`watch-jobs --matches --sort latency --max-latency-ms 150`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#select-by-measured-latency). The same controls work in [the API](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#poll-the-results-of-a-private-job). They change the returned list, leaving the job running with its original goal.
 
@@ -693,6 +699,8 @@ Compare your version with the [published releases](https://github.com/DavidVoite
 <a id="help"></a>
 
 ## Troubleshooting
+
+**Source checkout.** On Linux, run [`vpn-policy linux-status --wait-recovered 90`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-status.md#wait-for-recovery-after-a-wi-fi-interruption) before reconnecting. The administrator must capture the firewall rules again after recovery. An earlier recovery cannot satisfy this wait.
 
 **Source checkout.** To apply a [transferred DNS reference](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#apply-a-transferred-release), verify its publisher and digest. After an interrupted [LXC rollback](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxmox.md#если-обновление-прервалось), check the saved version before acting.
 

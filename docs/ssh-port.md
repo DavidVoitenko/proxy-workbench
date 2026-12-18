@@ -265,14 +265,16 @@ Use the CLI from the same login and with the same data folder as Desktop.
    Ed25519 fingerprint, service (`allow`) and lifetime against your records.
 2. If every entry is correct, replace `REVIEW` with the returned `confirm`
    value and run the second command within 60 seconds. Keep the same profile
-   order and deadline. To omit any service, preview a new selection first.
+   order, deadline and worker count. To omit any service, preview a new selection first.
 
 ```sh
 proxy-workbench ssh-port check-saved files archive --deadline 60
 proxy-workbench ssh-port check-saved files archive --deadline 60 --confirm-owner --confirm REVIEW
 ```
 
-Up to two workers run at once. Each uses a fresh authenticated loopback
+Up to two workers run at once. Use `--workers 1` on both commands to
+check profiles in sequence, for example when a server allows only one
+connection. The default is `--workers 2`. Each uses a fresh authenticated loopback
 port for [one HTTPS GET /](#checking-https-with-my-proxies) through its own
 pinned SSH server. The worker closes the port after the check, including a
 failure. The shared `--deadline` covers startup, waiting in the queue and
@@ -320,7 +322,7 @@ preview and final results. Exit 0 on a resumed run means every profile
 passed across the attempts. To measure all services again, start a fresh
 batch. The ordinary command without either option saves no progress.
 
-The data folder holds `ssh-batch-morning.json` and a lock file. The JSON
+The data folder holds `ssh-batch-morning.json` and a lock file. By default the JSON
 contains a revision, an integrity tag, a cleanup flag and a timestamp or
 `null` per position. It omits profile names, credentials, paths, server
 and service details. A pass is recorded only after the worker closes.
@@ -336,6 +338,47 @@ The CLI marks cleanup as pending before starting any workers.
   the batch locked against resuming. Verify that all workers have exited,
   address any `ssh_storage` error and start a new batch. Leave the saved
   state untouched while a command is running.
+
+### Keep completed failures when resuming from the CLI
+
+Use `--exact` with a new checkpoint to keep every completed outcome,
+including HTTP errors, authentication failures and failed SSH starts.
+This lets you finish a group without repeating a completed check. Use
+the flag on both preview and approval and again when resuming. Desktop
+and ordinary CLI checkpoints keep only passes and cannot switch modes.
+
+1. Preview the batch offline. Verify all profiles, pins and services.
+   Replace `REVIEW` with the returned confirmation within 60 seconds.
+
+```sh
+proxy-workbench ssh-port check-saved files archive web --checkpoint daily --exact --workers 1
+proxy-workbench ssh-port check-saved files archive web --checkpoint daily --exact --workers 1 --confirm-owner --confirm REVIEW
+```
+
+2. After Ctrl+C or a deadline, wait for cleanup. If `resumable` is true,
+   preview the same ordered group again. You can change the worker count
+   and deadline for this attempt. Check every entry, including the
+   `previous` results on rows marked `reuse`. Only `check` rows will run.
+   Replace `NEW_REVIEW` with the new confirmation within 60 seconds.
+
+```sh
+proxy-workbench ssh-port check-saved files archive web --resume daily --exact --workers 2
+proxy-workbench ssh-port check-saved files archive web --resume daily --exact --workers 2 --confirm-owner --confirm NEW_REVIEW
+```
+
+An interrupted request may already have reached the service. Approval
+authorizes a new attempt for rows that ended with `cancelled` or `deadline`.
+A completed HTTPS `timeout` counts as a failure and stays in the report.
+If cleanup is uncertain, verify that the workers exited before starting
+a new batch.
+
+The final report preserves the original result and any measured counters
+for each row with `reused: true`. A row has `ready: true` only for a verified
+HTTP 200 with confirmed cleanup at the time of the check. All ports close.
+With `remaining` at zero, a retained failure still gives exit 1 and the
+batch is complete. Start a fresh batch to check the service after a repair.
+The local progress file stores these outcomes by position, without names,
+addresses, keys or response content. Protect it like other check reports.
 
 ## Review and connect
 

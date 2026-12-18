@@ -59,7 +59,7 @@ _TOOLS = {
     'home-metrics': '--data= --min= --max-age= --label= --format= --write=',
     'vpn-policy/admission': '--file= --app= --blocklist= --transport= --reference= --measurements= --history=',
     'vpn-policy/explain': '--file= --blocklist= --transport=',
-    'vpn-policy/linux-status': '--verify-firewall --home',
+    'vpn-policy/linux-status': '--verify-firewall --home --wait-recovered=',
     'ipv6-pair/serve-echo': '--ipv4= --ipv6= --confirm-owned= --port= --seconds= --cert= --key=',
     'vpn-policy/windows-service': '--profile= --output= --arch= --confirm-owner --confirm=',
     'vpn-policy/windows-status': '--split-stdin --profile= --confirm-owner',
@@ -140,7 +140,9 @@ def _grammar(names):
                 result.append(flag)
                 if action.choices:
                     scope = path + '/' if path else ''
-                    table['value/' + scope + flag] = [v for v in action.choices if v]
+                    table['value/' + scope + flag] = [
+                        str(v) if type(v) is int else v for v in action.choices if type(v) is int or v
+                    ]
         table.setdefault('flags/' + path if path else 'flags', []).extend(result)
 
     flags(cli)

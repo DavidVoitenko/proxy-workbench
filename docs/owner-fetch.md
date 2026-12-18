@@ -19,8 +19,9 @@ on the desktop.
    Replace the example addresses, group and key file. The URL must be a
    canonical HTTPS URL with a DNS name and explicit path. Omit the port,
    credentials, query and fragment. Keep secrets out of the path. Only this
-   exact page and this group will work unless you separately
-   [approve a second group for comparison](#compare-two-approved-groups).
+   exact page and this group will work unless you separately approve a
+   second group for [comparison](#compare-two-approved-groups) or
+   [connection failover](#allow-a-second-listener-before-connect).
 
 ~~~sh
 export PROXY_WORKBENCH_FETCH_URL='https://owner.example.test/status'
@@ -161,8 +162,9 @@ Any other startup value disables retries. The request must use a JSON
 integer from zero through the configured limit. Invalid values return 400.
 Unset the variable and restart the desktop to revoke this permission.
 
-The desktop checks local readiness once. It retries only a confirmed TCP
-connection failure to that same loopback listener **before CONNECT**.
+The desktop checks local readiness once per requested listener. By default
+it retries only a confirmed TCP connection failure to that same loopback
+listener **before CONNECT**.
 Before retrying, it rechecks the approved URL, group, country filter,
 listener identity, signing key and permissions. All attempts and the
 short waits between them share one eight-second transfer deadline.
@@ -171,7 +173,7 @@ traffic budget and response size limit still apply.
 
 A failed readiness check, a changed group, a signing or TLS failure,
 a proxy or site response, a partial transfer or an uncertain connection
-state ends the operation. The desktop never requests another exit.
+state ends the operation. No response triggers a retry.
 
 With a positive retry budget, the transfer result includes `attempts`.
 It counts attempts handed to the HTTP transport, including the first one.
@@ -186,6 +188,67 @@ A transfer error can return `{"code":"fetch_failed","attempts":2}`.
 A zero count means the transfer stopped before the first attempt.
 Requests refused before the transfer starts and requests with retries
 off retain the original response format.
+
+### Allow a second listener before CONNECT
+
+For a fixed test page you operate, you can authorize a second running
+group if the first local TCP connection fails. Save both groups before
+starting either listener. Keep the usual URL, primary group, signing key,
+agent and authentication. Set the following in the Desktop shell before
+launch, replacing the second ID with your approved group.
+
+~~~sh
+export PROXY_WORKBENCH_FETCH_COMPARE_GROUP=fedcba9876543210
+export PROXY_WORKBENCH_FETCH_FAILOVER=1
+export PROXY_WORKBENCH_FETCH_MAX_RETRIES=1
+~~~
+
+Create two [manual groups](group-ports.md) from separate sets of checked
+addresses in Results. Start them on separate ports. Workbench rejects
+unrestricted groups and overlapping selections before contacting the page.
+Different proxy endpoints could still use the same Internet connection.
+The same optional country filter
+must match both. In the client shell, use your existing private header
+file and the GUI port. Each call must name the second group explicitly.
+
+~~~sh
+curl -q --include --noproxy '*' --header "@$HOME/wba-private/fetch.header" \
+  --header 'Content-Type: application/json' \
+  --data '{"url":"https://owner.example.test/status","group":"0123456789abcdef","country":"DE","retries":1,"failover_group":"fedcba9876543210"}' \
+  http://127.0.0.1:8765/api/fetch
+~~~
+
+Desktop checks both local listeners for readiness. It tries the primary
+first. Only a confirmed failure to open that TCP connection before CONNECT
+allows the first retry through the second listener. If you authorize two
+retries, the last retry stays on the second listener under the same rule.
+The retries share the eight-second transfer deadline. Desktop rechecks
+permissions, both listener identities, country, key and pauses before
+retrying. A stopped or replaced listener, a failed readiness check, a
+tunnel refusal, TLS failure, site response or ambiguous transfer ends
+the operation. At most one CONNECT and one signed GET can go out.
+
+With this option, a transfer result or error with `attempts` also includes
+`failover_used`. A value of `true` means the transport attempted the
+second listener. It does not prove delivery or a different exit IP.
+For example, a successful retry can return
+
+~~~json
+{"status":200,"headers":{"content-type":"text/plain"},"bytes":2,"body_base64":"T0s=","attempts":2,"failover_used":true}
+~~~
+
+- Follow the full `Retry-After`. A pause on either listener blocks the
+  two-group request. A service pause applies across groups. This mode
+  also honors a retry delay on a successful site response.
+- Optional [receipts](#report-an-incomplete-response), exit tags and
+  interrupted reads follow the listener that handled the GET. A report
+  uses the usual receipt alone without group fields.
+- A missing retry budget or combination with recording, comparison,
+  repeat or session options returns 400. A well-formed but unapproved
+  second group returns 403. Both Desktop and scoped script clients can
+  use the option. Omit `failover_group` to keep retries on the primary.
+  Unset `PROXY_WORKBENCH_FETCH_FAILOVER` and restart Desktop to revoke
+  failover while retaining the separate comparison setting.
 
 ## Optional exit IP reported by your service
 
@@ -582,7 +645,9 @@ Different groups can share an exit.
    `PROXY_WORKBENCH_FETCH_COMPARE_GROUP=fedcba9876543210` with `export`,
    replacing the example with the second group's distinct ID. This
    authorizes authenticated Desktop users and script clients to compare
-   this pair. Ordinary fetches remain limited to the primary group.
+   this pair. Ordinary fetches remain limited to the primary group unless
+   [failover](#allow-a-second-listener-before-connect) is also authorized
+   and requested.
 2. Start both groups. Keep them running and leave the configuration
    unchanged until the comparison ends. Supply the same named preset
    and optional country in both commands. If supplied, the country must

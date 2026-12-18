@@ -265,6 +265,15 @@ delivery. It falls back to the ordinary reader for older databases or
 inconclusive timing data. The speedup affects reading saved measurements,
 not the time the proxy or service takes to respond.
 
+#### Concurrent reads of a running job
+
+When several clients use the same key to request the same latency-ranked
+private job at once, the server can rank it once. Each reader checks
+its own grants, current job snapshot and expiry before receiving a body.
+A change to the queue or local rules requires a new selection. Requests
+with an ETag, different filters or a different key do not join the ranking.
+The server drops the shared selection when the first reader finishes.
+
 ### Poll the results of a private job
 
 Call `GET /v1/jobs/{id}?progress=true&matches=true` again with the exact

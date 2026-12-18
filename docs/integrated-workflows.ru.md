@@ -6,6 +6,9 @@
 
 ## Новые команды и действия
 
+- [Ожидание результатов](watch-jobs.md#continue-an-interrupted-wait-for-matches) продолжается после перезапуска с исходным сроком. [Уже полученные пары IPv6](personal-history.md#export-completed-site-and-echo-matches) можно выгрузить без нового запроса.
+- [Проверка SSH с `--exact`](ssh-port.md#keep-completed-failures-when-resuming-from-the-cli) сохраняет и ошибки. [Выбор одного узла](personal-nodes.md#open-one-passed-row-from-a-fresh-cli-check) по квитанции не требует повторной проверки всех строк.
+- Для согласованного запроса к своей странице [резервная группа](owner-fetch.md#allow-a-second-listener-before-connect) доступна только до CONNECT. [Ожидание восстановления VPN](vpn-linux-status.md#wait-for-recovery-after-a-wi-fi-interruption) требует нового события и более поздней сверки правил.
 - [Для Android](personal-vpn-android.md#export-from-workbench) можно сохранить до восьми своих проверенных серверов Trojan/TLS из CLI и Desktop. Ограничения сайтов в файл не входят. [Сборка для испытаний](../native/android-vpn/README.md#build-a-disposable-test-apk) подписывается одноразовым ключом.
 - [Отбор проверенных сертификатов](proxybroker.md#require-verified-service-certificates) использует новые измерения без повторного обращения к сайту. В Desktop можно [проверить сайт и эхо по IPv6](personal-history.md#check-a-site-and-a-separate-ipv6-echo) и [сверить одиночную замену Webshare](provider-replacement.md#recover-a-standalone-request-in-desktop).
 - На Mac доступен [запуск системных curl и nc через проверенный профиль](app-routes.md#запуск-из-командной-строки-на-mac). В Linux [изменения адресов](vpn-linux-tun.md#address-changes-without-a-new-activation) отслеживаются даже без предпочитаемого исходного адреса в маршруте.

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import nullcontext
+import os
 from types import SimpleNamespace
 
 from . import asset_catalog as catalog, asset_catalog_bundles as bundles, asset_catalog_geoip as country
@@ -9,10 +10,58 @@ from . import corporate_bundle as files, geo, geoip, offline_kit as kit, pipx_mi
 from .asset_catalog_geoip import _stamp
 from .offline_delivery import _read_bounded
 from .pipx_update import _json, _require, _sha
+from .vpn_exits import VpnError
 
 
 def _commit(active, status):
     return _json(dict(active=active, status_sha256=_sha(status)))
+
+
+def _restored_digest(target, folder, public, selection, *, current):
+    """Authenticate the commit against the original plan, status and previous signed manifest."""
+    issue = 'set_restore_changed'
+    highest = int(folder.name[1:])
+    intent, checkpoint = folder / 'set-restore', folder / 'set-plan.json'
+    _require(_stamp(intent) and _stamp(checkpoint) and _stamp(folder / 'restored')
+             and _read_bounded(folder / 'restored', 1, issue) == b'1', issue)
+    original = _read_bounded(intent, 64, issue)
+    _require(original == _sha(_read_bounded(checkpoint, 8192, issue)).encode(), issue)
+    latest = catalog._catalog(folder, public, highest, current=False)
+    plan, saved = bundles._checkpoint(target.parent.parent / 'signed-bundles.json', public, checkpoint,
+                                      original.decode('ascii'), _sha(_json(latest)))
+    active = saved['active']
+    # An independently selected newer pair may have superseded the restored pair.
+    _require(selection and (selection == dict(saved, highest=highest, previous=None)
+                            or selection['active']['version'] > highest), issue)
+    status = _read_bounded(geo.meta_path(target), 4096, issue)
+    before = country._receipt(folder)
+    geo_plan = plan.get('geoip')
+    _require(type(geo_plan) is dict and geo_plan.get('previous_sha256') == before['sha256']
+             and geo_plan.get('previous_status_sha256', before['meta_sha256']) == before['meta_sha256']
+             == _sha(status) and country._installed_status(status, active['version'])
+             and _read_bounded(folder / 'set-restored', 1024, issue) == _commit(active, status), issue)
+    previous = catalog._catalog(folder.parent / f"v{active['version']}", public, active['version'], current=current)
+    catalog._confirm(previous, active['catalog_sha256'])
+    _require('geoip' in previous['assets'] and before['sha256'] == previous['assets']['geoip']['sha256'], issue)
+    return before['sha256']
+
+
+def country_revision(path):
+    """Return a generation for a reader or cache, without rehashing a large file on cache hits."""
+    with kit._errors('set_restore_changed'):
+        target, history = country._paths(path.parent.parent)
+        state = country._stamps(target)
+        highest = country._history_version(history)
+        folder = history / f'v{highest}'
+        committed = _stamp(folder / 'set-restored') if highest else None
+        digest = None
+        if committed:
+            cache, key, selection = bundles._locations(target.parent.parent, allow_missing_cache=True)
+            public = pipx_mirror._key(cache, key)
+            digest = _restored_digest(target, folder, public, bundles._read(selection, public), current=False)
+        country._check(target, state)
+        _require(state['database'], 'geoip_changed')
+        return state['database'], (highest, committed, state['metadata']), digest
 
 
 def check_active(data, public, selection):
@@ -24,14 +73,9 @@ def check_active(data, public, selection):
     folder = history / f'v{highest}'
     active = selection['active']
     if _stamp(folder / 'set-restored') and active['version'] <= highest:
-        state, _, status = country._snapshot(target)
-        _require(selection['highest'] == highest and _stamp(folder / 'restored')
-                 and _read_bounded(folder / 'set-restored', 1024, 'changed_file') == _commit(active, status)
-                 and state['sha256'] == country._receipt(folder)['sha256'], 'set_restore_changed')
-        previous = catalog._catalog(history / f"v{active['version']}", public, active['version'])
-        catalog._confirm(previous, active['catalog_sha256'])
-        _require('geoip' in previous['assets'] and state['sha256'] == previous['assets']['geoip']['sha256'],
-                 'geoip_changed')
+        state, _, _ = country._snapshot(target)
+        _require(state['sha256'] == _restored_digest(target, folder, public, selection, current=True),
+                 'set_restore_changed')
         country._check(target, state)
     elif _stamp(folder / 'set-plan.json') and not _stamp(folder / 'restored'):
         if active['version'] == highest:
@@ -92,7 +136,13 @@ def _restore(args, cache, key, selection, target, history, writer):
              *(old_folder / name for name in ('catalog.json', 'catalog.sig', 'applied', 'restored'))]
     revisions = {path: _stamp(path) for path in paths}
     identity = _stamp(selection.parent, folder=True)
-    _require(not revisions[committed], 'set_already_restored')
+    if revisions[committed]:
+        state, _, _ = country._snapshot(target)
+        _require(state['sha256'] == _restored_digest(target, folder, public,
+                                                     bundles._read(selection, public), current=False),
+                 'set_restore_changed')
+        country._check(target, state)
+        raise VpnError('set_already_restored')
     resume = bool(revisions[pending])
     _require(resume or not revisions[folder / 'restored'], 'set_recovery_unavailable')
     _require(saved['highest'] < highest and revisions[old_folder / 'applied']
@@ -168,12 +218,14 @@ def _restore(args, cache, key, selection, target, history, writer):
         revisions[path] = _stamp(path)
         _require(_read_bounded(path, len(content), 'changed_file') == content, 'changed_file')
 
-    # Publish the intent first. Until the last marker is visible all @signed
-    # readers and both kinds of ordinary writers reject this partial state.
+    # Publish intent before any change visible to GeoIP or @signed readers.
     with files._directory(folder) as fd, files._directory(selection.parent) as data_fd:
         receipt_writer = fd, _stamp(folder, folder=True)
         if not resume:
             write(pending, args.original_sha256.encode(), receipt_writer)
+        # Persist intent first, including on retry after a failed directory flush.
+        if fd is not None:
+            os.fsync(fd)
         if state['sha256'] != before['sha256']:
             write(target, raw, writer)
         if live_status != status:
@@ -182,5 +234,11 @@ def _restore(args, cache, key, selection, target, history, writer):
             write(selection, _json(restored), (data_fd, identity))
         if not revisions[folder / 'restored']:
             write(folder / 'restored', b'1', receipt_writer)
+        if fd is not None:
+            for directory in (writer[0], data_fd, fd):
+                os.fsync(directory)
         write(committed, _commit(previous, status), receipt_writer)
+        if fd is not None:
+            os.fsync(fd)
+        recheck()
     return dict(report, code='set_restored', applied=True, current=previous)

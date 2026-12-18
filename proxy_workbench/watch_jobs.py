@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
@@ -26,6 +27,7 @@ _PAGE = 64
 _BODY = 256 * 1024
 _FILE = 32 * 1024
 _SCHEMA = 'workbench-result-cursors/1'
+_WAIT_SCHEMA = 'workbench-match-wait/1'
 
 
 class WatchError(Exception):
@@ -52,7 +54,12 @@ def _parser():
     parser.add_argument('--min-valid-seconds', type=int, metavar='S',
                         help='with --until-matches, require more than S seconds left (0 to 86400)')
     parser.add_argument('--api-port', type=int, default=8765, help='local control API port')
-    parser.add_argument('--resume', metavar='FILE', help='private cursor file for this set of jobs')
+    files = parser.add_mutually_exclusive_group()
+    files.add_argument('--resume', metavar='FILE', help='private measurement cursor for this set of jobs')
+    files.add_argument('--match-checkpoint', metavar='FILE',
+                       help='start --until-matches with a new private checkpoint')
+    files.add_argument('--resume-matches', metavar='FILE',
+                       help='continue --until-matches with the same key, job, options and remaining limits')
     parser.add_argument('--format', choices=('summary', 'jsonl'), default='summary')
     parser.add_argument('--wait-s', type=int, default=12, help='long poll seconds, 1 to 15')
     parser.add_argument('--max-seconds', type=int, default=300, help='overall timeout, 1 to 3600')
@@ -72,12 +79,12 @@ def _number(value):
     return type(value) is int and 0 <= value < 2**63
 
 
-def _decode(raw):
+def _decode(raw, error='invalid_response'):
     try:
         value = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
     except (ValueError, RecursionError):
-        raise WatchError('invalid_response') from None
-    _require(isinstance(value, dict))
+        raise WatchError(error) from None
+    _require(isinstance(value, dict), error)
     return value
 
 
@@ -105,10 +112,8 @@ def _private(path):
 
 
 @contextmanager
-def _positions(resume, ids, port):
-    if resume is None:
-        yield dict.fromkeys(ids, 0), lambda: None
-        return
+def _private_file(resume):
+    """Hold one lock across validation and atomic updates for either file format."""
     raw = os.fspath(resume)
     _require(isinstance(raw, str) and raw and raw != '-' and raw.isprintable()
              and '://' not in raw and not raw.startswith(('//', '\\\\')), 'invalid_resume')
@@ -124,25 +129,18 @@ def _positions(resume, ids, port):
     lock = path.with_name(path.name + '.lock')
     _private(lock)
     with maintenance.exclusive_lock(lock):
-        positions = dict.fromkeys(ids, 0)
+        saved = None
         stamp = _private(path)
         if stamp is not None:
             _require(stamp.st_size <= _FILE and (os.name == 'nt' or not stamp.st_mode & 0o077), 'invalid_resume')
             fd = os.open(path, os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0))
             with os.fdopen(fd, 'rb') as handle:
                 _require(os.path.samestat(stamp, os.fstat(fd)), 'invalid_resume')
-                saved = _decode(handle.read(_FILE + 1))
-            _require(set(saved) == {'schema', 'port', 'cursors'} and saved['schema'] == _SCHEMA
-                     and type(saved['port']) is int and saved['port'] == port
-                     and isinstance(saved['cursors'], dict) and saved['cursors'].keys() == positions.keys(),
-                     'invalid_resume')
-            positions.update({job: _sequence(job, token) for job, token in saved['cursors'].items()})
+                saved = _decode(handle.read(_FILE + 1), 'invalid_resume')
 
-        def save():
+        def save(record):
             nonlocal stamp
-            cursors = {job: apiv1.encode_cursor('results:' + job, seq) if seq else None
-                       for job, seq in positions.items()}
-            content = (json.dumps(dict(schema=_SCHEMA, port=port, cursors=cursors)) + '\n').encode('ascii')
+            content = (json.dumps(record, allow_nan=False) + '\n').encode('ascii')
             _require(len(content) <= _FILE and os.path.samestat(parent, path.parent.lstat()), 'resume_changed')
             tmp = None
             try:
@@ -161,6 +159,28 @@ def _positions(resume, ids, port):
             finally:
                 if tmp is not None:
                     os.unlink(tmp)
+
+        yield saved, save
+
+
+@contextmanager
+def _positions(resume, ids, port):
+    positions = dict.fromkeys(ids, 0)
+    if resume is None:
+        yield positions, lambda: None
+        return
+    with _private_file(resume) as (saved, publish):
+        if saved is not None:
+            _require(set(saved) == {'schema', 'port', 'cursors'} and saved['schema'] == _SCHEMA
+                     and type(saved['port']) is int and saved['port'] == port
+                     and isinstance(saved['cursors'], dict) and saved['cursors'].keys() == positions.keys(),
+                     'invalid_resume')
+            positions.update({job: _sequence(job, token) for job, token in saved['cursors'].items()})
+
+        def save():
+            cursors = {job: apiv1.encode_cursor('results:' + job, seq) if seq else None
+                       for job, seq in positions.items()}
+            publish(dict(schema=_SCHEMA, port=port, cursors=cursors))
 
         yield positions, save
 
@@ -279,19 +299,91 @@ def _events(raw, job, after):
     return events
 
 
+class _MatchWait:
+    """Account for a single wait across restarts without persisting its selection."""
+
+    def __init__(self, file, resuming, key, options, max_seconds, requests, budget, retries):
+        saved, self.publish = file
+        # Only the caller supplies the port, job and options. A file cannot
+        # redirect the reader or change even one limit.
+        self.key = hmac.digest(key.encode('ascii'), self._encode(
+            [_WAIT_SCHEMA, options, max_seconds, requests, budget, retries]), 'sha256')
+        now = time.time()
+        self.state = dict(schema=_WAIT_SCHEMA, deadline=now + max_seconds, updated=now, requests=requests,
+                          budget=budget, retries=retries, retry_at=0, delay=1, scope=None, seq=0, closed=False)
+        if not resuming:
+            _require(saved is None, 'checkpoint_exists')
+            return
+        _require(saved is not None, 'checkpoint_missing')
+        signature = saved.pop('mac', None)
+        _require(saved.keys() == self.state.keys() and saved['schema'] == _WAIT_SCHEMA
+                 and isinstance(signature, str) and re.fullmatch('[0-9a-f]{64}', signature), 'invalid_checkpoint')
+        _require(hmac.compare_digest(signature, self._sign(saved)), 'checkpoint_mismatch')
+        _require(not saved['closed'], 'checkpoint_closed')
+        _require(now >= saved['updated'], 'clock_rollback')
+        self.state = saved
+
+    @staticmethod
+    def _encode(value):
+        try:
+            return json.dumps(value, sort_keys=True, allow_nan=False, separators=(',', ':')).encode('ascii')
+        except (RecursionError, ValueError):
+            raise WatchError('invalid_checkpoint') from None
+
+    def _sign(self, value):
+        return hmac.digest(self.key, self._encode(value), 'sha256').hex()
+
+    def remaining(self):
+        now = time.time()
+        _require(now >= self.state['updated'], 'clock_rollback')
+        seconds = self.state['deadline'] - now
+        _require(seconds > 0, 'time_limit')
+        return seconds
+
+    def save(self, **changes):
+        now = time.time()
+        _require(now >= self.state['updated'], 'clock_rollback')
+        self.state.update(updated=now, **changes)
+        self.publish(dict(self.state, mac=self._sign(self.state)))
+
+    def bind(self, detail, seq):
+        # Bind only immutable job metadata. Never sign or store the result list.
+        _require(_timestamp(detail.get('created_at')) and isinstance(detail.get('input_digest'), str))
+        scope = self._sign([detail[k] for k in ('id', 'kind', 'created_at', 'input_digest', 'scope')])
+        _require(self.state['scope'] in (None, scope), 'checkpoint_mismatch')
+        _require(seq >= self.state['seq'], 'cursor_ahead')
+        if self.state['scope'] is None or seq != self.state['seq']:
+            self.save(scope=scope, seq=seq)
+
+
 class _Reader:
-    def __init__(self, client, requests, budget, retries):
-        self.client, self.requests, self.budget, self.retries = client, requests, budget, retries
+    def __init__(self, client, requests, budget, retries, checkpoint=None):
+        self.client, self.checkpoint = client, checkpoint
+        if checkpoint:
+            state = checkpoint.state
+            requests, budget, retries = state['requests'], state['budget'], state['retries']
+        self.requests, self.budget, self.retries = requests, budget, retries
 
     async def get(self, path, params, *, stream=None, etag=None):
         media = 'text/event-stream' if stream else 'application/json'
         headers = {'Accept': media}
         if etag:
             headers['If-None-Match'] = etag
-        delay = 1
+        checkpoint = self.checkpoint
+        delay = checkpoint.state['delay'] if checkpoint else 1
         while True:
             _require(self.requests > 0, 'request_limit')
             _require(self.budget > 0, 'byte_limit')
+            if checkpoint:
+                checkpoint.remaining()
+                pause = checkpoint.state['retry_at'] - time.time()
+                if pause > 0:
+                    await asyncio.sleep(pause)
+                # A hard stop during I/O must not restore the attempt or its
+                # possible body. Refund the unused bytes on an orderly exit.
+                checkpoint.save(requests=self.requests - 1, budget=max(0, self.budget - _BODY),
+                                retry_at=0, delay=1)
+                checkpoint.remaining()
             self.requests -= 1
             wait = delay
             try:
@@ -337,10 +429,19 @@ class _Reader:
                             raise WatchError('request_refused')
             except (TimeoutError, httpx.TransportError):
                 pass
+            finally:
+                if checkpoint:
+                    checkpoint.save(budget=max(0, self.budget))
+            if checkpoint and self.retries == 0:
+                checkpoint.save(closed=True)
             _require(self.retries > 0, 'retry_limit')
             self.retries -= 1
-            await asyncio.sleep(wait)
             delay = min(delay * 2, 8)
+            if checkpoint:
+                checkpoint.save(retries=self.retries, retry_at=min(checkpoint.state['deadline'], time.time() + wait),
+                                delay=delay)
+            else:
+                await asyncio.sleep(wait)
 
 
 def _line(item):
@@ -359,11 +460,14 @@ def _emit(output, item):
     _write(output, _line(item))
 
 
-def _private_snapshot(raw, job, position, **filters):
+def _private_snapshot(raw, job, position, checkpoint=None, **filters):
     detail = _decode(raw)
     info = _counts(detail)
     _require(info['last_seq'] >= position, 'cursor_ahead')
-    return info, _matches(detail, job, **filters)
+    selection = _matches(detail, job, **filters)
+    if checkpoint:
+        checkpoint.bind(detail, info['last_seq'])
+    return info, selection
 
 
 def _private_progress(raw, job, position, output, previous, **filters):
@@ -375,12 +479,14 @@ def _private_progress(raw, job, position, output, previous, **filters):
     return {job: info}, digest
 
 
-def _deliver_matches(raw, job, position, output, target, minimum, deadline, **filters):
+def _deliver_matches(raw, job, position, output, target, minimum, deadline, checkpoint=None, **filters):
     """Deliver exactly one complete selection, never a union of earlier snapshots."""
-    info, selection = _private_snapshot(raw, job, position, **filters)
+    info, selection = _private_snapshot(raw, job, position, checkpoint, **filters)
     _require(target <= selection['found'] + selection['missing'], 'invalid_limit')
 
     def cutoff():
+        if checkpoint:
+            checkpoint.remaining()
         _require(asyncio.get_running_loop().time() < deadline, 'time_limit')
         now = time.time()
         _require(selection['as_of'] <= now, 'clock_rollback')
@@ -391,7 +497,10 @@ def _deliver_matches(raw, job, position, output, target, minimum, deadline, **fi
     while True:
         items = [item for item in items if item['valid_until'] > threshold]
         if len(items) < target:
-            _require(info['state'] not in jobs.TERMINAL_JOB_STATES, 'match_shortfall')
+            if info['state'] in jobs.TERMINAL_JOB_STATES:
+                if checkpoint:
+                    checkpoint.save(closed=True)
+                raise WatchError('match_shortfall')
             return None
         chosen = items[:target]
         expires = min(item['valid_until'] for item in chosen)
@@ -404,6 +513,9 @@ def _deliver_matches(raw, job, position, output, target, minimum, deadline, **fi
         if expires > threshold:
             _write(output, line)
             _require(expires > cutoff(), 'matches_expired')
+            if checkpoint:
+                checkpoint.save(closed=True)
+                _require(expires > cutoff(), 'matches_expired')
             return result
 
 
@@ -424,7 +536,7 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, remaining, 
             raw, tag = await reader.get('jobs/progress', query, etag=tag)
         if raw is not None and until_matches is not None:
             result = _deliver_matches(raw, ids[0], positions[ids[0]], output,
-                                      until_matches, min_valid_seconds, deadline, **filters)
+                                      until_matches, min_valid_seconds, deadline, reader.checkpoint, **filters)
             del raw
             if result is not None:
                 return result
@@ -503,7 +615,8 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, remaining, 
 
 async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, format='summary', wait_s=12, max_seconds=300,
                      max_requests=120, max_events=1000, max_bytes=8 * 1024**2, retries=3, output=None,
-                     until_matches=None, min_valid_seconds=None, sort=None, max_latency_ms=None):
+                     until_matches=None, min_valid_seconds=None, sort=None, max_latency_ms=None,
+                     match_checkpoint=None, resume_matches=None):
     """Stream results or, with matches and until_matches, write and return one complete private selection."""
     _require(isinstance(job_ids, (list, tuple)) and 1 <= len(job_ids) <= apiv1.BATCH_LIMIT
              and all(type(job) is str and apiv1.ID_PATTERN.fullmatch(job) and job not in ('.', '..')
@@ -529,17 +642,29 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                                 (max_bytes, 1, 64 * 1024**2), (retries, 0, 10)):
         _require(type(value) is int and lower <= value <= upper, 'invalid_limit')
     _require(format in ('summary', 'jsonl'), 'invalid_format')
+    path = resume_matches if resume_matches is not None else match_checkpoint
+    if path is not None:
+        _require(until_matches is not None and resume is None
+                 and (match_checkpoint is None or resume_matches is None), 'invalid_arguments')
     key = os.environ.get('PROXY_WORKBENCH_KEY', '')
     _require(re.fullmatch(r'[!-~]{1,4096}', key), 'key_required')
     ids = tuple(job_ids)
     try:
-        with _positions(resume, ids, api_port) as (positions, save):
-            async with asyncio.timeout(max_seconds) as timer:
+        with ExitStack() as stack:
+            positions, save = stack.enter_context(_positions(resume, ids, api_port))
+            checkpoint = None
+            if path is not None:
+                file = stack.enter_context(_private_file(path))
+                options = [ids, api_port, format, wait_s, max_events, until_matches, min_valid_seconds or 0,
+                           sort, float(max_latency_ms) if max_latency_ms is not None else None]
+                checkpoint = _MatchWait(file, resume_matches is not None, key, options, max_seconds,
+                                        max_requests, max_bytes, retries)
+            async with asyncio.timeout(checkpoint.remaining() if checkpoint else max_seconds) as timer:
                 async with httpx.AsyncClient(base_url=f'http://127.0.0.1:{api_port}/v1/', trust_env=False,
                                              follow_redirects=False, timeout=wait_s + 5,
                                              headers={'Authorization': 'Bearer ' + key,
                                                       'Accept-Encoding': 'identity'}) as client:
-                    reader = _Reader(client, max_requests, max_bytes, retries)
+                    reader = _Reader(client, max_requests, max_bytes, retries, checkpoint)
                     return await _watch(reader, ids, positions, save, output if output is not None else sys.stdout,
                                         format, wait_s, max_events, matches, until_matches, min_valid_seconds or 0,
                                         timer.when(), **filters)

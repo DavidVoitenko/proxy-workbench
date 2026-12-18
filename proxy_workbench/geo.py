@@ -1138,6 +1138,16 @@ def meta_path(path):
 
 def read_meta(path):
     """Recorded version and install time, or an empty mapping when there is none."""
+    if geoip._managed(Path(path)):
+        before = geoip.country_revision(path)
+        data = _read_meta(path)
+        if before != geoip.country_revision(path):
+            raise ValueError('geoip_changed')
+        return data
+    return _read_meta(path)
+
+
+def _read_meta(path):
     try:
         data = json.loads(meta_path(path).read_text(encoding='utf-8'))
     except (OSError, ValueError):
@@ -1147,6 +1157,11 @@ def read_meta(path):
 
 def write_meta(path, kind, version, at=None):
     """Record the installed version.  Written atomically, like the database itself."""
+    with geoip.country_update(path):
+        return _write_meta(path, kind, version, at)
+
+
+def _write_meta(path, kind, version, at):
     payload = {'kind': kind, 'version': version, 'installed_at': time.time() if at is None else float(at)}
     target = meta_path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -1166,9 +1181,24 @@ def database_status(path, kind=COUNTRY_DATABASE, now=None, database=None, max_ag
     """
     moment = time.time() if now is None else float(now)
     path = Path(path) if path else None
-    meta = read_meta(path) if path else {}
     try:
+        before = geoip.country_revision(path) if path and geoip._managed(path) else None
+        meta = _read_meta(path) if path else {}
         stat = path.stat() if path else None
+        if before:
+            _, _, expected = before
+            if database is not None and getattr(database, '_country_revision', None) != before:
+                database = None
+            if expected and database is None:
+                from .offline_delivery import _read_bounded
+                body = _read_bounded(path, geoip.MAX_DOWNLOAD_BYTES, 'geoip_changed')
+                if hashlib.sha256(body).hexdigest() != expected:
+                    raise ValueError('geoip_changed')
+            if before != geoip.country_revision(path):
+                raise ValueError('geoip_changed')
+    except ValueError as exc:
+        return DatabaseStatus(kind, False, str(path), attribution=geoip.ATTRIBUTION,
+                              error=getattr(exc, 'code', 'geoip_changed'))
     except OSError:
         stat = None
     if stat is None:
@@ -1194,10 +1224,11 @@ def install_database(path, body, kind, version, validate, at=None):
     validate(body)                      # raises before anything on disk is touched
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + '.tmp')
-    temporary.write_bytes(body)
-    os.replace(temporary, path)
-    write_meta(path, kind, version, at=at)
+    with geoip.country_update(path):
+        temporary = path.with_name(path.name + '.tmp')
+        temporary.write_bytes(body)
+        os.replace(temporary, path)
+        _write_meta(path, kind, version, at)
     return version
 
 

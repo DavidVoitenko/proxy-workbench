@@ -4,6 +4,10 @@
     python packaging/build_portable.py verify dist/proxy-workbench-<v>-windows-x64-portable-kit.zip
     python packaging/build_portable.py upgrade KIT.zip --current FOLDER --current-kit OLD.zip
         --current-sha256 HEX --sha256 HEX --publisher THUMBPRINT --into NEW [--confirm PLAN]
+    python packaging/build_portable.py backup KIT.zip --current FOLDER --sha256 HEX
+        --publisher THUMBPRINT --into BACKUP [--confirm PLAN]
+    python packaging/build_portable.py restore BACKUP/KIT.zip --backup-id HEX
+        --sha256 HEX --publisher THUMBPRINT --into NEW [--confirm PLAN]
     python packaging/build_portable.py install KIT.zip --into FOLDER --sha256 HEX [--update] [--dry-run]
 
 The kit is one ZIP with one folder in it.  Unpacked anywhere - a USB stick, a
@@ -834,18 +838,27 @@ def main(argv=None):
     install.add_argument('--update', action='store_true',
                          help='replace the program files of an existing portable folder; data is kept')
     install.add_argument('--dry-run', action='store_true', help='check everything and print the plan; write nothing')
-    upgrade = commands.add_parser('upgrade', allow_abbrev=False,
-                                  help='preview or confirm a signed Windows kit upgrade into a new folder')
-    upgrade.add_argument('archive', help='new portable kit ZIP')
-    upgrade.add_argument('--current', required=True, help='stopped marked portable folder')
-    upgrade.add_argument('--current-kit', required=True, help='original portable kit ZIP for that folder')
-    upgrade.add_argument('--current-sha256', required=True, help='trusted SHA-256 of the original kit')
-    upgrade.add_argument('--sha256', required=True, help='trusted SHA-256 of the new kit')
-    upgrade.add_argument('--publisher', required=True, help='trusted certificate thumbprint for both builds')
-    upgrade.add_argument('--into', required=True, help='unused folder under a private local parent')
-    upgrade.add_argument('--confirm', help='plan_id from the preview')
+    actions = {
+        'upgrade': 'upgrade a stopped Windows kit into a new folder',
+        'backup': 'save the signed kit ZIP and stopped profile together',
+        'restore': 'recover a verified Windows backup into a new folder',
+    }
+    for action, help_text in actions.items():
+        cmd = commands.add_parser(action, allow_abbrev=False, help=help_text)
+        cmd.add_argument('archive', help='portable kit ZIP (inside the backup folder for restore)')
+        if action == 'restore':
+            cmd.add_argument('--backup-id', required=True, help='trusted backup_id saved when backing up')
+        else:
+            cmd.add_argument('--current', required=True, help='stopped marked portable folder')
+        if action == 'upgrade':
+            cmd.add_argument('--current-kit', required=True, help='original portable kit ZIP for that folder')
+            cmd.add_argument('--current-sha256', required=True, help='trusted SHA-256 of the original kit')
+        cmd.add_argument('--sha256', required=True, help='trusted SHA-256 of the specified ZIP')
+        cmd.add_argument('--publisher', required=True, help='trusted certificate thumbprint for all programs')
+        cmd.add_argument('--into', required=True, help='unused folder under a private local parent')
+        cmd.add_argument('--confirm', help='plan_id from the preview')
     args = parser.parse_args(argv)
-    if args.command == 'upgrade':
+    if args.command in actions:
         import portable_windows_upgrade
         return portable_windows_upgrade.main(args)
     if args.command == 'install':

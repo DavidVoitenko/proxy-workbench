@@ -38,7 +38,7 @@ def valid_selection(profiles, deadline):
             and len(set(profiles)) == len(profiles) and type(deadline) is int and 1 <= deadline <= 180)
 
 
-def review(profiles, deadline, bookmarks, confirm=None, *, checkpoint=None):
+def review(profiles, deadline, bookmarks, confirm=None, *, checkpoint=None, workers=2):
     """Return a preview/refusal, or private worker records on an exact confirmation."""
     issued, nonce = int(time.time()), secrets.token_hex(16)
     if confirm is not None:
@@ -71,16 +71,18 @@ def review(profiles, deadline, bookmarks, confirm=None, *, checkpoint=None):
 
     # Reproduce each private, identity-bound worker ticket using the same issue
     # time and nonce. Only the digest of the ordered batch leaves the CLI.
-    scope = ['ssh-batch-v1', _REQUEST, deadline, [(r.selection, r.token, r.pin) for r in reviews]]
+    scope = ['ssh-batch-v1', _REQUEST, deadline, workers, [(r.selection, r.token, r.pin) for r in reviews]]
     if checkpoint:
         scope.append(checkpoint.inspect(_REQUEST, bindings, reviews, rows))
     digest = ssh_port_saved.digest(scope)
     ticket = f'sb1.{issued}.{nonce}.{digest}'
     if confirm is None:
         preview = {'state': 'preview', 'profiles': rows, 'check_https': _REQUEST, 'deadline': deadline,
-                   'concurrency': 2, 'expires_in': 60, 'confirm': ticket}
+                   'concurrency': workers, 'expires_in': 60, 'confirm': ticket}
         if checkpoint:
             preview[checkpoint.mode] = checkpoint.name
+            if checkpoint.exact:
+                preview['exact'] = True
         return preview
     _require(secrets.compare_digest(ticket, confirm), 'review_changed')
     _require(0 <= time.time() - issued < 60, 'review_expired')
@@ -129,7 +131,7 @@ def _measure(review, bookmarks, guard):
     return result
 
 
-def measure_all(reviews, bookmarks, seconds, check_owner, report=None):
+def measure_all(reviews, bookmarks, seconds, check_owner, report=None, *, workers=2):
     end, wall = time.monotonic() + seconds, time.time() + seconds
 
     def guard():
@@ -142,7 +144,7 @@ def measure_all(reviews, bookmarks, seconds, check_owner, report=None):
             report(row)
         return row
 
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=workers) as pool:
         return list(pool.map(check, reviews))
 
 
@@ -150,9 +152,13 @@ def _parser():
     parser = ssh_port._Parser(prog='proxy-workbench ssh-port check-saved', description=__doc__, allow_abbrev=False)
     parser.add_argument('profiles', nargs='+', metavar='PROFILE', help='2–8 distinct saved names')
     parser.add_argument('--deadline', type=int, default=60, help='Shared time limit in seconds (1–180, default 60)')
+    parser.add_argument('--workers', type=int, choices=(1, 2), default=2,
+                        help='Maximum simultaneous SSH checks (default 2)')
     progress = parser.add_mutually_exclusive_group()
     progress.add_argument('--checkpoint', metavar='NAME', help='Save progress under a new local name')
     progress.add_argument('--resume', metavar='NAME', help='Review again and retry only unfinished checks')
+    parser.add_argument('--exact', action='store_true',
+                        help='With --checkpoint or --resume, retain completed failures as well as passes')
     parser.add_argument('--confirm-owner', action='store_true', help='Approve every listed server and HTTPS request')
     parser.add_argument('--confirm', metavar='REVIEW')
     return parser
@@ -168,13 +174,15 @@ def run(argv):
         from .ssh_port_checkpoint import Checkpoint
 
         name = args.resume if args.resume is not None else args.checkpoint
-        checkpoint = Checkpoint(bookmarks.path.parent, name, args.resume is not None, args.profiles)
+        checkpoint = Checkpoint(bookmarks.path.parent, name, args.resume is not None, args.profiles, exact=args.exact)
+    else:
+        _require(not args.exact)
     with checkpoint.exclusive() if checkpoint and args.confirm_owner else nullcontext():
         return _run(args, bookmarks, checkpoint)
 
 
 def _run(args, bookmarks, checkpoint):
-    reviewed = review(args.profiles, args.deadline, bookmarks, args.confirm, checkpoint=checkpoint)
+    reviewed = review(args.profiles, args.deadline, bookmarks, args.confirm, checkpoint=checkpoint, workers=args.workers)
     if isinstance(reviewed, dict):
         print(json.dumps(reviewed))
         return 0 if reviewed['state'] == 'preview' else 2
@@ -184,7 +192,7 @@ def _run(args, bookmarks, checkpoint):
         _require(not stop and alive(), 'cancelled')
 
     def measure(pending, guard, report=None):
-        return measure_all(pending, bookmarks, args.deadline, guard, report)
+        return measure_all(pending, bookmarks, args.deadline, guard, report, workers=args.workers)
 
     with wireguard_port._signals() as stop:
         if checkpoint:

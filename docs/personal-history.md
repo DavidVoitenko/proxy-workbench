@@ -267,10 +267,10 @@ Do not submit an earlier confirmation after changing either value.
 ### Export IPv6 matches for your program
 
 Use `ipv6-pair export` to build a local list of proxy URLs from previous
-**My proxies** checks. The command reads the encrypted file only. It sends
-no requests, does no DNS lookup and leaves your network settings unchanged.
-The paired diagnostics described below have a separate history and cannot
-qualify an access for this export.
+**My proxies** checks. By default the command reads the encrypted file.
+For a separate site and echo, [export from a saved CLI checkpoint](#export-completed-site-and-echo-matches)
+instead. Each mode uses its own history. Both send no requests, do no DNS
+lookups and leave your network settings unchanged.
 
 1. In **My proxies**, use the encrypted file for both the accesses and a
    saved HTTPS domain profile with a fixed IPv6 address. Check the profile
@@ -585,6 +585,51 @@ the original inputs and local route information. Anyone able to reproduce
 those values could read the checkpoint. The file contains no raw addresses,
 credentials, URLs or response bodies. Remove the JSON file when you no
 longer need it and the command has exited.
+
+##### Export completed site and echo matches
+
+Use `ipv6-pair export --checkpoint` to select from a saved run, even if
+you stopped it partway through. This leaves unfinished checks pending.
+It reads the checkpoint and your original proxy file without opening the
+desktop vault. Keep the same local route, both URLs and pins, and every
+access in its original order. The one-hour limit runs from the first start.
+
+1. Preview with the values you used for `ipv6-pair site --checkpoint`.
+   Replace both example URLs and addresses below. Skip `--window` and
+   `--passphrase-stdin`, which apply only to desktop history.
+
+   ```sh
+   proxy-workbench ipv6-pair export --checkpoint morning \
+     --data ./workbench-data --input ./private.txt \
+     --target https://status.example.org/health --ipv6 2001:db8::10 \
+     --echo https://echo.example.org/peer-family --echo-ipv6 2001:db8::20
+   ```
+
+2. Each entry in `rows` identifies an input `line` starting at 1. The
+   pinned HTTPS page passed at `checked_at` and the separate echo saw an
+   IPv6 peer at `echo_at`. Both times are Unix seconds. These observations
+   cover two connections through the same access. The site may see a
+   different exit.
+3. Copy the desired tokens from this preview. Repeat the command with
+   `--select TOKEN1 TOKEN2 --output ./client.txt`. Add
+   `--confirm-credentials` if any selected row has `auth` set to true.
+   Choose a new file outside the data folder and keep it private. It
+   contains one plaintext proxy URL per line in token order.
+
+Check `excluded[].reasons` for skipped lines. A missing or interrupted
+side gives `echo_incomplete` or `site_incomplete`. A check that did not
+pass gives `echo_failed` or `site_failed`. A successful echo can still
+give `exit_ipv4` or `exit_unknown`. The other exclusions cover missing
+connection evidence (`network_unverified`), reversed observation times
+(`inconsistent_times`) and a current proxy denylist match (`local_denied`).
+An IPv6 echo on one line cannot qualify a site pass on another.
+
+The preview returns code 0 with matches and 3 if none qualify. A successful
+export returns 0. Errors return 2. Any new progress saved by `--resume`
+invalidates the old tokens, so preview again after `selection_changed`.
+A changed input, login, password or network can cause `checkpoint_changed`.
+The command checks the whole selection again before publishing the file.
+It never repeats a GET or replaces an existing file.
 
 ### Check one IPv6 destination by domain
 

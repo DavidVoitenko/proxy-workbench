@@ -4,7 +4,8 @@ Save a private HTML page with a setup link and QR code for each address
 you own. For SOCKS5, choose a Fresh JSON download for addresses without
 credentials or the [encrypted personal file](storage.md) for addresses with
 a username and password. For [MTProto](#export-your-own-mtproto-addresses),
-use a separate private JSON file. The default export is offline. A separate [initial MTProto
+use a private JSON file or [your own Telegram links](#import-your-own-mtproto-links).
+The default export is offline. A separate [initial MTProto
 check](#check-your-own-mtproto-servers) contacts only selected servers
 after explicit confirmation. Neither mode opens Telegram or changes settings.
 
@@ -143,6 +144,49 @@ selection. Workbench checks the source again before saving the page.
 The `tg://proxy` links carry `server`, `port` and `secret`. Both commands
 report `handshake_tested: false` and `telegram_tested: false`. The export
 provides no evidence that the server works with your device.
+
+## Import your own MTProto links
+
+If you already have setup links for your own servers, save them in a
+private local text file. Apply the [same file and folder permissions as
+for JSON](#export-your-own-mtproto-addresses). **The links contain
+plaintext secrets.** Keep them out of shell arguments and history.
+Workbench reads the file offline. It never opens a link or downloads a list.
+
+Put one link on each line. Both forms can appear together. These examples
+use documentation addresses and dummy secrets.
+
+```text
+tg://proxy?server=192.0.2.10&port=443&secret=0123456789abcdef0123456789abcdef
+https://t.me/proxy?server=2001%3Adb8%3A%3A1&port=9443&secret=abcdef0123456789abcdef0123456789
+```
+
+Preview the file. Match each `file_row` to its line number, starting at 1.
+Replace `TOKEN` in the second command with the token for the server you
+own. The two confirmations approve ownership and plaintext export.
+
+```sh
+python -m proxy_workbench telegram-profile --mtproto-links ./private/links.txt
+python -m proxy_workbench telegram-profile --mtproto-links ./private/links.txt \
+  --select TOKEN --output ./private/phone.html --confirm --confirm-credentials
+```
+
+For an [initial check](#check-your-own-mtproto-servers), use
+`--mtproto-links ./private/links.txt` in place of `--mtproto ./private/mtproto.json`
+in the check command. Review the file again after any change. Even an edit
+to an unselected line invalidates the tokens.
+
+Use 1–32 ASCII lines, up to 64 KiB, with the exact link prefixes shown
+above. Include `server`, `port` and `secret` once each in any order.
+Values may use percent encoding. The server and port follow the JSON
+rules above. Use decimal ports without leading zeros. A plain 16-byte
+secret can be written as 32 hex digits or 22 canonical Base64URL
+characters with optional `==` padding. Exports use lowercase hex in
+`tg://proxy` links.
+
+An unsupported link, extended secret, extra parameter, fragment, comment
+or blank line rejects the whole file with `invalid_mtproto_link`. For
+`duplicate_endpoint`, keep only one line for each server and port.
 
 ## Check your own MTProto servers
 

@@ -2754,14 +2754,18 @@ class App(SavedViewsMixin, ResultPagesMixin):
         """The offline country database, reloaded when the file changes."""
         path = geoip.default_path(self.data)
         try:
-            stamp = path.stat().st_mtime_ns
-        except OSError:
+            stamp = geoip.country_revision(path)
+        except (OSError, ValueError):
+            self.geo_cache = (None, None)
             return None
         if self.geo_cache[0] != stamp:
             try:
-                self.geo_cache = (stamp, geoip.CountryDB.from_file(path))
+                database = geoip.CountryDB.from_file(path)
+                if geoip.country_revision(path) != stamp:
+                    raise ValueError('geoip_changed')
+                self.geo_cache = (stamp, database)
             except (OSError, EOFError, UnicodeError, ValueError):
-                self.geo_cache = (stamp, None)
+                self.geo_cache = (None, None)
         return self.geo_cache[1]
 
     def asn(self):
@@ -8040,6 +8044,8 @@ class Handler(BaseHTTPRequestHandler):
                 error = dict(code=exc.code)
                 if exc.attempts is not None:
                     error['attempts'] = exc.attempts
+                if exc.failover_used is not None:
+                    error['failover_used'] = exc.failover_used
                 return self.respond(status, error, retry_after=exc.retry_after)
             except Exception:
                 return self.respond(502, dict(code='fetch_failed'))

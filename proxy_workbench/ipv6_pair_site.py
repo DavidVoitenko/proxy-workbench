@@ -12,7 +12,9 @@ from .reference_store import ReferenceError
 
 def _parser():
     parser = reference_store._Parser(prog='proxy-workbench ipv6-pair site', description=__doc__,
-                                     allow_abbrev=False)
+                                     allow_abbrev=False,
+                                     epilog='Use ipv6-pair export --checkpoint NAME with the original input, '
+                                            'URLs and pins to select saved matches without more requests.')
     parser.add_argument('--data', required=True, help='Existing local data directory for denylist.txt')
     parser.add_argument('--input', required=True, help=f'Private file, one trusted access per line (1–{pair.MAX_ROWS})')
     parser.add_argument('--target', required=True, help='Your HTTPS page returning HTTP 200')

@@ -1,4 +1,4 @@
-"""Checked side-by-side upgrade of a stopped Windows portable kit. Never run either kit."""
+"""Checked upgrade, cold backup and recovery of a Windows kit. Never run a kit."""
 from __future__ import annotations
 
 from contextlib import ExitStack
@@ -15,19 +15,19 @@ import zlib
 
 import build_portable as kit
 import windows_signing as signing
-from proxy_workbench import desktop, portable_profile as profile, update_preflight as check
+from proxy_workbench import db, desktop, portable_profile as profile, update_preflight as check
 from proxy_workbench import dns_lab_windows as storage, vpn_core_windows, wireguard_port_windows as win
 from proxy_workbench import workspace_plan_store as store, workspace_upgrade as workspace
 from proxy_workbench.workspace_plan_store import WorkspaceStoreError as Refusal
 
 
-def _platform(args):
+def _platform(current, into, old, archive):
     if not vpn_core_windows.supported() or ctypes.sizeof(ctypes.c_void_p) != 8:
         raise Refusal('windows_python_313_x64_required')
     win._identity()
-    win._local_paths(args.current, args.into)
-    win._local_paths(args.current_kit, args.archive)
-    for path in (args.current, args.into, args.current_kit, args.archive):
+    win._local_paths(current, into)
+    win._local_paths(old, archive)
+    for path in (current, into, old, archive):
         if not vpn_core_windows._supports_acls(Path(path).anchor):
             raise Refusal('persistent_acls_required')
     if not check._windows_x64_available():
@@ -95,31 +95,74 @@ def _copy(source, stage, trees):
                     with storage._pin(path, directory=False), storage._pin(leaf.parent):
                         workspace._copy_checked_file(path, leaf, stamp, digest, stamp[3])
     profile._storage_probe(stage / 'data')
-    for name, tree in trees.items():
-        with storage._pin(stage / name):
-            if _tree(stage / name)['contents'] != tree['contents']:
+
+
+def _save_archive(stack, archive, stage, stamp):
+    # Stream the original ZIP intact. No unpacked programs in a cold backup.
+    saved = stage / archive.name
+    with check._checked_open(archive, stamp) as src, saved.open('xb') as dst:
+        remaining = stamp[2]
+        while remaining:
+            block = src.read(min(kit.READ_CHUNK, remaining))
+            if not block or dst.write(block) != len(block):
                 raise Refusal('verification_failed')
+            remaining -= len(block)
+        dst.flush()
+        os.fsync(dst.fileno())
+    stack.enter_context(storage._pin(saved, directory=False))
+    return workspace._stat_stamp(saved.lstat())
 
 
-def _upgrade(args):
-    _platform(args)
+def _backup_folders(source, archive):
+    names = set()
+    for path in source.iterdir():
+        if path.name not in (archive.name, *kit.DATA_DIRS):
+            raise Refusal('unexpected_backup_contents')
+        names.add(path.name)
+    if archive.name not in names:
+        raise Refusal('unexpected_backup_contents')
+    return sorted(names - {archive.name})
+
+
+def _backup_id(release, publisher, trees):
+    # Unlike the confirmation plan, the recovery ID must survive relocation.
+    return store.canonical_sha256(dict(
+        format='windows-kit-backup-v1', archive=release['archive'], sha256=release['sha256'],
+        publisher=publisher, folders={name: tree['contents'] for name, tree in trees.items()}))
+
+
+def _prepare(args):
+    upgrading = args.command == 'upgrade'
+    restoring = args.command == 'restore'
+    current = Path(args.archive).parent if restoring else args.current
+    original = args.current_kit if upgrading else args.archive
+    _platform(current, args.into, original, args.archive)
     publisher = signing.thumbprint(args.publisher)
-    source = workspace.resolve_source_dir(args.current)
+    source = workspace.resolve_source_dir(current)
     target = workspace.resolve_target_dir_for_upgrade(args.into, source)
     if os.path.lexists(target):
         raise Refusal('target_conflict')
-    old, new = map(store.resolve_target_dir, (args.current_kit, args.archive))
+    old, archive = map(store.resolve_target_dir, (original, args.archive))
     with ExitStack() as stack:
-        paths = {source: True, target.parent: True, old: False, new: False}
+        paths = {source: True, target.parent: True, old: False, archive: False}
         pins = {str(p): stack.enter_context(storage._pin(p, directory=d)) for p, d in paths.items()}
         parent = target.parent.lstat()
-        previous = kit.inspect_archive(old, sha256=args.current_sha256)
-        release = kit.inspect_archive(new, sha256=args.sha256)
-        if (previous['format'] != 'kit' or release['format'] != 'kit'
-                or desktop.compare_versions(release['version'], previous['version']) <= 0):
-            raise Refusal('newer_marked_kit_required')
+        archives = {str(p): check._stamp(p) for p in (old, archive)}
+        release = kit.inspect_archive(archive, sha256=args.sha256)
+        if upgrading:
+            previous = kit.inspect_archive(old, sha256=args.current_sha256)
+            if (previous['format'] != 'kit' or release['format'] != 'kit'
+                    or desktop.compare_versions(release['version'], previous['version']) <= 0):
+                raise Refusal('newer_marked_kit_required')
+        else:
+            if release['format'] != 'kit':
+                raise Refusal('marked_kit_required')
+            previous = release
         root = workspace._stat_stamp(source.lstat())
-        programs, folders = _programs(stack, source, previous, publisher)
+        if restoring:
+            programs, folders = {}, _backup_folders(source, archive)
+        else:
+            programs, folders = _programs(stack, source, previous, publisher)
         if 'data' not in folders:
             raise Refusal('invalid_profile')
         for name in folders:
@@ -127,6 +170,8 @@ def _upgrade(args):
         data = source / 'data'
         for name in workspace._LOCK_FILES:
             if os.path.lexists(data / name):
+                if restoring:
+                    raise Refusal('unexpected_backup_contents')
                 with storage._pin(data / name, directory=False) as acl:
                     pins[name] = acl
         _, recheck = stack.enter_context(workspace._stopped_source_guard(data))
@@ -134,19 +179,34 @@ def _upgrade(args):
         if (trees['data']['contents'].get(desktop.PORTABLE_PROFILE_ID)
                 != hashlib.sha256(profile.PROFILE_CONTENT).hexdigest()):
             raise Refusal('invalid_profile')
+        report = dict(archive=str(archive), sha256=release['sha256'], version=release['version'],
+                      publisher=publisher, profile_bytes=sum(
+                          size for tree in trees.values() for rel, _, size in tree['entries']
+                          if rel in tree['contents']))
+        if upgrading:
+            report.update(current=str(source), current_kit=str(old), current_sha256=previous['sha256'],
+                          previous_version=previous['version'], rollback=str(source / kit.GUI_EXE))
+        else:
+            identity = _backup_id(release, publisher, trees)
+            if restoring and args.backup_id != identity:
+                raise Refusal('backup_id_mismatch')
+            report.update(action=args.command, backup_id=identity, current=str(source), destination=str(target))
+        if args.command == 'backup':
+            report['backup_archive'] = str(target / archive.name)
+        else:
+            report['launch'] = str(target / kit.GUI_EXE)
         schema = check._database(data)
-        report = dict(current=str(source), current_kit=str(old), current_sha256=previous['sha256'],
-                      previous_version=previous['version'], archive=str(new), sha256=release['sha256'],
-                      version=release['version'], publisher=publisher, schema=schema,
-                      launch=str(target / kit.GUI_EXE), rollback=str(source / kit.GUI_EXE),
-                      profile_bytes=sum(size for tree in trees.values() for rel, _, size in tree['entries']
-                                        if rel in tree['contents']))
-        plan = store.canonical_sha256(dict(action='portable-windows-upgrade-v1', report=report,
+        if not upgrading and (schema is None or db.DB_FILENAME not in trees['data']['contents']):
+            raise Refusal('profile_database_required')
+        report['schema'] = schema
+        plan = store.canonical_sha256(dict(action=f'portable-windows-{args.command}-v1', report=report,
                                            parent=(parent.st_dev, parent.st_ino), root=root, pins=pins,
-                                           programs=programs, trees=trees, archives=[check._stamp(p) for p in (old, new)]))
+                                           programs=programs, trees=trees, archives=archives))
 
         def unchanged():
             recheck()
+            for path, stamp in archives.items():
+                check._require_unchanged(Path(path), stamp)
             if (workspace._stat_stamp(source.lstat()) != root
                     or any(_tree(source / name, stopped=name == 'data') != tree for name, tree in trees.items())
                     or any(workspace._stat_stamp((source / name).lstat()) != pin[0] for name, pin in programs.items())):
@@ -166,19 +226,34 @@ def _upgrade(args):
             stage = Path(tmp) / 'copy'
             stage.mkdir(mode=0o700)
             with storage._pin(stage), ExitStack() as staged:
-                kit.install_kit(new, stage, sha256=release['sha256'])
-                _programs(staged, stage, release, publisher)
+                if args.command == 'backup':
+                    saved = _save_archive(staged, archive, stage, archives[str(archive)])
+                    expected = {archive.name}
+                else:
+                    kit.install_kit(archive, stage, sha256=release['sha256'])
+                    _programs(staged, stage, release, publisher)
+                    expected = {*kit.MEMBERS, kit.INSTALL_RECEIPT}
                 _copy(source, stage, trees)
                 if check._database(stage / 'data') != schema:
                     raise Refusal('verification_failed')
                 unchanged()
+                if args.command == 'backup':
+                    digest = workspace._hash_file_checked(stage / archive.name, saved, kit.MAX_KIT_BYTES)
+                    if digest != release['sha256']:
+                        raise Refusal('verification_failed')
+                if {path.name for path in stage.iterdir()} != expected | set(trees):
+                    raise Refusal('verification_failed')
+                for name, tree in trees.items():
+                    with storage._pin(stage / name):
+                        if _tree(stage / name)['contents'] != tree['contents']:
+                            raise Refusal('verification_failed')
             store._publish_dir_noreplace(fd, str(stage.relative_to(target.parent)), target.name, target.parent)
         return dict(report, status='ready', plan_id=plan)
 
 
 def main(args):
     try:
-        report = _upgrade(args)
+        report = _prepare(args)
     except Refusal as exc:
         error = exc.code
     except check.Refusal as exc:
