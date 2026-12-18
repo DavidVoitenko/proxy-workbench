@@ -3,19 +3,26 @@ from __future__ import annotations
 
 import argparse
 from contextlib import ExitStack, closing
+import csv
 from datetime import datetime
 from decimal import Decimal
 import hashlib
+import io
+from itertools import pairwise
 import json
+import os
 from pathlib import Path
 import re
 import sqlite3
+import stat
+import sys
 import time
 
-from . import personal, provider_ledger as ledger, provider_report, provider_sync
+from . import paths, personal, provider_ledger as ledger, provider_report, provider_sync
 
 
 _MAX = 2**53 - 1
+_MAX_COUNTER_ROWS = 4096
 _UNITS = {'B': 1, 'KB': 1000, 'MB': 1000**2, 'GB': 1000**3,
           'KiB': 1024, 'MiB': 1024**2, 'GiB': 1024**3}
 _CURRENCIES = ('USD', 'EUR', 'GBP', 'UAH', 'PLN', 'RUB', 'CAD', 'AUD', 'CNY', 'JPY', 'CHF')
@@ -171,7 +178,7 @@ def _compare(body, bill, accounts, readings, unknown, total):
 def _counter_pairs(body):
     """Pair exact per-login observations at both endpoints, independent of row order."""
     rows, unit = body['rows'], body['unit']
-    if (type(rows) is not list or not 2 <= len(rows) <= 4096
+    if (type(rows) is not list or not 2 <= len(rows) <= _MAX_COUNTER_ROWS
             or type(unit) is not str or unit not in _UNITS or body['decimal'] not in ('.', ',')):
         raise _Invalid('invalid_request')
     begin, finish = {}, {}
@@ -274,6 +281,12 @@ def _counter_report(conn, body, pairs, accounts, readings, unknown, total):
                 accounts=rows, totals=totals)
 
 
+def _check_window(start, end, now):
+    if (type(start) is not int or type(end) is not int
+            or not 0 <= start < end <= now or end - start > 366 * 86400):
+        raise _Invalid('invalid_time')
+
+
 def handler(app, payload):
     """Authenticated owner POST. Read an open store or the system index in read-only mode."""
     try:
@@ -285,9 +298,9 @@ def handler(app, payload):
             raise _Invalid('invalid_request')
         start, end, storage = payload['start'], payload['end'], payload['storage']
         now = int(time.time())
-        if (storage not in provider_sync.STORES or type(start) is not int or type(end) is not int
-                or not 0 <= start < end <= now or end - start > 366 * 86400):
+        if storage not in provider_sync.STORES:
             raise _Invalid('invalid_time')
+        _check_window(start, end, now)
         label = provider_report._provider_label(payload['provider'])
         bill = _bill(payload) if action == 'compare' else None
         pairs = _counter_pairs(payload) if action == 'readings' else None
@@ -434,17 +447,135 @@ class _Parser(argparse.ArgumentParser):
         raise _Invalid('invalid_arguments')
 
 
+_DELIMITERS = {'comma': ',', 'semicolon': ';', 'tab': '\t'}
+_MAX_CSV = 256 * 1024
+_MAX_SNAPSHOTS = 32
+
+
+def _local_file(path):
+    # Reject aliases in the user-selected path. macOS puts its own temporary
+    # directories under /var and /tmp, both system aliases for /private.
+    if path.drive.startswith('\\\\'):
+        raise ValueError
+    for parent in reversed(path.parents):
+        if sys.platform == 'darwin' and parent in (Path('/var'), Path('/tmp')):
+            continue
+        info = parent.lstat()
+        if (not stat.S_ISDIR(info.st_mode)
+                or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+            raise ValueError
+    info = path.lstat()
+    if not paths.regular_file(info) or info.st_nlink != 1:
+        raise ValueError
+    return info
+
+
+def _snapshot(path, delimiter):
+    """Read one bounded snapshot. Never infer separate endpoints within a file."""
+    try:
+        before = _local_file(path)
+        if not 0 < before.st_size <= _MAX_CSV:
+            raise ValueError
+        flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+        with os.fdopen(os.open(path, flags), 'rb') as stream:
+            opened = os.fstat(stream.fileno())
+            if not paths.regular_file(opened) or not os.path.samestat(before, opened):
+                raise ValueError
+            raw = stream.read(_MAX_CSV + 1)
+            if (len(raw) != before.st_size or b'\0' in raw
+                    or not paths.unchanged_read(before, opened, os.fstat(stream.fileno()), path.lstat())):
+                raise ValueError
+        reader = csv.reader(io.StringIO(raw.decode('utf-8-sig'), newline=''), delimiter=delimiter, strict=True)
+        records = (row for row in reader if row)
+        if next(records, None) != ['account_id', 'at', 'unit', 'used']:
+            raise ValueError
+        rows = []
+        for row in records:
+            if len(row) != 4 or len(rows) >= _MAX_COUNTER_ROWS // 2:
+                raise ValueError
+            rows.append(row)
+        if not rows:
+            raise ValueError
+    except (OSError, ValueError, csv.Error):
+        raise _Invalid('invalid_file') from None
+    at = _instant(rows[0][1], 2)
+    if rows[0][2] not in _UNITS:
+        raise _Invalid('unit_mismatch')
+    for line, (_, when, _, _) in enumerate(rows, 2):
+        if when != str(at) and not (when.endswith('Z') and _instant(when, line) == at):
+            raise _Invalid('invalid_time', line)
+    return at, rows
+
+
+def _readings_cli(argv):
+    from . import provider_replacement
+
+    parser = _Parser(prog='python -m proxy_workbench provider-invoice readings', allow_abbrev=False,
+                     description='Compare consecutive cumulative CSV readings with the System ledger offline.')
+    parser.add_argument('--data-dir', '--data', type=Path, action='append', required=True, metavar='DIR',
+                        help='existing directory containing personal.sqlite3')
+    parser.add_argument('--provider', action='append', required=True, metavar='LABEL', help='local provider label')
+    parser.add_argument('--snapshot', type=Path, action='append', required=True, metavar='CSV',
+                        help=f'repeat for 2–{_MAX_SNAPSHOTS} files in time order (account_id,at,unit,used)')
+    parser.add_argument('--decimal', choices=('.', ','), action='append', metavar='CHAR',
+                        help='decimal point (default) or comma')
+    parser.add_argument('--delimiter', choices=_DELIMITERS, action='append', help='default is comma')
+    location = {}
+    try:
+        args = parser.parse_args(argv)
+        options = (args.data_dir, args.provider, args.decimal, args.delimiter)
+        if not 2 <= len(args.snapshot) <= _MAX_SNAPSHOTS or any(v and len(v) > 1 for v in options):
+            raise _Invalid('invalid_arguments')
+        label = provider_report._provider_label(args.provider[0])
+        delimiter = _DELIMITERS[(args.delimiter or ['comma'])[0]]
+        decimal = (args.decimal or ['.'])[0]
+        snapshots = []
+        for number, path in enumerate(args.snapshot, 1):
+            location = dict(snapshot=number)
+            snapshots.append(_snapshot(path, delimiter))
+        location = {}
+        data = args.data_dir[0]
+        _local_file(data / personal.PRIVATE_DB)
+        # One read transaction pins all intervals to the same retained history.
+        reports = []
+        with provider_replacement._index(data, write=False) as conn:
+            now = int(time.time())
+            for period, ((start, first), (end, last)) in enumerate(pairwise(snapshots), 1):
+                location = dict(period=period)
+                _check_window(start, end, now)
+                body = dict(storage='system', provider=label, start=start, end=end,
+                            rows=first + last, unit=first[0][2], decimal=decimal)
+                pairs = _counter_pairs(body)
+                records = _read(conn, 'system', label, start, end, now)
+                reports.append(_counter_report(conn, body, pairs, *records))
+        result = reports[0] if len(reports) == 1 else dict(schema='provider-readings-series/1', periods=reports)
+    except _Invalid as exc:
+        result = dict(error=exc.code, **location)
+    except provider_report.ReportError:
+        result = dict(error='invalid_request')
+    except (OSError, sqlite3.Error, ValueError, TypeError, ArithmeticError, personal.PersonalError):
+        result = dict(error='unavailable')
+    print(json.dumps(result, sort_keys=True))
+    return 2 if 'error' in result else 0
+
+
 def _parser():
     parser = _Parser(prog='python -m proxy_workbench provider-invoice', allow_abbrev=False,
-                     description='Compare two saved Decodo System readings with local gateway usage offline.')
+                     description='Compare saved System readings with local gateway usage offline.',
+                     epilog='For two or more cumulative CSV files, use provider-invoice readings --help.')
     parser.add_argument('action', choices=('start', 'compare'),
-                        help='start replaces the private baseline, compare reads it after one refresh')
+                        help='start replaces the Decodo baseline, compare reads it after one refresh')
     parser.add_argument('--data-dir', '--data', type=Path, action='append', required=True,
                         help='existing personal data directory containing personal.sqlite3')
     return parser
 
 
 def main(argv=None):
+    if argv is None:
+        argv = sys.argv[1:]
+    if argv and argv[0] == 'readings':
+        return _readings_cli(argv[1:])
+
     from . import provider_replacement
 
     try:

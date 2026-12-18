@@ -74,6 +74,60 @@ The mapping and original files stay out of the download. Reporting delays,
 other clients and a reset hidden between readings can affect the result.
 These readings cannot establish the billing period, overbilling or payment.
 
+## Compare saved counter CSVs from the CLI
+
+Run this command from a source checkout with the two CSV files described
+above. Replace `DIR` with the existing **System** data directory containing
+`personal.sqlite3`. Use the local provider label and the full account IDs
+from **Load account IDs**. The command reads the local ledger without
+opening the password store, contacting the provider or saving a baseline.
+
+```sh
+python -m proxy_workbench provider-invoice readings --data-dir DIR \
+  --provider "Example provider" --snapshot initial.csv --snapshot final.csv
+```
+
+Each file supplies one timestamp and one cumulative reading per login.
+Use the same unit throughout. The command takes the unit from the CSV,
+assumes a decimal point and uses comma-separated columns. For a decimal
+comma and semicolon-separated columns, add `--decimal , --delimiter semicolon`.
+Use `--delimiter tab` for tabs. Fields may be quoted. Blank lines and an
+initial UTF-8 BOM are allowed. Use regular local files without links, up
+to 256 KiB and 2,048 data rows each. Each adjacent pair must cover the
+same accounts within a completed interval of at most 366 days.
+
+For several intervals, supply 2–32 files in strictly increasing time order.
+For example, the middle reading below ends the first interval and starts
+the second. The command checks both against one snapshot of the journal.
+
+```sh
+python -m proxy_workbench provider-invoice readings --data-dir DIR \
+  --provider "Example provider" --snapshot morning.csv \
+  --snapshot noon.csv --snapshot evening.csv
+```
+
+With two files, standard output contains the same anonymous
+`provider-readings/1` JSON as the Desktop download. With three or more,
+`provider-readings-series/1` contains those reports in the `periods`
+array, in input order. Exit status 0 means every interval could be checked.
+Read `totals.different` for the number of logins with a nonzero difference.
+Opposite differences can cancel in `totals.provider_minus_gateway_bytes`.
+
+Exit status 2 means the **whole comparison** stopped. The JSON gives an
+`error` code and, when available, the one-based `snapshot` or `period`
+number. It contains no partial results, file names, labels or account IDs.
+
+| Error | What to check |
+| --- | --- |
+| `invalid_arguments`, `invalid_request` | Check the options and local provider label with `provider-invoice readings --help`. |
+| `invalid_file`, `invalid_time`, `unit_mismatch`, `invalid_number` | Check the CSV format, order, matching timestamps, units and exact byte conversion. |
+| `counter_mapping` | Check for missing, repeated or unknown account IDs. |
+| `counter_reset` | A counter fell. Choose readings from one counter period. |
+| `login_changed` | Check the saved entry revision and provider connection. |
+| `history_gap`, `unassigned`, `unverified_session` | The journal cannot establish complete usage for every login. |
+| `session_overlap`, `unfinished_session` | Wait for settlement and choose boundaries outside sessions. |
+| `unavailable` | Check access to the existing System index. |
+
 ## Compare two saved Decodo readings
 
 Use this source-checkout command for the single [Decodo Residential
