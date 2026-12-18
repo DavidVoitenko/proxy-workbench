@@ -202,6 +202,7 @@ class PublishTests(unittest.TestCase):
     def test_record_artifact_reports_a_missing_table_instead_of_creating_one(self):
         artifact = self.write()
         connection = sqlite3.connect(':memory:')
+        self.addCleanup(connection.close)
         with self.assertRaises(es.ExportError) as caught:
             es.record_artifact(connection, artifact)
         self.assertEqual(caught.exception.code, 'E_DATA_MIGRATION_FAILED')
@@ -212,6 +213,7 @@ class PublishTests(unittest.TestCase):
     def test_record_artifact_reports_a_reshaped_table(self):
         artifact = self.write()
         connection = sqlite3.connect(':memory:')
+        self.addCleanup(connection.close)
         connection.execute('CREATE TABLE export_artifact (id TEXT PRIMARY KEY, kind TEXT)')
         with self.assertRaises(es.ExportError) as caught:
             es.record_artifact(connection, artifact)
