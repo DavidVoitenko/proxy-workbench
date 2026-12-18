@@ -219,10 +219,16 @@ class Panel:
                     raise VpnError('preview_expired')
                 if action == 'status':
                     token = secrets.token_hex(32)
-                    self.pending = (token, time.monotonic()+60, tuple(choices), binding)
+                    now = time.monotonic()
+                    # Compare only adjacent reads. Never send process identity, the
+                    # service path or Desktop network details to the browser.
+                    unchanged = (review is not None and now < review[1] and review[3] == binding
+                                 and preview.delivery.state() == delivery)
+                    self.pending = (token, now+60, tuple(choices), binding)
                     # SCM reports ERROR_SERVICE_SPECIFIC_ERROR for the service's own codes.
                     code = specific if state == 'stopped' and error == 1066 and 1 <= specific <= 10 else None
                     return dict(state=state, actions=choices, token=token, protection_verified=False,
+                                unchanged=unchanged, resume=resume, crashed=state == 'stopped' and crashed,
                                 service_code=code, failed=state=='stopped' and bool(error or specific))
                 if (review[3] != binding or time.monotonic() >= review[1] or action not in choices
                         or _observe(api, handle) != observed or preview.delivery.state() != delivery

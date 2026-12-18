@@ -207,13 +207,39 @@ with a single-process limit and termination on last handle close.
 [Assignment at creation](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute)
 avoids a gap between launch and supervision.
 
-Check [both route families and DNS](vpn-windows-status.md) and verify your
-own endpoint and resolver independently before relying on the connection.
-The local route samples cannot establish exit identity, DNS behavior or
-leak protection. Use **Stop installed Windows tunnel** and confirm the
-return to ordinary routing. Closing Desktop alone does not stop the
-system service. A running service may be reconnecting. Refresh the
-panel after a transition or if startup takes longer than 30 seconds.
+### Follow a confirmed service command
+
+Keep **Installed Windows tunnel** open. After Windows accepts a start,
+recovery or stop, Desktop checks the service and the local adapter, DNS
+listing and IPv4 and IPv6 routes for up to 30 seconds. The confirmation
+covers these reads. They send no probes. Desktop sends the command once.
+
+- **Start or recovery.** A running service may still be reconnecting.
+  Wait for two consecutive checks with the same service process and
+  Desktop network state, an active `pwbtun0` and both sample routes via
+  that adapter. The panel shows each family separately. If a route is
+  missing or unknown, keep sensitive applications closed.
+- **Stop.** Choose **Stop installed Windows tunnel** and confirm. The panel
+  waits for two matching checks with the service stopped and the adapter
+  absent or inactive, with neither sample still selecting it. Missing routes
+  can mean the computer is still offline. Verify normal routing and DNS
+  independently. Closing Desktop alone leaves the system service running.
+- **Failure or timeout.** Check any [service code](#troubleshooting-and-removal).
+  A timeout ends observation only. The command can still finish. If the
+  outcome is unknown, choose **Check installed service** and use the separate
+  [route check](vpn-windows-status.md) before considering another command.
+
+Closing the panel ends the watch. **Check installed service** replaces it
+with a single service read and a fresh review. Opening the panel or checking
+the service alone does not read routes. Each new command requires a new
+confirmation. A change to the reviewed service or connectivity invalidates
+the previous decision. No failure automatically releases the guard.
+
+A match describes sampled local routes only. Check
+[both route families and DNS](vpn-windows-status.md) and verify your own
+endpoint and resolver independently before relying on the connection.
+These checks cannot establish adapter ownership, exit identity, DNS
+behavior or leak protection.
 
 ## Restart after an unexpected service exit
 
@@ -229,9 +255,10 @@ applications closed. Do not release the guard to retry.
 3. If offered, confirm **Start installed Windows tunnel** once. The request
    needs no direct Internet access. A change to the observed service or
    connectivity invalidates the confirmation.
-4. In **VPN setup**, choose **Check Windows routes for IPv4 and IPv6**.
-   If either route is missing, keep sensitive applications closed. Check
-   again after recovery. [Compare the routes with the approved profile](vpn-windows-status.md#compare-your-windows-export)
+4. Watch the two [route results](#follow-a-confirmed-service-command).
+   If either route is missing, keep sensitive applications closed. In
+   **VPN setup**, choose **Check Windows routes for IPv4 and IPv6** to
+   check again after recovery. [Compare the routes with the approved profile](vpn-windows-status.md#compare-your-windows-export)
    and check DNS and your exit again. If startup fails again or the option
    is missing, see [local recovery](#local-recovery).
 
@@ -422,8 +449,9 @@ controls](../tests/test_service203.py) with simulated service APIs.
 confirmation after error 1067, service identity and connectivity changes
 with a simulated Service Control Manager. [Desktop retry tests](../tests/test_windows_tun_reconnect.py)
 covered the allowed codes after error 1066. Chrome exercised cancellation
-and confirmation after code 6, then reported missing and restored routes
-using simulated IP Helper results. [Portable restart tests](../native/windows-tun/resume_test.go)
+and confirmation after code 6, a missing IPv6 route, recovery with two
+matching checks, unknown routes, timeout and closing a pending watch using
+simulated IP Helper results. [Portable restart tests](../native/windows-tun/resume_test.go)
 used a substitute for DPAPI to test changed files, missing or stale
 registrations and recovery arguments. Both architectures were rebuilt
 and passed Go vet. The Windows workflow includes DPAPI round-trip,

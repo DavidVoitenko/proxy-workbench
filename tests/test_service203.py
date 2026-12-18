@@ -179,7 +179,9 @@ class Decisions(unittest.TestCase):
     @unittest.skipUnless(os.getenv('PROXY_WORKBENCH_TEST_CHROME')=='1','opt-in Chrome')
     def test_real_browser_decision_and_status(self):
         from playwright.sync_api import expect
+        from tests.test_windows_panel195 import simulate_windows
         browser.PersonalBrowser.setUp(self)
+        helper = simulate_windows(self).return_value
         app=self.server.app
         app._desktop_host=SimpleNamespace(_quitting=False,app=app,server=self.server.server)
         app._windows_tun_panel=self.control
@@ -198,6 +200,13 @@ class Decisions(unittest.TestCase):
         self.page.on('dialog',lambda dialog:dialog.accept())
         start.click()
         expect(area).to_contain_text('The service is running')
+        expect(area).to_contain_text('Windows selected pwbtun0 for all tested routes')
+        # A stopped SCM entry does not imply the old adapter is gone.
         button(area,'Stop installed Windows tunnel').click()
+        expect(area).to_contain_text('Waiting for two matching checks')
+        expect(start).not_to_be_visible()
+        helper.GetAdaptersAddresses.side_effect = lambda *_: 232
+        expect(area).to_contain_text('pwbtun0 · missing')
+        expect(start).to_be_visible()
         expect(area).to_contain_text('The service is stopped')
         self.assertEqual(self.api.commands,[('start',10,0,None),('stop',10,1)])

@@ -107,7 +107,9 @@ class GuardRecovery(unittest.TestCase):
     @unittest.skipUnless(os.getenv('PROXY_WORKBENCH_TEST_CHROME') == '1', 'opt-in Chrome')
     def test_desktop_confirmation_after_process_crash(self):
         from playwright.sync_api import expect
+        from tests.test_windows_panel195 import simulate_windows
         browser.PersonalBrowser.setUp(self)
+        simulate_windows(self)
         app = self.server.app
         app._desktop_host = SimpleNamespace(_quitting=False, app=app, server=self.server.server)
         app._windows_tun_panel = self.panel
