@@ -2078,8 +2078,11 @@ def _summary_records(raw: bytes, *, allow_short_rows: bool = False) -> list | No
     complete_rows = prefix.count(b'\n') - 1  # Exclude the opening bracket.
     if b'"samples"' not in prefix:
         return None
-    if complete_rows >= 32 and (not allow_short_rows or prefix.count(b'"attempt":') < 12 * complete_rows):
-        return None
+    if complete_rows >= 32:
+        if not allow_short_rows:
+            return None
+        if prefix.count(b'"attempt":') < 12 * complete_rows:
+            return _short_summaries(raw)
     limit = sys.get_int_max_str_digits()
     long_integer = re.compile(rb'[0-9]{%d}' % (limit + 1)) if limit else None
     # Any run longer than the limit contains at least four consecutive
@@ -2119,6 +2122,34 @@ def _summary_records(raw: bytes, *, allow_short_rows: bool = False) -> list | No
     return json.loads(records.getvalue())
 
 
+def _short_summaries(raw: bytes) -> list | None:
+    """Drop short attempt arrays as we go, instead of keeping all of them.
+
+    Split only at a literal array separator. Each side must decode as a
+    complete array of objects, so concatenating their interiors with the
+    original separators gives the exact input. A separator inside a nested
+    array can fail this test on a valid file. Fall back to the full decoder.
+    """
+    # _summary_records has checked the opening and closing brackets.
+    rows = []
+    start = 1
+    while True:
+        cut = raw.find(b'},\n{', start + 64 * 1024)
+        end = cut + 1 if cut >= 0 else len(raw) - 2
+        try:
+            batch = json.loads('[' + raw[start:end].decode('utf-8') + ']')
+        except json.JSONDecodeError:
+            return None
+        for row in batch:
+            if type(row) is not dict:
+                return None
+            row.pop('samples', None)
+        rows.extend(batch)
+        if cut < 0:
+            return rows
+        start = end + 2
+
+
 def load_snapshot(directory: Any, generation: str | None = None, *, verify: bool = True,
                   now: float | None = None, include_samples: bool = True) -> LoadedSnapshot:
     """Read one generation, by name or by pointer, and refuse what cannot be trusted.
@@ -2156,7 +2187,7 @@ def load_snapshot(directory: Any, generation: str | None = None, *, verify: bool
     rows = None if include_samples else _summary_records(rows_raw, allow_short_rows=True)
     if rows is None:
         rows = json.loads(rows_raw.decode('utf-8'))
-    if not isinstance(rows, list) or any(not isinstance(row, Mapping) for row in rows):
+    if not isinstance(rows, list) or any(type(row) is not dict for row in rows):
         raise ExportError('E_VALIDATION_SCHEMA', f'ranked.json of {name} is not a row list')
     if not include_samples:
         for row in rows:

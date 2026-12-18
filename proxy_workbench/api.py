@@ -151,16 +151,21 @@ def public_row(row, now=None, *, _timing=None):
     """
     timing = time_state_of(row, now) if _timing is None else _timing
     proxy = row['proxy']
-    address = proxy.partition('://')[2]
+    scheme, _, address = proxy.partition('://')
     host, _, port = address.rpartition(':')
-    history = row_history(row)
-    verdict = row.get('reputation') if isinstance(row.get('reputation'), dict) else {}
-    dnsbl = verdict.get('dnsbl') if isinstance(verdict.get('dnsbl'), list) else []
-    source_keys = row.get('source_keys') or []
-    if isinstance(source_keys, str):
-        source_keys = [source_keys]
-    elif not isinstance(source_keys, (list, tuple, set)):
+    history = row.get('history') or row_history(row)
+    verdict = row.get('reputation')
+    dnsbl = verdict.get('dnsbl') if isinstance(verdict, dict) else None
+    source_keys = row.get('source_keys')
+    if not source_keys:
         source_keys = []
+    elif isinstance(source_keys, str):
+        source_keys = [source_keys]
+    elif isinstance(source_keys, (list, tuple, set)):
+        source_keys = list(source_keys)
+    else:
+        source_keys = []
+    collection = row.get('collection_id')
     return {
         'proxy': proxy,
         # The stable id of the address.  A path segment cannot carry a full
@@ -168,7 +173,7 @@ def public_row(row, now=None, *, _timing=None):
         # and `/v1/results/{id}/observations` are addressed by; without it those
         # two declared operations could never find anything.
         'endpoint_id': row.get('endpoint_id'),
-        'protocol': proxy_protocol(proxy),
+        'protocol': proxytool.PROTOCOL_ALIASES.get(scheme, scheme),
         'host': host.strip('[]'),
         'port': int(port),
         'country': row.get('country') or None,
@@ -181,7 +186,7 @@ def public_row(row, now=None, *, _timing=None):
         'latency_ms': row.get('latency_ms'),
         'mbps': (row.get('speed') or {}).get('mbps'),
         'jitter_ms': row.get('jitter_ms'),
-        'source_keys': list(source_keys),
+        'source_keys': source_keys,
         'reliability': row.get('reliability'),
         'uptime': round(history['passes'] / history['checks'], 4) if history['checks'] else None,
         'checks': history['checks'],
@@ -190,7 +195,7 @@ def public_row(row, now=None, *, _timing=None):
         'valid_until': row.get('valid_until'),
         # Legacy ranked files can contain arbitrarily shaped JSON. Only
         # a string can identify a collection or match a restricted key.
-        'collection_id': row.get('collection_id') if isinstance(row.get('collection_id'), str) else None,
+        'collection_id': collection if isinstance(collection, str) else None,
         'profile_id': row.get('profile_id'),
         'profile_revision': row.get('profile_revision'),
         'age_seconds': timing['age'],
@@ -205,9 +210,10 @@ def public_row(row, now=None, *, _timing=None):
         'max_age_seconds': row.get('max_age_seconds') or READ_POLICY.max_age_seconds,
         'ttl_backfilled': bool(timing.get('ttl_backfilled')),
         'freshness': FRESHNESS_BY_STATE.get(timing['state'], 'unknown'),
-        'reputation_status': reputation_status(row),
-        'reputation_sources': ','.join(item.get('zone', '') for item in dnsbl
-                                       if isinstance(item, dict) and item.get('status') == 'listed'),
+        'reputation_status': reputation_status(row) if verdict is not None else 'unknown',
+        'reputation_sources': (','.join(item.get('zone', '') for item in dnsbl
+                                        if isinstance(item, dict) and item.get('status') == 'listed')
+                               if isinstance(dnsbl, list) and dnsbl else ''),
     }
 
 
@@ -1265,14 +1271,18 @@ class Exports:
             self._cached = _ExportView((), (), status, float('-inf'), float('inf'))
         return self._cached
 
-    def _clear(self, key=None, detail=None):
-        self.key = key
+    def _discard_rows(self):
+        self.key = None
         self._cached = None
         self._deadlines = []
         self._eligible = bytearray()
-        self.revision += 1
         self.visible = None
         self.rows = []
+
+    def _clear(self, key=None, detail=None):
+        self._discard_rows()
+        self.key = key
+        self.revision += 1
         self.status = {}
         self.detail = detail
         self.reader_state = 'broken' if detail else 'missing'
@@ -1305,6 +1315,10 @@ class Exports:
                 key = ('legacy-root', _root_stamp(self.directory))
 
             if key != self.key:
+                # The old generation cannot be served again, even if the
+                # reload fails. Release it before decoding its replacement.
+                # Readers already serializing a page own their pinned view.
+                self._discard_rows()
                 if generation:
                     try:
                         snapshot = exportsvc.load_snapshot(self.directory, generation=generation,
@@ -1367,18 +1381,29 @@ class Exports:
             indices = range(len(rows))
         removed = []
         gained = False
+        # A scan can stamp a whole batch at once. Reuse core's answer only
+        # within this pass, with exactly the same clock inputs. In particular
+        # True and 1 compare equal but have different meanings to core.
+        last_clock = None
         for index in indices:
             row = rows[index]
-            timing = time_state_of(row, now)
+            checked = row.get('checked_at')
+            expires = row.get('valid_until')
+            clock = (checked, expires) if (type(checked) in _NUMERIC_TYPES
+                                            and type(expires) in _NUMERIC_OR_NONE) else None
+            if clock is None or clock != last_clock:
+                timing = time_state_of(row, now)
+                last_clock = clock
             state = timing['state']
-            freshness = FRESHNESS_BY_STATE.get(state, 'unknown')
-            code = TIME_STATE_CODES.get(state)
             if records is not None:
                 rows[index] = public_row(row, now, _timing=timing)
-            elif row['freshness'] != freshness or row['time_state'] != code:
-                # A reader of an older window can still be serializing its page.
-                rows[index] = dict(row, freshness=freshness, time_state=code,
-                                   ttl_backfilled=bool(timing.get('ttl_backfilled')))
+            else:
+                freshness = FRESHNESS_BY_STATE.get(state, 'unknown')
+                code = TIME_STATE_CODES.get(state)
+                if row['freshness'] != freshness or row['time_state'] != code:
+                    # An earlier reader may still be serializing its page.
+                    rows[index] = dict(row, freshness=freshness, time_state=code,
+                                       ttl_backfilled=bool(timing.get('ttl_backfilled')))
             if not rebuild:
                 if self._eligible[index] and state != core.TIME_OK:
                     removed.append(row)

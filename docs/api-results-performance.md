@@ -18,6 +18,52 @@ Repeated pages can reuse two kinds of work.
   positions. Scans over temporary lists and masks containing access checks
   are evaluated again.
 
+## Reading a new publication
+
+Readers that see a new generation wait for one verified load. A request
+already returning a page can finish with its own view. The reader releases
+its old rows and indexes before it decodes the replacement. If verification
+fails, the reader reports a broken snapshot and returns no rows.
+
+The summary reader decodes short attempt arrays in batches and drops each
+batch's attempts before decoding the next. It still parses every attempt
+and verifies the original bytes. If a batch boundary falls inside a nested
+array, it retries with the whole document. During a single pass, consecutive
+rows with the same numeric measurement time and deadline can share the
+freshness decision. A new clock reading starts a new decision.
+
+### Local comparison with `7ef90812`
+
+Run `python -B packaging/benchmark_api_soak.py --seconds 41 --rows 30000 --rps 16 --switch-s 5`
+from each checkout. Four loopback clients share a limit of 16 requests per
+second. Each run includes one initial load and eight switches. The table
+shows the median of three runs per version on macOS ARM64 with CPython
+3.14.10. The HTTP percentiles include all requests that overlapped a load,
+including the first one. Timing and sampled peak memory vary with host load.
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| HTTP p50 during load, ms | 517.41 | 210.14 |
+| HTTP p95 during load, ms | 739.06 | 317.27 |
+| HTTP p50 outside loads, ms | 2.52 | 1.59 |
+| Peak sampled process RSS, MiB | 288.77 | 227.88 |
+
+The six runs used the order before, after, after, before, after, before.
+All 3,738 HTTP requests succeeded. Each run recorded nine loads and no
+previous views still alive at the end. The last pair ran alongside local
+tests. The benchmark uses two alternating publications with the same
+measurement time across all rows.
+
+A separate paired check gave each server the same 12 new publications
+after one warm-up. Each had 30,000 new addresses, distinct measurement
+times spaced 1 ms apart, alternating countries and nested provider data.
+The servers took turns going first. Median wall time for the first
+`GET /proxies?country=DE&limit=16` was 675.4 ms before and 393.3 ms after.
+The responses matched apart from the elapsed age of each measurement.
+
+Run `python -B -m unittest tests.test_snapshot_reload160 tests.test_api_soak tests.test_publication_cost tests.test_api_expiry_windows tests.test_api_snapshot_projection`
+to check publication changes, corruption, expiry and concurrent readers.
+
 ## Resuming a saved job over HTTP
 
 For `GET /v1/jobs/{id}/results` and `GET /v1/jobs/{id}/events`, pass the last
