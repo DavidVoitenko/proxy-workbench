@@ -112,6 +112,7 @@ ROLES = ('host', 'port', 'scheme', 'country')
 
 _JSON_LIST_KEYS = ('proxies', 'items', 'rows', 'data', 'list', 'result')
 _CUT_CHARS = '/?# \t'
+_PLAIN_SAMPLE = re.compile(r'(?:[a-zA-Z0-9+.-]+://)?[a-zA-Z0-9.-]+:[0-9]+|[a-zA-Z0-9.-]+')
 
 
 # --- errors -----------------------------------------------------------------
@@ -213,6 +214,12 @@ def redact(value: str, *, whole: bool = True) -> str:
     ``***``: it is not an address in either reading, and a pasted password line
     is the realistic way it gets there.
     """
+    # A single label, dotted host, port or host:port cannot contain
+    # userinfo, trailing fields or a path. Keep the same bare-token rule.
+    if _PLAIN_SAMPLE.fullmatch(value):
+        if ':' in value or '.' in value or (not whole and value.isdigit()):
+            return value[:MAX_SAMPLE]
+        return '***'
     text = ' '.join(value.split())
     if not text:
         return ''
@@ -654,9 +661,8 @@ def detect_format(source: ImportSource) -> str:
         return 'json'
     if text[0] == '[' and _is_json(text):
         return 'json'
-    lines = [line.strip() for line in text.splitlines()
-             if line.strip() and not line.strip().startswith('#')]
-    first = lines[0] if lines else ''
+    lines = _meaningful(text)
+    _, first = next(lines, (0, ''))
     if not first:
         raise ImportFormatError(f'Импорт «{source.name}» не содержит данных.',
                                 detail={'name': source.name})
@@ -666,7 +672,7 @@ def detect_format(source: ImportSource) -> str:
         return 'csv'
     if '://' not in first:
         return 'txt'
-    return 'uri' if all('://' in line for line in lines) else 'txt'
+    return 'uri' if all('://' in line for _, line in lines) else 'txt'
 
 
 def _looks_like_header(line: str) -> bool:
@@ -689,11 +695,12 @@ def _delimiter(line: str) -> str:
     return best if counts[best] else ','
 
 
-def _meaningful(text: str) -> list:
+def _meaningful(text: str):
     """(line number, stripped line) for every line the user wrote something on."""
-    return [(number, line.strip())
-            for number, line in enumerate(text.splitlines(), 1)
-            if line.strip() and not line.strip().startswith('#')]
+    for number, line in enumerate(text.splitlines(), 1):
+        line = line.strip()
+        if line and not line.startswith('#'):
+            yield number, line
 
 
 def _line_row(number: int, line: str, require_scheme: bool, policy: EndpointPolicy) -> ImportRow:
@@ -729,7 +736,7 @@ def _cell_row(number: int, cells: dict, credentials: tuple, columns: Sequence,
     """
     sample = _cells_sample(cells)
     host, port = cells.get('host', ''), cells.get('port', '')
-    if not policy.stores_credentials and (credentials or (host and _has_credentials(host))):
+    if not policy.stores_credentials and (credentials or ('@' in host and _has_credentials(host))):
         # userinfo in the address itself is a credential, not a missing column.
         # A policy that stores secrets splits both forms off in `_classify`, so
         # neither reaches this refusal; a policy that refuses them must refuse
@@ -995,6 +1002,32 @@ def _members(conn: sqlite3.Connection, collection_id: str) -> dict:
         'WHERE m.collection_id = ?', (collection_id,))}
 
 
+def _members_for_import(conn: sqlite3.Connection, collection_id: str, mode: str,
+                        rows: Sequence[ImportRow]) -> dict:
+    """Read the same addresses for preview and the locked commit recheck."""
+    if mode == 'replace':
+        return _members(conn, collection_id)
+    # Corrections and source deduplication are already final. On commit
+    # the first occurrence of an existing address is now a duplicate too.
+    ids = [row.endpoint_id for row in rows
+           if row.state == VALID or row.reason == ROW_ALREADY_MEMBER]
+    if not ids:
+        return {}
+    # For a full import a sequential read can be cheaper. Bound the probe
+    # by the input size so a small merge never counts a large collection.
+    if len(ids) >= _MEMBERSHIP_CHUNK and not _exists(
+            conn, 'SELECT 1 FROM membership WHERE collection_id=? LIMIT 1 OFFSET ?',
+            (collection_id, len(ids))):
+        return _members(conn, collection_id)
+    # Keep one read snapshot, using only two SQL parameters. CROSS JOIN
+    # drives lookups from the input into the (collection_id, endpoint_id)
+    # primary key independently of SQLite's estimate for json_each.
+    return {row[0]: row[1] for row in conn.execute(
+        'SELECT e.id, e.canonical FROM json_each(?) j '
+        'CROSS JOIN membership m ON m.collection_id=? AND m.endpoint_id=j.value '
+        'CROSS JOIN endpoints e ON e.id=m.endpoint_id', (json.dumps(ids), collection_id))}
+
+
 # --- preview ----------------------------------------------------------------
 @dataclass(frozen=True)
 class Preview:
@@ -1072,11 +1105,20 @@ class Preview:
 
     @property
     def counts(self) -> dict:
-        in_source = sum(row.reason == ROW_DUPLICATE_IN_SOURCE for row in self.duplicates)
-        return {'total': self.total, 'valid': len(self.valid),
-                'duplicates': len(self.duplicates), 'duplicate_in_source': in_source,
-                'already_member': len(self.duplicates) - in_source,
-                'rejected': len(self.rejected), 'skipped': self.skipped,
+        valid = duplicates = in_source = rejected = 0
+        for row in self.rows:
+            if row.state == VALID:
+                valid += 1
+            elif row.state == DUPLICATE:
+                duplicates += 1
+                if row.reason == ROW_DUPLICATE_IN_SOURCE:
+                    in_source += 1
+            elif row.state == REJECTED:
+                rejected += 1
+        return {'total': self.total, 'valid': valid,
+                'duplicates': duplicates, 'duplicate_in_source': in_source,
+                'already_member': duplicates - in_source,
+                'rejected': rejected, 'skipped': self.skipped,
                 'added': len(self.added), 'unchanged': len(self.unchanged),
                 'removed': len(self.removed)}
 
@@ -1138,7 +1180,7 @@ def preview(conn: sqlite3.Connection, source: ImportSource, *, collection_id: st
         if needs:
             raise ImportFormatError('Сначала сопоставьте колонки исходного файла.')
         rows, batch_id = _correct_rows(rows, corrections, chosen, policy, batch_id, bool(found_header))
-    present = _members(conn, collection_id)
+    present = _members_for_import(conn, collection_id, mode, rows)
     added = []
     existing = set()
     for index, row in enumerate(rows):
@@ -1152,7 +1194,8 @@ def preview(conn: sqlite3.Connection, source: ImportSource, *, collection_id: st
     unchanged = tuple(sorted(present[identifier] for identifier in existing))
     gone = _sorted(present, present.keys() - existing) if mode == 'replace' else []
     removed = tuple(present[identifier] for identifier in gone)
-    skipped = _skipped(source.text, chosen)
+    # TXT and URI produce exactly one row per non-comment, nonblank line.
+    skipped = len(source.text.splitlines()) - len(rows) if chosen in ('txt', 'uri') else 0
     return Preview(
         batch_id=batch_id,
         collection_id=collection_id, collection_revision=revision,
@@ -1166,13 +1209,6 @@ def preview(conn: sqlite3.Connection, source: ImportSource, *, collection_id: st
 def _sorted(present: dict, identifiers) -> list:
     """Diff lists are ordered by address, not by an opaque id."""
     return sorted(identifiers, key=lambda identifier: present[identifier])
-
-
-def _skipped(text: str, fmt: str) -> int:
-    if fmt not in ('txt', 'uri'):
-        return 0
-    return sum(1 for line in text.splitlines()
-               if not line.strip() or line.strip().startswith('#'))
 
 
 def _batch_id(collection_id: str, source: ImportSource, fmt: str,
@@ -1321,7 +1357,7 @@ def commit(conn: sqlite3.Connection, plan: Preview, *, allow_partial: bool = Fal
                 'Коллекция изменилась после предпросмотра; повторите предпросмотр.',
                 detail={'collection_id': plan.collection_id,
                         'expected': plan.collection_revision, 'current': current})
-        before = _members(conn, plan.collection_id)
+        before = _members_for_import(conn, plan.collection_id, plan.mode, plan.rows)
         # Manual membership edits and archival do not increment the import
         # revision. A row counted as new must still be new, and rows already
         # present at preview time must still be there.
@@ -1482,9 +1518,9 @@ def _delete_absent(conn: sqlite3.Connection, collection_id: str, keep: list) -> 
         if row[0] not in kept]
     for start in range(0, len(removed), DELETE_CHUNK):
         chunk = removed[start:start + DELETE_CHUNK]
-        placeholders = ','.join('?' * len(chunk))
-        conn.execute(f'DELETE FROM membership WHERE collection_id = ? '
-                   f'AND endpoint_id IN ({placeholders})', (collection_id, *chunk))
+        conn.execute('DELETE FROM membership WHERE collection_id = ? '
+                     'AND endpoint_id IN (SELECT value FROM json_each(?))',
+                     (collection_id, json.dumps(chunk)))
 
 
 def _check_cancel(should_cancel: Callable[[], bool] | None) -> None:
