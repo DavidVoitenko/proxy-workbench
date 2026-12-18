@@ -526,6 +526,54 @@ if the installed revision changed. Supplying `--timeout`, `--rate`, `--workers`,
 selects a set of check parameters. It does not filter the collection by exit
 country or configure system networking.
 
+## Limit a protected private search
+
+**After 3.2.0, from source.** You can apply one installed country to one
+[protected CLI search](quick-find.md#региональные-ограничения-для-защищённого-плана).
+Use an active private collection of your own approved entries and a saved
+HTTPS profile. Review the installed revision and its warning first. This
+example assumes DE revision 7 and a matching request profile.
+
+```sh
+proxy-workbench region-presets show --data ./data --public-key "$PUBLIC_KEY" --country DE --language en
+proxy-workbench quick-find --data ./data --collection "$COLLECTION_ID" \
+  --profile "$PROFILE_ID" --profile-revision 1 --want 3 --max-items 5 \
+  --workers 2 --rate 5 --max-requests 32 --max-bytes 32768 --deadline 60 \
+  --plan ./regional.plan --pause-on-interruption --plan-only \
+  --region-preset DE --region-key "$PUBLIC_KEY" --region-revision 7 --confirm-region
+```
+
+The second command saves the fixed queue offline. Verify `region.warning`,
+`region.expires_at` and the publisher and release SHA-256 values. Compare
+the signed `region.options` with `region.effective`.
+
+- Workers and request rate can only decrease from your CLI limits. The
+  goal and request budget can further reduce parallelism.
+- Timeout and body size per response can only decrease from the saved
+  profile. The CLI `--max-bytes` is a separate **total** allowance. The
+  request count, total bytes and time budget still cover the whole queue.
+- The HTTP request profile must match. A mismatch or a response rule
+  requiring more body bytes than permitted stops plan creation. No target,
+  protocol, country filter, DNS setting, mirror or saved profile is changed.
+
+To start, or to continue after an interruption, approve the **same**
+selection again. Omit `--plan-only` from the creation command only if
+you want the checks to start immediately.
+
+```sh
+proxy-workbench quick-find --data ./data --resume ./regional.plan --json \
+  --region-preset DE --region-key "$PUBLIC_KEY" --region-revision 7 --confirm-region
+```
+
+All four options are required together each time. The key must also match
+`region-publisher.pub` if present. Workbench verifies the signature, validity
+and approved release again before new requests. A changed or expired
+release stops further dispatch. Previously spent requests remain charged.
+For `revision_changed` or `region_policy_changed`, review the current release
+and create a new plan if you wish to use it. A new revision cannot replace
+the approval inside an existing plan. Old plans cannot gain a preset through
+`--resume`. No `--advance`, background update or automatic retry is enabled.
+
 ## Operator format
 
 The following example shows the unsigned payload. It uses synthetic Unix

@@ -43,12 +43,13 @@ def _load(path):
     try:
         record = json.loads(raw)
         fields = {'schema', 'job', 'digest', 'binding'}
-        if type(record) is dict and record.get('schema') == 'quick-find/2':
+        if type(record) is dict and record.get('schema') in ('quick-find/2', 'quick-find/3'):
             fields.add('pause_on_interruption')
             if record.get('pause_on_interruption') is not True:
                 raise Refusal('invalid_plan')
         if (type(record) is not dict or set(record) != fields
-                or record['schema'] not in ('quick-find/1', 'quick-find/2') or _encoded(record).encode() != raw
+                or record['schema'] not in ('quick-find/1', 'quick-find/2', 'quick-find/3')
+                or _encoded(record).encode() != raw
                 or not re.fullmatch(r'job-[0-9a-f]{16}', record['job'])
                 or any(not re.fullmatch('[0-9a-f]{64}', record[k]) for k in ('digest', 'binding'))):
             raise Refusal('invalid_plan')
@@ -135,7 +136,7 @@ def _verify_queue(job, rows, geo, prefix, deny_digest):
     pointer = dict(schema='quick-find/1', job=job.id, digest=digest, binding=binding)
     if job.protected_cli_search:
         # An older CLI must refuse this plan rather than silently drop the guard.
-        pointer.update(schema='quick-find/2', pause_on_interruption=True)
+        pointer.update(schema='quick-find/3' if 'region' in flags else 'quick-find/2', pause_on_interruption=True)
     return pointer, selected
 
 
@@ -289,7 +290,7 @@ def _save_execution(store, job, state):
         outage_retry.save_search_receipt(store, job, state)
 
 
-def _protection(wb, job, plan, previous):
+def _protection(wb, job, plan, previous, args):
     """Validate opt-in before writing the pointer, and on every continuation."""
     from . import outage_retry
     store = wb.jobs()
@@ -301,6 +302,13 @@ def _protection(wb, job, plan, previous):
     options = {'denylist': plan[6], 'min_success': plan[5], 'rate': job.scope.budgets['rate'],
                'want': job.scope.filters['want']}
     try:
+        if 'region' in job.scope.filters:
+            from . import quick_find_region
+            # Validate the unmodified saved profile and receipt. Apply stricter
+            # limits only to this pass and its response rules.
+            context = outage_retry.protected_context(wb, job, plan[2], options, previous)
+            return quick_find_region.RegionalRun(plan[2], options, data=wb.data, args=args,
+                                                 pin=job.scope.filters['region'], **context)
         return outage_retry.protected_run(wb, job, plan[2], options, previous)
     except outage_retry.RetryError as exc:
         raise Refusal('protected_profile_required' if exc.code == 'profile' else 'plan_changed') from None
@@ -352,7 +360,7 @@ def _finish_without_dispatch(store, job, pending, reason):
     return store.finish(job.id, state='partial' if pending else 'succeeded', reason_code=reason)
 
 
-def _prepare(wb, args, countries, path, started):
+def _prepare(wb, args, countries, path, started, approved):
     store = wb.jobs()
     history = []
     recovery = None
@@ -360,6 +368,10 @@ def _prepare(wb, args, countries, path, started):
         if hasattr(args, 'resume'):
             saved = _load(path)
             history, job, plan = _history(wb, saved)
+            if 'region' in job.scope.filters and not approved:
+                raise Refusal('region_confirmation_required')
+            if approved and job.scope.filters.get('region') != approved[0]:
+                raise Refusal('region_policy_changed')
             if getattr(args, 'advance', None):
                 history, job, plan = _advance(wb, history, job, plan, args.advance)
                 if _load(path) != saved:
@@ -372,7 +384,8 @@ def _prepare(wb, args, countries, path, started):
                 raise Refusal('plan_cancelled')
         else:
             geo = geoip.CountryDB.load_optional(geoip.default_path(wb.data)) if countries else None
-            job, _, _, _ = quick_find._queue(wb, args, countries, geo, started, planned=True)
+            job, _, _, _ = quick_find._queue(wb, args, countries, geo, started, planned=True,
+                                               region=approved[0] if approved else None)
             job = store.pause(job.id)
             plan = _policy(wb, job)
             saved = plan[0]
@@ -386,7 +399,12 @@ def _prepare(wb, args, countries, path, started):
         if not record:
             raise Refusal('plan_cost_missing')
         if job.protected_cli_search:
-            recovery = _protection(wb, job, plan, record['state'])
+            recovery = _protection(wb, job, plan, record['state'], args)
+        if approved:
+            from . import quick_find_region
+            if (not job.protected_cli_search or approved != quick_find_region.approval(args, wb.data)
+                    or any(job.scope.budgets[k] > approved[0]['options'][k] for k in ('rate', 'workers'))):
+                raise Refusal('region_policy_changed')
         state = _settle_crash(store, job, plan[3], record)
         if recovery:
             # The last measurement may have committed just before the
@@ -432,6 +450,9 @@ class _Pass:
         self.previous, self.remaining = previous, remaining
         self.version = version
         self.recovery = recovery
+        # scan() may register the original profile. Keep per-request ceilings
+        # local to the transport and its in-flight allowance.
+        self.request_config = recovery.request_config if 'region' in job.scope.filters else self.config
         self.lost = None
         self.started = time.monotonic()
         self.limits = {'max_' + k: v for k, v in remaining.items()}
@@ -452,7 +473,7 @@ class _Pass:
             # enough for every target and confirmation of each active check.
             rounds = self.config.get('attempts', 1) + int(bool(self.config.get('confirm_passed')))
             count = self.active * rounds * len(self.config['targets'])
-            size = count * (self.config.get('max_bytes') or self.remaining['bytes'])
+            size = count * (self.request_config.get('max_bytes') or self.remaining['bytes'])
             if self.config.get('capabilities'):
                 count, size = self.remaining['requests'], self.remaining['bytes']
             values['inflight_hold'] = dict(requests=count, bytes=size)
@@ -489,6 +510,8 @@ class _Pass:
                 self.wb.conn.rollback()
                 rate.control.pause()
                 raise pipeline.MeasurementDeferred('E_DATA_WRITE', 'Cannot reserve plan cost.') from None
+            if 'region' in self.job.scope.filters:
+                config = self.request_config
             row = await engine.check_proxy(proxy, config, rate)
             if self.spec is not None:
                 from . import profiles
@@ -574,7 +597,7 @@ def _settle_crash(store, job, spec, record):
     return state
 
 
-def run(args, data, countries, output):
+def run(args, data, countries, output, *, approved=None):
     started = time.monotonic()
     path = _local(args.resume if hasattr(args, 'resume') else args.plan)
     if (path.resolve().is_relative_to(data) or not path.parent.is_dir()
@@ -585,13 +608,17 @@ def run(args, data, countries, output):
     if db_path.is_symlink() or db_path.stat().st_nlink != 1:
         raise Refusal('unsafe_database')
     with maintenance.exclusive_lock(data / 'workbench.lock'), engine.Workbench(data) as wb:
-        pointer, history, job, plan, version, recovery, saved = _prepare(wb, args, countries, path, started)
+        pointer, history, job, plan, version, recovery, saved = _prepare(wb, args, countries, path, started, approved)
+        regional = {}
+        if approved:
+            from . import quick_find_region
+            regional = quick_find_region.summary(approved, job, plan[2])
         protected = job.protected_cli_search
         _, selected, _, spec, _, _, _ = plan
         store = wb.jobs()
         want = job.scope.filters['want']
         if getattr(args, 'plan_only', False):
-            return dict(planned_only=True, job_id=job.id, state='paused', eligible=len(selected),
+            return dict(**regional, planned_only=True, job_id=job.id, state='paused', eligible=len(selected),
                         requested=want, can_resume=True, requests=0, bytes=0,
                         **({'pause_on_interruption': True} if protected else {}))
         limits, left = _budgets(job, spec, saved)
@@ -622,6 +649,8 @@ def run(args, data, countries, output):
                 reason = 'want_reached'
             elif left['seconds'] > 0:
                 _Pass(wb, job, plan, saved, left, version, recovery).execute(needed)
+                if approved and recovery.refusal:
+                    raise recovery.refusal
             else:
                 reason = 'DEADLINE_EXCEEDED'
         if (not pending or reason in ('E_LIMIT_BUDGET', 'DEADLINE_EXCEEDED')) and not job.terminal:
@@ -671,7 +700,7 @@ def run(args, data, countries, output):
             warning = tr('После обрыва резерв незавершённых запросов учтён как расход.',
                          'Unsettled request reservations were charged after an unclean exit.')
             hint = f'{hint} {warning}' if hint else warning
-        return dict(job_id=job.id, state=job.state, requested=want, found=len(items), missing=want - len(items),
+        return dict(**regional, job_id=job.id, state=job.state, requested=want, found=len(items), missing=want - len(items),
                     goal_met=len(items) == want, stop_reason=reason, countries=flags['countries'],
                     protocol=flags['protocol'], eligible=eligible, pending=pending, checked=eligible-pending,
                     requests=state['requests'], bytes=state['bytes'], elapsed_s=round(state['seconds'], 3),
