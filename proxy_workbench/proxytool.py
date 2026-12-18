@@ -99,6 +99,18 @@ from .export_selection import (
 )
 from . import geoip
 from . import http_outcomes
+# Keep saved results and observation hooks available to existing callers.
+from .saved_measurements import (
+    MIN_FRESHNESS_SECONDS, REPUTATION_STATUSES as REPUTATION_STATUSES,
+    _KEEP_POSSIBLY_FRESH as _KEEP_POSSIBLY_FRESH, _MEASUREMENT_SUMMARY as _MEASUREMENT_SUMMARY,
+    _collection_window, _decode_measurement as _decode_measurement, _finished_job_measurements,
+    _job_window, _long_integer_pattern as _long_integer_pattern, _number, _observation_access_store,
+    _prior_successes, _recency as _recency, _result_restriction as _result_restriction,
+    _scoped_measurements, anonymous_access as anonymous_access, finish_job_item,
+    freshness_seconds as freshness_seconds, newest_measurements as newest_measurements,
+    next_history as next_history, record_observation, reputation_status, row_fresh as row_fresh,
+    row_history as row_history, stamp_freshness as stamp_freshness,
+)
 from . import socks4
 from . import source_catalog_settings
 # Keep existing CLI, API and job-runner imports of the source planning helpers.
@@ -683,7 +695,6 @@ def atomic(path, content):
 
 
 SNAPSHOT_SCHEMA_VERSION = 1
-MIN_FRESHNESS_SECONDS = 2 * 60 * 60
 # Worker publication reads this limit at the start of each sample index pass.
 _MAX_SAMPLE_SPANS = 32768
 #: An address with no credentials still has an access identity, and a named one:
@@ -4194,71 +4205,6 @@ def summarize(proxy, samples, config):
                 **_measurement_counts(samples))
 
 
-def next_history(previous, ok, checked_at):
-    """Running record of how often a proxy passed across re-checks."""
-    previous = previous or {}
-    return {
-        'checks': previous.get('checks', 0) + 1,
-        'passes': previous.get('passes', 0) + int(ok),
-        'first_checked': previous.get('first_checked') or checked_at,
-        'last_ok': checked_at if ok else previous.get('last_ok'),
-    }
-
-
-def row_history(row, min_success=2/3):
-    """History of a stored row; rows from before 1.6 count as one check."""
-    return row.get('history') or next_history(None, result_allowed(row, min_success), row.get('checked_at'))
-
-
-def freshness_seconds(watch_minutes=0):
-    """A result is fresh for two watch intervals, but never less than two hours."""
-    try:
-        watch = max(0.0, float(watch_minutes))
-    except (TypeError, ValueError):
-        watch = 0.0
-    return max(MIN_FRESHNESS_SECONDS, 2 * watch * 60)
-
-
-def stamp_freshness(row, watch_minutes=0, fallback_checked_at=None):
-    """Add the freshness contract without resurrecting an already expired row."""
-    checked_at = row.get('checked_at')
-    if not isinstance(checked_at, (int, float)) or isinstance(checked_at, bool) or not math.isfinite(checked_at) or checked_at <= 0:
-        checked_at = fallback_checked_at or time.time()
-        row['checked_at'] = checked_at
-    existing = row.get('valid_until')
-    try:
-        valid = float(existing)
-        preserve = math.isfinite(valid) and valid > 0
-    except (TypeError, ValueError, OverflowError):
-        preserve = False
-    if preserve:
-        row['valid_until'] = valid
-    else:
-        row['valid_until'] = checked_at + freshness_seconds(watch_minutes)
-    return row
-
-
-def row_fresh(row, now=None):
-    """Whether a ranked row is currently usable; legacy rows without TTL stay compatible."""
-    valid_until = row.get('valid_until')
-    if valid_until is None:
-        return True
-    try:
-        return float(valid_until) > (time.time() if now is None else now)
-    except (TypeError, ValueError, OverflowError):
-        return False
-
-
-REPUTATION_STATUSES = frozenset({'clean', 'listed', 'unknown', 'local_denied'})
-
-
-def reputation_status(row):
-    """Return a truthful quality label when a legacy/malformed row has no verdict."""
-    verdict = row.get('reputation') if isinstance(row, dict) else None
-    status = verdict.get('status') if isinstance(verdict, dict) else None
-    return status if status in REPUTATION_STATUSES else 'unknown'
-
-
 def _failure_limit(attempts, minimum):
     needed = max(1, math.ceil(minimum * attempts - 1e-9))
     return attempts - needed
@@ -4948,214 +4894,6 @@ def _check_budgets(config, workers, *, source_bytes, max_requests, max_bytes, de
         ram_per_inflight_bytes=ram, max_queue_items=max(2 * min(slots, fds // FDS_PER_REQUEST), 64),
         max_results_pending=64, max_stored_results=max_stored_results, max_source_bytes=source_bytes,
         max_requests=max_requests, max_bytes=max_bytes, deadline_s=deadline_s)
-
-
-def _number(value):
-    """A finite number, or 0.0 for anything else — for ordering, never for math."""
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        return 0.0
-    return number if math.isfinite(number) else 0.0
-
-
-def _recency(row):
-    """How recent a stored verdict is: its measurement time, then its lifetime.
-
-    Both are part of the order so that two rows stamped alike still have one
-    answer, and a row without a time is the oldest rather than a random one.
-    """
-    return (_number(row.get('checked_at')), _number(row.get('valid_until')))
-
-
-# Both continuation and bounded exports decide on measurement-level fields.
-# Keep the original payload available: SQLite JSON and Python JSON differ
-# on embedded NUL suffixes and the maximum length of integer literals.
-_MEASUREMENT_SUMMARY = """CASE WHEN length(CAST(r.payload AS BLOB)) >= 1024 AND json_valid(r.payload)
-                               THEN CAST(json_remove(r.payload, '$.samples') AS BLOB) END"""
-
-
-def _long_integer_pattern():
-    limit = sys.get_int_max_str_digits()
-    return re.compile(r'[0-9]{%d}' % (limit + 1)) if limit else None
-
-
-def _decode_measurement(raw, short, long_digits):
-    payload = raw.decode('utf-8')
-    if short is not None and '\0' not in payload and not (long_digits and long_digits.search(payload)):
-        return json.loads(short.decode('utf-8')), payload
-    row = json.loads(payload)
-    return row, row
-
-
-def _collection_window(conn, collection_id):
-    """Use a bounded list of endpoint IDs for sparse profile reads."""
-    more = conn.execute('SELECT 1 FROM membership WHERE collection_id=? LIMIT 1 OFFSET ?',
-                        (collection_id, CANDIDATE_PAGE)).fetchone()
-    if not more:
-        return 'SELECT endpoint_id FROM membership WHERE collection_id=?', (collection_id,)
-    return '', ()
-
-
-def _job_window(conn, collection_id, job_id, frozen, finished, *, recheck):
-    """A short queue or the unfinished tail of a resumed recheck.
-
-    Only explicit rechecks can ignore prior rows of terminal items. A normal
-    continuation still needs them to seed the success and uniqueness counts.
-    """
-    if frozen is None:
-        return None
-    pending_only = recheck and bool(finished)
-    size = len(frozen) - (len(finished) if pending_only else 0)
-    if size > CANDIDATE_PAGE:
-        # A second sort only pays off when most collection members are
-        # outside this job. Probe a bounded range of the membership index.
-        if size > 2 * CANDIDATE_PAGE or not conn.execute(
-                'SELECT 1 FROM membership WHERE collection_id=? LIMIT 1 OFFSET ?',
-                (collection_id, 2 * size)).fetchone():
-            return None
-    if pending_only:
-        from .jobs import UNFINISHED_ITEM_STATES
-        states = ','.join('?' * len(UNFINISHED_ITEM_STATES))
-        return (f'SELECT endpoint_id FROM job_item WHERE job_id=? AND state IN ({states})',
-                (job_id, *UNFINISHED_ITEM_STATES))
-    return 'SELECT endpoint_id FROM job_item WHERE job_id=?', (job_id,)
-
-
-def _result_restriction(window):
-    # The last column of the result key is endpoint_id. A subquery avoids
-    # binding a variable per item and keeps the original result ordering.
-    sql, params = window
-    return (f'AND r.endpoint_id IN ({sql})' if sql else ''), params
-
-
-def _prior_successes(conn, profile, window, *, first_only=False):
-    """Other profiles are a ranking hint, never a current measurement."""
-    clause, bindings = _result_restriction(window)
-    limit = 'LIMIT 1' if first_only else ''
-    # On a single-profile catalogue two index ranges can establish
-    # that there are no other profiles without scanning result bodies.
-    # A small window already has an index lookup on endpoint_id.
-    other = 'r.profile_id<>?1' if clause else '(r.profile_id<?1 OR r.profile_id>?1)'
-    return {proxy for (proxy,) in conn.execute(
-        f"SELECT DISTINCT r.proxy FROM results r WHERE r.profile<>?1 AND {other} {clause} "
-        "AND CASE WHEN json_valid(r.payload) THEN json_extract(r.payload,'$.min_target_reliability')>0 END "
-        f"{limit}", (profile, *bindings))}
-
-
-def _finished_job_measurements(conn, job_id, scope, access, policy):
-    """Recover search progress from this job's observations, even if a later
-    job has since replaced the current result for the same endpoint.
-    """
-    sql = f"""SELECT e.canonical, CAST(r.payload AS BLOB), {_MEASUREMENT_SUMMARY}
-              FROM job_item j JOIN endpoints e ON e.id=j.endpoint_id
-              JOIN (SELECT id, job_id, endpoint_id, profile_id, profile_revision, verdict AS payload
-                    FROM observations) r ON r.id=j.observation_id
-              WHERE j.job_id=? AND j.state='done' AND r.job_id=j.job_id AND r.endpoint_id=j.endpoint_id
-                AND r.profile_id=? AND r.profile_revision=?"""
-    long_digits = _long_integer_pattern()
-    now = time.time()
-    for proxy, raw, short in conn.execute(sql, (job_id, scope.profile_id, scope.profile_revision)):
-        try:
-            row, _ = _decode_measurement(raw, short, long_digits)
-        except (TypeError, ValueError, RecursionError):
-            continue
-        if (isinstance(row, dict) and row.get('proxy') == proxy and row.get('job_id') == job_id
-                and core._identity_reason(row, scope, access, policy) is None
-                and core.observation_state(row) != core.OBSERVATION_MISSING
-                and core.time_state_of(row, now, policy)['state'] == core.TIME_OK):
-            yield proxy, row
-
-
-# Only a unique, ordinary numeric deadline can rule out a fresh verdict
-# before decoding. A stale column alone proves nothing. Escaped or duplicate
-# keys can differ between SQLite's first match and Python's last match.
-# The one-second margin leaves boundary decisions to core.time_state_of.
-# GLOB checks the original text without copying its tail for each key.
-# Treat non-text representations as ambiguous, including SQLite JSONB.
-_KEEP_POSSIBLY_FRESH = r"""
-    AND CASE WHEN r.valid_until > 0 AND r.valid_until < ? AND typeof(r.payload)='text'
-                  AND r.payload NOT GLOB '*\*' AND r.payload NOT GLOB '*"valid_until"*"valid_until"*'
-                  AND json_valid(r.payload)
-             THEN NOT (json_type(r.payload, '$.valid_until') IN ('integer', 'real')
-                       AND json_extract(r.payload, '$.valid_until') IS r.valid_until)
-             ELSE 1 END"""
-
-
-def _scoped_measurements(conn, profile, scope, access, policy, *, frozen=None, compact=False, window=None,
-                         fresh_at=None):
-    """Stream one matching result per endpoint, including its job references.
-
-    With the first four fields fixed, the results primary key orders records
-    by endpoint. Older keys can have several jobs for the same endpoint, so
-    keep the newest eligible record in each group before seeding counters.
-    """
-    # Continuation uses row-level verdicts. Unfinished work never replaces
-    # the stored row, so a recheck need not decode the old attempts.
-    summary = _MEASUREMENT_SUMMARY if compact else 'NULL'
-    clause, bindings = _result_restriction(window or _collection_window(conn, scope.collection_id))
-    if fresh_at is not None:
-        clause += _KEEP_POSSIBLY_FRESH
-        bindings = (*bindings, fresh_at - 1)
-    sql = f"""SELECT r.proxy, CAST(r.payload AS BLOB), r.endpoint_id, r.observation_id, {summary}
-             FROM results r JOIN endpoints e ON e.id=r.endpoint_id AND e.canonical=r.proxy
-             WHERE r.profile=? AND r.profile_id=? AND r.profile_revision=?
-               AND r.access_id=? AND r.access_revision=?
-               AND EXISTS (SELECT 1 FROM membership m
-                           WHERE m.endpoint_id=r.endpoint_id AND m.collection_id=?)
-               {clause}
-             ORDER BY r.endpoint_id"""
-    params = (profile, scope.profile_id, scope.profile_revision, access.access_id,
-              access.access_revision, scope.collection_id, *bindings)
-    long_digits = _long_integer_pattern()
-    latest = None
-    for proxy, raw, endpoint, observation, short in conn.execute(sql, params):
-        if raw is None or (frozen is not None and proxy not in frozen):
-            continue
-        try:
-            row, _ = _decode_measurement(raw, short, long_digits)
-        except (TypeError, ValueError, RecursionError):
-            continue
-        if (not isinstance(row, dict) or row.get('proxy') != proxy
-                or core._identity_reason(row, scope, access, policy) is not None):
-            continue
-        if latest is not None:
-            if latest[0] != proxy:
-                yield latest
-            elif _recency(latest[1]) >= _recency(row):
-                continue
-        latest = proxy, row, endpoint, observation
-    if latest is not None:
-        yield latest
-
-
-def newest_measurements(conn, profile, *, scope=None, access=None, policy=None):
-    """The most recent verdict of every address of one profile.
-
-    ``results`` is keyed by ``(profile_id, profile_revision, access_id,
-    access_revision, endpoint_id)``, so one address owns several rows of the same
-    profile as soon as the profile revision or the access revision moved.
-    Reading them in table order and letting the last row win made the base of the
-    next measurement an arbitrary one: the history counters were accumulated on
-    top of a verdict that was not the newest, and every field the new verdict did
-    not carry was inherited from it.  The newest measurement wins here, so
-    ``--recheck`` builds on the verdict the user would see in the list.
-    """
-    if scope is not None:
-        return {proxy: row for proxy, row, _, _ in _scoped_measurements(conn, profile, scope, access, policy)}
-    newest = {}
-    for proxy, payload in conn.execute('SELECT proxy, payload FROM results WHERE profile=?', (profile,)):
-        try:
-            row = json.loads(payload)
-        except (TypeError, ValueError):
-            continue
-        if not isinstance(row, dict):
-            continue
-        known = newest.get(proxy)
-        if known is not None and _recency(known) >= _recency(row):
-            continue
-        newest[proxy] = row
-    return newest
 
 
 def _candidate_batches(conn, collection_id, page, *, job_window=None):
@@ -6455,108 +6193,6 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         run_state['store_failures'] = len(store_failures)
         run_state['store_failure_kinds'] = sorted(set(store_failures))
     return profile
-
-
-def _observation_access_store(db):
-    from . import secrets as secretstore
-    return secretstore.AccessStore(db, secretstore.vault_for_database(db), commit=False)
-
-
-def anonymous_access(db, endpoint_id, scheme, *, store=None):
-    """The credential-free access identity of one endpoint (``secrets``).
-
-    An address without a login is still measured *as somebody*, and the schema
-    says so: ``observations.access_id`` points at a real ``accesses`` row.  The
-    identity is created through the secret store, so a credentialed endpoint and
-    a public one differ only by the mode recorded there -- not by two parallel
-    notions of "who measured this".
-    """
-    from . import secrets as secretstore
-    if store is None:
-        store = _observation_access_store(db)
-    for access in store.list_for_endpoint(endpoint_id):
-        if access.mode == secretstore.MODE_NONE:
-            return access
-    return store.create(endpoint_id, scheme, mode=secretstore.MODE_NONE)
-
-
-def record_observation(db, row, *, job_id, endpoint_id, access, profile, profile_revision,
-                       provider_of=None, access_store=None, _result_json=None, _location=None):
-    """Write one finished measurement as an ``observations`` row and return its id.
-
-    The observation is the measurement of record: the row the item refers to and
-    the payload the result keeps are the same instant.  It is
-    written before the job item is finished so a stop between "measured" and
-    "judged" still leaves the measurement recoverable.
-
-    ``access`` is the *consumer* identity the result row carries (the shared
-    public one for the built-in scan).  The observation stores the *credential*
-    identity, because that is what the foreign key names; for an address
-    without a login the two are the same revision, and a rotation changes only
-    the credential identity.
-    """
-    import uuid
-    # Keep historical ASN attribution confined to the observation. Never
-    # inherit it from an earlier result or a third-party source record.
-    provider = provider_of(row['proxy']) if provider_of is not None else None
-    asn = provider.get('asn') if isinstance(provider, dict) else None
-    has_asn = type(asn) is int and 0 < asn < 2**32
-    if has_asn or 'observed_asn' in row:
-        row = dict(row)
-        row.pop('observed_asn', None)
-        if has_asn:
-            row['observed_asn'] = asn
-        _result_json = None
-    # The tracked writer just encoded this same measurement for results.
-    # Only a different observation payload needs a second serialization.
-    verdict = _result_json if _result_json is not None else json.dumps(row, ensure_ascii=False)
-    scheme = (formats.split(row.get('proxy', ''))[0] if row.get('proxy') else 'http')
-    stored = anonymous_access(db, endpoint_id, scheme, store=access_store)
-    access = core.Access(stored.id, stored.access_revision)
-    observation_id = uuid.uuid4().hex
-    if _location is None:
-        from .observation_geo import Snapshot
-        _location = Snapshot(db)
-    values = (observation_id, job_id or None, endpoint_id, access.access_id or '',
-              int(access.access_revision or 0), profile, int(profile_revision or 1),
-              row.get('checked_at'), time.time(), verdict, row.get('error_code'), row.get('error_stage'))
-    sql = ('INSERT OR REPLACE INTO observations(id, job_id, endpoint_id, access_id, access_revision, '
-           'profile_id, profile_revision, started_at, finished_at, verdict, error_code, error_stage')
-    if _location.supported:
-        if has_asn:
-            _location.record_basis(endpoint_id, provider)
-        db.execute(sql + ', exit_ip, exit_country, exit_country_source, exit_country_at) '
-                   'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', values + _location.exit_fields(row))
-    else:
-        db.execute(sql + ') VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', values)
-    return observation_id
-
-
-def finish_job_item(store, job_id, endpoint_id, row, observation_id):
-    """Claim the item, attach its observation and finish it.
-
-    The order is the contract: the item leaves the queue only when a measurement
-    with an explicit time exists, so a cancelled re-check keeps the previous
-    payload and the queue of unfinished items survives a crash (defect 6,
-    the shared contract).  A lifecycle that refuses the transition must never cost
-    the measurement itself -- it is already written -- so the refusal is
-    contained here and the job state stays the honest record of what happened.
-    """
-    from . import jobs
-    try:
-        item = store.claim(job_id, item_id=endpoint_id)
-    except (jobs.JobError, sqlite3.Error):
-        return False
-    if item is None:
-        return False
-    try:
-        store.record_observation(job_id, item.item_id, observation_id)
-        state = 'unreachable' if row.get('error') == 'UNREACHABLE' else 'done'
-        store.finish_item(job_id, item.item_id, state, observation_id=observation_id,
-                          error_code=row.get('error_code'))
-    except (jobs.JobError, sqlite3.Error, KeyError, AttributeError, TypeError):
-        return False
-    return True
 
 
 def submit_scan_job(workbench, db, kind, *, profile, profile_revision, collection_id,
