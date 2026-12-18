@@ -288,13 +288,17 @@ def _decisions(conn, p, prior, now):
     return current, submitted
 
 
-def _plan(conn, p, now, *, storage='system'):
+def _plan(conn, p, now, *, storage='system', quota=None):
     today = datetime.fromtimestamp(now, timezone.utc).date().isoformat()
     _require(p['period_start'] <= today < p['period_end'], 'outside_period')
     keys, samples, snapshot = _snapshot(conn, p, now, storage=storage)
     controls, disputed = _control_times(p, samples)
     prior = {keys[key] for key in p['already_submitted']}
-    decisions, submitted = _decisions(conn, p, prior, now)
+    if quota is None:
+        decisions, submitted = _decisions(conn, p, prior, now)
+    else:
+        _require(storage == 'file', 'invalid_arguments')
+        decisions, submitted = _system_quota(quota, conn, p, prior, now)
     current = {key: row['decision'] for key, row in decisions.items()}
     used = p['prior_used'] + sum(v == 'submitted' for v in current.values())
     remaining = max(0, p['limit'] - used)
@@ -330,6 +334,9 @@ def _plan(conn, p, now, *, storage='system'):
     if storage == 'file':
         # A copy is evidence only. Never issue a revision for a decision or provider operation.
         report.update(schema='provider-replacement-file-review/1', storage='file')
+        if quota is not None:
+            report['system_quota'] = dict(submitted=len(current), external_used=p['prior_used'],
+                                          account_confirmed_by_owner=True)
     else:
         report['revision'] = _digest([p, snapshot, current, report])
     return report, keys, prior, samples
@@ -806,20 +813,103 @@ def _copy_index(blob):
     return data[8 + size:]
 
 
-def _file_review(path, policy):
-    from . import file_vault
-    _require(file_vault.supported(), 'vault_unsupported')
-    from . import workspace_transfer as transfer
+def _quota_policy(path):
+    # A standalone copy review must never accept this lower external count.
+    policy = _private_json(path)
+    _require(isinstance(policy, dict) and policy.get('schema') == 'provider-replacement-file-quota/1'
+             and policy.get('source') == 'webshare' and 'prior_used' not in policy and 'external_used' in policy)
+    policy['schema'] = 'provider-replacement-policy/1'
+    policy['prior_used'] = policy.pop('external_used')
+    return _validate(policy)
 
+
+def _quota_inventory(conn, storage, now):
+    # Account refs are independently random per store. The owner attests to
+    # the account and plan. Check all Webshare rows, including unselected ones.
+    source = 'webshare'
+    account, = provider_sync._accounts(conn, source)
+    account_id = provider_sync._account_id(storage, source, account['ref'])
+    _require(account_id and not account['failure'] and not provider_sync._awaiting_review(conn, account)
+             and provider_sync._timestamp(account['last_sync']) and now - _FRESH <= account['last_sync'] <= now)
+    links = {}
+    for identity, access in conn.execute(
+            "SELECT row_key,access_id FROM provider_link WHERE instr(row_key, ':')=0 OR row_key GLOB 'webshare:*'"):
+        _require(re.fullmatch('[a-f0-9]{64}', identity) and re.fullmatch('acc_[a-f0-9]{24}', access)
+                 and access not in links)
+        links[access] = identity
+    _require(2 <= len(links) <= personal.MAX_ROWS and len(set(links.values())) == len(links))
+    inventory = {}
+    ids = list(links)
+    for start in range(0, len(ids), 500):
+        for row in personal._records(conn, access_ids=ids[start:start + 500]):
+            entry = personal._public(row, storage)
+            key = _address_key(source, row)
+            _require(key not in inventory and entry['auth'] and entry['proxy'].startswith('http://')
+                     and entry['status'] not in ('delete_pending', 'unavailable', 'expired'))
+            inventory[key] = (_digest(links[row['id']]), entry['proxy'])
+    _require(len(inventory) == len(ids))
+    return account_id, account['last_sync'], inventory
+
+
+def _system_quota(system, copy, p, prior, now):
+    # Never reveal which connection, inventory row, submission or balance
+    # failed verification. An unbound "kept" in this period also blocks use.
     try:
-        p = _policy(transfer._local_path(policy))
-        path = transfer._local_path(path)
-        blob, before = transfer._read_regular_file(path, file_vault.MAX_SIZE)
-    except transfer.WorkspaceTransferError:
-        raise _Refused('invalid_storage') from None
+        _require(not _has_ledger(copy))
+        account_id, synced, inventory = _quota_inventory(system, 'system', now)
+        _require(_quota_inventory(copy, 'file', now)[2] == inventory)
+        current, submitted = _decisions(system, p, prior, now)
+        _require(current and len(prior) == p['prior_used'] and not prior.intersection(submitted))
+        seen, plans, reserved = set(), set(), 0
+        for row in system.execute("SELECT * FROM provider_replacement WHERE source='webshare' ORDER BY recorded_at"):
+            start, end = row['period_start'], row['period_end']
+            _require(_valid_period(start, end)
+                     and start <= datetime.fromtimestamp(row['recorded_at'], timezone.utc).date().isoformat() < end)
+            active = start == p['period_start']
+            if row['decision'] == 'kept' and not active:
+                continue
+            key, review = row['address_key'], row['review']
+            _require(row['decision'] == 'submitted' and key not in seen and re.fullmatch('[a-f0-9]{64}', key)
+                     and re.fullmatch('[a-f0-9]{64}', review))
+            seen.add(key)
+            context, = system.execute(
+                'SELECT c.account_id,c.last_sync,b.inventory FROM provider_replacement_context c '
+                'JOIN provider_replacement_baseline b USING(review) WHERE c.review=?', (review,))
+            _require(context['account_id'] == account_id and provider_sync._timestamp(context['last_sync'])
+                     and context['last_sync'] <= min(synced, row['recorded_at']))
+            before = json.loads(context['inventory'], object_pairs_hook=unique_fields)
+            _require(isinstance(before, dict) and list(before.values()).count(key) == 1
+                     and all(re.fullmatch('[a-f0-9]{64}', k) and re.fullmatch('[a-f0-9]{64}', v)
+                             for k, v in before.items()))
+            if key in inventory:
+                _require(before.get(inventory[key][0]) == key)
+            else:
+                _require(synced > row['recorded_at'])
+            if not active:
+                continue
+            hosts = json.loads(row['prior_hosts'])
+            _require(isinstance(hosts, list) and all(re.fullmatch('[a-f0-9]{64}', h) for h in hosts)
+                     and type(row['prior_used']) is int and len(set(hosts)) == len(hosts) == row['prior_used'])
+            # Even an unknown or failed submission keeps its local reservation.
+            job = _webshare_job(system, review)
+            if job:
+                plans.add(job['plan_id'])
+                _require(type(job['plan_id']) is int and job['plan_id'] > 0 and len(plans) == 1
+                         and type(job['available']) is int and 1 <= job['available'] <= 10
+                         and p['limit'] <= 10 and 10 - job['available'] <= reserved + row['prior_used'])
+            reserved += 1
+        _require(reserved == len(current) and reserved + p['prior_used'] <= p['limit'])
+        return current, submitted
+    except (ValueError, KeyError, TypeError, IndexError, sqlite3.Error, personal.PersonalError,
+            RecursionError, ArithmeticError, OSError):
+        raise _Refused('system_quota_unverified') from None
+
+
+@contextmanager
+def _memory_index(raw):
     with closing(sqlite3.connect(':memory:')) as conn:
         conn.row_factory = sqlite3.Row
-        conn.deserialize(_copy_index(blob))
+        conn.deserialize(raw)
         conn.execute('PRAGMA trusted_schema=OFF')
         conn.execute('PRAGMA temp_store=MEMORY')
         conn.execute('PRAGMA query_only=ON')
@@ -827,8 +917,51 @@ def _file_review(path, policy):
                  and conn.execute('PRAGMA user_version').fetchone()[0] == 1
                  and conn.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
                  and conn.execute('PRAGMA foreign_key_check').fetchone() is None, 'invalid_storage')
-        now = time.time()
-        report, _, _, _ = _plan(conn, p, now, storage='file')
+        yield conn
+
+
+def _quota_stamp(path):
+    from . import workspace_transfer as transfer
+
+    info = transfer._local_path(path).lstat()
+    _require(transfer.regular_file(info) and info.st_nlink == 1, 'invalid_storage')
+    for suffix in ('-wal', '-shm', '-journal'):
+        try:
+            path.with_name(path.name + suffix).lstat()
+        except FileNotFoundError:
+            continue
+        raise _Refused('invalid_storage')
+    return transfer._stat_stamp(info)
+
+
+def _file_review(path, policy, *, system_quota=None):
+    from . import file_vault
+    _require(file_vault.supported(), 'vault_unsupported')
+    from . import workspace_transfer as transfer
+
+    try:
+        read_policy = _policy if system_quota is None else _quota_policy
+        p = read_policy(transfer._local_path(policy))
+        path = transfer._local_path(path)
+        blob, before = transfer._read_regular_file(path, file_vault.MAX_SIZE)
+        if system_quota is not None:
+            db = transfer._local_path(system_quota / personal.PRIVATE_DB)
+            stamp = _quota_stamp(db)
+        with _memory_index(_copy_index(blob)) as conn:
+            if system_quota is None:
+                now = time.time()
+                report, _, _, _ = _plan(conn, p, now, storage='file')
+            else:
+                raw, opened = transfer._read_regular_file(db, file_vault.MAX_SIZE)
+                # SQLite header bytes 18–19 must both specify rollback mode.
+                # A detached WAL database can omit committed reservations.
+                _require(stamp == transfer._stat_stamp(opened) and raw[18:20] == b'\x01\x01', 'invalid_storage')
+                with _memory_index(raw) as quota:
+                    now = time.time()
+                    report, _, _, _ = _plan(conn, p, now, storage='file', quota=quota)
+                _require(_quota_stamp(db) == stamp, 'invalid_storage')
+    except transfer.WorkspaceTransferError:
+        raise _Refused('invalid_storage') from None
     _require(transfer._stat_stamp(path.lstat()) == transfer._stat_stamp(before), 'vault_changed')
     return dict(report, generated_at=now, dry_run=True)
 
@@ -940,6 +1073,10 @@ def _parser():
                          help='review a local encrypted .pwv copy with --policy --confirm-owner --dry-run only')
     parser.add_argument('--confirm-owner', action='append_const', const=True,
                         help='authorize opening your own --file-copy in memory for this review')
+    parser.add_argument('--system-quota', action='append', type=Path, metavar='DIR',
+                        help='check a stopped System log for a Webshare --file-copy with a file-quota policy')
+    parser.add_argument('--confirm-same-account', action='append_const', const=True,
+                        help='confirm both stores share one Webshare account and allowance for --system-quota')
     parser.add_argument('--policy', action='append', type=Path, help='private JSON policy, except for history or reconciliation')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--list-periods', action='store_true', help='list periods with locally recorded requests')
@@ -980,7 +1117,8 @@ def _parser():
 def main(argv=None):
     try:
         args = _parser().parse_args(argv)
-        for name in ('data', 'file_copy', 'confirm_owner', 'policy', 'record', 'item', 'revision',
+        for name in ('data', 'file_copy', 'confirm_owner', 'system_quota', 'confirm_same_account',
+                     'policy', 'record', 'item', 'revision',
                      'webshare_preview', 'plan_id',
                      'webshare_prepare', 'webshare_submit', 'webshare_status', 'webshare_queue', 'confirm_zero_cost',
                      'webshare_status_batch', 'webshare_recover', 'webshare_recover_preview',
@@ -1010,9 +1148,11 @@ def main(argv=None):
                       or args.webshare_status_batch is not None)
         _require(bool(standalone) == (args.policy is None), 'invalid_arguments')
         _require(bool(args.confirm_owner) == (args.file_copy is not None), 'invalid_arguments')
+        _require(bool(args.confirm_same_account) == (args.system_quota is not None)
+                 and (args.system_quota is None or args.file_copy is not None), 'invalid_arguments')
         if args.file_copy is not None:
             _require(args.dry_run and not queued, 'invalid_arguments')
-            result = _file_review(args.file_copy, args.policy)
+            result = _file_review(args.file_copy, args.policy, system_quota=args.system_quota)
         elif args.reconcile:
             result = _reconcile(args.data, _private_json(args.reconcile), args.revision)
         elif history_mode:
