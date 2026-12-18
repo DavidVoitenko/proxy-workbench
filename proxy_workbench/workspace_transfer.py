@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import ExitStack, contextmanager, suppress
+from contextlib import ExitStack, closing, contextmanager, suppress
 import getpass
 import hashlib
 import hmac
@@ -50,6 +50,12 @@ _PENDING_TEMP_NAMES = frozenset({
     'gui-annotations.json.tmp',
 })
 _PENDING_TEMP_PREFIXES = ('.pwb-', '.tmp')
+_VAULT_ERRORS = {
+    'terminal_required': 'Use a terminal with hidden input for the personal vault check.',
+    'unsupported_platform': 'The personal vault check requires macOS, Linux or Windows.',
+    'vault_missing': 'This transfer contains no personal vault.',
+    'vault_check_failed': 'Could not open and verify the personal vault. Keep the original and the archive.',
+}
 
 
 def _is_reparse_point(info: os.stat_result) -> bool:
@@ -779,7 +785,53 @@ def _compare_workspace(target: Path, manifest: dict, vault: bytes) -> list[dict]
     return differences
 
 
-def _verify(bundle_path, target_dir, get_password, expected_sha256):
+def _check_vault_index(conn, vault):
+    """Validate Desktop's private index and reference ownership without fetching credentials."""
+    from . import provider_sync, secrets as vaults
+
+    store = vaults.AccessStore(conn, vault)
+    remaining = set(vault.refs())
+
+    def claim(ref):
+        if ref not in remaining or vault.state(ref) != vaults.STATE_READY:
+            raise file_vault.VaultError('invalid_record')
+        remaining.remove(ref)
+
+    count = 0
+    for row in personal._records(conn):
+        item = personal._public(row, 'file')
+        access = personal.PersonalDesk._access(store, item)
+        if access.secret_ref is not None:
+            claim(access.secret_ref)
+        count += 1
+    if provider_sync._exists(conn):
+        for ref, in conn.execute('SELECT ref FROM provider_account'):
+            claim(ref)
+    if (remaining or count != conn.execute('SELECT count(*) FROM accesses').fetchone()[0]
+            or count != conn.execute('SELECT count(*) FROM personal').fetchone()[0]):
+        raise file_vault.VaultError('invalid_record')
+
+
+def _check_restored_vault(path, recheck):
+    with warnings.catch_warnings():
+        warnings.simplefilter('error', getpass.GetPassWarning)
+        password = getpass.getpass('Personal vault passphrase: ')
+    recheck()
+    try:
+        # Match Desktop's in-memory unlock, without a running desk, saves or scheduled work.
+        with closing(personal._connect(':memory:')) as conn:
+            conn.execute('PRAGMA temp_store=MEMORY')
+            conn.execute('PRAGMA secure_delete=ON')
+            conn.execute('PRAGMA query_only=ON')
+            with closing(file_vault.FileVault(path, conn, password, create=False)) as vault:
+                _check_vault_index(conn, vault)
+                vault.require_current(vault.unlock_id)
+    except Exception:
+        # Private records and library exceptions must never reach the CLI.
+        raise WorkspaceTransferError('vault_check_failed') from None
+
+
+def _verify(bundle_path, target_dir, get_password, expected_sha256, *, check_vault=False):
     if expected_sha256 is None:
         raise WorkspaceTransferError('pin_mismatch')
     _require_crypto()
@@ -791,18 +843,33 @@ def _verify(bundle_path, target_dir, get_password, expected_sha256):
         raise WorkspaceTransferError('target_missing')
 
     with _stopped_source_guard(target, read_only=True) as (_, recheck):
+        def recheck_inputs():
+            if stamp != _stat_stamp(_local_path(archive).lstat()):
+                raise WorkspaceTransferError('source_changed')
+            _local_path(target)
+            recheck()
+
+        if check_vault:
+            if sys.platform not in ('darwin', 'linux', 'win32'):
+                raise WorkspaceTransferError('unsupported_platform')
+            if sys.stdin is None or not sys.stdin.isatty():
+                raise WorkspaceTransferError('terminal_required')
         manifest, vault = _decrypt_container(raw, get_password())
         del raw
         recheck()
         differences = _compare_workspace(target, manifest, vault)
-        if stamp != _stat_stamp(_local_path(archive).lstat()):
-            raise WorkspaceTransferError('source_changed')
-        _local_path(target)
-        recheck()
+        recheck_inputs()
+        if check_vault and not differences:
+            if manifest['personal_vault'] is None:
+                raise WorkspaceTransferError('vault_missing')
+            del vault
+            _check_restored_vault(target / file_vault.FILENAME, recheck_inputs)
+            recheck_inputs()
     return {
         'ok': not differences, 'action': 'verify', 'artifact_sha256': digest,
         'match': not differences, 'differences': differences,
         **({'code': 'workspace_mismatch'} if differences else {}),
+        **({'vault_verified': True} if check_vault and not differences else {}),
     }
 
 
@@ -865,7 +932,10 @@ def _parser() -> argparse.ArgumentParser:
     verify_cmd.add_argument('--bundle', required=True, type=Path, help='encrypted workspace archive file')
     verify_cmd.add_argument('--target', required=True, type=Path, help='existing stopped destination directory')
     verify_cmd.add_argument('--expected-sha256', required=True, help='SHA-256 digest from pack')
-    verify_cmd.add_argument('--passphrase-stdin', action='store_true', help='read transfer passphrase from non-tty stdin')
+    prompts = verify_cmd.add_mutually_exclusive_group()
+    prompts.add_argument('--passphrase-stdin', action='store_true', help='read transfer passphrase from non-tty stdin')
+    prompts.add_argument('--check-vault', action='store_true',
+                         help='after a match, open and check the restored personal vault in memory (terminal only)')
 
     return parser
 
@@ -892,7 +962,7 @@ def main(argv=None) -> int:
             result = preview(args.bundle, password, expected_sha256=args.expected_sha256)
         elif args.command == 'verify':
             result = _verify(args.bundle, args.target, lambda: _read_passphrase(
-                confirm=False, use_stdin=args.passphrase_stdin), args.expected_sha256)
+                confirm=False, use_stdin=args.passphrase_stdin), args.expected_sha256, check_vault=args.check_vault)
         else:
             if args.confirm_sha256 is None:
                 raise WorkspaceTransferError('confirmation_required')
@@ -906,7 +976,8 @@ def main(argv=None) -> int:
             password = _read_passphrase(confirm=False, use_stdin=args.passphrase_stdin)
             result = restore(args.bundle, dest, password, confirm_sha256=args.confirm_sha256)
     except WorkspaceTransferError as exc:
-        print(json.dumps({'ok': False, 'code': exc.code, 'error': exc.message}, sort_keys=True))
+        print(json.dumps({'ok': False, 'code': exc.code, 'error': _VAULT_ERRORS.get(exc.code, exc.message)},
+                         sort_keys=True))
         return 1
     except (OSError, sqlite3.Error, db.DbError, ValueError, TypeError, RecursionError, OverflowError, NotImplementedError):
         print(json.dumps({'ok': False, 'code': 'io_error', 'error': records.ERROR_MESSAGES['io_error']}))
@@ -915,7 +986,9 @@ def main(argv=None) -> int:
         print(json.dumps({
             'ok': False,
             'code': 'cancelled',
-            'error': 'Cancelled. Use a terminal with hidden input or non-tty stdin.',
+            'error': ('Cancelled. Use a terminal with hidden input.'
+                      if args.command == 'verify' and args.check_vault
+                      else 'Cancelled. Use a terminal with hidden input or non-tty stdin.'),
         }, sort_keys=True))
         return 1
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))

@@ -15,7 +15,8 @@ encrypted archive file, without cloud services or background listeners.
    Use a new directory name in a private local folder. Even an empty
    existing directory is refused.
 4. **Source checkout.** Before first launch, run `verify` with the original
-   archive and digest. Leave the destination closed until the check finishes.
+   archive and digest. If you transferred `personal.pwv`, add [`--check-vault`](#check-the-restored-personal-vault).
+   Leave the destination closed until the check finishes.
 
 ```sh
 python -m proxy_workbench.workspace_transfer pack --source ./stopped-data --output ./move.pwbws --confirm
@@ -32,7 +33,8 @@ present and recheck proxies on the destination network before using them.
 
 Use a separate transfer passphrase of 12 to 1,024 characters. The prompt hides
 it. Automation can supply one line through a protected noninteractive pipe
-with `--passphrase-stdin`. Never pass a password as a command argument.
+with `--passphrase-stdin`, except when using `--check-vault`. Never pass a
+password as a command argument.
 
 ## Verify a restored workspace
 
@@ -66,8 +68,35 @@ order, including the reset `watch` value. It checks the denylist file and
 sealed vault byte for byte. It compares collection records and links,
 including their endpoints, independently of SQLite page layout. It ignores
 excluded data such as logs and measurement history. The same lock, sidecar
-and unfinished-write checks as for export apply. A match does not test the
-vault password, network reachability or the safety of unrelated files.
+and unfinished-write checks as for export apply. By default a match confirms
+only the sealed bytes of the vault. Neither mode tests network reachability
+or the safety of unrelated files.
+
+### Check the restored personal vault
+
+Before starting Desktop or removing any backup, run this in a local
+terminal on macOS, Linux or Windows. Keep the source and archive intact.
+
+```sh
+python -m proxy_workbench.workspace_transfer verify --bundle ./move.pwbws --target ./new-data --expected-sha256 "$DIGEST" --check-vault
+```
+
+Enter the transfer passphrase first. Only after the archive and restored
+workspace match will you be asked once for the current personal vault
+passphrase. Both prompts hide input. This mode refuses redirected input
+and `--passphrase-stdin`.
+
+Look for exit 0, `"match": true` and `"vault_verified": true`. Workbench
+opens the restored file in memory, checks its private SQLite database and
+the links between personal records, provider accounts and stored secrets,
+then closes it. It does not save changes, print private records, access
+the OS keychain or test credentials against any service.
+
+If the transfer contains no vault, the check stops with `vault_missing`.
+If the passphrase is wrong, the vault is damaged or its records disagree,
+the check returns `vault_check_failed`. Keep both copies and the archive
+until you can verify the restored vault. A successful ordinary `verify`
+alone cannot confirm that it opens.
 
 ## Scope
 
@@ -83,7 +112,7 @@ database copy use [backup and recovery](storage.md#workbench-database-backups).
 | `gui-settings.json` (v3) & `denylist.txt` | Transferred | Validated before export. `watch` is reset to `0` and reported in `omitted_fields` so no polling starts automatically. |
 | `gui-views.json` | Transferred | Preserves view IDs, names, columns, timestamps, and portable filters. Rejects `note_q` and unknown filters. |
 | `proxies.sqlite3` collections & memberships | Transferred | Preserves stable collection IDs, names, kinds, archived state, revisions, and credential-free endpoints (`host:port` / `scheme://host:port`). |
-| `personal.pwv` | Transferred (opaque) | Copied as an opaque encrypted container with size and SHA-256 verification. Unlock it with its original password after restore. |
+| `personal.pwv` | Transferred (opaque) | Copied as an opaque encrypted container with size and SHA-256 verification. Use `verify --check-vault` to test opening the restored copy. |
 | `personal.sqlite3`, OS keychain, API tokens | Excluded | Excluded and reported in `excluded_files` / `excluded_database_tables`. |
 | Measurements, network admission, GeoIP/ASN | Excluded | `results`, `observations`, unreferenced endpoints, and GeoIP/ASN/provider columns are omitted. Re-check on the destination network. |
 | Active services, schedules, pools, listeners | Excluded | `schedules`, `pools`, `gui-schedules.json`, `gui-gateway.json`, and `job*` tables are excluded. Nothing is started. |
@@ -93,9 +122,9 @@ If `denylist.txt` differs from the list in settings, the export preserves
 rules from both lists and reports `denylist_sidecar_differs`. Repeated
 identical lines appear only once. Check filters relying on local marks.
 
-**The personal vault stays sealed.** The transfer checks its header, size
-and byte identity. Only unlocking it with its original password can verify
-the inner encrypted content. Any private account metadata or history already
+**The personal vault stays sealed on disk.** The transfer checks its header,
+size and byte identity. Only unlocking it with its original password can
+verify the inner encrypted content. Any private account metadata or history already
 sealed inside travels with it. The exclusion of measurements applies to the
 main database. Keep the original until the restored vault opens successfully.
 
