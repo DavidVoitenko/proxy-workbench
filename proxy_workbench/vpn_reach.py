@@ -308,6 +308,7 @@ class Reach:
             return self._status(desktop=True, history=True)
 
     def _reset_session(self):
+        self.saved_receipt = None
         self._reports = []
         self._family = None
         self._outstanding = False
