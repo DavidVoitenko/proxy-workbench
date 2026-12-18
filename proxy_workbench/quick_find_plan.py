@@ -5,6 +5,7 @@ import asyncio
 import hashlib
 import heapq
 import hmac
+from itertools import groupby
 import json
 import math
 import os
@@ -52,15 +53,23 @@ def _load(path):
 
 
 def _policy(wb, job, *, desktop=False):
+    return next(_policies(wb, [job], desktop=desktop))
+
+
+def _policies(wb, queues, *, desktop=False):
+    """Load one active policy for queues with the same verified scope in this transaction."""
+    job = queues[0]
     flags = job.scope.filters
     owner = (flags.get('desktop_find') is True and flags.get('desktop_queue') is True and not job.cli_owned
              if desktop else flags.get('cli_run') == 'quick-find-v1' and flags.get('quick_find_plan') == 1)
-    if (job.kind != 'run' or not owner
-            or flags.get('no_sources') is not True or job.collection_id != job.scope.collection_id
-            or (job.profile_id, job.profile_revision) != (job.scope.profile_id, job.scope.profile_revision)
+    if (not owner or flags.get('no_sources') is not True
             or not wb.conn.execute("SELECT 1 FROM collections WHERE id=? AND kind='private' AND archived_at IS NULL",
                                    (job.collection_id,)).fetchone()):
         raise Refusal('plan_scope_changed')
+    for queue in queues:
+        if (queue.scope is not job.scope or queue.kind != 'run' or queue.collection_id != queue.scope.collection_id
+                or (queue.profile_id, queue.profile_revision) != (queue.scope.profile_id, queue.scope.profile_revision)):
+            raise Refusal('plan_scope_changed')
     profile, revision, raw = jobrunner.resolve_profile(wb, job.profile_id, job.profile_revision, active=True)
     if ((profile, revision) != (job.profile_id, job.profile_revision)
             or jobrunner._sample_profile_digest(raw) != job.scope.profile_digest):
@@ -71,25 +80,40 @@ def _policy(wb, job, *, desktop=False):
     engine._require_readable_denylist(denylist)
     countries = flags['countries']
     geo = geoip.CountryDB.load_optional(geoip.default_path(wb.data)) if countries else None
-    # Read the saved queue once. New members are irrelevant and must never
-    # consume the recovery budget or change the approved row order.
-    selected = {}
-    membership = hashlib.sha256()
+    file = wb.data / db.DB_FILENAME
+    identity = file.stat()
+    prefix = [str(file.resolve()), identity.st_dev, identity.st_ino, config]
+    # One ordered read also builds the legacy unindexed access exclusion
+    # list just once. Keep empty queues visible for their digest check.
     rows = wb.conn.execute(f"""
-        SELECT j.item_id,j.endpoint_id,j.access_id,j.access_revision,e.canonical,m.origin,m.added_at,c.country,
+        SELECT q.key,j.item_id,j.endpoint_id,j.access_id,j.access_revision,e.canonical,m.origin,m.added_at,c.country,
                {quick_find._restricted_member_sql(wb.conn)}
-        FROM job_item j LEFT JOIN endpoints e ON e.id=j.endpoint_id
+        FROM json_each(?) q LEFT JOIN job_item j ON j.job_id=q.value
+        LEFT JOIN endpoints e ON e.id=j.endpoint_id
         LEFT JOIN membership m ON m.endpoint_id=j.endpoint_id AND m.collection_id=?
         LEFT JOIN candidate_meta c ON c.proxy=e.canonical
-        WHERE j.job_id=? ORDER BY j.rowid""", (job.collection_id, job.id))
+        ORDER BY q.key,j.rowid""", (json.dumps([queue.id for queue in queues]), job.collection_id))
+    rows.row_factory = None
+    for index, group in groupby(rows, key=lambda row: row[0]):
+        queue = queues[index]
+        pointer, selected = _verify_queue(queue, group, geo, prefix, denylist.digest)
+        yield pointer, selected, config, spec, groups, minimum, denylist
+
+
+def _verify_queue(job, rows, geo, prefix, deny_digest):
+    flags = job.scope.filters
+    selected = {}
+    membership = hashlib.sha256()
 
     def fixed():
-        for key, endpoint, access, revision, address, origin, added, declared, restricted in rows:
+        for _, key, endpoint, access, revision, address, origin, added, declared, restricted in rows:
+            if key is None:
+                continue
             if (origin not in ('manual', 'import') or key != endpoint or access != engine.PUBLIC_ACCESS_ID
                     or revision != 1 or restricted):
                 raise Refusal('plan_membership_or_access_changed')
             eligible, country = quick_find._eligible_member(
-                endpoint, address, declared, flags['protocol'], countries, geo)
+                endpoint, address, declared, flags['protocol'], flags['countries'], geo)
             if not eligible:
                 raise Refusal('plan_membership_or_access_changed')
             selected[address] = country
@@ -99,12 +123,9 @@ def _policy(wb, job, *, desktop=False):
     digest, count = jobs._digest_rows('run', job.scope, fixed())
     if digest != job.input_digest or len(selected) != count:
         raise Refusal('plan_queue_changed')
-    file = wb.data / db.DB_FILENAME
-    identity = file.stat()
-    binding = _digest([str(file.resolve()), identity.st_dev, identity.st_ino, config,
-                       membership.hexdigest(), denylist.digest])
+    binding = _digest([*prefix, membership.hexdigest(), deny_digest])
     pointer = dict(schema='quick-find/1', job=job.id, digest=digest, binding=binding)
-    return pointer, selected, config, spec, groups, minimum, denylist
+    return pointer, selected
 
 
 def _collection_revision(wb, job):
@@ -112,34 +133,55 @@ def _collection_revision(wb, job):
     return _digest(list(row))
 
 
+def _successor_job(conn, key, scope, canonical):
+    """Reuse the frozen scope only for an exact match in the current snapshot."""
+    row = conn.execute(f'SELECT {", ".join(jobs._JOB_COLUMNS)} FROM job WHERE id=?', (key,)).fetchone()
+    if row is None:
+        raise jobs.JobNotFound(key)
+    values = dict(zip(jobs._JOB_COLUMNS, row))
+    if values.pop('scope_json') != canonical:
+        # Keep support for older, differently formatted JSON.
+        if jobs.JobStore._job_from_row(row).scope.canonical() != canonical:
+            raise Refusal('plan_changed')
+    return jobs.Job(scope=scope, **values)
+
+
 def _history(wb, saved):
     """Follow committed successors only. Never reconstruct a lost queue from membership."""
     store = wb.jobs()
     history = []
     job = store.job(saved['job'])
-    after = None
+    scope = job.scope.canonical()
+    digests = []
     while True:
         marker = (store.checkpoint(job.id, 'quick_plan') or {}).get('state') or {}
         if not history and (not hmac.compare_digest(_digest(saved), marker.get('digest', ''))
                             or 'previous' in marker):
             raise Refusal('plan_changed')
-        plan = _policy(wb, job)
-        if not hmac.compare_digest(_digest(plan[0]), marker.get('digest', '')):
-            raise Refusal('plan_policy_changed')
         if history and (marker.get('previous') != history[-1].id
-                        or job.idempotency_key != 'quick-advance:' + history[-1].id
-                        or job.scope.canonical() != history[0].scope.canonical()
-                        or not plan[1] or min(plan[1]) <= after):
+                        or job.idempotency_key != 'quick-advance:' + history[-1].id):
             raise Refusal('plan_changed')
+        digests.append(marker.get('digest', ''))
+        history.append(job)
         if 'next' not in marker:
-            return history, job, plan
-        if (job.state != 'succeeded' or store.unfinished(job.id) or len(plan[1]) != job.scope.budgets.get('max_items')
-                or not history and marker.get('collection_revision') != _collection_revision(wb, job)
+            break
+        if (job.state != 'succeeded' or store.unfinished(job.id)
+                or len(history) == 1 and marker.get('collection_revision') != _collection_revision(wb, job)
                 or not re.fullmatch('job-[0-9a-f]{16}', marker['next'])):
             raise Refusal('plan_changed')
-        history.append(job)
-        after = max(plan[1])
-        job = store.job(marker['next'])
+        job = _successor_job(wb.conn, marker['next'], history[0].scope, scope)
+
+    after = None
+    for index, (digest, plan) in enumerate(zip(digests, _policies(wb, history), strict=True)):
+        if not hmac.compare_digest(_digest(plan[0]), digest):
+            raise Refusal('plan_policy_changed')
+        if index and (not plan[1] or min(plan[1]) <= after):
+            raise Refusal('plan_changed')
+        if index < len(history) - 1:
+            if len(plan[1]) != job.scope.budgets.get('max_items'):
+                raise Refusal('plan_changed')
+            after = max(plan[1])
+    return history[:-1], job, plan
 
 
 def _results(wb, queues, plan, want):

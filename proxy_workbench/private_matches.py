@@ -511,6 +511,45 @@ def _ranked_members(conn, ids, condition, params):
     return page
 
 
+def _short_pages(conn, queues, condition, params, identity, valid_after, poll_at, maximum):
+    """Check finished observations across small queues before opening admission windows."""
+    # Unlike a single large queue, an approved chain may have one goal per
+    # address. Keep the queue boundaries even when the join is shared.
+    size = min(64, conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - len(params) - 4)
+    queues = iter(queues)
+    fields = quick_find._latency_fields(poll_at)
+    key = (identity.profile_id, identity.profile_revision, engine.PUBLIC_ACCESS_ID, valid_after - 1)
+    while block := list(islice(queues, max(1, size))):
+        if len(block) == 1:
+            yield block[0], None
+            continue
+        ids = tuple(queue.id for queue in block)
+        rows = conn.execute(f"""
+            SELECT j.job_id,e.canonical,c.country,{fields}
+            FROM job_item j CROSS JOIN results r ON r.endpoint_id=j.endpoint_id
+            CROSS JOIN endpoints e ON e.id=j.endpoint_id {_MEMBER_JOINS}
+            WHERE j.job_id IN ({','.join('?' * len(ids))}) AND j.state IN ('done','partial')
+              AND r.profile_id=? AND r.profile_revision=? AND r.access_id=? AND r.access_revision=1
+              AND r.observation_id IS j.observation_id
+              {engine._KEEP_POSSIBLY_FRESH} {quick_find._KEEP_POSSIBLY_PASSING}
+              AND m.collection_id=? AND {condition}""", (*ids, *key, *params))
+        rows.row_factory = None
+        pages = {job_id: {} for job_id in ids}
+        counts = dict.fromkeys(ids, 0)
+        for job_id, address, declared, endpoint, token, timing, observed in rows:
+            # Legacy item keys may repeat an endpoint or exceed the saved
+            # cap. Hand an oversized block back to normal streaming/ranking.
+            counts[job_id] += 1
+            if counts[job_id] == 32:
+                rows.close()
+                pages.clear()
+                break
+            if quick_find._latency_bound(token, timing, observed, valid_after, poll_at, maximum) is not None:
+                pages[job_id][endpoint] = address, declared
+        for queue in block:
+            yield queue, pages.get(queue.id)
+
+
 def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sort=None, max_latency_ms=None,
              min_valid_seconds=0):
     """Share only request-local policy and schema checks across verified queues."""
@@ -545,22 +584,23 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sor
             if max_latency_ms is None or row.get('latency_ms', math.inf) <= max_latency_ms:
                 yield row
 
-    def ranked_matches(queue, limit, members, ranked):
-        flags = queue.scope.filters
+    def page_matches(queue, page, ids):
+        selected, endpoints = {}, []
+        for endpoint in ids:
+            if endpoint not in page:
+                continue
+            address, declared = page[endpoint]
+            eligible, country = quick_find._eligible_member(
+                endpoint, address, declared, queue.scope.filters['protocol'], countries, geo)
+            if eligible:
+                selected[address] = country
+                endpoints.append(endpoint)
+        return matches(queue, selected, (','.join('?' * len(endpoints)), endpoints))
 
+    def ranked_matches(queue, limit, members, ranked):
         def read(ids, cutoff):
-            selected, endpoints = {}, []
             page = members if members is not None else _ranked_members(wb.conn, ids, condition, params)
-            for endpoint in ids:
-                if endpoint not in page:
-                    continue
-                address, declared = page[endpoint]
-                eligible, country = quick_find._eligible_member(
-                    endpoint, address, declared, flags['protocol'], flags['countries'], geo)
-                if eligible:
-                    selected[address] = country
-                    endpoints.append(endpoint)
-            return matches(queue, selected, (','.join('?' * len(endpoints)), endpoints))
+            return page_matches(queue, page, ids)
 
         ordered = quick_find._ordered_matches(members, ranked, read, limit, order(sort))
         yield from islice(ordered, limit)
@@ -593,8 +633,19 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sor
                 break
 
     def iterate():
-        for queue in queues:
+        cap = job.scope.budgets.get('max_items')
+        if current and sqlite3.sqlite_version_info >= (3, 38) and type(cap) is int and 0 < cap < 32:
+            pages = _short_pages(wb.conn, queues, condition, params, identity, valid_after,
+                                 now if poll is not None else None, max_latency_ms)
+        else:
+            pages = ((queue, None) for queue in queues)
+        for queue, page in pages:
             limit = queue.scope.filters['want']
+            if page is not None:
+                if page:
+                    rows = page_matches(queue, page, page)
+                    yield from heapq.nsmallest(min(want, limit), rows, key=order(sort))
+                continue
             if (fastest and current and sqlite3.sqlite_version_info >= (3, 38)
                     and wb.conn.execute("SELECT 1 FROM job_item WHERE job_id=? AND state IN ('done','partial') "
                                         "LIMIT 1 OFFSET ?", (queue.id, max(32, 2 * limit) - 1)).fetchone()):
