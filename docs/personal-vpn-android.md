@@ -8,8 +8,9 @@ has a separate package identifier and a one-time signing key. No publisher-signe
 The [Android instrumentation check](../native/android-vpn/README.md#reproducible-android-acceptance-b28)
 can prepare a matched test pair without contacting a device. It requires
 the build cache. The host checks verified the signatures and app payload.
-The Android VPN consent, device routing and recovery tests on a phone remain
-outstanding. See the [build and device checklist](../native/android-vpn/README.md).
+VPN consent, routing, failover and recovery passed on a virtual Android 13
+device. Physical phones and cellular service remain untested. See the
+[build and device checklist](../native/android-vpn/README.md).
 
 ## Export from Workbench
 
@@ -394,6 +395,13 @@ only one app selected, the other app used the test network directly.
 A mobile-only session on Ethernet also blocked the selected app while
 the other continued to work. These checks used a private network without
 internet access. They do not cover a carrier network or a physical phone.
+
+On loss and return of the isolated Ethernet connection, Android assigned
+a new network ID. The app kept the same TUN interface and both default
+routes. It repeated the DNS check and both apps resumed over the approved
+server without a restart. After explicit backup approval, a bad server
+certificate on startup led to a working backup. Disconnecting restored
+direct access for both apps.
 
 The JVM recovery test simulated a return to the same network, a change
 during the retry wait, repeated network changes, stale worker results,
