@@ -194,6 +194,12 @@ private WireGuard panel shares the chosen path and destination with the
 local Desktop process. The temporary password is shown only in the opening
 tab and disappears on reload.
 
+On Linux the optional [USB modem port](trusted-networks.md) sends
+authenticated client traffic to one approved HTTPS service over the selected
+mobile link. The carrier can see the server address and TLS hostname. The
+service sees the public exit used by that carrier. Use a private input pipe
+and a different temporary password for each port. Keep TLS verification on.
+
 The optional `ssh-port` command starts the local OpenSSH client only after
 confirmation. Your SSH server sees your connection and the pinned service.
 The destination sees the server address. The local process list can include

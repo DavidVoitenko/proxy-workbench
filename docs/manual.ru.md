@@ -303,6 +303,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Подключить приложение к шлюзу
 
+**Рабочая ветка.** В Linux можно открыть [отдельный локальный порт HTTPS для каждого активного USB-модема](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#run-a-private-https-port-per-usb-modem). Сверьте номер модема, имя и IPv4 своего сервиса. Порт требует пароль. Для него задаются срок и общий лимит байтов. Оператор может тарифицировать трафик.
+
 **Рабочая ветка.** После замены паролей из импортированного списка [восстановите привязки клиентов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#восстановление-привязок-после-замены-паролей) и заново проверьте клиентов перед открытием порта. Для локальных подписок [проверка доставки настроек DNS](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#check-delivery-of-the-approved-dns-revision) показывает, какие профили сервер отправил целиком с одобренной редакцией.
 
 **Рабочая ветка.** В настройках VPN можно [проверить сразу несколько профилей устройств](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#watch-several-device-refreshes-together). Выберите от 2 до 32 активированных ссылок и обновите подписки на устройствах. Владелец увидит, какие файлы отправлены целиком. Импорт проверьте на самом устройстве. Для проверки нескольких комплектов перед передачей повторите [`--recheck-bundle КАТАЛОГ SHA256`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#recheck-several-saved-bundles-offline) с утверждённой контрольной суммой каждого каталога.

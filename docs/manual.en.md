@@ -303,6 +303,8 @@ For regular checks, [save the pair in a personal profile](https://github.com/Dav
 
 ## Connect an application
 
+**Source checkout.** On Linux, open [one authenticated local HTTPS port per active USB modem](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#run-a-private-https-port-per-usb-modem). Check the slot and pin your own service name and IPv4. Each port has a time limit and a shared byte limit. Data charges may apply.
+
 **Source checkout.** After a password update from the imported list, [restore client assignments](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#restore-assignments-after-password-changes) and recheck the saved clients before reopening the port. For local subscriptions, use [the DNS delivery check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#check-delivery-of-the-approved-dns-revision) to see which profiles the server sent in full for the approved revision.
 
 **Source checkout.** In VPN setup, [check several device profiles together](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#watch-several-device-refreshes-together). Select 2–32 activated links and refresh the subscriptions on the devices. The owner sees which files were sent in full. Confirm import on the device. To check saved bundles before distribution, repeat [`--recheck-bundle DIRECTORY SHA256`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#recheck-several-saved-bundles-offline) with the approved digest for each directory.

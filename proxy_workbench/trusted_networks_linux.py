@@ -1,11 +1,13 @@
 """Opt-in observation of the Linux NetworkManager connections."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 import hashlib
 import ipaddress
 import json
 import os
 import re
+import socket
 import sys
 import time
 
@@ -28,6 +30,16 @@ _CONNECTIVITY = {0: (None, 'unknown'), 1: (False, 'no'), 2: (False, 'yes'),
 def _require(condition):
     if not condition:
         raise VpnError('network_ambiguous')
+
+
+@dataclass(frozen=True, repr=False)
+class ModemRoute:
+    """Private, non-transferable activation and kernel egress evidence."""
+    physical: str
+    interface: str
+    index: int
+    source: str
+    fingerprint: bytes
 
 
 class _Reader:
@@ -162,7 +174,7 @@ class _Reader:
             self._timeout()
         return rows
 
-    def _mobile(self, primary, device, kind, families):
+    def _mobile_identity(self, primary, device, kind):
         # Consent covers a single NetworkManager profile on this modem and
         # serving network. Never request settings, phone numbers or SIM data.
         get = self._get
@@ -191,10 +203,16 @@ class _Reader:
             _require(0 < sid < 32768 and 0 <= nid < 65535
                      and get(modem, interface, 'Cdma1xRegistrationState', 'u', owner=owner) in (1, 2, 3))
             network = (sid, nid)
-        # A primary IPv4 connection can coexist with a different default
-        # IPv6 connection. Reject parallel and split default routes.
         iface = get(device, _DEVICE, 'IpInterface', 's')
         _require(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,14}', iface))
+        return self.identity.bus, self.identity.owner, owner, modem, hardware, kind, profile, network, iface
+
+    def _mobile(self, primary, device, kind, families):
+        get = self._get
+        identity = self._mobile_identity(primary, device, kind)
+        iface = identity[-1]
+        # A primary IPv4 connection can coexist with a different default
+        # IPv6 connection. Reject parallel and split default routes.
         for family in (4, 6):
             raw = nm._run('ip', '-j', f'-{family}', 'route', 'show', 'default', timeout=self._timeout())
             _require(len(raw) <= 4096)
@@ -206,9 +224,60 @@ class _Reader:
         _require(get(device, _DEVICE, 'ActiveConnection', 'o') == primary
                  and get(nm._ROOT, nm._NM, 'PrimaryConnection', 'o') == primary)
         # Activation paths and assigned IP addresses may change on reconnect.
-        binding = (self.identity.bus, self.identity.owner, owner, modem, hardware,
-                   kind, profile, network, iface, families)
+        binding = (*identity, families)
         return hashlib.sha256(json.dumps(binding).encode('ascii')).digest()
+
+    def _egress(self, address, iface):
+        # Ask the kernel for this destination *on this interface*. Neither
+        # the primary profile nor the globally preferred default is evidence.
+        raw = nm._run('ip', '-j', '-4', 'route', 'get', address, 'oif', iface, timeout=self._timeout())
+        _require(len(raw) <= 4096)
+        rows = json.loads(raw, object_pairs_hook=unique_fields)
+        _require(type(rows) is list and len(rows) == 1)
+        row = rows[0]
+        _require(type(row) is dict and row.get('dev') == iface and row.get('dst') == address
+                 and row.get('type', 'unicast') == 'unicast' and row.get('flags', []) == []
+                 and not {'nexthops', 'encap', 'via'} & row.keys())
+        source = row['prefsrc']
+        for value in (source, row.get('gateway', source)):
+            ip = ipaddress.IPv4Address(value)
+            _require(str(ip) == value and value != address and not (ip.is_unspecified or ip.is_loopback
+                     or ip.is_multicast or ip.is_reserved or ip.is_link_local))
+        return source, row.get('gateway'), row.get('table')
+
+    def _modem_route(self, slot, address, physical):
+        owner, _, rows = self._usb()
+        if physical is None:
+            if not 1 <= slot <= len(rows):
+                raise VpnError('mobile_profile_missing')
+            physical = sorted(rows)[slot - 1]
+        if physical not in rows:
+            raise VpnError('mobile_path_mismatch')
+        profile, device, modem, kind = rows[physical]
+        _require(self._get(nm._ROOT, nm._NM, 'ConnectivityCheckEnabled', 'b')
+                 and self._get(device, _DEVICE, 'Ip4Connectivity', 'u') == 4)
+        identity = self._mobile_identity(profile, device, kind)
+        iface = identity[-1]
+        _require(identity[2:4] == (owner, modem) and iface != 'lo')
+        for key, (_, other, _, _) in rows.items():
+            if key != physical:
+                _require(self._get(other, _DEVICE, 'IpInterface', 's') != iface)
+        index = socket.if_nametoindex(iface)
+        route = self._egress(address, iface)
+        evidence = (profile, device, identity, address, route)
+        return ModemRoute(physical, iface, index, route[0], hashlib.sha256(json.dumps(evidence).encode()).digest())
+
+    def modem_route(self, slot, address, previous=None):
+        # A slot is only a starting selection. Removing another USB device
+        # must neither retarget this port nor invalidate an unrelated one.
+        physical = previous.physical if previous else None
+        first = self._modem_route(slot, address, physical)
+        second = self._modem_route(slot, address, physical)
+        _require(first == second and self._identity() == self.identity)
+        self._timeout()
+        if previous is not None and previous != first:
+            raise VpnError('mobile_path_mismatch')
+        return first
 
     def _current(self, expected=None):
         get = self._get

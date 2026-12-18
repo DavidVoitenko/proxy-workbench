@@ -1,4 +1,4 @@
-"""Trusted networks and sleep: a local, advisory policy. Nothing is applied here.
+"""Trusted networks and sleep: a local, advisory policy. The optional modem port is separate.
 
 The tracker classifies supplied snapshots and answers two questions for
 the supervisor. Only opt-in observations invoke the local Linux, macOS or
@@ -679,9 +679,14 @@ def _parser():
     parser = _Parser(prog='python -m proxy_workbench.trusted_networks', description=__doc__.split('\n')[0],
                      allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True, parser_class=_Parser)
-    modems = commands.add_parser('modems', allow_abbrev=False, help='inspect active USB modem profiles on Linux')
-    modems.add_argument('--select', type=int, help='check the primary route for this one-based profile number')
+    modems = commands.add_parser('modems', allow_abbrev=False, help='inspect active Linux USB modems or serve one owned HTTPS destination')
+    modems.add_argument('--select', type=int, help='one-based USB profile (primary only for inspection)')
     modems.add_argument('--gateway', type=int, help='also check this metered Desktop port (owner session on stdin)')
+    modems.add_argument('--diagnostic-port', type=int, help='Linux loopback CONNECT port, 0 for automatic')
+    modems.add_argument('--seconds', type=int, help='diagnostic lifetime (1–900 seconds)')
+    modems.add_argument('--max-bytes', type=int, help='combined tunnel limit (1–67108864 bytes)')
+    modems.add_argument('--confirm-owned-service', action='store_true',
+                        help='approve this modem and owned HTTPS service (host, address and token on stdin)')
     for name in ('init', 'show', 'trust', 'forget', 'check', 'interactive'):
         sub = commands.add_parser(name, allow_abbrev=False)
         sub.add_argument('--policy', required=True, type=Path)
@@ -730,6 +735,14 @@ def main(argv=None, *, stdin=None, stdout=None):
     args = parser.parse_args(argv)
     try:
         if args.command == 'modems':
+            if (args.diagnostic_port is not None or args.confirm_owned_service
+                    or args.seconds is not None or args.max_bytes is not None):
+                from . import trusted_modems_port
+
+                def report(**event):
+                    _emit(stdout, dict(command='modems', applied=False, **event))
+
+                return trusted_modems_port.run(args, stdin, report)
             from . import trusted_modems
             result = trusted_modems.inspect(args.select, args.gateway, stdin)
             _emit(stdout, dict(command='modems', applied=False, **result))

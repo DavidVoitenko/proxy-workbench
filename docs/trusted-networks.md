@@ -2,14 +2,16 @@
 
 `proxy_workbench.trusted_networks` decides whether the supervisor may enable
 an **already approved** local profile on the current network, and whether it
-may turn the VPN off. It answers only. It never applies a setting, changes a
+may turn the VPN off. The policy tracker never applies a setting, changes a
 route, starts a core, approves a profile or opens a socket. Each answer has
 `"applied": false`.
 
 On Linux, the owner can explicitly request an observation from NetworkManager.
 On Windows and macOS, Desktop can read the current Wi-Fi association with consent.
 Other inputs remain available as a file, a JSON line or a synthetic event.
-The tracker itself makes no network requests.
+The tracker itself makes no network requests. A separate, explicitly
+started [USB diagnostic port](#run-a-private-https-port-per-usb-modem)
+can carry an authenticated client's HTTPS traffic.
 
 ## Desktop settings
 
@@ -318,6 +320,120 @@ restriction. For `mobile_path_mismatch`, `mobile_path_unavailable` or
 A replacement modem cannot inherit consent for the same profile.
 No phone number, subscriber identifier, APN, hardware or profile identifier,
 network address or interface name appears in the report.
+
+### Run a private HTTPS port per USB modem
+
+On Linux, first list the active USB slots as above. Use this separate
+diagnostic only for your own modems and HTTPS service, with permission
+to send traffic directly over the selected carrier. Data charges apply.
+Check the slots again if connections have changed. A diagnostic can
+select an active secondary modem. The primary-only Desktop inspection
+and automatic return rules above stay unchanged.
+
+Run one process per slot. Give each a fresh password, a lifetime of
+1–900 seconds and a combined tunnel allowance of 1–67,108,864 bytes.
+Choose a free port from 1024 through 65535 or let the system choose
+with `--diagnostic-port 0`. Never reuse the Desktop token. Supply exactly
+`host`, `address` and `token` in a JSON object on private standard input,
+then close the pipe. Use the exact lower-case ASCII hostname, a fixed
+public IPv4 for that service and a password from
+`secrets.token_urlsafe(32)`. Interactive input is refused.
+
+This launcher example checks the same owned site on two active modems.
+Set `host` and `address` to your verified values first. Keep passwords
+in memory and out of logs and command arguments.
+
+```python
+import base64
+import http.client
+import json
+import secrets
+import subprocess
+import sys
+
+def start(slot, host, address):
+    token = secrets.token_urlsafe(32)
+    child = subprocess.Popen(
+        [sys.executable, "-m", "proxy_workbench", "trusted-networks", "modems",
+         "--select", str(slot), "--diagnostic-port", "0", "--seconds", "120",
+         "--max-bytes", "1048576", "--confirm-owned-service"],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+    )
+    try:
+        with child.stdin:
+            json.dump(dict(host=host, address=address, token=token), child.stdin)
+        ready = json.loads(child.stdout.readline())
+        if ready.get("state") != "listening":
+            raise RuntimeError(ready.get("reason"))
+        client = http.client.HTTPSConnection("127.0.0.1", ready["port"], timeout=30)
+        auth = base64.b64encode(("workbench:" + token).encode()).decode()
+        client.set_tunnel(host, 443, {"Proxy-Authorization": "Basic " + auth})
+        return child, client
+    except BaseException:
+        child.terminate()
+        child.wait()
+        raise
+
+running = []
+try:
+    for slot in (1, 2):
+        running.append(start(slot, host, address))
+    for child, client in running:
+        client.request("HEAD", "/")
+        with client.getresponse() as reply:
+            print(reply.status)
+finally:
+    for child, client in running:
+        client.close()
+        child.terminate()
+        child.wait()
+```
+
+Only loopback TCP clients can use the port. Use HTTP CONNECT with Basic
+user `workbench` and the temporary password. The proxy permits only the
+approved name on port 443, dials only its pinned IPv4 without DNS, and
+requires matching SNI in a single plaintext TLS ClientHello record.
+Encrypted ClientHello and fragmented hellos are refused. Keep certificate
+and hostname verification enabled in your HTTPS client. Use a dedicated
+service endpoint. The proxy cannot examine encrypted HTTP hosts, paths or
+responses, or attest to the public exit address. CONNECT success alone
+does not verify HTTPS. The allowance counts forwarded bytes in both
+directions including TLS, across up to four concurrent connections. It
+does not cover carrier overhead, retransmissions or unread socket data.
+
+The ordinary user must already have permission to bind a fresh socket
+to the modem with `SO_BINDTODEVICE`. NetworkManager must report full IPv4
+connectivity on the device. The system `ip` utility must return one
+unicast route and preferred source for the exact destination with that
+output interface. The launcher checks the device binding and source
+address, including after connecting. It never changes routes, activates
+a modem, manages SIMs, requests an address change or switches to another
+interface. An unsupported binding fails with `mobile_bind_unavailable`.
+Do not elevate privileges.
+
+The selected slot is resolved twice at startup. The port then follows
+the original USB device and activation, even if another slot disappears.
+It checks for changes before and after dialing, during forwarding and
+periodically while idle. Checks pause forwarding. This is polling, so
+changes can take time to detect. Loss of evidence or a changed activation,
+operator, interface, address, route or daemon stops the port and existing
+connections. Review the active list before restarting manually. The
+launcher reports `listening`, then `stopped` on expiry or exhaustion.
+A refused start or lost binding returns exit code 3 and a fixed reason.
+`applied: false` indicates that no system setting was changed.
+
+#### Verified on two isolated PPP links
+
+In a Debian ARM64 guest with no external network adapter, two emulated USB
+GSM devices established distinct PPP links. NetworkManager and ModemManager
+reported both active. Two ordinary user processes, without elevated
+capabilities, opened separate local ports for the same test hostname and
+IPv4. Each authenticated HTTPS request got HTTP 204 and a different server
+marker. Both ports refused a different hostname. When one modem
+disconnected its listener stopped with `mobile_path_mismatch`. A fresh
+request on the other listener still reached its original server.
+This test used emulated SIMs and local TLS services. Physical radio coverage
+and carrier billing were outside its scope.
 
 ### Limit an existing personal schedule to one network
 

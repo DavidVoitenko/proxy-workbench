@@ -6,6 +6,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- On Linux, bind a temporary authenticated port to each selected active USB modem for checking an approved HTTPS service. A lost binding stops that port.
 - Read a single scoped snapshot across private search jobs through the API or CLI. Reuse an unchanged group tag and limit results per job. Speed up dense collections of saved measurements.
 - Choose the service for a direct HTTPS comparison. Preview monthly SSH costs in Desktop and keep an optional diagnostic HAR journal for authorized requests.
 - Restore saved client assignments after importing replacement passwords. Verify the original account and entries when retrying encrypted provider lists.
