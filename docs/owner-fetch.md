@@ -418,6 +418,19 @@ Use both values from that recording or its private `.session` file.
 {"client_session":"<key>","delivery_id":"<id>","include_upstream":true}
 ~~~
 
+On POSIX, you can also use the session you saved with `owner-har`.
+
+~~~sh
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --session-file first.session --include-upstream
+~~~
+
+This reads the exact delivery locally without repeating the GET or
+reporting a failure. It prints the proxy address to the terminal. Keep
+the output private. A superseded or expired file gives exit 2, as does
+a missing or ambiguous mapping. Without the flag, the ordinary lookup
+still reports whether the file is current and omits the proxy address.
+
 The reply adds an `upstream` field to the delivery card. For example,
 
 ~~~json

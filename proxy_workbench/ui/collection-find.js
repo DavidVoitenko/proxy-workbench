@@ -2,7 +2,7 @@
   'use strict';
   const page = document.getElementById('page-scan');
   if (!page || document.getElementById('collection-find')) return;
-  const label = (key, vars) => uiLabel('findDesk.' + key, vars);
+  const label = (key, vars) => key === 'maxLatency' ? t('filter.maxLatency') : uiLabel('findDesk.' + key, vars);
   const fields = [];
   function node(tag, cls, ...children) {
     const n = document.createElement(tag);
@@ -45,6 +45,9 @@
     title.focus();
   });
   document.getElementById('col-refresh')?.after(openButton);
+  const savedOnly = node('input');
+  Object.assign(savedOnly, {type:'checkbox', autocomplete:'off', id:'find-desk-savedOnly'});
+  const savedNote = text('p','savedNote','hint');
   const main = node('div', 'field-grid');
   const collection = field(main, 'collection', node('select'));
   const profile = field(main, 'profile', node('select'));
@@ -58,6 +61,8 @@
   countries.maxLength = 512;
   countries.spellcheck = false;
   const deadline = number(main, 'deadline', 60, 86400);
+  const latency = number(main, 'maxLatency', '', 600000);
+  Object.assign(latency, {required:false, min:0, step:'any'});
   const limits = node('div', 'field-grid');
   const requests = number(limits, 'requests', 100, 1000000);
   const mib = number(limits, 'mib', 8, 1024);
@@ -72,7 +77,7 @@
   const recentBox = node('label', '', text('span','history'), recent);
   recentBox.hidden = true;
   recent.addEventListener('change', () => {
-    if (busy || !recent.value || recent.value === job) return;
+    if (busy || savedOnly.checked || !recent.value || recent.value === job) return;
     clearTimeout(timer);
     ++ticket;
     confirm.checked = false;
@@ -89,7 +94,8 @@
   run.type = 'submit';
   run.id = 'find-desk-start';
   const stop = button('stop', 'danger', cancel);
-  const form = node('form','',text('p','scopeNote','hint'),main,advanced,
+  const form = node('form','',text('p','scopeNote','hint'),
+    node('label','check-label',savedOnly,text('span','savedOnly')),savedNote,main,advanced,
     node('label','check-label',confirm,text('span','permission')),node('div','button-row',run,stop,refresh));
   const notice = node('p','hint');
   notice.setAttribute('role','status');
@@ -137,6 +143,7 @@
 
   let ticket = 0, timer = null, job = null, running = false, busy = false;
   let catalog = null, last = null, toast = '', wizard = null;
+  let savedRequest = null;
   const privateStart = button('open','light', startWizard);
   privateStart.id = 'quick-private';
   privateStart.setAttribute('aria-controls',panel.id);
@@ -168,6 +175,8 @@
       }
     }
     if (!running) {
+      savedOnly.checked = false;
+      savedRequest = null;
       wizard = {purpose, url:address};
       want.value = document.getElementById('quick-count').value;
       protocol.value = purpose === 'telegram' ? 'socks5' : 'all';
@@ -201,7 +210,7 @@
   function fill() {
     if (!catalog) return;
     const history = catalog.recent || [];
-    recentBox.hidden = !history.length;
+    recentBox.hidden = savedOnly.checked || !history.length;
     choices(recent, history.map(r => new Option(label('historyItem', {
       name:r.name, time:new Date(r.created_at * 1000).toLocaleString(), id:r.id.slice(-8),
       state:label('state_' + r.state)
@@ -229,15 +238,23 @@
   }
   function render() {
     maxItems.min = want.valueAsNumber || 1;
-    const ready = Boolean(catalog?.worker && collection.value && profile.value);
+    const saved = savedOnly.checked;
+    const ready = Boolean((saved || catalog?.worker) && collection.value && profile.value);
     for (const input of fields) input.disabled = busy || running;
+    savedOnly.disabled = busy || running;
+    savedNote.hidden = latency.parentElement.hidden = !saved;
+    latency.disabled = !saved || busy || running;
+    latency.setCustomValidity(saved && latency.valueAsNumber === 0 ? label('error_invalid') : '');
+    deadline.parentElement.hidden = advanced.hidden = confirm.parentElement.hidden = saved;
+    if (saved) for (const input of [deadline,requests,mib,workers,rate]) input.disabled = true;
     if (profile.value === 'wizard' && wizard?.purpose === 'telegram') {
       protocol.value = 'socks5';
       protocol.disabled = true;
     }
     privateStart.disabled = busy;
-    confirm.disabled = busy || running || !ready;
-    run.disabled = busy || running || !ready || !confirm.checked;
+    confirm.disabled = saved || busy || running || !ready;
+    run.textContent = label(saved ? 'showSaved' : 'start');
+    run.disabled = busy || running || !ready || (!saved && !confirm.checked);
     stop.hidden = !running;
     stop.disabled = busy || !job;
     refresh.disabled = busy;
@@ -247,7 +264,7 @@
     advance.disabled = resume.disabled = busy || running;
     for (const control of [txt,json,copy,clash,telegram,adjust,widen,sources]) control.disabled = busy || running;
     sources.hidden = running || Boolean(catalog?.collections.length && !last?.missing);
-    const hint = toast || (catalog && (!catalog.worker ? 'error_worker' :
+    const hint = toast || (catalog && (!saved && !catalog.worker ? 'error_worker' :
       !catalog.collections.length ? 'noLists' : !wizard && !catalog.profiles.length ? 'noProfiles' : ''));
     notice.textContent = hint === 'copied' ? t('results.copied') :
       hint === 'copyFailed' ? t('toast.copyFailed') : hint ? label(hint) : '';
@@ -256,14 +273,29 @@
     list.value = '';
     output.hidden = true;
     if (!last) return;
-    adjust.hidden = running;
-    widen.hidden = running || !last.missing || !last.countries?.length;
+    adjust.hidden = saved || running;
+    widen.hidden = saved || running || !last.missing || !last.countries?.length;
     const state = ['queued','running','paused','cancelled','failed','timed_out','succeeded','partial'].includes(last.state)
       ? last.state : 'failed';
     const name = catalog?.collections.find(c => c.id === last.collection_id)?.name || last.collection_id;
     scope.textContent = label('context',{collection:name, profile:last.profile_id, revision:last.profile_revision});
     progress.max = last.requested;
     progress.value = Math.min(last.found, last.requested);
+    if (last.cached_only) {
+      summary.textContent = uiLabel('runForecast.found', {found:last.found, total:last.requested});
+      const stamp = new Intl.DateTimeFormat(undefined, {dateStyle:'short',timeStyle:'medium'});
+      metrics.textContent = stamp.format(last.as_of * 1000);
+      message.textContent = last.missing ? label('missing', {count:last.missing}) : '';
+      list.value = last.items.map(item => {
+        const latencyText = item.latency_ms == null ? label('unknown') : ms(item.latency_ms);
+        const times = label('savedTimes', {checked:stamp.format(item.checked_at * 1000),
+          until:stamp.format(item.valid_until * 1000)});
+        return [item.proxy, item.country, latencyText, times].filter(Boolean).join(' · ');
+      }).join('\n');
+      telegram.hidden = clash.hidden = true;
+      output.hidden = !last.items.length;
+      return;
+    }
     summary.textContent = label('state_' + state) + ' · ' + label('progress', last);
     const unavailable = label('unknown');
     metrics.textContent = label('usage', {
@@ -333,6 +365,7 @@
     clearTimeout(timer);
     const serial = ++ticket;
     busy = loadingOptions = true;
+    if (savedOnly.checked) last = savedRequest = null;
     toast = 'loading';
     confirm.checked = false;
     render();
@@ -342,12 +375,13 @@
       catalog = data;
       fill();
       toast = '';
-      if (pendingProfile && !data.recent?.some(row => ['queued','running'].includes(row.state))) {
+      const hasRunning = data.recent?.some(row => ['queued','running'].includes(row.state));
+      if (pendingProfile && (savedOnly.checked || !hasRunning)) {
         const match = Array.from(profile.options).find(o => o.dataset.ref === pendingProfile);
         profile.value = match?.value || '';
         last = job = null;
         if (!match) toast = 'error_invalid_profile';
-      } else if (wizard && !job && !data.recent?.some(row => ['queued','running'].includes(row.state))) {
+      } else if (savedOnly.checked || (wizard && !job && !hasRunning)) {
         last = null;
       } else if (job !== data.current && !data.recent?.some(row => row.id === job)) {
         last = null;
@@ -370,7 +404,7 @@
   }
   async function poll() {
     clearTimeout(timer);
-    if (busy || !job || !visible()) return;
+    if (busy || savedOnly.checked || !job || !visible()) return;
     const serial = ++ticket;
     try {
       let snap = await send({action:'status',job_id:job});
@@ -403,26 +437,39 @@
   }
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (busy || running || !confirm.checked || !collection.value || !profile.value) return;
+    const saved = savedOnly.checked;
+    if (busy || running || (!saved && !confirm.checked) || !collection.value || !profile.value) return;
     const chosen = catalog.profiles[Number(profile.value)];
-    const choice = profile.value === 'wizard' && wizard ?
-      {action:'wizard',purpose:wizard.purpose,url:wizard.url} :
-      {action:'start',profile_id:chosen.id,profile_revision:chosen.revision};
-    const body = {...choice,confirm:true,collection_id:collection.value,
+    if (!chosen && (saved || profile.value !== 'wizard' || !wizard)) return;
+    const body = {collection_id:collection.value,
       protocol:protocol.value,countries:countries.value.trim(),
-      want:want.valueAsNumber,max_items:maxItems.valueAsNumber,max_requests:requests.valueAsNumber,max_bytes:mib.valueAsNumber*1048576,
-      workers:workers.valueAsNumber,rate:rate.valueAsNumber,deadline:deadline.valueAsNumber};
+      want:want.valueAsNumber,max_items:maxItems.valueAsNumber};
+    if (chosen) Object.assign(body, {action:saved ? 'saved' : 'start',
+      profile_id:chosen.id,profile_revision:chosen.revision});
+    else Object.assign(body, {action:'wizard',purpose:wizard.purpose,url:wizard.url});
+    if (saved) {
+      if (latency.value !== '') body.max_latency_ms = latency.valueAsNumber;
+      savedRequest = body;
+    } else {
+      Object.assign(body, {confirm:true,max_requests:requests.valueAsNumber,max_bytes:mib.valueAsNumber*1048576,
+        workers:workers.valueAsNumber,rate:rate.valueAsNumber,deadline:deadline.valueAsNumber});
+    }
     clearTimeout(timer);
     ++ticket;
     busy = true;
-    toast = 'preparing';
+    toast = saved ? 'loading' : 'preparing';
     last = null;
     confirm.checked = false;
     render();
     try {
       const reply = await send(body);
+      if (saved) {
+        toast = '';
+        if (savedRequest === body && visible() && reply.cached_only) last = reply;
+        return;
+      }
       job = reply.job_id;
-      if (choice.action === 'wizard' && !catalog.profiles.some(p => p.id === reply.profile_id)) {
+      if (body.action === 'wizard' && !catalog.profiles.some(p => p.id === reply.profile_id)) {
         catalog.profiles.push({id:reply.profile_id,revision:reply.profile_revision,
           name:profile.selectedOptions[0].textContent});
       }
@@ -517,15 +564,26 @@
   adjust.addEventListener('click', () => editSearch(false));
   widen.addEventListener('click', () => editSearch(true));
   async function save(format) {
-    if (busy || running || !job || !last?.items?.length || last.job_id !== job) return;
+    if (busy || running || !last?.items?.length) return;
+    const query = savedRequest;
+    if (last.cached_only ? !query || !['copy','txt','json'].includes(format) :
+        !job || last.job_id !== job || query) return;
     const selected = last.items.find(item => telegramResultLink(item.proxy))?.proxy;
     const serial = ++ticket;
     busy = true;
     toast = '';
     render();
     try {
-      const result = await send({action:format === 'clash' ? 'clash' : 'result',job_id:job});
-      if (serial !== ticket || result.job_id !== job || !visible()) return;
+      const result = await send(query || {action:format === 'clash' ? 'clash' : 'result',job_id:job});
+      if (serial !== ticket || !visible()) return;
+      if (query ? savedRequest !== query || !result.cached_only : result.job_id !== job) return;
+      // A saved search may substitute a new winner after expiry or revocation.
+      // Show any changes before letting a second click copy or download them.
+      if (query && JSON.stringify(last.items) !== JSON.stringify(result.items)) {
+        last = result;
+        toast = 'hint_expired';
+        return;
+      }
       last = result;
       if (!result.items.length) return;
       const text = result.items.map(item => item.proxy + '\n').join('');
@@ -569,8 +627,21 @@
       if (toast === 'copyFailed' && visible()) { list.focus(); list.select(); }
     }
   }
+  savedOnly.addEventListener('change', () => {
+    ++ticket;
+    confirm.checked = false;
+    savedRequest = last = job = wizard = null;
+    toast = '';
+    fill();
+    if (savedOnly.checked) render();
+    else load();
+  });
   for (const input of fields) input.addEventListener('input', () => {
     confirm.checked = false;
+    if (savedOnly.checked) {
+      last = savedRequest = null;
+      toast = '';
+    }
     render();
   });
   function visibility() {
@@ -582,7 +653,7 @@
       clearTimeout(timer);
       confirm.checked = false;
       if (!busy) ++ticket;
-      last = null;
+      last = savedRequest = null;
       render();
     }
   }
@@ -592,8 +663,8 @@
   document.addEventListener('pwb:language', translate);
   window.addEventListener('pagehide', () => {
     clearTimeout(timer);
-    list.value = '';
-    last = null;
+    last = savedRequest = null;
+    render();
   });
   translate();
 })();

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from contextlib import closing
 import heapq
-from itertools import chain
+from itertools import chain, islice
 import json
 import math
 from os.path import commonprefix
@@ -259,9 +259,19 @@ def _cached_rows(conn, identity, window, fields, *, valid_after=None):
     return conn.execute(sql, params)
 
 
-def _time_hint(raw, key, token):
+def _hint_rows(conn, identity, members, started, timeout, fields):
+    ids = list(members)
+    for start in range(0, len(ids), 400):
+        if time.monotonic() - started >= timeout:
+            raise Refusal('deadline')
+        page = ids[start:start + 400]
+        window = (','.join('?' * len(page)), page)
+        yield from _cached_rows(conn, identity, window, fields)
+
+
+def _time_hint(token, raw=None, key=None):
     if (token and len(token) <= 32 and token[:1].isdigit()
-            and b'\\' not in raw and raw.count(key) == 1):
+            and (raw is None or (b'\\' not in raw and raw.count(key) == 1))):
         return core._number(float(token))
     return None
 
@@ -281,22 +291,70 @@ def _deadline_order(conn, identity, members, valid_after, started, timeout, *, p
     else:
         fields += ', NULL'
     ranked = []
-    ids = list(members)
-    for start in range(0, len(ids), 400):
-        if time.monotonic() - started >= timeout:
-            raise Refusal('deadline')
-        page = ids[start:start + 400]
-        window = (','.join('?' * len(page)), page)
-        for endpoint, raw, token, observed in _cached_rows(conn, identity, window, fields):
-            until = _time_hint(raw, b'"valid_until"', token)
-            if poll_at is not None and until is not None:
-                # A possible future observation must reach _matches even if
-                # its deadline cannot win. Only an in-scope one blocks an ETag.
-                checked = _time_hint(raw, b'"checked_at"', observed)
-                if checked is None or checked > poll_at:
-                    until = None
-            if until is None or until > valid_after:
-                ranked.append((-(until or math.inf), members[endpoint], endpoint))
+    rows = _hint_rows(conn, identity, members, started, timeout, fields)
+    for endpoint, raw, token, observed in rows:
+        until = _time_hint(token, raw, b'"valid_until"')
+        if poll_at is not None and until is not None:
+            # A possible future observation must reach _matches even if
+            # its deadline cannot win. Only an in-scope one blocks an ETag.
+            checked = _time_hint(observed, raw, b'"checked_at"')
+            if checked is None or checked > poll_at:
+                until = None
+        if until is None or until > valid_after:
+            ranked.append((-(until or math.inf), members[endpoint], endpoint))
+    ranked.sort()
+    return ranked
+
+
+def _latency_hint(token):
+    # A known deadline already rules out escapes and invalid JSON. Preserve
+    # integer precision above 2**53 and parse decimal/exponent forms as loads().
+    if token is None or token == b'null':
+        return math.inf
+    if len(token) > 32:
+        return None
+    if token[:1].isdigit():
+        value = int(token) if token.isdigit() else float(token)
+        if math.isfinite(value):
+            return value
+    return None
+
+
+def _latency_order(conn, identity, members, valid_after, started, timeout, *, poll_at, max_latency_ms):
+    """Bound every possible latency winner, including expiry and address ties."""
+    keys = ['valid_until', 'latency_ms']
+    if poll_at is not None:
+        keys.append('checked_at')
+    # Keep full payloads in SQLite until admission. Gate all three hints
+    # on the deadline. Escaped and repeated keys require Python decoding
+    # because SQLite takes the first value and Python takes the last.
+    unambiguous = ' AND '.join(f"""r.payload NOT GLOB '*"{key}"*"{key}"*'""" for key in keys)
+    fields = f"""r.endpoint_id, CASE WHEN typeof(r.payload)='text' AND json_valid(r.payload)
+                     AND r.payload NOT GLOB '*\\*' AND {unambiguous}
+                     THEN CAST(r.payload -> '$.valid_until' AS BLOB) END"""
+    fields += """, CASE WHEN json_valid(r.payload)
+                         THEN CAST(r.payload -> '$.latency_ms' AS BLOB) END"""
+    if poll_at is not None:
+        fields += """, CASE WHEN json_valid(r.payload)
+                             THEN CAST(r.payload -> '$.checked_at' AS BLOB) END"""
+    else:
+        fields += ', NULL'
+    ranked = []
+    rows = _hint_rows(conn, identity, members, started, timeout, fields)
+    for endpoint, token, timing, observed in rows:
+        until = _time_hint(token)
+        if poll_at is not None:
+            # A future observation must reach the API validator even above the latency limit.
+            checked = _time_hint(observed)
+            if checked is None or checked > poll_at:
+                until = None
+        if until is not None and until <= valid_after:
+            continue
+        latency = _latency_hint(timing) if until is not None else None
+        if latency is not None and max_latency_ms is not None and latency > max_latency_ms:
+            continue
+        # Uncertain keys precede every real latency, including zero.
+        ranked.append((-1 if latency is None else latency, -(until or math.inf), members[endpoint], endpoint))
     ranked.sort()
     return ranked
 
@@ -486,6 +544,41 @@ def _cached_candidates(conn, args, countries, geo, cap, defer_country=False, *, 
     return members, selected
 
 
+def _ordered_matches(members, ranked, read, want, fastest):
+    """Yield admitted rows in order, pausing between delivery and replacements."""
+    candidates = list(members) if ranked is None else [row[-1] for row in ranked]
+    best = []
+    start = 0
+    while start < len(candidates):
+        cutoff = None
+        step = 400
+        if ranked is not None:
+            bound = ranked[start][:-1]
+            if fastest:
+                # Every unread key is at least bound. A rejected row never
+                # enters the heap, and ambiguous keys are all inspected first.
+                while best and best[0][0] <= bound:
+                    yield heapq.heappop(best)[1]
+            elif len(best) == want and bound >= (-best[-1]['valid_until'], best[-1]['proxy']):
+                break
+            step = min(64, max(16, want)) if start == 0 else 64
+        elif not fastest and len(best) == want:
+            cutoff = best[-1]['valid_until']
+        rows = read(candidates[start:start + step], cutoff)
+        start += step
+        if fastest:
+            for row in rows:
+                key = (row.get('latency_ms', math.inf), -row['valid_until'], row['proxy'])
+                heapq.heappush(best, (key, row))
+        else:
+            best = heapq.nsmallest(want, chain(best, rows), key=lambda row: (-row['valid_until'], row['proxy']))
+    if fastest:
+        while best:
+            yield heapq.heappop(best)[1]
+    else:
+        yield from best
+
+
 def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=None, include_latency=False,
            type_evidence=None, max_latency_ms=None, sort=None):
     """Read one private snapshot. No run, source fetch, measurement or cache write."""
@@ -516,30 +609,21 @@ def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=No
         # reader resolve their recency before comparing any deadlines.
         unique = tuple(db.primary_key(wb.conn, 'results')) == db.RESULTS_KEY
         ranked = None
-        if (not fastest and unique and sqlite3.sqlite_version_info >= (3, 38)
+        if (unique and sqlite3.sqlite_version_info >= (3, 38)
                 and len(members) >= max(32, args.want * 2)):
-            ranked = _deadline_order(wb.conn, identity, members, now + min_valid_seconds, started, timeout,
-                                     poll_at=now if poll is not None else None)
-            candidates = [row[2] for row in ranked]
-        else:
-            candidates = list(members)
-        best = []
-        start = 0
-        while start < len(candidates):
+            poll_at = now if poll is not None else None
+            if fastest:
+                ranked = _latency_order(wb.conn, identity, members, now + min_valid_seconds, started, timeout,
+                                        poll_at=poll_at, max_latency_ms=max_latency_ms)
+            else:
+                ranked = _deadline_order(wb.conn, identity, members, now + min_valid_seconds, started, timeout,
+                                         poll_at=poll_at)
+
+        def read(ids, cutoff):
+            nonlocal check_delivery
+            check_delivery = True
             if time.monotonic() - started >= timeout:
                 raise Refusal('deadline')
-            cutoff = best[-1]['valid_until'] if not fastest and len(best) == args.want else None
-            if ranked is not None and cutoff is not None:
-                if ranked[start][:2] >= (-cutoff, best[-1]['proxy']):
-                    break
-                cutoff = None  # An earlier ambiguous row need not win an address tie.
-            # A short request often fills from the first ranked batch.
-            # Resume normal batch sizes if any of those rows failed admission.
-            step = 400
-            if ranked is not None:
-                step = min(64, max(16, args.want)) if start == 0 else 64
-            ids = candidates[start:start + step]
-            start += step
             window = (','.join('?' for _ in ids), ids)
             rows = _matches(wb, identity, selected, policy, denylist, minimum, now, window, poll=poll,
                             members=members if unique else None, cutoff=cutoff, include_latency=include_latency,
@@ -547,19 +631,14 @@ def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=No
                             type_evidence=(lambda row: type_evidence(row, config['targets'])) if type_evidence else None)
             if max_latency_ms is not None:
                 rows = (row for row in rows if row.get('latency_ms', math.inf) <= max_latency_ms)
-            if fastest:
-                # Expiry cannot bound a latency winner. Keep the admitted prefix
-                # (at most 5000) to replace any fast row expiring during the read.
-                best.extend(rows)
-            else:
-                best = heapq.nsmallest(args.want, chain(best, rows), key=lambda row: (-row['valid_until'], row['proxy']))
-        if fastest:
-            best.sort(key=lambda row: (row.get('latency_ms', math.inf), -row['valid_until'], row['proxy']))
+            return rows
+
         # Fill countries only for the answer, including any replacements.
         # A long read must not return an address already expired at delivery.
-        items = best[:args.want]
-        offset = len(items)
-        while True:
+        check_delivery = True
+        ordered = _ordered_matches(members, ranked, read, args.want, fastest)
+        items = list(islice(ordered, args.want))
+        while check_delivery:
             if defer_country:
                 for start in range(0, len(items), 400):
                     page = {item['proxy']: item for item in items[start:start + 400]}
@@ -571,12 +650,17 @@ def cached(wb, args, countries, *, cap, min_valid_seconds=0, timeout=15, poll=No
             if at < now or time.monotonic() - started >= timeout:
                 raise Refusal('deadline')
             items = [row for row in items if row['valid_until'] > at + min_valid_seconds]
-            if len(items) == args.want or offset == len(best):
+            if len(items) == args.want:
                 break
-            while offset < len(best) and len(items) < args.want:
-                if best[offset]['valid_until'] > at + min_valid_seconds:
-                    items.append(best[offset])
-                offset += 1
+            # Even if a resumed scan rejects every remaining row, time may
+            # have advanced enough to expire another member of the answer.
+            check_delivery = False
+            for row in ordered:
+                check_delivery = True
+                if row['valid_until'] > at + min_valid_seconds:
+                    items.append(row)
+                    if len(items) == args.want:
+                        break
         missing = args.want - len(items)
         return dict(cached_only=True, collection_id=args.collection, profile_id=args.profile,
                     profile_revision=args.profile_revision, requested=args.want, found=len(items),

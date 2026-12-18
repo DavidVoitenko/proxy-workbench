@@ -105,7 +105,7 @@ With `PROXY_WORKBENCH_FETCH_UPSTREAM=1`, a caller authorized to look up a
 [private delivery](owner-fetch.md) with the session and delivery ID can also
 request the proxy protocol, host, port and ID for up to 120 seconds.
 Share the session only with callers you trust with this information.
-Credentials and the proxy address stay out of the HAR.
+Credentials and the proxy address stay out of the HAR. The optional `owner-har --include-upstream` lookup prints the address to the terminal.
 
 **Optional proxy network check.** Under Gateway, **Check my IP** sends
 a direct request to `api64.ipify.org` after confirmation and then sends

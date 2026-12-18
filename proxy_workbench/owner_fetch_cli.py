@@ -46,6 +46,8 @@ def _parser():
                         help='save a new private session file alongside one successful HAR')
     parser.add_argument('--session-file', metavar='FILE', action=_Selection,
                         help='read latest delivery locally, or continue with --save-session and a GET')
+    parser.add_argument('--include-upstream', action='store_true',
+                        help='print the private upstream address for this exact saved delivery, no new GET')
     parser.add_argument('--report-unavailable', action='store_true',
                         help='pause the service for the latest delivery in --session-file, without a GET')
     source = parser.add_mutually_exclusive_group()
@@ -162,6 +164,9 @@ def _post(port, token, body):
                 reason = 'check transfer, fixture consent, headers, body and SHA-256'
             if response.status_code == 403 and ('client_session' in body or 'save_session' in body):
                 reason = 'check access, HAR and feedback permission, scope and session expiry or reuse'
+            if body.get('include_upstream') and response.status_code in (403, 409):
+                reason = ('check upstream permission, session expiry and delivery ID' if response.status_code == 403
+                          else 'no unambiguous upstream was recorded for this delivery')
             raise _Error(f'Desktop HTTP {response.status_code}, {reason}')
         if (response.headers.get('content-type', '').split(';')[0] != 'application/json'
                 or response.headers.get('content-encoding', 'identity') != 'identity'):
@@ -275,8 +280,27 @@ def _public_card(card):
     return {k: v for k, v in card.items() if k != 'delivery_id'}
 
 
+def _checked_endpoint(row):
+    """Never copy unvalidated fields, credentials or a mismatched ID into the terminal."""
+    from . import db, gateway
+
+    if type(row) is not dict or set(row) != {'endpoint_id', 'protocol', 'host', 'port'}:
+        raise ValueError
+    scheme, host, port = row['protocol'], row['host'], row['port']
+    if (type(scheme) is not str or scheme not in gateway.SUPPORTED or type(port) is not int
+            or not 1 <= port <= 65535 or type(host) is not str or not 1 <= len(host) <= 253):
+        raise ValueError
+    authority = f'[{host}]' if ':' in host else host
+    uri = f'{scheme}://{authority}:{port}'
+    if gateway._relay_exit(uri) != uri or db.endpoint_id(uri) != row['endpoint_id']:
+        raise ValueError
+    return row
+
+
 def _local(args, token, pair, receipt):
     body = dict(pair, feedback='unavailable') if args.report_unavailable else dict(client_session=pair['client_session'])
+    if args.include_upstream:
+        body = dict(pair, include_upstream=True)
     try:
         raw, delay = _post(args.port, token, body)
         result = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
@@ -286,8 +310,14 @@ def _local(args, token, pair, receipt):
                 raise ValueError
             report = result
         else:
+            if args.include_upstream:
+                if type(result) is not dict or result.get('delivery_id') != pair['delivery_id']:
+                    raise ValueError
+                endpoint = _checked_endpoint(result.pop('upstream'))
             report = _public_card(result)
             report['current'] = result['delivery_id'] == pair['delivery_id']
+            if args.include_upstream:
+                report['upstream'] = endpoint
     except (httpx.HTTPError, OSError, ValueError, TypeError, KeyError, RecursionError):
         raise _Error('session operation failed, check Desktop and service pause') from None
     if receipt:
@@ -343,6 +373,8 @@ def _run(args):
     if args.entry is not None and args.repeat is None and args.repeat_fixture is None:
         raise _Error('--entry requires --repeat or --repeat-fixture')
     local = args.session_file is not None and args.save_session is None
+    if args.include_upstream and (not local or args.report_unavailable):
+        raise _Error('--include-upstream requires a read-only --session-file lookup')
     if args.report_unavailable and not local:
         raise _Error('--report-unavailable requires --session-file without a recording')
     if local or args.save_session is not None:

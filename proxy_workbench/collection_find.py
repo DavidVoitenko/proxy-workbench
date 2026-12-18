@@ -1,4 +1,4 @@
-"""Desktop quick-find. Use only frozen private queues created by the desktop."""
+"""Desktop quick-find. Read private measurements or run approved frozen queues."""
 from __future__ import annotations
 
 from contextlib import closing
@@ -15,10 +15,10 @@ from .http_outcomes import service_stop
 from .source_assessment import Refusal
 
 
-_START_FIELDS = frozenset({
-    'action', 'confirm', 'collection_id', 'profile_id', 'profile_revision', 'protocol', 'countries',
-    'want', 'max_items', 'max_requests', 'max_bytes', 'deadline', 'workers', 'rate',
-})
+_SEARCH_FIELDS = frozenset({'action', 'collection_id', 'profile_id', 'profile_revision',
+                            'protocol', 'countries', 'want', 'max_items'})
+_START_FIELDS = _SEARCH_FIELDS | {'confirm', 'max_requests', 'max_bytes', 'deadline', 'workers', 'rate'}
+_SAVED_FIELDS = _SEARCH_FIELDS | {'max_latency_ms'}
 
 
 def _integer(value, high):
@@ -34,9 +34,7 @@ def _identity(value):
     return value
 
 
-def _settings(payload):
-    if set(payload) - _START_FIELDS or payload.get('confirm') is not True:
-        raise Refusal('permission')
+def _search_args(payload):
     profile = _identity(payload.get('profile_id'))
     protocol = payload.get('protocol', 'all')
     if '@' in profile or profile == 'unprofiled' or protocol not in proxytool.PROTOCOLS:
@@ -57,11 +55,33 @@ def _settings(payload):
     return SimpleNamespace(
         collection=_identity(payload.get('collection_id')), profile=profile,
         profile_revision=_integer(payload.get('profile_revision'), 2**31 - 1),
-        protocol=protocol, countries=countries, want=want, max_items=cap,
+        protocol=protocol, countries=countries, want=want, max_items=cap)
+
+
+def _settings(payload):
+    if set(payload) - _START_FIELDS or payload.get('confirm') is not True:
+        raise Refusal('permission')
+    return SimpleNamespace(
+        **vars(_search_args(payload)),
         max_requests=_integer(payload.get('max_requests', 100), 1_000_000),
         max_bytes=_integer(payload.get('max_bytes', 8 * 1024**2), 1024**3),
         deadline=_integer(payload.get('deadline', 60), 86400),
         workers=_integer(payload.get('workers', 8), 64), rate=_integer(payload.get('rate', 8), 100))
+
+
+def _saved(app, payload):
+    if set(payload) - _SAVED_FIELDS:
+        raise Refusal('invalid')
+    args = _search_args(payload)
+    limit = payload.get('max_latency_ms')
+    if 'max_latency_ms' in payload and (type(limit) not in (int, float) or not 0 < limit <= 600000):
+        raise Refusal('invalid')
+    # cached owns its read transaction. app.read_connection() would begin a nested one.
+    with closing(db.connect(app.data / db.DB_FILENAME, read_only=True)) as conn:
+        result = quick_find.cached(proxytool.Workbench(app.data, conn=conn), args, args.countries,
+                                   cap=args.max_items, sort='latency', max_latency_ms=limit)
+    result.update(protocol=args.protocol, countries=sorted(args.countries), sort='latency', max_latency_ms=limit)
+    return result
 
 
 def _recent(conn):
@@ -481,6 +501,8 @@ def handler(app, payload):
         action = payload.get('action')
         if payload == {'action': 'options'}:
             value = _options(app)
+        elif action == 'saved':
+            value = _saved(app, payload)
         elif action in ('start', 'wizard'):
             value = _start(app, payload)
         elif action in ('resume', 'advance') and set(payload) == {'action', 'job_id', 'last_seq', 'confirm'}:
