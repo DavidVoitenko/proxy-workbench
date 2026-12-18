@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from collections import defaultdict
 from fractions import Fraction
+import hashlib
+import hmac
 import json
 import re
 from statistics import median
@@ -235,8 +237,47 @@ def _journal_reference(text, entry):
     return dict(journal=har.journal_selection(journal_id, entry))
 
 
+def review_exchange(raw, digest, pin, *, plain):
+    """Verify original file bytes and approved body separately for CLI and Desktop."""
+    if (not 0 < len(raw) <= har.MAX_HAR_BYTES
+            or any(type(value) is not str or not re.fullmatch('[a-f0-9]{64}', value) for value in (digest, pin))
+            or not hmac.compare_digest(hashlib.sha256(raw).hexdigest(), digest)):
+        raise ValueError('invalid_exchange_digest')
+    document = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+    har.check_layout(document, fixture_sha256=pin, text_role='primary' if plain else None, exchange=True)
+    har_report_compare.analyze(document, 'recording', {'owner.invalid'})
+    item, = document['log']['entries']
+    response = item['response']
+    report = dict(kind='owner_exchange', result=item['_result'], status=response['status'],
+                  received_bytes=response['_receivedBytes'], time_ms=item['time'], **har.response_sizes(response),
+                  request=item['request'], response=response, timings=item['timings'],
+                  route=item['_workbenchRoute'], redaction=item['_workbenchRedaction'])
+    return document['log'][har.SCOPE_FIELD], report
+
+
+def _exchange_selection(item):
+    if type(item) is not dict or set(item) not in (
+            {'har', 'har_sha256', 'fixture_sha256'}, {'har', 'har_sha256', 'text_sha256'}):
+        raise ValueError
+    plain = 'text_sha256' in item
+    return review_exchange(_uploaded(item['har'], har.MAX_HAR_BYTES), item['har_sha256'],
+                           item['text_sha256' if plain else 'fixture_sha256'], plain=plain)
+
+
+def _desktop_exchange(payload):
+    scope, before = _exchange_selection(payload['before'])
+    result = dict(kind='owner_exchange_review', before=before)
+    if 'after' in payload:
+        other, after = _exchange_selection(payload['after'])
+        result.update(after=after, same_scope=scope == other)
+    return result
+
+
 def desktop(payload):
     """Inspect a saved series or compare two, without the live fetch service."""
+    if (type(payload) is dict and payload.get('mode') == 'exchange'
+            and set(payload) in ({'mode', 'before'}, {'mode', 'before', 'after'})):
+        return _desktop_exchange(payload)
     if type(payload) is dict and set(payload) == {'mode', 'har', 'entry'} and payload['mode'] == 'journal_reference':
         return _journal_reference(payload['har'], payload['entry'])
     if type(payload) is dict and set(payload) == {'mode', 'before', 'after'} and payload['mode'] == 'fixtures':

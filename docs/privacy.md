@@ -16,6 +16,14 @@ The [offline release verifier](signing.md) reads `https://slsa.dev/provenance/v1
 
 [Scheduled private GitHub export](export-events.md) is optional. Its local preview and workflow generator send nothing. A separately installed job sends selected, checked HTTP and SOCKS5 addresses, ports and measurement times to `api.github.com` with the job token. Anyone with repository read access can copy them. Expiration and revocation stop new uploads. History and copies remain. Never put `approval.json`, the selection file or Workbench data in the repository.
 
+When [resuming a provider list](provider-adapters.md), the encrypted
+file can contain downloaded account data, a URL digest and the server's
+validator. Only the same provider request can reuse that progress.
+A [mixed Telegram export](telegram-profile.md) contains readable logins,
+passwords and MTProto secrets. Keep the HTML and source files private.
+[Comparing recorded exchanges](owner-fetch.md) reads the approved bodies
+and headers in the local session without sending another request.
+
 When you [check a route through a personal HTTPS proxy](personal.md),
 the first proxy sees your address and the second proxy's IP. The second
 sees the first proxy's address and the destination. Independent checks

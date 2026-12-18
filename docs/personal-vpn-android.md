@@ -66,9 +66,10 @@ rejects the entire export. You can also prepare this local file yourself.
    Approve Android's VPN prompt.
    The phone checks a DNS answer through that server at startup and every
    15 minutes. No public checking service or proxy listener is required.
-3. Use **Переподключить и проверить** for an immediate retry or choose
-   another row and tap **Переключить сервер**. Recovery retries only the
-   current server unless you approved the rest of the pool. With approval
+3. To [switch servers without disconnecting](#switch-servers-without-disconnecting),
+   choose another row and tap **Переключить сервер**, then **Перейти на №…**.
+   A manual check makes one attempt. During normal operation, automatic
+   recovery retries only the current server unless you approved the rest of the pool. With approval
    a failed DNS check advances through the list. If all fail, the service
    normally waits 15 minutes before trying again. A successful TCP DNS
    check does not verify UDP, IPv6 or every application.
@@ -87,6 +88,29 @@ The app routes both IP families through Android's
 excludes its own UID for the encrypted transport. Ordinary DNS can be
 visible between your server and resolver. There is no always-on mode.
 Revocation or termination of the app can restore ordinary networking.
+
+### Switch servers without disconnecting
+
+With the VPN running and an eligible network available, select another
+number and tap **Переключить сервер**. Check the old and new numbers,
+server names, addresses, DNS and session settings. **Отмена** or leaving
+the app before confirmation discards the review. If the session or
+network changes, review the selection again.
+
+Tap **Перейти на №…**. The VPN keeps its existing Android interface and
+both routes. It closes the old connections and blocks covered traffic
+until the chosen server passes the TCP DNS check. Existing transfers
+can break. Wait for **DNS через туннель работает** next to the new
+number. The pool order, mobile-only restriction and backup permission
+stay the same. Normal recovery resumes after success.
+
+**Отменить переход** cancels a check in progress. After cancellation,
+an error or a network interruption during that check, traffic stays
+blocked. There is no automatic retry, backup attempt or return to the
+previous server, even if the network comes back. On an eligible network
+choose another row, or tap **Переподключить и проверить** and confirm
+**Повторить №…** for one attempt on the displayed row. **Отключить**
+ends the VPN and restores ordinary networking.
 
 ### Edit the saved pool
 
@@ -318,6 +342,10 @@ still require device testing.
 The JVM recovery test simulated a return to the same network, a change
 during the retry wait, repeated network changes, stale worker results,
 Wi-Fi pauses, loss of cellular validation and a stop with a retry pending.
+It also exercised manual changes, stale confirmations, cancellation,
+failure without retries and backup permission after a successful switch.
+Uninterrupted Android routing and closure of old connections during a
+manual switch still require a device test.
 A loopback test checked that the core waits for socket approval and refuses
 a closed control channel. Cellular socket binding and Wi-Fi transitions on
 Android remain untested. The unsigned arm64 APK and the separate

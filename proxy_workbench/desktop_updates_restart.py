@@ -139,7 +139,9 @@ def _restart(app, package, expected):
         raise check.Refusal(_FAILED)
     with ExitStack() as stack:
         stamps = {}
-        for path in (app, package, fallback, point, key_path, record):
+        key_stamp, key = updates._read_key(key_path)
+        required = (app, package, fallback, point, record)
+        for path in required if key_stamp is None else (*required, key_path):
             stack.enter_context(install._pin(path))
             stamps[path] = check._stamp(path)
         workspace = stack.enter_context(ExitStack())
@@ -147,11 +149,14 @@ def _restart(app, package, expected):
 
         def unchanged():
             stopped()
+            if key_stamp is None:
+                updates._require_key(key_path, None)
             for path, stamp in stamps.items():
                 check._require_unchanged(path, stamp)
 
         _, saved = receipt.read(record)
-        _, key = updates._read_key(key_path)
+        if updates._read_key(key_path) != (key_stamp, key):
+            raise check.Refusal('changed_during_check')
         if (key != expected['key'] or saved['previous'] != win.PRODUCT_VERSION
                 or saved['previous_gui_sha256'] != expected['previous'] or saved['signer'] != expected['signer']
                 or saved['recovery_sha256'] != expected['recovery']):

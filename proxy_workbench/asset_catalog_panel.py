@@ -123,7 +123,7 @@ def _geoip(app, payload):
             _require((restore, version, digest) == pending.request, 'install_plan_mismatch')
 
     data = dist._local(app.data)
-    key = data / 'asset-publisher.pub'
+    key = catalog._workspace_key(data)
     cache = data / 'signed-assets'
     root = cache / f'v{version}'
     args = SimpleNamespace(command='verify', version=version, confirm_sha256=digest, public_key_file=key,
@@ -136,7 +136,7 @@ def _geoip(app, payload):
             _require(0 <= time.monotonic() - pending.mono < _TTL
                      and 0 <= time.time() - pending.wall < _TTL, 'install_plan_mismatch')
         _require(not app.running(), 'geoip_busy')
-        _require(country._stamp(key), 'public_key_missing')
+        _require(catalog._workspace_key(data) == key, 'changed_file')
         if not restore:
             for path in (cache, root):
                 dist._safe(dist._local(path).lstat(), directory=True)
@@ -150,7 +150,7 @@ def _geoip(app, payload):
         if restore:
             result = country.restore(args, guard=guard, require_signed_live=True)
         else:
-            result = catalog._verify(root, pipx_mirror._key(cache, key), args, guard=guard)
+            result = catalog._verify(root, catalog._key(cache, key), args, guard=guard)
         if applying:
             app.geo_cache = (None, None)
             return dict(ok=True, code=result['code'], applied=True, version=version)
@@ -188,7 +188,7 @@ def _mirror_source(data):
              and bundles._version(plan['version']) and bundles._digest(plan['catalog_sha256']),
              'invalid_mirror_plan')
     asset_catalog_mirrors.sources(plan['mirrors'], assets=True)
-    public = pipx_mirror._key(cache, key)
+    public = catalog._key(cache, key)
     _require(stamp == _stamp(path), 'changed_file')
     return dict(plan, publisher=catalog._sha(public)), _stamp(cache.parent, folder=True)
 

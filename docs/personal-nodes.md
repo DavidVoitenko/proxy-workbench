@@ -10,9 +10,9 @@ Use only nodes and the HTTPS test service you operate.
 
 Keep one through eight nodes in a private local UTF-8 file with the
 extension `.conf`. Use one link per line, a Base64 encoding of the complete
-link list, or a Clash or Mihomo list in
-[YAML](#import-a-clash-or-mihomo-yaml-list) or
-[JSON](#import-a-clash-or-mihomo-json-list).
+link list, a Clash or Mihomo list in [YAML](#import-a-clash-or-mihomo-yaml-list)
+or [JSON](#import-a-clash-or-mihomo-json-list), or a
+[sing-box JSON list](#import-a-sing-box-json-list).
 The limit is 16 KiB for the file and 4,096 ASCII characters per link.
 [Desktop](#combine-several-private-files-in-desktop) and the
 [CLI](#combine-several-private-files-in-the-cli) can combine several
@@ -152,6 +152,66 @@ invalid row rejects the whole file. Full core configurations,
 provider URLs, routing rules, plugins and certificate exceptions are
 unsupported. Workbench builds its own restricted configuration from
 the validated rows.
+
+### Import a sing-box JSON list
+
+Save only the `outbounds` array inside a JSON object in a private
+`nodes.conf`. Include one to eight nodes you operate. In **Gateway →
+Personal nodes**, enter the absolute file path and your HTTPS service
+name, then choose **Review nodes**. In the [CLI](#use-the-cli), pass
+the same file to `node-port --conf`.
+
+Your [pinned private HTTPS subscription](#fetch-a-pinned-private-subscription)
+can return the same JSON. Keep only the publisher URL in `source.conf`
+and obtain the SHA-256 of the exact response separately. Review the
+numbered protocols before approving node checks.
+
+Replace all three placeholders with your own values.
+
+```json
+{
+  "outbounds": [
+    {
+      "type": "trojan",
+      "tag": "Office",
+      "server": "<public IPv4>",
+      "server_port": 443,
+      "password": "<private password>",
+      "tls": {
+        "enabled": true,
+        "server_name": "<certificate hostname>",
+        "insecure": false
+      }
+    }
+  ]
+}
+```
+
+Every row requires a `type`, a literal public IPv4 string in `server`
+and an integer `server_port` from 1 to 65535. Use the UUID, password
+and key rules for links above, with JSON escaping only.
+
+| `type` | Additional required fields |
+| --- | --- |
+| `vless` | `tls`, `uuid` |
+| `vmess` | `tls`, `uuid`, `security` set to `"auto"`, `alter_id` set to integer `0` |
+| `trojan` | `tls`, `password` |
+| `hysteria2` | `tls`, `password` |
+| `tuic` | `tls`, `uuid`, `password` |
+| `shadowsocks` | `method`, `password` containing the AEAD password or padded Base64 key for Shadowsocks 2022 |
+
+- Use `tls.enabled` set to `true` and a lower-case certificate hostname
+  in `tls.server_name`. Omit `tls.insecure` or set it to `false`.
+  Hysteria 2 and TUIC also accept `tls.alpn` set to `["h3"]`.
+  Omit the entire `tls` object for Shadowsocks.
+- Omit `network` or set it to `"tcp"`. An optional `tag` must be unique
+  within the list and contain 1–128 printable characters without leading
+  or trailing spaces. Workbench discards tags after validation.
+
+A duplicate key or node, an invalid row or any extra setting rejects the
+entire list with `invalid_node_list`. This includes full client profiles,
+inbounds, routing, DNS, selectors, detours, plugins and custom TLS options.
+Workbench builds its own restricted configuration from the validated nodes.
 
 ### Use a private QUIC server
 
@@ -1165,6 +1225,13 @@ Stopping the client can also restore a direct route. This file is separate
 from the administrator-installed default-route service.
 
 ## Verification scope
+
+The [sing-box import tests](../tests/test_group240.py) compare all six
+types with Clash rows and exported outbounds. They check the same mixed
+batch through the CLI and Desktop handler with simulated downloads,
+core and probes. A separate offline `sing-box check` with version 1.14.9
+accepted a synthetic eight-row list including both Shadowsocks 2022 key
+sizes. This check starts no server and sends no test requests.
 
 The [mixed Android export tests](../tests/test_pool239.py) use loopback
 Chrome with simulated downloads from publishers, core and node probes.

@@ -586,8 +586,8 @@ The example keeps line 1 for Clash and lines 1 and 2 for sing-box.
 Repeat the successful preview with all the same arguments and one
 `--confirm "$CONFIRMATION"`. Every client must pass again before the
 whole folder appears. Give each recipient only their file. Keep the JSON
-report privately for the mapping and omission history. The usual manifest
-and recheck commands cover the exact saved files.
+report privately for the mapping and omission history. With `--with-manifest`
+you can [reissue the selections after an update](#reissue-different-selections-after-an-update).
 
 ## Write the reviewed bundle
 
@@ -848,6 +848,7 @@ Choose a new directory outside all original bundles under a trusted
 local parent. The owner must have permission to use **every** profile.
 If any profile has logins, add `--confirm-credentials` to both commands.
 Each new copy retains the exact checked bytes, including any credentials.
+To narrow one selection, use the [numbered target](#reissue-different-selections-after-an-update).
 
 For example, preview two new bundles against a reviewed server snapshot.
 
@@ -929,6 +930,59 @@ uses `sing-box@1.15.0` for future checks. The new installed releases
 become the minimum versions for those checks. If two saved profiles
 would get the same filename, `duplicate_client` stops the reissue.
 Use distinct releases or create a fresh bundle from the source export.
+
+### Reissue different selections after an update
+
+For new `--per-client-subsets` exports, `bundle.json` records the protocol of
+each original line, the file ordering and each target's allowed protocols.
+This includes the protocol and position of lines skipped by every target.
+It stores no addresses, credentials or original URIs. Keep the manifest
+private. Older readers may reject this format. Older bundles still support
+exact reissue. To narrow a bundle without this mapping, start a fresh
+export from the reviewed URI list.
+
+Use the ordinary single or batch reissue command. Workbench restores the
+limits automatically, even after a sing-box label changes. By default it
+checks and copies each saved profile unchanged. No original URI file is
+needed. To further restrict sing-box in the [earlier example](#keep-a-different-selection-for-each-client),
+preview with its **saved** label and the smaller set of protocols.
+
+```sh
+python -m proxy_workbench device-bundle \
+  --recheck ./devices --manifest-sha256 "$MANIFEST_SHA256" \
+  --server-requirements ./current-server.json \
+  --minimum-client clash 1.19.35 --minimum-client sing-box@1.14.9 1.11.0 \
+  --check-client clash /opt/clients/mihomo "$MIHOMO_SHA256" \
+  --check-client sing-box@1.14.9 /opt/clients/sing-box "$SING_BOX_SHA256" \
+  --confirm-client-check --confirm-owner --reissue ./updated-devices \
+  --client-protocols sing-box@1.14.9 http,https --table
+```
+
+Add `--confirm-credentials` if the saved profiles include logins.
+Compare `previous_client_protocols` with `client_protocols` and
+`previous_included_records` with `included_records`. The new
+`omitted_records` use the original line numbers. The example removes
+line 2 from sing-box and leaves Clash unchanged. It cannot add back line 3.
+If the default member disappears, the first remaining member in
+`output_records` becomes the default. Widening a limit or leaving a client
+empty is refused.
+
+For each **new** omission, the preview exits 2 with
+`omission_approval_required`. Add the exact option printed for it, such as
+`--approve-client-omission sing-box@1.14.9 2 "$SING_2"`. In a batch, prefix
+the target with the bundle number in command order on both options, for
+example `--client-protocols bundle-02/sing-box@1.14.9 http,https` and
+`--approve-client-omission bundle-02/sing-box@1.14.9 2 "$SECOND_SING_2"`.
+Review `bundles[].omissions` for the corresponding digests. Changing the
+order, policy, pins, destination or selection requires a fresh preview.
+
+Once all omissions are approved, every pinned client checks its proposed
+file. Keep the approvals when repeating with the single top-level
+`--confirm` digest. Workbench verifies all clients again and publishes
+the entire result together. Save the new manifest digest for each bundle.
+The next reissue inherits the narrower limits without requesting approval
+for those omissions again. A damaged file or a failed client check blocks
+publication and cannot be approved as an omission.
 
 ## Compatibility boundaries
 

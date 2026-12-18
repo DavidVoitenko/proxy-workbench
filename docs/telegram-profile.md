@@ -13,8 +13,9 @@ after explicit confirmation. Neither mode opens Telegram or changes settings.
 
 ## Desktop
 
-With your encrypted file unlocked, you can download the page without
-closing Workbench or using the command line.
+With your encrypted file unlocked, you can download your SOCKS5 page
+without closing Workbench or using the command line. To add MTProto,
+you also need [checks saved by the CLI](#combine-checked-socks5-and-mtproto).
 
 1. In **Sources → My proxies**, select up to 1,000 of your personal accounts
    and click **Telegram QR**. Only password-protected SOCKS5 accounts in the
@@ -40,6 +41,34 @@ or locking the file invalidates it. Workbench checks the selected accounts
 again before releasing the page. If a check expires, an account changes,
 a local rule blocks it or a link is too long, the whole download is
 cancelled. Click **Telegram QR** again to review the current selection.
+
+### Add MTProto to the Desktop page
+
+1. Follow step 1 above, then click **Add MTProto** before choosing the
+   final rows. Enter two **full local paths** on the Workbench computer.
+   Use the original MTProto JSON file and the checks JSON written by
+   `--save-checks`. If the original was a list of links, select **My source
+   contains links instead of JSON**. Keep both files
+   [private](#export-your-own-mtproto-addresses). Moving or replacing the
+   original breaks the link to the checks, even with identical contents.
+2. Confirm that you own those servers and allow Workbench to read the two
+   files. Click **Preview both protocols**. This starts a new selection.
+   Desktop verifies the saved checks offline. An ordinary terminal report
+   cannot replace the checks file. Only successful replies from the last
+   15 minutes qualify. For a double check, the first reply determines
+   expiry and the slower reply determines the displayed latency.
+3. Select at least one row per protocol, up to 32 total. Match SOCKS5 rows
+   to the table and MTProto rows to the original JSON array or link file,
+   starting at 1. MTProto addresses and secrets stay out of the preview.
+   Results are sorted by latency separately for each protocol.
+4. Confirm ownership and approve **plaintext usernames, passwords and
+   MTProto secrets**. **Download Telegram HTML** saves
+   `telegram-mixed.html` with a separate setup link and QR code per row.
+   Keep it private. If either file changes or a selected check expires
+   during export, start again with current checks.
+
+Desktop makes no new probes and does not launch Telegram. A recorded
+reply cannot establish Telegram identity, login or call support.
 
 ## Prepare and export
 

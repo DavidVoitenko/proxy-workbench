@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 from . import asset_catalog as catalog, asset_catalog_bundles as bundles, asset_catalog_geoip as country
 from . import asset_catalog_filter as filters, corporate_bundle as files, geo, geoip, offline_kit as kit
-from . import pipx_mirror, vpn_distribution as dist
+from . import vpn_distribution as dist
 from .asset_catalog_geoip import _stamp
 from .offline_delivery import _read_bounded
 from .pipx_update import _json, _require, _sha
@@ -114,13 +114,13 @@ def _watch(paths):
     return {path: _revision(path) for path in paths}
 
 
-def _restore_inputs(target, folder, cache, key, selection):
+def _restore_inputs(target, folder, cache, selection):
     # Check parents before children. Directory changes invalidate the history
     # listing, and chmod on an older version invalidates that directory itself.
     history = folder.parent
     watched = _watch((target.parent.parent, target.parent, history))
     watched.update(_watch(path for path in history.iterdir() if path.name.startswith('v')))
-    watched.update(_watch((cache, key, selection, target, geo.meta_path(target),
+    watched.update(_watch((cache, selection.parent / 'asset-publisher.pub', selection, target, geo.meta_path(target),
                            selection.parent / 'signed-filter.json')))
     watched.update(_watch(folder / name for name in (
         catalog._CATALOG, catalog._SIGNATURE, 'before.json', 'set-plan.json',
@@ -150,8 +150,8 @@ def country_revision(path, *, revalidate=False):
         if committed or highest and country._filter_plan(folder):
             cache, key, selection = bundles._locations(target.parent.parent, allow_missing_cache=True)
             if os.name == 'posix':
-                watched = _restore_inputs(target, folder, cache, key, selection)
-            public = pipx_mirror._key(cache, key)
+                watched = _restore_inputs(target, folder, cache, selection)
+            public = catalog._key(cache, key)
             selected = bundles._read(selection, public)
             if committed:
                 digest = _restored_digest(target, folder, public, selected, current=False, watched=watched)
@@ -227,7 +227,7 @@ def restore(args, *, check=None, require_filter=False):
 
 
 def _restore(args, cache, key, selection, target, history, writer, check, require_filter):
-    public = pipx_mirror._key(cache, key)
+    public = catalog._key(cache, key)
     highest, latest = country._latest(history, public, allow_pending=True)
     _require(highest == args.version, 'version_mismatch')
     catalog._confirm(latest, args.confirm_sha256)
@@ -247,7 +247,7 @@ def _restore(args, cache, key, selection, target, history, writer, check, requir
     current = dict(version=highest, catalog_sha256=args.confirm_sha256)
     old_folder = history / f"v{previous['version']}"
     meta = geo.meta_path(target)
-    paths = [key, selection, target, meta, checkpoint, pending, committed,
+    paths = [selection.parent / 'asset-publisher.pub', selection, target, meta, checkpoint, pending, committed,
              *(folder / name for name in ('catalog.json', 'catalog.sig', 'applied', 'restored', 'set-applied',
                                           'set-status', 'before.json', 'previous.gz', 'previous.meta.json')),
              *(old_folder / name for name in ('catalog.json', 'catalog.sig', 'applied', 'restored'))]
@@ -323,7 +323,7 @@ def _restore(args, cache, key, selection, target, history, writer, check, requir
         _require(identity == _stamp(selection.parent, folder=True)
                  and all(_stamp(path) == stamp for path, stamp in revisions.items())
                  and _sha(_read_bounded(checkpoint, 8192, 'invalid_set_history')) == args.original_sha256
-                 and public == pipx_mirror._key(cache, key)
+                 and public == catalog._key(cache, key)
                  and (highest, latest) == country._latest(history, public, allow_pending=True), 'changed_file')
         for root, doc, inventory, _ in releases:
             dist._safe(dist._local(root).lstat(), directory=True)

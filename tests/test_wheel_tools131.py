@@ -83,7 +83,7 @@ class WheelResources(unittest.TestCase):
                        'asset_catalog_filter', 'target_health_https', 'ssh_port_cost',
                        'ssh_host', 'ssh_host_worker', 'vpn_trust_panel', 'vpn_invite_guides',
                        'match_union', 'backup_recovery',
-                       'owner_fetch_har_series', 'cli_sources', 'cli_direct', 'cli_backup', 'source_provenance',
+                       'owner_fetch_har_series', 'cli_sources', 'cli_direct', 'cli_backup', 'cli_pool', 'source_provenance',
                        'desktop_updates_restart', 'device_bundle_linux', 'personal_dial', 'scrapoxy_port',
                        'group_network_lab', 'network_lab', 'network_recovery', 'proposal_sample', 'source_sample',
                        'private_matches', 'phone_control_port', 'api_job_reads', 'api_collections',
@@ -119,6 +119,6 @@ class WheelResources(unittest.TestCase):
                        'desktop_updates_windows', 'desktop_updates_install', 'target_health_history',
                        'target_health_transfer',
                        'update_preflight_mirrors',
-                       'region_presets', 'history_partition', 'grants_panel', 'export_events', 'web_bot_auth', 'signed_playwright', 'signed_scrapy'):
+                       'region_presets', 'region_mirrors', 'history_partition', 'grants_panel', 'export_events', 'web_bot_auth', 'signed_playwright', 'signed_scrapy'):
             with self.subTest(module=module), self.assertRaisesRegex(ValueError, module + r'\.py is absent'):
                 verify(sample_wheel(omit=f'proxy_workbench/{module}.py'))

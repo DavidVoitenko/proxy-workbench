@@ -13,7 +13,7 @@ does not send an API key, contact the dashboard or count as a remote sync.
 | [Decodo Residential](#decodo-residential) | API key, exact proxy username and proxy password | One selected active sub-user, the default HTTPS gateway and reported traffic. |
 | [Proxy-Seller](https://docs.proxy-seller.com/api-v2/actions-with-proxies-2/retrieve-active-proxy) | API key or [local JSON](personal-import.md) | Active v2 entries with an HTTP port, login and password. A local file requires no key. |
 
-**Preview list** is a read operation initiated by the user. The app supplies credentials only to the selected provider host, never to a location supplied by an earlier page. A sync never orders proxies or buys bandwidth. Responses are bounded to 1,000 records, 4 MiB and a 30-second budget. Duplicate records, empty usable lists, unrecognized data and failed pages leave saved accounts in place. Proxy-Cheap and Proxy-Seller must send the whole list in one response. Workbench rejects unsolicited ranges, including a `Content-Range` header on HTTP 200. Only a [requested Decodo suffix](#resume-an-interrupted-decodo-user-list) can complete a list with HTTP 206. Pending and expired Proxy-Cheap rows are excluded. Automatic refresh waits for any open review in the same storage mode to finish.
+**Preview list** is a read operation initiated by the user. The app supplies credentials only to the selected provider host, never to a location supplied by an earlier page. A sync never orders proxies or buys bandwidth. Responses are bounded to 1,000 records, 4 MiB and a 30-second budget. Duplicate records, empty usable lists, unrecognized data and failed pages leave saved accounts in place. Workbench rejects unsolicited ranges, including a `Content-Range` header on HTTP 200. HTTP 206 can complete a requested download for [Proxy-Cheap or Proxy-Seller](#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) or [Decodo](#resume-an-interrupted-decodo-user-list). Pending and expired Proxy-Cheap rows are excluded. Automatic refresh waits for any open review in the same storage mode to finish.
 
 All four providers can ask Workbench to pause manual and automatic refreshes.
 
@@ -50,14 +50,36 @@ before sending a request. Check the connection before refreshing again.
 The check survives an interrupted download or a closed review. Applying
 the complete list or disconnecting the account clears it.
 
-Each attempt requests one fresh, complete list. Workbench keeps no partial
-response or ETag for these providers and rejects a `Link` header, a range,
-or an unexpected HTTP 304 or 412. The saved entries stay available during
-recovery. Review missing IDs and changes to an existing ID's endpoint,
+### Resume an interrupted Proxy-Cheap or Proxy-Seller list
+
+Choose the usual **Refresh** action for the same account and unlocked
+encrypted file. An enabled schedule also resumes when due. Workbench
+can reuse downloaded bytes after a broken connection or timeout if the
+server advertises `Accept-Ranges: bytes`, supplies a strong ETag and the
+full length, and permits storage. These conditions were tested with
+synthetic responses. Support on live accounts is unverified. Preview,
+session storage and the system password store start over after a break.
+
+Workbench seals the partial bytes, ETag and length inside the encrypted
+file. A changed endpoint, account, credential, managed entry revision,
+automatic setting or interval invalidates the saved bytes. Workbench
+drops incompatible progress and stops before sending a request. Check
+the connection and refresh again to start over.
+
+The next GET sends `Range` and `If-Range` to the same fixed endpoint.
+HTTP 206 must return the exact remaining range and length with the same
+strong ETag. An inconsistent response clears progress. HTTP 200 replaces
+the partial download. HTTP 412 or 416 discards the saved bytes before
+one fresh GET. Provider pauses apply to both requests.
+
+Workbench checks the entire reconstructed list for duplicates, size and
+record limits and rejects pagination, a `Link` header or HTTP 304. The
+previous entries stay available until validation and any required review
+finish. Review missing IDs and changes to an existing ID's endpoint,
 login or password with **Apply changes**. This includes Proxy-Cheap access
-changes when recovering from a pause in an encrypted file. Additions alone
-can proceed automatically. Replacing an access retains its local traffic
-limit, recorded usage and outstanding reservations.
+changes after a pause or a resumed download in an encrypted file.
+Additions alone can proceed automatically. Replacing an access retains
+its local traffic limit, recorded usage and outstanding reservations.
 
 ## Review a provider list before applying it
 
@@ -291,9 +313,9 @@ The calendar's `batch` field holds the current or last result for this session.
 After an interrupted or incomplete download, reopen the calendar and choose
 **Retry failed accounts**. Review the provider and storage names in the
 confirmation. Each confirmed retry starts a new batch. With a compatible
-encrypted file checkpoint, Webshare can resume an interrupted page and
-Decodo can resume an interrupted user list. Other list downloads restart
-from the beginning. The last successful list remains available
+encrypted file checkpoint, Webshare can resume an interrupted page.
+Proxy-Cheap, Proxy-Seller and Decodo can resume an interrupted list.
+Other downloads restart from the beginning. The last successful list remains available
 until the full response passes validation. Removing a managed ID still
 requires separate review.
 
@@ -408,12 +430,13 @@ storage mode. Preview does not save progress.
 
 ## Proxy-Seller
 
-Use **Sources → Providers → Proxy-Seller**. The account-wide [active-list endpoint](https://docs.proxy-seller.com/api-v2/actions-with-proxies-2/retrieve-active-proxy) places your key inside the HTTPS path. The provider may retain the path in its server logs. Review the [access controls for your key](https://docs.proxy-seller.com/api-v2/authorization). Workbench makes a single GET without system proxies, redirects or HTTPX client URL logging. It never uses an entry's rotation or renewal link. Use **Add my proxies** with a saved JSON file if you prefer to keep the key outside Workbench.
+Use **Sources → Providers → Proxy-Seller**. The account-wide [active-list endpoint](https://docs.proxy-seller.com/api-v2/actions-with-proxies-2/retrieve-active-proxy) places your key inside the HTTPS path. The provider may retain the path in its server logs. Review the [access controls for your key](https://docs.proxy-seller.com/api-v2/authorization). Workbench sends GET requests without system proxies, redirects or HTTPX client URL logging. It never uses an entry's rotation or renewal link. Use **Add my proxies** with a saved JSON file if you prefer to keep the key outside Workbench.
 
 The linked account accepts the grouped response for IPv4, IPv6, mobile, ISP, mix and mixed ISP lists, with an optional resident list. Every row must be active and include a unique provider ID. Only the HTTP port is imported. A paginated `items` response, duplicate ID, unsupported authorization or incomplete group set stops sync. A single-type JSON export can still be reviewed as a manual import. A malformed response leaves the current account unchanged. The provider's country label is not treated as an observed exit country.
 
-After an interrupted refresh, choose **Refresh Proxy-Seller** to retrieve
-the complete list again once any provider pause ends. Workbench rejects
+After an interrupted refresh, choose **Refresh Proxy-Seller** to
+[resume or restart the download](#resume-an-interrupted-proxy-cheap-or-proxy-seller-list)
+once any provider pause ends. Workbench rejects
 responses with a `Link` header, a continuation marker or an unsolicited
 HTTP 304. It never requests a continuation page.
 
@@ -431,4 +454,4 @@ list and check the added, changed and removed counts before confirming.
 3. Register the adapter in `ADAPTERS`. Also register the stable source ID and display label in [provider_sync.py](../proxy_workbench/provider_sync.py) and the desktop picker. Link keys include the source prefix. Existing unprefixed keys belong only to Webshare. Keep the provider hostname fixed in code. The storage and one-time preview must refer to the same account. Do not repurpose the Webshare key.
 4. Exercise the new adapter with `httpx.MockTransport`. Cover a failed second page, invalid credentials, quota limits, changed passwords, manual collisions, a locked vault and an active gateway. Include the provider's host and opt-out controls in both privacy guides.
 
-Run `python -m unittest tests.test_provider_sync tests.test_provider_sync_recovery tests.test_provider_lists tests.test_file_vault` for the shared behavior. These tests use synthetic credentials and temporary indexes.
+Run `python -m unittest tests.test_provider_sync tests.test_provider_sync_recovery tests.test_provider_lists tests.test_sync240 tests.test_file_vault` for the shared behavior. These tests use synthetic credentials and temporary indexes.

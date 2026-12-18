@@ -1324,6 +1324,36 @@ consent or content errors, unsafe files and failed integrity checks exit 2.
 Honor any `Retry-After` in full. Unset `PROXY_WORKBENCH_FETCH_HAR_EXCHANGE`
 and restart Desktop to revoke the feature.
 
+### Inspect saved exchanges in Desktop
+
+1. Open **Results → Inspect saved exchanges**. Choose one original
+   `owner-har --exchange` file (up to 4 KiB). Keep the private file
+   permissions in place. The browser cannot verify them.
+2. Enter the **HAR SHA-256** saved separately from the recording summary.
+   Select **JSON** or **text/plain** and enter the **Body SHA-256** from
+   the approved test data. Each value needs 64 lowercase hex digits.
+   Deriving either value from the file under review defeats that check.
+3. Click **Verify and inspect**. Review the placeholder request, status,
+   retained headers, exact test body and final line break, byte counts,
+   timings, tunnel tag and redactions. TLS is part of connection time.
+   The wait ends when the response headers arrive.
+4. For a side-by-side comparison, select **Compare with a second exchange**,
+   choose the second file, provide its format and both independent digests,
+   then click **Verify and compare**. The report marks changed headers and
+   compares body bytes. For matching formats it also lists changed fields.
+   Before and After follow selection order. Start times are placeholders.
+   A different approved body, preset or listener run changes the recording
+   scope. Across scopes the route tags cannot establish a change of proxy.
+5. Click **Clear** to discard selections, digests and results. Changing
+   languages, leaving Results or leaving the page also clears the panel.
+
+The browser checks the original file digest before submitting the contents
+and both digests to the authenticated local Desktop handler. Desktop
+rechecks each file in memory using the same checks as `--review-exchange`.
+If either file fails, neither report appears. No filename or path is sent,
+no copy is saved and no GET is repeated. This works with signed GET disabled
+and requires no running group, fetch token or signing key.
+
 ## Record a verified test response
 
 Use this option to check the language sent to a diagnostic page and

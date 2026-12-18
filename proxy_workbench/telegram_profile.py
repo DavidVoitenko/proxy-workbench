@@ -13,6 +13,7 @@ from html import escape
 from importlib.resources import files
 import json
 import os
+from pathlib import Path
 import re
 from secrets import token_hex
 import sqlite3
@@ -309,8 +310,18 @@ def _vault_results(desk, rows, selected):
     return chosen, results
 
 
+def _desktop_mtproto(paths):
+    from . import workspace_transfer
+    source, checks, links = paths
+    try:
+        return _checked_mtproto(source, checks, links=links)
+    except (ProfileError, workspace_transfer.WorkspaceTransferError, OSError, ValueError):
+        # Do not disclose paths or distinguish missing files from invalid input.
+        raise personal.PersonalError('telegram_checks') from None
+
+
 def _desktop_preview(desk, body):
-    if (set(body) != {'ids', 'expected_accesses'} or type(body['ids']) is not list
+    if (set(body) - {'mtproto'} != {'ids', 'expected_accesses'} or type(body['ids']) is not list
             or not 1 <= len(body['ids']) <= personal.MAX_ROWS):
         raise personal.PersonalError('invalid_selection')
     desk._telegram_preview = None
@@ -327,9 +338,35 @@ def _desktop_preview(desk, body):
         rows.append(dict(token=token, position=public['file_row'], latency_ms=item['latency_ms'],
                          valid_until=item['checked_at'] + core.DEFAULT_MAX_AGE_SECONDS))
     rows.sort(key=lambda row: row['latency_ms'])
+    result = dict(rows=rows, seconds=personal.PREVIEW_SECONDS, limit=MAX_BATCH)
+    paths = receipt = None
+    mt_bindings = {}
+    if 'mtproto' in body:
+        files = body['mtproto']
+        if (type(files) is not dict or files.keys() != {'source', 'checks', 'links', 'confirm'}
+                or type(files['links']) is not bool
+                or any(type(files[k]) is not str or not Path(files[k]).is_absolute()
+                       or os.name == 'nt' and not re.fullmatch('[a-zA-Z]:', Path(files[k]).drive)
+                       for k in ('source', 'checks'))):
+            raise personal.PersonalError('telegram_checks')
+        if files['confirm'] is not True:
+            raise personal.PersonalError('confirmation_required')
+        if not rows:
+            return result
+        paths = files['source'], files['checks'], files['links']
+        receipt, entries = _desktop_mtproto(paths)
+        if not entries:
+            raise personal.PersonalError('telegram_checks')
+        result['mtproto'] = []
+        for public, _, _ in sorted(entries.values(), key=lambda entry: (entry[0]['latency_ms'], entry[0]['file_row'])):
+            token = token_hex(16)
+            mt_bindings[token] = public['file_row']
+            result['mtproto'].append(dict(public, token=token))
     if rows:
-        desk._telegram_preview = time.monotonic() + personal.PREVIEW_SECONDS, bindings
-    return dict(rows=rows, seconds=personal.PREVIEW_SECONDS, limit=MAX_BATCH)
+        # Keep paths and the checks fingerprint, never MTProto secrets.
+        desk._telegram_preview = (time.monotonic() + personal.PREVIEW_SECONDS, bindings,
+                                  mt_bindings, paths, receipt)
+    return result
 
 
 def _desktop_export(desk, body):
@@ -342,11 +379,22 @@ def _desktop_export(desk, body):
     if body.get('confirm') is not True or body.get('confirm_credentials') is not True:
         raise personal.PersonalError('confirmation_required')
     preview = desk._telegram_preview
-    if not preview or not preview[1].keys() >= set(tokens):
+    if not preview:
         raise personal.PersonalError('telegram_stale')
+    deadline, bindings, mt_bindings, paths, receipt = preview
+    if not set(tokens) <= (bindings.keys() | mt_bindings.keys()):
+        raise personal.PersonalError('telegram_stale')
+    chosen = [bindings[token] for token in tokens if token in bindings]
+    numbers = [mt_bindings[token] for token in tokens if token in mt_bindings]
+    if not chosen or paths and not numbers:
+        raise personal.PersonalError('invalid_selection')
     desk._telegram_preview = None
-    deadline, bindings = preview
-    chosen = [bindings[token] for token in tokens]
+
+    def mt_selection():
+        proof, entries = _desktop_mtproto(paths)
+        if proof != receipt or not entries.keys() >= set(numbers):
+            raise personal.PersonalError('telegram_stale')
+        return sorted((entries[n] for n in numbers), key=lambda entry: entry[0]['latency_ms'])
 
     def current():
         rows = _candidates(desk, [key for key, *_ in chosen])
@@ -361,11 +409,19 @@ def _desktop_export(desk, body):
             raise personal.PersonalError('telegram_stale')
         return rows
 
-    _, results = _vault_results(desk, current(), [proof for _, proof, _, _ in chosen])
-    content = _page(results).decode('utf-8')
+    candidates = current()
+    mt = mt_selection() if paths else []
+    _, results = _vault_results(desk, candidates, [proof for _, proof, _, _ in chosen])
+    content = _combined_page(results, mt) if mt else _page(results)
+    if mt:
+        mt_selection()
     current()
     _require_fresh(results)
-    return dict(filename='telegram-socks5.html', content=content, count=len(results))
+    now = time.time()
+    if any(not public['checked_at'] <= now < public['valid_until'] for public, _, _ in mt):
+        raise personal.PersonalError('telegram_stale')
+    return dict(filename='telegram-mixed.html' if mt else 'telegram-socks5.html',
+                content=content.decode('utf-8'), count=len(results) + len(mt))
 
 
 def desktop(desk, action, body):
@@ -793,13 +849,28 @@ def _saved_checks(raw, snapshot, entries):
         raise ProfileError('invalid_mtproto_checks') from None
 
 
-def _combined_rows(args, desk):
-    source = _mtproto_source((args.mtproto or args.mtproto_links)[0])
-    entries = {item.number: item for item in _mtproto_rows(*source, links=bool(args.mtproto_links)).values()}
-    saved = _private_source(args.mtproto_checks[0])
+def _checked_mtproto(path, checks_path, *, links):
+    source = _mtproto_source(path)
+    entries = {item.number: item for item in _mtproto_rows(*source, links=links).values()}
+    saved = _private_source(checks_path)
     checks = _saved_checks(saved[0], source, entries)
-    rows = {}
     receipt = hashlib.sha256(json.dumps(saved[1]).encode() + saved[0]).hexdigest()
+    now = time.time()
+    results = {}
+    for row in checks:
+        number = row['file_row']
+        deadline = row.get('first_check', row)['checked_at'] + core.DEFAULT_MAX_AGE_SECONDS
+        if row['checked_at'] <= now < deadline:
+            public = dict(file_row=number, checked_at=row['checked_at'], valid_until=deadline,
+                          latency_ms=row.get('worst_latency_ms', row['latency_ms']))
+            results[number] = public, entries[number], row
+    return receipt, results
+
+
+def _combined_rows(args, desk):
+    receipt, mt = _checked_mtproto((args.mtproto or args.mtproto_links)[0], args.mtproto_checks[0],
+                                   links=bool(args.mtproto_links))
+    rows = {}
     now = time.time()
 
     def add(protocol, number, proof, checked, deadline, latency, value):
@@ -823,12 +894,21 @@ def _combined_rows(args, desk):
             add('socks5', public['file_row'], proof, checked, checked + core.DEFAULT_MAX_AGE_SECONDS,
                 public['latency_ms'], (item, endpoint))
 
-    for row in checks:
-        number = row['file_row']
-        deadline = row.get('first_check', row)['checked_at'] + core.DEFAULT_MAX_AGE_SECONDS
-        add('mtproto', number, 'mtproto', row['checked_at'], deadline,
-            row.get('worst_latency_ms', row['latency_ms']), (entries[number], row))
+    for public, item, row in mt.values():
+        add('mtproto', public['file_row'], 'mtproto', public['checked_at'], public['valid_until'],
+            public['latency_ms'], (item, row))
     return rows
+
+
+def _combined_page(socks, mt):
+    sections = '<h2>SOCKS5</h2>\n'
+    sections += ''.join(_section(item, i, grouped=True) for i, item in enumerate(socks, 1))
+    sections += '<h2>MTProto</h2>\n'
+    for i, (public, item, row) in enumerate(mt, len(socks) + 1):
+        details = _mtproto_details(row) + f'<p>Measurement expires {_utc(public["valid_until"])}</p>'
+        sections += _link_section(i, item.authority, item.link, details, grouped=True)
+    warning = 'usernames, passwords and MTProto secrets' if socks[0].credentials else 'MTProto secrets'
+    return _document('SOCKS5 and MTProto', sections, len(socks) + len(mt), warning, 'Telegram identity, login or calls')
 
 
 def _combined(args, desk=None):
@@ -868,14 +948,7 @@ def _combined(args, desk=None):
             if any(not row['checked_at'] <= now < row['valid_until'] for row, _ in chosen):
                 raise ProfileError('stale_result')
 
-        sections = '<h2>SOCKS5</h2>\n'
-        sections += ''.join(_section(item, i, grouped=True) for i, item in enumerate(socks, 1))
-        sections += '<h2>MTProto</h2>\n'
-        for i, (public, item, row) in enumerate(mt, len(socks) + 1):
-            details = _mtproto_details(row) + f'<p>Measurement expires {_utc(public["valid_until"])}</p>'
-            sections += _link_section(i, item.authority, item.link, details, grouped=True)
-        warning = 'usernames, passwords and MTProto secrets' if desk else 'MTProto secrets'
-        content = _document('SOCKS5 and MTProto', sections, len(chosen), warning, 'Telegram identity, login or calls')
+        content = _combined_page(socks, mt)
         workspace_transfer._publish_file(target, content, parent, recheck)
         return dict(status, written=True, format='html', count=len(chosen), socks5=len(socks), mtproto=len(mt))
     except ProfileError:

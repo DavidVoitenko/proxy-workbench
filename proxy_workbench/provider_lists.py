@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 from contextlib import nullcontext, suppress
+from dataclasses import dataclass
 import ipaddress
 import json
 import re
@@ -163,54 +164,133 @@ def _list_length(response):
     return length
 
 
-def _full_list_length(response):
-    # Neither single-response endpoint has a saved validator or a
-    # continuation contract. Never follow an advertised page.
-    if response.status_code in (401, 403):
-        raise personal.PersonalError('provider_key')
-    check_rate_limit(response)
-    if response.status_code in (304, 412) or (response.status_code == 200 and 'link' in response.headers):
+@dataclass(frozen=True, repr=False)
+class ListPrefix:
+    """Opaque wire bytes. Decode and validate only the reconstructed document."""
+    tag: str
+    total: int
+    raw: bytes
+    target: bytes
+
+
+def check_suffix(headers, offset, total, tag):
+    headers = headers.copy()
+    expected = f'bytes {offset}-{total - 1}/{total}'
+    if (headers.pop('content-range', None) != expected or strong_etag(headers) != tag
+            or headers.get('content-encoding', 'identity').lower() != 'identity'
+            or headers.get('content-length') != str(total - offset)
+            or 'transfer-encoding' in headers or 'multipart/' in headers.get('content-type', '').lower()):
         raise _invalid()
-    if response.status_code != 200:
-        raise personal.PersonalError('provider_unavailable')
-    return _list_length(response)
 
 
-def proxycheap(token, *, transport=None, cancelled=None):
-    if not isinstance(token, str):
-        raise personal.PersonalError('provider_key')
-    key, _, secret = token.partition('\n')
-    credentials(key, secret)
-    headers = {'X-Api-Key':key, 'X-Api-Secret':secret, 'Accept':'application/json', 'Accept-Encoding':'identity'}
-    deadline = time.monotonic() + 30
+def _list_body(response, prefix, checkpoint, keys, check, target):
+    headers = response.headers
+    if 'link' in headers or 'multipart/' in headers.get('content-type', '').lower():
+        raise _invalid()
+    if prefix:
+        if headers.get('accept-ranges', 'bytes').lower() != 'bytes':
+            raise _invalid()
+        check_suffix(headers, len(prefix.raw), prefix.total, prefix.tag)
+        total, tag = prefix.total, prefix.tag
+        raw = bytearray(prefix.raw)
+    else:
+        total, tag = _list_length(response), strong_etag(headers)
+        raw = bytearray()
+    resumable = (checkpoint and total and tag and 'transfer-encoding' not in headers
+                 and (prefix or headers.get('accept-ranges', '').lower() == 'bytes')
+                 and not any(key in tag for key in keys))
+    start = len(raw)
     try:
-        with httpx.Client(transport=transport, follow_redirects=False, trust_env=False, timeout=6) as client:
-            if cancelled and cancelled():
-                raise personal.PersonalError('unavailable')
-            with client.stream('GET', CHEAP_LIST, headers=headers) as reply:
-                declared = _full_list_length(reply)
-                raw = bytearray()
-                for chunk in reply.iter_bytes():
-                    if cancelled and cancelled():
-                        raise personal.PersonalError('unavailable')
-                    if len(chunk) + len(raw) > _LIMIT or time.monotonic() >= deadline:
-                        raise personal.PersonalError('provider_limit')
-                    raw.extend(chunk)
-                if time.monotonic() >= deadline:
-                    raise personal.PersonalError('provider_limit')
-                if declared is not None and declared != len(raw):
+        for chunk in response.iter_bytes():
+            check(resumable)
+            if len(raw) + len(chunk) > _LIMIT:
+                raise personal.PersonalError('provider_limit')
+            if total is not None and len(raw) + len(chunk) > total:
+                raise _invalid()
+            raw.extend(chunk)
+        check(resumable)
+        if total is not None and len(raw) != total:
+            if resumable and not prefix:
+                raise httpx.ReadError('incomplete')
+            raise _invalid()
+    except (httpx.TransportError, OSError):
+        if resumable and start < len(raw) < total:
+            checkpoint(ListPrefix(tag, total, bytes(raw), target))
+        raise
+    return raw
+
+
+def _download_list(url, headers, keys, transport, cancelled, prefix, checkpoint):
+    # The Seller key is in the HTTPS path. Bypass the client's full-URL
+    # INFO log, redirect handling and cookie jar, including on a fallback.
+    deadline = time.monotonic() + 30
+    target = hashlib.sha256(url.encode()).digest()
+    if prefix and (not checkpoint or prefix.target != target):
+        raise personal.PersonalError('provider_conflict')
+
+    def check(resumable=False):
+        if cancelled and cancelled():
+            raise personal.PersonalError('unavailable')
+        if time.monotonic() >= deadline:
+            if resumable:
+                raise httpx.ReadTimeout('deadline')
+            raise personal.PersonalError('provider_limit')
+
+    headers.update({'Accept': 'application/json', 'Accept-Encoding': 'identity'})
+    manager = nullcontext(transport) if transport is not None else httpx.HTTPTransport(trust_env=False)
+    with manager as wire:
+        for attempt in range(2):
+            check()
+            if attempt:
+                checkpoint(save=False)
+            request = httpx.Request('GET', url, headers=headers, extensions={'timeout': httpx.Timeout(6).as_dict()})
+            if prefix:
+                request.headers.update({'Range': f'bytes={len(prefix.raw)}-', 'If-Range': prefix.tag})
+            response = wire.handle_request(request)
+            try:
+                status = response.status_code
+                if status in (401, 403):
+                    raise personal.PersonalError('provider_key')
+                check_rate_limit(response)
+                if prefix and status in (200, 412, 416):
+                    # Revoke before consuming a replacement or issuing the
+                    # single fresh GET. The checkpoint rechecks the account.
+                    checkpoint(None)
+                    prefix = None
+                    if status != 200:
+                        continue
+                if status in (304, 412, 416) or (status == 206 and not prefix):
                     raise _invalid()
-        result = _cheap(_decode(raw.decode('utf-8-sig')))
-        for item in result:
+                if status not in (200, 206):
+                    raise personal.PersonalError('provider_unavailable')
+                return _list_body(response, prefix, checkpoint, keys, check, target)
+            finally:
+                response.close()
+
+
+def _read_list(url, headers, keys, parse, transport, cancelled, prefix, checkpoint):
+    try:
+        raw = _download_list(url, headers, keys, transport, cancelled, prefix, checkpoint)
+        rows = parse(_decode(raw.decode('utf-8-sig')))
+        for item in rows:
             if any(value == field or (len(value) >= 8 and value in field)
-                   for value in (key, secret)
+                   for value in keys
                    for field in (item.entry.username, item.entry.password, item.entry.endpoint.host)):
                 raise _invalid()
-        return result
+        return rows
     except (httpx.HTTPError, httpx.StreamError, OSError):
         raise personal.PersonalError('provider_unavailable') from None
     except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
         raise _invalid() from None
+
+
+def proxycheap(token, *, transport=None, cancelled=None, prefix=None, checkpoint=None):
+    if not isinstance(token, str):
+        raise personal.PersonalError('provider_key')
+    key, _, secret = token.partition('\n')
+    credentials(key, secret)
+    headers = {'X-Api-Key': key, 'X-Api-Secret': secret}
+    return _read_list(CHEAP_LIST, headers, (key, secret), _cheap, transport, cancelled, prefix, checkpoint)
 
 
 def _seller(doc, *, managed=False):
@@ -266,53 +346,11 @@ def _seller(doc, *, managed=False):
     return entries
 
 
-def proxyseller(token, *, transport=None, cancelled=None):
-    """Fetch the account-wide list exactly once. Never follow a returned URL.
-
-    The key is part of the HTTPS path. Call the transport directly to avoid
-    the HTTPX client's INFO log of the full URL. Don't inherit proxies, send
-    a referrer, follow redirects or reuse response cookies.
-    """
+def proxyseller(token, *, transport=None, cancelled=None, prefix=None, checkpoint=None):
     if not isinstance(token, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,1024}', token):
         raise personal.PersonalError('provider_key')
-    if cancelled and cancelled():
-        raise personal.PersonalError('unavailable')
-    deadline = time.monotonic() + 30
-    request = httpx.Request('GET', SELLER_BASE + token + '/proxy/list',
-                            headers={'Accept': 'application/json', 'Accept-Encoding': 'identity'},
-                            extensions={'timeout': httpx.Timeout(6).as_dict()})
-    try:
-        manager = nullcontext(transport) if transport is not None else httpx.HTTPTransport(trust_env=False)
-        with manager as wire:
-            response = wire.handle_request(request)
-            try:
-                declared = _full_list_length(response)
-                raw = bytearray()
-                for chunk in response.iter_bytes():
-                    if cancelled and cancelled():
-                        raise personal.PersonalError('unavailable')
-                    if len(raw) + len(chunk) > _LIMIT or time.monotonic() >= deadline:
-                        raise personal.PersonalError('provider_limit')
-                    raw.extend(chunk)
-            finally:
-                response.close()
-        if cancelled and cancelled():
-            raise personal.PersonalError('unavailable')
-        if time.monotonic() >= deadline:
-            raise personal.PersonalError('provider_limit')
-        if declared is not None and len(raw) != declared:
-            raise _invalid()
-        rows = _seller(_decode(raw.decode('utf-8-sig')), managed=True)
-        for item in rows:
-            entry = item.entry
-            if any(token == value or (len(token) >= 8 and token in value)
-                   for value in (entry.username, entry.password, entry.endpoint.host)):
-                raise _invalid()
-        return rows
-    except (httpx.HTTPError, httpx.StreamError, OSError):
-        raise personal.PersonalError('provider_unavailable') from None
-    except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
-        raise _invalid() from None
+    return _read_list(SELLER_BASE + token + '/proxy/list', {}, (token,), lambda doc: _seller(doc, managed=True),
+                      transport, cancelled, prefix, checkpoint)
 
 
 def _private_rows(rows):

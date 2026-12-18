@@ -27,8 +27,9 @@ public final class MainActivity extends Activity {
     private static final int PICK = 1, PREPARE = 2;
     private LinearLayout page;
     private TextView status;
-    private Button connect, stop, replace, forget, usb, check, promote, remove;
+    private Button connect, cancelSwitch, stop, replace, forget, usb, check, promote, remove;
     private AlertDialog preview;
+    private Recovery.Change switching;
     private CheckPanel checks;
     private UsbPanel mobile;
     private RadioGroup options;
@@ -102,6 +103,10 @@ public final class MainActivity extends Activity {
                 checks.open(vault, cellularOnly.isChecked(), index -> options.check(index + 1));
         });
         connect = button("Подключить", this::request);
+        cancelSwitch = button("Отменить переход", () -> {
+            Recovery<?> controls = TunnelService.controls(vault);
+            if (controls != null) controls.cancelManual();
+        });
         stop = button("Отключить", () -> startService(
             new Intent(this, TunnelService.class).setAction(TunnelService.STOP)));
         label("Только свои серверы Trojan TLS. Импортируйте локальный TXT с 1–8 строками. "
@@ -124,8 +129,8 @@ public final class MainActivity extends Activity {
                 load();
             }).show());
         label("Проверка DNS по TCP через выбранный сервер при подключении и каждые 15 минут. "
-            + "По умолчанию переключение вручную. После отказа всего пула повтор через 15 минут. "
-            + "При восстановлении сети VPN проверит сервер раньше. До проверки трафик заблокирован.", 14);
+            + "При автоматическом восстановлении повтор через 15 минут или при возвращении сети. "
+            + "При ручном переходе — одна попытка. До успешной проверки трафик заблокирован.", 14);
         mobile = new UsbPanel(this);
         usb = button("Мобильный прокси по USB", () -> {
             if (idle() && preview == null) mobile.open();
@@ -184,6 +189,48 @@ public final class MainActivity extends Activity {
     private void dismissPreview() {
         if (preview != null) preview.dismiss();
         preview = null;
+        switching = null;
+    }
+
+    private void reviewSwitch(int index) {
+        Recovery<?> controls = TunnelService.controls(vault);
+        Recovery.Change change = controls == null ? null : controls.review(index);
+        if (change == null) {
+            refresh();
+            return;
+        }
+        int from = change.from.index;
+        String action = from == index ? "Повторить №" : "Перейти на №";
+        AlertDialog window = new AlertDialog.Builder(this).setTitle("Проверка сервера без отключения VPN")
+            .setMessage("Сейчас №" + (from + 1) + "  " + vault.pool.nodes.get(from).label()
+                + "\nВыбран №" + (index + 1) + "  " + vault.pool.nodes.get(index).label()
+                + "\nDNS  " + vault.dns
+                + "\n\nТекущие соединения закроются. Трафик останется заблокирован до успешной проверки DNS. "
+                + "При ошибке или отмене после запуска нужен ручной выбор. Автоповтора не будет."
+                + (controls.cellularOnly ? "\nТолько мобильная сеть." : "\nОсновная сеть телефона.")
+                + (TunnelService.usesBackup ? " После успеха резерв разрешён." : " Резерв выключен."))
+            .setNegativeButton("Отмена", null).setPositiveButton(action + (index + 1), null).create();
+        switching = change;
+        preview = window;
+        window.setOnDismissListener(d -> {
+            if (preview == window) {
+                preview = null;
+                switching = null;
+            }
+        });
+        window.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        window.show();
+        Button approve = window.getButton(AlertDialog.BUTTON_POSITIVE);
+        approve.setFilterTouchesWhenObscured(true);
+        approve.setOnClickListener(v -> {
+            if (preview != window || !window.isShowing() || switching != change) return;
+            dismissPreview();
+            if (TunnelService.controls(vault) != controls || options.getCheckedRadioButtonId() != index + 1
+                    || !controls.confirm(change)) {
+                refresh();
+                notice("Состояние VPN изменилось. Проверьте выбор сервера");
+            }
+        });
     }
 
     private void edit(Pool.Edit action) {
@@ -219,7 +266,9 @@ public final class MainActivity extends Activity {
     private void refresh() {
         boolean up = TunnelService.active >= 0;
         boolean busy = pending >= 0 || TunnelService.starting();
-        if (up || busy) dismissPreview();
+        Recovery<?> controls = TunnelService.controls(vault);
+        boolean staleSwitch = switching != null && (controls == null || !controls.valid(switching));
+        if (busy || staleSwitch || up && switching == null) dismissPreview();
         check.setVisibility(!up && vault != null ? View.VISIBLE : View.GONE);
         check.setEnabled(!busy);
         if (up || busy) checks.stop();
@@ -243,7 +292,8 @@ public final class MainActivity extends Activity {
         status.setText(TunnelService.status + (vault == null ? "" : "\nDNS  " + vault.dns));
         connect.setText(!up ? "Подключить" :
             choice == TunnelService.active ? "Переподключить и проверить" : "Переключить сервер");
-        connect.setEnabled(choice >= 0 && vault != null && !busy);
+        connect.setEnabled(choice >= 0 && vault != null && !busy && (!up || controls != null && controls.canSelect()));
+        cancelSwitch.setVisibility(controls != null && controls.checkingManually() ? View.VISIBLE : View.GONE);
         stop.setVisibility(up ? View.VISIBLE : View.GONE);
         boolean multiple = vault != null && vault.pool.nodes.size() > 1;
         promote.setVisibility(multiple ? View.VISIBLE : View.GONE);
@@ -257,7 +307,13 @@ public final class MainActivity extends Activity {
 
     private void request() {
         if (vault == null || pending >= 0 || TunnelService.starting() || preview != null) return;
-        pending = options.getCheckedRadioButtonId() - 1;
+        int index = options.getCheckedRadioButtonId() - 1;
+        if (index < 0 || index >= vault.pool.nodes.size()) return;
+        if (TunnelService.active >= 0) {
+            reviewSwitch(index);
+            return;
+        }
+        pending = index;
         reviewed = vault.identity();
         pendingBackup = backup.isChecked() && vault.pool.nodes.size() > 1;
         pendingCellular = cellularOnly.isChecked();

@@ -19,6 +19,10 @@ from .branding import PRODUCT_VERSION, PROJECT_URL
 from .i18n import utf8_output
 
 
+# Set only in the staging tree for an operator-pinned build. The Desktop
+# publisher is a separate trust decision from the asset publisher.
+_BUILTIN_PUBLISHER = None
+
 FIELDS = frozenset(('product', 'version', 'url', 'size', 'sha256', 'channel', 'min_data_schema',
                     'max_data_schema', 'target_data_schema', 'key_id', 'signature'))
 MAX_MANIFEST = 64 * 1024
@@ -102,11 +106,22 @@ def _signed_fields(payload, *, catalog=False):
         fields, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode('utf-8')
 
 
-def _verify_publisher(payload, publisher_key, *, catalog=False):
-    # The trust anchor comes from the caller, never the download or its metadata.
-    if not isinstance(publisher_key, str) or not re.fullmatch('[a-fA-F0-9]{64}', publisher_key):
+def _publisher_key(public):
+    """A provisioned build cannot be redirected by a workspace or CLI option."""
+    if _BUILTIN_PUBLISHER is not None:
+        if type(_BUILTIN_PUBLISHER) is not bytes or len(_BUILTIN_PUBLISHER) != 32:
+            raise Refusal('trusted_public_key_required')
+        if public is None:
+            return _BUILTIN_PUBLISHER.hex()
+    if type(public) is not str or not re.fullmatch('[a-fA-F0-9]{64}', public):
         raise Refusal('trusted_public_key_required')
-    public = bytes.fromhex(publisher_key)
+    if _BUILTIN_PUBLISHER is not None and bytes.fromhex(public) != _BUILTIN_PUBLISHER:
+        raise Refusal('publisher_key_mismatch')
+    return public
+
+
+def _verify_publisher(payload, publisher_key, *, catalog=False):
+    public = bytes.fromhex(_publisher_key(publisher_key))
     if payload.get('key_id') != hashlib.sha256(public).hexdigest():
         raise Refusal('publisher_key_mismatch')
     try:
@@ -404,7 +419,7 @@ def _parser():
     parser.add_argument('--confirm-sha256',
                         help='SHA-256 of updates.json for fetch/staging, or of the recovery point for restore/rehearsal')
     parser.add_argument('--passphrase-stdin', action='store_true', help='read recovery passphrase from non-TTY stdin')
-    parser.add_argument('--publisher-key', help='independently trusted Ed25519 public key, 64 hexadecimal digits')
+    parser.add_argument('--publisher-key', help='trusted Ed25519 public key, 64 hex digits. Must match the built-in Desktop key if present')
     return parser
 
 
@@ -412,6 +427,12 @@ def main(argv=None):
     utf8_output()
     parser = _parser()
     args = parser.parse_args(argv)
+    if _BUILTIN_PUBLISHER is not None:
+        try:
+            args.publisher_key = _publisher_key(args.publisher_key)
+        except Refusal as exc:
+            print(json.dumps(dict(ok=False, applied=False, code=str(exc))))
+            return 1
     recovering = args.restore_recovery or args.verify_recovery or args.rehearse_recovery
     if args.fetch_target and args.fetch_version is None:
         parser.error('target selection is for fetch only')

@@ -271,8 +271,13 @@ observation can prevent an ETag even if its latency exceeds the limit.
 
 For a short latency-ranked list from a long job, Workbench scans the
 saved measurements and keeps a limited set of candidates in memory.
-It checks the leading candidates against the job and current access
-rules, replacing rejected items from the same set. If too few qualify
+When `max_latency_ms` rules out most measurements, Workbench can skip
+clearly slower results before ranking. Even if hundreds of remaining
+measurements tie, it can resolve the tie in batches without scanning
+the excluded results again.
+
+Workbench checks the leading candidates against the job and current
+access rules, replacing rejected items from the same set. If too few qualify
 or uncertain measurements could change the order, Workbench checks
 the full queue in the same database snapshot. Older databases also use
 the full reader. No new proxy checks run during this request.

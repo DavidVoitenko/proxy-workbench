@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "Proxy Workbench Local Port",
   "short_name": "Workbench Port",
-  "version": "3.2.0b6",
+  "version": "3.2.0b7",
   "description": "Explicit one-button toggle for a configured local 127.0.0.1 Proxy Workbench group port.",
   "permissions": [
     "proxy",

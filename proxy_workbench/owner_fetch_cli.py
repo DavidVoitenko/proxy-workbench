@@ -4,7 +4,6 @@ from __future__ import annotations
 import argparse
 from contextlib import ExitStack
 import hashlib
-import hmac
 import ipaddress
 import json
 import os
@@ -502,18 +501,9 @@ def _review_exchange(args):
     path, digest = args.review_exchange
     pin = args.fixture_sha256 or args.text_sha256
     try:
-        if not re.fullmatch('[a-f0-9]{64}', pin) or not re.fullmatch('[a-f0-9]{64}', digest):
-            raise ValueError
-        raw = _read(path)
-        if not hmac.compare_digest(hashlib.sha256(raw).hexdigest(), digest):
-            raise ValueError
-        document, _ = _sample(raw, fixture_sha256=pin, text_role='primary' if args.text_sha256 else None,
-                              exchange=True)
+        _, report = series.review_exchange(_read(path), digest, pin, plain=args.text_sha256 is not None)
     except (OSError, ValueError, TypeError, KeyError, RecursionError, OverflowError):
         raise _Error('check the private 0600 exchange, original HAR digest and approved body SHA-256') from None
-    item, = document['log']['entries']
-    report = dict(kind='owner_exchange', **_summary(item), request=item['request'], response=item['response'],
-                  timings=item['timings'], route=item['_workbenchRoute'], redaction=item['_workbenchRedaction'])
     print(json.dumps(report, allow_nan=False))
     return 0
 

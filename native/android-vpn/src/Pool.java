@@ -116,6 +116,10 @@ final class Pool {
             return new Selection(index, size, automatic);
         }
 
+        Selection select(int target) {
+            return target < 0 || target >= size ? null : new Selection(target, size, automatic);
+        }
+
         Selection afterFailure(boolean pathFailed, boolean previouslyHealthy) {
             // A local process error is not evidence against the current node.
             if (!automatic || !pathFailed) return new Selection(index, size, automatic, size, true);

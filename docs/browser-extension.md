@@ -8,8 +8,8 @@ Run from the source directory with a fresh output directory.
 
 ```sh
 python packaging/build_browser_extension.py build --target all --out dist --unpack
-python packaging/build_browser_extension.py verify dist/proxy-workbench-browser-chrome-3.2.0b6.zip --target chrome
-python packaging/build_browser_extension.py verify dist/proxy-workbench-browser-firefox-3.2.0b6.zip --target firefox
+python packaging/build_browser_extension.py verify dist/proxy-workbench-browser-chrome-3.2.0b7.zip --target chrome
+python packaging/build_browser_extension.py verify dist/proxy-workbench-browser-firefox-3.2.0b7.zip --target firefox
 ```
 
 Check for `"ok": true`. The build emits a SHA-256 sidecar for each ZIP. For a received package, supply `--sha256` followed by the expected digest from a trusted source. Structural checks alone cannot prove who built the archive. Load only a clean unpacked directory matching the verified ZIP.
@@ -18,7 +18,7 @@ The ZIP names, Firefox version and Chrome `version_name` use the desktop
 release string. Chrome requires an additional numeric `version`. Its fourth
 component is 10000 plus the alpha number, 20000 plus the beta number,
 30000 plus the release candidate number or 65535 for a final release.
-For example, `3.2.0b6` maps to `3.2.0.20006` and the final `3.2.0` maps
+For example, `3.2.0b7` maps to `3.2.0.20007` and the final `3.2.0` maps
 to `3.2.0.65535`. The package report includes this as `browser_version`.
 
 ## Load into a separate test profile

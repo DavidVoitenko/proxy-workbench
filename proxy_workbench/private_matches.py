@@ -238,6 +238,54 @@ _MEMBER_JOINS = """LEFT JOIN candidate_meta c ON c.proxy=e.canonical
                    CROSS JOIN membership m ON m.endpoint_id=e.id"""
 
 
+# Only plain positive JSON numbers can pass both integer-part tests.
+# For decimals, rounding can reach the next integer, never cross it.
+# Leave exponents, escapes, duplicate keys and the current second to the
+# exact token reader. A future observation can invalidate a poll even if slow.
+_KEEP_POSSIBLY_FAST = r"""
+    AND CASE WHEN typeof(r.payload)='text' AND json_valid(r.payload)
+                  AND r.payload NOT GLOB '*\*'
+                  AND r.payload NOT GLOB '*latency_ms"*latency_ms"*'
+                  AND r.payload NOT GLOB '*checked_at"*checked_at"*'
+                  AND CAST(r.payload -> '$.latency_ms' AS INTEGER) > ?
+                  AND (r.payload -> '$.latency_ms') NOT GLOB '*[eE]*'
+                  AND CAST(r.payload -> '$.checked_at' AS INTEGER) BETWEEN 1 AND ?
+                  AND (r.payload -> '$.checked_at') NOT GLOB '*[eE]*'
+             THEN 0 ELSE 1 END"""
+
+
+def _rank_reserve(limit):
+    return max(256, 2 * limit)
+
+
+def _filtered_hints(conn, source, values, key, queue_id, maximum, now, poll_at, limit):
+    """Read tie keys only for bounded batches that survived the ceiling."""
+    rows = conn.execute(f"SELECT r.endpoint_id {source} {_KEEP_POSSIBLY_FAST}", (*values, maximum, int(now) - 1))
+    rows.row_factory = None
+    size = min(2 * _rank_reserve(limit), conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - len(key) - 1)
+    ids = (endpoint for endpoint, in rows if isinstance(endpoint, str))
+    page = tuple(islice(ids, size))
+    # A short first batch never reaches compaction. Admission can
+    # settle every tie without a job or address hint in that case.
+    if len(page) < size:
+        fields = f"'',NULL,{quick_find._latency_fields(poll_at)},0,1"
+        binds = key
+    else:
+        fields = f"""CAST(r.proxy AS BLOB),NULL,{quick_find._latency_fields(poll_at, extra_keys=('job_id',))},
+                     CASE WHEN json_valid(r.payload) THEN (r.payload -> '$.job_id') IS json_quote(?) END,1"""
+        binds = (queue_id, *key)
+    # The current results key identifies exactly the observation matched
+    # by the job join above for the duration of this read transaction.
+    while page:
+        hints = conn.execute(f"""SELECT {fields} FROM results r
+                                 WHERE r.profile_id=? AND r.profile_revision=? AND r.access_id=?
+                                   AND r.access_revision=1 AND r.endpoint_id IN ({','.join('?' * len(page))})""",
+                             (*binds, *page))
+        hints.row_factory = None
+        yield from hints
+        page = tuple(islice(ids, size))
+
+
 def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum, valid_after, limit):
     """Keep a bounded prefix of likely winners and a lower bound on the rest."""
     poll_at = now if poll is not None else None
@@ -265,8 +313,8 @@ def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum, 
           AND r.profile_id=? AND r.profile_revision=? AND r.access_id=? AND r.access_revision=1
           AND r.observation_id IS j.observation_id
           {engine._KEEP_POSSIBLY_FRESH} {quick_find._KEEP_POSSIBLY_PASSING}"""
-    values = (queue.id, *bindings, identity.profile_id, identity.profile_revision,
-              engine.PUBLIC_ACCESS_ID, valid_after - 1)
+    key = (identity.profile_id, identity.profile_revision, engine.PUBLIC_ACCESS_ID)
+    values = (queue.id, *bindings, *key, valid_after - 1)
     network = "CASE WHEN json_valid(r.payload) THEN json_extract(r.payload,'$.network_id') IS ? END"
     if dense:
         # Network agreement only guides the choice of reader. Check it on
@@ -277,9 +325,11 @@ def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum, 
             return None
         latencies = [quick_find._latency_hint(timing)
                      for _, token, timing, _, same in sample if token and same]
-        if len(set(latencies)) >= 16 or (maximum is not None and sum(
-                value is not None and value > maximum for value in latencies) >= 16):
-            # Distinct timings or a selective ceiling usually leave few ties.
+        if maximum is not None and sum(value is not None and value > maximum for value in latencies) >= 16:
+            rows = _filtered_hints(conn, source, values, key, queue.id, maximum, now, poll_at, limit)
+            return _rank_hints(rows, dense, valid_after, poll_at, maximum, limit)
+        if len(set(latencies)) >= 16:
+            # Distinct timings usually leave few ties.
             # Use the best possible tie key (reused, empty address) until
             # admission. Every equal latency must then be read before output.
             timings = conn.execute(f"SELECT '',NULL,{quick_find._latency_fields(poll_at)},0,1 {source}", values)
@@ -303,7 +353,7 @@ def _rank_hints(rows, dense, valid_after, poll_at, maximum, limit, *, deferred=F
     members = {}
     ranked = []
     useful = False
-    reserve = max(256, 2 * limit)
+    reserve = _rank_reserve(limit)
     cutoff = None
     for address, declared, endpoint, token, timing, observed, direct, same_network in rows:
         # Multiple legacy items may refer to one endpoint, but the current

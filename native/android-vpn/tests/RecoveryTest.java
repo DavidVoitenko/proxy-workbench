@@ -13,6 +13,7 @@ public final class RecoveryTest extends Recovery<String> {
     private long time, due;
     private int updates;
     private String lastStatus, lastNetwork;
+    private boolean current = true;
 
     RecoveryTest(int start, boolean automatic) {
         this(start, automatic, false);
@@ -37,6 +38,7 @@ public final class RecoveryTest extends Recovery<String> {
         timer = null;
     }
     @Override void cancelWorker() { worker = null; }
+    @Override boolean current(String network) { return current; }
     @Override void status(int index, String message) {
         lastStatus = message;
         updates++;
@@ -310,6 +312,116 @@ public final class RecoveryTest extends Recovery<String> {
         vpn.order(0, 0);
     }
 
+    private static void switchServer() {
+        for (boolean backup : new boolean[]{false, true}) {
+            RecoveryTest vpn = new RecoveryTest(0, backup);
+            expect(vpn.review(1) == null);
+            vpn.connect("a");
+            Pool.Selection old = vpn.worker;
+            vpn.checked(old);
+            expect(vpn.review(-1) == null && vpn.review(3) == null);
+            Change abandoned = vpn.review(2);
+            Change move = vpn.review(1);
+            expect(move.from == old && move.target.index == 1 && vpn.worker == old);
+            RecoveryTest other = new RecoveryTest(0, backup);
+            other.connect("a");
+            expect(!other.confirm(move));
+            vpn.current = false;
+            expect(!vpn.confirm(move) && vpn.worker == old);
+            vpn.current = true;
+            expect(vpn.confirm(move) && vpn.worker == move.target && vpn.checkingManually());
+            expect(!vpn.confirm(move) && !vpn.confirm(abandoned) && vpn.review(2) == null);
+            int before = vpn.updates;
+            vpn.checked(old);
+            vpn.failed(old, true);
+            expect(vpn.updates == before && vpn.worker == move.target);
+            vpn.checked(vpn.worker);
+            vpn.cancelManual(); // Late cancel after success.
+            expect(vpn.worker == move.target && !vpn.checkingManually());
+            vpn.fail(true);
+            if (backup) vpn.order(0, 1, 2);
+            else {
+                vpn.order(0, 1);
+                expect(vpn.timer != null);
+            }
+        }
+    }
+
+    private static void manualFailure() {
+        for (boolean dns : new boolean[]{false, true}) {
+            RecoveryTest vpn = new RecoveryTest(2, true);
+            vpn.connect("a");
+            vpn.fail(false);
+            Runnable retry = vpn.timer;
+            expect(vpn.confirm(vpn.review(0)));
+            Pool.Selection interrupted = vpn.worker;
+            vpn.fail(dns);
+            expect(vpn.lastStatus.contains("вручную"));
+            retry.run();
+            vpn.checked(interrupted);
+            vpn.failed(interrupted, true);
+            vpn.connect("b");
+            vpn.advance(RETRY_MS * 2);
+            vpn.order(2, 0);
+            expect(vpn.timer == null && vpn.worker == null);
+            expect(vpn.confirm(vpn.review(0)));
+            Pool.Selection cancelled = vpn.worker;
+            vpn.cancelManual();
+            vpn.checked(cancelled);
+            vpn.failed(cancelled, true);
+            vpn.advance(RETRY_MS);
+            expect(vpn.timer == null && vpn.worker == null);
+            expect(vpn.confirm(vpn.review(1)));
+            vpn.current = false;
+            vpn.checked(vpn.worker);
+            expect(vpn.timer == null && vpn.worker == null && !vpn.checkingManually());
+            vpn.order(2, 0, 0, 1);
+        }
+    }
+
+    private static void switchDuringNetworkChange() {
+        RecoveryTest vpn = new RecoveryTest(0, true, true);
+        vpn.mobile("sim1");
+        expect(vpn.review(1) == null);
+        vpn.advance(SETTLE_MS);
+        Change stale = vpn.review(1);
+        vpn.lost("sim1");
+        vpn.mobile("sim1");
+        vpn.advance(RESUME_LIMIT_MS);
+        expect(!vpn.confirm(stale) && vpn.confirm(vpn.review(1)));
+        Pool.Selection interrupted = vpn.worker;
+        vpn.connect("wifi");
+        vpn.checked(interrupted);
+        vpn.failed(interrupted, true);
+        expect(vpn.review(1) == null && vpn.worker == null);
+        vpn.mobile("sim2");
+        vpn.advance(RETRY_MS);
+        vpn.order(0, 0, 1);
+        expect(vpn.confirm(vpn.review(2)) && vpn.lastNetwork.equals("sim2"));
+        Pool.Selection last = vpn.worker;
+        vpn.stop();
+        vpn.checked(last);
+        vpn.failed(last, true);
+        vpn.mobile("sim3");
+        vpn.advance(RETRY_MS);
+        expect(vpn.review(0) == null && !vpn.confirm(stale) && vpn.worker == null && vpn.timer == null);
+        vpn.order(0, 0, 1, 2);
+    }
+
+    private static void reviewDuringRetry() {
+        RecoveryTest vpn = new RecoveryTest(1, false);
+        vpn.connect("wifi");
+        vpn.fail(true);
+        Change stale = vpn.review(0);
+        expect(stale != null);
+        vpn.advance(RETRY_MS);
+        expect(!vpn.confirm(stale));
+        Change afterRetry = vpn.review(0);
+        vpn.stop();
+        expect(!vpn.confirm(afterRetry));
+        vpn.order(1, 1);
+    }
+
     public static void main(String[] args) {
         sameNetwork();
         findBackupAfterOutage();
@@ -319,6 +431,11 @@ public final class RecoveryTest extends Recovery<String> {
         successResetsPass();
         cellularSession();
         cellularRetry();
+        switchServer();
+        manualFailure();
+        switchDuringNetworkChange();
+        reviewDuringRetry();
+        System.out.println("Manual VPN server changes OK");
         System.out.println("VPN network recovery OK");
     }
 }

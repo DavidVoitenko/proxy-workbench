@@ -32,4 +32,4 @@ proxy-workbench
 
 [Первый запуск и вопросы](docs/manual.ru.md) · [Все инструкции](docs/README.md) · [Docker](docs/docker.md) · [Что изменилось](CHANGELOG.md) · [Приватность](docs/privacy.ru.md) · [MIT](LICENSE)
 
-[Предварительная версия 3.2.0b2](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0b2) устанавливается отдельно. Новые функции из рабочей ветки ещё не выпущены.
+**[Попробуйте 3.2.0b7](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0b7)** в отдельном окружении Python 3.11+ с новой папкой данных. Скачайте wheel или переносимый ZIP с исходниками и сверьте `SHA256SUMS`. [Инструкция к предрелизу](docs/manual.ru.md#install) включает новые функции. Нативные приложения VPN собираются отдельно.

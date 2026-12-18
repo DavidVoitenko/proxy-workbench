@@ -86,6 +86,7 @@ final class CoreSession implements Runnable {
         if (cancelled) return;
         Pool.Check result = Pool.Check.ERROR;
         try (LocalSocket channel = launch()) {
+            if (cancelled || !current(networks, network, cellularOnly)) throw new IOException();
             OutputStream output = channel.getOutputStream();
             if (descriptor == null) {
                 output.write(2);
@@ -119,7 +120,10 @@ final class CoreSession implements Runnable {
                     result = Pool.Check.PASSED;
                     break;
                 }
-                main.post(ready);
+                Process process = child;
+                main.post(() -> {
+                    if (!cancelled && process.isAlive()) ready.run();
+                });
                 deadline = SystemClock.elapsedRealtime() + 16 * 60 * 1000;
             }
         } catch (Exception ignored) {

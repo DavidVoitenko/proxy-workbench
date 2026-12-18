@@ -9,7 +9,7 @@ import sys
 import time
 
 from . import asset_catalog as catalog, corporate_bundle as files, geo, geoip, offline_kit as kit
-from . import pipx_mirror, vpn_distribution as dist
+from . import vpn_distribution as dist
 from .offline_delivery import _read_bounded
 from .pipx_update import _json, _require, _sha
 from .vpn_exits import VpnError
@@ -31,6 +31,9 @@ def _paths(data):
     _require(os.name != 'nt' or sys.version_info >= (3, 13), 'private_storage_unavailable')
     data = dist._local(data)
     _require(_stamp(data, folder=True), 'data_required')
+    if catalog._BUILTIN_PUBLISHER is not None:
+        # Standalone CLI verify --data and restore-geoip also address a workspace.
+        catalog._workspace_key(data)
     target = geoip.default_path(data)
     _stamp(target.parent, folder=True)
     return target, target.parent / '.signed-country'
@@ -195,7 +198,7 @@ def install(args, public, doc, signature, raw, unchanged, *, allow_current=False
     target, history = _paths(args.data)
     root = dist._local(args.directory)
     _require(not target.is_relative_to(root) and not root.is_relative_to(target.parent), 'unsafe_path')
-    _require(public == pipx_mirror._key(target.parent, args.public_key_file), 'changed_file')
+    _require(public == catalog._key(target.parent, args.public_key_file), 'changed_file')
     state, previous, status = _snapshot(target)
     updating = args.version if getattr(args, 'with_filter', False) else None
     highest, latest = _latest(history, public, updating=updating)
@@ -294,7 +297,7 @@ def install(args, public, doc, signature, raw, unchanged, *, allow_current=False
 
 def restore(args, *, guard=None, require_signed_live=False):
     target, history = _paths(args.data)
-    public = pipx_mirror._key(history, args.public_key_file)
+    public = catalog._key(history, args.public_key_file)
     highest, doc = _latest(history, public)
     _require(highest and highest == args.version, 'version_mismatch')
     digest = catalog._confirm(doc, args.confirm_sha256)
@@ -326,7 +329,7 @@ def restore(args, *, guard=None, require_signed_live=False):
         if guard is not None:
             guard()
         _check(target, state)
-        _require(public == pipx_mirror._key(history, args.public_key_file)
+        _require(public == catalog._key(history, args.public_key_file)
                  and _latest(history, public) == (highest, doc) and before == _receipt(folder), 'changed_file')
 
     with _writer(target, state) as writer:

@@ -923,7 +923,7 @@ class Sync:
             self.busy = True
         pause_key = pause_until = None
         contacted = False
-        pages = decodo_retry = list_proof = None
+        pages = decodo_retry = list_proof = list_prefix = None
         resuming_list = False
         try:
             with self.desk.lock:
@@ -943,7 +943,7 @@ class Sync:
                     if storage == 'file' and source in ('proxycheap', 'proxyseller'):
                         if _account(conn, source) != account:
                             raise personal.PersonalError('provider_conflict')
-                        list_proof, resuming_list = provider_sync_pages.begin_list(store, account, payload)
+                        list_proof, resuming_list, list_prefix = provider_sync_pages.begin_list(store, account, payload)
                 # Share the hold across proxy logins using the same API key.
                 api_key = key.partition('\n')[0] if source in ('proxycheap', 'decodo') else key
                 pause_key = source, hmac.digest(self._pause_secret, api_key.encode('utf-8', 'surrogatepass'), 'sha256')
@@ -985,8 +985,9 @@ class Sync:
                            provider_decodo.decodo, provider_iproyal.iproyal):
                 options['cancelled'] = lambda: (self.desk.closed or (batch is not None and batch.cancel.is_set())
                                                 or (pages is not None and pages.cancel.is_set()))
-            if decodo_retry:
-                def gateway_checkpoint(*, save):
+            if decodo_retry or (list_proof is not None and adapter in (
+                    provider_lists.proxycheap, provider_lists.proxyseller)):
+                def checkpoint_list_state(prefix=None, *, save=True):
                     nonlocal stamp
                     with self.desk.lock:
                         if (options['cancelled']() or self.desk._db.get(storage) is not conn
@@ -997,12 +998,18 @@ class Sync:
                         if storage == 'file':
                             store.vault.require_current(store.vault.unlock_id)
                             if save:
-                                provider_sync_pages.save_gateway(conn, decodo_retry)
+                                if decodo_retry:
+                                    provider_sync_pages.save_gateway(conn, decodo_retry)
+                                else:
+                                    provider_sync_pages.save_list_prefix(store, account, payload, list_proof, prefix)
                                 stamp = _stamp(conn)
                                 self.desk._save_file()
 
-                options['retry'] = decodo_retry
-                options['checkpoint'] = gateway_checkpoint
+                if decodo_retry:
+                    options['retry'] = decodo_retry
+                else:
+                    options['prefix'] = list_prefix
+                options['checkpoint'] = checkpoint_list_state
             if pages:
                 options['resume'] = pages
                 if storage == 'file':
@@ -1033,6 +1040,9 @@ class Sync:
                     del self._pages[storage]
                 if pages and storage == 'file':
                     provider_sync_pages.clear(conn)
+                    stamp = _stamp(conn)
+                if list_prefix:
+                    provider_sync_pages.clear_list_prefix(conn, source)
                     stamp = _stamp(conn)
                 if decodo_retry and storage == 'file':
                     provider_sync_pages.clear_gateway(conn)
@@ -1107,9 +1117,11 @@ class Sync:
                         raise personal.PersonalError(exc.code) from None
                     raise personal.PersonalError('vault_unavailable') from None
                 cancelled = (batch and batch.cancel.is_set()) or (pages and pages.cancel.is_set())
-                if (decodo_retry and storage == 'file'
-                        and (cancelled or code not in ('provider_unavailable', 'provider_rate'))):
-                    provider_sync_pages.clear_gateway(conn)
+                if cancelled or code not in ('provider_unavailable', 'provider_rate'):
+                    if decodo_retry and storage == 'file':
+                        provider_sync_pages.clear_gateway(conn)
+                    if list_prefix:
+                        provider_sync_pages.clear_list_prefix(conn, source)
                 if pages and self._pages.get(storage) is pages:
                     paused = not cancelled and code in ('provider_unavailable', 'provider_rate') and pages.pause()
                     if not paused or storage == 'file':

@@ -9,7 +9,7 @@ from cryptography.exceptions import UnsupportedAlgorithm
 
 from . import asset_catalog as catalog, asset_catalog_bundles as bundles, asset_catalog_geoip as country
 from . import corporate_bundle as files
-from . import domain_blocklist, offline_kit as kit, pipx_mirror, vpn_distribution as dist
+from . import domain_blocklist, offline_kit as kit, vpn_distribution as dist
 from .asset_catalog_geoip import _replace, _stamp
 from .offline_delivery import _read_bounded
 from .pipx_update import _json, _require, _sha
@@ -82,7 +82,8 @@ def select(args, public, doc, unchanged):
     _require('filter' in doc['assets'], 'filter_unavailable')
     cache, key, path = _locations(args.filter)
     root = cache / f'v{args.version}'
-    _require(dist._local(args.directory) == root and dist._local(args.public_key_file) == key,
+    _require(dist._local(args.directory) == root and (
+        args.public_key_file is None or dist._local(args.public_key_file) == key),
              'filter_location_mismatch')
     identity = _stamp(path.parent, folder=True)
     before = _stamp(path)
@@ -119,7 +120,7 @@ def read(data, *, confirm_sha256=None):
     try:
         with kit._errors('file_unavailable'):
             cache, key, path = _locations(data)
-            public = pipx_mirror._key(cache, key)
+            public = catalog._key(cache, key)
             active = _active(path, public)
             _require(active is not None, 'filter_unselected')
             root = cache / f"v{active['version']}"

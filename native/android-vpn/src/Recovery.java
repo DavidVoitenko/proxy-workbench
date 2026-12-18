@@ -13,6 +13,19 @@ abstract class Recovery<N> {
     private long nextResume;
     private Pool.Selection choice;
     private Runnable pending;
+    private enum Manual { NONE, CHECKING, HELD }
+    private Manual manual = Manual.NONE;
+
+    // A review is bound to the exact attempt. Even returning to the same row
+    // after an outage cannot make an earlier confirmation valid again.
+    static final class Change {
+        final Pool.Selection from, target;
+
+        private Change(Pool.Selection from, Pool.Selection target) {
+            this.from = from;
+            this.target = target;
+        }
+    }
 
     Recovery(Pool.Selection initial, boolean cellularOnly) {
         choice = initial;
@@ -25,23 +38,62 @@ abstract class Recovery<N> {
     abstract void schedule(Runnable task, long delay);
     abstract void remove(Runnable task);
     abstract void cancelWorker();
+    abstract boolean current(N network);
     abstract void probe(Pool.Selection attempt, N network);
     abstract void status(int index, String message);
 
+    final boolean checkingManually() { return manual == Manual.CHECKING; }
+
+    final boolean canSelect() {
+        return !stopped && online() && !checkingManually() && (pending == null || choice.waitBeforeRetry);
+    }
+
+    final Change review(int index) {
+        Pool.Selection target = choice.select(index);
+        return target == null || !canSelect() ? null : new Change(choice, target);
+    }
+
+    final boolean valid(Change change) {
+        return change != null && change.from == choice && canSelect();
+    }
+
+    final boolean confirm(Change change) {
+        if (!valid(change) || !current(network)) return false;
+        choice = change.target;
+        verified = false;
+        manual = Manual.CHECKING;
+        cancel();
+        probe(choice, network);
+        return true;
+    }
+
+    final void cancelManual() {
+        if (!stopped && checkingManually()) hold("Переход отменён");
+    }
+
+    private void hold(String reason) {
+        choice = choice.restart();
+        manual = Manual.HELD;
+        cancel();
+        status(choice.index, reason + ". Трафик заблокирован. Повторите вручную или отключите VPN");
+    }
+
     final void available(N current) {
         if (stopped || current.equals(network)) return;
-        if (online()) pause();
+        boolean wasOnline = online();
         network = current;
         capable = validated = validationLost = false;
         // API 29+ supplies the initial blocked status after onAvailable.
         blocked = true;
+        if (wasOnline) pause();
     }
 
     final void lost(N previous) {
         if (stopped || !previous.equals(network)) return;
-        if (online()) pause();
+        boolean wasOnline = online();
         network = null;
         capable = blocked = false;
+        if (wasOnline) pause();
     }
 
     private boolean online() {
@@ -75,17 +127,23 @@ abstract class Recovery<N> {
         if (wasOnline == online()) return;
         if (!online()) {
             pause();
+        } else if (manual == Manual.HELD) {
+            status(choice.index, "Сеть доступна. Трафик заблокирован до ручного подключения");
         } else if (immediateStart) {
             // Initial connection, including a request made while offline.
             probe(choice, network);
             immediateStart = false;
         } else {
-            status(choice.index, "Сеть доступна. Трафик заблокирован до проверки DNS");
             later(Math.max(SETTLE_MS, nextResume - now()), true);
+            status(choice.index, "Сеть доступна. Трафик заблокирован до проверки DNS");
         }
     }
 
     private void pause() {
+        if (manual != Manual.NONE) {
+            hold(cellularOnly ? "Пауза. Нужен мобильный интернет" : "Сеть изменилась");
+            return;
+        }
         cancel();
         // A partial pass on the old network proves nothing on the new one.
         choice = choice.restart();
@@ -107,6 +165,7 @@ abstract class Recovery<N> {
 
     final void stop() {
         stopped = true;
+        manual = Manual.NONE;
         cancel();
     }
 
@@ -116,6 +175,7 @@ abstract class Recovery<N> {
                 if (stopped || pending != this || !online()) return;
                 pending = null;
                 if (resumed) nextResume = now() + RESUME_LIMIT_MS;
+                choice = choice.restart();
                 probe(choice, network);
             }
         };
@@ -124,18 +184,28 @@ abstract class Recovery<N> {
 
     // Each attempt has a distinct Selection object, even on the same server.
     final void checked(Pool.Selection attempt) {
-        if (stopped || choice != attempt) return;
+        if (stopped || choice != attempt || manual == Manual.HELD) return;
+        if (!current(network)) {
+            cancelWorker();
+            failed(attempt, false);
+            return;
+        }
+        manual = Manual.NONE;
         verified = true;
         status(choice.index, "DNS через туннель работает");
     }
 
     final void failed(Pool.Selection attempt, boolean pathFailed) {
-        if (stopped || choice != attempt) return;
+        if (stopped || choice != attempt || manual == Manual.HELD) return;
+        if (checkingManually()) {
+            hold(pathFailed ? "DNS не подтверждён" : "Ошибка проверки");
+            return;
+        }
         choice = choice.afterFailure(pathFailed, verified);
         verified = false;
         if (choice.waitBeforeRetry) {
-            status(attempt.index, "Соединение не подтверждено. Трафик заблокирован, повтор через 15 мин");
             later(RETRY_MS, false);
+            status(choice.index, "Соединение не подтверждено. Трафик заблокирован, повтор через 15 мин");
         } else {
             probe(choice, network);
         }

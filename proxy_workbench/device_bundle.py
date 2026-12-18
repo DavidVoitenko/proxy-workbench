@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 import base64
 from contextlib import contextmanager, ExitStack
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 import hmac
 import json
@@ -27,6 +27,7 @@ _CHECKED_PROTOCOLS = ('http', 'https', 'socks5')
 _MAX_CLIENTS = 16
 _MAX_BYTES = device_policy_review._MAX_BYTES
 _MAX_REQUIREMENTS = 4096
+_MAX_MANIFEST = 32768  # Up to 1,000 source protocols and positions, plus 16 target policies.
 _BUNDLE_ERRORS = (OSError, ValueError, TypeError, KeyError, IndexError, OverflowError, RecursionError,
                   AttributeError, NotImplementedError, personal.PersonalError)
 
@@ -71,10 +72,10 @@ def _parser():
     parser.add_argument('--per-client-subsets', action='store_true',
                         help='with --require-client-matrix and URI input, review omissions per client')
     parser.add_argument('--client-protocols', nargs=2, action='append', metavar=('TARGET', 'PROTOCOLS'),
-                        help='with --per-client-subsets, restrict one target to a comma-separated '
+                        help='for subsets or their reissue, restrict TARGET (bundle-01/TARGET in a batch) to a comma-separated '
                              'subset of http,https,socks5')
     parser.add_argument('--approve-client-omission', nargs=3, action='append', metavar=('TARGET', 'RECORD', 'SHA256'),
-                        help='with --per-client-subsets, approve one target and source record from preview')
+                        help='approve one subset omission from export or reissue preview')
     parser.add_argument('--confirm-loopback-check', action='store_true',
                         help='with --server-data, require every client and protocol to pass a synthetic '
                              'exchange (HTTP, HTTPS and SOCKS5 over TCP, macOS or Linux, even in preview)')
@@ -555,6 +556,7 @@ def _publish(target, parent_info, files, recheck, *, bundles=None):
 
 def _manifest(plan, files):
     profiles = {}
+    limits = {}
     for row in plan['clients']:
         if row['ready']:
             # A reissue may advance the original sing-box target. The new
@@ -562,10 +564,16 @@ def _manifest(plan, files):
             target = row['client']
             if target == 'sing-box':
                 target += '@' + row['client_check']['installed_version']
+            if plan.get('per_client_subsets'):
+                limits[target] = row['client_protocols']
             profiles[target] = dict(installed=row['client_check']['installed_version'],
                                     sha256=hashlib.sha256(files[row['filename']]).hexdigest())
     doc = dict(schema='device-bundle-check/1', profiles=profiles,
                server_sha256=hashlib.sha256(files['server.json']).hexdigest())
+    if limits:
+        doc.update(schema='device-bundle-check/2',
+                   per_client_subsets=dict(record_protocols=plan['record_protocols'],
+                                           record_order=plan['record_order'], client_protocols=limits))
     # Keep installed-core manifests byte-compatible. Older readers should
     # reject unfamiliar sources rather than silently weaken the next check.
     if plan['server_source'] != 'installed_core':
@@ -577,6 +585,24 @@ def _manifest(plan, files):
     if plan.get('running_exchange_required'):
         doc['running_exchange_required'] = True
     return vpn_core._encode(doc).to_bytes()
+
+
+def _validate_selections(selection, labels):
+    if type(selection) is not dict or set(selection) != {'record_protocols', 'record_order', 'client_protocols'}:
+        raise ValueError
+    protocols = selection['record_protocols']
+    order = selection['record_order']
+    limits = selection['client_protocols']
+    if (type(protocols) is not list or not 1 <= len(protocols) <= personal.MAX_ROWS
+            or any(protocol not in (*_CHECKED_PROTOCOLS, 'socks5h') for protocol in protocols)
+            or type(order) is not list or any(type(i) is not int for i in order)
+            or sorted(order) != list(range(1, len(protocols) + 1))
+            or type(limits) is not dict or limits.keys() != labels.keys()):
+        raise ValueError
+    for allowed in limits.values():
+        if (type(allowed) is not list or allowed != sorted(set(allowed))
+                or not set(allowed).issubset(_CHECKED_PROTOCOLS) or not set(allowed).intersection(protocols)):
+            raise ValueError
 
 
 def _approved_profiles(raw, digest):
@@ -596,7 +622,13 @@ def _approved_profiles(raw, digest):
         exchange = type(doc) is dict and doc.get('running_exchange_required') is True
         if exchange and source == 'running_core':
             del doc['running_exchange_required']
-        if (set(doc) != {'schema', 'profiles', 'server_sha256'} or doc['schema'] != 'device-bundle-check/1'
+        selection = None
+        if matrix and doc['schema'] == 'device-bundle-check/2':
+            selection = doc.pop('per_client_subsets')
+            _validate_selections(selection, doc['profiles'])
+        elif doc['schema'] != 'device-bundle-check/1' or len(raw) > 8192:
+            raise ValueError
+        if (set(doc) != {'schema', 'profiles', 'server_sha256'}
                 or not re.fullmatch('[a-f0-9]{64}', doc['server_sha256'])
                 or type(doc['profiles']) is not dict or not 1 <= len(doc['profiles']) <= _MAX_CLIENTS):
             raise ValueError
@@ -611,8 +643,8 @@ def _approved_profiles(raw, digest):
             profiles[kind, version] = previous, item['sha256']
         if matrix and len(profiles) < 2:
             raise ValueError
-        return profiles, doc['server_sha256'], source, loopback, exchange, matrix
-    except (ValueError, KeyError, TypeError, RecursionError):
+        return profiles, doc['server_sha256'], source, loopback, exchange, matrix, selection
+    except (ValueError, KeyError, TypeError, RecursionError, AttributeError):
         raise VpnError('invalid_manifest') from None
 
 
@@ -657,7 +689,7 @@ def _verify_plan(rows, pins, server, check_source):
 
 
 def _check_saved_bytes(folder, raw, profiles, snapshot_hash):
-    if (_read(folder / 'bundle.json', 8192) != raw
+    if (_read(folder / 'bundle.json', _MAX_MANIFEST) != raw
             or hashlib.sha256(_read(folder / 'server.json', _MAX_REQUIREMENTS)).hexdigest() != snapshot_hash):
         raise VpnError('changed_file')
     for target, (_, digest) in profiles.items():
@@ -677,6 +709,9 @@ class _SavedBundle:
     matrix: bool
     candidates: dict
     protocols: dict
+    selection: dict | None
+    changes: dict
+    omissions: list
 
     def check_source(self):
         _check_saved_bytes(self.folder, self.raw, self.profiles, self.snapshot_hash)
@@ -701,6 +736,7 @@ class _Manifest:
     loopback: bool
     exchange: bool
     matrix: bool
+    selection: dict | None
 
     @property
     def names(self):
@@ -709,7 +745,7 @@ class _Manifest:
 
 def _saved_manifest(folder, digest, remaining):
     try:
-        raw = _read(folder / 'bundle.json', 8192)
+        raw = _read(folder / 'bundle.json', _MAX_MANIFEST)
     except FileNotFoundError:
         raise VpnError('missing_manifest') from None
     manifest = _Manifest(raw, *_approved_profiles(raw, digest.lower()))
@@ -725,7 +761,11 @@ def _saved_snapshot(folder, snapshot_hash):
     return snapshot
 
 
-def _saved_profile(folder, target, approval, snapshot, confirm_credentials):
+def _selection_order(selection, allowed):
+    return [i for i in selection['record_order'] if selection['record_protocols'][i - 1] in allowed]
+
+
+def _saved_profile(folder, target, approval, snapshot, confirm_credentials, selection, seen):
     kind, version = target
     previous, expected = approval
     if snapshot is not None:
@@ -736,7 +776,16 @@ def _saved_profile(folder, target, approval, snapshot, confirm_credentials):
     data = _read(folder / _filename(*target))
     if hashlib.sha256(data).hexdigest() != expected:
         raise VpnError('profile_mismatch')
-    pool, _, _ = _profile(data, 'links' if kind == 'hiddify' else kind)
+    pool, _, policy = _profile(data, 'links' if kind == 'hiddify' else kind)
+    if selection:
+        label = _client_label(dict(client=kind, version=version))
+        numbers = _selection_order(selection, selection['client_protocols'][label])
+        if policy or len(numbers) != len(pool):
+            raise VpnError('invalid_manifest')
+        for i, item in zip(numbers, pool, strict=True):
+            if (selection['record_protocols'][i - 1] != item.entry.endpoint.scheme
+                    or seen.setdefault(i, item.entry) != item.entry):
+                raise VpnError('invalid_manifest')
     if not confirm_credentials and any(item.entry.username is not None for item in pool):
         raise VpnError('credential_confirmation_required')
     if version and not exportsvc.check_singbox(json.loads(data), version)[0]:
@@ -757,7 +806,7 @@ def _load_saved(args, folder, digest, remaining=_MAX_CLIENTS):
     if manifest.loopback and not args.confirm_loopback_check:
         raise VpnError('loopback_confirmation_required')
     before = _inventory(folder, manifest.names)
-    if _read(folder / 'bundle.json', 8192) != manifest.raw:
+    if _read(folder / 'bundle.json', _MAX_MANIFEST) != manifest.raw:
         raise VpnError('changed_file')
     snapshot = _saved_snapshot(folder, manifest.snapshot_hash)
 
@@ -765,11 +814,13 @@ def _load_saved(args, folder, digest, remaining=_MAX_CLIENTS):
     # Always pass the bytes we inspected, never reopen a profile for the client.
     candidates = {}
     protocols = {}
+    seen = {}
     for target, approval in manifest.profiles.items():
         candidates[target], protocols[target] = _saved_profile(
-            folder, target, approval, snapshot, args.confirm_credentials)
+            folder, target, approval, snapshot, args.confirm_credentials, manifest.selection, seen)
     return _SavedBundle(folder, manifest.raw, before, manifest.profiles, snapshot, manifest.snapshot_hash,
-                        manifest.previous_source, manifest.matrix or args.require_client_matrix, candidates, protocols)
+                        manifest.previous_source, manifest.matrix or args.require_client_matrix, candidates, protocols,
+                        manifest.selection, {}, [])
 
 
 def _saved_pairs(args):
@@ -786,7 +837,7 @@ def _saved_pairs(args):
 
 def _file_rows(row, folder, manifest, before, confirm_credentials):
     _, files, unexpected = before
-    if 'bundle.json' not in files or _read(folder / 'bundle.json', 8192) != manifest.raw:
+    if 'bundle.json' not in files or _read(folder / 'bundle.json', _MAX_MANIFEST) != manifest.raw:
         raise VpnError('changed_file')
     snapshot = None
     try:
@@ -799,6 +850,7 @@ def _file_rows(row, folder, manifest, before, confirm_credentials):
 
     # Even without a usable snapshot, each profile has an independent
     # trusted digest and can still be checked for damage and bad structure.
+    seen = {}
     code = 'unexpected_file' if unexpected else row['snapshot']
     for target, approval in manifest.profiles.items():
         kind, version = target
@@ -806,7 +858,7 @@ def _file_rows(row, folder, manifest, before, confirm_credentials):
         try:
             if _filename(*target) not in files:
                 raise VpnError('missing_file')
-            _saved_profile(folder, target, approval, snapshot, confirm_credentials)
+            _saved_profile(folder, target, approval, snapshot, confirm_credentials, manifest.selection, seen)
         except _BUNDLE_ERRORS as exc:
             status = exc.code if isinstance(exc, VpnError) else 'invalid_profile'
             if code == 'ok':
@@ -866,7 +918,82 @@ def _verify_files(args):
                 written=False, client_check='not_run', bundles=bundles, client_summary=summary)
 
 
-def _check_saved(args, saved, pins, minimums, server):
+def _narrow_profile(target, data, keep):
+    # Slice this recipient's own checked bytes. Reconstruct only the manual
+    # selector and keep existing tag identities even if logins were removed.
+    kind, version = target
+    if kind == 'hiddify':
+        lines = data.splitlines(keepends=True)
+        return b''.join(lines[i] for i in keep)
+    pool, tags, policy = _profile(data, kind)
+    return _render(kind, version, tuple(pool[i] for i in keep), [tags[i] for i in keep], policy, True)
+
+
+def _prepare_selections(args, saved):
+    requested = _protocol_limits(args)
+    prepared = []
+    for index, item in enumerate(saved, 1):
+        if not item.selection:
+            if args.per_client_subsets:
+                raise VpnError('invalid_arguments')
+            prepared.append(item)
+            continue
+        prefix = f'bundle-{index:02d}/' if args.recheck_bundle else ''
+        selection = item.selection
+        candidates, protocols = item.candidates.copy(), item.protocols.copy()
+        changes, omissions = {}, []
+        for label, old in selection['client_protocols'].items():
+            target = _target(label)
+            allowed = requested.pop(prefix + label, old)
+            if not set(allowed).issubset(old):
+                raise VpnError('invalid_client_protocols')
+            original = _selection_order(selection, old)
+            order = _selection_order(selection, allowed)
+            if not order:
+                raise VpnError('empty_client_subset')
+            removed = sorted(set(original).difference(order))
+            changes[target] = dict(previous_client_protocols=old, client_protocols=allowed,
+                                   previous_included_records=sorted(original), included_records=sorted(order),
+                                   omitted_records=removed, output_records=order)
+            if removed:
+                positions = {number: i for i, number in enumerate(original)}
+                keep = [positions[i] for i in order]
+                candidates[target] = _narrow_profile(target, item.candidates[target], keep)
+                protocols[target] = sorted({selection['record_protocols'][i - 1] for i in order})
+                for i in removed:
+                    omissions.append(dict(target=prefix + label, record=i,
+                                          protocol=selection['record_protocols'][i - 1], reason=_PROTOCOL_LIMIT))
+        prepared.append(replace(item, candidates=candidates, protocols=protocols, changes=changes, omissions=omissions))
+    if requested:
+        raise VpnError('invalid_client_protocols')
+    return prepared
+
+
+def _pending_selections(args, saved, pins, minimums, server, output):
+    omissions = [entry for item in saved for entry in item.omissions]
+    if not omissions:
+        if args.approve_client_omission:
+            raise VpnError('invalid_omission_approval')
+        return None
+    # Every approval covers the full ordered request, including unchanged
+    # bundles and pins. No candidate reaches a checker until all are approved.
+    digest = hashlib.sha256(b'device-bundle-subset-reissue/1')
+    plans = []
+    for index, item in enumerate(saved, 1):
+        plan = _check_saved(args, item, pins, minimums, server, preview_only=True)
+        plan.update(credentials_confirmed=args.confirm_credentials, code='omission_approval_required')
+        if args.recheck_bundle:
+            plan['index'] = index
+        token = _fingerprint(plan, item.candidates, item.folder, item.raw, output, server, pins)
+        digest.update(bytes.fromhex(token))
+        plans.append(plan)
+    if not _client_approvals(omissions, digest.hexdigest(), args.approve_client_omission):
+        server.recheck_running()
+        return plans
+    return None
+
+
+def _check_saved(args, saved, pins, minimums, server, *, preview_only=False):
     snapshot = saved.snapshot
     matrix = saved.matrix
     current_version = server.snapshot['serverVersion']
@@ -877,7 +1004,8 @@ def _check_saved(args, saved, pins, minimums, server):
     rows = []
     for target, data in saved.candidates.items():
         kind, version = target
-        report = device_bundle_check.check(kind, version, pins[target], data, previous=saved.profiles[target][0],
+        report = device_bundle_check.check(kind, version, pins[target], None if preview_only else data,
+                                           previous=saved.profiles[target][0],
                                            approved=minimums[target], server=server.minimum(kind),
                                            protocols=saved.protocols[target],
                                            loopback_server=server.pin if args.confirm_loopback_check else None)
@@ -889,7 +1017,7 @@ def _check_saved(args, saved, pins, minimums, server):
             # A failed live identity check must not erase earlier pair results.
             # Each subsequent exchange verifies the original server again.
             report.update(status=exc.code, running_exchange=exc.code, compatibility='unverified')
-        rows.append(dict(client=kind, version=version, client_check=report))
+        rows.append(dict(client=kind, version=version, client_check=report, **saved.changes.get(target, {})))
     code = _client_outcome(rows, matrix)
     plan = dict(schema='device-bundle-recheck/1', ok=code == 'ok', code=code, written=False,
                 previous_server_version=snapshot['serverVersion'], previous_server_source=saved.previous_source,
@@ -900,6 +1028,9 @@ def _check_saved(args, saved, pins, minimums, server):
         plan['running_exchange_required'] = True
     if matrix:
         plan['client_matrix_required'] = True
+    if saved.selection:
+        plan.update(per_client_subsets=True, record_protocols=saved.selection['record_protocols'],
+                    record_order=saved.selection['record_order'], omissions=saved.omissions)
     return plan
 
 
@@ -949,6 +1080,7 @@ def _batch(args, pairs):
         if (parent.st_dev, parent.st_ino) in identities:
             raise VpnError('invalid_arguments')
 
+    saved = _prepare_selections(args, saved)
     try:
         pins, minimums = _client_pins(args, targets)
         server = _server(args, targets, minimums)
@@ -958,6 +1090,10 @@ def _batch(args, pairs):
     result.update(server_version=server.snapshot['serverVersion'], server_source=server.source)
     if args.confirm_running_exchange:
         result['running_exchange_required'] = True
+    if args.reissue_batch:
+        pending = _pending_selections(args, saved, pins, minimums, server, output)
+        if pending:
+            return dict(result, code='omission_approval_required', bundles=pending, confirmation=None)
     for row, item in zip(bundles, saved, strict=True):
         try:
             row.update(_check_saved(args, item, pins, minimums, server))
@@ -1041,9 +1177,13 @@ def _recheck(args):
         output, parent = _destination(args.reissue[0])
         if os.path.samestat(parent, folder.lstat()):
             raise VpnError('invalid_arguments')
-    saved = _load_saved(args, folder, digest)
+    saved, = _prepare_selections(args, [_load_saved(args, folder, digest)])
     pins, minimums = _client_pins(args, saved.profiles)
     server = _server(args, saved.profiles, minimums)
+    if args.reissue:
+        pending = _pending_selections(args, [saved], pins, minimums, server, output)
+        if pending:
+            return dict(pending[0], confirmation=None)
     plan = _check_saved(args, saved, pins, minimums, server)
     rows = plan['clients']
     if not args.reissue or not plan['ok']:
@@ -1058,8 +1198,8 @@ def _recheck(args):
         saved.check_source()
 
     files = _reissue_files(plan, saved, args.confirm_credentials)
-    # The trusted manifest binds both the saved snapshot and every original
-    # profile. Never render a replacement from the parsed entries.
+    # The trusted manifest binds the source files. The plan also binds
+    # every checked candidate, including any approved narrower selection.
     return _finish(plan, files, folder, saved.raw, output, parent, server, pins, saved.check_source,
                    manifest=True, confirm=args.confirm)
 
@@ -1110,12 +1250,14 @@ def _export_clients(args, plan, targets, pins, minimums, server, source_pool, ta
     return files
 
 
-def _protocol_limits(args, targets):
+def _protocol_limits(args, targets=None):
+    # Export resolves version aliases. During reissue the exact saved
+    # label, including the bundle number in a batch, must match once.
     limits = {}
     for label, value in args.client_protocols or ():
-        target = _target(label)
+        target = _target(label) if targets is not None else label
         names = value.split(',')
-        if (target not in targets or target in limits or len(set(names)) != len(names)
+        if ((targets is not None and target not in targets) or target in limits or len(set(names)) != len(names)
                 or not set(names).issubset(_CHECKED_PROTOCOLS)):
             raise VpnError('invalid_client_protocols')
         limits[target] = sorted(names)
@@ -1204,11 +1346,12 @@ def _bundle(args):
         args.confirm = args.confirm[0]
     if args.reissue_batch and (not args.recheck_bundle or len(args.reissue_batch) != 1):
         raise VpnError('invalid_arguments')
-    if (args.client_protocols or args.approve_client_omission) and not args.per_client_subsets:
+    reissuing = bool(args.recheck and args.reissue or args.recheck_bundle and args.reissue_batch)
+    if (args.client_protocols or args.approve_client_omission) and not (args.per_client_subsets or reissuing):
         raise VpnError('invalid_arguments')
     if args.per_client_subsets and args.approve_omission:
         raise VpnError('invalid_arguments')
-    if (args.approve_omission or args.per_client_subsets) and (
+    if (args.approve_omission or args.per_client_subsets and not reissuing) and (
             not args.require_client_matrix or args.input_format not in _URI
             or args.verify_files or args.recheck or args.recheck_bundle):
         raise VpnError('invalid_arguments')
@@ -1253,7 +1396,8 @@ def _bundle(args):
     if args.require_client_matrix:
         plan['client_matrix_required'] = True
     if args.per_client_subsets:
-        plan['per_client_subsets'] = True
+        plan.update(per_client_subsets=True, record_protocols=[item.entry.endpoint.scheme for item in pool],
+                    record_order=sorted(range(1, len(pool) + 1), key=lambda i: pool[i - 1].id))
         omissions = _review_subsets(args, plan, targets, pins, minimums, server, pool, limits)
         if omissions is None:
             server.recheck_running()
@@ -1363,6 +1507,14 @@ def _client_label(row):
     return row['client'] + ('@' + row['version'] if row['version'] else '')
 
 
+def _show_omissions(plan):
+    for item in plan.get('omissions', ()):
+        option = ['--approve-client-omission', item['target']] if 'target' in item else ['--approve-omission']
+        print('Record', item['record'], item['protocol'], item['reason'],
+              'approved' if item['approved'] else 'pending',
+              *option, item['record'], item['approval_sha256'])
+
+
 def _show(plan):
     if 'client_summary' in plan:
         for row in plan['bundles']:
@@ -1404,6 +1556,13 @@ def _show(plan):
                               check['minimum_version'], check['status'], check['compatibility']]) +
                   (' | ' + _loopback_label(check) if loopback else '') +
                   (' | ' + check['running_exchange'] if exchange else ''))
+            if 'included_records' in row:
+                print('  Client protocols', ','.join(row['previous_client_protocols']), '->',
+                      ','.join(row['client_protocols']), '| Included records',
+                      ','.join(map(str, row['previous_included_records'])), '->',
+                      ','.join(map(str, row['included_records'])))
+                print('  Records in file order', ','.join(map(str, row['output_records'])))
+        _show_omissions(plan)
         if plan.get('reissue'):
             if 'directory' in plan:
                 print('Directory', plan['directory'])
@@ -1448,11 +1607,7 @@ def _show(plan):
                   '| Included records', ','.join(map(str, row['included_records'])) or '-')
             if 'output_records' in row:
                 print('  Records in file order', ','.join(map(str, row['output_records'])))
-    for item in plan.get('omissions', ()):
-        option = ['--approve-client-omission', item['target']] if 'target' in item else ['--approve-omission']
-        print('Record', item['record'], item['protocol'], item['reason'],
-              'approved' if item['approved'] else 'pending',
-              *option, item['record'], item['approval_sha256'])
+    _show_omissions(plan)
     if 'included_records' in plan:
         print('Included records', ','.join(map(str, plan['included_records'])))
     print('Credentials present', plan['credentials_present'])

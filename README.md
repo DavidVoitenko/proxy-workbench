@@ -32,4 +32,4 @@ Choose an authorized site, start a check and open **Results → Fresh**. Use onl
 
 [First check and FAQ](docs/manual.en.md) · [All guides](docs/README.md) · [Docker](docs/docker.md) · [Changelog](CHANGELOG.md) · [Privacy](docs/privacy.md) · [MIT](LICENSE)
 
-The [3.2.0b2 preview](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0b2) is a separate install. Newer features in the working tree are unreleased.
+**[Try 3.2.0b7](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0b7)** in a separate Python 3.11+ environment and a new data directory. Download the wheel or portable source ZIP and check `SHA256SUMS`. [Preview instructions](docs/manual.en.md#install) cover the new features. The native VPN projects are separate source builds.

@@ -27,10 +27,10 @@ def _locations(data, *, allow_missing_cache=False):
     _require(os.name != 'nt' or sys.version_info >= (3, 13), 'private_storage_unavailable')
     data = dist._local(data)
     _require(_stamp(data, folder=True), 'data_required')
-    cache, key = data / 'signed-assets', data / 'asset-publisher.pub'
+    cache = data / 'signed-assets'
     if not allow_missing_cache or os.path.lexists(cache):
         dist._safe(dist._local(cache).lstat(), directory=True)
-    _require(_stamp(key), 'public_key_missing')
+    key = catalog._workspace_key(data)
     return cache, key, data / 'signed-bundles.json'
 
 
@@ -93,7 +93,7 @@ def update(args, *, check=None):
         _require(_digest(approval), 'invalid_digest')
     sources = asset_catalog_mirrors.sources(args.mirror, assets=True) if args.mirror else ()
     cache, key, target = _locations(args.data, allow_missing_cache=True)
-    public = pipx_mirror._key(cache, key)
+    public = catalog._key(cache, key)
     root = dist._local(cache / f'v{args.version}')
     pins = dict(version=args.version, confirm_sha256=args.confirm_sha256, public_key_file=key)
     fetched = None
@@ -286,7 +286,8 @@ def select(args, public, doc, unchanged, *, cache_locked=False, load=_read):
     updating = args.version if getattr(args, 'with_filter', False) else None
     highest = country_db._history_version(history, updating=updating)
     root = cache / f'v{args.version}'
-    _require(dist._local(args.directory) == root and dist._local(args.public_key_file) == key,
+    _require(dist._local(args.directory) == root and (
+        args.public_key_file is None or dist._local(args.public_key_file) == key),
              'bundle_location_mismatch')
     dist._safe(dist._local(root).lstat(), directory=True)
     pair = getattr(args, 'pair', False)
@@ -343,7 +344,7 @@ def select(args, public, doc, unchanged, *, cache_locked=False, load=_read):
 def _verified(options, kinds, *, capture=None):
     data = getattr(options, 'data', None)
     cache, key, target = _locations(data if data is not None else paths.default_data())
-    public = pipx_mirror._key(cache, key)
+    public = catalog._key(cache, key)
     state = _read(target, public)
     _require(state is not None, 'bundles_unselected')
     active = state['active']
@@ -373,7 +374,7 @@ def _verified(options, kinds, *, capture=None):
             _require(len(raw) == pin['size'] and _sha(raw) == pin['sha256'], 'asset_mismatch')
             capture[kind] = raw
         guard()
-        _require(public == pipx_mirror._key(cache, key), 'changed_file')
+        _require(public == catalog._key(cache, key), 'changed_file')
         pipx_mirror.require_current(report)
     else:
         report = catalog._verify(root, public, args, guard=guard, bundles=capture)

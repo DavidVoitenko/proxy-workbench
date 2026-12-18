@@ -195,7 +195,7 @@ def _identity(value):
 
 
 def _validated_node(kind, host, port, sni, credential, method, user_id):
-    """Apply the same endpoint, identity and secret checks to links and Clash rows."""
+    """Apply the same endpoint, identity and secret checks to every input format."""
     public_ipv4(host)
     if kind != 'ss':
         hostname(sni)
@@ -215,16 +215,20 @@ def _validated_node(kind, host, port, sni, credential, method, user_id):
     return Node(kind, host, int(port), sni, credential, method, user_id)
 
 
-def _clash_node(row, names):
-    """Consume only the supported fields. Never forward input dictionaries to a core."""
+def _check_label(row, key, names):
     if type(row) is not dict:
         raise ValueError
-    if 'name' in row:
-        name = row.pop('name')
+    if key in row:
+        name = row.pop(key)
         if (type(name) is not str or not 1 <= len(name) <= 128 or not name.isprintable()
                 or name.strip() != name or name in names):
             raise ValueError
         names.add(name)
+
+
+def _clash_node(row, names):
+    """Consume only the supported fields. Never forward input dictionaries to a core."""
+    _check_label(row, 'name', names)
     kind, host, port = row.pop('type'), row.pop('server'), row.pop('port')
     if type(port) is not int or row.pop('udp', False) is not False:
         raise ValueError
@@ -258,19 +262,58 @@ def _clash_node(row, names):
     return _validated_node(kind, host, str(port), sni, credential, method, user_id)
 
 
-def _clash_nodes(text):
+def _sing_box_node(row, names):
+    """Read only personal outbounds, checking unused fields at both levels."""
+    _check_label(row, 'tag', names)
+    kind, host, port = row.pop('type'), row.pop('server'), row.pop('server_port')
+    if type(port) is not int or row.pop('network', 'tcp') != 'tcp':
+        raise ValueError
+
+    method = user_id = sni = None
+    if kind == 'shadowsocks':
+        kind = 'ss'
+        method, credential = row.pop('method'), row.pop('password')
+    elif kind in ('vless', 'vmess', 'trojan', 'hysteria2', 'tuic'):
+        tls = row.pop('tls')
+        if type(tls) is not dict or tls.pop('enabled') is not True or tls.pop('insecure', False) is not False:
+            raise ValueError
+        sni = tls.pop('server_name')
+        if kind in ('hysteria2', 'tuic') and tls.pop('alpn', ['h3']) != ['h3']:
+            raise ValueError
+        if tls:
+            raise ValueError
+        credential = row.pop('uuid' if kind in ('vless', 'vmess') else 'password')
+        if kind == 'tuic':
+            user_id = row.pop('uuid')
+        if kind == 'vmess':
+            alter_id = row.pop('alter_id')
+            if type(alter_id) is not int or alter_id != 0 or row.pop('security') != 'auto':
+                raise ValueError
+    else:
+        raise ValueError
+    if row:
+        raise ValueError
+    return _validated_node(kind, host, str(port), sni, credential, method, user_id)
+
+
+def _structured_nodes(text):
     if text.lstrip().startswith('{'):
         document = json.loads(text, object_pairs_hook=unique_fields)
     else:
         from . import _node_yaml
         document = _node_yaml.loads(text, max_bytes=wireguard_profile.MAX_CONF_BYTES, max_nodes=MAX_NODES)
-    if type(document) is not dict or document.keys() != {'proxies'}:
+    if type(document) is not dict:
         raise ValueError
-    rows = document['proxies']
+    if document.keys() == {'proxies'}:
+        rows, decode = document['proxies'], _clash_node
+    elif document.keys() == {'outbounds'}:
+        rows, decode = document['outbounds'], _sing_box_node
+    else:
+        raise ValueError
     if type(rows) is not list or not 1 <= len(rows) <= MAX_NODES:
         raise ValueError
     names = set()
-    return tuple(_clash_node(row, names) for row in rows)
+    return tuple(decode(row, names) for row in rows)
 
 
 def parse(raw):
@@ -280,7 +323,7 @@ def parse(raw):
             raise ValueError
         text = raw.decode('utf-8-sig')
         if text.lstrip().startswith(('{', 'proxies:', '#')):
-            nodes = _clash_nodes(text)
+            nodes = _structured_nodes(text)
         else:
             text = text.strip()
             if '://' not in text:

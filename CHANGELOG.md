@@ -4,7 +4,16 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
-### Integrated source changes awaiting acceptance
+## [3.2.0b7] Preview
+
+Install the preview in a separate Python 3.11+ environment with a new data directory. This preview includes a wheel and a portable source ZIP. Native VPN clients are separate source projects.
+
+- Filter large saved result sets more quickly when many measurements share the same latency. Resume interrupted Proxy-Cheap and Proxy-Seller responses when the provider supports validated ranges.
+- Import personal sing-box outbound lists, compare approved HAR exchanges in Desktop and combine checked MTProto and SOCKS5 entries in a private Telegram page.
+- Reissue device bundles with each client's selection intact. Switch servers in the Android VPN source client while retaining the existing TUN.
+- Review signed regional mirror recommendations. Build private wheels with independent public keys for Desktop updates and asset catalogs.
+
+### Integrated changes since 3.2.0b2
 
 - Check an authorized HTTP proxy through a private HTTPS proxy for a single service, with an optional authenticated local port and no direct fallback.
 - Speed up latency ranking with late ties, reuse saved ProxyBroker JSON reports as filters, verify all local backups and check a subset of downloaded packages offline.

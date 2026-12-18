@@ -380,9 +380,198 @@
         node('label', '', node('span', '', label('entry')), entry), submit, clear), status, output));
   }
 
+  const exchange = (key, values) => uiLabel('ownerExchange.' + key, values);
+  const inspector = node('details', 'advanced-accordion');
+  inspector.id = 'owner-exchange-panel';
+  panel.after(inspector);
+
+  function showExchange({before, after, same_scope}, output, status) {
+    const reports = after ? [before, after] : [before];
+    const columns = after ? [label('before'), label('after')] : [exchange('value')];
+    const number = new Intl.NumberFormat(lang, {maximumFractionDigits: 3});
+    const metric = (title, read) => {
+      const values = reports.map(read);
+      const row = [title, ...values.map(v => typeof v === 'number' ? number.format(v) : v)];
+      if (after) {
+        const [a, b] = values;
+        if (typeof a === 'number') row.push((b > a ? '+' : '') + number.format(b - a));
+        else row.push(a === b ? '—' : fields('changed'));
+      }
+      return row;
+    };
+    function section(key, rows) {
+      const title = exchange(key);
+      output.append(node('h3', '', title), table(title,
+        [fields('field'), ...columns, ...(after ? [label('delta')] : [])], rows));
+    }
+    const text = r => r.response.content.text;
+    const changed = after && text(before) !== text(after);
+    const headerRows = side => before[side].headers.map(({name}, index) =>
+      metric(name, r => r[side].headers[index].value));
+    const request = headerRows('request');
+    const response = headerRows('response');
+    if (after) {
+      const count = [...request, ...response].filter(row => row[1] !== row[2]).length;
+      status.textContent = exchange(changed ? 'different' : 'same', {count});
+      if (!same_scope) output.append(node('p', 'hint', exchange('scope')));
+    } else {
+      status.textContent = exchange('verified');
+    }
+    section('summary', [
+      metric(exchange('request'), r => [r.request.method, r.request.url, r.request.httpVersion].join(' ')),
+      metric(exchange('response'), r => r.response.httpVersion + ' ' + r.status),
+      metric(exchange('sent'), r => r.request.headersSize),
+      metric(exchange('empty'), r => r.request.bodySize),
+      metric(exchange('received'), r => r.response_header_bytes),
+      metric(recheck('size'), r => r.received_bytes),
+      metric(exchange('total'), r => r.transfer_bytes),
+      metric(label('duration'), r => r.time_ms)
+    ]);
+    section('requestHeaders', request);
+    section('responseHeaders', response);
+    output.append(node('h3', '', exchange('body')));
+    reports.forEach((r, i) => {
+      const body = text(r);
+      output.append(node('p', 'hint', columns[i] + ' · ' + r.response.content.mimeType + ' · ' +
+        exchange(body.endsWith('\n') ? 'newline' : 'noNewline')), node('pre', '', body));
+    });
+    if (after && changed && before.response.content.mimeType === after.response.content.mimeType) {
+      const [a, b] = reports.map(r => r.response.content.mimeType === 'application/json'
+        ? JSON.parse(text(r)) : Object.fromEntries(text(r).trim().split('\n').map(line => line.split('='))));
+      const names = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => a[k] !== b[k]);
+      if (names.length) {
+        const rows = names.map(k => [k, a[k] ?? fields('absent'), b[k] ?? fields('absent'),
+          fields(a[k] === undefined ? 'added' : b[k] === undefined ? 'removed' : 'changed')]);
+        section('bodyChanges', rows);
+      } else output.append(node('p', 'hint', fields('bytes')));
+    }
+    section('timings', ['connect', 'ssl', 'send', 'wait', 'receive'].map(key =>
+      metric(exchange(key), r => r.timings[key])));
+    output.append(node('p', 'hint', exchange('timingHint')));
+    section('route', [
+      metric(exchange('source'), r => r.route.group + ' · ' + r.route.source),
+      metric(exchange('protocol'), r => r.route.protocol),
+      metric(exchange('tag'), r => r.route.tag)
+    ]);
+    output.append(node('p', 'hint', exchange('routeHint')));
+    section('redaction', [
+      metric(exchange('omittedRequest'), r => r.redaction.requestHeadersOmitted),
+      metric(exchange('omittedResponse'), r => r.redaction.responseHeadersOmitted)
+    ]);
+    output.append(node('p', 'hint', exchange('excluded')));
+  }
+
+  function resetExchange() {
+    const submit = node('button', 'button', exchange('view'));
+    const clear = node('button', 'button light', t('chip.clear'));
+    submit.type = clear.type = 'button';
+    submit.disabled = true;
+    const status = node('p', 'hint');
+    status.setAttribute('role', 'status');
+    const output = node('div');
+    let revision = 0;
+    const current = ticket => ticket === revision && submit.isConnected;
+    const complete = side => side.file && [side.digest, side.pin].every(input => /^[a-f0-9]{64}$/.test(input.value));
+    function update(message = '') {
+      revision++;
+      output.replaceChildren();
+      status.textContent = message;
+      submit.disabled = !complete(first) || (compare.checked && !complete(second));
+      submit.textContent = exchange(compare.checked ? 'compare' : 'view');
+    }
+    function side(name) {
+      const choose = node('button', 'button light', fields(name === 'before' ? 'chooseBefore' : 'chooseAfter'));
+      choose.type = 'button';
+      const picker = node('input');
+      picker.type = 'file';
+      picker.accept = '.har,.json,application/json';
+      picker.hidden = true;
+      picker.setAttribute('aria-label', choose.textContent);
+      const selection = node('span', 'hint');
+      const digest = node('input');
+      const pin = node('input');
+      for (const input of [digest, pin]) {
+        input.type = 'password';
+        input.autocomplete = 'off';
+        input.spellcheck = false;
+        input.addEventListener('input', () => update());
+      }
+      const format = node('select');
+      format.add(new Option('JSON', 'fixture_sha256'));
+      format.add(new Option('text/plain', 'text_sha256'));
+      format.addEventListener('change', () => update());
+      const field = (key, control) => node('label', '', node('span', '', label(name) + ' · ' + exchange(key)), control);
+      const row = node('div', '', node('div', 'button-row', choose, picker, selection),
+        node('div', 'button-row', field('fileDigest', digest), field('format', format), field('pin', pin)));
+      const control = {row, digest, pin, format, file: null};
+      choose.addEventListener('click', () => picker.click());
+      picker.addEventListener('change', () => {
+        const file = picker.files[0];
+        picker.value = '';
+        control.file = file?.size && file.size <= 4096 ? file : null;
+        selection.textContent = control.file ? label('selected', {count: 1}) : '';
+        update(control.file ? '' : exchange('limit'));
+      });
+      return control;
+    }
+
+    async function selection({file, digest, pin, format}) {
+      const bytes = await file.arrayBuffer();
+      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+      if (Array.from(hash, n => n.toString(16).padStart(2, '0')).join('') !== digest.value) throw new Error();
+      const har = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(bytes);
+      // A mistaken file selection must not send arbitrary local content to Desktop.
+      // Preserve the original bytes for the strict server-side check, including duplicate keys.
+      const entries = JSON.parse(har).log.entries;
+      if (!Array.isArray(entries) || entries.length !== 1 || !entries[0]._workbenchRoute ||
+          !entries[0]._workbenchRedaction || entries[0].request.url !== 'https://owner.invalid/') throw new Error();
+      return {har, har_sha256: digest.value, [format.value]: pin.value};
+    }
+
+    const first = side('before');
+    let second = side('after');
+    const compare = node('input');
+    compare.type = 'checkbox';
+    second.row.hidden = true;
+    compare.addEventListener('change', () => {
+      if (!compare.checked) {
+        const fresh = side('after');
+        second.row.replaceWith(fresh.row);
+        second = fresh;
+      }
+      second.row.hidden = !compare.checked;
+      update();
+    });
+    clear.addEventListener('click', () => {
+      resetExchange();
+      inspector.querySelector('button').focus();
+    });
+    submit.addEventListener('click', async () => {
+      const ticket = ++revision;
+      submit.disabled = true;
+      output.replaceChildren();
+      status.textContent = label('busy');
+      try {
+        const [before, after] = await Promise.all((compare.checked ? [first, second] : [first]).map(selection));
+        if (!current(ticket)) return;
+        const report = await api('/api/owner-archive', {mode: 'exchange', before, after});
+        if (current(ticket)) showExchange(report, output, status);
+      } catch {
+        if (current(ticket)) update(exchange('invalid'));
+      } finally {
+        if (current(ticket)) submit.disabled = false;
+      }
+    });
+    inspector.replaceChildren(node('summary', '', exchange('title')), node('section', 'card',
+      node('p', 'hint', exchange('intro')), node('p', 'hint', exchange('hint')), first.row,
+      node('label', 'check', compare, exchange('second')), second.row,
+      node('div', 'button-row', submit, clear), status, output));
+  }
+
   function resetPanels() {
     reset();
     resetFields();
+    resetExchange();
     resetRecheck();
   }
   document.addEventListener('pwb:language', resetPanels);

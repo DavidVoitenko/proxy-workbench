@@ -34,12 +34,19 @@ public final class TunnelService extends VpnService {
     static String status = IDLE;
     static int active = -1;
     static boolean usesBackup, usesCellularOnly;
+    // MainActivity and the service share one main looper. Never send a
+    // switch as a start intent that could outlive or recreate its session.
+    private static Connection live;
+    static Recovery<?> controls(Vault reviewed) {
+        return live != null && reviewed != null && java.security.MessageDigest.isEqual(
+            live.account.identity(), reviewed.identity()) ? live : null;
+    }
     // Cover the gap between the permission result and onStartCommand, including recreation.
     private static String queued;
     static boolean starting() { return queued != null; }
 
     static void enqueue(Context context, Intent command) {
-        if (starting()) throw new IllegalStateException();
+        if (starting() || active >= 0) throw new IllegalStateException();
         String ticket = java.util.UUID.randomUUID().toString();
         if (context.startForegroundService(command.putExtra("ticket", ticket)) == null)
             throw new IllegalStateException();
@@ -49,6 +56,7 @@ public final class TunnelService extends VpnService {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private ParcelFileDescriptor tun;
     private Connection connection;
+    private volatile boolean revoked;
     private String stopped = IDLE;
 
     private void publish(int index, String message) {
@@ -82,8 +90,9 @@ public final class TunnelService extends VpnService {
             return START_NOT_STICKY;
         }
         queued = null;
+        if (connection != null || active >= 0) return START_NOT_STICKY;
         try {
-            if (prepare(this) != null) throw new IllegalStateException();
+            if (revoked || prepare(this) != null) throw new IllegalStateException();
             getSystemService(NotificationManager.class).createNotificationChannel(
                 new NotificationChannel(CHANNEL, "VPN", NotificationManager.IMPORTANCE_LOW));
             startForeground(1, notification("Подключение"));
@@ -100,7 +109,7 @@ public final class TunnelService extends VpnService {
                 .addRoute("0.0.0.0", 0).addRoute("::", 0).addDnsServer(account.dns)
                 .addDisallowedApplication(getPackageName());
             Connection next = new Connection(account, selection, intent.getBooleanExtra(CELLULAR_ONLY, false));
-            // Callback delivery is queued on main, after this switch commits.
+            // Callback delivery is queued on main, after initial setup.
             next.watch();
             ParcelFileDescriptor descriptor;
             try {
@@ -110,25 +119,21 @@ public final class TunnelService extends VpnService {
                 next.close();
                 throw error;
             }
-            closeTunnel();
             tun = descriptor;
-            connection = next;
+            live = connection = next;
             usesBackup = useBackup;
             usesCellularOnly = next.cellularOnly;
             next.waiting();
         } catch (Exception ex) {
-            if (connection != null) {
-                publish(active, "Переключение не удалось. Остался прежний туннель");
-                startForeground(1, notification(status));
-            } else {
-                stopped = "VPN не запущен. Проверьте разрешение и локальный пул";
-                stopSelf();
-            }
+            stopped = "VPN не запущен. Проверьте разрешение и локальный пул";
+            closeTunnel();
+            stopSelf();
         }
         return START_NOT_STICKY;
     }
 
     private void closeTunnel() {
+        if (live == connection) live = null;
         if (connection != null) connection.close();
         connection = null;
         if (tun != null) {
@@ -138,7 +143,9 @@ public final class TunnelService extends VpnService {
     }
 
     @Override public void onRevoke() {
+        revoked = true;
         main.post(() -> {
+            if (worker.isShutdown()) return;
             queued = null;
             stopped = "Android отозвал разрешение VPN";
             closeTunnel();
@@ -216,11 +223,21 @@ public final class TunnelService extends VpnService {
             session = null;
         }
 
+        @Override boolean current(Network network) {
+            try {
+                return !revoked && live == this && CoreSession.current(networks, network, cellularOnly);
+            } catch (RuntimeException unavailable) {
+                return false;
+            }
+        }
+
         @Override void probe(Pool.Selection choice, Network network) {
-            // Never close or re-establish the parent TUN during recovery.
+            if (revoked) return;
+            // One executor. CoreSession kills and waits for the previous
+            // child before the next child can receive this same TUN.
             session = new CoreSession(TunnelService.this, account, choice.index, tun.getFileDescriptor(),
                 network, cellularOnly, () -> checked(choice), result -> failed(choice, result == Pool.Check.FAILED));
-            status(choice.index, "Проверка DNS через туннель…");
+            status(choice.index, "Проверка DNS через туннель. Трафик заблокирован");
             worker.execute(session);
         }
     }

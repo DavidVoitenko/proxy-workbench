@@ -15,6 +15,42 @@ To prepare the host installer with Mihomo and signed data, use the
 [combined preparation command](asset-catalog.md#prepare-desktop-mihomo-and-data-in-one-run).
 The Desktop publisher, cache and installation checks remain separate.
 
+## Build with separate asset and Desktop keys
+
+A distributor who controls both signing processes can ship a private
+wheel with two independently authenticated Ed25519 public keys. The
+ordinary source checkout and ordinary wheels have no embedded keys.
+Follow the [asset wheel prerequisites](asset-catalog.md#build-a-wheel-with-a-trusted-asset-publisher).
+Use two different public keys and obtain both expected SHA-256 values
+through a trusted channel. Each digest covers the 32 decoded bytes,
+excluding any text encoding or newline. Never supply a private seed.
+
+```sh
+python packaging/build_asset_wheel.py \
+  --public-key-file ./assets.pub --publisher-sha256 "${ASSET_SHA256:?}" \
+  --desktop-key-file ./desktop.pub --desktop-key-sha256 "${DESKTOP_SHA256:?}" \
+  --out-dir ./dist-private
+```
+
+Keep this wheel separate from other builds with the same filename,
+check its `wheel_sha256` independently and install it before use.
+Only a build with the Desktop key can omit `update-publisher.pub` and
+`--publisher-key` in the instructions below. The asset key by itself
+does not enable this. If a local key or explicit argument is present,
+it must match its own embedded key. An invalid or conflicting key
+blocks the operation. After changing a local key file, start a new review.
+
+You still supply approved mirror plans and catalog digests. For an offline
+review of both plans, use `proxy-workbench asset-catalog prepare --data
+./data --desktop --data-set` on a supported Desktop host. Compare
+`plan.desktop.key_id` and `plan.assets.publisher` with your two fingerprints.
+No download starts from this command. Platform signing checks, backups,
+version history and explicit approval to launch an installer still apply.
+
+A new trusted build is required to rotate an embedded key. Keep the
+previous trusted program for recovery points signed under the old key.
+No secret material, default mirror or permission to update is added.
+
 ## Download in Desktop
 
 Use the installed, non-portable app. On Windows this requires a build with

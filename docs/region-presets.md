@@ -7,6 +7,8 @@ explicitly. Preset commands never look up your location or start a check.
 A preset cannot supply a target, proxy, resolver address, tunnel, route,
 header or command. An optional [DNS Lab reference](#dns-lab-reference)
 can name a locally approved DoT or DoH selection for a separate lab run.
+A country can also recommend [asset mirrors](#choose-asset-mirrors-by-country).
+Changing the local download order needs separate approval.
 
 ## Review and install
 
@@ -65,6 +67,52 @@ for review and `region_presets.select(data, country, public_key, confirmed=True,
 language="en")` for use. Refusals raise `PresetError` with a fixed `.code`.
 No country, language or profile fallback is applied. The optional `now`
 argument exists for deterministic tests.
+
+## Choose asset mirrors by country
+
+First install the regional release and review the selected country with
+`show`. Look for `asset_mirrors`. Independently provision the asset publisher
+and [local asset plan](asset-catalog.md#install-mihomo-in-desktop) in the same
+data folder. Set `asset-publisher.pub` or use a [pinned build](asset-catalog.md#build-a-wheel-with-a-trusted-asset-publisher).
+The `asset-mirrors.json` file must contain the approved version, catalog
+hash and current mirror list. Keep the
+regional publisher key separate. If the workspace has `region-publisher.pub`,
+the supplied regional key must match it.
+
+```sh
+proxy-workbench region-presets asset-mirrors --data ./data --public-key "$PUBLIC_KEY" \
+  --country DE --language en
+```
+
+This offline preview writes nothing. Check the country, warning, revision,
+expiry, regional `publisher_sha256` and `release_sha256`. Compare
+`previous_sha256` with the SHA-256 of the current local plan file. Check
+`asset_publisher_sha256`, `plan.version` and `plan.catalog_sha256` against
+your asset approval. Review every entry in `plan.mirrors` in order.
+The new list replaces **all** current destinations. No bucket is contacted
+or tested for availability. To accept, copy the returned `preview_sha256`
+into `PREVIEW_SHA` and repeat the same command with confirmation.
+
+```sh
+proxy-workbench region-presets asset-mirrors --data ./data --public-key "$PUBLIC_KEY" \
+  --country DE --language en --confirm-mirrors "$PREVIEW_SHA"
+proxy-workbench asset-catalog prepare --data ./data --data-set
+```
+
+`applied` means Workbench atomically replaced the local asset plan, preserving
+its version and catalog hash. `unchanged` leaves an identical order in place.
+For `plan_changed` or `changed_file`, repeat the preview and verify the
+current values. For `directory_sync_failed`, verify the plan after restart.
+A missing recommendation (`asset_mirrors_unavailable`), invalid signature,
+expired preset, missing owner plan or rollback conflict prevents the change.
+
+The second command reads the saved order offline. Review and approve any
+[actual downloads](asset-catalog.md#prepare-desktop-mihomo-and-data-in-one-run)
+separately. The order also applies to asset preparation with `--core`. It
+persists until changed explicitly, including after the preset expires.
+Installing a regional update, selecting a scan preset or running a watcher
+never changes it. Desktop installer mirrors and the mirrors used to obtain
+the regional release stay separate.
 
 ## Transfer a signed DNS reference to another computer
 
@@ -216,6 +264,7 @@ catalog**, including countries outside your filter. Under `changes`, each
 affected country has `before` and `after` check options. A missing country
 has `null` on that side. The flags `warning_changed` and `dns_lab_changed`
 indicate changes without printing warning text or local profile names.
+A change to the recommended download order adds `asset_mirrors_changed: true`.
 A new revision can have identical country settings.
 
 To approve the exact file, copy the reviewed `release_sha256` into
@@ -408,6 +457,18 @@ allow_nan=False)`. Add the resulting 64-byte signature as a top-level
 | `workers` | 1–128 concurrent checks |
 | `max_bytes` | 1,024–1,048,576 bytes per response |
 | `request_profile` | Existing built-in ID, currently `workbench`, `standard` or `minimal` |
+
+### Asset mirror recommendations
+
+Before signing, optionally add `"asset_mirrors": ["gcs:team-de", "s3:team-backup"]`
+beside `warning` and `options` in a country entry. Use one to three distinct
+public buckets in priority order. Each entry starts with `gcs:` or `s3:`.
+Bucket names use 3–63 lowercase ASCII letters, digits or hyphens, beginning
+and ending with a letter or digit. Never put credentials in a bucket name.
+URLs, IP addresses, paths, access parameters, publisher keys and asset
+version or hash fields are rejected. An invalid entry in any country rejects
+the complete release. The field is optional in schema 1. Omit it for older
+clients that reject unknown country fields.
 
 ### DNS Lab reference
 

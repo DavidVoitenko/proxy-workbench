@@ -57,13 +57,28 @@ def _load(path, *, strict=False):
 def _read_key(path):
     try:
         before = check._stamp(path)
+    except FileNotFoundError:
+        return None, check._publisher_key(None)
+    except (OSError, check.Refusal):
+        raise check.Refusal('trusted_public_key_required') from None
+    try:
         with check._checked_open(path, before) as source:
             raw = source.read(67)
-        if re.fullmatch(rb'[A-Fa-f0-9]{64}(?:\r?\n)?', raw):
-            return before, raw.strip().decode('ascii')
     except (OSError, check.Refusal):
-        pass
-    raise check.Refusal('trusted_public_key_required')
+        raise check.Refusal('trusted_public_key_required') from None
+    if not re.fullmatch(rb'[A-Fa-f0-9]{64}(?:\r?\n)?', raw):
+        raise check.Refusal('trusted_public_key_required')
+    return before, check._publisher_key(raw.strip().decode('ascii'))
+
+
+def _require_key(path, stamp):
+    """A missing local key can be pinned only by the running build itself."""
+    if stamp is not None:
+        check._require_unchanged(path, stamp)
+    else:
+        current, _ = _read_key(path)
+        if current is not None:
+            raise check.Refusal('changed_during_check')
 
 
 def _catalog_path(data, remote):
@@ -137,7 +152,7 @@ def _inspect(data, current, *, cached=None, expected=None, download=None, native
         if cached is None and not fetch:
             check._require_release_dir(folder)
             check._require_unchanged(path, stamp)
-        check._require_unchanged(key_path, key_stamp)
+        _require_key(key_path, key_stamp)
 
     if expected is not None:
         if not newer or expected != (catalog, name):

@@ -102,13 +102,7 @@ def _body(reply, retry, checkpoint, credentials, check):
     if prefix:
         # A partial response is meaningful only for the requested suffix
         # of this exact representation. Never concatenate two versions.
-        headers = reply.headers.copy()
-        expected = f'bytes {prefix.offset}-{prefix.total - 1}/{prefix.total}'
-        if (headers.pop('content-range', None) != expected or lists.strong_etag(headers) != prefix.tag
-                or headers.get('content-encoding', 'identity').lower() != 'identity'
-                or headers.get('content-length') != str(prefix.total - prefix.offset)
-                or 'transfer-encoding' in headers or 'multipart/' in headers.get('content-type', '').lower()):
-            raise lists._invalid()
+        lists.check_suffix(reply.headers, prefix.offset, prefix.total, prefix.tag)
         tag, total, start = prefix.tag, prefix.total, prefix.offset
     else:
         tag, total, start = lists.strong_etag(reply.headers), lists._list_length(reply), 0

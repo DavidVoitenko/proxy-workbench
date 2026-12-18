@@ -37,8 +37,8 @@ key or debug keystore in this project.
 
 The script runs the input validator, pool edit and network recovery tests on the JVM.
 A simulated clock, network and worker exercise loss and return, changes
-during cooldown, repeated callbacks, stale results, mobile-only pauses
-and explicit stop. A loopback test checks that Mihomo hands off an
+during cooldown, repeated callbacks, stale results, mobile-only pauses,
+manual switches, cancellation and explicit stop. A loopback test checks that Mihomo hands off an
 unconnected socket and refuses to dial when approval fails.
 The Go test exercises descriptor
 passing, Mihomo configuration and an encrypted Trojan/DNS exchange on
@@ -166,8 +166,10 @@ The separate network checks below still require controlled endpoints.
    IPv4 and IPv6 traffic of other apps via this server. It excludes its own
    UID to let the core reach the server. Devices or policies may have
    additional system exemptions. Use only a server you trust with this traffic.
-4. **Переподключить и проверить** retries the selected server on an eligible network.
-   To change servers choose another row and tap **Переключить сервер**.
+4. To [switch without disconnecting](../../docs/personal-vpn-android.md#switch-servers-without-disconnecting)
+   choose another row, tap **Переключить сервер** and confirm **Перейти на №…**.
+   To retry the same row tap **Переподключить и проверить** and **Повторить №…**.
+   Both actions require an eligible network and make a single attempt.
    **Отключить** stops the VPN. **Заменить пул** and **Удалить пул** work
    while disconnected. Deletion also removes the Android Keystore key.
 
@@ -185,6 +187,15 @@ same-UID child over a one-use Unix socket. No SOCKS, HTTP, DNS or control
 port listens on the phone in VPN mode. The core has one match-all encrypted route.
 DNS uses the configured resolver through the tunnel. After it exits the
 server, DNS on port 53 is unencrypted. Other apps may use their own DNS.
+
+The service handles a confirmed manual change on its main looper. The
+review must still match the pool revision and current attempt. It cancels
+the previous worker and timer while retaining the same TUN. The single
+worker queue waits for child exit before handing the TUN to the next
+process. Until DNS succeeds, covered traffic remains blocked. A failed
+manual check, **Отменить переход** or loss of the network during that
+check leaves the service waiting for manual action, even after network
+recovery. Success restores normal recovery with the original permissions.
 
 Before reading the TUN and every 15 minutes afterwards, the core checks for
 a matching root NS answer through the selected server over TCP. UDP, IPv6
@@ -284,7 +295,12 @@ server address and app traffic. Return to Wi-Fi during transfer and during
 a retry wait. Check the Wi-Fi capture for direct app traffic and server
 connections. Disconnect while paused and verify cellular return leaves
 the VPN off and the box unchecked.
-Manually change servers and compare the source again.
+Cancel a server change at review and check that the old connection survives.
+Confirm the change during a transfer. Check the old sockets close, the VPN
+interface remains and the source changes only after a successful DNS check.
+With backup allowed, try an unreachable server. Verify no direct app traffic
+or extra probes after 15 minutes or network recovery. Repeat with cancellation
+during the check and with network loss. Confirm a manual retry to resume.
 Verify stopping from the notification, revocation from Android Settings,
 reopening the encrypted pool, and deleting it. Keep credentials out of
 screenshots and logs. These device checks remain outstanding.

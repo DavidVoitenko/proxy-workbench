@@ -148,7 +148,18 @@ def _has_list_retry(conn):
         WHERE type='table' AND name='provider_list_retry'""").fetchone() is not None
 
 
+def _has_list_prefix(conn):
+    return conn.execute("""SELECT 1 FROM sqlite_master
+        WHERE type='table' AND name='provider_list_prefix'""").fetchone() is not None
+
+
+def clear_list_prefix(conn, source):
+    if _has_list_prefix(conn):
+        conn.execute('DELETE FROM provider_list_prefix WHERE source=?', (source,))
+
+
 def clear_list_retry(conn, source):
+    clear_list_prefix(conn, source)
     if _has_list_retry(conn):
         conn.execute('DELETE FROM provider_list_retry WHERE source=?', (source,))
 
@@ -162,18 +173,73 @@ def save_list_retry(conn, source, proof):
     conn.execute('INSERT OR REPLACE INTO provider_list_retry VALUES(?, ?)', (source, proof))
 
 
+def _prefix_binding(store, account, payload):
+    # The full-list proof is visible in the unlocked index. Derive a
+    # separate key for the encrypted bytes and refresh settings.
+    settings = (account['source'], account['automatic'], account['interval_minutes'])
+    return _account_binding(store, account, payload, b'list/prefix/1' + repr(settings).encode())
+
+
+def save_list_prefix(store, account, payload, proof, prefix):
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    conn, source = store.conn, account['source']
+    if prefix is None:
+        clear_list_prefix(conn, source)
+        return
+    binding = _prefix_binding(store, account, payload)
+    nonce = secrets.token_bytes(12)
+    # A strong tag cannot contain a newline. Keep arbitrary binary data
+    # after the two fields, including a possible torn UTF-8 character.
+    # Bind to the exact URL used on the wire by sealing only its digest.
+    data = prefix.target + f'{prefix.total}\n{prefix.tag}\n'.encode('ascii') + prefix.raw
+    sealed = AESGCM(binding).encrypt(nonce, data, proof)
+    with conn:
+        conn.execute('BEGIN IMMEDIATE')
+        save_list_retry(conn, source, proof)
+        conn.execute("""CREATE TABLE IF NOT EXISTS provider_list_prefix(
+            source TEXT PRIMARY KEY REFERENCES provider_account(source) ON DELETE CASCADE,
+            nonce BLOB NOT NULL, sealed BLOB NOT NULL)""")
+        conn.execute('INSERT OR REPLACE INTO provider_list_prefix VALUES(?, ?, ?)', (source, nonce, sealed))
+
+
 def begin_list(store, account, payload):
+    from cryptography.exceptions import InvalidTag
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
     source = account['source']
     proof = _account_binding(store, account, payload, source.encode() + b'/list/1')
     conn = store.conn
+    pending = False
     if _has_list_retry(conn):
         row = conn.execute('SELECT proof FROM provider_list_retry WHERE source=?', (source,)).fetchone()
         if row is not None:
             if type(row[0]) is not bytes or not hmac.compare_digest(row[0], proof):
                 clear_list_retry(conn, source)
                 raise personal.PersonalError('provider_conflict')
-            return proof, True
-    return proof, False
+            pending = True
+    prefix = None
+    if _has_list_prefix(conn):
+        row = conn.execute('SELECT nonce,sealed FROM provider_list_prefix WHERE source=?', (source,)).fetchone()
+        if row is not None:
+            try:
+                nonce, sealed = row
+                if (not pending or type(nonce) is not bytes or len(nonce) != 12
+                        or type(sealed) is not bytes or len(sealed) > provider_lists._LIMIT + 512):
+                    raise ValueError
+                binding = _prefix_binding(store, account, payload)
+                data = AESGCM(binding).decrypt(nonce, sealed, proof)
+                length, tag, raw = data[32:].split(b'\n', 2)
+                tag, total = tag.decode('ascii'), int(length)
+                if (not 0 < len(raw) < total <= provider_lists._LIMIT
+                        or provider_lists.strong_etag({'etag': tag}) != tag
+                        or any(key in tag for key in payload.password.split('\n'))):
+                    raise ValueError
+                prefix = provider_lists.ListPrefix(tag, total, raw, data[:32])
+            except (InvalidTag, ValueError, TypeError):
+                clear_list_prefix(conn, source)
+                raise personal.PersonalError('provider_conflict') from None
+    return proof, pending, prefix
 
 
 def restore_gateway(store, account, payload):

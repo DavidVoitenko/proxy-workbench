@@ -66,6 +66,19 @@ def _countries():
     return {line.split('\t', 1)[0] for line in table.splitlines() if line and not line.startswith('#')}
 
 
+def _bucket_sources(value, error):
+    from .vpn_distribution import _sources
+    from .vpn_exits import VpnError
+
+    try:
+        roots = _sources(value)
+    except VpnError:
+        raise PresetError(error) from None
+    if not all(root.startswith(('gcs:', 's3:')) for root in roots):
+        raise PresetError(error)
+    return roots
+
+
 def _validate(payload):
     if (type(payload['schema']) is not int or payload['schema'] != 1
             or type(payload['revision']) is not int or not 1 <= payload['revision'] <= _MAX_REVISION):
@@ -77,8 +90,10 @@ def _validate(payload):
     if type(countries) is not dict or not countries or countries.keys() - _countries():
         raise PresetError('invalid_country')
     for item in countries.values():
-        if type(item) is not dict or item.keys() - {'dns_lab'} != {'warning', 'options'}:
+        if type(item) is not dict or item.keys() - {'dns_lab', 'asset_mirrors'} != {'warning', 'options'}:
             raise PresetError('invalid_preset')
+        if 'asset_mirrors' in item:
+            _bucket_sources(item['asset_mirrors'], 'invalid_asset_mirrors')
         if 'dns_lab' in item:
             ref = item['dns_lab']
             if (type(ref) is not dict or ref.keys() != {'profile', 'transport'}
@@ -254,7 +269,7 @@ def desktop_package(data, encoded, country, public_key, *, install_digest=None, 
 
 
 def _install_lock(folder, *, blocking):
-    """Serialize release installation and publication of a reviewed DNS choice."""
+    """Serialize release installation and publication of a reviewed country choice."""
     lock = folder / '.install.lock'
     if lock.is_symlink() or lock.exists() and (not lock.is_file() or lock.stat().st_nlink != 1):
         raise PresetError('unsafe_storage')
@@ -370,13 +385,11 @@ def _newest(source, public_key, required, now):
 
 def _remote(mirrors, public_key, required, now):
     """Fetch one signed country catalog. The fixed path denotes schema 1."""
-    from . import asset_catalog, vpn_distribution
+    from . import asset_catalog
     from .vpn_exits import VpnError
 
     try:
-        sources = vpn_distribution._sources(mirrors)
-        if 'github' in sources:
-            raise PresetError('invalid_mirrors')
+        sources = _bucket_sources(mirrors, 'invalid_mirrors')
         transport = asset_catalog._Mirrors(sources, version=1)
         raw = transport.get('region-presets.json', _MAX_FILE)
     except VpnError as exc:
@@ -424,6 +437,8 @@ def _preview_update(data, raw, payload, public_key, required, now, *, strict=Fal
         details[code] = dict(before=old.get('options'), after=new.get('options'),
                              warning_changed=old.get('warning') != new.get('warning'),
                              dns_lab_changed=old.get('dns_lab') != new.get('dns_lab'))
+        if old.get('asset_mirrors') != new.get('asset_mirrors'):
+            details[code]['asset_mirrors_changed'] = True
     review = dict(status='preview', previous_revision=previous and previous['revision'],
                   required_countries=sorted(required), release_sha256=hashlib.sha256(raw).hexdigest(),
                   changes=details, **changes, **_summary(_current(payload, _clock(now))))
@@ -542,8 +557,9 @@ def show(data, country, public_key, *, language='en', now=None, release_sha256=N
     item = payload['countries'][code]
     result = dict(country=code, revision=payload['revision'], expires_at=payload['expires_at'],
                   warning=item['warning'][language], options=item['options'])
-    if 'dns_lab' in item:
-        result['dns_lab'] = item['dns_lab']
+    for field in ('dns_lab', 'asset_mirrors'):
+        if field in item:
+            result[field] = item[field]
     return result
 
 
@@ -692,14 +708,14 @@ def _parser() -> argparse.ArgumentParser:
     signer.add_argument('--output', required=True)
     signer.add_argument('--public-key', required=True)
     signer.add_argument('--key-stdin', required=True, action='store_true')
-    for name in ('verify', 'install', 'show', 'select', 'update', 'export-dns', 'import-dns'):
+    for name in ('verify', 'install', 'show', 'select', 'update', 'export-dns', 'import-dns', 'asset-mirrors'):
         command = commands.add_parser(name, allow_abbrev=False)
         command.add_argument('--public-key', required=True, help='Independent Ed25519 public key in hex')
         if name in ('verify', 'install', 'import-dns'):
             command.add_argument('file')
         if name != 'verify':
             command.add_argument('--data', required=True)
-        if name in ('show', 'select', 'export-dns', 'import-dns'):
+        if name in ('show', 'select', 'export-dns', 'import-dns', 'asset-mirrors'):
             command.add_argument('--country', required=True)
         if name == 'export-dns':
             command.add_argument('--revision', type=int, required=True, help='reviewed installed revision')
@@ -707,7 +723,10 @@ def _parser() -> argparse.ArgumentParser:
         if name == 'import-dns':
             command.add_argument('--sha256', required=True, help='independently approved release_sha256')
             command.add_argument('--confirm-import', metavar='HEX', help='install the exact preview_sha256 plan')
-        if name in ('show', 'select'):
+        if name == 'asset-mirrors':
+            command.add_argument('--confirm-mirrors', metavar='HEX', action='append',
+                                 help='replace only asset mirror roots after reviewing preview_sha256')
+        if name in ('show', 'select', 'asset-mirrors'):
             command.add_argument('--language', choices=_LANGUAGES, default='en')
         if name == 'update':
             origin = command.add_mutually_exclusive_group(required=True)
@@ -731,6 +750,9 @@ def main(argv=None):
         args = _parser().parse_args(argv)
         if args.command == 'sign':
             result = sign(args.file, args.output, args.public_key)
+        elif args.command == 'asset-mirrors':
+            from . import region_mirrors
+            result = region_mirrors.run(args)
         elif args.command in ('export-dns', 'import-dns'):
             result = _transfer_dns(args)
         elif args.command == 'verify':
@@ -753,4 +775,6 @@ def main(argv=None):
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    # Share PresetError with CLI extensions importing this module by package name.
+    from . import region_presets
+    raise SystemExit(region_presets.main())

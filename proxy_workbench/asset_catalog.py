@@ -34,6 +34,36 @@ _LIMITS = {'geodata': 1024 * 1024, 'filter': domain_blocklist.MAX_DOCUMENT_BYTES
            'mihomo': 64 * 1024}
 
 
+# Only packaging/build_asset_wheel.py sets this in a private build tree.
+_BUILTIN_PUBLISHER = None
+
+
+def _publisher(public):
+    """A supplied key may confirm a distribution pin, never replace it."""
+    if _BUILTIN_PUBLISHER is None:
+        _require(public is not None, 'public_key_missing')
+        return public
+    _require(type(_BUILTIN_PUBLISHER) is bytes and len(_BUILTIN_PUBLISHER) == 32, 'invalid_public_key')
+    _require(public is None or public == _BUILTIN_PUBLISHER, 'publisher_changed')
+    return _BUILTIN_PUBLISHER
+
+
+def _key(root, path):
+    return _publisher(None if path is None else pipx_mirror._key(root, path))
+
+
+def _workspace_key(data):
+    from .asset_catalog_geoip import _stamp
+
+    path = data / 'asset-publisher.pub'
+    if not _stamp(path):
+        _require(_BUILTIN_PUBLISHER is not None, 'public_key_missing')
+        return None
+    if _BUILTIN_PUBLISHER is not None:
+        _key(data / 'signed-assets', path)
+    return path
+
+
 def _asset_name(kind):
     return geoip.DB_NAME if kind == 'geoip' else kind + '.json'
 
@@ -137,6 +167,7 @@ def _catalog(root, public, version, *, current=True):
 
 
 def _parse_catalog(raw, signature, public, version, *, current=True):
+    public = _publisher(public)
     try:
         Ed25519PublicKey.from_public_bytes(public).verify(signature, _DOMAIN + raw)
     except (InvalidSignature, ValueError):
@@ -203,7 +234,7 @@ def _verify(root, public, args, expected=None, *, guard=None, bundles=None, veri
         if guard is not None:
             guard()
         _require(before == kit._inventory(root, names) and not before[1]
-                 and public == pipx_mirror._key(root, args.public_key_file)
+                 and public == _key(root, args.public_key_file)
                  and doc == _catalog(root, public, args.version), 'changed_file')
 
     unchanged()
@@ -380,7 +411,7 @@ def _create(args):
     target = dist._local(args.output)
     _require(not os.path.lexists(target), 'destination_exists')
     _require(1 <= args.valid_days <= 90 and len(args.asset) <= len(_LIMITS), 'invalid_catalog_options')
-    public = pipx_mirror._key(target, args.public_key_file)
+    public = _key(target, args.public_key_file)
     assets = {}
     with kit._staged_folder(target, kit._folder(target.parent), 'destination_exists') as (root, stage):
         for kind, path in args.asset:
@@ -593,7 +624,7 @@ def _resume(args, mirrors, target, parent, public, highest, required, versions):
 def _fetch(args, *, required=(), resume=False, mirrors=None, reuse=None):
     sources = asset_catalog_mirrors.sources(args.mirror, assets=True)
     cache = dist._local(args.cache)
-    public = pipx_mirror._key(cache, args.public_key_file)
+    public = _key(cache, args.public_key_file)
     _require(os.name != 'nt' or sys.version_info >= (3, 13), 'private_storage_unavailable')
     cache.mkdir(mode=0o700, exist_ok=True)
     parent = cache.lstat()
@@ -621,7 +652,7 @@ def _fetch(args, *, required=(), resume=False, mirrors=None, reuse=None):
                 raw = mirrors.get(name, pin['size'])
                 _require(len(raw) == pin['size'] and _sha(raw) == pin['sha256'], 'asset_mismatch')
                 kit._write_new(root / name, raw, stage)
-            _require(public == pipx_mirror._key(cache, args.public_key_file)
+            _require(public == _key(cache, args.public_key_file)
                      and highest == _history(cache, public, args.version, root), 'changed_file')
             report = _verify(root, public, args, expected=doc)
             if reuse is not None:
@@ -640,7 +671,8 @@ def _parser():
     for action in ('create', 'verify', 'fetch', 'restore-geoip', 'restore-set', 'update-bundles', 'update-set', 'update-core'):
         cmd = commands.add_parser(action, allow_abbrev=False)
         if action not in ('restore-set', 'update-bundles', 'update-set', 'update-core'):
-            cmd.add_argument('--public-key-file', type=Path, required=True, help='trusted external Ed25519 hex file')
+            cmd.add_argument('--public-key-file', type=Path, required=action == 'create' or _BUILTIN_PUBLISHER is None,
+                             help='trusted Ed25519 hex file, must match any built-in asset publisher')
         cmd.add_argument('--version', type=_version, required=True, help='exact positive release number')
         if action != 'create':
             cmd.add_argument('--confirm-sha256', help='require this exact catalog_sha256 (64 lowercase hex digits)')
@@ -682,7 +714,7 @@ def _parser():
             cmd.add_argument('--target', help='with --preview, test one name against the signed filter locally')
             cmd.add_argument('--country', help='with --preview, look up a two-letter code in the signed geodata')
         elif action in ('update-bundles', 'update-set', 'update-core'):
-            cmd.add_argument('--data', type=Path, required=True, help='Workbench folder with asset-publisher.pub')
+            cmd.add_argument('--data', type=Path, required=True, help='Workbench folder (asset-publisher.pub required unless built in)')
             cmd.add_argument('--mirror', action='append',
                              help=mirror_help + ' for --preview')
             cmd.add_argument('--resume', action='store_true',
@@ -790,7 +822,7 @@ def main(argv=None):
                 result = _fetch(args)
             else:
                 root = dist._local(args.directory)
-                result = _verify(root, pipx_mirror._key(root, args.public_key_file), args)
+                result = _verify(root, _key(root, args.public_key_file), args)
     except VpnError as exc:
         result = dict(ok=False, code=exc.code)
     except UnsupportedAlgorithm:

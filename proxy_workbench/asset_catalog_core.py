@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 from . import asset_catalog_mirrors
 from . import asset_catalog as catalog, asset_catalog_bundles as bundles, corporate_bundle as files
-from . import offline_kit as kit, pipx_mirror, vpn_distribution as dist
+from . import offline_kit as kit, vpn_distribution as dist
 from .asset_catalog_geoip import _stamp
 from .pipx_update import _json, _require, _sha
 from .vpn_exits import VpnError
@@ -249,7 +249,7 @@ def update(args, *, check=None):
     args.data = cache.parent
     args.target = args.country = None
     workspace = _stamp(args.data, folder=True)
-    public = pipx_mirror._key(cache, key)
+    public = catalog._key(cache, key)
     root = dist._local(cache / f'v{args.version}')
     if args.mirrors and not root.exists():
         fetch = SimpleNamespace(command='fetch', preview=False, cache=cache, mirror=args.mirror,
@@ -259,7 +259,8 @@ def update(args, *, check=None):
     def guard():
         if check is not None:
             check()
-        _require(workspace == _stamp(args.data, folder=True) and _stamp(key), 'changed_file')
+        _require(workspace == _stamp(args.data, folder=True) and catalog._workspace_key(args.data) == key,
+                 'changed_file')
         for folder in (cache, root):
             dist._safe(dist._local(folder).lstat(), directory=True)
         catalog._history(cache, public, args.version, allow_current=True)

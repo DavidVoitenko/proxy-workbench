@@ -18,6 +18,50 @@ together, use [Desktop](#apply-a-signed-data-set-in-desktop) or
 filters, add a trusted key, contact addresses declared inside data files,
 import source lists or run checks.
 
+## Build a wheel with a trusted asset publisher
+
+A distributor can pin one Ed25519 public key for signed data releases and
+Mihomo metadata in a private wheel. Ordinary builds and the source checkout
+still require the external public key shown in the examples below. The
+[Desktop installer key](update-mirrors.md#build-with-separate-asset-and-desktop-keys)
+can be embedded separately in the same build. It cannot replace the
+asset publisher key.
+
+1. Use a trusted source checkout and a build environment with the project's
+   runtime dependencies, setuptools 69 or later and wheel available offline.
+   Obtain the publisher's **public** key as a regular local `.pub` file
+   containing 64 hex digits. Keep signing seeds off the build machine.
+2. Independently authenticate the publisher fingerprint and set
+   `PUBLISHER_SHA256` to those 64 lowercase hex digits. This is the
+   `publisher` value from a trusted release report, the SHA-256 of the
+   **32 decoded bytes**. A signing seed has the same text format. Never
+   derive the approval from the file you are about to package.
+3. Run from the checkout root with a separate output directory.
+
+   ```sh
+   python packaging/build_asset_wheel.py --public-key-file ./publisher.pub \
+     --publisher-sha256 "${PUBLISHER_SHA256:?verify the fingerprint first}" \
+     --out-dir ./dist-private
+   ```
+
+The builder checks the fingerprint, builds from a temporary copy and checks
+the wheel resources and embedded key before copying out one wheel. It
+refuses to overwrite an existing wheel. Keep this build separate from
+ordinary distributions with the same name and version. Authenticate the
+reported `wheel_sha256` through your distribution channel. Pin rotation
+requires another trusted build. Protect the installed program and preserve
+existing cache and rollback history when upgrading.
+
+In this build, omit `asset-publisher.pub` for the Desktop mirror panels,
+signed GeoIP and CLI workspace operations. Omit `--public-key-file` for
+`fetch`, `verify` and `restore-geoip`. The local Desktop file review and
+`create` still ask for a public key. Any supplied key must match the
+built-in publisher. A conflict returns `publisher_changed` and an invalid
+file blocks the operation. Stop and verify the publisher independently.
+Mirror plans, release numbers, digest checks, installation approvals and
+Mihomo version pins still apply. Check `plan.assets.publisher` in the
+offline review below before approving a download.
+
 ## Prepare Desktop, Mihomo and data in one run
 
 **Source checkout.** Use `asset-catalog prepare` to fetch a Desktop

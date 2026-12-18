@@ -115,7 +115,9 @@ def _handoff(data, catalog, state, pins, password, stopped):
     image = state.get('macos_verified') is True
     pin = mac.pin if image else _pin
     platform_pin, key_stamp, pointer_stamp, package_stamp = pins
-    stamps = {key_path: key_stamp, pointer: pointer_stamp, package: package_stamp}
+    stamps = {pointer: pointer_stamp, package: package_stamp}
+    if key_stamp is not None:
+        stamps[key_path] = key_stamp
     if image:
         if (remote and platform_pin is not None) or (not remote and not platform_pin):
             raise check.Refusal('catalog_mismatch')
@@ -128,7 +130,9 @@ def _handoff(data, catalog, state, pins, password, stopped):
         for path, stamp in stamps.items():
             stack.enter_context(pin(transfer._local_path(path)))
             check._require_unchanged(path, stamp)
-        _, key = updates._read_key(key_path)
+        current, key = updates._read_key(key_path)
+        if current != key_stamp:
+            raise check.Refusal('changed_during_check')
         if image and not remote:
             # The live GitHub check pinned the exact bytes of the staged mirror catalog.
             from . import update_preflight_mirrors as mirrors
@@ -166,6 +170,8 @@ def _handoff(data, catalog, state, pins, password, stopped):
                     raise check.Refusal('recovery_changed')
             if image and transfer._stat_stamp(package.parent.lstat()) != transfer._stat_stamp(folder):
                 raise check.Refusal('changed_during_check')
+            if key_stamp is None:
+                updates._require_key(key_path, None)
             for path, stamp in stamps.items():
                 check._require_unchanged(path, stamp)
 

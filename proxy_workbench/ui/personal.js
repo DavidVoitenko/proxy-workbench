@@ -57,6 +57,7 @@
     family_stale: 'family.stale',
     family_recheck_changed: 'family.recheckChanged',
     family_export_changed: 'family.exportChanged',
+    telegram_checks: 'telegramDesk.invalid',
     telegram_stale: 'telegramDesk.stale',
     telegram_locked: 'telegramDesk.locked',
     profile_not_found: 'telegramDesk.profile',
@@ -2312,7 +2313,32 @@
         const picked = items.filter(item => selected.has(item.id));
         const body = {ids:picked.map(item => item.id),
           expected_accesses:picked.map(item => [item.storage, item.revision])};
-        run(() => post('telegram-preview', body), ({rows, limit, seconds}) => {
+        run(() => post('telegram-preview', body), showPreview);
+        function addMTProto() {
+          clearTimeout(telegramTimer);
+          const source = input('text'), checks = input('text'), links = input('checkbox'), allow = input('checkbox');
+          source.spellcheck = checks.spellcheck = false;
+          const show = button(uiLabel('telegramDesk.combine'), () => {
+            if (show.disabled) return;
+            const mtproto = {source:source.value, checks:checks.value, links:links.checked, confirm:allow.checked};
+            run(() => post('telegram-preview', {...body, mtproto}), showPreview);
+          });
+          function update() {
+            show.disabled = !allow.checked || !source.value || !checks.value;
+          }
+          source.oninput = checks.oninput = links.onchange = () => {
+            allow.checked = false;
+            update();
+          };
+          allow.onchange = update;
+          update();
+          edit.replaceChildren(hint(uiLabel('telegramDesk.files')),
+            node('div', 'field-grid two', label(uiLabel('telegramDesk.source'), source),
+              label(uiLabel('telegramDesk.checks'), checks)),
+            label(uiLabel('telegramDesk.links'), links), label(uiLabel('telegramDesk.allow'), allow), show);
+        }
+        function showPreview({rows, mtproto = [], limit, seconds}) {
+          edit.replaceChildren();
           if (!rows.length) {
             edit.append(hint(uiLabel('telegramDesk.empty')), hint(uiLabel('telegramDesk.profile')));
             return;
@@ -2320,16 +2346,18 @@
           const preview = node('div'), owned = input('checkbox'), credentials = input('checkbox');
           const positions = new Map(items.map((item, i) => [item.id, i + 1]));
           preview.append(hint(uiLabel('telegramDesk.preview', {count:rows.length, total:picked.length, limit, seconds})));
-          const choices = rows.map(row => {
-            const item = picked[row.position - 1], box = input('checkbox');
+          if (mtproto.length) preview.append(hint(uiLabel('telegramDesk.mixed', {limit})));
+          else preview.append(button(uiLabel('telegramDesk.add'), addMTProto));
+          const choices = [...rows, ...mtproto].map(row => {
+            const item = row.position ? picked[row.position - 1] : null, box = input('checkbox');
             const until = new Date(row.valid_until * 1000).toLocaleTimeString(lang);
-            const title = uiLabel('telegramDesk.row', {number:positions.get(item.id), delay:row.latency_ms, until});
-            preview.append(label(title + ' · ' + item.proxy, box));
+            const title = uiLabel('telegramDesk.row', {number:item ? positions.get(item.id) : row.file_row, delay:row.latency_ms, until});
+            preview.append(label(item ? title + ' · ' + item.proxy : 'MTProto · ' + title, box));
             box.onchange = () => {
               owned.checked = credentials.checked = false;
               update();
             };
-            return {box, address:item.proxy, token:row.token};
+            return {box, address:item ? item.proxy : row.file_row, token:row.token, mt:!item};
           });
           const chosen = () => choices.filter(choice => choice.box.checked);
           const count = hint('');
@@ -2347,20 +2375,23 @@
           }, 'primary');
           function update() {
             const list = chosen(), unique = new Set(list.map(choice => choice.address)).size === list.length;
-            count.textContent = unique ? uiLabel('family.exportCount', {count:list.length, total:rows.length}) :
+            count.textContent = unique ? uiLabel('family.exportCount', {count:list.length, total:choices.length}) :
               uiLabel('telegramDesk.duplicate');
-            owned.disabled = credentials.disabled = !unique || !list.length || list.length > limit;
+            const complete = list.some(c => !c.mt) && (!mtproto.length || list.some(c => c.mt));
+            owned.disabled = credentials.disabled = !unique || !complete || list.length > limit;
             save.disabled = owned.disabled || !owned.checked || !credentials.checked;
           }
           owned.onchange = credentials.onchange = update;
-          preview.append(count, label(uiLabel('telegramDesk.owned'), owned),
-            label(uiLabel('telegramDesk.credentials'), credentials), hint(uiLabel('telegramDesk.privacy')), save);
+          const ownership = mtproto.length ? uiLabel('telegramDesk.mixedOwned') : uiLabel('telegramDesk.owned');
+          const plaintext = mtproto.length ? uiLabel('telegramDesk.mixedCredentials') : uiLabel('telegramDesk.credentials');
+          preview.append(count, label(ownership, owned), label(plaintext, credentials),
+            hint(uiLabel('telegramDesk.privacy')), save);
           edit.append(preview);
           update();
           telegramTimer = setTimeout(() => {
             if (active() && edit.contains(preview)) edit.replaceChildren(hint(uiLabel('telegramDesk.stale')));
           }, seconds * 1000);
-        });
+        }
       });
       const download = button(uiLabel('personal.export'), () => {
         const format = node('select'), include = input('checkbox');

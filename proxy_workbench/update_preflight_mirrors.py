@@ -307,9 +307,7 @@ def _request(version, pin, target=None):
 
 def _fetch(args, *, guard=None):
     sources = mirrors.sources(args.mirror)
-    version, public = args.fetch_version, args.publisher_key
-    if not re.fullmatch('[a-fA-F0-9]{64}', public):
-        raise check.Refusal('trusted_public_key_required')
+    version, public = args.fetch_version, check._publisher_key(args.publisher_key)
     name = _request(version, args.confirm_sha256, args.fetch_target)
     cache = dist._local(args.cache)
     if args.fetch_target and any(part.casefold() == _CACHE for part in cache.parts):
@@ -433,7 +431,8 @@ def _trusted_paths(cache, data, *, creating=False):
         raise check.Refusal('unsafe_permissions')
     key_path = data / updates.PUBLIC_KEY
     key_stamp, public = updates._read_key(key_path)
-    _trusted_file(key_path)
+    if key_stamp is not None:
+        _trusted_file(key_path)
     return cache, data, key_stamp, public
 
 
@@ -471,7 +470,7 @@ def _desktop_plan(data):
     name = _request(plan['version'], plan['catalog_sha256'])
     _require_history(plan['version'], dist._local(data / updates.STATE_NAME))
     check._require_unchanged(path, stamp)
-    check._require_unchanged(data / updates.PUBLIC_KEY, key_stamp)
+    updates._require_key(data / updates.PUBLIC_KEY, key_stamp)
     key_id = hashlib.sha256(bytes.fromhex(public)).hexdigest()
     return dict(plan, artifact=name, key_id=key_id), public
 
@@ -564,7 +563,7 @@ def _inspect_cache(data):
         dist._safe((source / name).lstat())
         check._verify_package(source / name, candidate)
         check._require_unchanged(catalog, stamp)
-        check._require_unchanged(data / updates.PUBLIC_KEY, key_stamp)
+        updates._require_key(data / updates.PUBLIC_KEY, key_stamp)
         if version != _highest(cache):
             raise check.Refusal('changed_during_check')
         return dict(version=version, artifact=name, size=candidate.size, sha256=candidate.sha256,
@@ -610,7 +609,7 @@ def _stage(args):
 
         def recheck():
             unchanged()
-            check._require_unchanged(key_path, key_stamp)
+            updates._require_key(key_path, key_stamp)
             check._require_unchanged(database, db_stamp)
             if os.path.lexists(data / (desktop.UPDATE_STATE_NAME + '.pending')):
                 raise check.Refusal('pending_update')
