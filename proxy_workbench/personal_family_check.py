@@ -15,7 +15,7 @@ import time
 import httpx
 
 from . import ipv6_pair, ipv6_pair_site, personal, personal_check, personal_check_ipv6
-from . import personal_history_family, personal_recovery
+from . import personal_history_family, personal_pair_recheck as retry, personal_recovery
 from . import proxytool as engine, secrets as vaults
 from .personal import PersonalError
 
@@ -32,12 +32,18 @@ def action(desk, items, name, body):
     if name == 'family-history':
         if body.keys() != _SELECTION:
             raise PersonalError('invalid_request')
-        return personal_history_family.paired_runs(desk._db, items)
+        rules = engine.load_local_denylist(desk.path.parent)
+        return retry.history_and_choices(desk, items, rules)[0]
     preview = body.get('action') == 'preview'
     separate = 'echo' in body
     names = _SITE if separate else _DUAL
     echo = body.get('target_echo', False)
     fields = _SELECTION | {'action', *names}
+    recheck = separate and 'select' in body
+    if recheck:
+        fields |= {'run', 'select'}
+        if not preview and 'confirm_unconfirmed' in body:
+            fields.add('confirm_unconfirmed')
     if not preview:
         fields |= {'ticket', 'trust_proxies', 'confirm_owned'}
     if not separate and 'target_echo' in body:
@@ -69,7 +75,13 @@ def action(desk, items, name, body):
     if separate:
         personal_recovery.check_delay(desk, items, configs[1])
     bindings = [(row['storage'], row['id'], row['revision'], row['proxy']) for row in items]
-    scope = hashlib.sha256(json.dumps([bindings, values, echo]).encode()).digest()
+    jobs = None
+    extra = {}
+    if recheck:
+        jobs, started, duplicate = retry.plan(desk, items, rules, body, values)
+        extra = dict(run=body['run'], select=body['select'], unconfirmed=duplicate)
+        items = [item for item in items if item['id'] in jobs]
+    scope = hashlib.sha256(json.dumps([bindings, values, echo, extra]).encode()).digest()
     v6 = configs[1]['targets'][0]['ipv6_pin']['address']
     identity = ([values[0], v6, values[2], configs[0]['targets'][0]['ipv6_pin']['address']]
                 if separate else [*values[:2], v6])
@@ -77,7 +89,8 @@ def action(desk, items, name, body):
     if preview:
         ticket = secrets.token_hex(16)
         desk._family_preview = ticket, scope, time.monotonic() + personal.PREVIEW_SECONDS
-        return dict(ticket=ticket, code=code, requests=2 * len(items), target_echo=echo)
+        count = len(body['select']) if recheck else 2 * len(items)
+        return dict(ticket=ticket, code=code, requests=count, target_echo=echo, **extra)
     plan, desk._family_preview = desk._family_preview, None
     if not plan or body['ticket'] != plan[0] or scope != plan[1] or time.monotonic() >= plan[2]:
         raise PersonalError('family_stale')
@@ -89,10 +102,12 @@ def action(desk, items, name, body):
     if any(item['storage'] == 'file' for item in items):
         queue.unlock_id = desk._file.unlock_id
         desk._require_batch_vault(queue)
-    queue.run = secrets.token_hex(16)
+    queue.jobs = jobs
+    queue.targets = values if separate else None
+    queue.run = body['run'] if recheck else secrets.token_hex(16)
     queue.code = code
     queue.first_side = personal_history_family.ECHO_SIDE if separate else 4
-    queue.started = time.time()
+    queue.started = started if recheck else time.time()
     desk.stop.clear()
     desk.progress = dict(checked=0, total=len(items), skipped=0, family_run=queue.run)
     desk.outcomes = Counter()
@@ -113,8 +128,11 @@ class _Limiter(personal._PrivateCheckRun):
     """One sequential provider slot. Mark only an actual transport handoff."""
 
     dispatched_side = False
+    reserve = None
 
     def dispatched(self):
+        if self.reserve and not self.dispatched_side:
+            self.reserve()
         super().dispatched()
         self.dispatched_side = True
 
@@ -194,22 +212,38 @@ async def _check(desk, items, configs, rules):
 
 
 async def _pair(desk, queue, item, store, access, endpoint, configs, limiter, rules, path):
+    binding = None
+    versions = (queue.first_side, 6)
+    if queue.jobs:
+        binding, versions = queue.jobs[item['id']]
+        if not retry.current(desk, queue, item, binding, rules):
+            return True
+    elif queue.targets:
+        binding = retry.Binding.create(queue.run, queue.targets, item, path.tag)
+    observed_before = 0
+
     def save(version, status, ms=None, size=0, observed=None):
         with desk.lock:
             if desk.closed:
                 return
             echo = None
             if path:
-                echo = (observed if status == 'passed' else None, path.proof(2 if version == 6 else 1))
+                if binding:
+                    binding.matches(queue.run, None, path)
+                expected = observed_before + 1 if binding else (2 if version == 6 else 1)
+                proof = path.proof(expected)
+                echo = (observed if status == 'passed' else None, proof)
             personal_history_family.save_attempt(store.conn, item, queue.run, queue.started, queue.code,
-                                                 version, status, ms, size, echo=echo)
+                                                 version, status, ms, size, echo=echo, binding=binding,
+                                                 recheck=bool(queue.jobs))
             if item['storage'] == 'file':
                 desk._save_file()
 
     # Pin a single validated proxy address for both sequential requests.
     # An admission failure never triggers another lookup or another login.
     if rules.match(endpoint.canonical):
-        save(queue.first_side, 'local_denied')
+        if not queue.jobs:
+            save(queue.first_side, 'local_denied')
         return False
     try:
         async with asyncio.timeout(configs[0]['connect_timeout']):
@@ -217,19 +251,41 @@ async def _pair(desk, queue, item, store, access, endpoint, configs, limiter, ru
         if queue.first_side == personal_history_family.ECHO_SIDE and any(
                 address == config['targets'][0]['ipv6_pin']['address'] for config in configs):
             raise ValueError('proxy_matches_target')
+        if binding and not binding.matches(queue.run, address, path):
+            return True
     except ValueError:
+        if queue.jobs:
+            with desk.lock:
+                desk.progress['error'] = 'local_denied'
+            return True
         save(queue.first_side, 'local_denied')
         return False
     except OSError as exc:
         if (local := engine.local_os_error(exc)) is not None:
             personal_check._network_down(limiter, local)
-            save(queue.first_side, 'network_down')
+            if not queue.jobs:
+                save(queue.first_side, 'network_down')
+            return True
+        if queue.jobs:
+            with desk.lock:
+                desk.progress['error'] = 'dns_error'
             return True
         save(queue.first_side, 'dns_error')
         return False
 
+    def reserve():
+        with desk.lock:
+            if not retry.current(desk, queue, item, binding, rules):
+                raise asyncio.CancelledError
+            # A lost reply must require duplicate consent, even after a second interruption.
+            save(version, 'interrupted')
+
     for version, config in zip((queue.first_side, 6), configs):
+        if version not in versions:
+            continue
+        observed_before = path.observed if path else 0
         limiter.current_config = config
+        limiter.reserve = reserve if queue.jobs else None
         if desk.stop.is_set() or limiter.backoff or path and path.changed:
             return True
         if item['storage'] == 'file':
@@ -252,6 +308,11 @@ async def _pair(desk, queue, item, store, access, endpoint, configs, limiter, ru
         except (OSError, httpx.TransportError) as exc:
             status = 'timeout' if isinstance(exc, (TimeoutError, httpx.TimeoutException)) else 'unknown'
             ms, size, observed = None, 0, None
+        if queue.jobs and not limiter.dispatched_side:
+            # A local denial must never replace an unconfirmed attempt.
+            with desk.lock:
+                desk.progress['error'] = status
+            return True
         save(version, status, ms, size, observed)
         if refusal or limiter.backoff or status in ('target_unavailable', 'network_down', 'blocked', 'verification_required'):
             with desk.lock:

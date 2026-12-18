@@ -123,8 +123,6 @@ class Group:
             # current eligibility or a list of lines supplied by the caller.
             scope = {p['line']: matches[p['line']] for p in clients['profiles']}
             rows = [row for n, row in zip(matches, rows, strict=True) if n in scope]
-            if any(not row['auth'] for row in rows):
-                _stale()
             if any(row['status'] == 'expired' for row in rows):
                 raise personal.PersonalError('expired')
             _client_limits(desk, rows)
@@ -171,7 +169,7 @@ class Group:
             _stale()
         rows = desk._selected(_selection('file', self.run_matches.values()))
         for row, expected in zip(rows, clients['profiles'], strict=True):
-            if (row['provider'] != 'Scrapoxy' or row.get('managed') or not row['auth'] or row['over_limit']
+            if (row['provider'] != 'Scrapoxy' or row.get('managed') or row['over_limit']
                     or vpn_personal.observed_country(row) != expected['country']
                     or row['history'].get('quarantined') is not False
                     or row['history']['sites'][0]['profile_id'] != self.task
@@ -286,6 +284,12 @@ def group_action(desk, payload):
                     proof = group._tag('restore', group.approval, slot, recovery).hex()
                     extra.update(restore=dict(recovery, proof=proof))
             extra.update(slot=slot, reopened=group.reopened)
+            if group.reopened and group.matches == matches:
+                # Separate receipts keep the single-account listener and
+                # older clients restricted to upstreams with passwords.
+                no_login = list(choices(group, rows, no_login=True))
+                if no_login:
+                    extra['no_login_exits'] = no_login
             if group.reopened and clients and group.matches == matches:
                 group.finish_clients(desk)
                 extra.update(clients=clients)

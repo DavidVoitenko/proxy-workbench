@@ -40,11 +40,12 @@ _LIST_INPUT = '--format= --plain= --except-file= --except-name='
 _TOOLS = {
     'verify-release': '--all= --commit= --json',
     'verify-release/save': '--commit= --proof= --json',
-    'verify-release/check': '--commit= --proof= --proof-sha256= --file= --platform= --json',
+    'verify-release/check': '--commit= --proof= --proof-sha256= --file= --checksums= --platform= --json',
     'wireguard-profile': '--conf= --stdin --register-nm --connect-nm= --disconnect-nm= --export-nm= --nm-user= --confirm=',
     'vpn': '--data= --archive= --repair= --download --mirror= --status --inventory --rollback',
     'vpn-leaks': '--before= --after= --policy= --webrtc-before= --webrtc-after= --timezone',
     'history-snapshots': '--point= --keep-latest= --pin= --retired= --budget-bytes=',
+    'vpn-compat': '--devices= --server-requirements= --client=',
     'vpn-grants': '--data=',
     'run-eta': '--data= --job=',
     'vpn-grants/status': '',

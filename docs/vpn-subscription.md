@@ -11,6 +11,9 @@ profile per device URL. It combines
 Invitations use only the separately configured HTTPS listener. The
 subscription server does not resolve names or change routes.
 
+To compare releases on several devices before a change, use the
+[offline subscription check](#compare-core-versions-for-all-active-subscriptions-offline).
+
 ## Deliver a measured regional DNS revision to local Mihomo
 
 For several existing links, see [one review for multiple subscriptions](#approve-one-dns-revision-for-several-local-subscriptions).
@@ -670,6 +673,64 @@ from the device and rotate exposed credentials if needed.
 A regular GET returns the original profile without embedding the URL.
 The two representations have independent ETags. The opt-in header is
 refused on loopback HTTP, other formats and country-routed profiles.
+
+## Compare core versions for all active subscriptions offline
+
+Use this check before upgrading clients or changing the server minimum.
+It reads two private local files, runs no clients, makes no network
+requests and leaves every delivery setting intact.
+
+1. Open **Sources → VPN setup → Device access** and select
+   **Download active client requirements**. Desktop requests fresh owner
+   status and downloads `client-requirements.json` only if the list still
+   matches. Review any changes and select the button again. Save the file
+   in a private directory. On macOS and Linux set its permissions with
+   `chmod 600 client-requirements.json`. From the authenticated
+   `/api/personal/vpn-preview` status response, the same field is
+   `devices.client_requirements`. In Python the object is
+   `subs.status()['client_requirements']`. Keep both files private
+   (mode `0600` on POSIX). Never pass a subscription URL, token, profile
+   or the whole Desktop response. The object lists each active local
+   subscription and each claimed HTTPS invitation in this session.
+   Pending invitations and ended grants are excluded. If the object is
+   absent, check for active links, store availability and clock rollback.
+2. Obtain the current reviewed [server.json policy](device-bundle.md#use-a-saved-snapshot-offline).
+   Include the server minimum for every relevant core in `minClientVer`.
+3. Match each full grant ID with its device in the owner's status.
+   Read the core version inside the app. Supply one `--client` per grant
+   in any order, including separate entries for devices using the same
+   program. For example, to check one Clash and two sing-box profiles, run
+
+```sh
+proxy-workbench vpn-compat \
+  --devices ./client-requirements.json --server-requirements ./server.json \
+  --client "$LAPTOP_ID" mihomo 1.19.35 \
+  --client "$PHONE_ID" sing-box 1.14.9 \
+  --client "$TABLET_ID" sing-box 1.13.0
+```
+
+The JSON result lists each `id`, `format`, settings `revision`, saved
+`client` and proposed release. `minimum_version` is the highest of the
+profile minimum, the owner's minimum on that link and the server minimum.
+Clash requires Mihomo. A sing-box profile with measured DNS requires
+at least 1.12.0 and the exact release approved for that DNS revision.
+The verified sing-box maximum still applies. A missing server minimum
+leaves the combined minimum unknown. Plain links and Base64 have no
+supported version check and always return `unversioned_format`.
+
+Exit 0 with `versions_match` means every proposed version met these
+snapshot requirements. **Import remains unverified** even on success.
+For exit 2, inspect each row's `reasons` or the input error `code`.
+Omitting all `--client` arguments lists the requirements with missing
+versions. Duplicate or unrelated IDs are rejected. An unknown saved
+declaration still pauses delivery. A proposed upgrade cannot replace
+a [saved declaration](#require-a-compatible-core-on-an-activated-device),
+a [pinned release](#verify-a-core-upgrade-on-the-same-https-link) or DNS
+approval. Review those settings separately before repeating the check.
+
+Refresh both snapshots after any change. The CLI checks expiry but
+cannot authenticate either file, discover later activations or revocations,
+inspect a pinned executable or confirm delivery to the device.
 
 ## Require a compatible core on an activated device
 

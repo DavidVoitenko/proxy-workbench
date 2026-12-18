@@ -212,12 +212,16 @@ def desktop_tokens(desk, items, runs):
     for run in runs:
         if not run.get('site_echo'):
             continue
+        # A selective recheck can replace a side in this same run. Re-review
+        # the visible snapshot before exporting, even for an untouched row.
+        snapshot = [(row['echo'], row['ipv6']) for row in run['rows']]
+        revision = reference_store._digest(json.dumps([scope, run['run'], run['code'], run['started'], snapshot]))
         for item, row in zip(items, run['rows'], strict=True):
             if (item['status'] in ('expired', 'delete_pending', 'unavailable') or item['over_limit']
                     or rules.match(item['proxy'])):
                 continue
             # A short destination code alone cannot identify a run or an access.
-            proof = [scope, run['run'], run['code'], run['started'], row['position'], row['echo'], row['ipv6']]
+            proof = [revision, row['position']]
             row['export_tokens'] = {
                 mode: reference_store._digest(json.dumps([proof, mode]))[:32]
                 for mode, key in _MATCHES.items() if row['position'] in run['matching_positions'][key]

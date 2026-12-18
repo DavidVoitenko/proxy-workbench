@@ -78,7 +78,7 @@ def _address(host):
 
 
 @contextmanager
-def _https(host, path, deadline, offset):
+def _https(host, path, deadline, offset, *, if_range=None):
     dist._remaining(deadline)
     address = _address(host)
     context = ssl.create_default_context()
@@ -108,6 +108,8 @@ def _https(host, path, deadline, offset):
             headers = {'Accept-Encoding': 'identity', 'User-Agent': 'ProxyWorkbench'}
             if offset:
                 headers['Range'] = f'bytes={offset}-'
+                if if_range is not None:
+                    headers['If-Range'] = if_range
             connection.request('GET', path, headers=headers)
             with connection.getresponse() as result:
                 dist._remaining(deadline)
@@ -116,10 +118,12 @@ def _https(host, path, deadline, offset):
             watchdog.cancel()
 
 
-def response(source, resource, deadline, *, offset=0):
+def response(source, resource, deadline, *, offset=0, if_range=None):
+    options = dict(if_range=if_range) if offset and if_range is not None else {}
     if source.startswith(('https://', 'jsdelivr:')):
         host, prefix = _tree_root(source) if source.startswith('jsdelivr:') else _owner_root(source)
-        return _https(host, prefix + resource, deadline, offset)
+        return _https(host, prefix + resource, deadline, offset, **options)
     provider, _, bucket = source.partition(':')
-    options = dict(offset=offset) if offset else {}
+    if offset:
+        options['offset'] = offset
     return dist._response(dist._BUCKET_HOSTS[provider], '/' + bucket + resource, deadline, **options)

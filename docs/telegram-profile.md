@@ -6,7 +6,8 @@ credentials or the [encrypted personal file](storage.md) for addresses with
 a username and password. To [import your own SOCKS5 links](#import-your-own-socks5-links),
 match them against one of those sources. For [MTProto](#export-your-own-mtproto-addresses),
 use a private JSON file or [your own Telegram links](#import-your-own-mtproto-links).
-The default export is offline. A separate [initial MTProto
+[Combine both protocols on one page](#combine-checked-socks5-and-mtproto)
+using recent checks. The default export is offline. A separate [initial MTProto
 check](#check-your-own-mtproto-servers) contacts only selected servers
 after explicit confirmation. Neither mode opens Telegram or changes settings.
 
@@ -330,8 +331,9 @@ and connection only for first-pass successes, once per server. Failed checks
 are never retried. A 429 stops queued work in either pass and prevents a
 second pass if received in the first. In-flight checks can finish. An
 edit or replacement anywhere in the private list cancels the export.
-Measurements stay bound to the selected file during this run. Workbench
-does not save a history or reuse measurements from another run.
+Both passes use the same selected file. Workbench keeps no history by
+default. Use `--save-checks` to retain successful measurements for a
+[combined page](#combine-checked-socks5-and-mtproto).
 
 In the JSON report, `checked` and `rechecked` count the servers checked
 in each pass. `passed` counts servers that answered correctly twice.
@@ -345,6 +347,64 @@ The private HTML includes only double successes in the same order, with
 the source row, both timings in UTC, setup link and QR code. Exit 1 can
 still leave a partial page. Check `written` before opening it. If no server
 passes both checks, no page is created. The page contains plaintext secrets.
+
+## Combine checked SOCKS5 and MTProto
+
+Create a private page from a [Fresh JSON download](#prepare-and-export)
+or [eligible encrypted accounts](#export-from-the-encrypted-file) and
+a saved check of your own MTProto servers. The HTML, links and QR codes
+expose MTProto secrets and any exported SOCKS5 passwords in plaintext.
+Use a private folder and a new name for each output.
+
+**Save measurements during an MTProto check.** Skip this step if you
+already have a current checks file. When running the [network check](#check-your-own-mtproto-servers)
+with tokens from your MTProto preview, add `--save-checks` and choose a
+new private JSON file. This command contacts the selected servers.
+
+```sh
+python -m proxy_workbench telegram-profile --mtproto ./private/mtproto.json \
+  --select TOKEN1 TOKEN2 --check-mtproto --confirm --confirm-network \
+  --save-checks ./private/checks.json
+```
+
+Use `--save-checks` separately from `--output`. Only successful rows are
+saved. With `--recheck-passed` both replies must match. Exit 1 can leave
+a partial file. Check `written` and `count`. If none passed, there is no
+file. The checks file contains row numbers, results, timings and an
+integrity tag bound to the original private file. Keep it under the
+[same access restrictions](#export-your-own-mtproto-addresses).
+The usual terminal report alone cannot identify the server checked.
+
+**Preview and export offline.** These commands perform no DNS lookups
+or new connections. For an original link file, use `--mtproto-links`
+with that file throughout. To use accounts with passwords, replace
+`--file fresh.json` with `--data ./workbench` in both commands, close
+Workbench first and enter the passphrase when prompted.
+
+```sh
+python -m proxy_workbench telegram-profile --file fresh.json \
+  --mtproto ./private/mtproto.json --mtproto-checks ./private/checks.json
+python -m proxy_workbench telegram-profile --file fresh.json \
+  --mtproto ./private/mtproto.json --mtproto-checks ./private/checks.json \
+  --select SOCKS_TOKEN MT_TOKEN --output ./private/both.html --confirm --confirm-credentials
+```
+
+Match `protocol` and the one-based `file_row` to each original source.
+Use 2–32 distinct tokens from this combined preview, including at least
+one of each type. Confirm ownership and plaintext disclosure. Fresh JSON
+must meet the batch input requirements and contain no credentials.
+
+The preview skips future and expired checks. SOCKS5 uses the limits of
+its source. MTProto measurements expire 900 seconds after the first
+matching reply. For two replies the preview shows the latest time and
+the slower latency. The page sorts each protocol by ascending latency,
+keeping selection order for ties. The protocols measure different
+operations. Neither establishes that the Telegram client will work.
+
+Changing the MTProto list invalidates the checks file. Any selected
+measurement that expires or changes before publication cancels the
+whole export. Preview again with current files. Delete private copies
+when finished. Previously exported links remain usable after expiry.
 
 ## Choose a saved address
 

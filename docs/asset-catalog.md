@@ -1055,19 +1055,32 @@ It neither starts the core nor applies other assets. If installation is
 interrupted, inspect `--status` and repeat preview before confirming again.
 A changed selection invalidates the plan.
 
-After a connection failure, repeat step 1 with the same trusted values.
-The [release resume rules](#resume-an-interrupted-pair-download) cover
-the catalog. For the archive, `--resume` also keeps untrusted partial
-bytes in a private `.part` file tied to the exact catalog, platform and
-archive hash. The archive alone permits a matching HTTP range response.
-After a disconnect, Workbench can request the remaining bytes from the
-next approved mirror in the same attempt. To resume, the backup must
-return HTTP 206 with the exact remaining range and total size. A full
-HTTP 200 response restarts the transfer from byte zero.
-`resume_offset` reports the number of saved bytes at the start of the
-attempt. The complete archive and decompressed program must pass both
-size and hash checks. A mismatch stops the attempt. Check the source
-before retrying. To restart an incomplete transfer, omit `--resume`.
+After a connection failure or Ctrl+C during the archive transfer, repeat
+step 1 with the same trusted values. The [release resume rules](#resume-an-interrupted-pair-download)
+cover the catalog. For the archive, `--resume` keeps untrusted bytes in
+a private `.part` file and their length and SHA-256 in a private `.resume`
+file. Both belong to the exact signed catalog, platform and archive hash.
+Desktop uses the same files after a new download approval. Workbench
+rechecks the release and the saved bytes before requesting the remainder.
+An expired release requires a new trusted catalog.
+
+- When a mirror advertises `Accept-Ranges: bytes` and supplies a strong
+  ETag, Workbench saves the validator and sends it as `If-Range` only
+  to that mirror for that archive. A partial HTTP 206 response must
+  return the same ETag. A missing or changed validator stops the attempt.
+- If a validator is unavailable or the transfer moves to another approved
+  mirror, Workbench can still request the remaining bytes using `Range`
+  alone. Every 206 must match the exact remaining range and total size.
+- HTTP 200 restarts from byte zero. If a mirror rejects a range with
+  HTTP 416 and gives no conflicting size, Workbench makes one full
+  request to that mirror within the existing timeout.
+  `resume_offset` records the saved byte count at the start of the
+  attempt, even if the server later restarts the transfer.
+
+The complete archive and decompressed program must pass both size and
+SHA-256 checks before installation. A mismatch stops the attempt and
+leaves the current selection in place. Check the source before retrying.
+To restart an incomplete transfer, omit `--resume`.
 A cached complete file that fails verification blocks installation.
 Check and isolate the damaged cache file before downloading a fresh copy.
 

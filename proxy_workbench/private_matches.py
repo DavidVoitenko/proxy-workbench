@@ -238,8 +238,8 @@ _MEMBER_JOINS = """LEFT JOIN candidate_meta c ON c.proxy=e.canonical
                    CROSS JOIN membership m ON m.endpoint_id=e.id"""
 
 
-def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum, valid_after):
-    """Bind each hint to the finished item's own current measurement."""
+def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum, valid_after, limit):
+    """Keep a bounded prefix of likely winners and a lower bound on the rest."""
     poll_at = now if poll is not None else None
     # Compare the payload, as in _matches. An absent job_id means reused.
     fields = quick_find._latency_fields(poll_at, extra_keys=('job_id',))
@@ -252,16 +252,16 @@ def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum, 
                              WHERE job_id=? AND state IN ('done','partial') LIMIT 16) j
                              {members_sql} WHERE m.collection_id=? AND {condition}
                              LIMIT 1 OFFSET 11""", (queue.id, *params)).fetchone()
-    # Dense queues need only the canonical tie-breaker up front. Resolve
-    # membership and country for each page as it reaches admission.
+    # Dense queues can defer even the endpoint lookup. The full reader
+    # requires r.proxy=e.canonical, so a mismatched hint can never win.
     if dense:
-        joins, country = f'{results_sql} {endpoints_sql}', 'NULL'
+        joins, address_fields = results_sql, 'CAST(r.proxy AS BLOB),NULL'
         restriction, bindings = '', ()
     else:
-        joins, country = f'{members_sql} {results_sql}', 'c.country'
+        joins, address_fields = f'{members_sql} {results_sql}', 'e.canonical,c.country'
         restriction, bindings = f'AND m.collection_id=? AND {condition}', params
     rows = conn.execute(f"""
-        SELECT e.canonical,{country},{fields},
+        SELECT {address_fields},{fields},
                CASE WHEN json_valid(r.payload) THEN (r.payload -> '$.job_id') IS json_quote(j.job_id) END,
                CASE WHEN json_valid(r.payload) THEN json_extract(r.payload,'$.network_id') IS ? END
         FROM job_item j {joins}
@@ -275,17 +275,38 @@ def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum, 
     members = {}
     ranked = []
     useful = False
+    reserve = max(256, 2 * limit)
+    cutoff = None
     for address, declared, endpoint, token, timing, observed, direct, same_network in rows:
         # Multiple legacy items may refer to one endpoint, but the current
         # results key guarantees a single matching observation.
-        if endpoint in members or not isinstance(address, str):
+        if endpoint in members or not isinstance(endpoint, str):
             continue
         bound = quick_find._latency_bound(token, timing, observed, valid_after, poll_at, maximum)
         if bound is None:
             useful = True
             continue
+        if dense and isinstance(address, bytes):
+            # Read as bytes so a corrupt result address cannot abort the
+            # scan. Invalid UTF-8 cannot match a valid canonical address.
+            try:
+                address = address.decode('utf-8')
+            except UnicodeDecodeError:
+                continue
+        if not isinstance(address, str):
+            continue
+        hint = (bound[0], bool(direct), address, endpoint)
+        if cutoff is not None and hint >= cutoff:
+            continue
         members[endpoint] = None if dense else (address, declared)
-        ranked.append((bound[0], bool(direct), address, endpoint))
+        ranked.append(hint)
+        if len(ranked) == 2 * reserve:
+            # Compact in batches. The cutoff can only improve, so a later
+            # duplicate of a discarded endpoint cannot re-enter the prefix.
+            ranked.sort()
+            cutoff = ranked[reserve]
+            del ranked[reserve:]
+            members = {row[-1]: members[row[-1]] for row in ranked}
         # A whole page of ambiguous payloads or a changed network
         # makes a second scan wasteful. This probe only chooses the
         # reader. It can never authorize or exclude an observation.
@@ -293,7 +314,7 @@ def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum, 
         if len(ranked) == 32 and not useful:
             return None
     ranked.sort()
-    return (None if dense else members), ranked
+    return (None if dense else members), ranked, cutoff
 
 
 def _ranked_members(conn, ids, condition, params):
@@ -387,11 +408,18 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sor
             if (fastest and current and sqlite3.sqlite_version_info >= (3, 38)
                     and wb.conn.execute("SELECT 1 FROM job_item WHERE job_id=? AND state IN ('done','partial') "
                                         "LIMIT 1 OFFSET ?", (queue.id, max(32, 2 * limit) - 1)).fetchone()):
+                target = min(want, limit)
                 hints = _ranked_queue(wb.conn, queue, condition, params, identity, now, poll, max_latency_ms,
-                                      valid_after)
+                                      valid_after, target)
                 if hints is not None:
-                    yield from ranked_matches(queue, min(want, limit), *hints)
-                    continue
+                    members, ranked, cutoff = hints
+                    page = list(ranked_matches(queue, target, members, ranked))
+                    # Admission can reject a fast hint or move an ambiguous
+                    # one later. Publish only a proven prefix. Otherwise the
+                    # ordinary streaming reader resolves the entire snapshot.
+                    if cutoff is None or (len(page) == target and order(sort)(page[-1]) <= cutoff[:-1]):
+                        yield from page
+                        continue
             rows = admitted(queue, limit)
             # A successor may have been approved only for the remaining shortfall.
             # Applying the global limit already covers all full-size queues.

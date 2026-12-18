@@ -139,10 +139,11 @@ def site_matches(rows, field, started, now, *, sequential=False):
         site['target_family'] = 6 if site['result'] == site.get('status') == 'passed' else None
         row['fresh'] = now - _MAX_GAP <= started <= now and all(
             side['result'] == 'missing' or started <= side['checked_at'] <= now for side in (site, echo))
-        # Desktop checks the echo first. The one-shot CLI can run the two requests concurrently.
-        if (sequential and echo['result'] != 'missing' and site['result'] != 'missing'
-                and echo['checked_at'] > site['checked_at']):
-            row['fresh'] = False
+        # Only a recorded echo recheck can follow the saved site response.
+        if sequential and echo['result'] != 'missing' and site['result'] != 'missing':
+            last, first = (echo, site) if row.pop('_echo_after_site', False) else (site, echo)
+            if last['checked_at'] < first['checked_at']:
+                row['fresh'] = False
         if row['network'] != 'same' or not row['fresh']:
             incomplete = True
             continue
@@ -190,7 +191,7 @@ def report(connections, items, body):
                 counts=dict(Counter(row['verdict'] for row in rows)), rows=rows)
 
 
-def save_attempt(conn, item, run, started, code, version, status, ms, size, *, echo=None):
+def save_attempt(conn, item, run, started, code, version, status, ms, size, *, echo=None, binding=None, recheck=False):
     """Keep the two sides together, even across cancellation or a later partial run.
 
     These are paired diagnostics, not two independent votes on access stability.
@@ -207,8 +208,18 @@ def save_attempt(conn, item, run, started, code, version, status, ms, size, *, e
             run TEXT NOT NULL, started REAL NOT NULL, code TEXT NOT NULL, version INTEGER NOT NULL,
             stamp REAL NOT NULL, status TEXT NOT NULL, ms REAL, size INTEGER NOT NULL,
             PRIMARY KEY(id,run,version))""")
-        conn.execute('INSERT INTO private_family_checks VALUES(?,?,?,?,?,?,?,?,?,?)',
-                     (item['id'], item['revision'], run, started, code, version, time.time(), status, ms, size))
+        stamp = time.time()
+        if recheck:
+            updated = conn.execute('''UPDATE private_family_checks SET stamp=?,status=?,ms=?,size=?
+                WHERE id=? AND revision=? AND run=? AND started=? AND code=? AND version=?''',
+                (stamp, status, ms, size, item['id'], item['revision'], run, started, code, version))
+            if updated.rowcount != 1:
+                raise PersonalError('family_stale')
+        else:
+            conn.execute('INSERT INTO private_family_checks VALUES(?,?,?,?,?,?,?,?,?,?)',
+                         (item['id'], item['revision'], run, started, code, version, stamp, status, ms, size))
+        if binding:
+            binding.save(conn, (item['id'], run), version, stamp)
         if echo is not None:
             # Keep the original table readable and writable by older versions.
             conn.execute("""CREATE TABLE IF NOT EXISTS private_family_echo(
@@ -216,7 +227,7 @@ def save_attempt(conn, item, run, started, code, version, status, ms, size, *, e
                 family INTEGER, route BLOB, PRIMARY KEY(id,run,version),
                 FOREIGN KEY(id,run,version) REFERENCES private_family_checks(id,run,version)
                 ON DELETE CASCADE)""")
-            conn.execute('INSERT INTO private_family_echo VALUES(?,?,?,?,?)', (item['id'], run, version, *echo))
+            conn.execute('INSERT OR REPLACE INTO private_family_echo VALUES(?,?,?,?,?)', (item['id'], run, version, *echo))
         conn.execute("""DELETE FROM private_family_checks WHERE id=? AND
                         (revision!=? OR started<? OR run IN
                          (SELECT DISTINCT run FROM private_family_checks WHERE id=?
@@ -224,10 +235,12 @@ def save_attempt(conn, item, run, started, code, version, status, ms, size, *, e
                      (item['id'], item['revision'], started - history.WEEK, item['id']))
 
 
-def paired_runs(connections, items):
+def paired_runs(connections, items, *, evidence=None):
     """Scope every read to selected revisions. Never fill gaps from another run."""
     import re
+    from .personal_pair_recheck import Binding
     now = time.time()
+    bound = set()
     runs = {}
     for position, item in enumerate(items, 1):
         conn = connections[item['storage']]
@@ -235,6 +248,9 @@ def paired_runs(connections, items):
             continue
         has_echo = conn.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='private_family_echo'").fetchone()
+        if has_echo and conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='private_family_binding'").fetchone():
+            bound.add(position)
         for run, started, code, version, stamp, status, ms, size in conn.execute(
                 """SELECT run,started,code,version,stamp,status,ms,size FROM private_family_checks
                    WHERE id=? AND revision=? AND started BETWEEN ? AND ? AND stamp<=?
@@ -258,7 +274,7 @@ def paired_runs(connections, items):
                         or tag is not None and (type(tag) is not bytes or len(tag) not in (0, 32))):
                     raise PersonalError('invalid_record')
                 entry['target_echo'] = True
-                row.setdefault('_tags', []).append(tag)
+                row.setdefault('_tags', {})[version] = tag
             if version == ECHO_SIDE:
                 entry['site_echo'] = True
             side = 'echo' if version == ECHO_SIDE else f'ipv{version}'
@@ -280,7 +296,8 @@ def paired_runs(connections, items):
             if not separate:
                 row['verdict'] = verdict(row['ipv4'], row['ipv6'])
             if entry.get('target_echo'):
-                tags = row.pop('_tags', [])
+                by_side = row.pop('_tags', {})
+                tags = by_side.values()
                 measured = sum(row[side]['result'] != 'missing' for side in sides)
                 if b'' in tags:
                     network = 'changed'
@@ -290,6 +307,23 @@ def paired_runs(connections, items):
                     network = 'same'
                 if separate:
                     row['network'] = network
+                    if position in bound and by_side:
+                        item = items[position - 1]
+                        key = entry['run'], item['id']
+                        saved = connections[item['storage']].execute(
+                            '''SELECT targets,route,address,path,last_side,stamp FROM private_family_binding
+                               WHERE run=? AND id=?''', key).fetchone()
+                        if saved:
+                            *fields, last, stamp = saved
+                            if last not in (ECHO_SIDE, 6) or row['echo' if last == ECHO_SIDE else 'ipv6']['checked_at'] != stamp:
+                                row['network'] = 'unverified'
+                                continue
+                            if last == ECHO_SIDE and row['ipv6']['result'] != 'missing':
+                                row['_echo_after_site'] = True
+                            if (evidence is not None and fields[1] == current and len(tags) == measured
+                                    and all(tag in (None, current) for tag in tags)):
+                                verified = {name for name, v in zip(sides, (ECHO_SIDE, 6)) if by_side.get(v) == current}
+                                evidence[key] = Binding(*fields), verified
                 else:
                     compare(row, network, entry['started'], now)
         entry['rows'] = [rows[i] for i in sorted(rows)]

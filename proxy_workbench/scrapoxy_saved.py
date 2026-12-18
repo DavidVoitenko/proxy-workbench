@@ -112,7 +112,7 @@ def recovery(desk, group, rows, previous, clients):
     profiles = []
     for p in clients['profiles']:
         source, row = by_id[previous[p['line']][0]]
-        if not row['auth'] or row['country'] not in (None, p['country']):
+        if row['country'] not in (None, p['country']):
             return
         profiles.append(dict(p, source=source))
     return dict(port=clients['port'], profiles=profiles, rotated=list(changes))

@@ -37,8 +37,10 @@ no symbolic links and only one link to each file. Windows has separate
 
 Linux and macOS use [OpenSSH local forwarding](https://man.openbsd.org/ssh)
 through a private Unix socket. Each platform uses a pinned host key and ignores
-personal SSH client configuration. The forwarding and saved-profile modes
-request no remote command, shell or agent forwarding.
+personal SSH client configuration. Forwarding and saved HTTPS checks
+request no remote command, shell or agent forwarding. Only
+[`ssh-port host`](#start-a-temporary-private-server) runs a remote command,
+with separate approval even when using a saved profile.
 
 ## Windows command line
 
@@ -678,9 +680,43 @@ SSH and again on the server. No download or system installation is automatic.
 | `sing-box-1.14.9-linux-arm64.tar.gz` | `4b5430e10694163a03abe0781213a4e1d9120394c21b65edcd6337d1b3a0d505` |
 | `sing-box-1.14.9-linux-amd64.tar.gz` | `24cadd90f6907ea0c5786a7dd61a3bfc1aa6b6fd0c4455fcf8737b57f6018f33` |
 
+### Use one saved SSH profile for hosting
+
+Use a profile already saved in [My SSH servers](#my-ssh-servers-in-my-proxies)
+under the same login and data folder. Check that the dedicated account
+permits the hosting command. A saved connection alone gives no permission
+to execute it. The profile must specify one `NAME=IPV4:443` service on a
+different address from the server and a lifetime of 30–3600 seconds.
+
+Replace `files` with the saved name. Set the variables to your own values
+and choose a new output folder outside the SSH profile directories.
+This example verifies the subscription only. Add `--check-nodes` before
+review for the optional service requests described below.
+
+```sh
+set -- ssh-port host --saved files --data "${DATA:?}" \
+  --core-archive "${LINUX_ARCHIVE:?}" --tls-name "${SERVER_NAME:?}" \
+  --port 18443 --https-port 19443 --output "${NEW_DIR:?}"
+proxy-workbench "$@"
+```
+
+Check `profile`, the login and all [review details](#review-start-and-stop).
+Use the confirmation command below with this same argument list. Skip the
+manual example. The SSH server, port, user, identity, pinned key, service
+and lifetime come from one profile. Supplying any of those options alongside
+`--saved` is refused. A forwarding approval cannot start a host.
+
+Keep the profile files and folders, the archive and `ssh-profiles.json`
+unchanged from review until the session ends. Replacing a file, even with
+a matching copy, invalidates approval. A Desktop update to the bookmarks
+file can also stop a running session. For `profile_not_saved` or
+`review_changed`, verify the files independently, save the profile again
+in Desktop if needed and start a new review. Hosting leaves bookmarks
+and previous HTTPS results unchanged.
+
 ### Review, start and stop
 
-Set the example variables to your own values. Use absolute paths. Choose
+For manual entry, set the example variables to your own values. Use absolute paths. Choose
 a new output directory under a private folder. For `--check-nodes`, the
 local data folder must contain an [installed pinned Mihomo core](vpn-distribution.md).
 That flag authorizes up to two additional HTTPS `HEAD /` requests to

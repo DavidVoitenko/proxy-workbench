@@ -20,6 +20,8 @@ local files within the same limits. You can also combine two to four
 personal HTTPS subscriptions in
 [Desktop](#check-private-https-subscriptions-in-desktop) or the
 [CLI](#combine-private-https-subscriptions-in-the-cli).
+The CLI can also [mix files and subscriptions](#mix-files-and-subscriptions-in-the-cli)
+for a check against one service you operate.
 On macOS and Linux, use a regular file owned by you
 with mode 0600 or 0400 and no extra hard links. On Windows use Python
 3.13 or later on a fixed drive, absolute local paths and an owner-only
@@ -878,8 +880,67 @@ continuation and port opening. A change to any file, host, digest, order,
 network, core or local policy requires a fresh review. A running port
 monitors every URL file, even one contributing only duplicates, along
 with the network and local policy. Remote changes are checked only at
-approved downloads. This mode cannot mix in `--add-conf`, save a
-snapshot or export profiles.
+approved downloads. The in-memory workflow cannot save a snapshot or
+export profiles. To include local files, follow the steps below.
+
+### Mix files and subscriptions in the CLI
+
+Use one HTTPS service you operate and only your own nodes and publishers.
+Keep each subscription URL in a separate [private file](#prepare-a-private-list)
+and obtain the SHA-256 of its exact response independently. Use one to
+four subscriptions. The local node files and downloaded bodies together
+must fit in 16 KiB and eight rows **before** removing duplicates.
+
+Start with a local node file as `--conf`. Append each URL file with its
+exact hostname and response digest. Use `--add-conf` for another local
+node file. You can also start with a URL file by giving `--conf` its own
+`--subscription-host` and `--fetch-sha256`.
+
+```sh
+set -- node-port --data ./data --conf ./office.conf \
+  --add-subscription ./lab-url.conf lab.example.test "${LAB_SHA256:?}" \
+  --add-conf ./home.conf --target status.example.test
+proxy-workbench "$@" --resumable
+```
+
+1. Review `sources` in the offline preview. Source 1 is `--conf`. The
+   remaining sources follow the order of the two kinds of additions.
+   Verify the target and each publisher against your private URL files
+   and digests. Reports omit paths, URL resources and digests. Each
+   publisher sees your direct IP when you approve the GETs. Save this
+   preview's `confirm` privately as `GET_APPROVAL`.
+
+   ```sh
+   proxy-workbench "$@" --resumable --confirm-owner --confirm-credentials --confirm "${GET_APPROVAL:?}"
+   ```
+
+2. Review `rows`, `source`, `source_row` and `duplicates`. A node in
+   both the office file and the lab subscription keeps its office row
+   and is checked once. Save the new `confirm` as `CHECK_APPROVAL`.
+   This approves another GET per subscription and the listed checks.
+
+   ```sh
+   proxy-workbench "$@" --resumable --confirm-owner --confirm-credentials --confirm "${CHECK_APPROVAL:?}"
+   ```
+
+3. If interrupted, save `resume` as `RECEIPT` and repeat all three commands
+   with `--resume "${RECEIPT:?}"` in place of `--resumable`. Obtain fresh
+   approvals and check `completed`. Workbench keeps earlier successes,
+   timeouts and unconfirmed paths. If a download is interrupted before
+   the next probe, use the same receipt with fresh approvals.
+4. To open a port, choose a row from `available_rows`, save
+   `checked_receipt` as `CHECKED` and repeat all three commands with
+   `--from-check "${CHECKED:?}" --serve 2 --seconds 600` in place of
+   `--resumable`, substituting your row for 2. Enter a fresh password
+   at the final prompt. Only the selected row is rechecked. Wait for
+   `listening` before using the authenticated loopback port.
+
+Continuation and selection share one receipt, consumed at the first
+new probe. A service refusal ends the series without switching nodes.
+The original five-minute deadline applies. Keep the same network, core,
+data directory, policy, source order, files, URLs, pins and target.
+Every input file remains under review during the port session, including
+files contributing only duplicates. There is no background refresh.
 
 ## Send approved rows to Workbench VPN for Android
 
@@ -993,6 +1054,10 @@ Stopping the client can also restore a direct route. This file is separate
 from the administrator-installed default-route service.
 
 ## Verification scope
+
+The [mixed CLI tests](../tests/test_mix235.py) use simulated publishers,
+core and probes. They cover interleaved sources, duplicate locations,
+separate approvals, interruptions, replay, refusal and port selection.
 
 The [Desktop subscription tests for multiple sources](../tests/test_subscriptions232.py)
 use simulated GETs and probes with local Chrome. They cover separate

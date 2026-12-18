@@ -16,12 +16,15 @@ class _Profile:
     storage = 'file'
     accounted_bytes = 0
 
-    def __init__(self, desk, store, line, row):
+    def __init__(self, desk, store, line, row, *, no_login=False):
         self.line = line
         self.username = f'workbench-{line}'
         self.row = row
         self.publish(row)
         self.access = desk._access(store, row)
+        if no_login != (self.access.mode == vaults.MODE_NONE) or no_login == row['auth']:
+            raise personal.PersonalError('scrapoxy_stale')
+        self.no_login = no_login
         self.endpoint = vaults.parse_endpoint(row['proxy'], normalizer=engine.normalize_custom)
         self.prior_hold = row.get('reserved_bytes')
         charged = max(self.prior_hold or 0, row['traffic_bytes'])
@@ -102,6 +105,13 @@ class _Route(_PrivateGateway):
             raise gateway.UpstreamError('NO_PROXIES') from None
         if not self.profile.fresh():
             raise gateway.UpstreamError('NO_PROXIES')
+        if self.profile.no_login:
+            access = self.access
+            if (access.mode != vaults.MODE_NONE or access.secret_ref is not None
+                    or access.access_revision != self.profile.row['revision']):
+                raise gateway.UpstreamError('NO_PROXIES')
+            with vaults.ResolvedAccess(access, vaults.MODE_NONE, '', '') as resolved:
+                return vaults.transport_credentials(access, resolved, scheme=self.endpoint.scheme)
         return super()._read_access()
 
 
@@ -184,7 +194,7 @@ class _Listener(PersonalListener):
         return dict(super().info(), group_size=len(self.scrapoxy_members))
 
 
-def open_profiles(desk, selected, port):
+def open_profiles(desk, selected, port, *, no_login=frozenset()):
     """Caller holds the desk lock and has validated the saved group and every receipt."""
     if desk._listener_usage is not None:
         raise personal.PersonalError('device_usage_unavailable')
@@ -193,7 +203,7 @@ def open_profiles(desk, selected, port):
         raise personal.PersonalError('blocked')
     limit = desk._admission_limits(list(selected.values())).get('scrapoxy')
     store = desk._store('file')
-    profiles = [_Profile(desk, store, n, row) for n, row in selected.items()]
+    profiles = [_Profile(desk, store, n, row, no_login=n in no_login) for n, row in selected.items()]
     conn = store.conn
     with conn:
         conn.execute('BEGIN IMMEDIATE')

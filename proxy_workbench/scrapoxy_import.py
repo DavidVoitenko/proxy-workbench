@@ -156,11 +156,31 @@ def _entry(row):
     return personal_import.exported_access(dict(zip(roles, fields.values())))
 
 
-def _parse(text):
+def _parse(text, *, additional=None):
     try:
-        fmt, rows = _records(text)
+        # Combined imports use one namespace for confirmations, password
+        # conflicts, group membership and the saved client assignments.
+        sources = [(text, *_records(text))]
+        if additional is not None:
+            sources.append((additional, *_records(additional)))
+            if sum(len(raw.encode('utf-8')) for raw, _, _ in sources) > personal.MAX_INPUT:
+                raise personal.PersonalError('invalid_size')
         unique, lines, issues, duplicates, total = {}, [], [], 0, 0
-        for line, row in rows:
+        offsets = []
+
+        def combined():
+            offset = 0
+            for _, fmt, records in sources:
+                offsets.append(dict(format=fmt, offset=offset))
+                last = None
+                for n, row in records:
+                    last = n
+                    yield fmt, offset + n, row
+                if last is None:
+                    raise personal.PersonalError('invalid_table')
+                offset += last
+
+        for fmt, line, row in combined():
             total += 1
             if total > personal.MAX_ROWS:
                 raise personal.PersonalError('too_many_rows')
@@ -186,9 +206,13 @@ def _parse(text):
     columns = ['protocol', 'host', 'port']
     if authenticated:
         columns.extend(('username', 'password'))
-    return entries, tuple(lines), dict(format=fmt, columns=columns, valid=len(entries), authenticated=authenticated,
-                         duplicates=duplicates, rejected=len(issues), issues=issues[:50],
-                         protocols=dict(Counter(item.endpoint.scheme for item in entries)))
+    report = dict(format=' + '.join(item['format'] for item in offsets), columns=columns,
+                  valid=len(entries), authenticated=authenticated, duplicates=duplicates,
+                  rejected=len(issues), issues=issues[:50],
+                  protocols=dict(Counter(item.endpoint.scheme for item in entries)))
+    if len(offsets) > 1:
+        report['sources'] = offsets
+    return entries, tuple(lines), report
 
 
 def _binding(token):
@@ -556,8 +580,10 @@ def handler(app, payload):
                   'save-group', 'open-group', 'forget-group', 'restore-clients'):
         with app.personal.lock:
             return group_action(app.personal, payload)
-    if action == 'preview' and payload.keys() == {'action', 'text'}:
-        entries, lines, report = _parse(payload['text'])
+    if action == 'preview' and payload.keys() in ({'action', 'text'}, {'action', 'text', 'additional'}):
+        if 'additional' in payload and type(payload['additional']) is not str:
+            raise personal.PersonalError('invalid_request')
+        entries, lines, report = _parse(payload['text'], additional=payload.get('additional'))
     elif action == 'rotate':
         if payload.keys() != {'action', 'ticket', 'storage', 'comparison', 'line', 'confirm'}:
             raise personal.PersonalError('invalid_request')

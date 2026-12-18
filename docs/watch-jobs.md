@@ -222,6 +222,38 @@ Exit 4 means all jobs have ended and the current selection falls short.
 The group shares one deadline and request and byte budgets. Use the line
 only on exit 0 and recheck each `valid_until` before use.
 
+### Require a minimum contribution from each job
+
+Add `--min-per-job M` to `--snapshot-matches --until-unique N` to require
+at least M of the N distinct addresses from **each** selected job. For
+example, the following wait needs five addresses, with at least two from
+each job. Either job can supply the fifth.
+
+```sh
+./run.sh watch-jobs --job "${first_id:?}" --job "${second_id:?}" \
+  --snapshot-matches --until-unique 5 --min-per-job 2 \
+  --sort latency --min-valid-seconds 60 --max-seconds 45
+```
+
+In Python use `await watch_jobs([first_id, second_id], snapshot_matches=True,
+until_unique=5, min_per_job=2, sort="latency", min_valid_seconds=60,
+max_seconds=45)`. The same private `matches.union` line reports the
+chosen source in each item's `job_id`.
+
+Each address counts once. If the first job has A and B and the second
+has only A, a minimum of one assigns B to the first job and A to the
+second. The reader can change several assignments to meet all minima.
+It then fills any remaining places in the usual order, skipping reserved
+addresses. The final list follows that order and keeps the measurement
+from the assigned job, even if another job had a faster copy.
+
+M must be a positive integer within every job's approved goal and the
+per-job read limit. M times the number of jobs must fit within N.
+The reader uses only the filtered candidates returned in one authorized
+snapshot. A low `--match-limit` can hide alternatives. Exit 4 also applies
+when finished jobs cannot meet their minima together, even if another
+job is still running. No partial selection is printed.
+
 ### Resume a group wait
 
 Choose a new checkpoint in a private local directory. To keep the same
@@ -239,7 +271,8 @@ only after an interruption.
 ```
 
 For a distinct-address wait, replace `--until-matches 5` with
-`--until-unique 5` in both commands. Keep the same per-job limit too.
+`--until-unique 5` in both commands. Keep the same per-job limit and,
+if used, the same `--min-per-job` value in both commands.
 The checkpoint stores no addresses. Every restart repeats the whole
 selection and deduplication on a fresh response.
 
@@ -479,7 +512,7 @@ The reader honors `Retry-After` in seconds or HTTP date form. The session
 deadline also covers that delay. A blocked local output sink can delay
 shutdown.
 
-Without `--until-matches`, exit 0 means all selected jobs reached terminal states and the reader
+For a continuous watch, exit 0 means all selected jobs reached terminal states and the reader
 drained the available results. Inspect `progress.state` in summary mode
 to tell successful jobs from failed, cancelled or partial jobs. Exit 3
 indicates a time, request, event or byte limit. Exit 2 indicates a refusal,

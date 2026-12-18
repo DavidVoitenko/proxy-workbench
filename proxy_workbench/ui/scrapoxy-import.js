@@ -109,6 +109,7 @@
     cancel();
     const file = node('input'), summary = node('div'), status = hint('');
     file.type = 'file';
+    file.multiple = true;
     file.accept = '.txt,.list,.csv,.tsv,.json,text/plain,text/csv,text/tab-separated-values,application/json';
     file.autocomplete = 'off';
     status.setAttribute('role','status');
@@ -121,7 +122,7 @@
       preview.disabled = !file.files.length;
     });
     root.replaceChildren(node('div','card-title',node('h2','',text('title')), button(personal('close'), reset)),
-      button(text('savedOpen'), reopen), hint(text('help')), hint(text('proxyList')),
+      button(text('savedOpen'), reopen), hint(text('help')), hint(text('proxyList')), hint(text('twoFiles')),
       node('label','',node('span','',text('file')),file), preview, status, summary);
 
     async function reopen() {
@@ -395,20 +396,29 @@
             plan.slot = review.slot;
             plan.resume_blocked = review.resume_blocked;
             plan.clients = review.clients;
-            ports(review.exits);
+            ports(review.exits, review.no_login_exits);
           }
-          function ports(exits) {
+          function ports(exits, noLogin = []) {
             clientCheck = null;
-            gateway.replaceChildren(hint(text('portCheck')));
-            const name = e => personal('line') + ' ' + e.line + ' · ' + e.country;
+            const members = opened ? exits.concat(noLogin).sort((a, b) => a.line - b.line) : exits;
+            const unprotected = new Set(noLogin.map(e => e.line));
+            const name = e => personal('line') + ' ' + e.line + ' · ' + e.country +
+              (unprotected.has(e.line) ? ' · ' + text('noLogin') : '');
+            gateway.replaceChildren(hint(text(noLogin.length ? 'mixedHelp' : 'portCheck')));
+            const consent = node('input');
+            consent.type = 'checkbox';
+            consent.autocomplete = 'off';
+            const allow = node('label', 'check-label', consent, node('span','',text('confirmNoLogin')));
+            const needsConsent = entries => entries.some(e => e && unprotected.has(e.line));
+            let resume, savedReady = [];
             const assignment = e => 'workbench-' + e.line + ' · ' + name(e);
             if (plan.clients) {
               const saved = plan.clients;
-              const ready = saved.profiles.map(p => exits.find(e => e.line === p.line && e.country === p.country));
-              const resume = button(text('resumeClients'), () => {
+              const ready = savedReady = saved.profiles.map(p => members.find(e => e.line === p.line && e.country === p.country));
+              resume = button(text('resumeClients'), () => {
                 if (!resume.disabled) startPort(ready, saved.port, {resume:plan.slot});
               });
-              resume.disabled = !!plan.resume_blocked || !ready.every(Boolean);
+              resume.disabled = true;
               gateway.append(hint(text('resumeHelp')), node('code','','127.0.0.1:' + saved.port));
               saved.profiles.forEach((p, i) => gateway.append(hint(assignment(p) +
                 (ready[i] ? '' : ' · ' + text('resumeBlocked')))));
@@ -417,7 +427,7 @@
               gateway.append(resume, hint(text('recheckClientsHelp')), clientCheck);
               describe();
             }
-            if (!exits.length) return;
+            if (!exits.length && members.length < 2) return;
             const account = node('select');
             account.autocomplete = 'off';
             for (const exit of exits) {
@@ -431,45 +441,64 @@
             const boxes = [], remember = node('input');
             remember.type = 'checkbox';
             remember.autocomplete = 'off';
-            const chosen = () => exits.filter((_, i) => boxes[i]?.checked);
-            if (opened && exits.length > 1) {
-              gateway.append(node('label','check-label',multi,node('span','',text('multi'))));
+            const chosen = () => members.filter((_, i) => boxes[i]?.checked);
+            if (opened && members.length > 1) {
+              if (!exits.length) multi.checked = true;
+              else gateway.append(node('label','check-label',multi,node('span','',text('multi'))));
               checks.append(hint(text('multiHelp')));
-              for (const option of account.options) {
+              for (const member of members) {
                 const box = node('input');
                 box.type = 'checkbox';
                 box.autocomplete = 'off';
                 boxes.push(box);
-                checks.append(node('label','check-label',box,node('span','',option.text)));
+                checks.append(node('label','check-label',box,node('span','',name(member))));
               }
               checks.append(node('label','check-label',remember,node('span','',text('saveClients'))),
                 hint(text('saveClientsHelp')));
             }
             function updateSelection() {
-              const count = chosen().length;
+              const selected = chosen(), count = selected.length;
+              const needs = multi.checked && needsConsent(selected);
+              const savedNeeds = needsConsent(savedReady);
+              allow.hidden = !needs && !savedNeeds;
+              if (resume) resume.disabled = !!plan.resume_blocked || !savedReady.every(Boolean) ||
+                (savedNeeds && !consent.checked);
               single.hidden = multi.checked;
               checks.hidden = !multi.checked;
-              launch.disabled = multi.checked && (count < 2 || count > 8);
+              launch.disabled = multi.checked && (count < 2 || count > 8 || (needs && !consent.checked));
               for (const box of boxes) box.disabled = count >= 8 && !box.checked;
             }
-            multi.addEventListener('change', updateSelection);
-            checks.addEventListener('change', updateSelection);
+            function changed() {
+              consent.checked = false;
+              updateSelection();
+            }
+            multi.addEventListener('change', changed);
+            checks.addEventListener('change', changed);
+            consent.addEventListener('change', updateSelection);
             const launch = button(text('portStart'), () => {
               if (launch.disabled || !port.reportValidity()) return;
               const selected = multi.checked ? chosen() : [exits[account.selectedIndex]];
               startPort(selected, port.valueAsNumber, multi.checked && remember.checked ? {remember:plan.slot} : {});
             });
             updateSelection();
-            gateway.append(single, checks, label(text('portNumber'),port), launch);
+            gateway.append(single, checks);
+            if (noLogin.length) gateway.append(allow);
+            gateway.append(label(text('portNumber'),port), launch);
 
             async function startPort(selected, number, mode) {
               if (!active() || summary.inert) return;
               const multiple = selected.length > 1;
               const selection = multiple ? {profiles:selected, ...mode} : selected[0];
+              const lines = selected.filter(e => unprotected.has(e.line)).map(e => e.line);
+              if (lines.length) {
+                if (!multiple || !consent.checked) return;
+                selection.confirm_no_login = lines;
+              }
               const names = selected.map(name);
               if (!confirm([text(mode.resume ? 'resumeClients' : 'portStart'), store,
                   ...selected.map(multiple ? assignment : name), '127.0.0.1:' + number,
                   text(multiple ? 'multiHelp' : 'portHelp'),
+                  ...(lines.length ? [text('noLoginLines') + ' · ' + lines.join(', ')] : []),
                   ...(mode.remember ? [text('saveClientsHelp')] : mode.resume ? [text('resumeHelp')] : []),
                   text('own')].join('\n'))) return;
               summary.inert = file.disabled = true;
@@ -592,7 +621,7 @@
             }
           }
           panel.append(label(personal('siteToCheck'),url), start, stop, report, gateway);
-          ports(plan.exits);
+          ports(plan.exits, plan.no_login_exits);
           start.disabled = plan.expired.length === plan.lines.length;
           (plan.profiles.length ? profiles : url).focus();
         }
@@ -600,8 +629,8 @@
     }
 
     async function review() {
-      const selected = file.files[0];
-      if (!selected || preview.disabled) return;
+      const selected = [...file.files];
+      if (!selected.length || preview.disabled) return;
       cancel();
       const request = current;
       preview.disabled = true;
@@ -609,11 +638,15 @@
       summary.replaceChildren();
       status.textContent = personal('working');
       try {
-        if (!selected.size || selected.size > 2 * 1024 * 1024) throw new Error();
-        const raw = await selected.arrayBuffer();
+        if (selected.length > 2 || selected.some(f => !f.size) ||
+            selected.reduce((n, f) => n + f.size, 0) > 2 * 1024 * 1024) {
+          status.textContent = text('twoFiles');
+          return;
+        }
+        const raw = await Promise.all(selected.map(f => f.arrayBuffer()));
         if (request !== current) return;
-        const contents = new TextDecoder('utf-8', {fatal:true}).decode(raw);
-        const plan = await post({action:'preview', text:contents});
+        const [contents, additional] = raw.map(data => new TextDecoder('utf-8', {fatal:true}).decode(data));
+        const plan = await post({action:'preview', text:contents, additional});
         if (request !== current) {
           discard(plan.ticket);
           return;
@@ -636,6 +669,8 @@
         node('div', 'imp-counters', count('valid', plan.valid), count('withPassword', plan.authenticated),
           count('duplicates', plan.duplicates), count('rejected', plan.rejected)),
         hint(Object.entries(plan.protocols).map(([scheme,n]) => scheme.toUpperCase() + ' × ' + n).join(' · ')));
+      if (plan.sources) plan.sources.forEach(({format, offset}, i) =>
+        summary.append(hint(uiLabel('scrapoxy.fileOffset', {number:i + 1, format, offset}))));
       if (plan.rejected || !plan.ticket) {
         const issues = node('ul');
         const messages = {invalid_address:'invalidAddress', invalid_credentials:'invalidLoginOrPasswordFormat',

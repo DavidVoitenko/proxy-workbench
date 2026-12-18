@@ -15,6 +15,8 @@ description: Установка, первая проверка личного с
 
 ## Установка Proxy Workbench
 
+**Рабочая ветка.** Для [проверки происхождения файла](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/signing.md#repeat-the-check-offline) с отдельным списком `SHA256SUMS` укажите `verify-release check --checksums ПУТЬ`. Чтобы продолжить [загрузку Mihomo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#install-the-mihomo-core-from-signed-mirrors), сохраните вместе оба файла прогресса.
+
 **Рабочая ветка.** Если [файл восстановления пропал](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#retry-after-losing-the-encrypted-backup), сверьте путь и контрольную сумму новой копии текущих данных перед подтверждением. При обновлении [подписанного набора](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#include-the-signed-domain-filter) Workbench сверяет местные файлы с новым каталогом и загружает недостающие или изменившиеся компоненты.
 
 **Рабочая ветка.** Если обновление прервалось до записи квитанции, [сохраните зашифрованную копию и папку установки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#check-the-running-app-after-an-update). Повторите проверку с прежней фразой. Перед переносом каталогов [проверьте сохранённое подтверждение выпуска](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/package-managers.md#update-local-checkouts-from-a-validated-artifact).
@@ -127,6 +129,8 @@ proxy-workbench
 <a id="check"></a>
 
 ## Первая проверка
+
+**Рабочая ветка.** [Выберите две выгрузки Scrapoxy](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#личный-и-бесплатный-списки-в-одной-группе) и зашифрованное хранилище. После проверки назначьте клиентам свои и разрешённые бесплатные доступы на одном защищённом порту. В [парной проверке IPv6](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-a-site-and-a-separate-ipv6-echo) можно отдельно повторить только неудачные измерения сайта или эхо-сервиса.
 
 **Рабочая ветка.** В «Результатах» [сравните ответы HTTPS-сервисов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#confirm-a-service-recovery) в нескольких заданиях. После восстановления всех проверенных путей можно разрешить один прямой запрос к своему сервису. Сервис увидит ваш IP. При обрыве синхронизации [продолжите загрузку списка Decodo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md#resume-an-interrupted-decodo-user-list) с тем же зашифрованным файлом и настройками, если сервер поддерживает диапазоны байтов.
 
@@ -317,6 +321,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Подключить приложение к шлюзу
 
+**Рабочая ветка.** [Запустите свой сервис по сохранённому профилю SSH](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#use-one-saved-ssh-profile-for-hosting) или [проверьте локальные файлы вместе с личной подпиской](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#mix-files-and-subscriptions-in-the-cli). Для одной проверки по USB можно [временно пробросить порт Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md#check-with-a-temporary-usb-forward) на разрешённом устройстве.
+
 **Рабочая ветка.** После потери связи [VPN на Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md#on-the-phone) сохраняет маршруты до повторной проверки сети. [Приложение для Mac](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-macos.md#retry-once-after-sleep-or-network-loss) может один раз повторить подключение с вашего согласия. В перерыве на Mac возможен обычный выход в сеть. В Linux [сверьте USB-модемы](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#check-several-usb-slots-before-starting-ports) перед запуском отдельных портов.
 
 **Рабочая ветка.** При нестабильной связи укажите [число попыток SSH](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#retry-a-failed-tcp-connection) до подтверждения профилей. Повторяется только начальное подключение по TCP. В [квитанции DNS](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#follow-up-on-partial-delivery) посмотрите, каким устройствам ещё нужно обновить подписку.
@@ -491,6 +497,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Получить результаты через локальный API
 
+**Рабочая ветка.** При поиске разных адресов по нескольким заданиям добавьте [`--min-per-job M`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#require-a-minimum-contribution-from-each-job), чтобы от каждого задания получить как минимум M уникальных адресов.
+
 **Рабочая ветка.** Чтобы [дождаться разных адресов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#wait-for-distinct-addresses-across-jobs), используйте `watch-jobs --snapshot-matches --until-unique N`. С `--sort latency` для каждого адреса выбирается самый быстрый замер. После [продолжения поиска](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#поведение-после-возобновления) программа пополняет очередь без повторной обработки уже принятых адресов.
 
 **Рабочая ветка.** Команда [`watch-jobs --inspect-matches FILE`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#inspect-a-saved-wait-offline) показывает, сколько времени и запросов осталось после прерывания. Подлинность файла проверяется при продолжении с исходным ключом.
@@ -625,6 +633,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 <a id="export"></a>
 
 ## Выгрузить результаты
+
+**Рабочая ветка.** [Выгрузите требования активных подписок](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#compare-core-versions-for-all-active-subscriptions-offline) и сверьте версии клиентов без сети командой `vpn-compat`. Для Telegram можно [собрать проверенные ссылки SOCKS5 и MTProto](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#combine-checked-socks5-and-mtproto) на одной приватной странице. QR-коды содержат реквизиты.
 
 **Рабочая ветка.** [Переиздайте несколько комплектов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#reissue-several-bundles-together) в новую папку за одно подтверждение. В «Результатах» можно [сравнить проверенные поля JSON](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#compare-verified-json-fields-in-desktop) в двух локальных HAR без повторения запросов.
 

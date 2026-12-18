@@ -9,18 +9,23 @@ import time
 from . import personal, vpn_personal
 
 
-def choices(group, rows):
+def choices(group, rows, *, no_login=False):
     """Bind each line to this review and its latest confirmed HTTPS measurement."""
+    if no_login and not group.reopened:
+        return
+    require_auth = not no_login
     now = time.time()
     for line, row in zip(group.matches, rows, strict=True):
-        if not row['auth'] or row['over_limit'] or (row.get('history') or {}).get('quarantined') is not False:
+        if row['auth'] is not require_auth:
+            continue
+        if row['over_limit'] or (row.get('history') or {}).get('quarantined') is not False:
             continue
         if group.run and (row['id'] not in group.initial or row['id'] in group.pending
                           or group.initial[row['id']][2] == row['checked_at']):
             continue
         country = vpn_personal.observed_country(row, now=now)
         if country:
-            proof = group._tag('port', group.approval, line, country, row['checked_at'])
+            proof = group._tag('port', group.approval, line, country, row['checked_at'], row['auth'])
             yield dict(line=line, country=country, proof=proof.hex())
 
 
@@ -49,9 +54,16 @@ def handle(desk, body):
     multi = 'profiles' in body
     mode = body.keys() & {'remember', 'resume'}
     fields = {'line', 'country', 'proof'}
+    # Password-free upstream access is opt-in per line on a reopened,
+    # encrypted multi-client group. A missing secret is never an opt-in.
+    consent = body.get('confirm_no_login', [])
+    extra = body.keys() & {'confirm_no_login'}
+    if extra and (not multi or type(consent) is not list or not 1 <= len(consent) <= 8
+                  or any(type(line) is not int for line in consent) or len(set(consent)) != len(consent)):
+        raise personal.PersonalError('invalid_request')
     requested = body.get('profiles') if multi else [{k: body.get(k) for k in fields}]
     if (mode and (not multi or len(mode) != 1)
-            or body.keys() != {'action', 'confirm', 'port', 'batch'} | mode | ({'profiles'} if multi else fields)
+            or body.keys() != {'action', 'confirm', 'port', 'batch'} | mode | extra | ({'profiles'} if multi else fields)
             or type(port) is not int or not 1024 <= port <= 65535
             or type(requested) is not list or multi and not 2 <= len(requested) <= 8
             or any(type(p) is not dict or p.keys() != fields or type(p['line']) is not int
@@ -80,6 +92,8 @@ def handle(desk, body):
             if clients != expected or scrapoxy_saved.recheck_pending(desk._db['file']):
                 raise personal.PersonalError('scrapoxy_stale')
     eligible = {entry['line']: entry for entry in choices(group, rows)}
+    if consent:
+        eligible.update((entry['line'], entry) for entry in choices(group, rows, no_login=True))
     indexed = dict(zip(group.matches, rows, strict=True))
     selected = {}
     for entry in requested:
@@ -88,10 +102,13 @@ def handle(desk, body):
                 or not hmac.compare_digest(match['proof'], entry['proof'])):
             raise personal.PersonalError('scrapoxy_stale')
         selected[entry['line']] = indexed[entry['line']]
+    approved = frozenset(consent)
+    if approved != {line for line, row in selected.items() if not row['auth']}:
+        raise personal.PersonalError('confirmation_required')
     try:
         if multi:
             from .scrapoxy_profiles import open_profiles
-            open_profiles(desk, selected, port)
+            open_profiles(desk, selected, port, no_login=approved)
         else:
             desk._open_listener(list(selected.values()), dict(confirm=True, hard_limit=True), port=port, protected=True)
     except OSError:

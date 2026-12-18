@@ -64,14 +64,21 @@ def file_digest(path, stamp):
         return files._digest(stream, stamp[2])
 
 
-def check_directory(folder, names, expected, *, exact):
+def check_directory(folder, names, expected, *, exact, checksums=None):
     """Compare every expected local asset before passing any paths to gh."""
     entries = {path.name for path in folder.iterdir()}
+    if checksums is not None:
+        # An explicit list is authoritative. Never fall back to a sibling,
+        # even when it is present and would pass verification.
+        check_folder(checksums.parent)
+        entries.discard(origin.INDEX)
+        if any(entry.name == origin.INDEX for entry in checksums.parent.iterdir()):
+            entries.add(origin.INDEX)
     missing, extra = sorted(names - entries), sorted(entries - names) if exact else []
     stamps, mismatched, unsafe = {}, [], []
     # Extra names are diagnostic data only. Never open them or descend into them.
     for name in sorted(names & entries):
-        path = folder / name
+        path = checksums if name == origin.INDEX and checksums is not None else folder / name
         try:
             stamp = file_stamp(path)
             digest = file_digest(path, stamp)
@@ -137,11 +144,19 @@ def download_bundle(path, digest, scratch):
                           f'Missing or oversized attestation for {path.name}.'))
 
 
-def verify(args):
+def verify(args, *, report=None):
+    saving = args.action == 'save'
+    checks = dict(release='failed', sha256='not_checked', origin='not_checked')
+    if not saving and report is not None:
+        report['checks'] = checks
     assets = origin.asset_names(args.tag)
     if not origin.COMMIT.fullmatch(args.commit):
         raise origin.VerificationError('invalid_target')
-    saving = args.action == 'save'
+    checksums = getattr(args, 'checksums', None)
+    if checksums is not None:
+        if saving or not args.file or checksums.name != origin.INDEX:
+            raise origin.VerificationError('local_files')
+        checksums = checksums.absolute()
     if args.file:
         folder = args.file[0].parent.absolute()
         selected = {path.name for path in args.file}
@@ -175,7 +190,9 @@ def verify(args):
         proof.update(digests=digests, root=trusted_root.decode('utf-8'), bundles={})
     else:
         proof, proof_stamp = read_proof(args.proof, args.proof_sha256, proof, assets | {origin.INDEX})
-        stamps = check_directory(folder, names, proof['digests'], exact=not args.file)
+        checks.update(release='passed', sha256='failed')
+        stamps = check_directory(folder, names, proof['digests'], exact=not args.file, checksums=checksums)
+        checks.update(sha256='passed', origin='failed')
 
     with TemporaryDirectory() as temp:
         scratch = Path(temp).absolute()
@@ -183,7 +200,11 @@ def verify(args):
         root.write_bytes(proof['root'].encode('utf-8'))
         bundle = scratch / 'attestation.jsonl'
         for path, stamp in stamps.items():
-            files._require_unchanged(path, stamp)
+            try:
+                files._require_unchanged(path, stamp)
+            except files.Refusal:
+                checks.update(dict.fromkeys(checks, 'invalidated'))
+                raise origin.VerificationError('changed', path.name) from None
             if saving:
                 proof['bundles'][path.name] = download_bundle(path, digests[path.name], scratch)
                 if sum(map(len, proof['bundles'].values())) > MAX_PROOF:
@@ -197,6 +218,8 @@ def verify(args):
         if origin.release_info(args.tag, args.commit)[1] != digests:
             raise origin.VerificationError('changed')
     else:
+        # Until the last stability check, none of the results can be reused.
+        checks.update(dict.fromkeys(checks, 'invalidated'))
         check_folder(args.proof.parent)
         if file_stamp(args.proof) != proof_stamp:
             raise origin.VerificationError('changed')
@@ -204,6 +227,8 @@ def verify(args):
         # Unselected entries do not affect this result. Recheck every selected
         # file and the shared index without listing the downloads a second time.
         check_folder(folder)
+        if checksums is not None:
+            check_folder(checksums.parent)
         for path, stamp in stamps.items():
             if file_stamp(path) != stamp:
                 raise origin.VerificationError('changed', path.name)
@@ -216,6 +241,9 @@ def verify(args):
         with args.proof.open('xb') as stream:
             stream.write(raw)
         return hashlib.sha256(raw).hexdigest(), sorted(digests)
+    checks.update(dict.fromkeys(checks, 'passed'))
+    if report is not None:
+        report['digests'] = {name: proof['digests'][name] for name in sorted(names)}
     return args.proof_sha256, sorted(names)
 
 
@@ -249,8 +277,11 @@ def main(argv=None, *, prog=None):
                 'для DIR требовать только указанные комплекты платформ и SHA256SUMS, можно повторять',
                 'for DIR require exactly the selected platform sets and SHA256SUMS, repeat to combine sets'))
             target.add_argument('--file', type=Path, action='append', metavar='FILE', help=tr(
-                'повторите для каждого файла выпуска с исходным именем в одной папке с SHA256SUMS',
-                'repeat for each release asset with its original name in the same folder as SHA256SUMS'))
+                'повторите для каждого файла выпуска с исходным именем в одной папке',
+                'repeat for each release asset with its original name in one folder'))
+            command.add_argument('--checksums', type=Path, action=_Once, metavar='PATH', help=tr(
+                'для --file указать путь к SHA256SUMS (по умолчанию рядом с загрузкой)',
+                'with --file use this path to SHA256SUMS (default: beside the download)'))
         else:
             command.set_defaults(file=None, platform=None)
         command.add_argument('--commit', required=True, action=_Once, type=str.lower, help=tr(
@@ -265,6 +296,9 @@ def main(argv=None, *, prog=None):
                 'independently retained SHA-256 printed by save (64 hex digits)'))
         command.add_argument('--json', action='store_true', help=tr('отчёт JSON', 'print JSON report'))
     args = parser.parse_args(argv)
+    if args.action == 'check' and args.checksums and (not args.file or args.checksums.name != origin.INDEX):
+        parser.error(tr('Для --checksums укажите путь к SHA256SUMS и используйте --file.',
+                        'Use --checksums with --file and a path named SHA256SUMS.'))
     if args.platform and (args.file or len(set(args.platform)) != len(args.platform)):
         parser.error(tr('Для --platform укажите папку и разные платформы.',
                         'Use --platform with a directory and distinct platforms.'))
@@ -280,7 +314,7 @@ def main(argv=None, *, prog=None):
     if args.platform:
         report.update(scope='platforms', platforms=sorted(args.platform))
     try:
-        pin, verified = verify(args)
+        pin, verified = verify(args, report=report)
         report.update(ok=True, code='verified', tag=args.tag, commit=args.commit, proof_sha256=pin,
                       verified_files=verified, message=tr(
                           'Издатель и безопасность файлов не проверялись. Офлайн не видны последующие загрузки.',
@@ -292,8 +326,8 @@ def main(argv=None, *, prog=None):
         if error.code == 'invalid_target':
             message = tr('Нужны тег vX.Y.Z и полный хеш коммита.', 'Supply a vX.Y.Z tag and full commit hash.')
         elif error.code == 'local_files' and args.file:
-            message = tr('Укажите разные файлы одного выпуска с исходными именами в одной папке с SHA256SUMS.',
-                         'Use distinct original filenames from one release in the same folder as SHA256SUMS.')
+            message = tr('Проверьте исходные имена файлов в одной папке и путь к SHA256SUMS.',
+                         'Check original filenames in one folder and the path to SHA256SUMS.')
         elif error.code == 'local_files' and args.platform:
             message = tr('Нужны только обычные файлы выбранных платформ и SHA256SUMS, без ссылок.',
                          'Use only regular files for the selected platforms and SHA256SUMS, without links.')
@@ -310,6 +344,15 @@ def main(argv=None, *, prog=None):
         report.update(code='local_files', message=tr(
             'Файл недоступен, повреждён или изменился во время проверки.',
             'File unavailable, malformed or changed during verification.'))
+    if not args.json and report['offline']:
+        labels = dict(release=tr('Данные выпуска', 'Release record'), sha256='SHA-256',
+                      origin=tr('Источник GitHub Actions', 'GitHub Actions origin'))
+        statuses = dict(passed=tr('подтверждено', 'passed'), failed=tr('не подтверждено', 'failed'),
+                        not_checked=tr('не проверено', 'not checked'),
+                        invalidated=tr('результат недействителен', 'invalidated'))
+        print(origin.REPOSITORY, file=sys.stdout if report['ok'] else sys.stderr)
+        for key, status in report['checks'].items():
+            print(labels[key], statuses[status], sep=' — ', file=sys.stdout if report['ok'] else sys.stderr)
     if args.json:
         print(json.dumps(report, ensure_ascii='extra_files' in report))
     elif report['ok']:

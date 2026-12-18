@@ -326,6 +326,10 @@ For an Android phone with its own mobile connection, see
 The `android-usb` command uses an existing local ADB forward. It does not
 need a NetworkManager profile or change the computer's routes.
 
+To use your own Android phone over USB, see
+[Check with a temporary USB forward](personal-vpn-android.md#check-with-a-temporary-usb-forward).
+This is a separate check for a phone running the Android app.
+
 ### Check several USB slots before starting ports
 
 On Linux, review the current [USB list](#check-an-active-usb-modem-on-linux).

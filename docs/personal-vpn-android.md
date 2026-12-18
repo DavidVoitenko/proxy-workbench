@@ -102,7 +102,10 @@ Mobile data charges can apply. No IP rotation, tethering or root is involved.
    Tap **Проверить**, review both values and TCP port 443, then tap
    **Подтверждаю и запускаю**. Keep the app open. It displays the phone's
    temporary port and a fresh session password. Keep the password private.
-3. Replace `SERIAL` and `PHONE_PORT` with the USB serial and displayed port.
+3. For one HTTPS check, use [a temporary forward](#check-with-a-temporary-usb-forward)
+   and skip the manual ADB commands below. To manage your own forward
+   instead, replace `SERIAL` and `PHONE_PORT` with the USB serial and
+   the port displayed on the phone.
 
    ```sh
    adb -s SERIAL forward tcp:0 tcp:PHONE_PORT
@@ -142,9 +145,51 @@ verifies the certificate. The proxy cannot inspect encrypted HTTP headers,
 paths or redirects. Use a service you control and avoid shared endpoints
 that route other domains internally.
 
+### Check with a temporary USB forward
+
+Complete steps 1 and 2 above. Leave the app open. Use the same trusted
+platform-tools installation that ran `adb devices -l`. Its local ADB
+server must already be running on `127.0.0.1:5037`. Replace the absolute
+path to `adb` (`adb.exe` on Windows), the exact serial of your authorized
+USB phone, the port **on the phone**, and both approved service values.
+
+```sh
+proxy-workbench trusted-networks android-usb \
+  --adb /absolute/path/to/platform-tools/adb --serial SERIAL --phone-port PHONE_PORT \
+  --host HOSTNAME --address PUBLIC_IPV4 --confirm-forward --confirm-owned-service
+```
+
+Enter the phone's temporary password at the hidden prompt or use
+`--password-stdin` with a private pipe. Never put it on the command line.
+The serial, service and port arguments can appear in the process list.
+`--confirm-forward` permits the CLI to request a free computer port from
+ADB without rebinding existing ports and remove that forward after the
+check. `--confirm-owned-service` permits the single HTTPS request described
+[below](#verify-a-forward-from-the-computer). The CLI never changes system
+proxy settings or routes. ADB setup and cleanup take additional time.
+
+Keep other tools from editing ADB forwards during the check. The CLI
+checks the USB transport, serial and exact port mapping before use and
+again before removal. ADB cannot combine the last check and removal into
+one atomic operation. On an HTTP response, `"temporary_forward":"removed"`
+confirms cleanup. The CLI also attempts cleanup after pairing, TLS or HTTP
+errors. Stop the session on the phone and disable USB debugging when done.
+
+If USB disconnects, a device changes, the CLI is interrupted, or cleanup
+cannot be confirmed, stop the phone session first. Inspect
+`adb forward --list` and remove only a leftover forward you can positively
+identify as yours using step 4. In particular, `usb_forward_unconfirmed`
+and `usb_forward_cleanup_unconfirmed` mean the port might still be open.
+The command never guesses a port, retries the request or switches devices.
+To try again, check `adb devices -l`, approve a fresh session on the phone
+and rerun the command with its new details and both confirmations.
+
+The temporary forward workflow was tested with a simulated ADB executable
+and a loopback TLS service. Physical USB and mobile data remain untested.
+
 ### Verify a forward from the computer
 
-After step 3, use the **computer's** local port and your own approved
+For a manual forward from step 3, use the **computer's** local port and your own approved
 hostname and IPv4. Replace all three placeholders. Use the current
 Android and CLI builds together.
 

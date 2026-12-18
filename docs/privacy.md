@@ -16,6 +16,14 @@ The [offline release verifier](signing.md) reads `https://slsa.dev/provenance/v1
 
 [Scheduled private GitHub export](export-events.md) is optional. Its local preview and workflow generator send nothing. A separately installed job sends selected, checked HTTP and SOCKS5 addresses, ports and measurement times to `api.github.com` with the job token. Anyone with repository read access can copy them. Expiration and revocation stop new uploads. History and copies remain. Never put `approval.json`, the selection file or Workbench data in the repository.
 
+A [mixed Scrapoxy group](migration-from-scrapoxy.md) sends the selected
+local files to the owner's Desktop session. An upstream without a login
+still sees the destination and any unencrypted traffic. Local passwords
+are required and stay on the computer. [Client requirement files](vpn-subscription.md)
+include grant IDs and expiry times. Keep the files private. An optional
+[Android USB check](personal-vpn-android.md) uses the local ADB server.
+A forward may remain if the USB connection or device identity changes.
+
 [Private setup links](telegram-profile.md)
 can use `tg://proxy` or `https://t.me/proxy`. The local importer reads
 these strings as data. It never opens the links or contacts `t.me`.

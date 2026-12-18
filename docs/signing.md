@@ -76,13 +76,21 @@ This checks GitHub's tag mapping, inventory, asset digests and bot uploader befo
 
 Retain the printed proof SHA-256, tag and commit independently of the files, for example in a protected release record. The proof contains the trust roots. **Never obtain its expected hash from the same untrusted copy.** Transfer the unchanged, complete proof to the offline machine and keep it outside the downloads folder. Replace `HASH` with the independently retained 64-character SHA-256. Offline checks need no GitHub login.
 
-**One download.** Once a trusted operator has run `save`, the recipient needs only the chosen release file and the common `SHA256SUMS` alongside it. Keep both original names. For example, replace `VERSION` in the setup filename with the version number without the leading `v`.
+**One download.** Once a trusted operator has run `save`, the recipient can keep the original `SHA256SUMS` and complete proof together in a separate folder. Download just the chosen release file with its original name. From a trusted location, check it without running or extracting it.
+
+```sh
+proxy-workbench verify-release check vVERSION --file ./downloads/proxy-workbench-cli.exe \
+  --checksums ./evidence/SHA256SUMS --proof ./evidence/proof.json \
+  --proof-sha256 HASH --commit COMMIT --json
+```
+
+An explicit `--checksums` path must end in `SHA256SUMS`. The command uses only that list, even if another copy is beside the download. If the original list is already beside the download, omit `--checksums`. For example, replace `VERSION` in the setup filename with the version number without the leading `v`.
 
 ```sh
 proxy-workbench verify-release check vVERSION --file ./downloads/proxy-workbench-VERSION-windows-x64-setup.exe --commit COMMIT --proof ./proof.json --proof-sha256 HASH
 ```
 
-**Several downloads.** Repeat `--file` for each distinct asset from the same release. Keep all selected files and one copy of `SHA256SUMS` in the same folder. For example, to check both Windows packages and a Mac disk image with its separate manifest, run
+**Several downloads.** Repeat `--file` for each distinct asset from the same release. Keep all selected files in one folder. Supply `--checksums` once or place `SHA256SUMS` in that folder. For example, to check both Windows packages and a Mac disk image with its separate manifest, run
 
 ```sh
 proxy-workbench verify-release check vVERSION \
@@ -125,6 +133,18 @@ For either directory check, keep the original names and exclude every extra entr
 Exit 0 means the requested checks passed, 1 means verification failed or could not finish, and 2 means invalid syntax. Stop on failure. An offline check cannot detect a subsequent re-upload, tag move, repository rename or change of trust roots. To check current publication and refresh the pin, repeat `save` online with a new filename. Neither step verifies the platform publisher or file safety. Release 3.1.0 lacks these attestations.
 
 Add `--json` for a structured report. On success it includes `proof_sha256`, `commit`, `verified_files` and `offline`. The `scope` is `file` for a single `--file`, `files` for multiple selections, `platforms` for one or more platform sets and `release` for a complete directory. A platform check also lists the selected names in `platforms`. On success `verified_files` lists the checked names in sorted order, including `SHA256SUMS` once. A failed check returns an empty list and no proof hash. Only `check` reports `offline: true`. From a trusted checkout, `python3 packaging/verify_release_offline.py` accepts the same `save` and `check` arguments and proof files.
+
+The offline report separates three checks. Rely on the result only with exit 0 and `ok: true`.
+
+| JSON field | What `passed` means |
+| --- | --- |
+| `checks.release` | The pinned proof matches the requested tag, commit, complete inventory and reconstructed checksum list. |
+| `checks.sha256` | The selected files and local list match the digests in that proof. |
+| `checks.origin` | Offline `gh` verified the selected files and list against the saved attestations for the project repository, release workflow, tag and commit. |
+
+`failed` means the step could not be confirmed. Later steps show `not_checked`. If inputs change during verification, the result can be `invalidated`. A matching hash alone cannot establish origin.
+
+On success `digests` maps only the verified filenames to SHA-256 values. For a [reviewed package catalog](package-managers.md#update-local-checkouts-from-a-validated-artifact), compare `digests.SHA256SUMS` and `proof_sha256` with the report's `release.index_sha256` and `release.proof_sha256` for the same tag and commit. Catalog transfer still requires the entire release directory. Its own catalog checksum list cannot replace the release list.
 
 ### Test the offline verifier with a public control
 

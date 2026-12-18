@@ -70,6 +70,7 @@ FAIL_WINDOW = 60.0
 REQUEST_TIMEOUT = 5.0
 UPDATE_INTERVAL_HOURS = 1
 REFRESH_KINDS = ('sing-box', 'clash', 'base64')
+REQUIREMENTS_SCHEMA = 'subscription-requirements/1'
 
 _MIHOMO_HEADER = 'X-PWB-Mihomo-Profile'
 _REFRESH_REQUEST = re.compile(r'(start|retry) ([0-9a-f]{32})')
@@ -197,6 +198,15 @@ class ClientVersion:
         except VpnError:  # Above the maximum verified sing-box release.
             return 'unverified'
         return 'compatible'
+
+
+def client_summary(kind, client, *, typed_dns=False):
+    if kind not in device_bundle_check.PROGRAMS:
+        return None
+    limits = device_bundle_check.profile_limits(kind, typed_dns=typed_dns)
+    if client is None:
+        return dict(limits, status='off', minimum=limits['profile_minimum_version'], version=None)
+    return dict(limits, status=client.status(kind), minimum=client.minimum, version=client.version)
 
 
 def _client_stamp(pin):
@@ -468,13 +478,14 @@ class _Served:
                 grant['direct_routed'] = True
 
     def client_summary(self):
-        if self.kind not in device_bundle_check.PROGRAMS:
-            return None
-        limits = device_bundle_check.profile_limits(self.kind)
-        if self.client is None:
-            return dict(limits, status='off', minimum=limits['profile_minimum_version'], version=None)
-        return dict(limits, status=self.client.status(self.kind),
-                    minimum=self.client.minimum, version=self.client.version)
+        return client_summary(self.kind, self.client, typed_dns=self.regional_dns is not None)
+
+    def requirements(self, expires_at, scope):
+        # Only owner-visible policy. Never copy the grant, pin, delivery proof or profile.
+        return dict(id=self.grant_id, scope=scope, format=self.kind, revision=self.refresh.revision,
+                    expires_at=expires_at, client=self.client_summary(),
+                    pinned_version=self.binding.version if self.binding else None,
+                    dns_client_version=self.regional_dns.sing_box_version if self.regional_dns else None)
 
     def check_members(self, keys):
         if tuple(keys) != tuple((*key, proof) for key, proof in self.identities.items()):
@@ -1041,9 +1052,13 @@ class Subscriptions:
         with self._lock:
             served = {item.grant_id: item for item in self._served.values()}
             grants, store = [], 'not_created'
+            requirements = []
+            can_export = False
             if self._store is not None:
                 try:
-                    rows = self._store.status()['grants']
+                    state = self._store.status()
+                    rows = state['grants']
+                    can_export = state.get('clock_rollback') is False
                     store = 'ok'
                 except VpnError:
                     rows, store = [], 'unavailable'
@@ -1061,9 +1076,16 @@ class Subscriptions:
                             device['handoff'] = report.handoff(item.refresh.revision)
                             device['profile_refresh'] = report.profile_status(item)
                         grants.append(device)
+                        shared = item.grant_id in self._https_only
+                        if not shared or report is not None:  # Pending invitations have no active client.
+                            requirements.append(item.requirements(row['expires_at'], 'claimed' if shared else 'local'))
             port = self._server.server_address[1] if self._server is not None else None
-            return dict(listening=port is not None, port=port, closed=self._closed, store=store,
-                        rate_limited=self._limited(), served=grants)
+            result = dict(listening=port is not None, port=port, closed=self._closed, store=store,
+                          rate_limited=self._limited(), served=grants)
+            if requirements and can_export:
+                result['client_requirements'] = dict(schema=REQUIREMENTS_SCHEMA, count=len(requirements),
+                                                     devices=requirements)
+            return result
 
     def close(self) -> None:
         """Stop serving and revoke every grant issued by this instance."""

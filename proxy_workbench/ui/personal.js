@@ -54,6 +54,7 @@
     family_site: 'family.siteInvalid',
     family_denied: 'trial.denied',
     family_stale: 'family.stale',
+    family_recheck_changed: 'family.recheckChanged',
     family_export_changed: 'family.exportChanged',
     invalid_denylist: 'blocklist.failed',
     vault_unavailable: 'personal.passwordStoreUnavailable',
@@ -835,11 +836,13 @@
     const refresh = () => run(async () => {
       const data = await post(networks ? 'network-inventory' : 'list', {});
       if (pendingFamily && !data.running) {
-        const {selection, id} = pendingFamily;
+        const {selection, id, values, previous} = pendingFamily;
         pendingFamily = null;
         try {
           const history = await post('family-history', selection);
-          data.familyResult = {selection, report:history.runs.find(entry => entry.run === id)};
+          const report = history.runs.find(entry => entry.run === id);
+          if (report?.site_echo) Object.assign(report, {values, previous});
+          data.familyResult = {selection, report};
         } catch {
           data.familyResult = {selection, stale:true};
         }
@@ -1244,6 +1247,9 @@
           area.append(hint(uiLabel(Object.hasOwn(local, progress.local_resource) ?
             local[progress.local_resource] : statuses.network_down)));
         } else if (Object.hasOwn(statuses, progress.error)) area.append(hint(uiLabel(statuses[progress.error])));
+        else if (progress.family_run && progress.error === 'local_denied') area.append(hint(uiLabel('trial.denied')));
+        else if (progress.family_run && Object.hasOwn(errors, progress.error))
+          area.append(hint(uiLabel(errors[progress.error])));
       }
       if (data.listener?.device_revoked) {
         area.append(hint(uiLabel('personal.grantStopped')),
@@ -2026,6 +2032,35 @@
         picker.addEventListener('change', filter);
         filter();
       }
+      function familyRecheck(output, report, selection, picker, byPosition) {
+        const choices = [];
+        for (const row of report.rows) {
+          for (const [side, offer] of Object.entries(row.recheck || {})) {
+            const cell = byPosition.get(row.position).cells[side === 'echo' ? 1 : 2];
+            const box = input('checkbox');
+            const title = uiLabel(side === 'echo' ? 'family.recheckEcho' : 'family.recheckSite', {row:row.list_row});
+            if (offer.status === 'network_unverified') cell.append(hint(uiLabel('family.recheckNetwork')));
+            cell.append(label(title, box));
+            choices.push({box, title, token:offer.token});
+          }
+        }
+        if (!choices.length) return;
+        const review = button(uiLabel('family.recheckReview'), () => {
+          const chosen = choices.filter(c => c.box.checked);
+          if (!chosen.length || JSON.stringify(selection) !== JSON.stringify(familySelection())) return;
+          const previous = report.rows.map(row => [row.echo.checked_at, row.ipv6.checked_at]);
+          familyForm(true, {run:report.run, values:report.values, previous, select:chosen.map(c => c.token),
+            summary:chosen.map(c => c.title).join(' · ')});
+        });
+        review.disabled = true;
+        for (const {box} of choices)
+          box.onchange = () => { review.disabled = !choices.some(c => c.box.checked); };
+        picker.addEventListener('change', () => {
+          for (const {box} of choices) box.checked = false;
+          review.disabled = true;
+        });
+        output.append(hint(uiLabel('family.recheckHelp')), review);
+      }
       function familyTable(output, report, selection, ...controls) {
         const positions = familyPositions(selection);
         const separate = report.site_echo;
@@ -2069,6 +2104,14 @@
           const tr = node('tr', '', node('td', '', String(row.list_row)),
             separate ? attempt(row.echo, null) : attempt(row.ipv4, 4),
             attempt(row.ipv6, 6), result);
+          if (separate && report.previous) {
+            const prior = report.previous[row.position - 1];
+            [row.echo, row.ipv6].forEach((probe, i) => {
+              if (probe.checked_at !== null)
+                tr.cells[i + 1].append(hint(uiLabel(probe.checked_at === prior[i]
+                  ? 'family.recheckKept' : 'family.recheckUpdated')));
+            });
+          }
           byPosition.set(row.position, tr);
           rows.append(tr);
         }
@@ -2100,7 +2143,10 @@
             for (const [position, tr] of byPosition) tr.hidden = Boolean(allowed && !allowed.has(position));
           });
           output.append(label(uiLabel(separate ? 'family.siteFilter' : 'family.compare'), picker));
-          if (separate) familyExport(output, report, selection, picker, byPosition);
+          if (separate) {
+            familyExport(output, report, selection, picker, byPosition);
+            familyRecheck(output, report, selection, picker, byPosition);
+          }
         }
         output.append(node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)));
       }
@@ -2134,7 +2180,7 @@
       }
       const checkFamilies = button(uiLabel('family.check'), () => familyForm(false));
       const checkSite = button(uiLabel('family.siteCheck'), () => familyForm(true));
-      function familyForm(separate) {
+      function familyForm(separate, retry) {
         if (selected.size > 20) {
           edit.replaceChildren(hint(uiLabel('family.selection')));
           return;
@@ -2161,7 +2207,8 @@
           field.spellcheck = false;
           field.addEventListener('input', () => review.replaceChildren());
         }
-        const preview = button(uiLabel('family.preview'), () => {
+        if (retry?.values) fields.forEach((field, i) => { field.value = retry.values[i]; });
+        const preview = button(uiLabel(retry ? 'family.recheckPreview' : 'family.preview'), () => {
           review.replaceChildren();
           if (!fields.every(field => field.reportValidity())) return;
           const values = fields.map(field => field.value);
@@ -2169,17 +2216,21 @@
             ? {...selection, target:values[0], ipv6:values[1], echo:values[2], echo_ipv6:values[3]}
             : {...selection, target:values[0], ipv4:values[1], ipv6:values[2]};
           if (echo.checked) spec.target_echo = true;
+          if (retry) Object.assign(spec, {run:retry.run, select:retry.select});
           run(() => post('family-check', {...spec, action:'preview'}), plan => {
             if (echo.checked !== Boolean(plan.target_echo) || echo.checked !== Boolean(spec.target_echo)) return;
-            const owned = input('checkbox');
-            const start = button(uiLabel('family.start'), () => {
-              if (!owned.checked || !review.contains(start) || echo.checked !== Boolean(spec.target_echo) ||
+            if (retry && (retry.run !== plan.run || JSON.stringify(retry.select) !== JSON.stringify(plan.select))) return;
+            const owned = input('checkbox'), duplicate = input('checkbox');
+            const permitted = () => owned.checked && (!plan.unconfirmed || duplicate.checked);
+            const start = button(uiLabel(retry ? 'family.recheckStart' : 'family.start'), () => {
+              if (!permitted() || !review.contains(start) || echo.checked !== Boolean(spec.target_echo) ||
                   fields.some((field, i) => field.value !== values[i])) return;
               review.replaceChildren();
               run(() => post('family-check', {...spec, action:'start', ticket:plan.ticket,
-                confirm_owned:values, trust_proxies:true}), result => {
+                confirm_owned:values, trust_proxies:true,
+                ...(plan.unconfirmed ? {confirm_unconfirmed:duplicate.checked} : {})}), result => {
                 if (!result.started) throw new Error();
-                pendingFamily = {selection, id:result.run};
+                pendingFamily = {selection, id:result.run, values, previous:retry?.previous};
                 observedRunning = true;
                 status.textContent = uiLabel('personal.checkingProxies');
                 nextProgress(500);
@@ -2187,19 +2238,22 @@
               });
             }, 'primary');
             start.disabled = true;
-            owned.addEventListener('change', () => { start.disabled = !owned.checked; });
+            for (const field of [owned, duplicate])
+              field.addEventListener('change', () => { start.disabled = !permitted(); });
             const names = ['siteURL', 'siteIP', 'echoURL', 'echoIP'];
             const summary = node('div', 'mono', ...values.map((value, i) =>
               node('div', '', separate ? uiLabel('family.' + names[i]) + ' · ' + value : value)));
             if (summary.style) summary.style.overflowWrap = 'anywhere';
             review.replaceChildren(hint(uiLabel(separate ? 'family.siteReview' : 'family.review', {count:plan.requests})),
-              hint(uiLabel('family.rows') + ' · ' + familyPositions(selection).join(', ') + ' · ' + plan.code),
-              summary, ...(spec.target_echo ? [hint(uiLabel('family.echoHint'))] : []),
-              label(uiLabel(separate ? 'family.siteOwned' : 'family.owned'), owned), start);
+              hint((retry ? retry.summary : uiLabel('family.rows') + ' · ' + familyPositions(selection).join(', ')) +
+                ' · ' + plan.code), summary, ...(spec.target_echo ? [hint(uiLabel('family.echoHint'))] : []),
+              label(uiLabel(retry ? 'family.recheckOwned' : separate ? 'family.siteOwned' : 'family.owned'), owned),
+              ...(plan.unconfirmed ? [label(uiLabel('family.recheckDuplicate'), duplicate)] : []), start);
           });
         });
         if (separate) {
-          edit.replaceChildren(hint(uiLabel('family.siteHelp')),
+          edit.replaceChildren(hint(uiLabel(retry ? 'family.recheckTargets' : 'family.siteHelp')),
+            ...(retry ? [hint(retry.summary)] : []),
             node('div', 'field-grid two', label(uiLabel('family.siteURL'), url), label(uiLabel('family.siteIP'), ipv6),
               label(uiLabel('family.echoURL'), echoURL), label(uiLabel('family.echoIP'), echoIP)),
             node('div', 'button-row', preview, history), review);

@@ -88,6 +88,7 @@ class WheelResources(unittest.TestCase):
                        'private_matches', 'phone_control_port', 'api_job_reads', 'api_collections',
                        'api_page_rows', 'api_result_index', 'community_gallery', 'asset_catalog_mirrors',
                        'export_events_gitea', 'ipv6_pair_site', 'trusted_modems', 'trusted_modems_port', 'android_usb',
+                       'android_usb_forward', 'personal_pair_recheck', 'vpn_subscription_compat',
                        'export_selection',
                        'asset_catalog_core', 'desktop_updates_bundle', 'device_bundle_running', 'ssh_port_batch',
                        'node_port_resume', 'scrapoxy_saved', 'scrapoxy_profiles', 'personal_vpn_macos',

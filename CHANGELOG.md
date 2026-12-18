@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Import two authorized Scrapoxy lists in one review and assign both login-based and password-free upstreams to authenticated clients on the same local port.
+- Require a minimum number of distinct results per job, cap memory for latency ranking and repeat selected IPv6 measurements in Desktop.
+- Combine personal node files and HTTPS subscriptions, host from a saved SSH profile and check one Android USB connection with a temporary forward.
+- Compare active subscription requirements with `vpn-compat`, export both Telegram link types together and verify downloads using a separate checksum list.
+- Validate saved Mihomo download prefixes and keep mirror-specific validators separate.
 - Wait for distinct matches across jobs, rank the fastest eligible copies and append large resumed queues directly in SQLite.
 - Resume interrupted Decodo reads from an encrypted checkpoint when the provider supports byte ranges. Compare approved JSON recordings and confirm service recovery from Desktop.
 - Reissue several private device bundles together, check USB modem bindings and handle network changes in the Android and Mac VPN clients.

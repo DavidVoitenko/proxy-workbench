@@ -87,7 +87,7 @@ def _measurement(row):
     return _Measurement(endpoint, checked, deadline, row['latency_ms'])
 
 
-def _measurements(raw, batch):
+def _measurements(raw, batch, *, sort=True):
     try:
         rows = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
         if batch:
@@ -105,7 +105,8 @@ def _measurements(raw, batch):
                 raise ProfileError('duplicate_endpoint')
             if any(item.latency is None for item in results):
                 raise ProfileError('latency_required')
-            results.sort(key=lambda item: item.latency)
+            if sort:
+                results.sort(key=lambda item: item.latency)
         return results
     except ProfileError:
         raise
@@ -150,7 +151,7 @@ def _utc(timestamp):
     return datetime.fromtimestamp(timestamp, timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')
 
 
-def _section(item, number):
+def _section(item, number, *, grouped=False):
     endpoint = item.endpoint
     fields = dict(server=endpoint.host, port=endpoint.port)
     if item.credentials is not None:
@@ -160,7 +161,7 @@ def _section(item, number):
     details = f"""<p>Recorded latency {latency}<br>
 Checked {_utc(item.checked)}<br>
 Measurement expires {_utc(item.deadline)}</p>"""
-    return _link_section(number, endpoint.authority, link, details)
+    return _link_section(number, endpoint.authority, link, details, grouped=grouped)
 
 
 def _link(scheme, fields):
@@ -171,10 +172,11 @@ def _link(scheme, fields):
     return link
 
 
-def _link_section(number, authority, link, details=''):
+def _link_section(number, authority, link, details='', *, grouped=False):
+    heading = 'h3' if grouped else 'h2'
     suffix = f'-{number}' if number > 1 else ''
     return f"""<section>
-<h2>{number}. <code>{escape(authority)}</code></h2>
+<{heading}>{number}. <code>{escape(authority)}</code></{heading}>
 {details}
 <div id="qr{suffix}">Enable JavaScript to display the QR code.</div>
 <p><a id="telegram{suffix}" rel="noreferrer" href="{escape(link, quote=True)}">Open in Telegram</a></p>
@@ -327,7 +329,7 @@ def _check_selection(args, source, token_pattern):
             or any(not re.fullmatch(token_pattern, token) for token in args.select)):
         raise ProfileError('invalid_arguments')
     if args.select and (not args.confirm or checking and not args.confirm_network
-                        or export and not args.file and not args.confirm_credentials):
+                        or export and (not args.file or args.mtproto_checks) and not args.confirm_credentials):
         raise ProfileError('confirmation_required')
 
 
@@ -335,7 +337,7 @@ def _vault_command(args):
     from . import file_vault, group_plan, proxybroker_serve, proxytool, secrets, workspace_transfer
     from .maintenance import exclusive_lock
 
-    if not args.socks_links:
+    if not args.socks_links and not args.mtproto_checks:
         _check_selection(args, args.data, '[a-f0-9]{32}')
     if not file_vault.supported():
         raise ProfileError('vault_unsupported')
@@ -359,6 +361,8 @@ def _vault_command(args):
                 raise ProfileError('gui_or_manager_busy') from None
             desk = stack.enter_context(closing(personal.PersonalDesk(data, file_only=True)))
             proxybroker_serve._unlock(desk, args.passphrase_stdin)
+            if args.mtproto_checks:
+                return _combined(args, desk)
             if args.socks_links:
                 return _socks_import(args, desk)
             return _from_vault(desk, args.select, target, parent)
@@ -656,6 +660,142 @@ def _mtproto_details(row):
     return f'<p>Initial MTProto reply · {timing(row)}</p>'
 
 
+def _checks_tag(snapshot, rows):
+    # A row number alone would silently authorize a replacement server.
+    # Bind the timings to the same private source including its file identity.
+    raw, stamp = snapshot
+    key = hashlib.sha256(b'telegram-checks-v1\0' + json.dumps(stamp).encode() + raw).digest()
+    return hmac.digest(key, json.dumps(rows, sort_keys=True).encode(), 'sha256').hex()
+
+
+def _saved_checks(raw, snapshot, entries):
+    try:
+        saved = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
+        if type(saved) is not dict or saved.keys() != {'rows', 'tag'}:
+            raise ValueError
+        rows = saved['rows']
+        if (type(rows) is not list or not 1 <= len(rows) <= len(entries)
+                or not hmac.compare_digest(saved['tag'], _checks_tag(snapshot, rows))):
+            raise ValueError
+        seen = set()
+        for row in rows:
+            number = row['file_row']
+            if type(number) is not int or number not in entries or number in seen:
+                raise ValueError
+            seen.add(number)
+            first = row.get('first_check', row)
+            for sample in (first, row) if 'first_check' in row else (row,):
+                latency = sample['latency_ms']
+                if (sample['file_row'] != number or sample['result'] != 'response_received'
+                        or sample['tcp_connected'] is not True or type(sample['checked_at']) is not int
+                        or type(latency) not in (int, float) or not 0 <= latency <= sys.float_info.max):
+                    raise ValueError
+            if 'first_check' in row:
+                if (first['checked_at'] > row['checked_at']
+                        or row['worst_latency_ms'] != max(first['latency_ms'], row['latency_ms'])):
+                    raise ValueError
+            elif 'worst_latency_ms' in row:
+                raise ValueError
+        return rows
+    except (ValueError, TypeError, KeyError, RecursionError, OverflowError, AttributeError):
+        raise ProfileError('invalid_mtproto_checks') from None
+
+
+def _combined_rows(args, desk):
+    source = _mtproto_source((args.mtproto or args.mtproto_links)[0])
+    entries = {item.number: item for item in _mtproto_rows(*source, links=bool(args.mtproto_links)).values()}
+    saved = _private_source(args.mtproto_checks[0])
+    checks = _saved_checks(saved[0], source, entries)
+    rows = {}
+    receipt = hashlib.sha256(json.dumps(saved[1]).encode() + saved[0]).hexdigest()
+    now = time.time()
+
+    def add(protocol, number, proof, checked, deadline, latency, value):
+        if not checked <= now < deadline:
+            return
+        prefix = 's5m-' if protocol == 'socks5' else 'mtm-'
+        binding = json.dumps([receipt, number, proof]).encode()
+        token = prefix + hashlib.sha256(binding).hexdigest()[:32]
+        public = dict(protocol=protocol, file_row=number, token=token, checked_at=checked,
+                      valid_until=deadline, latency_ms=latency)
+        rows[token] = public, value
+
+    if desk is None:
+        stamp, raw = _snapshot(args.file[0])
+        proof = hashlib.sha256(json.dumps(stamp).encode() + raw).hexdigest()
+        for number, result in enumerate(_measurements(raw, batch=True, sort=False), 1):
+            add('socks5', number, proof, result.checked, result.deadline, result.latency, result)
+    else:
+        for proof, (item, endpoint, public) in _candidates(desk).items():
+            checked = public['checked_at']
+            add('socks5', public['file_row'], proof, checked, checked + core.DEFAULT_MAX_AGE_SECONDS,
+                public['latency_ms'], (item, endpoint))
+
+    for row in checks:
+        number = row['file_row']
+        deadline = row.get('first_check', row)['checked_at'] + core.DEFAULT_MAX_AGE_SECONDS
+        add('mtproto', number, 'mtproto', row['checked_at'], deadline,
+            row.get('worst_latency_ms', row['latency_ms']), (entries[number], row))
+    return rows
+
+
+def _combined(args, desk=None):
+    from . import workspace_transfer
+    try:
+        rows = _combined_rows(args, desk)
+        status = dict(protocol='mixed', telegram_tested=False)
+        if not args.select:
+            preview = sorted((public for public, _ in rows.values()),
+                             key=lambda r: (r['protocol'] != 'socks5', r['latency_ms'], r['file_row']))
+            return dict(status, rows=preview)
+        if not set(args.select) <= rows.keys():
+            raise ProfileError('selection_changed')
+        chosen = sorted((rows[token] for token in args.select), key=lambda pair: pair[0]['latency_ms'])
+        socks, mt = [], []
+        for public, value in chosen:
+            if public['protocol'] == 'socks5':
+                socks.append(_vault_measurement(desk, *value) if desk is not None else value)
+            else:
+                mt.append((public, *value))
+        if not socks or not mt:
+            raise ProfileError('both_protocols_required')
+        if len({item.endpoint for item in socks}) != len(socks):
+            raise ProfileError('duplicate_endpoint')
+        target, parent = _private_path(args.output[0])
+        if target.suffix.lower() != '.html':
+            raise ProfileError('html_required')
+        if target.exists():
+            raise ProfileError('output_exists')
+
+        def recheck():
+            if not set(args.select) <= _combined_rows(args, desk).keys():
+                raise ProfileError('selection_changed')
+            if not os.path.samestat(_private_path(target)[1], parent):
+                raise ProfileError('unsafe_path')
+            now = time.time()
+            if any(not row['checked_at'] <= now < row['valid_until'] for row, _ in chosen):
+                raise ProfileError('stale_result')
+
+        sections = '<h2>SOCKS5</h2>\n'
+        sections += ''.join(_section(item, i, grouped=True) for i, item in enumerate(socks, 1))
+        sections += '<h2>MTProto</h2>\n'
+        for i, (public, item, row) in enumerate(mt, len(socks) + 1):
+            details = _mtproto_details(row) + f'<p>Measurement expires {_utc(public["valid_until"])}</p>'
+            sections += _link_section(i, item.authority, item.link, details, grouped=True)
+        warning = 'usernames, passwords and MTProto secrets' if desk else 'MTProto secrets'
+        content = _document('SOCKS5 and MTProto', sections, len(chosen), warning, 'Telegram identity, login or calls')
+        workspace_transfer._publish_file(target, content, parent, recheck)
+        return dict(status, written=True, format='html', count=len(chosen), socks5=len(socks), mtproto=len(mt))
+    except ProfileError:
+        raise
+    except workspace_transfer.WorkspaceTransferError as exc:
+        raise ProfileError(exc.code) from None
+    except FileNotFoundError:
+        raise ProfileError('invalid_path') from None
+    except (OSError, TypeError, ValueError, NotImplementedError):
+        raise ProfileError('unavailable') from None
+
+
 def _mtproto_command(args):
     from . import workspace_transfer
     if args.passphrase_stdin:
@@ -671,9 +811,12 @@ def _mtproto_command(args):
             return dict(status, rows=[dict(file_row=i, token=token) for i, token in enumerate(rows, 1)])
         if not set(args.select) <= rows.keys():
             raise ProfileError('selection_changed')
-        if args.output:
-            target, parent = _private_path(args.output[0])
-            if target.suffix.lower() != '.html':
+        destination = args.output or args.save_checks
+        if destination:
+            target, parent = _private_path(destination[0])
+            if args.save_checks and target.suffix.lower() != '.json':
+                raise ProfileError('json_required')
+            if args.output and target.suffix.lower() != '.html':
                 raise ProfileError('html_required')
             if target.exists():
                 raise ProfileError('output_exists')
@@ -681,7 +824,7 @@ def _mtproto_command(args):
         def recheck():
             if _mtproto_source(source) != snapshot:
                 raise ProfileError('source_changed')
-            if args.output and not os.path.samestat(_private_path(target)[1], parent):
+            if destination and not os.path.samestat(_private_path(target)[1], parent):
                 raise ProfileError('unsafe_path')
 
         selected = [rows[token] for token in args.select]
@@ -689,11 +832,15 @@ def _mtproto_command(args):
         untested = 'the MTProto handshake, the Telegram app or calls'
         if args.check_mtproto:
             status.update(asyncio.run(_check_mtproto(selected, recheck, args.recheck_passed)))
-            if not args.output or not status['passed']:
+            if not destination or not status['passed']:
                 return dict(status, written=False)
             untested = 'Telegram identity, login or calls'
             by_row = {item.number: item for item in selected}
             successful = [row for row in status['rows'] if row['result'] == 'response_received']
+            if args.save_checks:
+                content = json.dumps(dict(rows=successful, tag=_checks_tag(snapshot, successful))).encode()
+                workspace_transfer._publish_file(target, content, parent, recheck)
+                return dict(status, written=True, format='json', count=len(successful))
             selected = [by_row[row['file_row']] for row in successful]
             details = {row['file_row']: _mtproto_details(row) for row in successful}
         sections = ''.join(_link_section(i, item.authority, item.link, details.get(item.number, ''))
@@ -718,18 +865,23 @@ class _Parser(argparse.ArgumentParser):
 
 def _parser() -> argparse.ArgumentParser:
     parser = _Parser(prog='proxy-workbench telegram-profile', description=__doc__, allow_abbrev=False)
-    source = parser.add_mutually_exclusive_group(required=True)
+    source = parser.add_mutually_exclusive_group()
     source.add_argument('--file', action='append', metavar='PATH', help='Fresh JSON file without credentials')
     source.add_argument('--data', action='append', metavar='DIR',
                         help='Preview eligible personal.pwv entries in a stopped Workbench folder')
-    source.add_argument('--mtproto', action='append', metavar='PATH',
-                        help='Preview your private MTProto JSON file offline (no handshake or app test)')
-    source.add_argument('--mtproto-links', action='append', metavar='PATH',
-                        help='Preview a private local file with one personal tg://proxy or https://t.me/proxy link per line')
+    mt = parser.add_mutually_exclusive_group()
+    mt.add_argument('--mtproto', action='append', metavar='PATH',
+                    help='Preview your private MTProto JSON file offline (no handshake or app test)')
+    mt.add_argument('--mtproto-links', action='append', metavar='PATH',
+                    help='Preview a private local file with one personal tg://proxy or https://t.me/proxy link per line')
     parser.add_argument('--socks-links', action='append', metavar='PATH',
                         help='Match private tg://socks or https://t.me/socks links offline against --file or --data')
     parser.add_argument('--select', nargs='+', action='extend', default=[], metavar='TOKEN',
-                        help=f'Select 1–{MAX_BATCH} preview tokens. Offline MTProto export preserves selection order')
+                        help=f'Select 1–{MAX_BATCH} preview tokens. Combined pages rank each protocol by latency')
+    parser.add_argument('--save-checks', action='append', metavar='PATH',
+                        help='With --check-mtproto, save successful measurements in a new private .json file')
+    parser.add_argument('--mtproto-checks', action='append', metavar='PATH',
+                        help='Combine saved checks and their MTProto source with --file or --data offline')
     parser.add_argument('--check-mtproto', action='store_true',
                         help='Ask selected owner MTProxies for one initial MTProto response and rank by latency')
     parser.add_argument('--recheck-passed', action='store_true',
@@ -750,10 +902,20 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv=None):
     try:
         args = _parser().parse_args(argv)
-        if ((args.check_mtproto or args.confirm_network) and not (args.mtproto or args.mtproto_links)
-                or (args.confirm_network or args.recheck_passed) and not args.check_mtproto):
+        mt = args.mtproto or args.mtproto_links
+        socks = args.file or args.data
+        if (not (mt or socks) or bool(args.mtproto_checks) != bool(mt and socks)
+                or args.check_mtproto and (not mt or socks)
+                or (args.confirm_network or args.recheck_passed or args.save_checks) and not args.check_mtproto
+                or args.save_checks and (len(args.save_checks) != 1 or args.output)):
             raise ProfileError('invalid_arguments')
-        if args.socks_links:
+        if args.mtproto_checks:
+            if (len(args.mtproto_checks) != 1 or len(mt) != 1 or args.socks_links
+                    or args.file and args.passphrase_stdin):
+                raise ProfileError('invalid_arguments')
+            _check_selection(args, socks, '(?:s5m|mtm)-[a-f0-9]{32}')
+            result = _vault_command(args) if args.data else _combined(args)
+        elif args.socks_links:
             if (len(args.socks_links) != 1 or not (args.file or args.data)
                     or args.file and (args.confirm_credentials or args.passphrase_stdin)):
                 raise ProfileError('invalid_arguments')

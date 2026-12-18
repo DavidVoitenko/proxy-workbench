@@ -1,10 +1,12 @@
-"""Confirm an existing USB forward to one foreground Workbench session."""
+"""Check an existing or temporary USB forward to one foreground Workbench session."""
 from __future__ import annotations
 
+import argparse
 import asyncio
 import base64
 import getpass
 import hmac
+from pathlib import Path
 import re
 import secrets
 import ssl
@@ -12,8 +14,6 @@ import time
 import warnings
 from contextlib import suppress
 
-from .browser_check import BrowserCheckError, normalize_domain
-from .browser_origin import public_ipv4
 from .vpn_exits import VpnError
 
 
@@ -21,6 +21,26 @@ _CHALLENGE = re.compile(
     rb'HTTP/1\.1 407 Proxy Authentication Required\r\n'
     rb'Proxy-Authenticate: WorkbenchUSB ([A-Za-z0-9_-]{43})\.([A-Za-z0-9_-]{43})\r\n'
     rb'Content-Length: 0\r\n\r\n')
+
+
+class _Once(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest) is not None:
+            parser.error('duplicate argument')
+        setattr(namespace, self.dest, values)
+
+
+def add_arguments(usb):
+    ports = usb.add_mutually_exclusive_group(required=True)
+    ports.add_argument('--port', action=_Once, type=int, help='existing local port returned by adb forward')
+    ports.add_argument('--phone-port', action=_Once, type=int, help='temporary port displayed on the phone')
+    usb.add_argument('--serial', action=_Once, help='exact USB serial for --phone-port')
+    usb.add_argument('--adb', action=_Once, type=Path, help='absolute platform-tools adb path for --phone-port')
+    usb.add_argument('--confirm-forward', action='store_true', help='allow one temporary USB forward and its removal')
+    usb.add_argument('--host', required=True, action=_Once, help='service name as approved on the phone')
+    usb.add_argument('--address', required=True, action=_Once, help='public IPv4 approved on the phone')
+    usb.add_argument('--password-stdin', action='store_true', help='read one session password from a private pipe')
+    usb.add_argument('--confirm-owned-service', action='store_true', help='authorize one HTTPS HEAD to your service')
 
 
 def _secret(stream, piped):
@@ -100,14 +120,32 @@ async def _exchange(host, address, port, key, context):
 
 
 def check(args, stream):
+    from .browser_check import BrowserCheckError, normalize_domain
+    from .browser_origin import public_ipv4
+    from .proxytool import SOURCE_METADATA_HOSTS
+
     if not args.confirm_owned_service:
         raise VpnError('confirmation_required')
+    if args.phone_port is not None:
+        from . import android_usb_forward
+        android_usb_forward.validate(args.adb, args.serial, args.confirm_forward)
+        port = args.phone_port
+    else:
+        if args.adb is not None or args.serial is not None or args.confirm_forward:
+            raise VpnError('invalid_arguments')
+        port = args.port
     try:
-        if not 1024 <= args.port <= 65535 or normalize_domain(args.host) != args.host:
+        if not 1024 <= port <= 65535 or normalize_domain(args.host) != args.host:
             raise ValueError
         address = public_ipv4(args.address)
+        if address in SOURCE_METADATA_HOSTS:
+            raise ValueError
         context = ssl.create_default_context()
     except (BrowserCheckError, ValueError, OSError):
         raise VpnError('invalid_mobile_service') from None
     key = _secret(stream, args.password_stdin)
-    return asyncio.run(_exchange(args.host, address, args.port, key, context))
+    if args.phone_port is None:
+        return asyncio.run(_exchange(args.host, address, port, key, context))
+    with android_usb_forward.temporary(args) as local:
+        result = asyncio.run(_exchange(args.host, address, local, key, context))
+    return dict(result, temporary_forward='removed')

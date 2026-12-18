@@ -1205,6 +1205,29 @@
       const active = data.served.filter(item => item.grant.state === 'active');
       if (!active.length) devices.append(hint(title('noDevices')));
       if (active.length) devices.append(hint(title('nameHint')));
+      if (data.client_requirements?.count > 0) {
+        const save = button(title('compatSave'), async () => {
+          if (current !== generation || !save.isConnected || save.disabled) return;
+          save.disabled = true;
+          try {
+            const latest = await post({action:'status'});
+            if (current !== generation || !save.isConnected) return;
+            const report = latest.devices?.client_requirements;
+            if (JSON.stringify(report) !== JSON.stringify(data.client_requirements)) {
+              drawDevices(latest.devices);
+              devices.prepend(hint(title('restoreExpired')));
+              return;
+            }
+            const blob = new Blob([JSON.stringify(report, null, 2)], {type:'application/json'});
+            await saveAsFallback(blob, 'client-requirements.json');
+          } catch {
+            if (current === generation && save.isConnected) devices.append(hint(uiLabel('comparison.saveFailed')));
+          } finally {
+            save.disabled = false;
+          }
+        });
+        devices.append(hint(title('compatHint')), save);
+      }
       profileUpdates(active);
       regionalDns(active);
       for (const {grant, kind, device_name, invitation, delivery, handoff, needs_attention} of active) {

@@ -45,7 +45,8 @@ def _parser():
     once = wireguard_profile._Once
     add('--data', required=True, action=once, help='Data directory with an installed pinned Mihomo')
     add('--conf', required=True, action=once, help='Private .conf with up to eight encrypted nodes (links or Clash/Mihomo JSON or YAML proxies) or one approved HTTPS source URL')
-    add('--add-conf', action='append', metavar='PATH',
+    # One destination preserves the order of interleaved files and subscriptions.
+    add('--add-conf', dest='additional', action='append', metavar='PATH',
         help='Append a private local .conf for checks, --serve or exports. Repeat for up to eight input rows total')
     add('--target', required=True, action=once, help='One to eight comma-separated HTTPS hostnames you operate, port 443')
     add('--resumable', action='store_true', help='Issue a receipt to continue a check or select one passed row')
@@ -68,9 +69,9 @@ def _parser():
         help='Fetch one owner-hosted HTTPS list, matching the independently approved SHA-256')
     add('--subscription-host', action=once, metavar='HOST',
         help='Use an HTTPS list in memory with --fetch-sha256 and --resumable, --resume or --serve')
-    add('--add-subscription', action='append', nargs=3, metavar=('PATH', 'HOST', 'SHA256'),
-        help='Append another private HTTPS URL .conf, exact hostname and response SHA-256. '
-             'Repeat up to three times with --subscription-host and --fetch-sha256')
+    add('--add-subscription', dest='additional', action='append', nargs=3, metavar=('PATH', 'HOST', 'SHA256'),
+        help='Append a private HTTPS URL .conf, exact hostname and response SHA-256 (up to four subscriptions). '
+             'With local files use one target and --resumable, --resume or --from-check with --serve N')
     add('--confirm-route', action='store_true', help='Authorize the exact /32 routes in the exported file')
     add('--confirm-credentials', action='store_true', help='Allow private node credentials in the selected subscription or export')
     add('--port', type=int, action=once, help='Required local port for --export-port, optional for --serve')
@@ -266,14 +267,40 @@ def _check_lifetime(args):
         raise VpnError('invalid_ports_or_lifetime')
 
 
+def _sources(args):
+    """Each ordered entry is a private path and, for subscriptions, its explicit host and pin."""
+    primary = (args.conf, getattr(args, 'subscription_host', None), args.fetch_sha256)
+    if hasattr(args, 'additional'):
+        extra = args.additional or ()
+    else:
+        # Desktop supplies one kind of additional source for the whole batch.
+        extra = getattr(args, 'add_conf', None) or getattr(args, 'add_subscription', None) or ()
+    if len(extra) >= vpn_nodes.MAX_NODES or (extra and primary[1] is None and primary[2] is not None):
+        raise VpnError('invalid_node_sources')
+    sources = [primary]
+    for item in extra:
+        sources.append((item, None, None) if isinstance(item, str) else tuple(item))
+    subscriptions = sum(host is not None for _, host, _ in sources)
+    if subscriptions > 4:
+        raise VpnError('invalid_node_sources')
+    if 0 < subscriptions < len(sources):
+        if not getattr(args, 'resumable', False) and args.resume is None and args.from_check is None:
+            raise VpnError('full_check_required')
+        if args.serve is not None and (args.from_check is None or type(args.serve) is not int):
+            raise VpnError('single_checked_row_required')
+    return sources
+
+
 def _subscription(args, sources, emit, cancelled):
     """Review pinned lists in memory, then re-fetch them under separate node consent."""
     from .node_port_resume import Continuation
 
     serving = args.serve is not None
     review = args.confirm is None or args.confirm.startswith('ng1.')
-    paths, publishers, digests = zip(*sources, strict=True)
-    extra_files = paths[1:]
+    extra_files = tuple(path for path, _, _ in sources[1:])
+    remote = [(host, digest) for _, host, digest in sources if host is not None]
+    publishers, digests = zip(*remote, strict=True)
+    mixed = len(remote) != len(sources)
     if (args.output is not None or any(not re.fullmatch('[a-f0-9]{64}', digest or '') for digest in digests)
             or args.password_stdin and (review or not serving) or args.confirm_route
             or any(x is not None for x in (args.route_ip, args.platform, args.tun))
@@ -287,20 +314,39 @@ def _subscription(args, sources, emit, cancelled):
             _publisher(host)
     except ValueError:
         raise VpnError('invalid_target') from None
+    if mixed and len(names) != 1:
+        raise VpnError('single_target_required')
     path = corporate_bundle.local_path(args.conf)
     if extra_files:
         raw, stamp, files = _collection(path, extra_files)
     else:
         raw, stamp = _private(path)
         files = [raw]
-    locations = [(host, _resource(file, host)) for host, file in zip(publishers, files, strict=True)]
-    if len(set(locations)) != len(locations):
+    locations = {}
+    local_nodes = []
+    budget = wireguard_profile.MAX_CONF_BYTES
+    # Validate every local list, including those after the last URL, before
+    # granting any GET a share of the remaining byte and row budgets.
+    for index, ((_, host, _), file) in enumerate(zip(sources, files, strict=True)):
+        if host is None:
+            budget -= len(file)
+            local_nodes.extend(vpn_nodes.parse(file))
+        else:
+            if mixed and index == 0 and not file.startswith(b'https://'):
+                raise VpnError('invalid_node_sources')
+            locations[index] = (host, _resource(file, host))
+    if len(set(locations.values())) != len(locations):
         raise VpnError('invalid_subscription')
+    if budget < len(remote) or len(local_nodes) + len(remote) > vpn_nodes.MAX_NODES:
+        raise VpnError('invalid_node_list')
     pin = vpn_distribution.resolve_pinned(Path(args.data))
-    policy = _policy(args.data, [], target, None, publishers)
+    policy = _policy(args.data, list(enumerate(local_nodes)), target, None, publishers)
     # Preserve existing one-source receipts. A set binds ordered URL file
     # identities and contents, publishers and the matching response pins.
-    binding = (publishers, digests) if extra_files else (args.subscription_host, args.fetch_sha256)
+    if mixed:
+        binding = ('mixed-v1', [(host, digest) for _, host, digest in sources])
+    else:
+        binding = (publishers, digests) if extra_files else (args.subscription_host, args.fetch_sha256)
     source = ['subscription-v1', str(pin[0]), pin[1], pin[2], str(path), stamp, *binding, target, policy]
     selecting = getattr(args, 'from_check', None) is not None
     if serving and not selecting:
@@ -321,6 +367,10 @@ def _subscription(args, sources, emit, cancelled):
         details.update(subscription_hosts=list(publishers))
     else:
         details.update(subscription_host=args.subscription_host)
+    if mixed:
+        details['sources'] = [
+            dict(source=i, kind='file') if host is None else dict(source=i, kind='subscription', host=host)
+            for i, (_, host, _) in enumerate(sources, 1)]
     if serving:
         order = args.serve if isinstance(args.serve, tuple) else (args.serve,)
         details.update(serve_rows=list(order), host=_LOCAL, port=args.port or 0, seconds=args.seconds or 600,
@@ -346,18 +396,26 @@ def _subscription(args, sources, emit, cancelled):
             raise VpnError('profile_changed')
 
     def responses():
-        remaining = wireguard_profile.MAX_CONF_BYTES
-        for (host, resource), digest in zip(locations, digests, strict=True):
+        remaining = budget
+        for index, file in enumerate(files):
+            if index not in locations:
+                yield file
+                continue
             current([])
             if remaining <= 0:
                 raise VpnError('invalid_node_list')
+            host, resource = locations[index]
+            digest = sources[index][2]
             body = _download(host, resource, digest, remaining)
             remaining -= len(body)
+            if remaining < 0:
+                raise VpnError('invalid_node_list')
             yield body
 
     current([])
-    # One claim for the entire ordered set, before any direct traffic.
-    series.claim(fetch_review=token if review else None)
+    # Spend each GET approval before traffic. On a mixed continuation the
+    # receipt itself stays usable until the first new probe can actually run.
+    series.claim(fetch_review=token if review or (mixed and series.receipt) else None)
     if extra_files:
         nodes, args.origins = vpn_nodes.combine(responses())
     else:
@@ -560,20 +618,10 @@ def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None
     else:
         raise VpnError('unsupported_platform')
     with platform:
-        extra = getattr(args, 'add_subscription', None)
-        if extra:
-            if (len(extra) > 3 or not args.subscription_host or not args.fetch_sha256 or args.add_conf):
-                raise VpnError('invalid_node_sources')
+        sources = _sources(args)
+        if len(sources) > 1:
             if sys.platform == 'win32':
-                for value, _, _ in extra:
-                    runtime._local_paths(args.data, value)
-            emit = _with_origins(args, emit)
-        if getattr(args, 'add_conf', None):
-            if (len(args.add_conf) >= vpn_nodes.MAX_NODES
-                    or args.fetch_sha256 is not None or getattr(args, 'subscription_host', None) is not None):
-                raise VpnError('invalid_node_sources')
-            if sys.platform == 'win32':
-                for value in args.add_conf:
+                for value, _, _ in sources[1:]:
                     runtime._local_paths(args.data, value)
             emit = _with_origins(args, emit)
         if args.fetch_sha256 is not None and getattr(args, 'subscription_host', None) is None:
@@ -584,7 +632,7 @@ def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None
                 raise VpnError('interrupted')
             rows = []
             try:
-                return _run(args, runtime, emit, cancelled, password, rows)
+                return _run(args, runtime, emit, cancelled, password, rows, sources)
             except VpnError as exc:
                 if (rows and not args.serve and getattr(args, 'subscription_host', None)
                         and exc.code in ('interrupted', 'core_stopped', 'core_start_failed', 'core_timeout')):
@@ -593,7 +641,7 @@ def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None
         with wireguard_port._signals() as stop:
             rows = []
             try:
-                return _run(args, runtime, emit, lambda: bool(stop), None, rows)
+                return _run(args, runtime, emit, lambda: bool(stop), None, rows, sources)
             except VpnError as exc:
                 if (not rows or args.serve or args.tun or args.export_port or args.android_pool or exc.code not in
                         ('interrupted', 'core_stopped', 'core_start_failed', 'core_timeout')):
@@ -604,19 +652,15 @@ def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None
                 return 2
 
 
-def _run(args, runtime, emit, cancelled, supplied, rows):
+def _run(args, runtime, emit, cancelled, supplied, rows, sources):
     from .wireguard_port_runtime import launcher_alive
-    subscription = getattr(args, 'subscription_host', None)
-    extra = getattr(args, 'add_subscription', None) or ()
-    if subscription is not None:
-        sources = ((args.conf, subscription, args.fetch_sha256), *extra)
+    publishers = tuple(host for _, host, _ in sources if host is not None)
+    extra_files = tuple(path for path, _, _ in sources[1:])
+    if publishers:
         still_running = launcher_alive()
         review = _subscription(args, sources, emit, lambda: cancelled() or not still_running())
-        publishers = tuple(host for _, host, _ in sources)
-        extra_files = tuple(path for path, _, _ in extra)
     else:
-        publishers = ()
-        extra_files = getattr(args, 'add_conf', None)
+        args.add_conf = extra_files
         review = _review(args)
     if review is None:
         return 0
@@ -659,7 +703,7 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
     # Load trusted roots once per approved run, only after the first CONNECT.
     # Each row still gets a new connection and a verified TLS handshake.
     tls_context = cache(_context)
-    if subscription is None:
+    if not publishers:
         still_running = launcher_alive()
 
     def current(*, listening=False):
@@ -693,7 +737,7 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
             time.sleep(.25)
 
     current()
-    reserve_port = ordered or selecting or bool(extra and secret)
+    reserve_port = ordered or selecting or bool(publishers and extra_files and secret)
     preflight = bool(secret) and (len(names) > 1 or reserve_port)
     with runtime.verified_core(*pin) as core, (_reserve(args.port) if reserve_port else nullcontext()) as reserved:
         attempts = _first_reachable(selected, rows, current) if ordered else selected
@@ -704,10 +748,12 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
             with _listener(runtime, core, node, args.target, listen_port, password, args.route_ip) as (child, port):
                 current()
                 if series and not rows:
-                    if subscription is None:
+                    if not publishers:
                         series.claim()
                     current()
                     rows.extend(series.previous)
+                    if publishers and len(publishers) < len(sources) and series.receipt:
+                        series.claim()
                 checks = []
                 for name, address in zip(names, addresses, strict=True):
                     if checks:

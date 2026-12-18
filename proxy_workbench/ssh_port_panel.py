@@ -78,7 +78,8 @@ def _profiles():
         return sorted(names)
 
 
-def _read(name, ticket=None, *, windows=None, review_seed=None, connect_attempts=1):
+def _profile(name, windows):
+    """Read only the fixed profile fields. Each command builds its own SSH review."""
     if type(name) is not str or not _NAME.fullmatch(name):
         raise VpnError('invalid_request')
     root = windows.profile_root() if windows else _root()
@@ -101,10 +102,15 @@ def _read(name, ticket=None, *, windows=None, review_seed=None, connect_attempts
             or any(type(spec[k]) is not str or not spec[k].isascii() or not spec[k].isprintable()
                    or len(spec[k]) > 280 for k in ('server', 'user', 'allow'))):
         raise VpnError('invalid_profile')
-    args = argparse.Namespace(**spec, identity=str(folder / 'identity'), server_key=str(folder / 'host.pub'),
-                              port=0, confirm=ticket, confirm_owner=ticket is not None, password_stdin=True)
+    spec.update(identity=str(folder / 'identity'), server_key=str(folder / 'host.pub'))
+    return spec, (*folders, (str(path), stamp))
+
+
+def _read(name, ticket=None, *, windows=None, review_seed=None, connect_attempts=1):
+    spec, stamps = _profile(name, windows)
+    args = argparse.Namespace(**spec, port=0, confirm=ticket, confirm_owner=ticket is not None, password_stdin=True)
     plan = ssh_port._plan(args, windows, review_seed=review_seed, connect_attempts=connect_attempts)
-    plan['stamps'] += (*folders, (str(path), stamp))
+    plan['stamps'] += stamps
     if not ssh_port._same(plan):
         raise VpnError('review_changed')
     return args, plan

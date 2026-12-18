@@ -502,8 +502,30 @@ uncompressed HTTP 200.
    exit** → **Paired check history**. Choose the run by time and short
    code. Reading, filtering and exporting send no probes.
 
-Changing the run or filter clears the download selection. The main list
-selection stays unchanged. The IPv4 filter is for review only. An IPv6
+To repeat a failed or uncertain check, open the results or **Paired check
+history** within one hour of starting the run, in the same Desktop session.
+
+1. Mark **Recheck site** or **Recheck echo** in the relevant cells. Each
+   checkbox selects one measurement for one list row. Missing attempts,
+   verified page successes and verified echoes (including IPv4) have no checkbox.
+   An unreadable echo or a response without verified connection evidence
+   can be selected again.
+2. Choose **Review selected checks**. Verify the original URLs and IPv6
+   addresses. Enter them again if you reopened history. Choose **Preview
+   selected checks** to review the rows, services and maximum number of GETs.
+3. Confirm ownership, proxy trust and permission. If a selected check was
+   interrupted, separately approve the possible duplicate GET only if you
+   accept that the service may already have received it. Choose **Start
+   selected checks**.
+4. Review **Rechecked** and **Previous result retained** in the same run.
+   Only selected measurements are replaced. The other results keep their
+   timestamps, so an echo can now be newer than the page.
+   The original one-hour window, local restrictions and service pauses still
+   apply. A changed proxy address or network stops the repeat. Older runs
+   without connection records cannot be rechecked.
+
+Changing the run or filter clears the recheck and download selections.
+The main list selection stays unchanged. The IPv4 filter is for review only. An IPv6
 echo alone can qualify even if the page failed or was interrupted. A
 successful page alone can qualify with an IPv4 or unknown exit. **Both
 IPv6 checks passed** requires both observations for the same access in
@@ -527,6 +549,16 @@ four exact strings in that order in `confirm_owned` on start. In
 `family-history`, runs with `site_echo: true` contain `rows[].echo` and
 `rows[].ipv6`. The four filters in `matching_positions` use the keys below
 and one-based positions in the requested selection.
+
+For a selective retry, use the original four strings and the ordered
+`ids` and `expected_accesses` from the history request. Include the same
+`run` and a nonempty `select` array of distinct `rows[].recheck.site.token`
+or `rows[].recheck.echo.token` values in both `family-check` actions
+(`preview`, then `start`). Each offer includes a `status`. If the preview
+returns `unconfirmed: true`, the start action also requires explicit
+`confirm_unconfirmed: true` in addition to the ticket, `confirm_owned`
+and `trust_proxies`. Reopen history for new tokens after a change. Export
+tokens and recheck tokens are separate.
 
 For a local export, send the same ordered `ids` and `expected_accesses`
 from the history request to `POST /api/personal/family-export`. Include

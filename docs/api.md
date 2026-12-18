@@ -269,12 +269,13 @@ saved results that clearly exceed the limit as it reads each address page.
 Ambiguous measurements still go through the full checks. A future-dated
 observation can prevent an ETag even if its latency exceeds the limit.
 
-For a short latency-ranked list from a long job, SQLite first reads the
-measurements that can affect the ranking. Workbench validates each
-potential winner against the job and the current access rules before
-delivery. It falls back to the ordinary reader for older databases or
-inconclusive timing data. The speedup affects reading saved measurements,
-not the time the proxy or service takes to respond.
+For a short latency-ranked list from a long job, Workbench scans the
+saved measurements and keeps a limited set of candidates in memory.
+It checks the leading candidates against the job and current access
+rules, replacing rejected items from the same set. If too few qualify
+or uncertain measurements could change the order, Workbench checks
+the full queue in the same database snapshot. Older databases also use
+the full reader. No new proxy checks run during this request.
 
 #### Require time left before selecting a job result
 

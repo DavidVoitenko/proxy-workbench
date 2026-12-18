@@ -19,21 +19,43 @@ import tempfile
 import time
 from urllib.parse import quote
 
-from . import device_bundle, paths, proxytool, ssh_host_worker, ssh_port, vpn_distribution, vpn_nodes
+from . import device_bundle, paths, proxytool, ssh_host_worker, ssh_port, ssh_port_saved, vpn_distribution, vpn_nodes
 from .ssh_port import _require
 from .vpn_exits import VpnError
+from .wireguard_nm import _stamp
+
+
+class _HostParser(ssh_port._Parser):
+    def parse_args(self, *args, **kwargs):
+        options = super().parse_args(*args, **kwargs)
+        required = (options.server, options.user, options.identity, options.server_key, options.allow)
+        if options.saved:
+            _require(len(options.saved) == 1 and ssh_port_saved.NAME.fullmatch(options.saved[0]))
+            _require(all(value is None for value in (*required, options.ssh_port, options.seconds)))
+            options.saved = options.saved[0]
+        else:
+            _require(all(required))
+            if options.ssh_port is None:
+                options.ssh_port = 22
+            if options.seconds is None:
+                options.seconds = 600
+        return options
 
 
 def parser():
-    result = ssh_port._Parser(prog='proxy-workbench ssh-port host', allow_abbrev=False, description=__doc__)
+    result = _HostParser(prog='proxy-workbench ssh-port host', allow_abbrev=False, description=__doc__)
+    result.add_argument('--saved', action='append', metavar='NAME',
+                        help='use one My SSH servers bookmark instead of all manual SSH profile options')
+    manual = result.add_argument_group('Manual SSH profile (omit all with --saved)')
     for name, label in (('server', 'IPV4'), ('user', 'LOGIN'), ('server-key', 'HOST_KEY'),
-                        ('identity', 'PRIVATE_KEY'), ('core-archive', 'TAR_GZ'),
-                        ('tls-name', 'HOSTNAME'), ('allow', 'SERVICE=IPV4:443'), ('output', 'NEW_DIR')):
+                        ('identity', 'PRIVATE_KEY'), ('allow', 'SERVICE=IPV4:443')):
+        manual.add_argument('--' + name, metavar=label, help='required without --saved')
+    manual.add_argument('--ssh-port', type=int, help='default 22')
+    manual.add_argument('--seconds', type=int, help='30–3600, default 600')
+    for name, label in (('core-archive', 'TAR_GZ'), ('tls-name', 'HOSTNAME'), ('output', 'NEW_DIR')):
         result.add_argument('--' + name, metavar=label, required=True)
-    result.add_argument('--ssh-port', type=int, default=22)
     result.add_argument('--port', required=True, type=int, help='same port for UDP and TCP on the Linux host')
     result.add_argument('--https-port', required=True, type=int, help='separate HTTPS subscription port')
-    result.add_argument('--seconds', type=int, default=600)
     result.add_argument('--check-nodes', action='store_true',
                         help='also authorize one HTTPS HEAD / per node through installed Mihomo before export')
     result.add_argument('--data', type=Path)
@@ -51,7 +73,7 @@ def _archive(value):
             if info.st_size == size:
                 raw = stream.read(size + 1)
                 if len(raw) == size and hashlib.sha256(raw).hexdigest() == digest:
-                    return path, arch, digest, raw
+                    return path, arch, digest, raw, _stamp(info)
     raise VpnError('archive_mismatch')
 
 
@@ -194,8 +216,12 @@ async def _session(args, plan, arch, blob, output, parent, folder, policy):
     ready = closed = False
     try:
         async with asyncio.timeout(120):
+            validate()
             proc.stdin.write(json.dumps(settings, separators=(',', ':')).encode('ascii') + b'\n')
             for start in range(0, len(blob), 256 * 1024):
+                # The remote worker cannot launch the core with a partial archive.
+                if args.saved and start:
+                    _require(ssh_port._same(plan), 'review_changed')
                 proc.stdin.write(blob[start:start + 256 * 1024])
                 await proc.stdin.drain()
             _require(await proc.stdout.readline() == b'ready\n', 'host_start_failed')
@@ -213,6 +239,7 @@ async def _session(args, plan, arch, blob, output, parent, folder, policy):
 
         checks = {}
         if args.check_nodes:
+            live()
             stop = threading.Event()
             try:
                 checks = await asyncio.to_thread(_check_nodes, args.data, folder, raw, plan['label'],
@@ -253,14 +280,31 @@ async def _session(args, plan, arch, blob, output, parent, folder, policy):
             raise VpnError('cleanup_unconfirmed')
 
 
+def _saved_profile(args, windows):
+    from . import ssh_port_panel
+
+    bookmarks = ssh_port_saved.Bookmarks(args.data)
+    try:
+        stamp = _stamp(bookmarks.path.lstat())
+    except FileNotFoundError:
+        raise VpnError('profile_not_saved') from None
+    saved = bookmarks.read().get(args.saved)
+    _require(saved is not None, 'profile_not_saved')
+    spec, stamps = ssh_port_panel._profile(args.saved, windows)
+    vars(args).update(spec)
+    return saved, stamps, (str(bookmarks.path), stamp)
+
+
 def _run(args, windows=None):
+    args.data = args.data or paths.default_data()
+    if args.saved:
+        saved, stamps, bookmark = _saved_profile(args, windows)
     _require(30 <= args.seconds <= 3600 and 1024 <= args.port <= 65535 and 1024 <= args.https_port <= 65535
              and len({args.ssh_port, args.port, args.https_port}) == 3)
     _require(len(args.tls_name) <= 140 and vpn_nodes.hostname(args.tls_name) == args.tls_name)
     _require(args.allow.endswith(':443') and '=' in args.allow
              and vpn_nodes.hostname(args.allow.partition('=')[0]) != args.tls_name)
-    args.data = args.data or paths.default_data()
-    path, arch, pin, blob = _archive(args.core_archive)
+    path, arch, pin, blob, archive_stamp = _archive(args.core_archive)
     output, parent = device_bundle._destination(args.output)
     policy = _policy(args)
     args.client_pin = vpn_distribution.resolve_pinned(args.data) if args.check_nodes else None
@@ -268,11 +312,19 @@ def _run(args, windows=None):
     args.host_review = (str(path), arch, pin, str(output), parent.st_dev, parent.st_ino, policy,
                         str(args.data.resolve()), service_check, args.tls_name, args.https_port,
                         hashlib.sha256(ssh_host_worker.PROGRAM.encode()).hexdigest())
+    if args.saved:
+        args.host_review += ('saved-host-v1', args.saved, stamps, bookmark, archive_stamp)
     plan = ssh_port._plan(args, windows)
+    if args.saved:
+        plan['stamps'] += stamps
+        _require(saved == dict(ssh_port_saved.binding(args, plan), https=saved['https']), 'review_changed')
+        plan['stamps'] += (bookmark, (str(path), archive_stamp))
+        _require(ssh_port._same(plan), 'review_changed')
     _require(plan['address'] != args.server and plan['service'] == 443, 'invalid_destination')
     if args.confirm is None:
         _require(not any((args.confirm_owner, args.confirm_credentials, args.confirm_deploy)))
         print(json.dumps(dict(state='preview', host_fingerprint=plan['fingerprint'], server=args.server,
+                              **({'profile': args.saved} if args.saved else {}),
                               user=args.user, ssh_port=args.ssh_port, destination=args.allow, tls_name=args.tls_name,
                               tcp_port=args.port, udp_port=args.port, subscription_port=args.https_port,
                               linux_arch=arch, core_version=ssh_host_worker.VERSION, core_sha256=pin,

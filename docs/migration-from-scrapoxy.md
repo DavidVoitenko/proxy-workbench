@@ -37,6 +37,30 @@
    получают метку Scrapoxy и статус «Не проверено». Приложение не начинает
    проверку, не открывает шлюз и не добавляет записи в публичную коллекцию.
 
+### Личный и бесплатный списки в одной группе
+
+В окне выбора отметьте сразу две локальные выгрузки, например список своих
+доступов и список от бесплатного провайдера, разрешившего вам подключение.
+Пределы 2 МиБ и 1 000 записей действуют на оба файла вместе. Форматы могут
+различаться. Desktop проверит их за один раз. Повторы между файлами
+объединяются, а конфликт паролей или ошибка в одном файле блокирует весь
+импорт. Для строк второго файла прибавьте к исходному номеру смещение из
+предпросмотра. При следующей сверке сохраняйте порядок файлов.
+
+Выберите **Зашифрованный файл**, перенесите записи, сверьте совпадения
+и сохраните группу. Откройте её и [проверьте обе строки](#повторная-проверка-совпавших-записей)
+с определением страны. Для [разных клиентов на одном порту](#разные-клиенты-на-одном-защищённом-порту)
+выберите нужные строки. У записей **Без логина у провайдера** нужна
+отдельная отметка о праве использования. После изменения выбора и при
+восстановлении группы подтвердите их заново. Убедитесь, что в окне
+подтверждения перечислены именно нужные номера.
+
+Цена и способ входа независимы. Бесплатный тариф может требовать пароль,
+а платный доступ по IP может работать без него. На локальном порту пароль
+требуется в обоих случаях. Каждый клиент закреплён за своим выходом.
+Автоматической подстановки общедоступных прокси нет. Прокси может видеть
+незашифрованный трафик, поэтому используйте доверенные выходы и HTTPS.
+
 ### Scrapoxy Proxy List
 
 Если у вас сохранился ответ `sourcesfreeproxies` из собственного
@@ -117,7 +141,7 @@
 
 ### Личная группа на постоянном порту с паролем
 
-1. Для запуска нужен доступ с логином и паролем и успешная проверка
+1. Для запуска одного доступа нужны логин и пароль, а также успешная проверка
    выхода менее 15 минут назад. Включите определение страны в профиле
    HTTPS-проверки из раздела выше. Две [локальные базы стран](purchase-history.md#cross-check-the-measured-exit-country)
    должны подтвердить один код. До запуска Desktop укажите абсолютный
@@ -147,9 +171,9 @@
 ### Разные клиенты на одном защищённом порту
 
 1. Сохраните группу в зашифрованном файле и нажмите **Открыть сохранённую
-   группу Scrapoxy**. Нужны как минимум две строки с паролями и свежими
+   группу Scrapoxy**. Нужны как минимум две разрешённые строки со свежими
    замерами страны по правилам выше. Если их меньше, повторите проверку.
-2. Включите **Назначить клиентам разные доступы**. Отметьте от 2 до 8
+2. Включите **Назначить клиентам разные доступы**, если есть выбор режима. Отметьте от 2 до 8
    строк, укажите порт и нажмите **Запустить защищённый шлюз группы**.
    Перед подтверждением сверьте номера строк, страны и порт. Если хотя бы
    одна выбранная строка устарела, запуск всей группы отменяется.
@@ -475,6 +499,29 @@ https,edge.invalid,8443,demo-b,sample@two
    New records are labeled Scrapoxy and start unchecked.
    Import starts no connection tests or gateways and changes no public pool.
 
+### Mix personal and free lists in one group
+
+Select two local files together, for example your own accounts and a list
+from a free service that has authorized your use. Both files together must
+fit within 2 MiB and 1,000 records. Their formats can differ. Desktop removes
+exact duplicates across the files. A password conflict or invalid record in
+either file prevents the entire import. For a line in the second file, add
+the offset shown in the preview to its original number. Keep the file order
+when repeating the review.
+
+Select **Encrypted file**, import, review matching accounts and save the
+group. Reopen it and [check both records](#repeat-a-check-for-all-matching-accounts)
+with exit lookup enabled. [Assign clients on one port](#assign-clients-to-different-accounts-on-one-protected-port).
+Select the records and explicitly authorize any listed as **No upstream
+login**. Changing the selection or resuming the group requires fresh
+confirmation. Check the line numbers in the final dialog.
+
+Price and authentication are independent. Free plans can require a login
+and paid IP-based accounts can work without one. Every local client still
+needs a password. Each stays on the selected account. Workbench never
+substitutes a public proxy automatically. Choose trusted providers and
+use HTTPS because the upstream can read unencrypted traffic.
+
 ### Import a Scrapoxy Proxy List
 
 If you saved a `sourcesfreeproxies` response from your own **Proxy List**
@@ -582,9 +629,9 @@ the protocol.
 ### Assign clients to different accounts on one protected port
 
 1. Save the group in the encrypted file and choose **Open saved Scrapoxy
-   group**. At least two password-protected accounts need recent country
+   group**. At least two authorized accounts need recent country
    checks as described above. Repeat the check if fewer qualify.
-2. Enable **Assign clients to different accounts**. Select 2–8 records,
+2. Enable **Assign clients to different accounts** if shown. Select 2–8 records,
    enter the port and choose **Start protected group gateway**. Confirm
    the record numbers, countries and port. One stale selection prevents
    the entire group from starting.

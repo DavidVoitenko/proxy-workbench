@@ -71,6 +71,7 @@ Additional commands (use COMMAND --help)
   vpn-port-windows                              check local core port ownership on Windows
   vpn-policy, vpn-conflicts, vpn-readiness       review policies and prerequisites
   vpn-leaks, dns-lab, domain-blocklist           local evidence and DNS tests
+  vpn-compat                                    compare subscribed devices with a server snapshot
   vpn-grants                                    review or revoke local device grants
   Device VPN is not enabled by these commands.
 
@@ -139,6 +140,7 @@ EPILOG_RU = """примеры:
   vpn-port-windows                              проверка владельца локальных портов ядра в Windows
   vpn-policy, vpn-conflicts, vpn-readiness       правила, конфликты и готовность
   vpn-leaks, dns-lab, domain-blocklist           данные об утечках и тесты DNS
+  vpn-compat                                    сверка версий клиентов подписок с сервером
   vpn-grants                                    просмотр и отзыв прав устройств
   Эти команды не включают системный VPN.
 

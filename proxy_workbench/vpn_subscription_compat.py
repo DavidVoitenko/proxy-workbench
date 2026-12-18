@@ -1,0 +1,137 @@
+"""Compare declared core versions with every subscription in an offline owner snapshot."""
+from __future__ import annotations
+
+import json
+import time
+
+from . import device_bundle, device_bundle_check, route_policy, vpn_grants, vpn_subscription
+
+
+def _devices(path):
+    raw = device_bundle._read(path, 32768)
+    doc = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
+    if (type(doc) is not dict or set(doc) != {'schema', 'count', 'devices'}
+            or doc['schema'] != vpn_subscription.REQUIREMENTS_SCHEMA or type(doc['count']) is not int
+            or type(doc['devices']) is not list or not 1 <= len(doc['devices']) <= vpn_grants.MAX_ACTIVE
+            or len(doc['devices']) != doc['count']):
+        raise ValueError
+    result = {}
+    for row in doc['devices']:
+        if (type(row) is not dict or set(row) != {'id', 'scope', 'format', 'revision', 'expires_at',
+                                                 'client', 'pinned_version', 'dns_client_version'}
+                or type(row['revision']) is not int or row['revision'] < 0
+                or type(row['expires_at']) is not int or not 0 < row['expires_at'] <= 253402300799
+                or row['scope'] not in ('local', 'claimed') or row['format'] not in vpn_subscription.KINDS):
+            raise ValueError
+        key = vpn_grants._grant_id(row['id'])
+        if key in result:
+            raise ValueError
+        _check_policy(row)
+        result[key] = row
+    return result
+
+
+def _check_policy(row):
+    """Recompute profile limits and gate state. Never trust a saved 'compatible' flag."""
+    kind, summary = row['format'], row['client']
+    pinned, dns = row['pinned_version'], row['dns_client_version']
+    client = None
+    if summary is not None and summary['status'] != 'off':
+        if row['scope'] != 'claimed':
+            raise ValueError
+        client = vpn_subscription.ClientVersion.parse(
+            kind, {name: summary[name] for name in ('minimum', 'program', 'version')})
+    if dns is not None:
+        if row['scope'] != 'local' or kind != 'sing-box':
+            raise ValueError
+        if device_bundle_check.approved_minimum(kind, dns) < device_bundle_check.TYPED_DNS_FROM:
+            raise ValueError
+    if pinned is not None:
+        if client is None:
+            raise ValueError
+        device_bundle_check.approved_minimum(kind, pinned)
+        if client.status(kind) == 'compatible' and pinned != client.version:
+            raise ValueError
+    if summary != vpn_subscription.client_summary(kind, client, typed_dns=dns is not None):
+        raise ValueError
+
+
+def _compare(row, proposed, limits, now):
+    program, version = proposed or (None, None)
+    result = dict(row, proposed_program=program, proposed_version=version,
+                  server_minimum_version=None, minimum_version=None, reasons=[])
+    reasons = result['reasons']
+    if row['expires_at'] <= now:
+        reasons.append('expired')
+    client = row['client']
+    if client is None:
+        reasons.append('unversioned_format')
+        return result
+    floor = limits.get(client['program'])
+    if floor is None:
+        reasons.append('missing_server_minimum')
+    else:
+        result['server_minimum_version'] = floor
+        result['minimum_version'] = max(floor, client['minimum'], client['profile_minimum_version'],
+                                        key=device_bundle_check.release)
+    if client['status'] not in ('off', 'compatible'):
+        reasons.append('declaration_' + client['status'])
+    if version is None:
+        reasons.append('missing_client')
+    elif program != client['program']:
+        reasons.append('wrong_program')
+    else:
+        release = device_bundle_check.release(version)
+        if floor is not None and release < device_bundle_check.release(result['minimum_version']):
+            reasons.append('version_too_old')
+        ceiling = client.get('maximum_verified_version')
+        if ceiling and release > device_bundle_check.release(ceiling):
+            reasons.append('version_unverified')
+        if client['version'] is not None and version != client['version']:
+            reasons.append('declaration_mismatch')
+        if row['pinned_version'] is not None and version != row['pinned_version']:
+            reasons.append('pin_mismatch')
+        if row['dns_client_version'] is not None and version != row['dns_client_version']:
+            reasons.append('dns_approval_mismatch')
+    return result
+
+
+def main(argv=None):
+    parser = device_bundle._Parser(prog='proxy-workbench vpn-compat',
+                                   description=__doc__, allow_abbrev=False)
+    parser.add_argument('--devices', action='append', required=True, metavar='FILE',
+                        help='private client_requirements object from owner status')
+    parser.add_argument('--server-requirements', action='append', required=True, metavar='FILE',
+                        help='reviewed device-bundle server.json')
+    parser.add_argument('--client', action='append', nargs=3, metavar=('GRANT_ID', 'PROGRAM', 'VERSION'),
+                        help='repeat for each grant, using mihomo or sing-box and an X.Y.Z release')
+    error = 'invalid_arguments'
+    try:
+        args = parser.parse_args(argv)
+        if len(args.devices) != 1 or len(args.server_requirements) != 1:
+            raise ValueError
+        error = 'invalid_subscription_requirements'
+        devices = _devices(args.devices[0])
+        error = 'invalid_server_requirements'
+        _, _, server, _ = device_bundle._server_requirements(args.server_requirements[0])
+        error = 'invalid_client'
+        clients = {}
+        for key, program, version in args.client or ():
+            if key not in devices or key in clients or program not in device_bundle_check.PROGRAMS.values():
+                raise ValueError
+            device_bundle_check.release(version)
+            clients[key] = (program, version)
+    except (ValueError, OSError, TypeError, KeyError, IndexError, RecursionError, OverflowError):
+        print(json.dumps(dict(ok=False, code=error)))
+        return 2
+
+    now = time.time()
+    rows = [_compare(row, clients.get(key), server['minClientVer'], now) for key, row in devices.items()]
+    ok = all(not row['reasons'] for row in rows)
+    print(json.dumps(dict(ok=ok, code='versions_match' if ok else 'review_required',
+                          server_version=server['serverVersion'], import_verified=False, devices=rows)))
+    return 0 if ok else 2
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
