@@ -22,7 +22,8 @@ class DigestMismatch(ValueError):
 
 
 # Use only the shipped examples and public demo, never a user's gallery.
-STATIC = {
+CHECKSUMS = {'docs/checksums-v3.2.0.txt', 'docs/checksums-v3.1.0.txt'}
+STATIC = CHECKSUMS | {
     'LICENSE', 'requirements.txt', 'packaging/linux_portable.py', 'packaging/portable-source.md', 'proxy_workbench/openapi.json',
     'proxy_workbench/source-catalog.json', 'proxy_workbench/sources.json',
     'proxy_workbench/vpn-cores.json', 'proxy_workbench/data/exit-regions.json',
@@ -101,7 +102,10 @@ def inspect_zip(data, expected=None):
     # Derive the manifest from the checked ZIP members. Never parse names
     # from an untrusted manifest or use them as paths.
     manifest = files.pop(MANIFEST, None)
-    if not REQUIRED.issubset(files) or manifest != manifest_for(files):
+    # Earlier bundles predate the offline check and have neither list.
+    lists = {bundle_name(name) for name in CHECKSUMS}
+    required = REQUIRED if lists.intersection(files) else REQUIRED - lists
+    if not required.issubset(files) or manifest != manifest_for(files):
         raise ValueError('missing files or incorrect ZIP manifest')
     # Reject extra data, local/central header disagreements and alternate
     # encodings. Only this builder's canonical byte layout is accepted.

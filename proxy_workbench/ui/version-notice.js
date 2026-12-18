@@ -57,6 +57,170 @@
     if (!dialog.open) dialog.showModal();
   }
 
+  // Pin the two shipped lists, not user-supplied checksums. Git checkouts on
+  // Windows can use CRLF, so only the list's line endings are normalized.
+  const snapshots = new Map([
+    ['3.2.0', '3607e6485a8acf75c50d7b0a64529186cbc2bb9e81531c2aa431182479ca34b5'],
+    ['3.1.0', 'a9a80f20fec18ef21b005f730f8c2f1507165c882b147deb96ebaaac63f0c79d'],
+  ]);
+  const downloadLabel = (key, values) => uiLabel('downloadCheck.' + key, values);
+
+  async function digest(bytes) {
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    return Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function loadSnapshot(version) {
+    if (!snapshots.has(version)) throw new Error();
+    const response = await fetch('/checksums-v' + version + '.txt', {
+      mode: 'same-origin', redirect: 'error', credentials: 'omit', cache: 'no-store'
+    });
+    if (!response.ok) throw new Error();
+    const text = (await response.text()).replace(/\r\n/g, '\n');
+    if (await digest(new TextEncoder().encode(text)) !== snapshots.get(version)) throw new Error();
+    return new Map(text.trimEnd().split('\n').map(line => [line.slice(66), line.slice(0, 64)]));
+  }
+
+  function compareDownloads(entries, checked, whole) {
+    const rows = checked.map(({name, actual, code}) => {
+      if (code) return {name, code};
+      const original = Array.from(entries.keys()).find(key => entries.get(key) === actual);
+      const result = original === name ? 'match' : original ? 'renamed' :
+        entries.has(name) ? 'changed' : 'unknown';
+      return {name, actual, original, code: result};
+    });
+    if (whole) {
+      const names = new Set(checked.map(row => row.name));
+      for (const name of entries.keys()) {
+        if (!names.has(name)) rows.push({name, code: 'missing'});
+      }
+    }
+    return {rows, ok: checked.length > 0 && rows.every(row => row.code === 'match')};
+  }
+
+  // Keep the dialog independent of the version poll. Closing it discards all
+  // selections and prevents a slow read from updating a subsequent check.
+  function checkDownloads() {
+    const panel = node('dialog');
+    panel.id = 'download-check';
+    panel.setAttribute('aria-labelledby', 'download-check-title');
+    const heading = node('div', '', 'dialog-heading');
+    const title = node('h2', downloadLabel('title'));
+    title.id = 'download-check-title';
+    const close = () => panel.close();
+    heading.append(title, button(uiLabel('personal.close'), close));
+    const version = node('select');
+    for (const key of snapshots.keys()) version.append(node('option', key));
+    const versionLabel = node('label');
+    versionLabel.append(node('span', t('desk.version')), version);
+    const all = node('input');
+    all.type = 'checkbox';
+    const allLabel = node('label', '', 'check-label');
+    const scope = node('span');
+    allLabel.append(all, scope);
+    const controls = node('div', '', 'field-grid two');
+    controls.append(versionLabel, allLabel);
+    const files = node('input');
+    files.type = 'file';
+    files.multiple = true;
+    const picker = node('label');
+    picker.append(node('span', downloadLabel('choose')), files);
+    const status = node('p');
+    status.setAttribute('role', 'status');
+    const list = node('ul');
+    list.style.overflowWrap = 'anywhere';
+    panel.append(heading, node('p', downloadLabel('limits'), 'hint'), controls, picker, status, list);
+    document.body.append(panel);
+    document.addEventListener('pwb:language', close);
+    panel.addEventListener('close', () => {
+      document.removeEventListener('pwb:language', close);
+      panel.remove();
+    });
+    panel.showModal();
+
+    let entries, checked;
+    function report() {
+      list.replaceChildren();
+      const {rows, ok} = compareDownloads(entries, checked, all.checked);
+      for (const {name, code, actual, original} of rows) {
+        const item = node('li');
+        // A filename may contain markup, bidi overrides or line breaks.
+        const safe = name.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, '�');
+        item.append(node('bdi', safe), node('strong', ' · ' + downloadLabel(code, {original})));
+        if (actual) {
+          const hashes = node('details');
+          hashes.append(node('summary', 'SHA-256'), node('div', downloadLabel('actual') + ' ' + actual));
+          if (entries.has(name)) hashes.append(node('div', downloadLabel('expected') + ' ' + entries.get(name)));
+          item.append(hashes);
+        }
+        list.append(item);
+      }
+      status.textContent = ok ? downloadLabel(all.checked ? 'complete' : 'selected', {count: checked.length})
+        : checked.length ? downloadLabel('failed') : '';
+    }
+
+    async function reset() {
+      checked = [];
+      files.value = '';
+      list.replaceChildren();
+      scope.textContent = '';
+      files.disabled = all.disabled = version.disabled = true;
+      status.textContent = uiLabel('notice.checking');
+      try {
+        entries = await loadSnapshot(version.value);
+        scope.textContent = downloadLabel('whole', {count: entries.size});
+        files.disabled = all.disabled = false;
+        report();
+      } catch {
+        status.textContent = downloadLabel('unavailable');
+      } finally {
+        version.disabled = false;
+      }
+    }
+
+    // A repeat selection of the same path must read a new File snapshot.
+    files.addEventListener('click', () => {
+      files.value = '';
+      checked = [];
+      report();
+    });
+    files.addEventListener('change', async () => {
+      checked = [];
+      list.replaceChildren();
+      if (files.files.length > 64) {
+        status.textContent = downloadLabel('tooMany');
+        files.value = '';
+        return;
+      }
+      const batch = Array.from(files.files);
+      const names = batch.map(file => file.name);
+      files.disabled = all.disabled = version.disabled = true;
+      // Web Crypto reads a whole file. Bound memory and hash sequentially.
+      for (const [index, file] of batch.entries()) {
+        if (!panel.open) return;
+        status.textContent = uiLabel('notice.checking') + ' ' + (index + 1) + '/' + batch.length;
+        const name = file.name;
+        if (names.indexOf(name) !== names.lastIndexOf(name)) {
+          checked.push({name, code: 'duplicate'});
+          continue;
+        }
+        try {
+          if (file.size > 512 * 1024 * 1024) throw new Error();
+          const actual = await digest(await file.arrayBuffer());
+          checked.push({name, actual});
+        } catch {
+          checked.push({name, code: 'unreadable'});
+        }
+      }
+      if (!panel.open) return;
+      files.disabled = all.disabled = version.disabled = false;
+      report();
+    });
+    all.addEventListener('change', report);
+    version.addEventListener('change', reset);
+    reset();
+  }
+
   function render() {
     if (!data) return;
     header.hidden = !data.available;
@@ -77,7 +241,7 @@
       () => update({action: 'refresh'}));
     check.disabled = busy || data.checking;
     const actions = node('div', '', 'button-row');
-    actions.append(check);
+    actions.append(check, button(downloadLabel('title'), checkDownloads));
     if (data.available) actions.append(button(available(), details));
     const status = node('p', message || (data.checking ? uiLabel('notice.checking') : ''), 'hint');
     status.setAttribute('role', 'status');

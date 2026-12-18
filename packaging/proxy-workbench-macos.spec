@@ -65,6 +65,8 @@ analysis = Analysis(
     binaries=cryptography_binaries(),
     datas=[(str(root / 'docs' / 'demo.*'), 'proxy_workbench/demo'),
            (str(root / 'examples' / 'gallery' / '*.json'), 'proxy_workbench/gallery'),
+           (str(root / 'docs' / 'checksums-v3.2.0.txt'), 'proxy_workbench/demo'),
+           (str(root / 'docs' / 'checksums-v3.1.0.txt'), 'proxy_workbench/demo'),
            (str(root / 'docs' / 'privacy*.md'), 'proxy_workbench/demo'),
            (str(package / 'ui'), 'proxy_workbench/ui'),
            (str(package / 'data'), 'proxy_workbench/data'),

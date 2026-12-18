@@ -139,7 +139,8 @@ def verify(path):
         services = json.loads(resource('proxy_workbench/data/service_sets.json'))
         if not services.get('presets') or not services.get('service_sets'):
             raise ValueError('the wheel has no service presets or service sets')
-        for name in ('demo.html', 'demo.js', 'demo.css', 'privacy.md', 'privacy.ru.md', 'assets/social-preview.png'):
+        for name in ('demo.html', 'demo.js', 'demo.css', 'checksums-v3.2.0.txt', 'checksums-v3.1.0.txt',
+                     'privacy.md', 'privacy.ru.md', 'assets/social-preview.png'):
             if not resource(f'proxy_workbench/demo/{name}'):
                 raise ValueError(f'demo/{name} is empty')
         for filename in ('index.html', 'app.js', 'style.css', 'start-guide.js', 'quality-report.js', 'quality.js',

@@ -125,6 +125,8 @@ UI_ASSETS = {
                     'tray-settings', 'blocklist-panel', 'error-help', 'connection-review', 'tailnet-panel',
                     'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'vpn-trust', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',
                     'provider-trial', 'provider-replacement', 'region-report', 'redirect-review', 'owner-archive')},
+    '/checksums-v3.2.0.txt': (DEMO_DIR / 'checksums-v3.2.0.txt', 'text/plain'),
+    '/checksums-v3.1.0.txt': (DEMO_DIR / 'checksums-v3.1.0.txt', 'text/plain'),
     '/privacy.md': (DEMO_DIR / 'privacy.md', 'text/plain'),
     '/privacy.ru.md': (DEMO_DIR / 'privacy.ru.md', 'text/plain'),
     '/demo.html': (DEMO_DIR / 'demo.html', 'text/html'),
