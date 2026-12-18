@@ -7,7 +7,8 @@ import hmac
 import re
 from functools import partial
 
-from . import device_bundle as bundle, device_bundle_check as check
+from . import device_bundle as bundle, device_bundle_check as check, offline_kit
+from .sing_box_pins import SING, SING_VERSION
 from .vpn_exits import VpnError
 
 
@@ -39,20 +40,41 @@ def _decode(text, limit):
     return raw
 
 
+def _releases():
+    """Only the current packaged executable pins. Archive digests cannot identify a client."""
+    releases = {}
+
+    def add(sha256, program, version, platform):
+        check.release(version)
+        digest = _digest(sha256)
+        if digest in releases:
+            raise VpnError('invalid_manifest')
+        releases[digest] = dict(program=program, version=version, platform=platform)
+
+    for target, pin in offline_kit._current().items():
+        add(pin.sha256, 'mihomo', pin.version[1:], target)
+    for target, pin in SING.items():
+        add(pin.sha256, 'sing-box', SING_VERSION, target)
+    return releases
+
+
 def _client(client):
     _fields(client, 'program', 'version', 'minimum', 'sha256', 'observed_sha256')
     kind = next((k for k, program in check.BUNDLE_PROGRAMS.items() if program == client['program']), None)
     if not kind:
         raise VpnError('invalid_request')
-    # Only the digest computed by Web Crypto crosses the local UI boundary.
-    # This cannot prove the declared version or an installed executable.
-    if not hmac.compare_digest(_digest(client['sha256']), _digest(client['observed_sha256'])):
+    # A browser-reported digest identifies a release, never an installation or a test run.
+    observed = _digest(client['observed_sha256'])
+    if not hmac.compare_digest(_digest(client['sha256']), observed):
         raise VpnError('client_mismatch')
+    known = _releases().get(observed)
+    if known and (known['program'] != client['program'] or known['version'] != client['version']):
+        raise VpnError('client_release_mismatch')
     try:
         version = check.release(client['version'])
     except VpnError:
         raise VpnError('invalid_version') from None
-    return kind, version, check.approved_minimum(kind, client['minimum'])
+    return (kind, version, check.approved_minimum(kind, client['minimum'])), known
 
 
 def _compare(row, manifest, current, server_digest, snapshot, client):
@@ -94,10 +116,12 @@ def _compare(row, manifest, current, server_digest, snapshot, client):
 
 def handler(app, payload):
     """No paths, persistence, execution, client imports, network checks or reissue approvals."""
+    if payload == {'action': 'client_releases'}:
+        return dict(releases=_releases())
     _fields(payload, 'confirm_owner', 'confirm_credentials', 'client', 'server', 'bundles')
     if payload['confirm_owner'] is not True or type(payload['confirm_credentials']) is not bool:
         raise VpnError('confirmation_required')
-    client = _client(payload['client'])
+    client, known = _client(payload['client'])
     server = payload['server']
     _fields(server, 'sha256', 'content')
     raw = _decode(server['content'], bundle._MAX_REQUIREMENTS)
@@ -143,6 +167,7 @@ def handler(app, payload):
     program = payload['client']['program']
     return dict(schema='device-bundle-selection/1', bundles=rows, files_ok=all(row['ok'] for row in rows),
                 server_version=current['serverVersion'], server_minimum=current['minClientVer'].get(program),
+                client_platform=known['platform'] if known else None,
                 program=program, declared_version=payload['client']['version'], approved_minimum=payload['client']['minimum'],
                 within_limits=sum(c['status'] == 'within_limits' for row in rows for c in row['clients']),
                 client_check='not_run', compatibility='unverified', written=False)

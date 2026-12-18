@@ -678,12 +678,24 @@ policy and the intended client's own executable. You can leave VPN setup off.
    Enter its SHA-256 obtained separately. This fingerprint covers the exact
    policy bytes, including line endings. Desktop cannot verify the running
    server or the freshness of this policy.
-2. Select `sing-box`, `mihomo` (Clash) or `hiddify-core`. Enter the exact
-   `X.Y.Z` release and SHA-256 for the same trusted, unpacked client binary,
-   select that executable and enter the owner's approved minimum. The
-   browser hashes the binary locally without running it. The release is
-   your declaration. If you lack an independent fingerprint or release,
-   use [file verification](#verify-the-files-before-handoff) alone.
+2. Select the unpacked client executable. The browser computes SHA-256
+   locally without running the file. Enter the owner's approved minimum
+   yourself, even if Desktop recognizes the release.
+
+   - **Release identified by SHA-256** fills the program, version and
+     fingerprint and displays the build platform. Compare the platform
+     with the intended device. The shipped list covers Mihomo `1.19.35`
+     for macOS, Linux and Windows on ARM64 and AMD64, and sing-box
+     `1.14.9` for macOS and Linux on ARM64. Only the exact executable
+     bytes match. Renaming a file has no effect. A conflicting program,
+     version or fingerprint blocks the check.
+   - **Unknown release** requires a manual declaration. Choose `sing-box`,
+     `mihomo` (Clash) or `hiddify-core`. Enter the exact `X.Y.Z` release
+     and executable SHA-256 from the same trusted independent source.
+     Do not use the archive digest or a value computed from the file
+     being checked. If either detail is missing, use
+     [file verification](#verify-the-files-before-handoff) alone.
+
 3. In **Bundle 1**, select `bundle.json`, the original `server.json` and
    every profile in one file picker. Enter the manifest SHA-256 saved
    separately at export. Use **Add bundle** for each additional set.
@@ -711,9 +723,12 @@ leaves the version unverified. For example, with a server minimum of
 while falling short of another profile saved for `1.14.0`.
 
 The browser sends the selected bundle and policy bytes to the local
-Desktop session for in-memory checks. No paths or client binaries are
-sent. Desktop rereads the selection before showing the result. It cannot
-inspect unselected files, directory permissions, links or subsequent edits.
+Desktop session for in-memory checks. For the client, the browser sends
+only the program, version, approved minimum and fingerprints after
+confirmation. No paths or client binaries are sent. Desktop checks the
+release against the reported digest and rereads the selection before
+showing the result. It cannot inspect unselected files, directory
+permissions, links or subsequent edits.
 Use the CLI below to verify the whole private directory. A version match
 does not prove actual client acceptance, device import, connectivity or
 permission to use a profile. For a required matrix, server probe, exchange
