@@ -2020,7 +2020,7 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
 
         def create_parser():
             check_scope()
-            return _ScriptParser(check_scope)
+            return _ScriptParser(check_scope, saved_judge=source is not None)
 
         def cli(args=None):
             _script_cli(create_parser(), args, Broker, source)
@@ -2438,7 +2438,7 @@ def _report(outfile):
 class _ScriptParser(_Parser):
     """The saved-result subset of the 0.3.2 namespace for queue scripts."""
 
-    def __init__(self, check_scope):
+    def __init__(self, check_scope, *, saved_judge):
         super().__init__(prog='proxybroker', allow_abbrev=False)
         self._check_scope = check_scope
         _log_option(self, 'log')
@@ -2452,7 +2452,12 @@ class _ScriptParser(_Parser):
         for name in ('find', 'grab'):
             command = commands.add_parser(name, allow_abbrev=False)
             if name == 'find':
-                _level_option(command)
+                # Fresh JSON has no saved judge evidence. Reject its level
+                # filter before reading stdin or accepting an output path.
+                if saved_judge:
+                    _level_option(command)
+                else:
+                    command.set_defaults(anon_lvl=None)
                 command.add_argument('--types', nargs='+', required=True, action='append')
                 command.add_argument('--data', dest='input_file', action='append')
                 command.add_argument('--dnsbl', nargs='+', action='extend')

@@ -247,6 +247,11 @@ A different URL, missing observation, challenge or conflicting verdict
 yields no match. Fresh JSON and personal ports cannot supply this evidence.
 
 The adapter starts no check and prints no judge URL or exit address.
+The script parser rejects `--lvl` and `--level` when the source is
+a Fresh JSON file. These files do not contain judge evidence. With a
+private collection the parser accepts the level and the selection still
+requires a matching saved judge.
+
 Using `--judge` alone leaves the level empty. The output still includes
 the selected proxy addresses. Keep the results and trusted scripts private.
 

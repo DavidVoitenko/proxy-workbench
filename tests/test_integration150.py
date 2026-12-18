@@ -135,7 +135,9 @@ class IntegratedCommands(unittest.TestCase):
     def test_completion_keeps_values_in_their_parser_scope(self):
         _, table = completion._grammar(dict(profiles=['Fast'], collections=['Public'], pools=['Europe']))
         self.assertEqual(table['after/asset-catalog'], [
-            'create', 'fetch', 'restore-geoip', 'restore-set', 'update-bundles', 'update-core', 'update-set', 'verify'])
+            'create', 'fetch', 'prepare', 'restore-geoip', 'restore-set', 'update-bundles', 'update-core', 'update-set', 'verify'])
+        self.assertIn('--desktop', table['flags/asset-catalog/prepare'])
+        self.assertNotIn('--desktop', table['flags/asset-catalog/restore-set'])
         self.assertIn('--restore-sha256', table['flags/asset-catalog/restore-set'])
         for task, flags in {
             'watch-jobs': ('--match-checkpoint', '--resume-matches'),
