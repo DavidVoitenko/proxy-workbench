@@ -334,7 +334,7 @@ This is a separate check for a phone running the Android app.
 
 On Linux, review the current [USB list](#check-an-active-usb-modem-on-linux).
 For your own active modems and one owned HTTPS service, run the following
-command from a launcher with a private input pipe. Supply only `host` and
+command with a private input pipe. Supply only `host` and
 `address` as described [below](#run-a-private-https-port-per-usb-modem).
 No password is needed. List each slot once, including secondary links.
 
@@ -356,7 +356,7 @@ An ambiguous inventory can prevent verification of all slots. Exit code
 0 and top-level `ready: true` require every slot to pass. On exit code 3
 inspect the failed rows or the overall input error before starting ports.
 
-Keep each successful row's opaque `review` private in the launcher. To
+Keep each successful row's opaque `review` private. To
 compare a group again, add `--require-review` and include `reviews` in the
 input, mapping each slot number as a string to its original value. Check
 `matched` on each row. Missing or malformed values fail that slot. If a
@@ -373,81 +373,71 @@ Check the slots again if connections have changed. A diagnostic can
 select an active secondary modem. The primary-only Desktop inspection
 and automatic return rules above stay unchanged.
 
-Run one process per slot. Give each a fresh password, a lifetime of
-1–900 seconds and a combined tunnel allowance of 1–67,108,864 bytes.
-Choose a free port from 1024 through 65535 or let the system choose
-with `--diagnostic-port 0`. Never reuse the Desktop token. Supply
-`host`, `address` and `token` in a JSON object on private standard input,
-then close the pipe. To require the same slot you checked earlier, add
-`--require-review` and the single `review` value for that slot. Without
-this option, the port selects by current position only and accepts no
-`review` field. Use the exact lower-case ASCII hostname, a fixed
-public IPv4 for that service and a password from
-`secrets.token_urlsafe(32)`. Interactive input is refused.
+#### Start reviewed ports together
 
-This launcher example checks the same owned site on two active modems.
-Set `host` and `address` to your verified values first. Keep passwords
-in memory and out of logs and command arguments.
+After a successful [preflight](#check-several-usb-slots-before-starting-ports),
+start the reviewed slots in one foreground process. Use a private input
+pipe and close it after the JSON object. Interactive input is refused.
+Keep the input and preflight output out of logs and command arguments.
 
-```python
-import base64
-import http.client
-import json
-import secrets
-import subprocess
-import sys
-
-def preflight(host, address):
-    result = subprocess.run(
-        [sys.executable, "-m", "proxy_workbench", "trusted-networks", "modems",
-         "--preflight", "1", "2", "--confirm-owned-service"],
-        input=json.dumps(dict(host=host, address=address)), text=True, capture_output=True,
-    )
-    report = json.loads(result.stdout)
-    if result.returncode or not report.get("ready"):
-        for row in report.get("slots", []):
-            print(row["slot"], row.get("reason", "ready"))
-        raise RuntimeError(report.get("reason", "Review the USB slots"))
-    return {row["slot"]: row["review"] for row in report["slots"]}
-
-def start(slot, host, address, review):
-    token = secrets.token_urlsafe(32)
-    child = subprocess.Popen(
-        [sys.executable, "-m", "proxy_workbench", "trusted-networks", "modems",
-         "--select", str(slot), "--diagnostic-port", "0", "--seconds", "120",
-         "--max-bytes", "1048576", "--confirm-owned-service", "--require-review"],
-        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
-    )
-    try:
-        with child.stdin:
-            json.dump(dict(host=host, address=address, token=token, review=review), child.stdin)
-        ready = json.loads(child.stdout.readline())
-        if ready.get("state") != "listening":
-            raise RuntimeError(ready.get("reason"))
-        client = http.client.HTTPSConnection("127.0.0.1", ready["port"], timeout=30)
-        auth = base64.b64encode(("workbench:" + token).encode()).decode()
-        client.set_tunnel(host, 443, {"Proxy-Authorization": "Basic " + auth})
-        return child, client
-    except BaseException:
-        child.terminate()
-        child.wait()
-        raise
-
-reviews = preflight(host, address)
-running = []
-try:
-    for slot in (1, 2):
-        running.append(start(slot, host, address, reviews[slot]))
-    for child, client in running:
-        client.request("HEAD", "/")
-        with client.getresponse() as reply:
-            print(reply.status)
-finally:
-    for child, client in running:
-        client.close()
-        child.terminate()
-        child.wait()
+```sh
+python -m proxy_workbench trusted-networks modems --start-ports 1 2 --confirm-owned-service
 ```
+
+Use the same exact lower-case ASCII hostname and pinned public IPv4 as in
+preflight. The input below shows the structure. Replace all placeholders
+privately. Generate each password separately with `secrets.token_urlsafe(32)`
+in Python. Never reuse the Desktop token.
+
+```json
+{
+  "host": "<approved hostname>",
+  "address": "<approved public IPv4>",
+  "ports": {
+    "1": {"review": "<slot 1 review>", "token": "<first password>", "port": 0, "seconds": 120, "max_bytes": 1048576},
+    "2": {"review": "<slot 2 review>", "token": "<second password>", "port": 0, "seconds": 90, "max_bytes": 524288}
+  }
+}
+```
+
+List each slot once. The keys under `ports` must match the requested
+slots exactly. Each row needs its own preflight `review`. Verification is
+mandatory even without `--require-review`. Choose distinct free ports from
+1024 through 65535 or use 0 for automatic assignment. Each has an independent
+lifetime of 1–900 seconds and a combined traffic allowance of 1–67,108,864
+bytes. Configure these values only in the input for a group.
+
+Workbench verifies every review and device binding, then reserves the
+loopback ports. If any step fails, it releases the whole group and exits
+with code 3. Wait for a single JSON line with `state: listening`,
+`host: 127.0.0.1`, `username: workbench` and a `slots` array. Each row
+shows the original `slot`, assigned `port`, `seconds` and `max_bytes`
+in request order. Use the password you supplied for that slot.
+
+After startup, one port reaching its limit or losing its modem closes
+only that port and its connections. A `stopped` line gives the original
+slot as `selected`, plus `used_bytes` and `reason`. Other verified ports
+keep running even if their positions change. If the system can no longer
+identify any modem reliably, all affected ports close. The process exits
+when the last port closes, with code 0 for normal expiry or exhaustion
+and 3 for a lost path or other port failure. Ctrl+C or SIGTERM stops all
+remaining ports with reason `signal` and exits with code 130 or 143,
+respectively.
+
+#### Start a single port by position
+
+The existing single-port command takes its limits on the command line.
+
+```sh
+python -m proxy_workbench trusted-networks modems --select 1 --diagnostic-port 0 --seconds 120 --max-bytes 1048576 --confirm-owned-service --require-review
+```
+
+Supply `host`, `address`, `token` and the slot's `review` directly in one
+private JSON object on standard input. Omitting `--require-review` selects
+by current position only and requires omitting `review`. The listening
+line gives `selected`, `port` and limits directly.
+
+#### Client and route checks
 
 Only loopback TCP clients can use the port. Use HTTP CONNECT with Basic
 user `workbench` and the temporary password. The proxy permits only the
@@ -465,7 +455,7 @@ The ordinary user must already have permission to bind a fresh socket
 to the modem with `SO_BINDTODEVICE`. NetworkManager must report full IPv4
 connectivity on the device. The system `ip` utility must return one
 unicast route and preferred source for the exact destination with that
-output interface. The launcher checks the device binding and source
+output interface. Workbench checks the device binding and source
 address, including after connecting. It never changes routes, activates
 a modem, manages SIMs, requests an address change or switches to another
 interface. An unsupported binding fails with `mobile_bind_unavailable`.
@@ -477,8 +467,8 @@ It checks for changes before and after dialing, during forwarding and
 periodically while idle. Checks pause forwarding. This is polling, so
 changes can take time to detect. Loss of evidence or a changed activation,
 operator, interface, address, route or daemon stops the port and existing
-connections. Review the active list before restarting manually. The
-launcher reports `listening`, then `stopped` on expiry or exhaustion.
+connections. Review the active list before restarting manually. Workbench
+reports `listening`, then `stopped` on expiry or exhaustion.
 A refused start or lost binding returns exit code 3 and a fixed reason.
 `applied: false` indicates that no system setting was changed.
 

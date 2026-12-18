@@ -158,6 +158,30 @@ Point `--data` at the directory containing `proxies.sqlite3`. Omit `--item`,
 and their own saved direct checks in one SQLite snapshot. It sends no
 requests and changes no results or selections.
 
+#### Read a service pause with unfinished checks
+
+If a job ended early, look for `service_pause` in the batch report or
+open **Compare the whole job** in Desktop. This message can appear even
+when `windows` is empty. For example, `target: 1`, `http_status: 429` and
+`pending: 12` mean service 2 hit a rate limit and 12 queue positions
+remained unfinished. Some of those checks may never have started.
+
+The report matches the selected job’s execution checkpoint to its terminal
+event, original profile revision, rejected status and pending queue.
+`RATE_LIMITED` identifies a 429. `TARGET_UNAVAILABLE` identifies a rejected
+502, 503 or 504 with a retry delay or [repeated replies](#during-a-check).
+Missing or inconsistent records leave the pause out of the report.
+
+- `delay: active` gives `remaining_s` at review time, rounded up. Open the
+  report again to refresh the time.
+- `delay: expired` gives zero seconds. Expiry alone cannot confirm recovery.
+- `delay: unspecified` means no wait time was recorded. There is no countdown.
+
+Pending positions are included in `unavailable`. They have no failure
+verdict. Completed observations remain visible. The checkpoint supplies
+no direct control, and the overall diagnosis remains `unknown`. Reading
+the report never resumes the job or retries a request.
+
 #### Locate an HTTPS failure in a saved job
 
 In Desktop open **Results → Local check failures → Compare the whole job**.

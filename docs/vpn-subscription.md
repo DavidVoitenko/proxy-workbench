@@ -677,8 +677,41 @@ refused on loopback HTTP, other formats and country-routed profiles.
 ## Compare core versions for all active subscriptions offline
 
 Use this check before upgrading clients or changing the server minimum.
-It reads two private local files, runs no clients, makes no network
-requests and leaves every delivery setting intact.
+Both Desktop and the CLI compare the versions you enter with a reviewed
+[server.json policy](device-bundle.md#use-a-saved-snapshot-offline).
+Neither runs a client, contacts the server, changes delivery settings
+or verifies an import or a connection.
+
+### In Desktop
+
+1. Open **Sources → VPN setup → Device access → Compare active client versions**.
+   The list covers this session’s active local subscriptions and claimed
+   HTTPS invitations. Pending invitations and ended subscriptions are
+   excluded. No export is needed.
+2. Select the current **server.json** from the server owner. Use UTF-8,
+   at most 4096 bytes. Include the minimum for each core in `minClientVer`.
+   Desktop checks the file contents. The browser cannot verify filesystem
+   permissions, the file’s origin or later changes to the server.
+3. Match each row to the subscription by the last eight characters of its
+   ID. Check the core on the device and enter its **X.Y.Z** version.
+   Leave unknown versions blank. Saved declarations, pinned releases
+   and DNS approvals are requirements, so Desktop never fills them in
+   as evidence of the installed version.
+4. Choose **Check all versions**. Each row shows the required minimum and
+   any discrepancies. A dash means the server minimum is missing. Plain
+   links and Base64 appear with an explanation and prevent an all-clear.
+
+Use only the requirements file. Keep profiles, links and passwords out
+of this check. The browser sends the checked policy text and version entries
+to the local Desktop endpoint with the current list and session revisions.
+Desktop reads the active subscriptions again before and after comparison.
+While the panel is open it periodically checks the list. If a subscription
+is revoked, expires or changes, refresh the list and enter the versions again.
+Select a fresh file whenever the server policy changes.
+
+### With the CLI
+
+The CLI reads two private local files and makes no network requests.
 
 1. Open **Sources → VPN setup → Device access** and select
    **Download active client requirements**. Desktop requests fresh owner

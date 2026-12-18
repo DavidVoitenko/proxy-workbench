@@ -273,7 +273,7 @@ def _sources(args):
     if hasattr(args, 'additional'):
         extra = args.additional or ()
     else:
-        # Desktop supplies one kind of additional source for the whole batch.
+        # Older Desktop requests supply one kind of additional source.
         extra = getattr(args, 'add_conf', None) or getattr(args, 'add_subscription', None) or ()
     if len(extra) >= vpn_nodes.MAX_NODES or (extra and primary[1] is None and primary[2] is not None):
         raise VpnError('invalid_node_sources')
@@ -627,14 +627,15 @@ def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None
         if args.fetch_sha256 is not None and getattr(args, 'subscription_host', None) is None:
             return _fetch(args, emit)
         if cancelled is not None:
-            reviewing_list = getattr(args, 'subscription_host', None) and (args.confirm or '').startswith('ng1.')
+            has_lists = any(host is not None for _, host, _ in sources)
+            reviewing_list = has_lists and (args.confirm or '').startswith('ng1.')
             if cancelled() or (args.serve and args.confirm and not password and not reviewing_list):
                 raise VpnError('interrupted')
             rows = []
             try:
                 return _run(args, runtime, emit, cancelled, password, rows, sources)
             except VpnError as exc:
-                if (rows and not args.serve and getattr(args, 'subscription_host', None)
+                if (rows and not args.serve and has_lists
                         and exc.code in ('interrupted', 'core_stopped', 'core_start_failed', 'core_timeout')):
                     emit(state='interrupted', **args.series.report(rows))
                 raise
@@ -754,6 +755,8 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
                     rows.extend(series.previous)
                     if publishers and len(publishers) < len(sources) and series.receipt:
                         series.claim()
+                        if hasattr(args, 'panel_source'):
+                            emit(state='claimed')
                 checks = []
                 for name, address in zip(names, addresses, strict=True):
                     if checks:

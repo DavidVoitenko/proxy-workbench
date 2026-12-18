@@ -11,6 +11,10 @@ an installation. After checking the report, you can
 [stage the saved release for Desktop](#stage-the-release-for-desktop) offline.
 The regular [local preview](update-preflight.md) and recovery commands stay offline.
 
+To prepare the host installer with Mihomo and signed data, use the
+[combined preparation command](asset-catalog.md#prepare-desktop-mihomo-and-data-in-one-run).
+The Desktop publisher, cache and installation checks remain separate.
+
 ## Download in Desktop
 
 Use the installed, non-portable app. On Windows this requires a build with

@@ -1274,6 +1274,10 @@ class Route:
                          'Each visible job must be a private search. Sort and time filters apply to each '
                          'queue before its goal. Optional match_limit caps each returned goal. '
                          'At most 1000 addresses in total. Use the same selection with If-None-Match and wait_s')
+            notes.append('With matches=true and until_unique=N, return a single union of N distinct addresses '
+                         'instead of per-job matches. Every job must be visible or the request fails with 404. '
+                         'match_limit defaults to N. Optional min_per_job=M reserves M distinct addresses per job. '
+                         'The combined minima must fit N and the effective job limits must cover the request')
         if self.operation == 'jobs.get':
             out['parameters'].append({
                 'name': 'If-None-Match', 'in': 'header', 'required': False,
@@ -1303,6 +1307,14 @@ class Route:
                     'type': 'string', 'pattern': '^[0-9a-f]{64}$',
                     'description': ('With matches=true and all IDs visible, identifies the workspace and ordered '
                                     'private jobs across progress changes. Use the ETag for conditional reads.')}
+                winner = dict(item, required=[*item['required'], 'job_id'],
+                              properties=dict(item['properties'], job_id={'type': 'string'}))
+                union = dict(snapshot, type={'const': 'matches.union'}, ready={'type': 'boolean'},
+                             items=dict(snapshot['items'], items=winner))
+                answer['properties']['union'] = {
+                    'type': 'object', 'required': list(union), 'properties': union,
+                    'description': ('Only with until_unique. Items are empty unless ready. Found counts distinct '
+                                    'addresses up to the goal. Missing may be zero when a job minimum fails.')}
                 answer = answer['properties']['items']['items']
             answer.setdefault('properties', {})['matches'] = {
                 'type': 'object', 'required': list(snapshot), 'properties': snapshot}
@@ -1777,6 +1789,8 @@ ROUTES = (
           sensitive=(('matches', 'read.results'), ('matches', 'read.results.detail')),
           query=(Field('ids', required=True, max_len=BATCH_LIMIT * 129 - 1),
                  Field('matches', 'bool'), Field('match_limit', 'int', minimum=1, maximum=1000),
+                 Field('until_unique', 'int', minimum=1, maximum=1000),
+                 Field('min_per_job', 'int', minimum=1, maximum=1000),
                  Field('min_valid_seconds', 'int', minimum=0, maximum=86400),
                  Field('sort', choices=('latency',)), Field('max_latency_ms', 'float', minimum=0, maximum=600000),
                  Field('wait_s', 'float', minimum=0, maximum=PROGRESS_WAIT_MAX)), tags=('jobs',)),
@@ -2862,7 +2876,7 @@ class ApiV1:
         query = parse_query_fields(route.query, request.query, extra=extra)
         query.pop('token', None)
         if route.operation in ('jobs.get', 'jobs.progress'):
-            selection = ('sort', 'max_latency_ms', 'min_valid_seconds', 'match_limit')
+            selection = ('sort', 'max_latency_ms', 'min_valid_seconds', 'match_limit', 'until_unique', 'min_per_job')
             values = parse_qs(request.query, keep_blank_values=True)
             for name in (*selection, 'matches'):
                 if len(values.get(name, ())) > 1:
@@ -2878,7 +2892,15 @@ class ApiV1:
             if route.operation == 'jobs.progress':
                 if len(values.get('ids', ())) != 1:
                     raise field_error('ids', 'supply exactly one ids parameter')
-                progress_ids(values['ids'][0])
+                count = len(progress_ids(values['ids'][0]))
+                target = query.get('until_unique')
+                if target is not None and count * query.get('match_limit', target) < target:
+                    raise field_error('until_unique', 'exceeds the combined match limits')
+                if 'min_per_job' in query:
+                    if target is None:
+                        raise field_error('min_per_job', 'requires until_unique')
+                    if count * query['min_per_job'] > target:
+                        raise field_error('min_per_job', 'combined minima exceed until_unique')
             elif not query.get('matches') or not query.get('progress') or query.get('eta'):
                 raise field_error('wait_s', 'requires matches=true and progress=true without eta')
         if 'limit' in query and query['limit'] > self.config.max_limit:

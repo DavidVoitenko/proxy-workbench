@@ -1,10 +1,12 @@
 """Compare complete saved paths in one job, without retaining its measurements."""
 from collections import Counter, deque
+import math
 import re
 import time
 from urllib.parse import urlsplit
 
-from . import db, http_outcomes, local_failures, target_health as health, target_health_history as history
+from . import db, http_outcomes, local_failures, quality
+from . import target_health as health, target_health_history as history
 from . import target_health_connectivity as connectivity, target_health_diagnosis, target_health_https
 from .proxytool import TARGET_OUTAGE_HOSTS, TARGET_OUTAGE_WINDOW_S, normalize_custom, row_fresh, snapshot_network
 
@@ -557,10 +559,77 @@ def _offer_recovery(conn, scope, keys, records, service, now):
         service['recovery_ms'] = int((until - now) * 1000)
 
 
+def _service_pause(conn, scope, config, now):
+    """Explain a terminal stop without turning an execution checkpoint into samples."""
+    key = scope['job_id']
+    row = conn.execute("""
+        SELECT j.started_at, CAST(c.state_json AS BLOB), e.code, CAST(j.scope_json AS BLOB)
+        FROM job j JOIN checkpoint c ON c.job_id=j.id AND c.name='execution'
+        JOIN job_event e ON e.job_id=j.id AND e.seq=(
+            SELECT max(seq) FROM job_event WHERE job_id=j.id AND type='job.state')
+        WHERE j.id=? AND j.state='partial' AND j.created_at<=j.started_at
+          AND j.started_at<=j.finished_at AND e.at=j.finished_at AND j.finished_at<=c.at AND c.at<=?
+          AND e.code IN ('RATE_LIMITED','TARGET_UNAVAILABLE')
+          AND length(CAST(c.state_json AS BLOB))<=? AND length(CAST(j.scope_json AS BLOB))<=?
+        """, (key, now, quality.VERDICT_LIMIT, quality.VERDICT_LIMIT)).fetchone()
+    if not row:
+        return
+    started, raw, reason, original = row
+    try:
+        saved = health._decode(raw)
+        pinned = health._decode(original)
+    except (ValueError, RecursionError, OverflowError):
+        return
+    if (type(pinned) is not dict or type(pinned.get('profile_revision')) is not int
+            or any(pinned.get(k) != scope[k] for k in ('profile_id', 'profile_revision', 'collection_id'))):
+        return
+    if (type(saved) is not dict or saved.get('state') != 'partial' or saved.get('stop_reason') != reason
+            or saved.get('profile') != scope['profile_id'] or 'next_attempt_at' not in saved):
+        return
+    status, index, pending = (saved.get(k) for k in ('target_status', 'target_index', 'pending'))
+    expected = (429,) if reason == 'RATE_LIMITED' else http_outcomes.TRANSIENT_TARGET_STATUSES
+    if (type(status) is not int or status not in expected or type(pending) is not int or pending < 1
+            or type(index) is not int or not 0 <= index < len(config['targets'])):
+        return
+    accepted = config['targets'][index].get('statuses')
+    if (type(accepted) is not list or not accepted or status in accepted
+            or any(type(s) is not int or not 100 <= s <= 599 for s in accepted)):
+        return
+    count, = conn.execute("""SELECT count(*) FROM job_item WHERE job_id=? AND state='pending'
+                             AND observation_id IS NULL AND error_code IS NULL""", (key,)).fetchone()
+    if (count != pending or type(saved.get('checked')) is not int or saved['checked'] < 0
+            or type(saved.get('scope_candidates')) is not int or saved['scope_candidates'] != pending + saved['checked']):
+        return
+    until = saved['next_attempt_at']
+    result = dict(target=index, http_status=status, pending=pending, stop_reason=reason)
+    if until is None:
+        if status != 429 and pending < TARGET_OUTAGE_HOSTS:
+            return
+        delay = 'unspecified'
+        timing = 'No wait time was recorded.'
+    elif not health._timestamp(until) or not started < until <= 253402300799:
+        return
+    elif until > now:
+        delay = 'active'
+        result['remaining_s'] = math.ceil(until - now)
+        timing = f"At review time, {result['remaining_s']} s remained in the requested wait."
+    else:
+        delay = 'expired'
+        result['remaining_s'] = 0
+        timing = 'The requested wait has ended. Recovery is unconfirmed.'
+    cause = 'a rate limit' if status == 429 else 'repeated gateway errors' if until is None else 'a gateway error'
+    return dict(result, delay=delay,
+                summary=f'Service {index + 1} returned HTTP {status}. The check stopped after {cause}. {timing} '
+                        f'Pending checks ({pending}) have no verdict. This stop provides no direct comparison.')
+
+
 def review(conn, scope, config, now, *, keys=None, desktop=False):
     """Keep the original queue report. Optionally compare earlier complete jobs."""
     report, selected = _job(conn, scope, config, now)
     if not selected:
+        pause = _service_pause(conn, scope, config, now)
+        if pause:
+            report['service_pause'] = pause
         for service in report['https_comparisons']:
             service['review'] = target_health_https.inconclusive('incomplete_interval')
         report['service_review'] = dict(report['diagnosis'], windows=[])

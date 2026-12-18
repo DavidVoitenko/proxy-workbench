@@ -18,6 +18,65 @@ together, use [Desktop](#apply-a-signed-data-set-in-desktop) or
 filters, add a trusted key, contact addresses declared inside data files,
 import source lists or run checks.
 
+## Prepare Desktop, Mihomo and data in one run
+
+**Source checkout.** Use `asset-catalog prepare` to fetch a Desktop
+installer, a pinned Mihomo archive and a signed data set before a
+maintenance window. Choose the components you need. The command only
+populates caches. It never replaces a running program, installs a core,
+switches active data or opens an installer.
+
+1. For `--core` or `--data-set`, save the [asset publisher key and plan](#install-mihomo-in-desktop)
+   in the workspace. The two components share one asset release. Include
+   `mihomo` metadata for the current platform in that release when choosing
+   `--core`. Include `source_bundle`, `check_bundle` and `geoip` for
+   `--data-set`. Add `--with-filter` when the same catalog also carries
+   the `filter` you want to select.
+2. For `--desktop` on a supported Mac or Windows host, set up the separate
+   [Desktop key and plan](update-mirrors.md#download-in-desktop). Each plan
+   can name different mirrors. Verify the public keys and catalog hashes
+   independently before use. Omit `--desktop` for a Linux data and core update.
+3. Run the first command below offline. Review each version, publisher
+   fingerprint, catalog digest, mirror list, requested data and host build.
+   Save the `download_sha256` value as `APPROVAL` only if you approve all
+   the requests. Use the exact same workspace and options each time.
+
+```sh
+set -- asset-catalog prepare --data ./data --desktop --core --data-set --with-filter
+proxy-workbench "$@"
+proxy-workbench "$@" --download "${APPROVAL:?review the offline plan first}"
+proxy-workbench "$@" --verify-cache
+```
+
+Only `--download` can contact the selected mirrors. They see your IP
+and the requested paths. Each component uses its existing verification,
+retry and download limits. The local plans supply the allowed origins.
+Changing a version, digest, publisher, mirror order, workspace or component
+selection invalidates the approval.
+
+The order is data, core, Desktop. A shared asset release is fetched once.
+An interrupted operation can leave verified files and private partial
+downloads. To continue, repeat the download with the same approval.
+A cached installer must still match the reviewed Desktop version and
+digest. Workbench refuses a conflicting or corrupt cache. Check the
+`phase`, `component` and `code` on failure. Review the plans again if
+they changed.
+
+For `updates_cached` Workbench has verified every requested component
+again offline. Each selected item appears under `verified`. A failure
+returns no partial approval list. You can repeat `--verify-cache` without
+network access. Compare the report with your independent pins.
+
+- Use `verified.data_set.set_sha256` for the separate
+  [set approval](#update-sources-checks-and-geoip-together) with the same
+  filter choice. A current set has no approval to apply.
+- Use `verified.core.install_sha256` for [offline installation](#install-the-mihomo-core-from-signed-mirrors).
+- For `verified.desktop`, [inspect the cache](update-mirrors.md#check-the-cache-in-desktop)
+  and follow the normal platform signature, backup and installation steps.
+
+Each installation step checks its own inputs again. If the workspace
+or an installed component changes, repeat the offline review first.
+
 ## Review a local release in Desktop
 
 1. Obtain the publisher's **public** Ed25519 key file, release number and

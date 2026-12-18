@@ -25,6 +25,8 @@ def _cmd_backup(workbench, args, action):
     if getattr(args, 'protect_history', False) and action != 'retention':
         raise WorkbenchError(tr('Для --protect-history выберите backup retention.',
                                 'Use --protect-history with backup retention.'), 'E_VALIDATION_FIELD')
+    if getattr(args, 'last_good', False) or getattr(args, 'confirm_restore', None) is not None:
+        return _last_good(workbench, args, action)
     backup_dir = workbench.backup_dir
     if action in ('create', 'now'):
         manifest = workbench.backup_create(reason='manual')
@@ -166,3 +168,75 @@ def _cmd_backup_rebind(workbench, args):
         return emit(args, body, tr('Предпросмотр перепривязки секретов.',
                                    'secret rebind preview.'))
     return emit(args, body, tr('Секреты перепривязаны.', 'secrets rebound.'))
+
+
+def _last_good(workbench, args, action):
+    import sqlite3
+    from . import backup_recovery as recovery, db
+    from .backup_guard import contains_credential
+    from .proxytool import Path, WorkbenchError, emit, tr
+
+    confirm = args.confirm_restore
+    if (not args.last_good or action not in ('', 'list', 'verify', 'preview', 'restore')
+            or len(args.items or []) > 1 or (args.apply and action != 'restore')
+            or (confirm is not None) != args.apply):
+        raise WorkbenchError(tr(
+            'Для восстановления укажите backup restore --last-good --apply --confirm-restore SHA256.',
+            'To apply use backup restore --last-good --apply --confirm-restore SHA256.'),
+            'E_VALIDATION_FIELD')
+    try:
+        data = workbench.data.resolve()
+        target = None
+        if action in ('preview', 'restore'):
+            requested = _backup_target(args, workbench)
+            target = requested.resolve()
+            if (requested.is_symlink() or target.exists() or target.is_relative_to(data)
+                    or contains_credential(str(target)) or contains_credential(str(data))):
+                raise WorkbenchError(tr('Укажите новую папку вне рабочего каталога.',
+                                        'Choose a new folder outside the working data directory.'),
+                                     'E_PATH_CONFLICT')
+        selected, skipped = recovery.select(data / db.BACKUP_DIRNAME)
+        body = dict(ok=selected is not None, selected=None, skipped=skipped, applied=False)
+        reasons = {
+            'unsafe_name': tr('небезопасное имя', 'unsafe name'),
+            'linked_file': tr('файл или манифест по ссылке', 'linked file or manifest'),
+            'missing_file': tr('нет файла или манифеста', 'missing file or manifest'),
+            'pending_changes': tr('есть журнал SQLite', 'pending SQLite journal'),
+            'invalid_manifest': tr('повреждён или недоступен манифест', 'invalid or unreadable manifest'),
+            'size_mismatch': tr('не совпадает размер файла', 'file size mismatch'),
+            'checksum_mismatch': tr('не совпадает SHA-256', 'SHA-256 mismatch'),
+            'invalid_database': tr('ошибка проверки SQLite', 'SQLite verification failed'),
+            'incompatible_database': tr('несовместимая база', 'incompatible database'),
+            'credentials_detected': tr('открытые учётные данные', 'plaintext credentials'),
+        }
+        lines = [tr('Пропуск', 'Skipped') + f" {row['name'] or '—'} — {reasons[row['reason']]}"
+                 for row in skipped]
+        if selected is None:
+            lines.append(tr('Нет исправной локальной копии.', 'No usable local backup.'))
+            emit(args, body, '\n'.join(lines))
+            return 2
+        name = Path(selected.path).name
+        body['selected'] = dict(name=name, created_at=selected.created_at, bytes=selected.bytes,
+                                schema_version=selected.schema_version, sha256=selected.sha256)
+        lines.append(tr('Проверена', 'Verified') + f' {name} (SHA-256 {selected.sha256})')
+        if target is not None:
+            digest = recovery.plan_digest(selected, target)
+            body.update(target_path=str(target), restore_sha256=digest)
+            lines.append(tr('Новая папка', 'New folder') + f' {target}')
+            if not args.apply:
+                lines.append(f'backup restore --last-good --apply --confirm-restore {digest} '
+                             + tr('(с теми же --data и --to-data)', '(keep --data and --to-data unchanged)'))
+            elif digest != confirm:
+                raise WorkbenchError(tr('План изменился. Повторите предпросмотр.',
+                                        'Restore plan mismatch. Preview again.'), db.E_BACKUP_FAILED)
+            else:
+                result = recovery.restore(selected, target, digest)
+                body.update(applied=True, verified=True, manifest=result.to_dict())
+                lines.append(tr('Копия восстановлена и проверена.', 'Backup restored and verified.'))
+        return emit(args, body, '\n'.join(lines))
+    except WorkbenchError:
+        raise
+    except (OSError, ValueError, KeyError, TypeError, OverflowError, RuntimeError, db.DbError, sqlite3.Error) as exc:
+        raise WorkbenchError(tr('Проверьте каталог копий и папку назначения. Повторите предпросмотр.',
+                                'Check the backup and destination folders. Preview again.'),
+                             db.E_BACKUP_FAILED) from exc

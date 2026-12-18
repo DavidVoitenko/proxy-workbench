@@ -411,6 +411,12 @@ def parser(*, defaults=True):
     p.add_argument('--to-data', type=Path, default=None,
                    help=tr('backup: папка назначения для восстановления или отката',
                            'backup: target folder for a restore or a rollback'))
+    p.add_argument('--last-good', action='store_true',
+                   help=tr('backup list/verify/preview/restore: найти последнюю исправную местную копию',
+                           'backup list/verify/preview/restore: find the newest usable local backup'))
+    p.add_argument('--confirm-restore', metavar='SHA256',
+                   help=tr('backup restore --last-good --apply: хеш плана из предпросмотра',
+                           'backup restore --last-good --apply: plan digest from the preview'))
     p.add_argument('--target', default='',
                    help=tr('backup retention: через запятую observations,results',
                            'backup retention: observations,results, comma separated'))
@@ -584,6 +590,9 @@ def _check_arguments(p, argv):
     # is distinguishable from the absence of an override.
     fields = ('timeout', 'workers', 'max_bytes', 'rate', 'request_profile')
     args = p.parse_intermixed_args(argv, argparse.Namespace(**dict.fromkeys(fields)))
+    if args.command != 'backup' and (args.last_good or args.confirm_restore is not None):
+        p.reject(tr('--last-good и --confirm-restore доступны только для backup.',
+                    '--last-good and --confirm-restore require backup.'))
     flags = ('region_preset', 'region_key', 'region_revision', 'confirm_region')
     if not any(hasattr(args, name) for name in flags):
         for name in fields:

@@ -27,6 +27,21 @@
     return {input, label:node('label', 'check-label', input, node('span', '', text))};
   }
   const hint = text => node('p', 'hint', text);
+  const release = text => typeof text === 'string' &&
+    /^(?:0|[1-9][0-9]{0,2})(?:\.(?:0|[1-9][0-9]{0,2})){2}$/.test(text);
+  async function serverPolicy(file) {
+    if (!file?.size || file.size > 4096) throw new Error();
+    const raw = new TextDecoder('utf-8', {fatal:true, ignoreBOM:true}).decode(await file.arrayBuffer());
+    const doc = JSON.parse(raw), limits = doc.minClientVer;
+    // Keep unrelated files and overwritten duplicate values out of the request.
+    // No accepted key or value contains a colon. Python checks the original JSON again.
+    if (Object.keys(doc).length !== 3 || doc.schema !== 1 || !release(doc.serverVersion) ||
+        !limits || typeof limits !== 'object' || Array.isArray(limits) ||
+        raw.split(':').length !== 4 + Object.keys(limits).length ||
+        Object.entries(limits).some(([key, value]) =>
+          !['mihomo', 'sing-box', 'hiddify-core'].includes(key) || !release(value))) throw new Error();
+    return raw;
+  }
   window.pwbDeviceHandoff = function(cut, {revision, files}) {
     const label = (key, values) => uiLabel('deviceRefresh.' + key, values);
     const when = item => 'r' + item.revision + ' · ' +
@@ -1200,12 +1215,119 @@
         receipts.append(box);
       }
     }
+    let checkClients;
+    function compatibility(data) {
+      const label = key => uiLabel('vpnCompat.' + key);
+      const file = node('input'), result = hint('');
+      Object.assign(file, {type:'file', accept:'.json,application/json', autocomplete:'off'});
+      result.setAttribute('role', 'status');
+      const form = node('fieldset', '', node('legend', '', label('policy')), file, hint(label('help')));
+      file.setAttribute('aria-label', label('policy'));
+      const panel = node('details', 'advanced-accordion', node('summary', '', label('title')), form);
+      const binding = {delivery_revision:status.delivery.revision, requirements_revision:data.requirements_revision};
+      const rows = data.client_requirements.devices.map(item => {
+        const cut = item.id.slice(-8), feedback = hint('');
+        const box = node('div', '', node('strong', '', cut + ' · ' + item.format));
+        form.append(box);
+        if (!item.client) {
+          box.append(hint(label('unversioned_format')));
+          return {item, feedback};
+        }
+        const program = node('select'), version = node('input');
+        program.append(new Option('Mihomo', 'mihomo'), new Option('sing-box', 'sing-box'));
+        Object.assign(program, {autocomplete:'off', value:item.client.program});
+        Object.assign(version, {autocomplete:'off', spellcheck:false, placeholder:'X.Y.Z'});
+        const policy = [item.client.program, '≥ ' + item.client.minimum];
+        if (item.client.maximum_verified_version) policy.push('≤ ' + item.client.maximum_verified_version);
+        if (item.client.version) policy.push(label('saved') + ' ' + item.client.version);
+        if (item.pinned_version) policy.push(label('pinned') + ' ' + item.pinned_version);
+        if (item.dns_client_version) policy.push('DNS · ' + item.dns_client_version);
+        box.append(hint(policy.join(' · ')), node('div', 'button-row',
+          node('label', '', label('program') + ' · ' + cut, program),
+          node('label', '', label('version') + ' · ' + cut, version)), feedback);
+        return {item, program, version, feedback};
+      });
+      const visible = () => current === generation && panel.open && form.isConnected;
+      let edit = 0;
+      function clear() {
+        edit++;
+        result.textContent = '';
+        for (const row of rows) row.feedback.textContent = '';
+      }
+      function stale() {
+        clear();
+        panel.replaceChildren(node('summary', '', label('title')), hint(label('stale')),
+          button(uiLabel('traffic.refresh'), load));
+        checkClients = null;
+      }
+      checkClients = async () => {
+        if (!visible() || form.disabled) return;
+        try {
+          await post({action:'subscription-compat-current', ...binding});
+        } catch (error) {
+          if (!visible() || form.disabled) return;
+          if (error.code === 'preview_expired') stale();
+          else if (result.textContent) {
+            clear();
+            result.textContent = label('retry');
+          }
+        }
+      };
+      form.addEventListener('input', clear);
+      form.addEventListener('change', clear);
+      panel.addEventListener('toggle', () => { if (!panel.open) clear(); });
+      const compare = button(label('check'), async () => {
+        if (!visible() || form.disabled) return;
+        clear();
+        const revision = edit;
+        const clients = rows.map(({program, version}) => version?.value.trim() ?
+          {program:program.value, version:version.value.trim()} : null);
+        const invalid = clients.findIndex(client => client && !release(client.version));
+        if (invalid >= 0) {
+          rows[invalid].feedback.textContent = label('invalidVersion');
+          rows[invalid].version.focus();
+          return;
+        }
+        form.disabled = true;
+        let server_json;
+        try {
+          server_json = await serverPolicy(file.files[0]);
+          if (!visible() || revision !== edit) return;
+          const report = await post({action:'subscription-compat', ...binding, server_json, clients});
+          if (!visible() || revision !== edit) return;
+          if (report.devices.length !== rows.length ||
+              report.devices.some((device, i) => device.id !== rows[i].item.id)) return stale();
+          // The response may have waited in transit while another owner revoked a link.
+          await post({action:'subscription-compat-current', ...binding});
+          if (!visible() || revision !== edit) return;
+          report.devices.forEach((device, i) => {
+            if (!device.client) return;
+            const reasons = device.reasons.length ? device.reasons.map(label) : [label('match')];
+            rows[i].feedback.textContent = [label('minimum') + ' ' + (device.minimum_version || '—'),
+              ...reasons].join(' · ');
+          });
+          result.textContent = [label('server') + ' ' + report.server_version, label(report.code),
+            label('scope')].join(' · ');
+        } catch (error) {
+          if (!visible() || revision !== edit) return;
+          if (error.code === 'preview_expired') return stale();
+          result.textContent = label(!server_json || error.code === 'invalid_server_requirements' ?
+            'invalidPolicy' : 'retry');
+        } finally {
+          form.disabled = false;
+        }
+      });
+      form.append(compare, result);
+      return panel;
+    }
     function drawDevices(data) {
+      checkClients = null;
       devices.replaceChildren(node('h3', '', title('devices')), hint(title('localNote')));
       const active = data.served.filter(item => item.grant.state === 'active');
       if (!active.length) devices.append(hint(title('noDevices')));
       if (active.length) devices.append(hint(title('nameHint')));
       if (data.client_requirements?.count > 0) {
+        if (data.requirements_revision) devices.append(compatibility(data));
         const save = button(title('compatSave'), async () => {
           if (current !== generation || !save.isConnected || save.disabled) return;
           save.disabled = true;
@@ -1509,6 +1631,7 @@
           status.network_blockers = next.network_blockers;
           drawRestore(lastRestore);
         }
+        if (idle()) await checkClients?.();
       } catch {
         // A busy or unreachable host is not a transition. Retry only this read.
       } finally {

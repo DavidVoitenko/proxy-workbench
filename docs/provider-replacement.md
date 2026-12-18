@@ -674,6 +674,42 @@ In submission and status output, `provider_changes` describes the recorded
 job. It remains null until the pair is confirmed. Status never submits a
 replacement. The local reports show the last saved `webshare_state`.
 
+### Check several recorded Webshare jobs
+
+1. Copy up to ten local codes from [the archive](#follow-up-on-submitted-requests).
+   Use requests submitted through Workbench on the same Webshare connection.
+   Each needs its original reservation. A manual decision alone has no job.
+2. Refresh that connection in **Sources → Providers** and finish any pending
+   list review. Run the command within 15 minutes of the refresh. Give the
+   codes together, separated by commas without spaces.
+
+```sh
+python -m proxy_workbench provider-replacement --data ./data \
+  --webshare-status-batch 0123456789ab,abcdef012345
+```
+
+Each distinct code appears once in `rows`, in first-seen order. Workbench
+reads each pending job once and requests the pair separately when ready.
+The batch uses GET only, with a shared 30-second request budget. A saved
+`verifying` job needs only the pair. Completed, failed and unknown jobs
+use the local log. The command never submits a replacement, refreshes the
+list, buys slots or records your acceptance.
+
+Check `matched` and each row's `synced_entry`. A match requires the exact
+old and new IPs and ports, a unique new address and a consistent provider
+row ID. Two claims on one endpoint cannot both be accepted. The top-level
+`provider_changes=0` describes this command. Each row's `provider_confirmed`
+and `provider_changes` describe the original job. Even a confirmed job can
+lack a current match after a later refresh.
+
+Exit code 2 with `batch_incomplete` keeps successful results. Check the
+individual errors. Repeat the same command after a pending status or lost
+GET, respecting any provider pause. For `sync_required`, refresh first.
+For `submission_unknown`, [verify the lost reply](#recover-a-lost-queue-reply)
+separately. Never resend the replacement. Investigate conflicting pairs or
+changed accounts directly with Webshare. For each verified pair,
+[check and accept the new entry separately](#match-a-completed-replacement-in-the-cli).
+
 ## Record one decision
 
 Use the exact `revision` from the preview and an item marked `review`.

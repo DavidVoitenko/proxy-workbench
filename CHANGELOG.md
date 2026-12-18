@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Prepare the installer, Mihomo core and signed data in one approved download. Restore the last verified database backup into a new folder when a newer copy is unusable.
+- Return distinct matches with per-job minima in the local API. Show service pauses separately from unfinished checks and review several recorded Webshare replacements together.
+- Check combined private files and subscriptions in Desktop, compare active device versions, export Telegram QR codes and repeat one approved GET through a second group.
+- Start several reviewed USB modem ports together on Linux and require a signed release to cover all selected countries.
 - Import two authorized Scrapoxy lists in one review and assign both login-based and password-free upstreams to authenticated clients on the same local port.
 - Require a minimum number of distinct results per job, cap memory for latency ranking and repeat selected IPv6 measurements in Desktop.
 - Combine personal node files and HTTPS subscriptions, host from a saved SSH profile and check one Android USB connection with a temporary forward.

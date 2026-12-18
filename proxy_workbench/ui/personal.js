@@ -56,6 +56,11 @@
     family_stale: 'family.stale',
     family_recheck_changed: 'family.recheckChanged',
     family_export_changed: 'family.exportChanged',
+    telegram_stale: 'telegramDesk.stale',
+    telegram_locked: 'telegramDesk.locked',
+    profile_not_found: 'telegramDesk.profile',
+    qr_too_long: 'telegramDesk.long',
+    duplicate_endpoint: 'telegramDesk.duplicate',
     invalid_denylist: 'blocklist.failed',
     vault_unavailable: 'personal.passwordStoreUnavailable',
     busy: 'personal.waitForTheCurrentCheckTo',
@@ -129,11 +134,12 @@
   }
 
   // A new panel owns each visit. Late responses cannot repopulate a closed view.
-  let panel, timer, ticket, usageTimer, udpHistoryTimer, showingList = false;
+  let panel, timer, ticket, usageTimer, udpHistoryTimer, telegramTimer, showingList = false;
   function discard(token) {
     if (token) post('discard', {ticket:token}).catch(() => {});
   }
   function reset() {
+    clearTimeout(telegramTimer);
     clearTimeout(udpHistoryTimer);
     clearTimeout(usageTimer);
     clearTimeout(timer);
@@ -950,6 +956,7 @@
     }
     // Filter changes reuse the listing. Consume mutation results just once.
     function render({failed, changed, ...data}) {
+      clearTimeout(telegramTimer);
       clearTimeout(usageTimer);
       clearTimeout(udpHistoryTimer);
       ++pollVersion;
@@ -2294,6 +2301,66 @@
           });
         }
       });
+      const telegram = button(uiLabel('telegramDesk.open'), () => {
+        clearTimeout(telegramTimer);
+        edit.replaceChildren();
+        if (!data.file_unlocked) {
+          edit.append(hint(uiLabel('telegramDesk.locked')));
+          return;
+        }
+        const picked = items.filter(item => selected.has(item.id));
+        const body = {ids:picked.map(item => item.id),
+          expected_accesses:picked.map(item => [item.storage, item.revision])};
+        run(() => post('telegram-preview', body), ({rows, limit, seconds}) => {
+          if (!rows.length) {
+            edit.append(hint(uiLabel('telegramDesk.empty')), hint(uiLabel('telegramDesk.profile')));
+            return;
+          }
+          const preview = node('div'), owned = input('checkbox'), credentials = input('checkbox');
+          const positions = new Map(items.map((item, i) => [item.id, i + 1]));
+          preview.append(hint(uiLabel('telegramDesk.preview', {count:rows.length, total:picked.length, limit, seconds})));
+          const choices = rows.map(row => {
+            const item = picked[row.position - 1], box = input('checkbox');
+            const until = new Date(row.valid_until * 1000).toLocaleTimeString(lang);
+            const title = uiLabel('telegramDesk.row', {number:positions.get(item.id), delay:row.latency_ms, until});
+            preview.append(label(title + ' · ' + item.proxy, box));
+            box.onchange = () => {
+              owned.checked = credentials.checked = false;
+              update();
+            };
+            return {box, address:item.proxy, token:row.token};
+          });
+          const chosen = () => choices.filter(choice => choice.box.checked);
+          const count = hint('');
+          count.setAttribute('role', 'status');
+          const save = button(uiLabel('telegramDesk.download'), () => {
+            update();
+            if (save.disabled) return;
+            const select = chosen().map(choice => choice.token);
+            clearTimeout(telegramTimer);
+            edit.replaceChildren();
+            run(() => post('telegram-export', {select, confirm:true, confirm_credentials:true}), result => {
+              saveText(result.content, result.filename);
+              status.textContent = uiLabel('telegramDesk.done', {count:result.count});
+            });
+          }, 'primary');
+          function update() {
+            const list = chosen(), unique = new Set(list.map(choice => choice.address)).size === list.length;
+            count.textContent = unique ? uiLabel('family.exportCount', {count:list.length, total:rows.length}) :
+              uiLabel('telegramDesk.duplicate');
+            owned.disabled = credentials.disabled = !unique || !list.length || list.length > limit;
+            save.disabled = owned.disabled || !owned.checked || !credentials.checked;
+          }
+          owned.onchange = credentials.onchange = update;
+          preview.append(count, label(uiLabel('telegramDesk.owned'), owned),
+            label(uiLabel('telegramDesk.credentials'), credentials), hint(uiLabel('telegramDesk.privacy')), save);
+          edit.append(preview);
+          update();
+          telegramTimer = setTimeout(() => {
+            if (active() && edit.contains(preview)) edit.replaceChildren(hint(uiLabel('telegramDesk.stale')));
+          }, seconds * 1000);
+        });
+      });
       const download = button(uiLabel('personal.export'), () => {
         const format = node('select'), include = input('checkbox');
         const title = uiLabel('personal.exportTemplate');
@@ -2543,6 +2610,7 @@
         management.focus({preventScroll:true});
       });
       function sync() {
+        clearTimeout(telegramTimer);
         edit.replaceChildren();
         count.textContent = uiLabel('ownDesk.selection', {shown:items.length, total:data.items.length,
           count:selected.size});
@@ -2554,7 +2622,7 @@
           uiLabel('personal.delete');
         all.checked = selected.size === items.length;
         all.indeterminate = !!selected.size && !all.checked;
-        for (const b of [change, remove, download, checkFamilies, checkSite, compareFamilies, rotate]) b.disabled = !selected.size;
+        for (const b of [change, remove, download, telegram, checkFamilies, checkSite, compareFamilies, rotate]) b.disabled = !selected.size;
         syncChecks();
         rotate.disabled ||= items.some(item => selected.has(item.id) && (!item.auth || item.managed || item.status === 'delete_pending'));
         updateMeter();
@@ -2577,7 +2645,7 @@
         chooseReference.disabled = true;
         filters.inert = true;
         for (const control of [all, ...boxes, target, pinIPv6, pinAddress, echo, expected, contains, interval, hardLimit, checkAll,
-          checkChosen, change, rotate, download, checkFamilies, checkSite, compareFamilies, remove, saver, domains, review, applyList, useCache, origins, metered, grant, connect]) control.disabled = true;
+          checkChosen, change, rotate, download, telegram, checkFamilies, checkSite, compareFamilies, remove, saver, domains, review, applyList, useCache, origins, metered, grant, connect]) control.disabled = true;
       }
       if (ids.length !== checkable.length) area.append(hint(uiLabel('personal.checksSkipTheActiveGatewayExpired')));
       if (!data.listener) area.append(hint(uiLabel('personal.forChromePlaywrightOrPacSelect')),
@@ -2585,7 +2653,7 @@
         label(uiLabel('assetCache.enable'), useCache), cacheOptions,
         label(uiLabel('personal.grantLink'), metered), grantBox, connect, udpPanel);
       management.append(node('strong', '', uiLabel('ownDesk.manage')), count,
-        node('div', 'button-row', change, rotate, download, checkFamilies, checkSite, compareFamilies, remove), bulkHint, edit,
+        node('div', 'button-row', change, rotate, download, telegram, checkFamilies, checkSite, compareFamilies, remove), bulkHint, edit,
         hint(warning()), label(uiLabel('personal.siteToCheck'), target),
         label(uiLabel('personal.pinIPv6'), pinIPv6), pinFields, referenceRow, savedNotice, integrityControls, pairControls,
         label(uiLabel('keepCheck.enable'), keep), hint(uiLabel('keepCheck.help')),

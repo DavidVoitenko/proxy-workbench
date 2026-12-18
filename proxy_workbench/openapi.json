@@ -8249,6 +8249,26 @@
             "in": "query"
           },
           {
+            "name": "until_unique",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "in": "query"
+          },
+          {
+            "name": "min_per_job",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "in": "query"
+          },
+          {
             "name": "min_valid_seconds",
             "required": false,
             "schema": {
@@ -8463,6 +8483,84 @@
                       "type": "string",
                       "pattern": "^[0-9a-f]{64}$",
                       "description": "With matches=true and all IDs visible, identifies the workspace and ordered private jobs across progress changes. Use the ETag for conditional reads."
+                    },
+                    "union": {
+                      "type": "object",
+                      "required": [
+                        "as_of",
+                        "found",
+                        "missing",
+                        "reused",
+                        "items",
+                        "type",
+                        "ready"
+                      ],
+                      "properties": {
+                        "as_of": {
+                          "type": "number"
+                        },
+                        "found": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "missing": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "reused": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "items": {
+                          "type": "array",
+                          "maxItems": 1000,
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "proxy",
+                              "country",
+                              "checked_at",
+                              "valid_until",
+                              "reused",
+                              "job_id"
+                            ],
+                            "properties": {
+                              "proxy": {
+                                "type": "string"
+                              },
+                              "country": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "checked_at": {
+                                "type": "number"
+                              },
+                              "valid_until": {
+                                "type": "number"
+                              },
+                              "reused": {
+                                "type": "boolean"
+                              },
+                              "latency_ms": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "job_id": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "type": {
+                          "const": "matches.union"
+                        },
+                        "ready": {
+                          "type": "boolean"
+                        }
+                      },
+                      "description": "Only with until_unique. Items are empty unless ready. Found counts distinct addresses up to the goal. Missing may be zero when a job minimum fails."
                     }
                   }
                 }
@@ -8548,7 +8646,7 @@
             "bearerKey": []
           }
         ],
-        "description": "With matches=true, read current private search matches from one database snapshot. Each visible job must be a private search. Sort and time filters apply to each queue before its goal. Optional match_limit caps each returned goal. At most 1000 addresses in total. Use the same selection with If-None-Match and wait_s. extra permission needed: matches requires read.results, matches requires read.results.detail"
+        "description": "With matches=true, read current private search matches from one database snapshot. Each visible job must be a private search. Sort and time filters apply to each queue before its goal. Optional match_limit caps each returned goal. At most 1000 addresses in total. Use the same selection with If-None-Match and wait_s. With matches=true and until_unique=N, return a single union of N distinct addresses instead of per-job matches. Every job must be visible or the request fails with 404. match_limit defaults to N. Optional min_per_job=M reserves M distinct addresses per job. The combined minima must fit N and the effective job limits must cover the request. extra permission needed: matches requires read.results, matches requires read.results.detail"
       }
     },
     "/v1/jobs/{id}": {

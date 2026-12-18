@@ -295,7 +295,23 @@ def _publish(data, raw, payload, public_key, now, *, updating=False, expected_pr
         raise PresetError('storage_error') from None
 
 
-def _newest(source, public_key, country, now):
+def _required_countries(country):
+    """Accept the original single code or repeated CLI filters as one requirement."""
+    if country is None:
+        return frozenset()
+    codes = (country,) if type(country) is str else country
+    if type(codes) not in (tuple, list) or not codes:
+        raise PresetError('invalid_country')
+    known = _countries()
+    required = set()
+    for code in codes:
+        if type(code) is not str or not re.fullmatch('[A-Za-z]{2}', code) or code.upper() not in known:
+            raise PresetError('invalid_country')
+        required.add(code.upper())
+    return frozenset(required)
+
+
+def _newest(source, public_key, required, now):
     """Keep only the highest eligible release and its exact verified bytes."""
     from .corporate_bundle import _directory as open_directory, _real_directory, local_path
 
@@ -320,7 +336,7 @@ def _newest(source, public_key, country, now):
                 except PresetError:
                     rejected += 1
                     continue
-                if country and country not in payload['countries']:
+                if not required.issubset(payload['countries']):
                     rejected += 1
                     continue
                 if best is None or payload['revision'] > best['revision']:
@@ -338,7 +354,7 @@ def _newest(source, public_key, country, now):
     return best_raw, best, rejected
 
 
-def _remote(mirrors, public_key, country, now):
+def _remote(mirrors, public_key, required, now):
     """Fetch one signed country catalog. The fixed path denotes schema 1."""
     from . import asset_catalog, vpn_distribution
     from .vpn_exits import VpnError
@@ -352,7 +368,7 @@ def _remote(mirrors, public_key, country, now):
     except VpnError as exc:
         raise PresetError(exc.code) from None
     payload = _current(_verified(raw, public_key), _clock(now))
-    if country and country not in payload['countries']:
+    if not required.issubset(payload['countries']):
         raise PresetError('no_matching_release')
     return raw, payload, 0
 
@@ -365,11 +381,7 @@ def update(data, source, public_key, *, country=None, confirmed=False, now=None,
     if confirmed is not True:
         raise PresetError('confirmation_required')
     _check_public_key(public_key)
-    if country is not None:
-        if (type(country) is not str or not re.fullmatch('[A-Za-z]{2}', country)
-                or country.upper() not in _countries()):
-            raise PresetError('invalid_country')
-        country = country.upper()
+    required = _required_countries(country)
     try:
         data = local_path(data)
     except (OSError, ValueError, TypeError):
@@ -377,13 +389,13 @@ def update(data, source, public_key, *, country=None, confirmed=False, now=None,
     if mirrors is None:
         if allow_download or source is None:
             raise PresetError('invalid_arguments')
-        raw, payload, rejected = _newest(source, public_key, country, _clock(now))
+        raw, payload, rejected = _newest(source, public_key, required, _clock(now))
     else:
         if source is not None:
             raise PresetError('invalid_arguments')
         if allow_download is not True:
             raise PresetError('download_confirmation_required')
-        raw, payload, rejected = _remote(mirrors, public_key, country, now)
+        raw, payload, rejected = _remote(mirrors, public_key, required, now)
     result = _publish(data, raw, payload, public_key, now, updating=True)
     return dict(result, rejected=rejected)
 
@@ -628,7 +640,8 @@ def _parser() -> argparse.ArgumentParser:
             origin.add_argument('--mirror', action='append', help='Approved gcs:BUCKET or s3:BUCKET (up to 3)')
             command.add_argument('--allow-download', action='store_true',
                                  help='Allow HTTPS downloads from the specified mirrors for this command')
-            command.add_argument('--country', help='Require this country in the selected release')
+            command.add_argument('--country', action='append', metavar='CC',
+                                 help='Repeat to require all listed countries in one signed release')
             command.add_argument('--watch', type=int, metavar='SECONDS', help='Repeat every 1..86400 seconds')
         if name in ('install', 'select', 'update'):
             command.add_argument('--confirm', action='store_true')

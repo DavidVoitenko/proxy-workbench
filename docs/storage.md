@@ -41,6 +41,47 @@ credentials can still be copied. These files can contain private addresses
 and notes. Review them before sharing. The check cannot recognize every
 secret in free text or arbitrary binary data.
 
+### Recover the last good database backup
+
+**Source checkout.** If the newest technical backup is damaged, close other
+Workbench processes. Point `--data` at the workspace containing the
+`backups` folder. Choose a new folder outside that workspace, even if the
+live database no longer opens.
+
+```sh
+python -m proxy_workbench backup list --last-good --data ./work
+python -m proxy_workbench backup verify --last-good --data ./work
+python -m proxy_workbench backup preview --last-good --data ./work --to-data ./recovered --json
+```
+
+With `--last-good`, each command checks local backups in descending manifest
+time order, breaking ties by filename. It stops at the first usable copy.
+The report lists rejected entries in `skipped`. Missing or unreadable pairs
+are reported separately because their dates can be unavailable. Linked
+files, pending journals, size or SHA-256 mismatches, failed SQLite checks,
+incompatible databases and detected plaintext credentials prevent selection.
+The path recorded inside a manifest cannot redirect recovery outside the
+local folder. If no copy qualifies, the command exits with status 2.
+
+Review `selected`, `skipped` and `target_path`. Replace `PLAN_SHA256` below
+with the complete `restore_sha256` from the preview. The file checksum alone
+cannot confirm a restore.
+
+```sh
+python -m proxy_workbench backup restore --last-good --data ./work --to-data ./recovered --apply --confirm-restore PLAN_SHA256
+```
+
+Keep `--last-good` on both commands. Plain `backup restore` copies the live
+database. Recovery checks the selection again and requires a fresh preview
+if the selected file, its manifest or the destination changes. An existing
+destination, even an empty folder, is refused. The verified database and its manifest appear together in a single exclusive rename. Allow space for a private
+copy of the selected file in addition to the recovery space below. Treat any
+`.pwb-recovery-*` directory left after a crash as private.
+
+After verification, open the recovered database with `--data ./recovered`.
+Your original workspace stays in place. Reconnect the separate credential
+store if needed.
+
 ### Deleted rows and recovery space
 
 On SQLite 3.27 and newer, a regular backup rebuilds the live data with

@@ -1,0 +1,130 @@
+"""Review both owner plans and prepare verified local caches without installing anything."""
+from __future__ import annotations
+
+from dataclasses import asdict
+import os
+from pathlib import Path
+from types import SimpleNamespace
+
+from . import asset_catalog_bundles as bundles, asset_catalog_core as core
+from . import asset_catalog_panel as panel, desktop, update_preflight as check
+from . import update_preflight_mirrors as installers, vpn_distribution as dist
+from .asset_catalog_geoip import _stamp
+from .pipx_update import _json, _require, _sha
+from .vpn_exits import VpnError
+
+
+def add_parser(commands):
+    parser = commands.add_parser('prepare', allow_abbrev=False,
+                                 help='review and cache several signed components together')
+    parser.add_argument('--data', type=Path, required=True, help='workspace with local mirror plans and publisher keys')
+    parser.add_argument('--desktop', action='store_true', help='include the installer for this Mac or Windows host')
+    parser.add_argument('--core', action='store_true', help='include the pinned Mihomo archive for this host')
+    parser.add_argument('--data-set', action='store_true', help='include source and check bundles and GeoIP')
+    parser.add_argument('--with-filter', action='store_true', help='also require the domain filter with --data-set')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--download', action='append', metavar='SHA256',
+                      help='allow requests for the exact reviewed plan, resuming interrupted transfers')
+    mode.add_argument('--verify-cache', action='store_true', help='verify every selected component offline')
+
+
+def _plan(args):
+    _require(args.desktop or args.core or args.data_set, 'component_required')
+    _require(not args.with_filter or args.data_set, 'data_set_required')
+    data = dist._local(args.data)
+    identity = _stamp(data, folder=True)
+    _require(identity, 'data_required')
+    plan = {}
+    if args.core or args.data_set:
+        assets, folder = panel._mirror_source(data)
+        _require(folder == identity, 'changed_file')
+        plan['assets'] = assets
+        if args.data_set:
+            plan['data_set'] = list(bundles._KINDS) + ['geoip'] + (['filter'] if args.with_filter else [])
+        if args.core:
+            plan['core'] = asdict(next(iter(dist._pins(dist._target()).values())))
+    if args.desktop:
+        plan['desktop'], _ = installers._desktop_plan(data)
+    # The public summary omits local paths. Bind the approval to the
+    # actual workspace, Desktop cache and all selected publishers.
+    storage = str(installers._desktop_cache()) if args.desktop else None
+    digest = _sha(_json(['prepare-signed-caches-v1', str(data), identity, storage, plan]))
+    return plan, digest
+
+
+def _desktop(data, plan, *, download, guard):
+    guard()
+    cache = installers._desktop_cache()
+    if download and not os.path.lexists(cache / ('v' + plan['version'])):
+        result = installers.desktop_download(data, plan, guard)
+        if 'code' in result:
+            raise VpnError(result['code'])
+    else:
+        result = installers._inspect_cache(data)
+    _require(all(result[k] == plan[k] for k in ('version', 'key_id', 'artifact', 'catalog_sha256')),
+             'desktop_cache_mismatch')
+    return result
+
+
+def _assets(data, plan, kind, *, download, guard):
+    guard()
+    assets = plan['assets']
+    args = SimpleNamespace(data=data, version=assets['version'], confirm_sha256=assets['catalog_sha256'],
+                           preview=True, mirror=assets['mirrors'] if download else None, resume=download)
+    if kind == 'core':
+        args.command = 'update-core'
+        args.install_core = None
+        result = core.update(args, check=guard)
+        _require(result['core'] == plan['core'], 'core_pin_mismatch')
+        report = dict(archive=result['core']['archive'], sha256=result['core']['archive_sha256'],
+                      install_sha256=result['install_sha256'])
+    else:
+        args.command = 'update-set'
+        args.with_filter = 'filter' in plan['data_set']
+        args.recover_set = args.apply_set = None
+        result = bundles.update(args, check=guard)
+        report = dict(assets={k: result['assets'][k] for k in plan['data_set']})
+        if 'set_sha256' in result:
+            report['set_sha256'] = result['set_sha256']
+    _require(result['publisher'] == assets['publisher'] and result['catalog_sha256'] == assets['catalog_sha256'],
+             'catalog_mismatch')
+    return dict(report, code=result['code'], expires_at=result['expires_at'])
+
+
+def run(args):
+    """A failed preparation never releases a partial set of installation approvals."""
+    phase = 'plan'
+    kind = None
+    try:
+        plan, digest = _plan(args)
+        if not args.download and not args.verify_cache:
+            return dict(ok=True, code='preparation_planned', applied=False, plan=plan, download_sha256=digest)
+        if args.download is not None:
+            _require(len(args.download) == 1 and args.download[0] == digest, 'download_plan_mismatch')
+
+        def guard():
+            _require(_plan(args)[1] == digest, 'download_plan_mismatch')
+
+        selected = [name for name in ('data_set', 'core', 'desktop') if name in plan]
+        # Each component keeps its normal writer lock, recovery files,
+        # history and timeout. Never hold a lock while acquiring another.
+        for download in ([True, False] if args.download else [False]):
+            phase = 'download' if download else 'verify'
+            reports = {}
+            for kind in selected:
+                if kind == 'desktop':
+                    report = _desktop(args.data, plan[kind], download=download, guard=guard)
+                else:
+                    report = _assets(args.data, plan, kind, download=download, guard=guard)
+                reports[kind] = report
+            guard()
+        return dict(ok=True, code='updates_cached', applied=False, plan=plan, verified=reports)
+    except (check.Refusal, VpnError) as exc:
+        code = str(exc)
+    except desktop.UpdateError:
+        code = 'invalid_manifest'
+    except FileNotFoundError:
+        code = 'file_unavailable'
+    except (OSError, ValueError, TypeError, RuntimeError):
+        code = 'storage_error'
+    return dict(ok=False, code=code, applied=False, phase=phase, component=kind)

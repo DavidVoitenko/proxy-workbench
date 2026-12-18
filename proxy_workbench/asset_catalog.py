@@ -634,7 +634,9 @@ def _parser():
     parser.set_defaults(preview=False, confirm_sha256=None)
     mirror_help = ('approve gcs:BUCKET, s3:BUCKET, https://HOST/PATH or jsdelivr:OWNER/REPO@COMMIT '
                    '(40 lowercase hex digits) in priority order')
+    from . import asset_catalog_prepare
     commands = parser.add_subparsers(dest='command', required=True)
+    asset_catalog_prepare.add_parser(commands)
     for action in ('create', 'verify', 'fetch', 'restore-geoip', 'restore-set', 'update-bundles', 'update-set', 'update-core'):
         cmd = commands.add_parser(action, allow_abbrev=False)
         if action not in ('restore-set', 'update-bundles', 'update-set', 'update-core'):
@@ -763,7 +765,10 @@ def main(argv=None):
                 _require(re.fullmatch('[A-Za-z]{2}', args.country), 'invalid_country')
                 args.country = args.country.upper()
         with kit._errors('file_unavailable'):
-            if args.command == 'create':
+            if args.command == 'prepare':
+                from . import asset_catalog_prepare
+                result = asset_catalog_prepare.run(args)
+            elif args.command == 'create':
                 result = _create(args)
             elif args.command == 'update-core':
                 from . import asset_catalog_core

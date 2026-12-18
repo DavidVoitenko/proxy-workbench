@@ -45,6 +45,25 @@ _WINDOW = 1800
 _LISTENER_PAUSE = 900
 
 
+@dataclass
+class _JournalEntry:
+    expires: float
+    prefixes: tuple[str, ...]
+    routes: tuple[bytes, bytes]
+    scope: str
+    preset: str
+    country: str | None
+    comparison: str
+    measurements: dict
+    used: bool = False
+
+
+def _measurements(document):
+    row = document['log']['entries'][0]
+    return dict(status=row['response']['status'], received_bytes=row['response']['_receivedBytes'],
+                time_ms=row['time'], wait_ms=row['timings']['wait'])
+
+
 class _PendingPair(NamedTuple):
     expires: float
     nonce: str
@@ -431,6 +450,7 @@ class OwnerFetch:
         self._monitor = None
         self._allow_fixture_monitor = allow_fixture_monitor is True
         self._fixture_monitor = []
+        self._journal_entries = {}
         self._allow_feedback = allow_feedback is True
         self._allow_exit_tag = allow_exit_tag is True
         self._allow_upstream = allow_upstream is True
@@ -574,9 +594,11 @@ class OwnerFetch:
 
     def expire_receipts(self):
         """Retire private data on the Desktop server loop without blocking a GET."""
-        if self._receipts and self._lock.acquire(blocking=False):
+        if (self._receipts or self._journal_entries) and self._lock.acquire(blocking=False):
             try:
                 now = time.monotonic()
+                if any(item.expires <= now for item in self._journal_entries.values()):
+                    self._journal_entries = {k: v for k, v in self._journal_entries.items() if v.expires > now}
                 if any(item.expires <= now for item in self._receipts.values()):
                     self._receipts = {k: v for k, v in self._receipts.items() if v.expires > now}
             finally:
@@ -737,6 +759,10 @@ class OwnerFetch:
             if fixture:
                 if body['har_monitor'] == 'clear':
                     count = len(self._fixture_monitor)
+                    if self._fixture_monitor:
+                        ids = owner_fetch_har.journal_ids(owner_fetch_har.fixture_proofs(self._fixture_monitor))
+                        for key in ids:
+                            self._journal_entries.pop(key, None)
                     self._fixture_monitor.clear()
                     return dict(cleared=count), None
                 if not self._fixture_monitor:
@@ -767,12 +793,57 @@ class OwnerFetch:
         rows.append(deepcopy(row))
         return dict(recording=document, monitor_entries=len(rows)), delay
 
+    def _remember_journal(self, manager, origin, bound, preset, country, proofs, capture, digest, seal, result):
+        # Fixture dates are placeholders. Only a fresh, local receipt can
+        # establish age and pin both running listeners. Store no HAR contents.
+        if not self._compare_group or self._compare_group == self._group:
+            return
+        other = manager.get_listener_binding(self._compare_group)
+        routes = _route(origin, bound), _route(origin, other)
+        if None in routes:
+            return
+        ids = owner_fetch_har.journal_ids([*proofs, [capture.fixture_scope, digest, seal]])
+        if len(self._journal_entries) >= owner_fetch_har.MAX_FIXTURE_ENTRIES:
+            self._journal_entries.pop(next(iter(self._journal_entries)))
+        self._journal_entries[ids[-1]] = _JournalEntry(
+            time.monotonic() + _RECEIPT_TTL, ids, routes, capture.scope, preset, country,
+            self._compare_group, _measurements(result))
+
+    def _journal_selection(self, body):
+        if (set(body) != {'recheck_journal', 'entry', 'confirm_get'} or body['confirm_get'] is not True
+                or type(body['recheck_journal']) is not str or not re.fullmatch('[a-f0-9]{64}', body['recheck_journal'])
+                or type(body['entry']) is not int or not 1 <= body['entry'] <= owner_fetch_har.MAX_FIXTURE_ENTRIES):
+            raise OwnerFetchError('invalid_request')
+        # At most 32 receipts. Bind the Desktop authorization to both the
+        # entire file and the chosen row, including in an extended journal.
+        latest = next((item for key, item in self._journal_entries.copy().items()
+                       if hmac.compare_digest(owner_fetch_har.journal_selection(key, body['entry']),
+                                              body['recheck_journal'])), None)
+        now = time.monotonic()
+        if latest is None or latest.expires <= now or body['entry'] > len(latest.prefixes):
+            raise OwnerFetchError('scope_refused')
+        saved = self._journal_entries.get(latest.prefixes[body['entry'] - 1])
+        if (saved is None or saved.used or saved.expires <= now or saved.comparison != self._compare_group
+                or not self._allow_har or not self._fixture_sha256):
+            raise OwnerFetchError('scope_refused')
+        return saved
+
     def submit(self, body, groups):
         reply, _ = self.submit_http(body, groups)
         return reply
 
     def submit_http(self, body, groups):
         """Return the local Retry-After alongside the reply, also normalized in diagnostic HARs."""
+        recheck = None
+        if type(body) is dict and 'recheck_journal' in body:
+            selection = body
+            recheck = self._journal_selection(selection)
+            # Rebuild only from the operator's configuration and the original
+            # in-process selection. No request field is loaded from the HAR.
+            body = dict(group=self._group, url=self._url, preset=recheck.preset,
+                        record_har=True, fixture_sha256=self._fixture_sha256)
+            if recheck.country:
+                body['country'] = recheck.country
         monitor = type(body) is dict and 'har_monitor' in body
         fixture_monitor = monitor and 'fixture_sha256' in body
         if monitor:
@@ -897,7 +968,11 @@ class OwnerFetch:
             target, group, agent, key = self._url, self._group, self._agent, self._key
             token_hash = self._token_hash
             origin = _target(target)
-            requested = (group, other) if paired or failover else (group,)
+            if recheck:
+                if self._journal_selection(selection) is not recheck:
+                    raise OwnerFetchError('scope_refused')
+                other = recheck.comparison
+            requested = (group, other) if paired or failover or recheck else (group,)
             self._check_pause(origin, groups, requested)
             if text_role == 'primary' and self._text_started:
                 raise OwnerFetchError('scope_refused')
@@ -907,18 +982,20 @@ class OwnerFetch:
             for expected, listener in zip(requested, bindings):
                 if listener.host != '127.0.0.1' or listener.group_id != expected:
                     raise OwnerFetchError('group_changed')
-            if paired or failover:
+            if paired or failover or recheck:
                 if (any(_route(origin, b) is None for b in bindings) or bindings[0].port == bindings[1].port
                         or bindings[0].route_binding == bindings[1].route_binding):
                     raise OwnerFetchError('group_changed')
-            if failover:
+            if recheck and tuple(_route(origin, b) for b in bindings) != recheck.routes:
+                raise OwnerFetchError('scope_refused')
+            if failover or recheck:
                 # A different loopback port alone can still select the same
                 # proxy. The running groups pin their explicit selections
                 # for the lifetime of these verified listener bindings.
                 selected = [manager.resolve_group(g)['selection'] for g in requested]
                 if not all(selected) or not set(selected[0]).isdisjoint(selected[1]):
                     raise OwnerFetchError('group_changed')
-            bound = bindings[-1] if second else bindings[0]
+            bound = bindings[-1] if second or recheck else bindings[0]
             route = _route(origin, bound) if self._allow_feedback else None
 
             def check_listeners():
@@ -932,6 +1009,11 @@ class OwnerFetch:
             check_listeners()
 
             def current():
+                if recheck and (recheck.expires <= time.monotonic() or not self._allow_har
+                                or self._compare_group != other or self._fixture_sha256 != fixture_sha256
+                                or (self._url, self._group, self._agent, self._key) != (target, group, agent, key)
+                                or self._presets.get(preset_name) != preset or groups() is not manager):
+                    raise OwnerFetchError('scope_refused')
                 return all(manager.verify_listener_binding(b) for b in bindings)
 
             retry_after = None
@@ -976,6 +1058,8 @@ class OwnerFetch:
                     fixture_log = owner_fetch_har.fixture_proofs(self._fixture_monitor)
                 capture = self._capture(*scope, paired=paired, fixture_sha256=fixture_sha256,
                                         fixture_log=fixture_log, repeat_entry=repeat_entry, text_role=text_role)
+                if recheck and not hmac.compare_digest(recheck.scope, capture.scope):
+                    raise OwnerFetchError('scope_refused')
                 capture.diagnostics = diagnostics
                 if fixture_monitor and self._fixture_monitor:
                     first = self._fixture_monitor[0][0]['log']
@@ -1036,6 +1120,9 @@ class OwnerFetch:
                     # Recheck after acquisition in case another desktop just finished.
                     self._check_pause(origin, groups, requested, reserved=True)
                     check_listeners()
+                    if recheck:
+                        reauthorize()
+                        recheck.used = True
                     result = fetch(target, port=bound.port, signer=signer, binding=current, on_pause=pause,
                                    include_exit_ip=include_exit_ip, retries=retries, reauthorize=reauthorize,
                                    _failover_port=bindings[1].port if failover else None,
@@ -1071,11 +1158,19 @@ class OwnerFetch:
             if capture is not None:
                 tag = result.get('exit_tag')
                 result = capture.document(retry_after=retry_after)
+                if recheck:
+                    after = _measurements(result)
+                    return dict(entry=selection['entry'], before=recheck.measurements.copy(), after=after,
+                                delta_ms=round(after['time_ms'] - recheck.measurements['time_ms'], 3),
+                                wait_delta_ms=round(after['wait_ms'] - recheck.measurements['wait_ms'], 3)), retry_after
                 if monitor and diagnostics:
                     return self._recording(result, retry_after, monitor)
                 if fixture_log is not None:
                     digest = owner_fetch_har.recording_digest(result)
                     seal = capture.seal_recording(digest)
+                    if retry_after is None:
+                        self._remember_journal(manager, origin, bound, preset_name, country, fixture_log,
+                                               capture, digest, seal, result)
                     if fixture_monitor:
                         if retry_after is not None:
                             raise OwnerFetchError('har_unavailable', retry_after=retry_after)

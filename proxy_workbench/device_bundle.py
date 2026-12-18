@@ -238,8 +238,18 @@ def _server_requirements(source):
         path = corporate_bundle.local_path(source)
         stamp = _stamp(path)
         raw = _read(path, _MAX_REQUIREMENTS)
+        return path, raw, parse_server_requirements(raw), stamp
+    except (OSError, ValueError, TypeError, KeyError, RecursionError):
+        raise VpnError('invalid_server_requirements') from None
+
+
+def parse_server_requirements(raw: bytes) -> dict:
+    """Apply the same policy to a browser-selected file and a private CLI snapshot."""
+    try:
+        if type(raw) is not bytes or not 0 < len(raw) <= _MAX_REQUIREMENTS:
+            raise ValueError
         doc = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
-        if (set(doc) != {'schema', 'serverVersion', 'minClientVer'}
+        if (type(doc) is not dict or set(doc) != {'schema', 'serverVersion', 'minClientVer'}
                 or type(doc['schema']) is not int or doc['schema'] != 1):
             raise ValueError
         device_bundle_check.release(doc['serverVersion'])
@@ -248,8 +258,8 @@ def _server_requirements(source):
             raise ValueError
         for text in limits.values():
             device_bundle_check.release(text)
-        return path, raw, doc, stamp
-    except (OSError, ValueError, TypeError, KeyError, RecursionError):
+        return doc
+    except (ValueError, TypeError, RecursionError):
         raise VpnError('invalid_server_requirements') from None
 
 

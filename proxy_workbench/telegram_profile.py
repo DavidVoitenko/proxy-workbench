@@ -14,6 +14,7 @@ from importlib.resources import files
 import json
 import os
 import re
+from secrets import token_hex
 import sqlite3
 import stat
 import sys
@@ -258,11 +259,11 @@ def _eligible(desk, item, task, rules):
             and event.origin == 'https://telegram.org' and event.latency == item['latency_ms'])
 
 
-def _candidates(desk, ids=None):
+def _candidates(desk, ids=None, *, items=None):
     from . import personal_history, personal_profiles, proxybroker_serve, proxytool
     # Match the Telegram website preset, never a similarly named profile.
     task = personal_history.profile_id(dict(url='https://telegram.org/', statuses=[200], contains='Telegram'))
-    if not any(row['id'] == task for row in personal_profiles.entries(desk._db)):
+    if not any(row['id'] == task for row in personal_profiles.entries({'file': desk._db['file']})):
         raise ProfileError('profile_not_found')
     data = desk.path.parent
     proxybroker_serve._regular(data / 'denylist.txt', missing=True)
@@ -270,7 +271,9 @@ def _candidates(desk, ids=None):
     if rules.error or rules.invalid:
         raise ProfileError('invalid_denylist')
     rows = {}
-    for position, item in enumerate(desk._items(access_ids=ids), 1):
+    if items is None:
+        items = desk._items(access_ids=ids)
+    for position, item in enumerate(items, 1):
         if not _eligible(desk, item, task, rules):
             continue
         endpoint = _endpoint(item['proxy'])
@@ -294,12 +297,7 @@ def _vault_measurement(desk, item, endpoint):
     return _Measurement(endpoint, stamp, stamp + core.DEFAULT_MAX_AGE_SECONDS, item['latency_ms'], credentials)
 
 
-def _from_vault(desk, selected, target, parent):
-    from . import workspace_transfer
-    rows = _candidates(desk)
-    if not selected:
-        preview = sorted((row for _, _, row in rows.values()), key=lambda row: row['latency_ms'])
-        return dict(rows=preview)
+def _vault_results(desk, rows, selected):
     if not rows.keys() >= set(selected):
         raise ProfileError('selection_changed')
     chosen = [rows[token] for token in selected]
@@ -308,6 +306,100 @@ def _from_vault(desk, selected, target, parent):
     results = [_vault_measurement(desk, item, endpoint) for item, endpoint, _ in chosen]
     results.sort(key=lambda result: result.latency)
     _require_fresh(results)
+    return chosen, results
+
+
+def _desktop_preview(desk, body):
+    if (set(body) != {'ids', 'expected_accesses'} or type(body['ids']) is not list
+            or not 1 <= len(body['ids']) <= personal.MAX_ROWS):
+        raise personal.PersonalError('invalid_selection')
+    desk._telegram_preview = None
+    items = desk._selected(body)
+    rows = []
+    bindings = {}
+    for proof, (item, endpoint, public) in _candidates(desk, items=items).items():
+        if item.get('managed'):
+            continue
+        # Only this preview's random handles leave the desk. The position
+        # indexes the submitted selection, including any ineligible entries.
+        token = token_hex(16)
+        bindings[token] = item['id'], proof, endpoint, item['latency_ms']
+        rows.append(dict(token=token, position=public['file_row'], latency_ms=item['latency_ms'],
+                         valid_until=item['checked_at'] + core.DEFAULT_MAX_AGE_SECONDS))
+    rows.sort(key=lambda row: row['latency_ms'])
+    if rows:
+        desk._telegram_preview = time.monotonic() + personal.PREVIEW_SECONDS, bindings
+    return dict(rows=rows, seconds=personal.PREVIEW_SECONDS, limit=MAX_BATCH)
+
+
+def _desktop_export(desk, body):
+    tokens = body.get('select')
+    if (set(body) - {'confirm', 'confirm_credentials'} != {'select'}
+            or type(tokens) is not list or not 1 <= len(tokens) <= MAX_BATCH
+            or any(type(token) is not str or not re.fullmatch('[a-f0-9]{32}', token) for token in tokens)
+            or len(set(tokens)) != len(tokens)):
+        raise personal.PersonalError('invalid_selection')
+    if body.get('confirm') is not True or body.get('confirm_credentials') is not True:
+        raise personal.PersonalError('confirmation_required')
+    preview = desk._telegram_preview
+    if not preview or not preview[1].keys() >= set(tokens):
+        raise personal.PersonalError('telegram_stale')
+    desk._telegram_preview = None
+    deadline, bindings = preview
+    chosen = [bindings[token] for token in tokens]
+
+    def current():
+        rows = _candidates(desk, [key for key, *_ in chosen])
+        for key, proof, endpoint, delay in chosen:
+            if proof not in rows:
+                raise personal.PersonalError('telegram_stale')
+            item, address, _ = rows[proof]
+            if (item.get('managed') or item['id'] != key or address != endpoint
+                    or item['latency_ms'] != delay):
+                raise personal.PersonalError('telegram_stale')
+        if time.monotonic() >= deadline:
+            raise personal.PersonalError('telegram_stale')
+        return rows
+
+    _, results = _vault_results(desk, current(), [proof for _, proof, _, _ in chosen])
+    content = _page(results).decode('utf-8')
+    current()
+    _require_fresh(results)
+    return dict(filename='telegram-socks5.html', content=content, count=len(results))
+
+
+def desktop(desk, action, body):
+    """Owner-only personal API. Caller holds the desk lock throughout."""
+    from . import file_vault, group_plan, proxybroker_serve
+    if desk._file is None:
+        raise personal.PersonalError('telegram_locked')
+    try:
+        group_plan._check_folder(desk.path.parent)
+        proxybroker_serve._regular(desk._file.path)
+    except (OSError, group_plan.PlanError, proxybroker_serve.ServeError):
+        raise personal.PersonalError('vault_changed') from None
+    try:
+        if action == 'telegram-preview':
+            return _desktop_preview(desk, body)
+        return _desktop_export(desk, body)
+    except ProfileError as exc:
+        code = str(exc)
+        if code not in ('profile_not_found', 'invalid_denylist', 'qr_too_long', 'duplicate_endpoint'):
+            code = 'telegram_stale'
+        raise personal.PersonalError(code) from None
+    except file_vault.VaultError:
+        raise personal.PersonalError('vault_changed') from None
+    except proxybroker_serve.ServeError:
+        raise personal.PersonalError('invalid_denylist') from None
+
+
+def _from_vault(desk, selected, target, parent):
+    from . import workspace_transfer
+    rows = _candidates(desk)
+    if not selected:
+        preview = sorted((row for _, _, row in rows.values()), key=lambda row: row['latency_ms'])
+        return dict(rows=preview)
+    chosen, results = _vault_results(desk, rows, selected)
 
     def recheck():
         current = _candidates(desk, [item['id'] for item, _, _ in chosen])

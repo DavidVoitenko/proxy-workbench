@@ -352,7 +352,7 @@ def _remember(conn, p, entry, review, row, samples):
                      (review, _digest(entry['id']), json.dumps(baseline, sort_keys=True)))
 
 
-def _inventory(conn, source):
+def _inventory(conn, source, *, endpoints=None):
     # A sync can rotate a login, change the port or issue a new access ID.
     # Compare canonical IPs across the entire managed list, never row positions.
     identities = {access: _digest(identity) for identity, (access, _) in provider_sync._links(conn, source).items()}
@@ -367,6 +367,9 @@ def _inventory(conn, source):
             except (ValueError, personal.PersonalError):
                 continue
             seen += 1
+            if endpoints is not None:
+                endpoint = _digest([key, urlsplit(row['proxy']).port])
+                endpoints[endpoint] = dict(id=row['id'], revision=row['revision'])
             matches.setdefault(key, []).append((row['id'], row['revision'], status,
                                                 identities[row['id']], row['endpoint_id']))
     return matches, bool(ids) and seen == len(ids)
@@ -617,9 +620,9 @@ def _synced_account(conn, source, decision, context, now, *, matched=False):
     return account
 
 
-def _candidate(conn, source, entry, decision, context, now, *, change=None, matched=False):
+def _candidate(conn, source, entry, decision, context, now, *, change=None, matched=False, inventory=None):
     synced = _synced_account(conn, source, decision, context, now, matched=matched)['last_sync']
-    matches, complete = _inventory(conn, source)
+    matches, complete = _inventory(conn, source) if inventory is None else inventory
     _require(complete, 'incomplete_inventory')
     old = decision['address_key']
     _require(old not in matches, 'original_present')
@@ -873,6 +876,8 @@ def _parser():
                       help='irreversibly replace one failed IP using one included slot with this exact approval')
     mode.add_argument('--webshare-status', action='append', metavar='CODE',
                       help='check a recorded Webshare submission by local code without resubmitting')
+    mode.add_argument('--webshare-status-batch', action='append', metavar='CODE[,CODE...]',
+                      help='check up to ten recorded Webshare jobs once and compare with the synced list (GET only)')
     mode.add_argument('--webshare-recover', action='append', nargs=2, metavar=('CODE', 'JOB_ID'),
                       help='verify a lost single or queued reply against Webshare history and a fresh sync (GET only)')
     parser.add_argument('--plan-id', action='append', help='Webshare plan number for preview, preparation or submission')
@@ -892,7 +897,7 @@ def main(argv=None):
         args = _parser().parse_args(argv)
         for name in ('data', 'policy', 'record', 'item', 'revision', 'webshare_preview', 'plan_id',
                      'webshare_prepare', 'webshare_submit', 'webshare_status', 'webshare_queue', 'confirm_zero_cost',
-                     'webshare_recover', 'archive', 'reconcile', 'confirm_replacement'):
+                     'webshare_status_batch', 'webshare_recover', 'archive', 'reconcile', 'confirm_replacement'):
             values = getattr(args, name)
             if values is not None:
                 _require(len(values) == 1, 'invalid_arguments')
@@ -900,7 +905,8 @@ def main(argv=None):
         online = bool(args.webshare_preview or args.webshare_prepare or args.webshare_submit is not None)
         queued = args.webshare_queue is not None
         _require(not queued or online or not (args.record or args.follow_up or args.archive or args.reconcile
-                                              or args.list_periods or args.webshare_status or args.webshare_recover),
+                                              or args.list_periods or args.webshare_status or args.webshare_recover
+                                              or args.webshare_status_batch is not None),
                  'invalid_arguments')
         _require(bool(args.confirm_zero_cost) == bool(queued and args.webshare_submit is not None), 'invalid_arguments')
         selection = bool(args.record or online)
@@ -911,7 +917,8 @@ def main(argv=None):
                  and (args.webshare_status is None or re.fullmatch('[a-f0-9]{12}', args.webshare_status))
                  and (online or queued) == (args.plan_id is not None), 'invalid_arguments')
         history_mode = bool(args.list_periods or args.archive)
-        standalone = history_mode or args.reconcile or args.webshare_status or args.webshare_recover
+        standalone = (history_mode or args.reconcile or args.webshare_status or args.webshare_recover
+                      or args.webshare_status_batch is not None)
         _require(bool(standalone) == (args.policy is None), 'invalid_arguments')
         if args.reconcile:
             result = _reconcile(args.data, _private_json(args.reconcile), args.revision)
@@ -928,6 +935,9 @@ def main(argv=None):
         elif args.webshare_status:
             from . import provider_replacement_webshare
             result = provider_replacement_webshare.status(args.data, args.webshare_status)
+        elif args.webshare_status_batch is not None:
+            from . import provider_replacement_webshare
+            result = provider_replacement_webshare.status_batch(args.data, args.webshare_status_batch)
         elif queued:
             from . import provider_replacement_webshare as webshare
             result = webshare.queue(args.data, args.policy, _plan_id(args.plan_id, 'invalid_arguments'),

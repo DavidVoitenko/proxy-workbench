@@ -6,6 +6,7 @@ import hashlib
 import hmac
 import json
 import math
+import os
 import re
 import time
 from time import monotonic_ns
@@ -486,14 +487,33 @@ def fixture_proofs(records):
     return [[sample['log'][FIXTURE_SCOPE_FIELD], recording_digest(sample), seal] for sample, seal in records]
 
 
-def unpack_fixture_log(document, *, approved_sha256=None):
+# Only the authenticated Desktop archive reader can turn a local file into
+# this process's opaque reference. The scoped fetch token alone cannot.
+_JOURNAL_KEY = os.urandom(32)
+
+
+def journal_ids(proofs):
+    """A reference for each exact prefix, including all entries and their seals."""
+    chain = hmac.new(_JOURNAL_KEY, digestmod='sha256')
+    ids = []
+    for proof in proofs:
+        chain.update(json.dumps(proof, separators=(',', ':')).encode('ascii'))
+        ids.append(chain.hexdigest())
+    return tuple(ids)
+
+
+def journal_selection(journal_id, entry):
+    return hmac.digest(_JOURNAL_KEY, f'row:{entry}:{journal_id}'.encode('ascii'), 'sha256').hex()
+
+
+def unpack_fixture_log(document, *, approved_sha256=None, read_only=False):
     """Verify against a supplied pin for review, or recover rows for Desktop authentication."""
     log = document['log']
     rows = log['entries']
     if (set(document) != {'log'} or set(log) != {'version', 'creator', 'comment', 'entries'}
             or log['comment'] != _LOG_COMMENT or type(rows) is not list
             or not 1 <= len(rows) <= MAX_FIXTURE_ENTRIES
-            or approved_sha256 is None and len(rows) == MAX_FIXTURE_ENTRIES):
+            or not read_only and approved_sha256 is None and len(rows) == MAX_FIXTURE_ENTRIES):
         raise ValueError('invalid_fixture_log')
     records = []
     for row in rows:

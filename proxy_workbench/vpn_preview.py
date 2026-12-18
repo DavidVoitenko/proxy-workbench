@@ -178,6 +178,7 @@ class Preview:
         self.restore = RestoreJournal(desk, clock=clock, owner_id=owner_id, uid_getter=uid_getter,
                                       record_ttl=record_ttl, confirmation_ttl=confirmation_ttl)
         self.subscriptions = self._new_server()
+        self._requirements_key = secrets.token_bytes(32)
         self._reviewed = {}
         self._router_review = None
         self._pair_review = None
@@ -200,11 +201,29 @@ class Preview:
     def observe_network(self, event):
         return self.delivery.observe_network(event, close=self.close)
 
+    def _requirements_revision(self, requirements):
+        # Bind the order, grant identities, expiry, profile revisions and every version constraint.
+        payload = json.dumps(requirements, sort_keys=True, separators=(',', ':')).encode()
+        return hmac.new(self._requirements_key, payload, 'sha256').hexdigest()
+
+    def _active_requirements(self, body):
+        requirements = self.subscriptions.status().get('client_requirements')
+        revision = body['requirements_revision']
+        now = self._now()
+        if (not requirements or type(revision) is not str or len(revision) != 64 or not revision.isascii()
+                or not hmac.compare_digest(revision, self._requirements_revision(requirements))
+                or not self.delivery.matches_revision(body['delivery_revision'])
+                or any(row['expires_at'] <= now for row in requirements['devices'])):
+            raise VpnError('preview_expired')
+        return requirements
+
     def _devices(self, status=None):
         """Only decorate the authenticated owner's view, never exported profiles."""
         from .vpn_grants import GrantStore
         if status is None:
             status = self.subscriptions.status()
+        if 'client_requirements' in status:
+            status['requirements_revision'] = self._requirements_revision(status['client_requirements'])
         if status['served']:
             labels = GrantStore(self.desk.path.parent, read_only=True).labels()
             from . import device_attention
@@ -450,6 +469,20 @@ class Preview:
 
     def _action(self, body):
         action = body.get('action')
+        if action in ('subscription-compat', 'subscription-compat-current'):
+            from .vpn_subscription_compat import compare_active
+            fields = {'action', 'delivery_revision', 'requirements_revision'}
+            if action == 'subscription-compat':
+                fields.update(('server_json', 'clients'))
+            if set(body) != fields:
+                raise VpnError('invalid_request')
+            requirements = self._active_requirements(body)
+            if action == 'subscription-compat-current':
+                return dict(current=True)
+            result = compare_active(requirements, body['server_json'], body['clients'], self._now())
+            # Other processes can revoke a grant while the preview lock is held.
+            self._active_requirements(body)
+            return result
         if action in ('subscription-dns-receipts', 'subscription-dns-remaining', 'subscription-dns-forget'):
             forget = action == 'subscription-dns-forget'
             fields = {'action', 'delivery_revision'}

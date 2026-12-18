@@ -16,6 +16,13 @@ The [offline release verifier](signing.md) reads `https://slsa.dev/provenance/v1
 
 [Scheduled private GitHub export](export-events.md) is optional. Its local preview and workflow generator send nothing. A separately installed job sends selected, checked HTTP and SOCKS5 addresses, ports and measurement times to `api.github.com` with the job token. Anyone with repository read access can copy them. Expiration and revocation stop new uploads. History and copies remain. Never put `approval.json`, the selection file or Workbench data in the repository.
 
+[Combined update preparation](asset-catalog.md) reads the local plans.
+Only an approved download contacts mirrors. They see your IP, object paths
+and any requested byte ranges. [Comparing client versions](vpn-subscription.md)
+sends the server policy and declared versions to the local Desktop session.
+[Repeating a verified GET](owner-fetch.md) sends a fresh signed request
+through the approved second group. The service can associate both requests.
+
 A [mixed Scrapoxy group](migration-from-scrapoxy.md) sends the selected
 local files to the owner's Desktop session. An upstream without a login
 still sees the destination and any unencrypted traffic. Local passwords

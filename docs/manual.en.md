@@ -15,6 +15,8 @@ The installers below are for **3.1.0**. Features marked **source checkout** requ
 
 ## Install Proxy Workbench
 
+**Source checkout.** Use [`asset-catalog prepare`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#prepare-desktop-mihomo-and-data-in-one-run) to cache signed data, Mihomo and the Desktop installer with one reviewed download. If the newest database copy is damaged, [preview the last good backup](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/storage.md#recover-the-last-good-database-backup) before restoring to a new folder.
+
 **Source checkout.** When you have [release evidence](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/signing.md#repeat-the-check-offline) in a separate folder, use `verify-release check --checksums PATH` to select its `SHA256SUMS`. For an interrupted [Mihomo download](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#install-the-mihomo-core-from-signed-mirrors), keep the private progress files together when resuming.
 
 **Source checkout.** If a [recovery point is missing](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#retry-after-losing-the-encrypted-backup), check the new path and digest before approving another backup of the current workspace. For [signed data sets](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#include-the-signed-domain-filter), Workbench verifies local files against the new catalog before downloading missing or changed components.
@@ -129,6 +131,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 <a id="check"></a>
 
 ## First check
+
+**Source checkout.** The [service report](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#read-a-service-pause-with-unfinished-checks) shows which service stopped a check and how many items are still pending. In **Results**, you can [compare a recent approved GET](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#recheck-one-get-through-the-second-group) via a second group. [Review several Webshare replacements](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#check-several-recorded-webshare-jobs) together after refreshing the account.
 
 **Source checkout.** [Import two Scrapoxy lists together](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#mix-personal-and-free-lists-in-one-group). Choose the encrypted file to assign verified personal and authorized free accounts to separate clients on one protected local port. For a [paired IPv6 check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-a-site-and-a-separate-ipv6-echo), select only the site or echo measurements you need to repeat.
 
@@ -321,6 +325,8 @@ For regular checks, [save the pair in a personal profile](https://github.com/Dav
 
 ## Connect an application
 
+**Source checkout.** In **Gateway → Personal nodes**, [review files and subscriptions together](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#mix-files-and-subscriptions-in-desktop). In **Sources → VPN setup**, [compare client versions](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#in-desktop) directly with `server.json`. On Linux you can [start several reviewed USB ports](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#start-reviewed-ports-together) together.
+
 **Source checkout.** [Start a private service from a saved SSH profile](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#use-one-saved-ssh-profile-for-hosting) or [check local files alongside a private subscription](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#mix-files-and-subscriptions-in-the-cli). For a single check over USB, [create a temporary Android forward](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md#check-with-a-temporary-usb-forward) for your authorized device.
 
 **Source checkout.** If connectivity drops, [Android VPN](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md#on-the-phone) holds its routes while checking the network again. The [Mac app](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-macos.md#retry-once-after-sleep-or-network-loss) can retry once with your consent. Ordinary routing may resume on Mac while the VPN is down. On Linux, [check multiple USB modems](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#check-several-usb-slots-before-starting-ports) before opening a port for each device.
@@ -499,6 +505,8 @@ In the [browser extension](https://github.com/DavidVoitenko/proxy-workbench/blob
 
 ## Read the local API
 
+**Source checkout.** For [one set of distinct private addresses](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#read-one-set-of-distinct-private-addresses), add `matches=true&until_unique=5&min_per_job=2` to the progress request for two jobs. Use the addresses only if `union.ready` is true.
+
 **Source checkout.** When waiting for different addresses across jobs, add [`--min-per-job M`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#require-a-minimum-contribution-from-each-job) to require at least M unique contributions from each job.
 
 **Source checkout.** [Wait for distinct addresses](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#wait-for-distinct-addresses-across-jobs) with `watch-jobs --snapshot-matches --until-unique N`. Add `--sort latency` to keep the fastest measured copy of each address. A [resumed streaming search](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/run-stream-recovery.md#поведение-после-возобновления) fills its remaining queue without rebuilding previously admitted items.
@@ -635,6 +643,8 @@ To read fresh results without starting another check, use [the saved matches end
 <a id="export"></a>
 
 ## Export results
+
+**Source checkout.** In **Sources → My proxies**, select checked personal SOCKS5 entries and choose [Telegram QR](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#desktop). The saved HTML exposes logins and passwords. Keep it private. For [signed regional updates](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/region-presets.md#update-several-countries-together), repeat `--country` for each country you need.
 
 **Source checkout.** [Download client requirements](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#compare-core-versions-for-all-active-subscriptions-offline) and use `vpn-compat` to check the declared versions offline. For Telegram, [combine checked SOCKS5 and MTProto links](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#combine-checked-socks5-and-mtproto) in a private page. Its QR codes contain credentials.
 

@@ -9,7 +9,9 @@ import math
 import re
 import sqlite3
 import time
+from collections import Counter
 from contextlib import contextmanager
+from dataclasses import dataclass, replace
 from datetime import datetime
 from urllib.parse import urlsplit
 
@@ -364,7 +366,9 @@ def _replacement(conn, client, deadline, job, original):
 
     port = row.get('replaced_with_port')
     linked_job = row.get('proxy_list_replacement', job['request_id'])
+    plan = row.get('plan_id', job['plan_id'])
     _require(_positive(linked_job) and linked_job == job['request_id']
+             and _positive(plan) and plan == job['plan_id']
              and row.get('reason') == 'proxy_replaced' and key('proxy') == original
              and _positive(row.get('proxy_port')) and row['proxy_port'] == job['old_port']
              and _positive(port) and port <= 65535, 'replacement_unverified')
@@ -401,6 +405,13 @@ def _progress(reply, job):
     return request_id, state
 
 
+def _save_progress(conn, job, request_id, state, new=None):
+    updated = conn.execute("""UPDATE provider_webshare_job SET request_id=?,state=?,new_endpoint=?
+        WHERE review=? AND state=? AND request_id IS ?""",
+        (request_id, state, new, job['review'], job['state'], job['request_id']))
+    _require(updated.rowcount == 1, 'submission_conflict')
+
+
 def _poll(conn, client, deadline, review, original, body=None):
     job = _webshare_job(conn, review)
     try:
@@ -426,10 +437,7 @@ def _poll(conn, client, deadline, review, original, body=None):
                     reply = _request(conn, client, deadline, f'{_REPLACE}{request_id}/', params=params)
                 request_id, state = _progress(reply, job)
             with conn:
-                updated = conn.execute("""UPDATE provider_webshare_job SET request_id=?,state=?,new_endpoint=?
-                    WHERE review=? AND state=? AND request_id IS ?""",
-                    (request_id, state, new, review, job['state'], job['request_id']))
-                _require(updated.rowcount == 1, 'submission_conflict')
+                _save_progress(conn, job, request_id, state, new)
             job = _webshare_job(conn, review)
         return _summary(job, 'submission_pending')
     except _Refused as exc:
@@ -516,6 +524,137 @@ def status(data, code):
         conn.commit()
         with _client(_token(account['ref'])[1]) as client:
             return _poll(conn, client, time.monotonic() + 30, decision['review'], decision['address_key'])
+
+
+@dataclass(frozen=True)
+class _RecordedJob:
+    decision: sqlite3.Row
+    context: sqlite3.Row
+    job: sqlite3.Row
+    reservation: sqlite3.Row
+    account: sqlite3.Row
+
+
+def _recorded_job(conn, code):
+    decision, context = _submission(conn, 'webshare', code)
+    job = _webshare_job(conn, decision['review'])
+    _require(job, 'request_not_found')
+    account = provider_sync._account(conn)
+    _require(account and provider_sync._account_id('system', 'webshare', account['ref']) == context['account_id'],
+             'account_changed')
+    _require(not account['failure'] and not provider_sync._awaiting_review(conn, account), 'account_unavailable')
+    _require(_has_ledger(conn, 'provider_webshare_queue'), 'missing_context')
+    reservation = conn.execute('SELECT * FROM provider_webshare_queue WHERE review=?', (job['review'],)).fetchone()
+    _require(reservation, 'missing_context')
+    _require(_positive(job['plan_id']) and _positive(job['preview_id'])
+             and _positive(job['old_port']) and job['old_port'] <= 65535
+             and (job['request_id'] is None if job['state'] == 'unknown' else _positive(job['request_id']))
+             and job['request_id'] != job['preview_id']
+             and (job['new_endpoint'] is not None) == (job['state'] == 'completed'), 'invalid_storage')
+    return _RecordedJob(decision, context, job, reservation, account)
+
+
+def _unchanged(conn, item, token):
+    code = _request_code(item.job['review'])
+    _require(item == _recorded_job(conn, code), 'submission_conflict')
+    if token is not None:
+        _require(token == _token(item.account['ref'])[1], 'account_changed')
+
+
+def _batch_entry(conn, item, endpoint, entries, inventory):
+    # Look up the exact IP and port. The existing reconciliation rules also
+    # reject duplicate addresses, crossed provider identities and old logins.
+    _synced_account(conn, 'webshare', item.decision, item.context, time.time())
+    entry = entries.get(endpoint)
+    _require(entry, 'replacement_unverified')
+    address, summary, _ = _candidate(conn, 'webshare', entry, item.decision, item.context, time.time(),
+                                     inventory=inventory)
+    if _has_ledger(conn, 'provider_replacement_receipt'):
+        expected = item.job['review'], address, _digest(entry)
+        for row in conn.execute("""SELECT review,address_key,entry_key FROM provider_replacement_receipt
+                WHERE review=? OR address_key=? OR entry_key=?""", expected):
+            _require(tuple(row) == expected, 'already_matched')
+    return summary
+
+
+def _batch_entries(conn):
+    entries = {}
+    matches, complete = _inventory(conn, 'webshare', endpoints=entries)
+    _require(complete, 'incomplete_inventory')
+    _require(all(len(group) == 1 for group in matches.values()), 'ambiguous_address')
+    return entries, (matches, complete)
+
+
+def status_batch(data, codes):
+    """One GET per pending job, then verify distinct pairs against one local snapshot."""
+    _require(re.fullmatch(r'[a-f0-9]{12}(?:,[a-f0-9]{12}){0,9}', codes), 'invalid_arguments')
+    with _online(data) as conn:
+        items = {code: _recorded_job(conn, code) for code in dict.fromkeys(codes.split(','))}
+        entries, inventory = _batch_entries(conn)
+        conn.commit()
+        rows, pairs = {}, {}
+        deadline = time.monotonic() + 30
+        token = None
+        for code, item in items.items():
+            job = item.job
+            rows[code] = _summary(job)
+            if job['state'] in ('unknown', 'failed'):
+                continue
+            if job['state'] == 'completed':
+                pairs[code] = job['new_endpoint']
+                continue
+            try:
+                _allowed(conn)
+                if token is None:
+                    token = _token(item.account['ref'])[1]
+                _unchanged(conn, item, token)
+                with _client(token) as client:
+                    if job['state'] != 'verifying':
+                        reply = _request(conn, client, deadline, f"{_REPLACE}{job['request_id']}/",
+                                         params={'plan_id': job['plan_id']})
+                        request_id, state = _progress(reply, job)
+                        with conn:
+                            conn.execute('BEGIN IMMEDIATE')
+                            _unchanged(conn, item, token)
+                            _save_progress(conn, job, request_id, state)
+                            job = _webshare_job(conn, job['review'])
+                        item = items[code] = replace(item, job=job)
+                        rows[code] = _summary(job, 'submission_pending')
+                        if state != 'verifying':
+                            continue
+                    _synced_account(conn, 'webshare', item.decision, item.context, time.time())
+                    pairs[code] = _replacement(conn, client, deadline, job, item.decision['address_key'])
+            except _Refused as exc:
+                rows[code] = _summary(item.job, str(exc))
+            except (OSError, ValueError, TypeError, RecursionError, ArithmeticError, personal.PersonalError,
+                    httpx.HTTPError, httpx.StreamError, httpx.InvalidURL):
+                rows[code] = _summary(item.job, 'submission_pending')
+
+        # Stage the pairs before confirming any. Two jobs claiming a single
+        # successor must not let whichever happened to run first win.
+        if pairs:
+            conn.execute('BEGIN IMMEDIATE')
+            _require((entries, inventory) == _batch_entries(conn), 'inventory_conflict')
+            claims = Counter(pairs.values())
+            for code, endpoint in pairs.items():
+                item = items[code]
+                job = item.job
+                try:
+                    _unchanged(conn, item, token)
+                    _require(claims[endpoint] == 1 and not conn.execute(
+                        'SELECT 1 FROM provider_webshare_job WHERE review<>? AND new_endpoint=?',
+                        (job['review'], endpoint)).fetchone(), 'ambiguous_address')
+                    summary = _batch_entry(conn, item, endpoint, entries, inventory)
+                    if job['state'] == 'verifying':
+                        _save_progress(conn, job, job['request_id'], 'completed', endpoint)
+                    rows[code] = dict(_summary(_webshare_job(conn, job['review'])), synced_entry=summary)
+                except _Refused as exc:
+                    rows[code] = dict(_summary(job), error=str(exc))
+        result = dict(schema='provider-webshare-status-batch/1', provider_changes=0, rows=list(rows.values()),
+                      matched=sum('synced_entry' in row for row in rows.values()))
+        if result['matched'] != len(rows):
+            result['error'] = 'batch_incomplete'
+        return result
 
 
 # Each row is committed with its single-IP reservation, before the POST.

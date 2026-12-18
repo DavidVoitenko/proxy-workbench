@@ -11,6 +11,36 @@ using recent checks. The default export is offline. A separate [initial MTProto
 check](#check-your-own-mtproto-servers) contacts only selected servers
 after explicit confirmation. Neither mode opens Telegram or changes settings.
 
+## Desktop
+
+With your encrypted file unlocked, you can download the page without
+closing Workbench or using the command line.
+
+1. In **Sources → My proxies**, select up to 1,000 of your personal accounts
+   and click **Telegram QR**. Only password-protected SOCKS5 accounts in the
+   unlocked file qualify. Session, system and provider-managed entries
+   are excluded. The latest check must have passed less than 15 minutes ago
+   with the exact [saved website profile](#export-from-the-encrypted-file)
+   in that file. Existing local blocks, expiry, quarantine and traffic
+   limits apply. Preview and download make no external requests.
+2. Review the list sorted by the latest measured latency. Each entry shows
+   its row number in the current table and when that check expires. Select
+   1–32 entries, one per server and port. A website check cannot establish
+   whether the Telegram app or calls will work.
+3. Confirm ownership and separately approve including **plaintext usernames
+   and passwords**. Changing the choices clears both approvals.
+   Click **Download Telegram HTML**. The browser saves
+   `telegram-socks5.html` using its normal download location and permissions.
+   Choose a private folder outside cloud sync before downloading.
+4. [Open the saved page](#choose-a-saved-address) on a trusted device.
+   Delete it after use. The links and QR codes have no automatic expiry.
+
+The preview is single-use and lasts at most two minutes. Another preview
+or locking the file invalidates it. Workbench checks the selected accounts
+again before releasing the page. If a check expires, an account changes,
+a local rule blocks it or a link is too long, the whole download is
+cancelled. Click **Telegram QR** again to review the current selection.
+
 ## Prepare and export
 
 For addresses without credentials, use Fresh JSON.
@@ -39,6 +69,8 @@ the lowest measured latency first and keeps the file order for ties.
 The single-result mode still accepts `null` latency.
 
 ## Export from the encrypted file
+
+For [Desktop](#desktop), follow step 1 only. Steps 2–3 use the command line.
 
 **The HTML, setup links and QR codes contain plaintext credentials.**
 Use a private local folder outside the Workbench data directory. Avoid

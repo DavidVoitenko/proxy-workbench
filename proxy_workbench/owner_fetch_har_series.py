@@ -222,8 +222,23 @@ def _desktop_fixtures(payload):
     return report
 
 
+def _journal_reference(text, entry):
+    # No network access. Preserve the original text for duplicate-key checks.
+    raw = _uploaded(text, har.MAX_HAR_BYTES * har.MAX_FIXTURE_ENTRIES)
+    doc = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+    records = har.unpack_fixture_log(doc, read_only=True)
+    for sample, _ in records:
+        har_report_compare.analyze(sample, 'journal', {'owner.invalid'})
+    if type(entry) is not int or not 1 <= entry <= len(records):
+        raise ValueError
+    journal_id = har.journal_ids(har.fixture_proofs(records))[-1]
+    return dict(journal=har.journal_selection(journal_id, entry))
+
+
 def desktop(payload):
     """Inspect a saved series or compare two, without the live fetch service."""
+    if type(payload) is dict and set(payload) == {'mode', 'har', 'entry'} and payload['mode'] == 'journal_reference':
+        return _journal_reference(payload['har'], payload['entry'])
     if type(payload) is dict and set(payload) == {'mode', 'before', 'after'} and payload['mode'] == 'fixtures':
         return _desktop_fixtures(payload)
     if (type(payload) is not dict or set(payload) not in ({'before'}, {'before', 'after'})

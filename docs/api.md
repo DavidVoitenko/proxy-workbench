@@ -729,6 +729,48 @@ the same checks in the same database snapshot.
 
 For a command-line client see [one private snapshot](watch-jobs.md#take-one-private-snapshot).
 
+### Read one set of distinct private addresses
+
+Add `until_unique=N` to `matches=true` on `GET /v1/jobs/progress` to
+select exactly N different addresses across the jobs. An optional
+`min_per_job=M` reserves at least M of those addresses for each job.
+For example, request five addresses with two or more from each search.
+
+```sh
+workbench_api "$base/jobs/progress?ids=${first_id:?},${second_id:?}&matches=true&until_unique=5&min_per_job=2&sort=latency&min_valid_seconds=60" |
+  jq '.union | select(.ready) | .items[] | {job_id, proxy, valid_until}'
+```
+
+- Keep the same API key permissions and [private job requirements](#read-private-matches-for-several-jobs-together).
+  If any job is missing or hidden, the whole request returns HTTP 404
+  without addresses. A job of the wrong kind returns HTTP 400.
+- N and M are integers from 1 to 1000. M requires N. The per-job
+  `match_limit` defaults to N. Each job's approved goal still caps
+  its contribution. These effective limits must cover N in total and
+  M individually. M times the number of jobs must fit within N.
+  Invalid combinations return HTTP 400. The 1000-address limit applies
+  before deduplication. A smaller `match_limit` can hide alternatives.
+- The progress rows omit `matches`. Check the top-level `union.ready`.
+  When true, `union.items` contains N addresses with their source
+  `job_id` and measurement. The selection uses one snapshot and
+  `union.as_of` for every job. Check each `valid_until` again before use.
+- Each address counts once. As in [watch-jobs](watch-jobs.md#require-a-minimum-contribution-from-each-job),
+  the server can reassign overlapping addresses to satisfy all minima,
+  then fills the remaining places in request order and each job's
+  result order. With `sort=latency`, it ranks candidates across jobs.
+  The assigned job supplies the entire measurement.
+- A shortfall returns HTTP 200 with `union.ready=false`, `items=[]`
+  inside `union` and no addresses. `union.found` counts distinct
+  candidates up to N and `union.missing` is N minus that count.
+  If two jobs can only contribute the same address, a minimum can
+  fail even when `missing` is zero. `union.reused` counts reused
+  measurements in the delivered list.
+- The initial GET returns the current snapshot immediately. To wait
+  for a change, send its ETag with the same IDs, goal, minimum and
+  filters and add `wait_s`. HTTP 304 retains the previous snapshot.
+  On a new HTTP 200, replace it in full. Never combine addresses
+  from different polls.
+
 ### Wait for selected jobs to change
 
 For a live dashboard, first fetch the snapshot and retain its quoted

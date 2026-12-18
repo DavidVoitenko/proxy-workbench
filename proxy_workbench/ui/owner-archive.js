@@ -273,9 +273,117 @@
       ...sides.map(side => side.row), node('div', 'button-row', submit, clear), status, output));
   }
 
+  const recheck = (key, values) => uiLabel('ownerRecheck.' + key, values);
+  const live = node('details', 'advanced-accordion');
+  live.id = 'owner-recheck-panel';
+  panel.after(live);
+
+  function resetRecheck() {
+    const choose = node('button', 'button light', recheck('choose'));
+    const picker = node('input');
+    picker.type = 'file';
+    picker.accept = '.har,.json,application/json';
+    picker.hidden = true;
+    picker.setAttribute('aria-label', recheck('choose'));
+    const entry = node('select');
+    const submit = node('button', 'button', recheck('send'));
+    const clear = node('button', 'button light', t('chip.clear'));
+    clear.type = choose.type = submit.type = 'button';
+    submit.disabled = entry.disabled = true;
+    const status = node('p', 'hint');
+    status.setAttribute('role', 'status');
+    const output = node('div');
+    let journal = '';
+    let version = 0;
+    const current = ticket => ticket === version && submit.isConnected;
+    choose.addEventListener('click', () => picker.click());
+    picker.addEventListener('change', async () => {
+      const ticket = ++version;
+      const file = picker.files[0];
+      picker.value = '';
+      journal = '';
+      entry.replaceChildren();
+      output.replaceChildren();
+      status.textContent = '';
+      submit.disabled = entry.disabled = true;
+      try {
+        if (!file?.size || file.size > 131072) throw new Error();
+        const [text] = await read([file]);
+        if (!current(ticket)) return;
+        const rows = JSON.parse(text).log.entries;
+        if (!Array.isArray(rows) || !rows.length || rows.length > 32 ||
+            !rows.every(row => row.request.url === 'https://owner.invalid/' && row.request.method === 'GET' &&
+              row._workbenchFixtureSeal && row.response.content.mimeType === 'application/json')) throw new Error();
+        journal = text;
+        rows.forEach((_, index) => entry.add(new Option(String(index + 1))));
+        entry.disabled = rows.length === 1;
+        submit.disabled = false;
+        status.textContent = fields('loaded', {count: rows.length});
+      } catch {
+        if (current(ticket)) status.textContent = recheck('invalid');
+      }
+    });
+    clear.addEventListener('click', () => {
+      resetRecheck();
+      live.querySelector('button').focus();
+    });
+    entry.addEventListener('change', () => {
+      version++;
+      output.replaceChildren();
+      status.textContent = '';
+      submit.disabled = !journal;
+    });
+    submit.addEventListener('click', async () => {
+      const index = Number(entry.value);
+      if (!journal || !window.confirm(recheck('confirm', {entry: index}))) return;
+      const ticket = ++version;
+      submit.disabled = choose.disabled = entry.disabled = true;
+      output.replaceChildren();
+      status.textContent = recheck('busy');
+      try {
+        const ref = await api('/api/owner-archive', {mode: 'journal_reference', har: journal, entry: index});
+        if (!current(ticket)) return;
+        const response = await api('/api/fetch', {
+          recheck_journal: ref.journal, entry: index, confirm_get: true
+        }, {download: true});
+        const report = await response.json();
+        if (!current(ticket)) return;
+        const seconds = Number(response.headers.get('Retry-After'));
+        const pause = seconds > 0 ? recheck('pause', {seconds}) : '';
+        if (!response.ok) {
+          status.textContent = pause || recheck(response.status === 502 ? 'failed' : 'refused');
+          return;
+        }
+        const number = new Intl.NumberFormat(lang, {maximumFractionDigits: 3});
+        const metric = (title, key, delta) => [
+          title, number.format(report.before[key]), number.format(report.after[key]),
+          delta == null ? '—' : (delta > 0 ? '+' : '') + number.format(delta)
+        ];
+        output.append(table(recheck('title'),
+          [t('results.compareMetric'), label('before'), label('after'), label('delta')], [
+            metric('HTTP', 'status'), metric(recheck('size'), 'received_bytes'),
+            metric(label('duration'), 'time_ms', report.delta_ms),
+            metric(recheck('wait'), 'wait_ms', report.wait_delta_ms)
+          ]));
+        status.textContent = [recheck('done', {entry: report.entry}), pause].filter(Boolean).join(' ');
+      } catch (error) {
+        if (current(ticket)) status.textContent = recheck(error.code === 'invalid_archive' ? 'invalid' : 'failed');
+      } finally {
+        if (current(ticket)) {
+          submit.disabled = choose.disabled = false;
+          entry.disabled = entry.options.length === 1;
+        }
+      }
+    });
+    live.replaceChildren(node('summary', '', recheck('title')), node('section', 'card',
+      node('p', 'hint', recheck('intro')), node('div', 'button-row', choose, picker,
+        node('label', '', node('span', '', label('entry')), entry), submit, clear), status, output));
+  }
+
   function resetPanels() {
     reset();
     resetFields();
+    resetRecheck();
   }
   document.addEventListener('pwb:language', resetPanels);
   document.addEventListener('pwb:tab', () => { if (currentTab !== 'results') resetPanels(); });

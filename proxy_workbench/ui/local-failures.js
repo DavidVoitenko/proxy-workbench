@@ -459,6 +459,18 @@
       headline.dataset.diagnosis = overall.finding;
       summary.prepend(node('h4', '', batchLabel('whole')), headline);
     }
+    const pause = report.service_pause;
+    if (pause) {
+      const cause = pause.http_status === 429 ? 'stopRate' :
+        pause.delay === 'unspecified' ? 'stopRepeated' : 'stopGateway';
+      const message = batchLabel(cause, {number:fmt(pause.target + 1), status:pause.http_status});
+      const delay = pause.delay === 'active' ? batchLabel('stopWait', {seconds:fmt(pause.remaining_s)}) :
+        batchLabel(pause.delay === 'expired' ? 'stopExpired' : 'stopUnspecified');
+      const section = node('section', '', node('p', '', node('strong', '', message), ' ', delay),
+        node('p', 'hint', batchLabel('stopScope', {count:fmt(pause.pending)})));
+      section.dataset.servicePause = pause.delay;
+      summary.prepend(section);
+    }
     const https = httpsSummary(report.https_comparison);
     if (https) summary.append(https);
     for (const row of report.https_comparisons || []) {

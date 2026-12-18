@@ -5,11 +5,16 @@ import json
 import time
 
 from . import device_bundle, device_bundle_check, route_policy, vpn_grants, vpn_subscription
+from .vpn_exits import VpnError
 
 
 def _devices(path):
     raw = device_bundle._read(path, 32768)
     doc = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
+    return _index_devices(doc)
+
+
+def _index_devices(doc):
     if (type(doc) is not dict or set(doc) != {'schema', 'count', 'devices'}
             or doc['schema'] != vpn_subscription.REQUIREMENTS_SCHEMA or type(doc['count']) is not int
             or type(doc['devices']) is not list or not 1 <= len(doc['devices']) <= vpn_grants.MAX_ACTIVE
@@ -96,6 +101,44 @@ def _compare(row, proposed, limits, now):
     return result
 
 
+def _report(devices, clients, server, now):
+    rows = [_compare(row, clients.get(key), server['minClientVer'], now) for key, row in devices.items()]
+    ok = all(not row['reasons'] for row in rows)
+    return dict(ok=ok, code='versions_match' if ok else 'review_required',
+                server_version=server['serverVersion'], import_verified=False, devices=rows)
+
+
+def compare_active(requirements, server_json, proposals, now):
+    """Pair positional version entries with a revalidated, server-owned list only."""
+    if type(server_json) is not str or len(server_json) > device_bundle._MAX_REQUIREMENTS:
+        raise VpnError('invalid_server_requirements')
+    try:
+        raw = server_json.encode('utf-8')
+    except UnicodeError:
+        raise VpnError('invalid_server_requirements') from None
+    server = device_bundle.parse_server_requirements(raw)
+    try:
+        devices = _index_devices(requirements)
+    except (ValueError, KeyError, TypeError):
+        raise VpnError('invalid_subscription_requirements') from None
+    if type(proposals) is not list or len(proposals) != len(devices):
+        raise VpnError('invalid_client')
+    clients = {}
+    for key, item in zip(devices, proposals):
+        if item is None:
+            continue
+        if (type(item) is not dict or set(item) != {'program', 'version'}
+                or item['program'] not in device_bundle_check.PROGRAMS.values()
+                or devices[key]['client'] is None):
+            raise VpnError('invalid_client')
+        try:
+            device_bundle_check.release(item['version'])
+        except VpnError:
+            raise VpnError('invalid_client') from None
+        clients[key] = (item['program'], item['version'])
+    return _report(devices, clients, server, now)
+
+
 def main(argv=None):
     parser = device_bundle._Parser(prog='proxy-workbench vpn-compat',
                                    description=__doc__, allow_abbrev=False)
@@ -125,12 +168,9 @@ def main(argv=None):
         print(json.dumps(dict(ok=False, code=error)))
         return 2
 
-    now = time.time()
-    rows = [_compare(row, clients.get(key), server['minClientVer'], now) for key, row in devices.items()]
-    ok = all(not row['reasons'] for row in rows)
-    print(json.dumps(dict(ok=ok, code='versions_match' if ok else 'review_required',
-                          server_version=server['serverVersion'], import_verified=False, devices=rows)))
-    return 0 if ok else 2
+    report = _report(devices, clients, server, time.time())
+    print(json.dumps(report))
+    return 0 if report['ok'] else 2
 
 
 if __name__ == '__main__':

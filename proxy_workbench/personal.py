@@ -486,6 +486,7 @@ class PersonalDesk:
         self.progress = {}
         self._remaining = None
         self._family_preview = None
+        self._telegram_preview = None
         self._check_seed = secrets.token_bytes(32)
         self._check_waits = {}
         self.closed = False
@@ -1566,6 +1567,7 @@ class PersonalDesk:
         if self._remaining and any(value[0] == 'file' for value in self._remaining.pending.values()):
             self._remaining = None
         self._family_preview = None
+        self._telegram_preview = None
         self._udp_observations.clear()
         self._file.close()
         self._file = None
@@ -1849,6 +1851,9 @@ class PersonalDesk:
             return self.listing()
         if action == 'import':
             return self.add(body)
+        if action in ('telegram-preview', 'telegram-export'):
+            from . import telegram_profile
+            return telegram_profile.desktop(self, action, body)
         if action == 'export-templates':
             from .export_templates import library
             return library(self.path.parent, body)

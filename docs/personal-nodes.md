@@ -20,8 +20,9 @@ local files within the same limits. You can also combine two to four
 personal HTTPS subscriptions in
 [Desktop](#check-private-https-subscriptions-in-desktop) or the
 [CLI](#combine-private-https-subscriptions-in-the-cli).
-The CLI can also [mix files and subscriptions](#mix-files-and-subscriptions-in-the-cli)
-for a check against one service you operate.
+To check one service you operate, mix local files and subscriptions
+in [Desktop](#mix-files-and-subscriptions-in-desktop) or the
+[CLI](#mix-files-and-subscriptions-in-the-cli).
 On macOS and Linux, use a regular file owned by you
 with mode 0600 or 0400 and no extra hard links. On Windows use Python
 3.13 or later on a fixed drive, absolute local paths and an owner-only
@@ -239,8 +240,8 @@ passed row from Results or export a profile. Re-enter the paths and
 hostnames in Gateway after a reload. The results show only file and
 row numbers for the sources. Editing or replacing even a file containing
 only duplicates invalidates the review and stops a running port.
-For URL files, use the [subscription controls](#check-private-https-subscriptions-in-desktop)
-instead of **Additional .conf files**.
+For URL files, use the [subscription controls](#check-private-https-subscriptions-in-desktop).
+To include both kinds of files, use the [mixed check](#mix-files-and-subscriptions-in-desktop).
 
 For **Android pool**, enter the combined row numbers of passed Trojan
 nodes in import order. For **Split TUN**, choose one passed row. Check
@@ -668,6 +669,47 @@ duplicates. Remote contents are checked only at approved downloads.
 Desktop keeps results and continuation data in memory. These checks
 cannot export profiles or save a list snapshot.
 
+### Mix files and subscriptions in Desktop
+
+In **Gateway → Personal nodes**, disable gateway LAN access. Choose
+**Check local files and HTTPS subscriptions together**. Use only your
+own nodes, subscriptions and one HTTPS service you operate.
+
+1. Enter the full path to your first [private .conf file](#prepare-a-private-list).
+   For a URL file, select **The first file contains a subscription URL**.
+   Enter your HTTPS service hostname separately.
+2. Use **Add local node file** and **Add subscription** in the order you
+   want. Include at least one local node file and one to four subscriptions.
+   Keep each [HTTPS URL](#fetch-a-pinned-private-subscription) inside a
+   separate private file. For each subscription, enter its exact hostname
+   and the SHA-256 of the expected response from a trusted source as 64
+   lowercase hex digits. Local node files and responses together must
+   fit in eight input rows and 16 KiB, including duplicates.
+3. Choose **Review sources**. Verify the numbered paths, hostnames, digests,
+   target and direct GET count before approving the downloads. Each
+   publisher sees your IP. Desktop verifies every response before showing
+   the combined rows. The first occurrence sets a node's number. **Also in**
+   identifies later copies by file and row. No nodes have been contacted.
+4. Check the protocols and row numbers, then approve **Fetch again and
+   check nodes**. Desktop verifies all inputs again and stops before any
+   node check if a response has changed. Each distinct node receives one
+   check against your service. A service refusal ends the series.
+5. After an interruption, choose **Review unfinished rows**. To use a
+   passed row instead, set the port lifetime and choose **Review this node
+   in Gateway** beside that row in Gateway or Results. Approve both steps
+   again. **Fetch again and open checked port** rechecks only that row.
+   Follow the [application setup steps](#check-nodes-in-desktop) to use
+   the temporary loopback port.
+
+Keep the same files, order, digests, target, core, network and local
+policy. Re-enter the inputs after a reload. Each approval lasts up to
+one minute within the original five-minute window. If a download is
+cancelled before the next probe, review again with fresh approvals.
+Completed rows remain available. The first new probe consumes the shared
+opportunity to continue or open a port. A live port monitors every
+input file, even one contributing only duplicates. Desktop does no
+background refresh and offers no profile export for this mode.
+
 ### Open a subscription port in Desktop
 
 In **Gateway → Personal nodes**, disable gateway LAN access and choose
@@ -1054,6 +1096,11 @@ Stopping the client can also restore a direct route. This file is separate
 from the administrator-installed default-route service.
 
 ## Verification scope
+
+The [mixed Desktop tests](../tests/test_mixpanel236.py) cover both source
+orders, separate approvals, changes between downloads, interrupted
+continuation and opening a passed row from Results in loopback Chrome.
+Publishers, probes and the core are simulated.
 
 The [mixed CLI tests](../tests/test_mix235.py) use simulated publishers,
 core and probes. They cover interleaved sources, duplicate locations,

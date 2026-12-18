@@ -2,13 +2,16 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import ExitStack
 import hashlib
 import hmac
 import io
 import json
 import re
 import secrets
+import signal
 import socket
+import threading
 import time
 
 from . import gateway, route_listener, trusted_networks_linux as linux
@@ -24,9 +27,34 @@ _AUTH = (b'HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Bas
          b'Connection: close\r\nContent-Length: 0\r\n\r\n')
 
 
+def _limits(port, seconds, max_bytes):
+    return (type(port) is int and (port == 0 or 1024 <= port <= 65535)
+            and type(seconds) is int and 1 <= seconds <= 900
+            and type(max_bytes) is int and 1 <= max_bytes <= 64 * 1024 ** 2)
+
+
+def _token(value):
+    return type(value) is str and re.fullmatch('[a-zA-Z0-9_-]{43}', value) and len(set(value)) >= 12
+
+
+def _ports(ports, slots):
+    if type(ports) is not dict or ports.keys() != set(map(str, slots)):
+        raise ValueError
+    tokens, numbers = set(), set()
+    for spec in ports.values():
+        if (type(spec) is not dict or spec.keys() != {'token', 'review', 'port', 'seconds', 'max_bytes'}
+                or not _limits(spec['port'], spec['seconds'], spec['max_bytes'])
+                or not _token(spec['token']) or spec['token'] in tokens or spec['port'] in numbers):
+            raise ValueError
+        _validate_review(spec['review'])
+        tokens.add(spec['token'])
+        if spec['port']:
+            numbers.add(spec['port'])
+
+
 def _service(stream, args):
     checking = args.preflight is not None
-    limit = 16384 if checking else 1024
+    limit = 32768 if args.start_ports else 16384 if checking else 1024
     try:
         if stream is None or stream.isatty():
             raise ValueError
@@ -40,6 +68,11 @@ def _service(stream, args):
             raise ValueError
         public_ipv4(data['address'])
         fields = data.keys() - {'host', 'address'}
+        if args.start_ports:
+            if fields != {'ports'}:
+                raise ValueError
+            _ports(data['ports'], args.start_ports)
+            return data
         if checking:
             if not fields and not args.require_review:
                 return data
@@ -49,10 +82,11 @@ def _service(stream, args):
             return data
         if fields != ({'token', 'review'} if args.require_review else {'token'}):
             raise ValueError
-        token = data['token']
-        if not re.fullmatch('[a-zA-Z0-9_-]{43}', token) or len(set(token)) < 12:
+        if not _token(data['token']):
             raise ValueError
         return data
+    except VpnError:
+        raise
     except (ValueError, TypeError, OSError, RecursionError):
         raise VpnError('invalid_mobile_service') from None
 
@@ -98,21 +132,30 @@ def _review(slot, host, route, salt):
     return salt + hashlib.sha256(evidence + route.fingerprint).hexdigest()
 
 
-def _match(review, slot, host, route):
+def _validate_review(review):
     if type(review) is not str or not re.fullmatch('[0-9a-f]{96}', review):
         raise VpnError('invalid_mobile_review')
+
+
+def _match(review, slot, host, route):
+    _validate_review(review)
     if not hmac.compare_digest(review, _review(slot, host, route, review[:32])):
         raise VpnError('mobile_path_mismatch')
 
 
-def _preflight(args, stream, report):
-    slots = args.preflight
+def _selection(args, slots):
+    if args.preflight is not None and args.start_ports is not None:
+        raise VpnError('invalid_arguments')
     if (any(value is not None for value in (args.select, args.gateway, args.diagnostic_port,
                                            args.seconds, args.max_bytes))
-            or len(set(slots)) != len(slots) or not all(1 <= slot <= 64 for slot in slots)):
+            or not slots or len(set(slots)) != len(slots) or not all(1 <= slot <= 64 for slot in slots)):
         raise VpnError('invalid_arguments')
     if not args.confirm_owned_service:
         raise VpnError('confirmation_required')
+
+
+def _preflight(args, stream, report):
+    slots = args.preflight
     data = _service(stream, args)
     host, address, reviews = data['host'], data['address'], data.get('reviews')
     rows = []
@@ -228,41 +271,43 @@ async def _hello(reader, host):
 
 
 class _Port:
-    def __init__(self, args, stream):
-        self.slot = args.select
-        data = _service(stream, args)
-        self.host, self.address = data['host'], data['address']
-        self.token = data['token'].encode('ascii')
-        self.route = _route(self.slot, self.address)
-        if args.require_review:
-            _match(data['review'], self.slot, self.host, self.route)
-        self.budget = TrafficBudget(args.max_bytes)
+    def __init__(self, slot, host, address, spec):
+        self.slot, self.host, self.address = slot, host, address
+        self.token = spec['token'].encode('ascii')
+        self.number, self.seconds, self.maximum = spec['port'], spec['seconds'], spec['max_bytes']
+        self.budget = TrafficBudget(self.maximum)
+        self.checking = asyncio.Lock()
+        self.server = None
+        self.ready = False
         self.stop = asyncio.Event()
         self.failure = None
-        self.clients = set()
+        self.clients = {}
 
     def remaining(self):
         return min(self.deadline - time.monotonic(), self.wall - time.time())
 
-    def check(self, *, fresh=False):
+    def require_active(self):
         if self.stop.is_set() or self.remaining() <= 0 or self.budget.exhausted:
             raise TrafficLimit
-        # Deliberately pause forwarding during each bounded observation.
-        if fresh or time.monotonic() >= self.next_read:
-            try:
-                _route(self.slot, self.address, self.route)
-            except VpnError as exc:
-                # Block sibling relay tasks before yielding to the event loop.
-                self.failure = exc
-                self.stop.set()
-                raise
-            self.next_read = time.monotonic() + 2
-            if self.remaining() <= 0:
-                raise TrafficLimit
+
+    async def check(self, *, fresh=False):
+        # Pause both directions of this port during a bounded observation.
+        # Other modems and their deadlines must not wait for its system bus.
+        async with self.checking:
+            self.require_active()
+            if fresh or time.monotonic() >= self.next_read:
+                try:
+                    await asyncio.to_thread(_route, self.slot, self.address, self.route)
+                except VpnError as exc:
+                    self.failure = exc
+                    self.stop.set()
+                    raise
+                self.next_read = time.monotonic() + 2
+                self.require_active()
 
     async def copy(self, reader, writer, transfer):
         while data := await asyncio.wait_for(reader.read(16384), 30):
-            self.check()
+            await self.check()
             transfer.write(writer, data)
             await writer.drain()
         writer.write_eof()
@@ -277,15 +322,15 @@ class _Port:
                     writer.write(refusal)
                     await writer.drain()
                     return
-            self.check(fresh=True)
+            await self.check(fresh=True)
             async with asyncio.timeout(8):
                 upstream, remote = await _connect(self.route, self.address)
-            self.check(fresh=True)
+            await self.check(fresh=True)
             writer.write(b'HTTP/1.1 200 Connection Established\r\n\r\n')
             async with asyncio.timeout(5):
                 await writer.drain()
                 hello = await _hello(reader, self.host)
-            self.check()
+            await self.check()
             transfer.write(remote, hello)
             await remote.drain()
             tasks = (asyncio.create_task(self.copy(reader, remote, transfer)),
@@ -316,64 +361,157 @@ class _Port:
                         channel.close()
 
     def accept(self, reader, writer):
-        if (len(self.clients) >= 4 or self.stop.is_set() or self.remaining() <= 0
+        if (not self.ready or len(self.clients) >= 4 or self.stop.is_set() or self.remaining() <= 0
                 or (writer.get_extra_info('peername') or ('',))[0] != _LOCAL):
             writer.close()
             return
         task = asyncio.create_task(self.client(reader, writer))
-        self.clients.add(task)
+        self.clients[task] = writer
         task.add_done_callback(self.finished)
 
     def finished(self, task):
-        self.clients.discard(task)
+        self.clients.pop(task)
         if not task.cancelled() and task.exception() is not None:
             self.failure = VpnError('mobile_port_unavailable')
             self.stop.set()
 
-    async def serve(self, args, report):
-        with _bound(self.route):  # detect unsupported/denied device binding before advertising readiness
-            pass
-        self.deadline = time.monotonic() + args.seconds
-        self.wall = time.time() + args.seconds
+    async def reserve(self):
+        self.server = await asyncio.start_server(self.accept, _LOCAL, self.number, limit=16384,
+                                                 reuse_address=False, start_serving=False)
+        self.number = self.server.sockets[0].getsockname()[1]
+
+    def activate(self):
+        self.deadline = time.monotonic() + self.seconds
+        self.wall = time.time() + self.seconds
         self.next_read = time.monotonic() + 2
-        server = await asyncio.start_server(self.accept, _LOCAL, args.diagnostic_port, limit=16384, reuse_address=False)
-        try:
-            report(state='listening', selected=self.slot, host=_LOCAL, port=server.sockets[0].getsockname()[1],
-                   username='workbench', seconds=args.seconds, max_bytes=args.max_bytes)
-            while not self.stop.is_set() and self.remaining() > 0 and not self.budget.exhausted:
-                try:
-                    await asyncio.wait_for(self.stop.wait(), min(self.remaining(), 2))
-                except TimeoutError:
-                    self.check()
-        except TrafficLimit:
-            pass
-        finally:
-            self.stop.set()
-            server.close()
-            for task in self.clients:
+        self.ready = True
+        return dict(port=self.number, seconds=self.seconds, max_bytes=self.maximum)
+
+    async def close(self):
+        self.stop.set()
+        if self.server is not None:
+            self.server.close()
+            # Cancellation can precede the very first step of client().
+            # Its finally clause then never runs, so close this side here.
+            for task, writer in self.clients.items():
+                writer.transport.abort()
                 task.cancel()
             await asyncio.gather(*self.clients, return_exceptions=True)
-            await server.wait_closed()
+            await self.server.wait_closed()
+            self.server = None
+
+    async def observe(self):
+        try:
+            while not self.stop.is_set():
+                await asyncio.sleep(2)
+                await self.check()
+        except (TrafficLimit, VpnError):
+            pass
+        except Exception:
+            self.failure = VpnError('mobile_port_unavailable')
+        finally:
+            self.stop.set()
+
+    async def serve(self, report, group):
+        observer = asyncio.create_task(self.observe())
+        try:
+            await asyncio.wait_for(self.stop.wait(), max(0, self.remaining()))
+            reason = 'signal'
+        except TimeoutError:
+            reason = 'expired'
+        finally:
+            observer.cancel()
+            await self.close()
+            await asyncio.gather(observer, return_exceptions=True)
         if self.failure:
-            raise self.failure
-        report(state='stopped', selected=self.slot, used_bytes=self.budget.snapshot()['used_bytes'],
-               reason='traffic_limit' if self.budget.exhausted else 'expired')
+            if not group:
+                raise self.failure
+            reason = self.failure.code
+        elif self.budget.exhausted:
+            reason = 'traffic_limit'
+        elif self.remaining() <= 0:
+            reason = 'expired'
+        report(state='stopped', selected=self.slot, used_bytes=self.budget.snapshot()['used_bytes'], reason=reason)
+
+
+async def _serve(data, slots, report, group):
+    ports = [_Port(slot, data['host'], data['address'], data['ports'][str(slot)]) for slot in slots]
+    loop = asyncio.get_running_loop()
+    interrupted = None
+
+    def stop(number, frame):
+        nonlocal interrupted
+        interrupted = number
+        for port in ports:
+            loop.call_soon_threadsafe(port.stop.set)
+
+    with ExitStack() as stack:
+        if threading.current_thread() is threading.main_thread():
+            for sig in (signal.SIGINT, signal.SIGTERM):
+                previous = signal.signal(sig, stop)
+                stack.callback(signal.signal, sig, previous)
+        routes = await asyncio.gather(*(asyncio.to_thread(_route, p.slot, p.address) for p in ports))
+        if interrupted:
+            return 128 + interrupted
+        observed = set()
+        for port, route in zip(ports, routes):
+            spec = data['ports'][str(port.slot)]
+            if 'review' in spec:
+                _match(spec['review'], port.slot, port.host, route)
+            keys = (route.physical, route.interface, route.index)
+            if not observed.isdisjoint(keys):
+                raise VpnError('network_ambiguous')
+            observed.update(keys)
+            port.route = route
+        for port in ports:
+            with _bound(port.route):
+                pass
+
+        try:
+            # Reserve fixed numbers first so automatic assignment cannot steal
+            # them. A partially started group cannot accept a single client.
+            for port in sorted(ports, key=lambda p: p.number == 0):
+                await port.reserve()
+            for port in ports:
+                await port.server.start_serving()
+            if interrupted:
+                return 128 + interrupted
+            details = dict(state='listening', host=_LOCAL, username='workbench')
+            if group:
+                report(**details, slots=[dict(slot=p.slot, **p.activate()) for p in ports])
+            else:
+                report(**details, selected=ports[0].slot, **ports[0].activate())
+            await asyncio.gather(*(port.serve(report, group) for port in ports))
+        finally:
+            await asyncio.gather(*(port.close() for port in ports))
+        if interrupted:
+            return 128 + interrupted
+        return 3 if any(p.failure for p in ports) else 0
 
 
 def run(args, stream, report):
-    if args.preflight is not None:
-        return _preflight(args, stream, report)
-    if (args.select is None or not 1 <= args.select <= 64 or args.gateway is not None
-            or args.diagnostic_port is None or not (args.diagnostic_port == 0 or 1024 <= args.diagnostic_port <= 65535)
-            or args.seconds is None or not 1 <= args.seconds <= 900
-            or args.max_bytes is None or not 1 <= args.max_bytes <= 64 * 1024 ** 2):
-        raise VpnError('invalid_arguments')
-    if not args.confirm_owned_service:
-        raise VpnError('confirmation_required')
+    group = args.start_ports is not None
+    if group or args.preflight is not None:
+        slots = args.start_ports if group else args.preflight
+        _selection(args, slots)
+        if not group:
+            return _preflight(args, stream, report)
+        data = _service(stream, args)
+    else:
+        if (args.select is None or not 1 <= args.select <= 64 or args.gateway is not None
+                or not _limits(args.diagnostic_port, args.seconds, args.max_bytes)):
+            raise VpnError('invalid_arguments')
+        if not args.confirm_owned_service:
+            raise VpnError('confirmation_required')
+        data = _service(stream, args)
+        slots = [args.select]
+        spec = dict(port=args.diagnostic_port, seconds=args.seconds, max_bytes=args.max_bytes, token=data['token'])
+        if args.require_review:
+            spec['review'] = data['review']
+        data['ports'] = {str(args.select): spec}
     try:
-        asyncio.run(_Port(args, stream).serve(args, report))
+        return asyncio.run(_serve(data, slots, report, group))
     except OSError:
         raise VpnError('mobile_port_unavailable') from None
     except KeyboardInterrupt:
         return 130
-    return 0

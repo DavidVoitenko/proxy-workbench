@@ -145,7 +145,7 @@ proxy-workbench region-presets update --source ./updates --data ./data --public-
 
 `--confirm` authorizes installation for the duration of this command.
 Each installation replaces the entire available country list. The country
-filter only requires that the new release include the named country.
+filter requires the new release to include every named country.
 No checks start and no form fields change. Review the new release with
 `show` or Desktop before applying it. Checks pinned to an earlier revision
 require a new review. With `--source`, the watcher downloads nothing and
@@ -158,7 +158,7 @@ installs no service.
 - Each pass writes one JSON line. On success, `status` is `installed` or
   `unchanged`. The latter means that the same signed settings were already
   installed. The summary includes `revision` and the number of `rejected`
-  candidates, including files that lack the requested country.
+  candidates, including files that lack any requested country.
 - An empty or entirely unsuitable directory reports `no_matching_release`.
   Different signed settings at the highest eligible revision or a conflict
   with the installed revision report `revision_conflict`. Older revisions
@@ -170,6 +170,29 @@ installs no service.
 - A `directory_sync_failed` warning means the new revision is already
   visible but the filesystem could not confirm durability. Check the disk
   and verify the installed revision again after a restart.
+
+## Update several countries together
+
+Repeat `--country` once for each country you need. Include your current
+Desktop country to keep it available. For example, to keep Germany and
+update the Netherlands in the same operation, run
+
+```sh
+proxy-workbench region-presets update --source ./updates --data ./data \
+  --public-key "$PUBLIC_KEY" --country DE --country NL --confirm
+```
+
+One confirmation installs the highest valid signed revision containing
+both codes. The same filter works with `--watch` and approved mirrors.
+Codes are case insensitive. Repeating a code has no extra effect.
+The updater never combines countries from different files. If every
+candidate lacks at least one requested country, `no_matching_release`
+leaves the previous catalog in place.
+
+Check `revision` and `countries` in the result. The list covers the full
+signed release. Countries you omitted can disappear if the operator
+removed them. The CLI leaves the Desktop selection and form unchanged.
+Review each new preset with `show` or Desktop before applying it.
 
 ## Automatic remote updates
 

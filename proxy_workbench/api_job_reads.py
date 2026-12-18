@@ -200,8 +200,37 @@ def progress_matches(service, call, ids, collections, pools):
     # Conditional requests have their own wake-up and lifetime bounds. Only
     # coalesce initial scans, under the same key, grants and exact ID order.
     if type(call) is apiv1._MatchCall and not call.offered:
-        return private_find_api._parallel_read(service, call, read)
-    return read(call)
+        page = private_find_api._parallel_read(service, call, read)
+    else:
+        page = read(call)
+    if 'until_unique' not in call.query or (type(page) is apiv1.MatchRead and page.not_modified):
+        return page
+    return _union_page(page, call.query)
+
+
+def _union_page(page, query):
+    from .match_union import unique_matches
+
+    # An in-flight peer may still need the original per-job selections to
+    # validate its own snapshot. Project onto new progress rows for the wire.
+    progress = [row.copy() for row in page['items']]
+    selections = [dict(row.pop('matches'), job_id=row['id']) for row in progress]
+    target = query['until_unique']
+    minimum = query.get('min_per_job', 0)
+    caps = [item['found'] + item['missing'] for item in selections]
+    if sum(caps) < target:
+        raise apiv1.field_error('until_unique', 'exceeds the combined job limits')
+    if min(caps) < minimum:
+        raise apiv1.field_error('min_per_job', 'exceeds an individual job limit')
+    union = unique_matches(selections, target, query.get('sort'), minimum)
+    if union is None:
+        found = min(target, len({row['proxy'] for item in selections for row in item['items']}))
+        union = dict(type='matches.union', ready=False, as_of=selections[0]['as_of'],
+                     found=found, missing=target - found, reused=0, items=[])
+    else:
+        union['ready'] = True
+    result = dict(page, items=progress, union=union)
+    return apiv1.MatchRead(result, page.tag) if type(page) is apiv1.MatchRead else result
 
 
 def _progress_matches(service, call, ids, collections, pools, previous):
@@ -209,6 +238,8 @@ def _progress_matches(service, call, ids, collections, pools, previous):
 
     options = {key: call.query[key] for key in ('sort', 'max_latency_ms', 'min_valid_seconds', 'match_limit')
                if key in call.query}
+    if 'until_unique' in call.query:
+        options.setdefault('match_limit', call.query['until_unique'])
     minimum = options.get('min_valid_seconds', 0)
     batch = private_find_api._MatchPoll(service, call) if type(call) is apiv1._MatchCall else None
     deadline = time.monotonic() + call.deadline_s if call.deadline_s else None
@@ -219,6 +250,8 @@ def _progress_matches(service, call, ids, collections, pools, previous):
 
     with service._job_reader(stream=True) as store:
         visible = {} if store is None else store.progress_many(ids, collection_ids=collections, pool_ids=pools)
+        if 'until_unique' in call.query and any(job_id not in visible for job_id in ids):
+            raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
         result = progress_summary(ids, visible)
         if not visible:
             return result

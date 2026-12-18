@@ -1539,6 +1539,46 @@ digests and scope tags. Keep original private files. Browser selection
 cannot verify permissions, and offline comparison cannot authenticate
 the HMACs or establish recording order.
 
+### Recheck one GET through the second group
+
+Use **Results → Recheck one GET through the second group** for one live
+comparison against a recent verified JSON journal from your own service.
+
+1. Set up the [verified JSON response](#record-a-verified-test-response)
+   and two [manual groups](group-ports.md) on separate ports with disjoint
+   selections of your own checked endpoints. Before starting Desktop set
+   `PROXY_WORKBENCH_FETCH_GROUP` to the primary ID and export
+   `PROXY_WORKBENCH_FETCH_COMPARE_GROUP` with the second ID. Start both
+   groups. Any country chosen for the recording must match both filters.
+2. Save an [owner-har fixture log](#keep-and-repeat-several-verified-checks-in-one-har)
+   through the primary group or [export a verified monitor journal](#keep-verified-json-in-desktop).
+   Keep the original private file. Leave both listeners running.
+3. In Results click **Choose JSON journal**, select the saved file
+   (up to 128 KiB and 32 entries) and choose **Entry**, numbered from 1.
+   Click **Recheck selected GET** and confirm that single request. Cancel
+   to leave the service untouched. Each entry allows one attempt within
+   two minutes of its original GET. Opening a file never renews this time.
+4. Compare status, body size, transfer duration and wait for response
+   headers. A positive time change means the second transfer took longer.
+   Success requires both responses to match the same approved JSON bytes
+   and the service to allow recording. A mismatch or missing consent fails
+   verification. Observe any reported pause in full.
+
+Desktop checks the whole file and the selected entry against recent
+in-memory records before connecting. It uses the configured page, signer,
+original preset and country selection for a freshly signed GET through
+the approved second group. No request data from the file is sent to the
+service. The comparison never retries or writes a new recording. Different
+groups do not establish different public exit IPs.
+
+Only the last 32 eligible journal records are retained for this check.
+Restarting Desktop or either listener, clearing the source monitor,
+changing the request scope or revoking approval invalidates the affected
+records. A pause on either listener or the service blocks the check.
+To revoke comparisons, unset `PROXY_WORKBENCH_FETCH_COMPARE_GROUP` and
+restart Desktop. **Clear**, a language change or leaving Results discards
+the local selection and report. It cannot recall a GET already sent.
+
 ## Read the response
 
 With recording off, an HTTP 200 envelope reports the **site** status separately.

@@ -32,6 +32,13 @@
   mode.add(subscriptionMode);
   const checkMode = new Option('', 'subscription_check');
   mode.add(checkMode);
+  const mixedMode = new Option('', 'mixed_check');
+  mode.add(mixedMode);
+  const firstRemote = el('input'), firstLabel = el('span');
+  Object.assign(firstRemote, {type:'checkbox', autocomplete:'off'});
+  firstRemote.addEventListener('change', reset);
+  const firstKind = el('label', 'check-label', firstRemote, firstLabel);
+  let mixedRow = 0;
   const publisher = el('input'), pin = el('input');
   Object.assign(publisher, {placeholder:'profiles.example.test', maxLength:253});
   pin.pattern = '[0-9a-f]{64}';
@@ -47,38 +54,50 @@
   const captions = fields.map(() => el('span', 'hint'));
   let tun = null, android = null;
   const ordered = () => !tun && !android && mode.value === 'ordered';
-  const checkingLists = () => mode.value === 'subscription_check';
+  const mixed = () => !tun && !android && mode.value === 'mixed_check';
+  const checkingLists = () => mixed() || mode.value === 'subscription_check';
   const subscription = () => !tun && !android && (checkingLists() || mode.value === 'subscription');
-  const lists = [], listFields = el('div'), listHint = el('p', 'hint');
-  const addList = button(() => {
-    if (lists.length >= 3 || busy || running()) return;
-    const inputs = [path, publisher, pin].map(template => {
+  const remoteLists = [], mixedLists = [], listFields = el('div'), listHint = el('p', 'hint');
+  const lists = () => mixed() ? mixedLists : remoteLists;
+  const listCount = () => Number(!mixed() || firstRemote.checked) + lists().filter(item => item.remote).length;
+  function addSource(remote) {
+    if (lists().length >= 7 || busy || running() || (remote ? listCount() >= 4 : !mixed())) return;
+    const inputs = (remote ? [path, publisher, pin] : [path]).map(template => {
       const input = template.cloneNode();
       input.value = '';
+      input.placeholder = remote && template === path ? '/…/source.conf' : template.placeholder;
+      if (!remote) input.placeholder = '/…/nodes.conf';
       input.addEventListener('input', reset);
       input.addEventListener('change', reset);
       return input;
     });
     const labels = inputs.map(() => el('span', 'hint'));
     const group = el('div', 'field-grid two', ...inputs.map((input, i) => el('label', '', labels[i], input)));
-    lists.push({inputs, labels, group});
+    lists().push({inputs, labels, group, remote});
     listFields.append(group);
     reset();
     inputs[0].focus();
-  });
+  }
+  const addList = button(() => addSource(true));
+  const addFile = button(() => addSource(false));
   const removeList = button(() => {
-    if (!lists.length || busy || running()) return;
-    lists.pop().group.remove();
+    if (!lists().length || busy || running()) return;
+    lists().pop().group.remove();
     reset();
   });
-  const subscriptions = el('div', '', listHint, listFields, el('div', 'button-row', addList, removeList));
+  const subscriptions = el('div', '', listHint, listFields, el('div', 'button-row', addFile, addList, removeList));
   const androidRows = el('input');
   Object.assign(androidRows, {maxLength:15, autocomplete:'off', required:true, spellcheck:false});
   androidRows.addEventListener('input', reset);
   function selection() {
+    const extraLists = lists().map(list => list.inputs.map(f => f.value));
+    if (mixed()) {
+      const first = firstRemote.checked ? [path.value, publisher.value, pin.value] : [path.value];
+      return {sources:[first, ...extraLists], target:target.value, serve:mixedRow || 0, seconds:Number(seconds.value)};
+    }
     const source = {path:path.value, target:target.value,
       ...(subscription() ? {subscription_host:publisher.value, fetch_sha256:pin.value} : additional())};
-    if (subscription() && lists.length) source.add_subscription = lists.map(list => list.inputs.map(f => f.value));
+    if (subscription() && extraLists.length) source.add_subscription = extraLists;
     if (android) return {...source, ...android, rows:androidRows.value};
     if (tun) return {...source, ...tun, route_ip:address.value, platform:platform.value};
     return {...source, serve:checkingLists() ? 0 : ordered() || subscription() ? orderRows.value : Number(mode.value), seconds:Number(seconds.value)};
@@ -91,7 +110,10 @@
     field.addEventListener('change', reset);
     return el('label', '', captions[i], field);
   }));
-  const review = button(() => request(subscription() ? 'subscription_preview' : 'preview'), true);
+  const review = button(() => {
+    mixedRow = 0;
+    request(subscription() ? 'subscription_preview' : 'preview');
+  }, true);
   const refresh = button(() => request('status'));
   const retry = button(() => reviewSaved(null));
   const erase = button(() => request('clear'));
@@ -189,6 +211,7 @@
     clearTimeout(expired);
     discard();
     token = chosen = '';
+    mixedRow = 0;
     for (const check of checks) check.checked = false;
     summary.textContent = '';
     if (!running()) current = {};
@@ -214,6 +237,7 @@
       if (['stale_review','review_changed','review_expired','network_changed','profile_changed'].includes(current.code))
         return shared('changed');
       if (current.code === 'cleanup_unconfirmed') return shared('unknown');
+      if (mixed()) return text('mixedInvalid');
       if (subscription() || current.code?.includes('subscription')) return text('subscriptionFailed');
       return text('invalid');
     }
@@ -255,11 +279,13 @@
     if (busy || running() || !latest || latest.stale) return;
     if (typeof showTab === 'function') showTab('gateway');
     tun = android = null;
-    if (latest.subscription) {
+    if (latest.mixed) mode.value = 'mixed_check';
+    else if (latest.subscription) {
       mode.value = row ? 'subscription' : 'subscription_check';
       if (row) orderRows.value = String(row);
     } else mode.value = String(row || 0);
     reset();
+    if (latest.mixed && row) mixedRow = String(row);
     panel.scrollIntoView({block:'nearest'});
     // The browser must still supply the original path and domain. A different
     // tab never learns either one from a result or from the history action.
@@ -304,7 +330,7 @@
     title.textContent = text('title');
     intro.textContent = text('intro');
     intro.hidden = subscription() || ordered() || !!current.active_row;
-    const listHints = checkingLists() || current.selection === 'checked_row' ? 'checkListsHint' : 'subscriptionHint';
+    const listHints = mixed() ? 'mixedTarget' : checkingLists() || current.selection === 'checked_row' ? 'checkListsHint' : 'subscriptionHint';
     targetsHint.textContent = text(subscription() ? listHints : ordered() || current.active_row ? 'orderHint' : 'targetsHint');
     for (const [i, name] of [shared('path'), text('target'), shared('mode'), text('subscriptionHost'),
       text('subscriptionPin'), text('orderRows'), shared('seconds')].entries())
@@ -314,28 +340,43 @@
     orderMode.textContent = text('ordered');
     subscriptionMode.textContent = text('subscription');
     checkMode.textContent = text('checkLists');
+    mixedMode.textContent = text('mixedCheck');
+    if (mixed()) {
+      if (!firstKind.isConnected) form.before(firstKind);
+      firstLabel.textContent = text('firstRemote');
+      firstRemote.disabled = busy || running() || (!firstRemote.checked && listCount() >= 4);
+    } else firstKind.remove();
     subscriptions.hidden = !subscription();
-    listHint.textContent = text('listsHint');
+    listHint.textContent = text(mixed() ? 'mixedHint' : 'listsHint');
     addList.textContent = text('addList');
-    removeList.textContent = text('removeList');
-    addList.hidden = lists.length >= 3;
-    removeList.hidden = !lists.length;
-    addList.disabled = removeList.disabled = busy || running();
-    lists.forEach(({inputs, labels}, index) => {
+    addFile.textContent = text('addNodeFile');
+    removeList.textContent = text(mixed() ? 'removeSource' : 'removeList');
+    addList.hidden = listCount() >= 4 || lists().length >= 7;
+    addFile.hidden = !mixed() || lists().length >= 7;
+    removeList.hidden = !lists().length;
+    addList.disabled = addFile.disabled = removeList.disabled = busy || running();
+    if (listFields.firstElementChild !== (lists()[0]?.group || null))
+      listFields.replaceChildren(...lists().map(item => item.group));
+    lists().forEach(({inputs, labels, remote}, index) => {
       inputs.forEach((input, i) => {
         input.disabled = !subscription() || busy || running();
-        labels[i].textContent = text('listField', {index:index + 2, field:captions[[0,3,4][i]].textContent});
+        const field = captions[[0,3,4][i]].textContent;
+        labels[i].textContent = text(mixed() ? remote ? 'remoteField' : 'localField' : 'listField',
+          {index:index + 2, field});
       });
     });
+    if (mixed()) captions[0].textContent = text(firstRemote.checked ? 'remoteField' : 'localField',
+      {index:1, field:shared('path')});
     form.className = subscription() ? 'field-grid two' : 'button-row';
-    path.placeholder = subscription() ? '/…/source.conf' : '/…/nodes.conf';
+    const primaryList = subscription() && (!mixed() || firstRemote.checked);
+    path.placeholder = primaryList ? '/…/source.conf' : '/…/nodes.conf';
     for (const field of fields) field.disabled = busy || running();
     for (const field of [publisher, pin, orderRows]) {
-      field.parentElement.hidden = field === orderRows ? !ordered() && (!subscription() || checkingLists()) : !subscription();
+      field.parentElement.hidden = field === orderRows ? !ordered() && (!subscription() || checkingLists()) : !primaryList;
       if (field.parentElement.hidden) field.disabled = true;
     }
     const exporting = !!(tun || android);
-    const conflict = subscription() && !!moreFiles.value;
+    const conflict = subscription() && !mixed() && !!moreFiles.value;
     fileField.hidden = subscription() && !conflict;
     moreFiles.disabled = busy || running();
     filesLabel.textContent = text('moreFiles');
@@ -374,8 +415,9 @@
     extra.hidden = !exporting;
     review.hidden = refresh.hidden = exporting;
     if (mode.value === '0') seconds.value = '600';
-    review.textContent = text(subscription() ? 'subscriptionReview' : 'review');
-    review.disabled = busy || running() || conflict;
+    review.textContent = text(mixed() ? 'reviewSources' : subscription() ? 'subscriptionReview' : 'review');
+    review.disabled = busy || running() || conflict ||
+      (mixed() && (!listCount() || listCount() === lists().length + 1));
     refresh.textContent = shared('refresh');
     refresh.disabled = busy;
     stop.textContent = ['checking','fetching'].includes(current.state) ? t('common.cancel') : shared('stop');
@@ -394,8 +436,9 @@
       const scope = [text('listGets', {count:current.direct_gets,
         time:new Date(current.expires_at * 1000).toLocaleTimeString(lang)})];
       if (current.check_only) scope.push(text('checksOnly'));
-      else scope.push(text(current.direct_gets === 1 ? 'subscriptionScope' : 'listPort', {
-        host:publisher.value, pin:pin.value, order:orderRows.value.split(',').join(' → '), seconds:seconds.value
+      else scope.push(text(!current.mixed && current.direct_gets === 1 ? 'subscriptionScope' : 'listPort', {
+        host:publisher.value, pin:pin.value, order:current.mixed ? current.selected_check.row : orderRows.value.split(',').join(' → '),
+        seconds:seconds.value
       }));
       if (current.completed?.length) scope.push(text('listSkip', {rows:current.completed.map(r => r.row).join(', ')}));
       if (current.selected_check) scope.push(text('listPassed', {row:current.selected_check.row}));
@@ -451,7 +494,7 @@
   }
   async function request(action) {
     if (busy) return;
-    if (moreFiles.value && subscription() && ['subscription_preview','from_row','resume'].includes(action)) return;
+    if (moreFiles.value && subscription() && !mixed() && ['subscription_preview','from_row','resume'].includes(action)) return;
     if ((action === 'android_preview' || action === 'tun_preview') && !canExport()) return;
     const selected = selection();
     const body = {action};
@@ -463,7 +506,7 @@
       Object.assign(body, selected);
     } else if (['preview','subscription_preview','from_row','resume'].includes(action)) {
       if (running() || !fields.every(f => f.reportValidity())
-          || subscription() && !lists.every(list => list.inputs.every(f => f.reportValidity()))) return;
+          || subscription() && !lists().every(list => list.inputs.every(f => f.reportValidity()))) return;
       Object.assign(body, selected);
       if (action === 'from_row' || action === 'resume') body.batch = latest.batch;
     } else if (action === 'clear') {
@@ -523,7 +566,10 @@
         const routes = result.route?.split(',');
         const services = selected.target.split(',').map((name, n) =>
           name + ':443' + (routes ? ' → ' + routes[n] : ''));
-        if (result.subscription && (result.check_only || selected.add_subscription)) {
+        if (result.mixed) {
+          for (const [file, host, digest] of selected.sources)
+            fileSummary.append(el('li', '', el('bdi', '', file), host ? ' · ' + host + ' · SHA-256 ' + digest : ' · ' + text('localSource')));
+        } else if (result.subscription && (result.check_only || selected.add_subscription)) {
           const sources = [[selected.path, selected.subscription_host, selected.fetch_sha256], ...(selected.add_subscription || [])];
           for (const [file, host, digest] of sources)
             fileSummary.append(el('li', '', el('bdi', '', file), ' · ' + host + ' · SHA-256 ' + digest));
@@ -543,7 +589,7 @@
           secret = '';
         }
         if (result.active_row) {
-          mode.value = result.subscription ? 'subscription' : 'ordered';
+          mode.value = result.mixed ? 'mixed_check' : result.subscription ? 'subscription' : 'ordered';
           orderRows.value = result.rows.concat(result.untried).map(r => r.row).join(',');
           seconds.value = String(result.seconds);
         }
@@ -577,7 +623,8 @@
     clearTimeout(expired);
     discard();
     token = chosen = claim = secret = '';
-    lists.length = 0;
+    mixedRow = mixedLists.length = remoteLists.length = 0;
+    firstRemote.checked = false;
     listFields.replaceChildren();
     publisher.value = pin.value = path.value = moreFiles.value = target.value = '';
     fileSummary.replaceChildren();
