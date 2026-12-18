@@ -1,12 +1,12 @@
 """Windows tray recovery when Explorer loses an unchanged icon at login."""
 import ctypes as ct
-import sys
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 from proxy_workbench import desktop, platform_tray, tray_windows
 from tests.test_platform_tray import wait_for
+from tests.module_aliases import aliases
 from tests.test_wintray203 import Icon, LocalTray, VERIFY, WIN
 
 
@@ -26,7 +26,7 @@ def load_icon(backend, path):
 
 class MissingBroadcast(unittest.TestCase):
     def setUp(self):
-        self.enterContext(patch.dict(sys.modules, fake_pystray()))
+        self.enterContext(aliases(fake_pystray()))
         self.enterContext(patch.object(platform_tray.PystrayBackend, 'load_icon', load_icon))
 
     def test_idle_icon_and_late_login_recover_on_poll_without_a_broadcast(self):

@@ -14,6 +14,7 @@ import webbrowser
 
 from proxy_workbench import desktop, gateway, i18n, platform_tray, tray_windows
 from tests import test_tray172 as fakes
+from tests.module_aliases import aliases
 from tests.offline_guard import offline_network
 
 
@@ -78,7 +79,7 @@ class WindowsTrayAcceptance(unittest.TestCase):
         area = VERIFY['NotificationArea'](WIN)
         area.online = False
         icon = Icon('test', object(), 'Idle', None)
-        with patch.dict(sys.modules, {'pystray._util': SimpleNamespace(win32=WIN)}), \
+        with aliases({'pystray._util': SimpleNamespace(win32=WIN)}), \
                 patch.object(tray_windows, '_notify_icon', return_value=area), \
                 patch.object(tray_windows, '_RETRY_SECONDS', ()):
             registration = tray_windows.WindowsRegistration(icon)
@@ -128,7 +129,7 @@ class WindowsTrayAcceptance(unittest.TestCase):
                 patch.object(desktop, '__file__', str(Path('/desktop.py').absolute())), \
                 patch.object(desktop.PlatformObserver, 'start'), patch.object(desktop, 'network_fingerprint', return_value=()), \
                 patch.object(webbrowser, 'open'), patch.object(gateway, 'DEFAULT_PORT', 0), \
-                patch.object(tray_windows, '_notify_icon'), patch.dict(sys.modules, modules), \
+                patch.object(tray_windows, '_notify_icon'), aliases(modules), \
                 patch.dict(worker.__globals__, NativeTray=LocalTray, sys=runtime, runpy=SimpleNamespace(run_path=launch)):
             for enabled in (False, True):
                 with self.subTest(gateway=enabled), tempfile.TemporaryDirectory() as name:

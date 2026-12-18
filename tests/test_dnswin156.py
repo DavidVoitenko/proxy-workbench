@@ -3,7 +3,6 @@ import hashlib
 import json
 import os
 import stat
-import sys
 import tempfile
 import unittest
 from contextlib import nullcontext
@@ -15,6 +14,7 @@ from proxy_workbench import dns_lab_windows as win
 from proxy_workbench import file_vault, region_presets, ssh_port_windows
 from tests import test_dnsactivation207 as simulation
 from tests import test_region_dns185 as fixture
+from tests.module_aliases import aliases
 
 
 class WindowsPaths(unittest.TestCase):
@@ -123,7 +123,7 @@ class WindowsPaths(unittest.TestCase):
                                            lambda fd, src, dst: simulation.SimulatedWindows.move(src, dst)))
             api = self.enterContext(patch.object(storage, '_Windows')).return_value
             api._attributes.return_value = nullcontext(object())
-            self.enterContext(patch.dict(sys.modules, msvcrt=Mock(open_osfhandle=lambda fd, flags: fd)))
+            self.enterContext(aliases({'msvcrt': Mock(open_osfhandle=lambda fd, flags: fd)}))
 
             def create(path, access, share, attrs, mode, flags, template):
                 self.assertEqual((access, share, mode, flags), (0xC0000000, 0, 1, 0x00200000))
