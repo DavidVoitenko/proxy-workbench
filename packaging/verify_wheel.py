@@ -44,7 +44,7 @@ def verify(path):
                        'match_union', 'backup_recovery',
                        'owner_fetch_har_series', 'cli_sources', 'cli_direct', 'cli_backup', 'cli_pool', 'cli_schedule',
                        'cli_diagnose', 'cli_export', 'run_inputs', 'stage_inputs', 'vpn_policy_review', 'source_provenance',
-                       'private_match_batch', 'api_pools', 'selection_personal', 'trusted_modems_watch',
+                       'saved_measurements', 'private_match_batch', 'api_pools', 'selection_personal', 'trusted_modems_watch',
                        'vpn_policy_profile', 'private_storage_windows', 'desktop_updates_startup',
                        'desktop_updates_restart', 'device_bundle_linux', 'personal_dial', 'scrapoxy_port',
                        'group_network_lab', 'network_lab', 'network_recovery', 'proposal_sample', 'source_sample',
