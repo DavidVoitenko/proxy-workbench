@@ -234,8 +234,10 @@ def _pair(kind, protocol, server_dir, client_dir):
                 raise VpnError('loopback_unavailable')
 
 
-def running_exchange(kind, pin, version, server):
-    """One HTTP CONNECT through the verified mixed listener, with no server login."""
+def running_exchange(kind, pin, version, server, *, protocol='http'):
+    """One TCP CONNECT through the verified mixed listener, with no server login."""
+    if protocol not in ('http', 'socks5'):
+        return 'running_exchange_unsupported'
     try:
         if sys.platform != 'linux' or socket.if_nameindex() != [(1, 'lo')]:
             raise VpnError('running_exchange_unsafe')
@@ -251,7 +253,7 @@ def running_exchange(kind, pin, version, server):
             listener.listen(1)
             mixed.bind((_HOST, 0))
             ports = vpn_core.Bindings(mixed.getsockname()[1], upstream)
-            config = _client(kind, ports, listener.getsockname()[1], 'http', upstream_auth=False)
+            config = _client(kind, ports, listener.getsockname()[1], protocol, upstream_auth=False)
             with _run(work, kind, ports.mixed_port, upstream, config,
                       reservation=mixed, existing_network=True) as client:
                 server.recheck_running()

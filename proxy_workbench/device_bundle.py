@@ -61,6 +61,9 @@ def _parser():
     parser.add_argument('--confirm-running-exchange', action='store_true',
                         help='with --running-server in loopback-only Linux, test every pinned client through '
                              'the existing direct-mode HTTP mixed listener, even in preview')
+    parser.add_argument('--confirm-running-protocols', action='store_true',
+                        help='with --confirm-running-exchange, also require each profile protocol on the same '
+                             'mixed listener (HTTP and SOCKS5 over TCP only, even in preview)')
     parser.add_argument('--server-minimum', nargs=2, action='append', metavar=('PROGRAM', 'VERSION'),
                         help='with --server-data, specify the server minimum for each program (mihomo, sing-box or hiddify-core)')
     parser.add_argument('--confirm-client-check', action='store_true',
@@ -313,6 +316,7 @@ class _Server:
     pin: device_bundle_check.Pin | None
     stamp: tuple | None
     running: device_bundle_running.Running | None = None
+    running_protocols: bool = False
 
     @property
     def source(self):
@@ -332,17 +336,31 @@ class _Server:
             if self.running != result:
                 raise VpnError('plan_changed')
 
-    def check_exchange(self, kind, pin, report):
+    def check_exchange(self, kind, pin, report, protocols):
         if not self.running or self.running.exchange_port is None:
             return
         from . import device_bundle_loopback
 
         report['running_exchange'] = 'not_run'
-        if report['status'] == 'passed':
-            status = device_bundle_loopback.running_exchange(kind, pin, report['installed_version'], self)
-            report['running_exchange'] = status
+        # Never drop the original HTTP check, including for a saved bundle
+        # that already required it. Give each additional protocol its own client.
+        results = dict.fromkeys(('http', *protocols) if self.running_protocols else ('http',), 'not_run')
+        if self.running_protocols:
+            report['running_exchange_protocols'] = results
+        if report['status'] != 'passed':
+            return
+        for protocol in results:
+            try:
+                status = device_bundle_loopback.running_exchange(
+                    kind, pin, report['installed_version'], self, protocol=protocol)
+            except VpnError as exc:
+                results[protocol] = exc.code
+                raise
+            results[protocol] = status
             if status != 'passed':
-                report.update(status=status, compatibility='unverified')
+                report.update(status=status, running_exchange=status, compatibility='unverified')
+                return
+        report['running_exchange'] = 'passed'
 
     def recheck(self):
         if self.pin:
@@ -402,7 +420,7 @@ def _server(args, targets, has_minimums):
         running = device_bundle_running.probe(int(pid), config, pin, version, exchange=args.confirm_running_exchange)
         if args.confirm_running_exchange and running.exchange_port is None:
             raise VpnError('running_exchange_unsafe')
-    return _Server(doc, path, raw, directory, pin, stamp, running)
+    return _Server(doc, path, raw, directory, pin, stamp, running, args.confirm_running_protocols)
 
 
 def _keep_selector(data, kind, pool, tags):
@@ -611,6 +629,8 @@ def _manifest(plan, files):
         doc['loopback_required'] = True
     if plan.get('running_exchange_required'):
         doc['running_exchange_required'] = True
+    if plan.get('running_protocols_required'):
+        doc['running_protocols_required'] = True
     return vpn_core._encode(doc).to_bytes()
 
 
@@ -649,6 +669,9 @@ def _approved_profiles(raw, digest):
         exchange = type(doc) is dict and doc.get('running_exchange_required') is True
         if exchange and source == 'running_core':
             del doc['running_exchange_required']
+        running_protocols = exchange and doc.get('running_protocols_required') is True
+        if running_protocols:
+            del doc['running_protocols_required']
         selection = None
         if matrix and doc['schema'] == 'device-bundle-check/2':
             selection = doc.pop('per_client_subsets')
@@ -670,7 +693,7 @@ def _approved_profiles(raw, digest):
             profiles[kind, version] = previous, item['sha256']
         if matrix and len(profiles) < 2:
             raise ValueError
-        return profiles, doc['server_sha256'], source, loopback, exchange, matrix, selection
+        return profiles, doc['server_sha256'], source, loopback, exchange, running_protocols, matrix, selection
     except (ValueError, KeyError, TypeError, RecursionError, AttributeError):
         raise VpnError('invalid_manifest') from None
 
@@ -763,6 +786,7 @@ class _Manifest:
     previous_source: str
     loopback: bool
     exchange: bool
+    running_protocols: bool
     matrix: bool
     selection: dict | None
 
@@ -831,6 +855,8 @@ def _load_saved(args, folder, digest, remaining=_MAX_CLIENTS):
         raise VpnError('running_server_required')
     if manifest.exchange and not args.confirm_running_exchange:
         raise VpnError('running_exchange_confirmation_required')
+    if manifest.running_protocols and not args.confirm_running_protocols:
+        raise VpnError('running_protocols_confirmation_required')
     if manifest.loopback and not args.confirm_loopback_check:
         raise VpnError('loopback_confirmation_required')
     before = _inventory(folder, manifest.names)
@@ -1021,6 +1047,15 @@ def _pending_selections(args, saved, checks, server, output):
     return None
 
 
+def _exchange_requirements(args, plan):
+    if args.confirm_loopback_check:
+        plan['loopback_required'] = True
+    if args.confirm_running_exchange:
+        plan['running_exchange_required'] = True
+    if args.confirm_running_protocols:
+        plan['running_protocols_required'] = True
+
+
 def _check_saved(args, saved, pins, minimums, server, *, preview_only=False):
     snapshot = saved.snapshot
     matrix = saved.matrix
@@ -1047,7 +1082,7 @@ def _check_saved(args, saved, pins, minimums, server, *, preview_only=False):
                                          ('previous', report['previous_version'])]
                 if installed < device_bundle_check.release(value)]
         try:
-            server.check_exchange(kind, pins[target], report)
+            server.check_exchange(kind, pins[target], report, saved.protocols[target])
         except VpnError as exc:
             if not args.recheck_bundle:
                 raise
@@ -1059,10 +1094,7 @@ def _check_saved(args, saved, pins, minimums, server, *, preview_only=False):
     plan = dict(schema='device-bundle-recheck/1', ok=code == 'ok', code=code, written=False,
                 previous_server_version=snapshot['serverVersion'], previous_server_source=saved.previous_source,
                 server_version=current_version, server_source=server.source, clients=rows, client_import='unknown')
-    if args.confirm_loopback_check:
-        plan['loopback_required'] = True
-    if args.confirm_running_exchange:
-        plan['running_exchange_required'] = True
+    _exchange_requirements(args, plan)
     if matrix:
         plan['client_matrix_required'] = True
     if saved.selection:
@@ -1125,10 +1157,7 @@ def _batch(args, pairs):
         result['code'] = exc.code if isinstance(exc, VpnError) else 'bundle_failed'
         return result
     result.update(server_version=server.snapshot['serverVersion'], server_source=server.source)
-    if args.confirm_loopback_check:
-        result['loopback_required'] = True
-    if args.confirm_running_exchange:
-        result['running_exchange_required'] = True
+    _exchange_requirements(args, result)
     if args.reissue_batch:
         pending = _pending_selections(args, saved, checks, server, output)
         if pending:
@@ -1248,13 +1277,14 @@ def _recheck(args):
 
 def _check_candidate(args, target, pins, minimums, server, pool, data):
     kind, version = target
+    protocols = _protocols(pool)
     check = device_bundle_check.check(kind, version, pins[target], data,
                                       approved=minimums.get(target),
                                       server=server.minimum(kind) if server else None,
-                                      protocols=_protocols(pool),
+                                      protocols=protocols,
                                       loopback_server=server if args.confirm_loopback_check else None)
     if server:
-        server.check_exchange(kind, pins[target], check)
+        server.check_exchange(kind, pins[target], check, protocols)
     return check
 
 
@@ -1382,6 +1412,8 @@ def _omission_report(numbers, fingerprint, approvals):
 
 
 def _bundle(args):
+    if args.confirm_running_protocols and not args.confirm_running_exchange:
+        raise VpnError('running_exchange_confirmation_required')
     if args.confirm is not None:
         if len(args.confirm) != 1:
             raise VpnError('invalid_arguments')
@@ -1431,10 +1463,7 @@ def _bundle(args):
     if server:
         plan['server_version'] = server.snapshot['serverVersion']
         plan['server_source'] = server.source
-    if args.confirm_loopback_check:
-        plan['loopback_required'] = True
-    if args.confirm_running_exchange:
-        plan['running_exchange_required'] = True
+    _exchange_requirements(args, plan)
     if args.require_client_matrix:
         plan['client_matrix_required'] = True
     if args.per_client_subsets:
@@ -1480,6 +1509,8 @@ def _bundle(args):
         if any(not row['ready'] for row in plan['clients']):
             # Keep each row's own diagnosis, but never offer partial approval.
             code = 'running_exchange_incomplete' if args.confirm_running_exchange else 'loopback_incomplete'
+            if args.confirm_running_protocols:
+                return dict(plan, ok=False, written=False, confirmation=None, code=code)
             if args.confirm is not None:
                 raise VpnError(code)
             return dict(plan, ok=True, written=False, confirmation=None, code=code)
@@ -1540,9 +1571,13 @@ def _finish(plan, files, source, original, output, parent, server, pins, check_s
     return dict(plan, ok=True, written=True)
 
 
-def _loopback_label(check):
-    details = ', '.join(f'{name}={status}' for name, status in check['loopback_protocols'].items())
-    return f"{check['loopback_status']} [{details}]"
+def _exchange_label(check, *, running=False):
+    key = 'running_exchange' if running else 'loopback_status'
+    results = check.get('running_exchange_protocols' if running else 'loopback_protocols')
+    if results is None:
+        return check[key]
+    details = ', '.join(f'{name}={status}' for name, status in results.items())
+    return f"{check[key]} [{details}]"
 
 
 def _client_label(row):
@@ -1589,15 +1624,16 @@ def _show(plan):
         print('Server source', plan['previous_server_source'], '->', plan['server_source'])
         loopback = any('loopback_status' in row['client_check'] for row in plan['clients'])
         exchange = plan.get('running_exchange_required')
+        title = 'Running protocols' if plan.get('running_protocols_required') else 'Running HTTP CONNECT'
         print('Client | Previous | Installed | Minimum | Status | Compatibility' +
-              (' | Loopback' if loopback else '') + (' | Running HTTP CONNECT' if exchange else ''))
+              (' | Loopback' if loopback else '') + (' | ' + title if exchange else ''))
         for row in plan['clients']:
             check = row['client_check']
             label = _client_label(row)
             print(' | '.join([label, check['previous_version'], check['installed_version'] or 'unknown',
                               check['minimum_version'], check['status'], check['compatibility']]) +
-                  (' | ' + _loopback_label(check) if loopback else '') +
-                  (' | ' + check['running_exchange'] if exchange else ''))
+                  (' | ' + _exchange_label(check) if loopback else '') +
+                  (' | ' + _exchange_label(check, running=True) if exchange else ''))
             if check['previous_server_minimum_version'] != check['server_minimum_version'] or 'unmet_minimums' in check:
                 print('  Server minimum', check['previous_server_minimum_version'], '->', check['server_minimum_version'],
                       '| Approved minimum', check['approved_minimum_version'])
@@ -1642,9 +1678,10 @@ def _show(plan):
             label += (f" ({check['program']} {check['installed_version'] or 'unknown'}, "
                       f"min {check['minimum_version']}, {check['status']}, {check['compatibility']})")
             if 'loopback_status' in check:
-                label += f" (loopback {_loopback_label(check)})"
+                label += f" (loopback {_exchange_label(check)})"
             if 'running_exchange' in check:
-                label += f" (running HTTP CONNECT {check['running_exchange']})"
+                title = 'running protocols' if plan.get('running_protocols_required') else 'running HTTP CONNECT'
+                label += f" ({title} {_exchange_label(check, running=True)})"
         issues = ' / '.join(reason + ' ' + ','.join(map(str, numbers))
                             for reason, numbers in sorted(row['rejected'].items()))
         print(' | '.join([label, ', '.join(row['supported_input_types']) or '-',
