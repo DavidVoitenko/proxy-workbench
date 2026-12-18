@@ -41,7 +41,49 @@ def _member_query(conn, job, geo):
     return ' AND '.join(conditions), params
 
 
-def _member_rows(conn, queue, condition, params, limit, filled):
+def _shortlist(conn, queue, bindings, valid_after, poll_at, maximum):
+    """Choose an early result join or a bounded list of possible job items."""
+    lookup = f"""CROSS JOIN results r ON r.endpoint_id=j.endpoint_id
+                 AND r.profile_id=? AND r.profile_revision=? AND r.access_id=? AND r.access_revision=1
+                 AND r.observation_id IS j.observation_id
+                 {engine._KEEP_POSSIBLY_FRESH} {quick_find._KEEP_POSSIBLY_PASSING}"""
+    key = (queue.profile_id, queue.profile_revision, engine.PUBLIC_ACCESS_ID, valid_after - 1)
+    fields = quick_find._latency_fields(poll_at)
+
+    def possible(token, timing, observed):
+        return quick_find._latency_bound(token, timing, observed, valid_after, poll_at, maximum) is not None
+
+    # Probe by item ID, independently of both address and insertion order.
+    sample = conn.execute(f"""
+        SELECT {fields} FROM (SELECT endpoint_id,observation_id FROM job_item
+                              WHERE job_id=? AND state IN ('done','partial') ORDER BY item_id LIMIT 16) j
+        {lookup}""", (queue.id, *key))
+    fresh = kept = 0
+    for _, token, timing, observed in sample:
+        fresh += 1
+        if possible(token, timing, observed):
+            kept += 1
+            if kept == 4:
+                return None
+    if fresh < 6:
+        # Ordinary expired payloads can be discarded entirely in SQLite.
+        return lookup, '', (*key, *bindings)
+
+    # Near the deadline, or with a latency ceiling, parse the exact JSON
+    # tokens first only if most items are likely to be excluded.
+    rows = conn.execute(f"""SELECT j.item_id, {fields} FROM job_item j {lookup}
+                            WHERE j.job_id=? AND j.state IN ('done','partial')""", (*key, queue.id))
+    rows.row_factory = None
+    items = (item for item, _, token, timing, observed in rows if possible(token, timing, observed))
+    available = min(5000, conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - len(bindings))
+    selected = tuple(islice(items, max(0, available + 1)))
+    if len(selected) > available:
+        return None
+    tail = f" AND j.item_id IN ({','.join('?' * len(selected))})" if selected else ' AND 0'
+    return '', tail, bindings + selected
+
+
+def _member_rows(conn, queue, condition, params, limit, filled, prefilter=None):
     """Walk a short canonical prefix first on large, endpoint-keyed queues."""
     columns = 'j.endpoint_id,e.canonical,c.country,j.observation_id'
     filters = f"""
@@ -52,11 +94,16 @@ def _member_rows(conn, queue, condition, params, limit, filled):
     order = ' ORDER BY e.canonical'
     bindings = (queue.id, *params)
     tail = ''
+    result_join = ''
+    large = ((limit <= 64 or prefilter)
+             and conn.execute("SELECT 1 FROM job_item WHERE job_id=? AND state IN ('done','partial') "
+                              "LIMIT 1 OFFSET 255", (queue.id,)).fetchone())
+    plan = _shortlist(conn, queue, bindings, *prefilter) if large and prefilter else None
+    if plan is not None:
+        result_join, tail, bindings = plan
     # A legacy item can refer to an endpoint by a different key. In that
     # case a point lookup on the primary key could miss an observation.
-    if (limit <= 64
-            and conn.execute("SELECT 1 FROM job_item WHERE job_id=? AND state IN ('done','partial') "
-                             "LIMIT 1 OFFSET 255", (queue.id,)).fetchone()
+    elif (limit <= 64 and large
             and not conn.execute("SELECT 1 FROM job_item WHERE job_id=? AND item_id IS NOT endpoint_id "
                                  "LIMIT 1", (queue.id,)).fetchone()):
         protocol = queue.scope.filters['protocol']
@@ -74,7 +121,6 @@ def _member_rows(conn, queue, condition, params, limit, filled):
             bindings += (edge[0],)
     # A sparse queue, a legacy database or a shortfall uses job order for
     # the remaining lookups. Sort only identities and codes, never payloads.
-    reuse = ''
     if tail and filled():
         # The prefix supplied enough direct matches. Reject proven direct
         # rows before the address, country and access lookups and the sort.
@@ -90,9 +136,9 @@ def _member_rows(conn, queue, condition, params, limit, filled):
                                    WHERE job_id=? ORDER BY item_id LIMIT 32) j
                      {lookup} WHERE j.state IN ('done','partial') LIMIT 1 OFFSET 7"""
         if not conn.execute(sample, (queue.id, *key)).fetchone():
-            reuse = lookup
+            result_join = lookup
             bindings = (*key, *bindings)
-    rest = (f'SELECT {columns} FROM job_item j {reuse} CROSS JOIN endpoints e ON e.id=j.endpoint_id '
+    rest = (f'SELECT {columns} FROM job_item j {result_join} CROSS JOIN endpoints e ON e.id=j.endpoint_id '
             f'{filters}{tail}{order}')
     cursor = conn.execute(rest, bindings)
     cursor.row_factory = None
@@ -285,7 +331,10 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sor
         def filled():
             return current and not fastest and count >= limit
 
-        rows = _member_rows(wb.conn, queue, condition, params, limit, filled)
+        prefilter = None
+        if current and min_valid_seconds and not fastest and sqlite3.sqlite_version_info >= (3, 38):
+            prefilter = (valid_after, now if poll is not None else None, max_latency_ms)
+        rows = _member_rows(wb.conn, queue, condition, params, limit, filled, prefilter)
         for selected, window in _windows(wb.conn, queue, geo, valid_after, filled, rows, current,
                                          maximum=None if fastest else max_latency_ms,
                                          poll_at=now if poll is not None else None):

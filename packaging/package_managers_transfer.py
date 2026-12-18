@@ -13,6 +13,7 @@ import package_managers as pm
 import package_managers_catalog as catalog
 import package_managers_native as native
 
+from proxy_workbench import release_proof
 from proxy_workbench import release_provenance as origin
 from proxy_workbench import update_preflight as local
 
@@ -24,11 +25,9 @@ def verified_catalogs(root, native_sha256, version, commit):
     report = json.loads(raw, object_pairs_hook=local._unique)
     pm._strict(version, pm.VERSION_RE, 'version')
     pm._strict(commit, origin.COMMIT, 'commit')
-    index = pm._strict(report['release']['index_sha256'], pm.SHA256_RE, 'release index SHA-256')
-    release = {'repository': origin.REPOSITORY, 'workflow': origin.WORKFLOW,
-               'tag': 'v' + version, 'commit': commit, 'index_sha256': index}
+    release = catalog.checked_release(report['release'], version, commit)
     review = pm._strict(report['review_sha256'], pm.SHA256_RE, 'review SHA-256')
-    if report['release'] != release or report['submitted'] is not False:
+    if report['submitted'] is not False:
         raise pm.PackageManagerError('Wrong release or submission state')
 
     expected = {}
@@ -60,7 +59,27 @@ def verified_catalogs(root, native_sha256, version, commit):
     expected[native.REPORT] = native_sha256
     expected[origin.INDEX] = catalog.sha(origin.checksum_bytes(expected))
     catalog.validate_tree(root, expected)
-    return win, checks, expected
+    return win, tap, checks, expected
+
+
+def verified_assets(win, tap, dist, proof):
+    release = win['release']
+    if 'proof_sha256' not in release:
+        if dist is not None or proof is not None:
+            raise pm.PackageManagerError('This legacy catalog has no trusted proof pin. Rerun all workflow jobs')
+        return None
+    if dist is None or proof is None:
+        raise pm.PackageManagerError('This catalog requires --dist and --proof for offline release verification')
+    target = win['targets']['winget']
+    scoop = tap['targets']['scoop']
+    artifacts = {target['artifact']: target['sha256'], scoop['artifact']: scoop['sha256'],
+                 **{exe: target['payload'][exe] for exe in (pm.GUI_EXE, pm.CLI_EXE)}}
+    if 'homebrew' in tap['targets']:
+        images = tap['targets']['homebrew']['artifacts']
+        for arch in pm.MAC_ARCHES:
+            artifacts[images[arch]['name']] = images[arch]['sha256']
+    return catalog.check_proof(dist, proof, release['tag'], release['commit'],
+                               release['proof_sha256'], release['index_sha256'], artifacts)
 
 
 @dataclass(frozen=True)
@@ -306,7 +325,7 @@ class Batch:
 
 
 def transfer(validated, native_sha256, version, commit, tap, bucket, winget, previous, apply,
-             recover=False, check_applied=False):
+             recover=False, check_applied=False, dist=None, proof=None):
     if not (tap or bucket or winget):
         raise pm.PackageManagerError('Choose --tap, --bucket or --winget')
     if check_applied and (recover or apply):
@@ -327,7 +346,11 @@ def transfer(validated, native_sha256, version, commit, tap, bucket, winget, pre
         return root
 
     validated, previous, tap, bucket, winget = map(checkout, (validated, previous, tap, bucket, winget))
-    win, checks, digests = verified_catalogs(validated, native_sha256, version, commit)
+    win, tap_kit, checks, digests = verified_catalogs(validated, native_sha256, version, commit)
+    if dist is not None:
+        release_proof.check_folder(dist)
+        checkout(dist)
+    assets = verified_assets(win, tap_kit, dist, proof)
     old, baseline = catalog.baseline(previous, version)
     changes = []
 
@@ -371,6 +394,8 @@ def transfer(validated, native_sha256, version, commit, tap, bucket, winget, pre
         'submitted': False, 'checks': checks,
         'changes': [{'path': str(c.path), 'before': c.before, 'after': c.after} for c in changes],
     }
+    if assets is not None:
+        plan['verified_files'] = assets
 
     batch = Batch(changes, plan, winget)
     if recover:
@@ -394,6 +419,8 @@ def main(argv=None):
     parser.add_argument('--native-sha256', required=True, help='native validation report SHA-256 from Actions')
     parser.add_argument('--version', required=True)
     parser.add_argument('--commit', required=True, help='full release commit')
+    parser.add_argument('--dist', type=Path, help='all attested release files including SHA256SUMS')
+    parser.add_argument('--proof', type=Path, help='release-attestations.json from the same workflow attempt')
     parser.add_argument('--tap', type=Path)
     parser.add_argument('--bucket', type=Path)
     parser.add_argument('--winget', type=Path)
@@ -404,7 +431,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         result = transfer(**vars(args))
-    except (pm.PackageManagerError, local.Refusal, OSError, ValueError, RecursionError,
+    except origin.VerificationError as error:
+        print('Catalog transfer failed:', origin.MESSAGES[error.code], error.name or '', file=sys.stderr)
+        return 1
+    except (pm.PackageManagerError, release_proof.InvalidProof, local.Refusal, OSError, ValueError, RecursionError,
             TypeError, KeyError, AttributeError) as error:
         print(f'Catalog transfer failed: {error}', file=sys.stderr)
         return 1

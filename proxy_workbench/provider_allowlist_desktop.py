@@ -135,12 +135,38 @@ class _DesktopPlan(allow._HomePlan):
         self.stop = threading.Event()
         self.matches = 0
         self.poll_options = None
+        self.retry_reads = None
+        self.read_attempt = 0
+        self.waiting = False
+
+    def phrases(self, interval):
+        ips, maintain = super().phrases(interval)
+        if self.retry_reads:
+            maintain += f' RETRY {self.retry_reads}'
+        return ips, maintain
+
+    def verify_removal(self, api):
+        self.read_attempt += 1
+        return super().verify_removal(api)
+
+    def wait_retry(self, interval):
+        self.waiting = True
+        try:
+            self.stop.wait(interval)
+        finally:
+            self.waiting = False
 
     def removal_id(self, ref):
         # A stale confirmation must not settle a later move or another connection.
         return allow._digest(allow._encode(dict(scope=self.scope, ids=self.ids, pending=self.pending, ref=ref)))
 
+    def finish(self, added, final, progress):
+        with self.service.lock, self.desk.lock:
+            self.check_claim()
+            super().finish(added, final, progress)
+
     def before_write(self):
+        allow._require(not self.service.closed, 'paused')
         _credential(self.desk, self.binding)
         self.check()
         allow._require(not self.stop.is_set(), 'paused')
@@ -178,7 +204,10 @@ class HomeMaintenance:
                 return self._create(body)
             if action == 'save' and set(body) == {'action', 'confirm', 'ticket', 'sha256', 'ips', 'save'}:
                 return self._create(body)
-            if action == 'preview' and set(body) - {'verify_on_poll', 'stable_polls', 'resume_polls'} == {
+            retries = body.get('retry_reads')
+            if 'retry_reads' in body and not (type(retries) is int and 1 <= retries <= 9):
+                raise personal.PersonalError('invalid_request')
+            if action == 'preview' and set(body) - {'verify_on_poll', 'stable_polls', 'resume_polls', 'retry_reads'} == {
                     'action', 'confirm', 'scope', 'interval'}:
                 seconds = body['interval']
                 verify = body.get('verify_on_poll', False)
@@ -186,12 +215,20 @@ class HomeMaintenance:
                 resume = body.get('resume_polls', False)
                 if (type(seconds) is int and 60 <= seconds <= 86400 and type(verify) is bool
                         and ('stable_polls' not in body or type(stable) is int and 3 <= stable <= 10)
-                        and type(resume) is bool and (not resume or stable is not None)):
-                    return self._preview(body['scope'], seconds, verify, stable, resume)
+                        and type(resume) is bool and (not resume or stable is not None)
+                        and (retries is None or verify)):
+                    return self._preview(body['scope'], seconds, verify, stable, resume, retries)
             if action == 'apply' and set(body) == {'action', 'confirm', 'ticket', 'ips', 'maintain'}:
                 return self._apply(body)
-            if action == 'reconcile' and set(body) == {'action', 'confirm', 'scope', 'removal'}:
-                return self._reconcile(body['scope'], body['removal'])
+            if action == 'reconcile':
+                expected = {'action', 'confirm', 'scope', 'removal'}
+                seconds = body.get('interval')
+                if retries:
+                    expected.update(('retry_reads', 'interval'))
+                    if type(seconds) is not int or not 60 <= seconds <= 86400:
+                        raise personal.PersonalError('invalid_request')
+                if set(body) == expected:
+                    return self._reconcile(body['scope'], body['removal'], retries, seconds)
             if action in ('revoke', 'pause') and set(body) == {'action', 'confirm', 'scope'}:
                 with self.lock:
                     home = self.active or _DesktopPlan()
@@ -283,6 +320,8 @@ class HomeMaintenance:
                 data.update(self.last)
             if self.active:
                 data.update(matches=home.matches, required=home.required_polls)
+                if home.retry_reads:
+                    data.update(read_attempt=home.read_attempt, waiting=home.waiting)
                 if home.stop.is_set():
                     data['stopping'] = True
                 return data
@@ -295,6 +334,8 @@ class HomeMaintenance:
                     data.update(remaining=home.remaining, record=str(home.ids[-1]))
                     if home.polls:
                         data['saved_polls'] = {k: home.polls[k] for k in ('matches', 'required', 'interval', 'verify')}
+                        if home.polls['retries']:
+                            data['saved_polls']['retries'] = home.polls['retries']
                 wait = math.ceil(max(self.retry_at, home.retry_at) - allow.time.time())
                 if wait > 0:
                     data.update(blocked='rate_limited', wait_seconds=wait)
@@ -311,7 +352,7 @@ class HomeMaintenance:
                     data.update(remaining=0, record=str(home.ids[-1]))
             return data
 
-    def _reconcile(self, scope, removal):
+    def _reconcile(self, scope, removal, retries, interval):
         with self.lock:
             allow._require(not self.closed and not self.previewing and not self.active, 'busy')
             self.draft = self.preview = None
@@ -327,36 +368,32 @@ class HomeMaintenance:
                 with self.desk.lock:
                     ref = _connected(self.desk)
                     allow._require(removal == home.removal_id(ref), 'state_changed')
-                    key, binding = _credential(self.desk)
-
-                def check():
-                    with self.lock, self.desk.lock:
-                        allow._require(not self.closed, 'paused')
-                        allow._require(_connected(self.desk) == ref, 'account_unavailable')
-                        home.check()
-                        home.claim.verify()
-
-                try:
-                    with httpx.HTTPTransport(trust_env=False, retries=0) as wire:
-                        api = allow._Webshare(wire, key, home.doc, before_request=check)
-                        added, records = home.verify_removal(api)
-                except allow._RateLimited as exc:
-                    home.retry_at = math.ceil(allow.time.time() + exc.delay)
-                    home.save()
-                    raise
-                with self.lock, self.desk.lock:
-                    allow._require(not self.closed, 'paused')
-                    _credential(self.desk, binding)
-                    home.claim.verify()
+                    key, home.binding = _credential(self.desk)
+                home.desk, home.retry_reads, home.service = self.desk, retries, self
+                if not retries:
+                    # Preserve the synchronous, single-check Desktop action.
                     progress = dict(scope=scope)
-                    home.finish(added, records, progress)
-                    self.last = progress
+                    try:
+                        with httpx.HTTPTransport(trust_env=False, retries=0) as wire:
+                            home.reconcile(allow._Webshare(wire, key, home.doc), progress)
+                    except allow._RateLimited as exc:
+                        home.retry_at = math.ceil(allow.time.time() + exc.delay)
+                        home.save()
+                        raise
+                    with self.lock:
+                        self.last = progress
+            if retries:
+                # Release the OS lock before the worker reacquires it and
+                # verifies the pinned plan, state, claim and credential.
+                with self.lock:
+                    allow._require(not self.closed, 'paused')
+                    return self._start(home, interval, None)
             return self._status()
         finally:
             with self.lock:
                 self.previewing = False
 
-    def _preview(self, scope, interval, verify_on_poll, stable_polls, resume_polls):
+    def _preview(self, scope, interval, verify_on_poll, stable_polls, resume_polls, retries):
         with self.lock:
             allow._require(not self.closed and not self.previewing and not self.active, 'busy')
             self.draft = self.preview = None
@@ -366,10 +403,11 @@ class HomeMaintenance:
             allow._require(home.scope == scope, 'snapshot_changed')
             with allow._watch_lock(home.source.path):
                 home.verify_on_poll = verify_on_poll
+                home.retry_reads = retries
                 home.stable_polls = stable_polls
                 if resume_polls:
                     home.resume_count = 0
-                    home.poll_options = SimpleNamespace(interval=interval, stable_polls=stable_polls, retry_reads=None)
+                    home.poll_options = SimpleNamespace(interval=interval, stable_polls=stable_polls, retry_reads=retries)
                 home.load()
                 wait = math.ceil(max(self.retry_at, home.retry_at) - allow.time.time())
                 if wait > 0:
@@ -381,7 +419,7 @@ class HomeMaintenance:
                         allow._require(allow.time.time() + delay < home.expires, 'stale_snapshot')
                         return dict(error='poll_wait', wait_seconds=math.ceil(delay))
                 key, home.binding = _credential(self.desk)
-                home.desk = self.desk
+                home.desk, home.service = self.desk, self
                 with httpx.HTTPTransport(trust_env=False, retries=0) as wire:
                     api = allow._Webshare(wire, key, home.doc)
                     if resume_polls:
@@ -418,20 +456,30 @@ class HomeMaintenance:
             allow._require((body['ips'], body['maintain']) == home.phrases(interval), 'cancelled')
             home.check()
             home.unclaimed()
-            self.active = home
-            self.last = dict(scope=home.scope, state='checking', remaining=home.remaining,
-                             record=str(home.ids[-1]), interval=interval)
-            self.worker = threading.Thread(target=self._run, args=(home, interval, reading),
-                                           name='webshare-home', daemon=True)
-            try:
-                self.worker.start()
-            except RuntimeError:
-                self.worker = self.active = None
-                self.last = {}
-                raise
-            return dict(started=True)
+            return self._start(home, interval, reading)
+
+    def _start(self, home, interval, reading):
+        # Called under self.lock. Only an approved preview can start monitoring.
+        self.active = home
+        self.last = dict(scope=home.scope, remaining=home.remaining, interval=interval)
+        if reading is None:
+            self.last.update(state='removal_unconfirmed', verify_only=True)
+        else:
+            self.last.update(state='checking', record=str(home.ids[-1]))
+        if home.retry_reads:
+            self.last['read_limit'] = 1 + home.retry_reads
+        self.worker = threading.Thread(target=self._run, args=(home, interval, reading),
+                                       name='webshare-home', daemon=True)
+        try:
+            self.worker.start()
+        except RuntimeError:
+            self.worker = self.active = None
+            self.last = {}
+            raise
+        return dict(started=True)
 
     def _run(self, home, interval, approved):
+        verify_only = approved is None
         progress = dict(self.last)
         try:
             with allow._watch_lock(home.source.path), httpx.HTTPTransport(trust_env=False, retries=0) as wire:
@@ -440,9 +488,13 @@ class HomeMaintenance:
                     allow._require(not home.stop.is_set(), 'paused')
                     key, _ = _credential(self.desk, home.binding)
                     api = allow._Webshare(wire, key, home.doc)
-                    if home.pending:
-                        home.reconcile(api, progress)
+                    if verify_only or home.pending:
+                        allow._require(home.pending, 'no_pending_removal')
+                        home.reconcile(api, progress, retry_reads=home.retry_reads, interval=interval)
+                        if verify_only:
+                            break
                     else:
+                        home.read_attempt = 0
                         poll = None
                         if home.poll_options:
                             reviewed = home.resume_count
@@ -486,6 +538,8 @@ class HomeMaintenance:
         except Exception:
             progress['error'] = 'unavailable'
         finally:
+            if home.retry_reads:
+                progress['read_attempt'] = home.read_attempt
             with self.lock:
                 self.last = progress
                 self.active = None

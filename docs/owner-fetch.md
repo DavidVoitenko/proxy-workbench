@@ -1062,6 +1062,43 @@ transfer result and byte counts. Start times and scope tags stay in
 the files. Use the original private HARs, since a viewer may drop
 custom fields when exporting again.
 
+## Review saved journals in Desktop
+
+Open **Results → Owner HAR journals** on the computer holding your
+original, redacted `owner-har` files. Review works with the group stopped,
+without a signing key or a configured fetch service.
+
+1. Click **Choose first series**. Select one [exported diagnostic journal](#keep-a-diagnostic-journal-in-desktop),
+   one [timeline](#save-several-checks-in-one-har) or an ordered selection of
+   [diagnostic recordings](#review-http-failures-offline). Click **View journal**
+   to see totals and numbered entries. Check the HTTP status alongside the
+   outcome. An interrupted HTTP 200 still counts as a failure.
+2. To compare, keep the first selection and click **Choose later series (optional)**.
+   Use the same request and recording mode. The second series must start
+   after the first ends. Click **Compare series**. The change column shows
+   the later value minus the earlier one. A rise from 60% to 75% is +15
+   percentage points. Median and P95 use successful transfers only.
+   A dash means a measurement is unavailable.
+3. In **Failures by source**, compare the entry numbers and the share
+   of all checks for each failure. **Proxy (CONNECT)** means the group
+   listener refused the tunnel. **Service** means a site response was
+   observed. **Unknown** means there was no HTTP status. Open **Earlier
+   entries** or **Later entries** for individual outcomes and durations.
+4. Click **Clear** to release both selections and the report. Leaving
+   Results or changing language also clears the panel.
+
+Each series accepts 1–100 observations, up to 400 KiB for one journal
+or timeline and 4 KiB per standalone diagnostic file. Use original files
+from a compatible Desktop version. Keep the files private. A browser
+selection cannot verify file permissions, provenance or the identity of
+the exit. If the picker changes file order, use the ordered CLI lists below.
+
+Desktop sends the selected UTF-8 contents to its authenticated loopback
+handler in memory. It sends no filenames or paths, saves no copies and
+makes no site requests. Reports omit addresses, timestamps, scope tags,
+headers and bodies. Only select redacted recordings of your own service.
+For pinned JSON recordings use the [fixture comparison](#compare-verified-json-fields).
+
 ## Compare stability and speed offline
 
 To check for a regression, use the final file from each of two

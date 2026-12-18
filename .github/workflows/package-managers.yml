@@ -42,13 +42,20 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - name: Verify the published index, disk images and archived applications
+      - name: Verify all release attestations, disk images and archived applications
         id: verify
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
           RELEASE_SHA: ${{ github.event.workflow_run.head_sha || (github.event_name == 'release' && github.sha) || '' }}
-        run: python packaging/package_managers_release.py
+        run: python packaging/package_managers_release.py --proof release-attestations.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: steps.verify.outputs.tag != ''
+        with:
+          name: package-proof-${{ steps.verify.outputs.tag }}-attempt-${{ github.run_attempt }}
+          path: release-attestations.json
+          if-no-files-found: error
+          retention-days: 30
 
   prepare:
     needs: macos
@@ -86,7 +93,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           MACOS_REPORT: ${{ needs.macos.outputs.report }}
-        run: python packaging/package_managers_release.py --out review --catalogs catalogs --scoop-input portable --winget-input setup
+        run: python packaging/package_managers_release.py --out review --catalogs catalogs --scoop-input portable --winget-input setup --require-proof
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: package-managers-${{ needs.macos.outputs.tag }}-attempt-${{ github.run_attempt }}

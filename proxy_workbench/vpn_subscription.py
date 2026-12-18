@@ -517,6 +517,9 @@ class Subscriptions:
         # Local links must never appear as claimed invitations or acquire
         # the HTTPS refresh editor. Keep their bounded reports separate.
         self._dns_reports = {}
+        # Only ordered checkpoints and public release metadata. These never
+        # enter status(), the grant store or the interruption journal.
+        self._dns_receipts = {}
         self._approval_key = secrets.token_bytes(32)
         self._failures = deque()
         self._server = None
@@ -625,12 +628,30 @@ class Subscriptions:
         choices = vpn_subscription_dns.batch_choices(devices, approval)
         if type(observe) is not bool:
             raise VpnError('invalid_request')
-        measured, points = self._bind_dns(choices, confirm, observe=observe)
+        measured, wait = self._bind_dns(choices, confirm, observe=observe)
         result = dict(ids=list(choices), dns_revision=measured.revision, transport=measured.transport)
         if observe:
-            result['wait'] = dict(action='wait-profiles', devices=points, timeout=3,
-                                  dns_revision=measured.revision, dns_batch=self._dns_batch(measured.revision, points))
+            result['wait'] = wait
         return result
+
+    def dns_receipts(self):
+        """Return fresh copies of the original requests, never cached delivery verdicts."""
+        with self._lock:
+            if self._closed or self._desk.closed or not self._permits_delivery():
+                raise VpnError('not_active')
+            return dict(receipts=[dict(country=country, transport=transport,
+                                       wait=dict(wait, devices=[dict(p) for p in wait['devices']]))
+                                  for country, transport, wait in reversed(self._dns_receipts.values())])
+
+    def forget_dns_receipt(self, proof, *, confirm):
+        if type(proof) is not str or not re.fullmatch('[0-9a-f]{64}', proof):
+            raise VpnError('invalid_request')
+        if confirm is not True:
+            raise VpnError('confirmation_required')
+        with self._lock:
+            if self._dns_receipts.pop(proof, None) is None:
+                raise VpnError('plan_changed')
+            return dict(forgotten=True)
 
     def _dns_batch(self, revision, points):
         # Bind order and starting counters to this listener, without keeping
@@ -692,7 +713,16 @@ class Subscriptions:
                 served.regional_dns = binding
                 served.refresh = refresh
                 served.sealed = None
-            return measured, points
+            wait = None
+            if observe:
+                proof = self._dns_batch(measured.revision, points)
+                wait = dict(action='wait-profiles', devices=points, timeout=3,
+                            dns_revision=measured.revision, dns_batch=proof)
+                if len(self._dns_receipts) >= vpn_grants.MAX_ACTIVE:
+                    del self._dns_receipts[next(iter(self._dns_receipts))]
+                saved = dict(wait, devices=[dict(p) for p in points])
+                self._dns_receipts[proof] = measured.country, measured.transport, saved
+            return measured, wait
 
     def _profile_proof(self, rows, body):
         # Different accounts can have the same redacted wire representation.
@@ -910,6 +940,9 @@ class Subscriptions:
             if not self._lock.acquire(timeout=max(0, deadline - time.monotonic())):
                 raise VpnError('busy')
             try:
+                # A second tab can forget a receipt while this wait sleeps.
+                if dns_batch is not None and dns_batch not in self._dns_receipts:
+                    raise VpnError('plan_changed')
                 rows = self._profile_batch(checkpoints, numbers, dns_revision)
             except VpnError as error:
                 if error.code != 'busy' or time.monotonic() >= deadline:
@@ -1006,6 +1039,7 @@ class Subscriptions:
             self._https_only.clear()
             self._refresh_reports.clear()
             self._dns_reports.clear()
+            self._dns_receipts.clear()
             self._pin_review = None
             self._closed = True
             # Every approval has its own finally. Revoking the pool here
@@ -1116,6 +1150,10 @@ class Subscriptions:
             for key in tuple(reports):
                 if key not in live:
                     del reports[key]
+                    if reports is self._dns_reports:
+                        for proof, (_, _, wait) in tuple(self._dns_receipts.items()):
+                            if any(point['id'] == key for point in wait['devices']):
+                                del self._dns_receipts[proof]
                     break
         reports[served.grant_id] = RefreshReport(served.kind)
         return reports[served.grant_id]

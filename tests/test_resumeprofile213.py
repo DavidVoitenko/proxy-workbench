@@ -63,7 +63,9 @@ class Resume(unittest.TestCase):
             handler.end_headers()
 
         @contextmanager
-        def start(core, port, config):
+        def start(core, port, config, reservation):
+            self.assertEqual(reservation.getsockname()[1], port)
+            reservation.close()
             outbound, = json.loads(config.to_bytes())['proxies']
             with local_network.LocalHTTPServer(('127.0.0.1', port), _ConnectHandler) as server:
                 server.tls, server.kind = server_tls, outbound['type']

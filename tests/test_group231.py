@@ -141,7 +141,7 @@ class GroupRead(unittest.TestCase):
         with patch.object(httpx.AsyncClient, 'send', side_effect=AssertionError):
             self.assertEqual(self.cli(*self.options, '--match-limit', '2', expected=2), [])
             self.assertEqual(self.cli('--snapshot-matches', '--until-matches', '501', expected=2), [])
-            self.assertEqual(self.cli(*self.options, '--match-checkpoint', str(self.home / 'cp'), expected=2), [])
+            self.assertEqual(self.cli('--snapshot-matches', '--match-checkpoint', str(self.home / 'cp'), expected=2), [])
         self.assertFalse((self.home / 'cp').exists())
 
     def test_terminal_row_aged_in_transit_gets_only_one_unconditional_refill(self):

@@ -15,6 +15,8 @@ The installers below are for **3.1.0**. Features marked **source checkout** requ
 
 ## Install Proxy Workbench
 
+**Source checkout.** If an update stops before the receipt is saved, [keep the encrypted backup and the installation folder](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#check-the-running-app-after-an-update). Repeat the review with the original passphrase. For package catalogs, [verify the saved release proof](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/package-managers.md#update-local-checkouts-from-a-validated-artifact).
+
 **Source checkout.** Under **Sources**, [review the signed data set](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#apply-a-signed-data-set-in-desktop) before downloading, applying or rolling it back. Save the first approved `set_sha256` outside the data folder. For large databases, [keep the content fingerprints](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#check-the-running-app-after-an-update) with the update receipt.
 
 **Source checkout.** For an approved set of sources, check profiles, GeoIP and a domain filter, use [`asset-catalog update-set --with-filter`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#include-the-signed-domain-filter). Review all four components before approving the set.
@@ -123,6 +125,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 <a id="check"></a>
 
 ## First check
+
+**Source checkout.** In **Gateway → Personal nodes**, [review up to four of your own HTTPS subscriptions](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#check-private-https-subscriptions-in-desktop). Keep each file, hostname and digest together. For a local evaluation of saved measurements, use [Check exit trust](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-policy.md#check-the-same-files-in-desktop).
 
 **Source checkout.** For up to four of your [private HTTPS subscriptions](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#combine-private-https-subscriptions-in-the-cli), use `--add-subscription FILE HOST SHA256` for each additional file. Verify every publisher and digest before each confirmation. For personal MTProto servers you can [recheck responders](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#check-responders-a-second-time-before-exporting) before creating the QR page.
 
@@ -307,6 +311,8 @@ For regular checks, [save the pair in a personal profile](https://github.com/Dav
 
 ## Connect an application
 
+**Source checkout.** To run two temporary inputs for one service on your own Linux server, [review `ssh-port host`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#start-a-temporary-private-server). Check the server key and ports before approving the transfer. The HTTPS subscription and QR link grant access. Keep the command running while using them.
+
 **Source checkout.** To test your HTTPS service over your own phone’s mobile network, open [**Мобильный прокси по USB**](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md#mobile-proxy-over-usb) in the Android test client. Review the name, IPv4 address and mobile data costs. Use [`trusted-networks android-usb`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md#verify-a-forward-from-the-computer) to verify the existing forward and send one HTTPS HEAD. Stop the session on the phone and remove the ADB forward after use.
 
 **Source checkout.** On Linux, open [one authenticated local HTTPS port per active USB modem](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#run-a-private-https-port-per-usb-modem). Check the slot and pin your own service name and IPv4. Each port has a time limit and a shared byte limit. Data charges may apply.
@@ -477,6 +483,8 @@ In the [browser extension](https://github.com/DavidVoitenko/proxy-workbench/blob
 
 ## Read the local API
 
+**Source checkout.** For a joint wait across restarts, save [`--match-checkpoint FILE`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#resume-a-group-wait) with `--snapshot-matches --until-matches N`. Resume in the same workspace with `--resume-matches FILE` and the original order, key and limits.
+
 **Source checkout.** For several jobs that must be ready together, use [`watch-jobs --snapshot-matches --until-matches 5`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#wait-for-every-selected-job) with each job ID. Output contains five current private addresses per job from a single snapshot. Check the exit code before using the list.
 
 **Source checkout.** To compare private jobs at one moment, use [`GET /v1/jobs/progress?ids=A,B&matches=true`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#read-private-matches-for-several-jobs-together). In the terminal, run [`watch-jobs --job A --job B --snapshot-matches --match-limit 20`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#take-one-private-snapshot) with your own IDs. This prints private addresses and exits. Use `--batch-matches` to keep watching.
@@ -605,6 +613,8 @@ To read fresh results without starting another check, use [the saved matches end
 <a id="export"></a>
 
 ## Export results
+
+**Source checkout.** Use **Results → Owner HAR journals** to [review one saved series or compare two](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#review-saved-journals-in-desktop). After assigning local DNS, [reopen the delivery receipt](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#reopen-a-dns-delivery-receipt) in the same listener session to check which files were sent.
 
 **Source checkout.** In [paired IPv6 checks](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-a-site-and-a-separate-ipv6-echo), select rows under the site, exit or combined filter. Confirm any plaintext credential export separately. Use the [verified JSON journal](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#keep-verified-json-in-desktop) only for test responses whose exact digest you know.
 
@@ -739,6 +749,8 @@ Compare your version with the [published releases](https://github.com/DavidVoite
 <a id="help"></a>
 
 ## Troubleshooting
+
+**Source checkout.** If Webshare stopped responding, [retry verification in Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#retry-verification-on-an-unstable-connection). The additional reads do not repeat the change. On the phone, [restore an interrupted report](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-share-tls.md#repeat-a-check-after-an-interruption) in the original tab before the deadline.
 
 **Source checkout.** Under **VPN setup → Device access**, [review and assign the measured DNS revision](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#use-the-desktop-panel) for local subscriptions. Refresh each client, then check delivery before you close the panel. A full write does not establish that the client imported its file.
 

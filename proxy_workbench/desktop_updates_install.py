@@ -10,6 +10,7 @@ import threading
 import time
 
 from . import db, desktop_updates as updates, desktop_updates_macos as mac, desktop_updates_windows as win
+from . import vpn_distribution
 from . import desktop_updates_database as database, desktop_updates_receipt as receipt
 from . import update_preflight as check, update_preflight_recovery as recovery
 from . import update_preflight_rehearsal as rehearsal, workspace_transfer as transfer
@@ -146,11 +147,19 @@ def _handoff(data, catalog, state, pins, password, stopped):
         if not image:
             check._artifact_digest(app, app_stamp, app_digest)
         receipt_dir = receipt.prepare(data)
+        records = data / receipt.DIRECTORY
+        previous = receipt.current(records, key=key)
+        parent = data.parent.lstat()
         _, unchanged = stack.enter_context(transfer._stopped_source_guard(data))
 
         def recheck():
             _ready(stopped)
             unchanged()
+            directory = transfer._local_path(records).lstat()
+            vpn_distribution._safe(directory, directory=True)
+            if (not os.path.samestat(parent, transfer._local_path(data).parent.lstat())
+                    or not os.path.samestat(receipt_dir, directory)):
+                raise check.Refusal('changed_during_check')
             if image and transfer._stat_stamp(package.parent.lstat()) != transfer._stat_stamp(folder):
                 raise check.Refusal('changed_during_check')
             for path, stamp in stamps.items():
@@ -187,18 +196,28 @@ def _handoff(data, catalog, state, pins, password, stopped):
         files[db.DB_FILENAME] = recovery._snapshot(data / db.DB_FILENAME, schema)
         recheck()
         previous_gui = None if image else app_digest
-        raw = recovery._seal(files, signed['entries'][package.name], password, previous_gui=previous_gui)
-        digest = hashlib.sha256(raw).hexdigest()
-        point = data.parent / f'pre-update-{PRODUCT_VERSION}-{secrets.token_hex(8)}.pwr'
-        transfer._publish_file(point, raw, point.parent.lstat(), recheck)
+        entry = signed['entries'][package.name]
+        publisher = state['developer_team' if image else 'certificate_sha256']
+        marker = receipt.retry_marker(records, receipt_dir, parent, previous, entry, publisher, previous_gui, files)
+        retry = receipt.retry_point(marker)
+        if retry is None:
+            suffix = secrets.token_hex(8)
+            raw = recovery._seal(files, entry, password, previous_gui=previous_gui)
+            digest = hashlib.sha256(raw).hexdigest()
+        else:
+            suffix, digest = retry
+        point = transfer._local_path(data.parent / f'pre-update-{PRODUCT_VERSION}-{suffix}.pwr')
+        if retry is None:
+            transfer._publish_file(point, raw, parent, recheck)
+            del raw
         stack.enter_context(pin(point))
         stamps[point] = check._stamp(point)
-        saved, _ = transfer._read_regular_file(point, recovery._MAX_POINT)
-        if saved != raw:
+        saved, info = transfer._read_regular_file(point, recovery._MAX_POINT)
+        vpn_distribution._safe(info)
+        if check._file_stamp(info) != stamps[point] or hashlib.sha256(saved).hexdigest() != digest:
             raise check.Refusal('recovery_changed')
-        del raw
         restored, restored_schema, target = recovery._open(saved, password, key, rehearse=True,
-                                                            running_gui=previous_gui)
+                                                            expected_pointer=entry, running_gui=previous_gui)
         if (restored != files or restored_schema != schema or target != candidate.version
                 or rehearsal.rehearse_open(restored, schema).get('ready') is not True):
             raise check.Refusal('rehearsal_open_failed')
@@ -225,6 +244,11 @@ def _handoff(data, catalog, state, pins, password, stopped):
                         'Отмена сохранит только копию данных. Запишите путь и SHA-256 прежней программы.',
                         'Save the previous app and open Windows setup? Cancel keeps only the data backup. '
                         'Record the previous app path and SHA-256.')
+            if retry:
+                prompt = tr('Повторно проверить сохранённое приложение и открыть установщик Windows? '
+                            'Отмена сохранит прежнее приложение и копию данных.',
+                            'Recheck the saved app and open Windows setup? '
+                            'Cancel keeps the previous app and data backup.')
             if restart_gui:
                 prompt += tr(' После успешной установки отдельное окно предложит запустить проверенную версию. '
                              'Для этого сохранённая копия будет следить за завершением установки.',
@@ -233,6 +257,9 @@ def _handoff(data, catalog, state, pins, password, stopped):
             prompt += f'\n{fallback}\nSHA-256 {previous_gui}'
             signer = f"Authenticode SHA-256 {state['certificate_sha256']}"
             dialog = _dialog
+        if retry:
+            prompt += tr(' Повтор после прерывания. Сверьте путь и SHA-256 сохранённой копии.',
+                         ' Retrying an interrupted update. Check the saved recovery point path and SHA-256.')
         backup = tr('Проверенная копия', 'Verified recovery point')
         if not dialog(f"{prompt}\n\n{PRODUCT_VERSION} → {candidate.version}\n{package.name}\n"
                       f"SHA-256 {candidate.sha256}\n{signer}\n\n"
@@ -247,13 +274,16 @@ def _handoff(data, catalog, state, pins, password, stopped):
 
         def record():
             nonlocal backup_db
-            folder = data / receipt.DIRECTORY
-            baseline = database.snapshot(backup_db, digest, folder=folder, directory=receipt_dir)
+
+            def before_file():
+                receipt.remember_point(marker, receipt_dir, suffix, digest, recheck)
+
+            baseline = database.snapshot(backup_db, digest, folder=records, directory=receipt_dir,
+                                         before_file=before_file)
             del backup_db
-            evidence = database.pin_file(folder, baseline, digest, stack, pin, stamps)
-            publisher = state['developer_team' if image else 'certificate_sha256']
-            path, stamp = receipt.save(data, receipt_dir, signed['entries'][package.name], publisher, digest,
-                                       recheck, previous_gui=previous_gui, baseline=baseline)
+            evidence = database.pin_file(records, baseline, digest, stack, pin, stamps)
+            path, stamp = receipt.save(data, receipt_dir, entry, publisher, digest, recheck, previous_gui=previous_gui,
+                                       baseline=baseline, previous=previous)
             stack.enter_context(pin(path))
             stamps[path] = stamp
             recheck()
@@ -266,7 +296,7 @@ def _handoff(data, catalog, state, pins, password, stopped):
             if installed and result:
                 bundle.restart(result, data, candidate, team, recheck, stack.close)
             return True
-        verify_copy = win.preserve_gui(platform_pin, fallback, recheck)
+        verify_copy = win.preserve_gui(platform_pin, fallback, recheck, retry=retry is not None)
         stack.enter_context(pin(fallback))
         stamps[fallback] = check._stamp(fallback)
         verify_copy()

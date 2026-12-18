@@ -15,6 +15,8 @@ description: Установка, первая проверка личного с
 
 ## Установка Proxy Workbench
 
+**Рабочая ветка.** Если обновление прервалось до записи квитанции, [сохраните зашифрованную копию и папку установки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#check-the-running-app-after-an-update). Повторите проверку с прежней фразой. Перед переносом каталогов [проверьте сохранённое подтверждение выпуска](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/package-managers.md#update-local-checkouts-from-a-validated-artifact).
+
 **Рабочая ветка.** В разделе «Источники» [проверьте подписанный набор данных](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#apply-a-signed-data-set-in-desktop) перед загрузкой, применением или откатом. Сохраните первый `set_sha256` вне каталога данных. Для больших баз [храните файл отпечатков](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#check-the-running-app-after-an-update) вместе с квитанцией обновления.
 
 **Рабочая ветка.** Для общего обновления источников, профилей проверок, GeoIP и фильтра доменов используйте [`asset-catalog update-set --with-filter`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#include-the-signed-domain-filter). Сверьте все четыре компонента перед подтверждением.
@@ -123,6 +125,8 @@ proxy-workbench
 <a id="check"></a>
 
 ## Первая проверка
+
+**Рабочая ветка.** В разделе «Шлюз → Мои узлы» [сверьте до четырёх личных HTTPS-подписок](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#check-private-https-subscriptions-in-desktop). У каждой свой файл, имя сервера и контрольная сумма. Для локального разбора замеров откройте [«Проверить доверие к выходам»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-policy.md#check-the-same-files-in-desktop).
 
 **Рабочая ветка.** Можно объединить до четырёх [своих HTTPS-подписок](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#combine-private-https-subscriptions-in-the-cli). Для каждого дополнительного файла укажите `--add-subscription ФАЙЛ ХОСТ SHA256`. Перед подтверждением сверьте издателей и контрольные суммы. Для личных серверов MTProto можно [повторно проверить ответившие адреса](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#check-responders-a-second-time-before-exporting) перед созданием QR-кодов.
 
@@ -307,6 +311,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Подключить приложение к шлюзу
 
+**Рабочая ветка.** Для двух временных входов к одному сервису на своём сервере Linux [откройте предпросмотр `ssh-port host`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/ssh-port.md#start-a-temporary-private-server). Перед передачей сверяйте ключ хоста и порты. Подписка HTTPS и QR-код дают доступ. Оставьте команду открытой на время работы.
+
 **Рабочая ветка.** Чтобы проверить свой HTTPS-сервис через мобильную сеть телефона, откройте [**Мобильный прокси по USB**](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md#mobile-proxy-over-usb) в тестовом клиенте Android. Сверьте домен, IPv4 и условия тарификации. Команда [`trusted-networks android-usb`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md#verify-a-forward-from-the-computer) проверяет существующий проброс и отправляет один HTTPS-запрос HEAD. После работы остановите сеанс на телефоне и снимите проброс ADB.
 
 **Рабочая ветка.** В Linux можно открыть [отдельный локальный порт HTTPS для каждого активного USB-модема](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#run-a-private-https-port-per-usb-modem). Сверьте номер модема, имя и IPv4 своего сервиса. Порт требует пароль. Для него задаются срок и общий лимит байтов. Оператор может тарифицировать трафик.
@@ -475,6 +481,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Получить результаты через локальный API
 
+**Рабочая ветка.** Чтобы продолжить групповое ожидание после перезапуска, добавьте [`--match-checkpoint ФАЙЛ`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#resume-a-group-wait) к `--snapshot-matches --until-matches N`. При продолжении укажите `--resume-matches ФАЙЛ` в прежней рабочей области. Сохраните порядок заданий, ключ и лимиты.
+
 **Рабочая ветка.** Чтобы дождаться одновременной готовности нескольких заданий, передайте их ID в [`watch-jobs --snapshot-matches --until-matches 5`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#wait-for-every-selected-job). Команда выдаст по пять актуальных личных адресов из одного снимка. Сначала проверьте код завершения.
 
 **Рабочая ветка.** Для сравнения личных заданий на один момент времени используйте [`GET /v1/jobs/progress?ids=A,B&matches=true`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#read-private-matches-for-several-jobs-together). В терминале подставьте свои ID в [`watch-jobs --job A --job B --snapshot-matches --match-limit 20`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#take-one-private-snapshot). Команда выводит личные адреса и завершается. Для непрерывного наблюдения есть `--batch-matches`.
@@ -603,6 +611,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 <a id="export"></a>
 
 ## Выгрузить результаты
+
+**Рабочая ветка.** В разделе «Результаты → Журналы owner-har» [просмотрите сохранённую серию или сравните две](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#review-saved-journals-in-desktop). После назначения локального DNS [откройте квитанцию отправки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#reopen-a-dns-delivery-receipt) в том же сеансе сервера.
 
 **Рабочая ветка.** В [парной проверке IPv6](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-a-site-and-a-separate-ipv6-echo) отберите результаты по сайту, выходу или обоим признакам. Отметьте нужные строки. Выгрузка открытых паролей требует отдельного подтверждения. В [журнал проверенного JSON](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#keep-verified-json-in-desktop) записывайте только тестовые ответы с известной контрольной суммой.
 
@@ -739,6 +749,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 <a id="help"></a>
 
 ## Решение проблем
+
+**Рабочая ветка.** Если Webshare перестал отвечать, [повторите сверку в Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#retry-verification-on-an-unstable-connection). Дополнительное чтение не повторяет изменение. На телефоне [восстановите прерванную отправку отчёта](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-share-tls.md#repeat-a-check-after-an-interruption) в прежней вкладке до истечения срока.
 
 **Рабочая ветка.** В разделе «Настройка VPN → Доступ устройств» [сверьте и назначьте проверенную редакцию DNS](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#use-the-desktop-panel) для локальных подписок. Обновите каждый клиент и проверьте отправку до закрытия панели. Импорт файла проверьте в самом клиенте.
 

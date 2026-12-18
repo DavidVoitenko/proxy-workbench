@@ -247,6 +247,14 @@ def _progress_matches(service, call, ids, collections, pools, previous):
                 row['matches'] = matches
             selected.append((row, job))
 
+        if len(selected) == len(ids):
+            # Stable across server restarts and new measurements. Bind only
+            # the authorized jobs of this transaction, never a partial group.
+            result['match_scope'] = apiv1.digest_of((
+                service.data.resolve(), service.db_path.resolve(),
+                [(job.id, job.kind, job.created_at, job.input_digest, job.scope.digest())
+                 for _, job in selected]))
+
         # An early member may have reached its deadline while later queues
         # were checked. A partial tag hit is never a partial response.
         if len(unchanged) == len(selected):

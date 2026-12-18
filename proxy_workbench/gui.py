@@ -7185,8 +7185,8 @@ UI_ASSETS = {
                     'phone-control', 'grants-panel', 'host-vpn', 'wireguard-panel', 'wireguard-port', 'node-port', 'ssh-port', 'purchase-claim',
                     'personal-ca-panel', 'observe-panel', 'device-replacement', 'dns-gateway', 'corporate-pac',
                     'tray-settings', 'blocklist-panel', 'error-help', 'connection-review', 'tailnet-panel',
-                    'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',
-                    'provider-trial', 'provider-replacement', 'region-report', 'redirect-review')},
+                    'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'vpn-trust', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',
+                    'provider-trial', 'provider-replacement', 'region-report', 'redirect-review', 'owner-archive')},
     '/privacy.md': (DEMO_DIR / 'privacy.md', 'text/plain'),
     '/privacy.ru.md': (DEMO_DIR / 'privacy.ru.md', 'text/plain'),
     '/demo.html': (DEMO_DIR / 'demo.html', 'text/html'),
@@ -7196,7 +7196,7 @@ UI_ASSETS = {
 
 
 _OWNER_PANELS = {
-    '/api/asset-review': MAX_BODY,
+    '/api/asset-review': MAX_BODY, '/api/vpn-trust': MAX_BODY,
     '/api/tailnet-panel': 4096, '/api/connection-review': 256 * 1024,
     '/api/wireguard-panel': 8192, '/api/wireguard-port': 65536, '/api/node-port': 65536, '/api/ssh-port': 96 * 1024,
     '/api/host-vpn': 1024, '/api/provider-invoice': 2 * 1024 * 1024,
@@ -7212,6 +7212,7 @@ _OWNER_PANELS = {
 }
 _OWNER_JSON_LIMITS = {
     **_OWNER_PANELS,
+    '/api/owner-archive': 2 * 1024 * 1024,
     '/api/results/direct-control': 1024,
     '/api/fetch': 16384, '/api/system-proxy': 16384, '/api/vpn-lab': 16384,
     '/api/developer-export': 16384, '/api/region-options': 1024 * 1024,
@@ -7449,6 +7450,7 @@ class Handler(BaseHTTPRequestHandler):
                                               '<script src="/rtc-review.js" defer></script>'
                                               '<script src="/reachability.js" defer></script>'
                                               '<script src="/vpn-preview.js" defer></script>'
+                                              '<script src="/vpn-trust.js" defer></script>'
                                               '<script src="/phone-control.js" defer></script>'
                                               '<script src="/grants-panel.js" defer></script>'
                                               '<script src="/observe-panel.js" defer></script>'
@@ -7828,7 +7830,7 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(payload, dict):
             return self.respond(400, dict(code='invalid_request'))
         if path in ('/api/phone-control', '/api/grants-panel', '/api/device-replacement',
-                    '/api/observe-panel') and self.app.vpn_preview is None:
+                    '/api/observe-panel', '/api/vpn-trust') and self.app.vpn_preview is None:
             return self.respond(404, dict(code='disabled'))
         # Fixed imports also make the optional handlers visible to frozen desktop builds.
         if path == '/api/collection-find':
@@ -7874,6 +7876,8 @@ class Handler(BaseHTTPRequestHandler):
                     and self.server.server_address[0] != '127.0.0.1'):
                 return self.respond(404, dict(code='disabled'))
             from .connection_review import handler
+        elif path == '/api/vpn-trust':
+            from .vpn_trust_panel import handler
         elif path == '/api/observe-panel':
             if (isinstance(payload, dict) and 'display_addresses' in payload
                     and self.server.server_address[0] != '127.0.0.1'):
@@ -7974,6 +7978,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(400, dict(error='Проверьте период и коллекцию.'))
         if path in _OWNER_PANELS:
             return self._owner_panel(path, payload)
+        if path == '/api/owner-archive':
+            from . import owner_fetch_har_series
+            try:
+                report = owner_fetch_har_series.desktop(payload)
+            except Exception:
+                # Decoding and validation errors can contain parts of a private recording.
+                return self.respond(400, dict(code='invalid_archive'))
+            return self.respond(200, report)
         if path == '/api/proposal-sample':
             try:
                 reply = self.app.proposal_samples.action(self.app, payload)

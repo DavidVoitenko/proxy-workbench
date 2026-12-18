@@ -1299,6 +1299,10 @@ class Route:
                             items={'type': 'array', 'maxItems': 1000, 'items': item})
             answer = out['responses']['200']['content']['application/json']['schema']
             if self.operation == 'jobs.progress':
+                answer['properties']['match_scope'] = {
+                    'type': 'string', 'pattern': '^[0-9a-f]{64}$',
+                    'description': ('With matches=true and all IDs visible, identifies the workspace and ordered '
+                                    'private jobs across progress changes. Use the ETag for conditional reads.')}
                 answer = answer['properties']['items']['items']
             answer.setdefault('properties', {})['matches'] = {
                 'type': 'object', 'required': list(snapshot), 'properties': snapshot}

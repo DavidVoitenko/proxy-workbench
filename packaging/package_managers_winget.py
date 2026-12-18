@@ -3,12 +3,19 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import sys
 import tempfile
+from pathlib import Path
 
 import package_managers as pm
-from package_managers_catalog import REPORT, read_file, sha, validate_tree
+from package_managers_catalog import (
+    REPORT,
+    checked_release,
+    read_file,
+    sha,
+    validate_tree,
+)
+
 from proxy_workbench import release_provenance as origin
 from proxy_workbench import update_preflight as local
 
@@ -22,11 +29,7 @@ def verified_review(review, report_sha256, version, commit, arch):
     if (not isinstance(report, dict) or report.get('version') != version
             or report.get('submitted') is not False or not isinstance(report.get('release'), dict)):
         raise pm.PackageManagerError('Expected an Actions review for this stable version')
-    release = report['release']
-    index = pm._strict(release.get('index_sha256'), pm.SHA256_RE, 'release index SHA-256')
-    if release != dict(repository=origin.REPOSITORY, workflow=origin.WORKFLOW,
-                       tag='v' + version, commit=commit, index_sha256=index):
-        raise pm.PackageManagerError('Unexpected release repository, workflow, tag or commit')
+    release = checked_release(report['release'], version, commit)
 
     if not isinstance(report.get('targets'), dict) or not isinstance(report['targets'].get('winget'), dict):
         raise pm.PackageManagerError('Missing WinGet target')

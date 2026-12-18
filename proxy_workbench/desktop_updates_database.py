@@ -152,39 +152,82 @@ def _path(folder, digest):
     return path
 
 
+def _stream_digest(fingerprints, output=None):
+    total = hashlib.sha256()
+    size = 0
+    for item in fingerprints:
+        size += len(item)
+        if (len(item) != _WIDTH or size > _MAX_STREAM
+                or (output is not None and output.write(item) != _WIDTH)):
+            raise check.Refusal('database_not_verified')
+        total.update(item)
+    if not size:
+        raise check.Refusal('database_not_verified')
+    return size, total.hexdigest()
+
+
 def _write_file(folder, directory, digest, schema, fingerprints):
-    """Write a new file only after approval. last.json publishes the reference last."""
+    """Publish only a complete stream. Re-derive all evidence on an approved retry."""
     from . import corporate_bundle, file_vault
 
     path = _path(folder, digest)
-    total = hashlib.sha256()
-    size = 0
+
+    def same_parent():
+        if not os.path.samestat(directory, _path(folder, digest).parent.lstat()):
+            raise check.Refusal('changed_during_check')
+
     with corporate_bundle._directory(path.parent) as fd:
-        if not os.path.samestat(directory, os.fstat(fd) if fd is not None else path.parent.lstat()):
+        same_parent()
+        if fd is not None and not os.path.samestat(directory, os.fstat(fd)):
             raise check.Refusal('changed_during_check')
         target = path.name if fd is not None else path
-        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
-        with os.fdopen(os.open(target, flags, 0o600, dir_fd=fd), 'wb') as stream:
-            created = os.fstat(stream.fileno())
+        try:
+            saved = os.stat(target, dir_fd=fd, follow_symlinks=False)
+        except FileNotFoundError:
+            # A process killed during writing can leave a private scratch file.
+            # Never resume from a prefix or remove a previous process's file.
+            name = '.contents-' + os.urandom(16).hex()
+            stage = name if fd is not None else path.parent / name
+            flags = os.O_RDWR | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
+            created = None
             try:
-                for item in fingerprints:
-                    size += len(item)
-                    if size > _MAX_STREAM or stream.write(item) != _WIDTH:
+                with os.fdopen(os.open(stage, flags, 0o600, dir_fd=fd), 'w+b') as stream:
+                    created = os.fstat(stream.fileno())
+                    size, sha = _stream_digest(fingerprints, stream)
+                    stream.flush()
+                    file_vault._durable_file(stream.fileno())
+                    stream.seek(0)
+                    if check._digest(stream, size) != sha:
                         raise check.Refusal('database_not_verified')
-                    total.update(item)
-                stream.flush()
-                file_vault._durable_file(stream.fileno())
-            except Exception:
-                stream.close()
+                saved = os.stat(stage, dir_fd=fd, follow_symlinks=False)
+                vpn_distribution._safe(saved)
+                same_parent()
+                if not os.path.samestat(created, saved) or saved.st_size != size:
+                    raise check.Refusal('changed_during_check')
+                corporate_bundle._publish(fd, stage, target)
+                created = None
+            finally:
                 with suppress(OSError):
-                    if os.path.samestat(created, os.stat(target, dir_fd=fd, follow_symlinks=False)):
-                        os.unlink(target, dir_fd=fd)
-                raise
+                    if created is not None and os.path.samestat(created, os.stat(stage, dir_fd=fd, follow_symlinks=False)):
+                        os.unlink(stage, dir_fd=fd)
+        else:
+            vpn_distribution._safe(saved)
+            stamp = check._file_stamp(saved)
+            size, sha = _stream_digest(fingerprints)
+            same_parent()
+            if saved.st_size != size:
+                raise check.Refusal('database_not_verified')
+            with check._checked_open(path, stamp) as stream:
+                if check._digest(stream, size) != sha:
+                    raise check.Refusal('database_not_verified')
+        # Repeat the directory flush even when the previous rename succeeded.
         if fd is not None:
             os.fsync(fd)
-        if not os.path.samestat(created, _path(folder, digest).lstat()):
+        same_parent()
+        current = path.lstat()
+        vpn_distribution._safe(current)
+        if not os.path.samestat(saved, current) or current.st_size != size:
             raise check.Refusal('changed_during_check')
-    sha = total.hexdigest()
     return dict(format=_STREAM, schema=schema, size=size, sha256=sha,
                 checksum=_checksum(schema, [size, sha], digest + _STREAM))
 
@@ -243,13 +286,15 @@ def _compare_file(conn, folder, baseline, digest):
     return 'changed' if changed else 'ready'
 
 
-def snapshot(raw, digest, *, folder=None, directory=None):
+def snapshot(raw, digest, *, folder=None, directory=None, before_file=None):
     """Take evidence only from the decrypted, compared and rehearsed backup."""
     with closing(sqlite3.connect(':memory:')) as conn:
         conn.deserialize(raw)
         conn.execute('PRAGMA trusted_schema=OFF')
         schema, _ = db.read_header(conn)
         if folder is not None and _needs_file(conn):
+            if before_file is not None:
+                before_file()
             return _write_file(folder, directory, digest, schema, _fingerprints(conn, digest))
         rows = {}
         budget = records.MAX_MANIFEST_BYTES

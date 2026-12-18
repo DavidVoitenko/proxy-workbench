@@ -19,6 +19,7 @@ def _error(exc):
                'cleanup_unconfirmed', 'stale_review', 'listener_unverified',
                'profile_changed', 'local_policy', 'invalid_destination', 'route_conflict',
                'invalid_subscription', 'subscription_changed', 'subscription_failed',
+               'resume_changed', 'confirmation_used', 'row_not_passed',
                'network_changed', 'network_unavailable'}
     code = getattr(exc, 'code', None)
     return dict(ok=False, state='error', code=code if code in allowed else 'unavailable')
@@ -34,6 +35,7 @@ class _Batch:
         self.binding = binding
         self.total = total
         self.subscription = subscription
+        self.receipt = self.expires = None
         self.rows = []
         self.interrupted = False
         self.stale = False
@@ -42,7 +44,8 @@ class _Batch:
         if not self.stale:
             try:
                 owner, epoch = wireguard_port_panel._local(app)
-                self.stale = (owner is not self.binding[0] or epoch != self.binding[1]
+                self.stale = (self.expires is not None and time.time() >= self.expires
+                              or owner is not self.binding[0] or epoch != self.binding[1]
                               or node_port._source_stamp(Path(self.source[0]), self.add_conf) != self.source[1])
             except (OSError, ValueError):
                 self.stale = True
@@ -51,9 +54,10 @@ class _Batch:
     def view(self, app):
         valid = self.valid(app)
         return dict(batch=self.id, total=self.total, rows=list(self.rows), stale=not valid,
-                    **({'subscription': True} if self.subscription else {}),
+                    **({'subscription': True, 'can_select': valid and bool(self.receipt)} if self.subscription else {}),
                     **({'files': len(self.add_conf) + 1} if self.add_conf else {}),
                     interrupted=self.interrupted, resume=valid and self.interrupted
+                    and (not self.subscription or self.receipt is not None)
                     and len(self.rows) < self.total and not any(
                         r['result'] == 'target_refused' for r in self.rows))
 
@@ -102,12 +106,18 @@ class Panel:
         self.review = (handle, args, *binding, time.monotonic() + 60)
         extra = {}
         if args.subscription_host:
-            extra.update(subscription=True, fetch_only=result['state'] == 'subscription_preview')
-        if 'selection' in result:
+            extra.update(subscription=True, fetch_only=result['state'] == 'subscription_preview',
+                         direct_gets=1 + len(args.add_subscription), check_only=args.serve is None,
+                         expires_at=result['expires_at'])
+            if args.from_check:
+                extra.update(selection='checked_row', selected_check=result['selected_check'])
+            if args.resume:
+                extra.update(completed=result.get('completed', []))
+        if result.get('selection') == 'first_reachable':
             args.candidates = [dict(item) for item in rows]
             extra.update({key: result[key] for key in ('selection', 'max_tcp_checks', 'seconds', 'protocols')})
-        if ('selection' in result or args.add_conf or args.android_pool is not None or ',' in args.target
-                or args.subscription_host and rows):
+        if rows and (args.subscription_host or 'selection' in result or args.add_conf
+                     or args.android_pool is not None or ',' in args.target):
             extra.update(requests=result['requests'])
         if args.android_pool is not None:
             extra.update(client='android', destination_rules_included=False)
@@ -132,6 +142,12 @@ class Panel:
                         if not cancelled():
                             self.status.update(rows=list(self.batch.rows), total=self.batch.total)
                     return
+                if (self.batch is not None and args.subscription_host and not args.serve
+                        and row['state'] in ('checked', 'interrupted')):
+                    self.batch.receipt = row.get('checked_receipt') or row.get('resume')
+                    self.batch.expires = row.get('expires_at')
+                    if row['state'] == 'interrupted':
+                        return
                 if cancelled():
                     return
                 selection = {}
@@ -140,6 +156,9 @@ class Panel:
                     selection = dict(selection='first_reachable', skipped=row['skipped'],
                                      untried=args.candidates[len(row['rows']):])
                 if row['state'] == 'checked':
+                    if args.subscription_host:
+                        # Only the owner process keeps the CLI's one-use receipts.
+                        row = dict(state='checked', ok=row['ok'], skipped=row['skipped'])
                     row.update(rows=list(self.batch.rows), total=self.batch.total, **selection)
                     if not ordered:
                         row['ok'] = all(r['result'] == 'passed' for r in self.batch.rows)
@@ -167,9 +186,10 @@ class Panel:
         finally:
             with self.lock:
                 batch = self.batch
-                if batch and not args.serve and (failure or cancelled()):
+                if batch and not fetching and not args.serve and (failure or cancelled()):
                     batch.interrupted = len(batch.rows) < batch.total
-                    if failure and failure['code'] in ('review_changed', 'profile_changed', 'local_policy'):
+                    if failure and failure['code'] in ('review_changed', 'profile_changed', 'local_policy',
+                                                       'resume_changed', 'subscription_changed', 'network_changed'):
                         batch.stale = True
                 if failure and failure['code'] == 'cleanup_unconfirmed':
                     self.status = failure
@@ -258,12 +278,23 @@ class Panel:
                 fields.add('add_conf')
             tun = action == 'tun_preview'
             android = action == 'android_preview'
-            subscription = action == 'subscription_preview'
+            subscription = action == 'subscription_preview' or (
+                action in ('resume', 'from_row') and 'subscription_host' in body)
+            add_subscription = ()
+            if subscription:
+                fields.update(('subscription_host', 'fetch_sha256'))
+            if 'add_subscription' in body:
+                extra = body['add_subscription']
+                if (not subscription or type(extra) is not list or not 1 <= len(extra) <= 3
+                        or any(type(group) is not list or len(group) != 3
+                               or any(type(value) is not str for value in group) for group in extra)):
+                    raise VpnError('invalid_subscription')
+                add_subscription = tuple(map(tuple, extra))
+                fields.add('add_subscription')
             check_fields = fields | {'serve', 'seconds'}
             if ((android and set(body) == fields | {'rows', 'batch'})
                     or (tun and set(body) == fields | {'row', 'batch', 'route_ip', 'platform'})
-                    or (subscription and set(body) == check_fields | {'subscription_host', 'fetch_sha256'})
-                    or (action == 'preview' and set(body) == check_fields)
+                    or (action in ('preview', 'subscription_preview') and set(body) == check_fields)
                     or (action in ('resume', 'from_row') and set(body) == check_fields | {'batch'})):
                 path, target = body['path'], body['target']
                 if android:
@@ -273,17 +304,20 @@ class Panel:
                     row, seconds = (body['row'], None) if tun else (body['serve'], body['seconds'])
                 ordered = action == 'preview' and type(row) is str
                 if subscription:
-                    if (type(row) is not str or type(body['subscription_host']) is not str
+                    if (add_conf or type(body['subscription_host']) is not str
                             or type(body['fetch_sha256']) is not str):
                         raise VpnError('invalid_subscription')
-                    row = node_port._serve_rows(row)
-                    ordered = isinstance(row, tuple)
+                    if type(row) is str:
+                        row = node_port._serve_rows(row)
+                        ordered = isinstance(row, tuple)
+                    elif type(row) is not int or row != 0:
+                        raise VpnError('invalid_subscription')
                 elif ordered:
                     row = node_port._serve_rows(row)
                     if not isinstance(row, tuple):
                         raise VpnError('invalid_row')
                 if (any(type(p) is not str or not os.path.isabs(p) or not p.endswith('.conf')
-                        or len(p) > 4096 for p in (path, *add_conf))
+                        or len(p) > 4096 for p in (path, *add_conf, *(g[0] for g in add_subscription)))
                         or type(target) is not str or len(target) > 2031
                         or (not ordered and (type(row) is not int or not 0 <= row <= 8))
                         or (not tun and not android and (type(seconds) is not int or not 1 <= seconds <= 86400))):
@@ -295,16 +329,29 @@ class Panel:
                                        route_ip=body.get('route_ip'), platform=body.get('platform'),
                                        tun=row if tun else None, output=None, confirm_route=False, confirm_credentials=False,
                                        fetch_sha256=body.get('fetch_sha256'), subscription_host=body.get('subscription_host'),
-                                       resume=None, android_pool=body.get('rows') if android else None,
+                                       add_subscription=add_subscription, resume=None, from_check=None,
+                                       android_pool=body.get('rows') if android else None,
                                        confirm_device_pool=False)
                 args.panel_source = None
                 args.resume_after = 0
                 if action not in ('preview', 'subscription_preview'):
                     batch = self.batch
-                    if (not batch or batch.subscription or batch.add_conf != add_conf
+                    if (not batch or batch.subscription != subscription
                             or body['batch'] != batch.id or not batch.valid(app)):
                         raise VpnError('stale_review')
-                    if android:
+                    if subscription:
+                        if not batch.receipt:
+                            raise VpnError('stale_review')
+                        if action == 'resume' and row == 0 and batch.interrupted:
+                            args.resume = batch.receipt
+                            args.resume_after = len(batch.rows)
+                        elif action == 'from_row' and type(row) is int and row:
+                            args.from_check = batch.receipt
+                        else:
+                            raise VpnError('invalid_row')
+                    elif batch.add_conf != add_conf:
+                        raise VpnError('stale_review')
+                    elif android:
                         passed = {item['row'] for item in batch.rows
                                   if item['protocol'] == 'trojan' and item['result'] == 'passed'}
                         if not passed.issuperset(numbers):
@@ -322,13 +369,13 @@ class Panel:
             android = action == 'android_download'
             download = android or action == 'tun_download'
             fetching = action == 'subscription_fetch'
-            subscription = fetching or action == 'subscription_open'
+            subscription = fetching or action in ('subscription_open', 'subscription_check')
             approvals = {'confirm'}
             if subscription:
                 approvals.add('confirm_credentials')
             if download:
                 approvals.update(('confirm_device_pool' if android else 'confirm_route', 'confirm_credentials'))
-            if (action not in ('apply', 'tun_download', 'android_download', 'subscription_fetch', 'subscription_open')
+            if (not (action == 'apply' or download or subscription)
                     or set(body) != {'action', 'confirmation'} | approvals
                     or any(body[key] is not True for key in approvals)):
                 raise VpnError('invalid_request')
@@ -338,7 +385,8 @@ class Panel:
                 raise VpnError('stale_review')
             args = review[1]
             if (subscription != (args.subscription_host is not None)
-                    or fetching != args.confirm.startswith('ng1.') or getattr(args, 'pending', None)):
+                    or fetching != args.confirm.startswith('ng1.') or getattr(args, 'pending', None)
+                    or subscription and not fetching and (action == 'subscription_check') != (args.serve is None)):
                 raise VpnError('invalid_request')
             if android != (args.android_pool is not None) or (action == 'tun_download') != (args.tun is not None):
                 raise VpnError('invalid_request')
@@ -383,16 +431,18 @@ class Panel:
 
     def _start(self, app, args, binding, session, fetching):
         self.password = secrets.token_urlsafe(32) if args.serve and not fetching else None
-        self.claim = secrets.token_hex(32) if args.serve else None
+        self.claim = secrets.token_hex(32) if fetching or args.serve else None
         self.binding = binding
         if fetching:
             self.status = dict(ok=True, state='fetching', session=session)
         else:
             if args.resume_after:
                 self.batch.interrupted = False
+                self.batch.receipt = None
             else:
                 self.batch = _Batch(args.panel_source, self.binding, args.reviewed_total,
-                                    subscription=args.subscription_host is not None, add_conf=args.add_conf)
+                                    subscription=args.subscription_host is not None,
+                                    add_conf=tuple(g[0] for g in args.add_subscription) or args.add_conf)
             self.status = dict(ok=True, state='checking', session=session,
                                total=self.batch.total, rows=list(self.batch.rows))
         self.job = threading.Thread(target=self._run, args=(app, args, self.binding, session, fetching),

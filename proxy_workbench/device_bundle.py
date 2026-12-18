@@ -1,4 +1,4 @@
-"""Prepare private profiles from one owner-reviewed Workbench device export, entirely offline."""
+"""Prepare or recheck private device profiles offline or with explicit local server tests."""
 from __future__ import annotations
 
 import argparse
@@ -70,8 +70,9 @@ def _parser():
     parser.add_argument('--recheck', action='append', metavar='DIRECTORY',
                         help='check saved profiles with pinned clients and an installed core or reviewed snapshot')
     parser.add_argument('--recheck-bundle', nargs=2, action='append', metavar=('DIRECTORY', 'SHA256'),
-                        help='repeat for 2–16 saved bundles with trusted manifest digests and one offline '
-                             'server policy (16 profiles total, read only)')
+                        help='repeat for 2–16 saved bundles with trusted manifest digests and one server policy '
+                             '(16 profiles total, read only). Offline unless both --running-server and '
+                             '--confirm-running-exchange are given on isolated Linux')
     parser.add_argument('--reissue', action='append', metavar='DIRECTORY',
                         help='with --recheck, preview a new complete bundle and write only with --confirm')
     parser.add_argument('--manifest-sha256', action='append', metavar='SHA256',
@@ -341,6 +342,8 @@ def _server(args, targets, minimums):
     if args.running_server:
         pid, config = args.running_server[0]
         running = device_bundle_running.probe(int(pid), config, pin, version, exchange=args.confirm_running_exchange)
+        if args.confirm_running_exchange and running.exchange_port is None:
+            raise VpnError('running_exchange_unsafe')
     return _Server(doc, path, raw, directory, pin, stamp, running)
 
 
@@ -670,7 +673,14 @@ def _check_saved(args, saved, pins, minimums, server):
                                            approved=minimums[target], server=server.minimum(kind),
                                            protocols=saved.protocols[target],
                                            loopback_server=server.pin if args.confirm_loopback_check else None)
-        server.check_exchange(kind, pins[target], report)
+        try:
+            server.check_exchange(kind, pins[target], report)
+        except VpnError as exc:
+            if not args.recheck_bundle:
+                raise
+            # A failed live identity check must not erase earlier pair results.
+            # Each subsequent exchange verifies the original server again.
+            report.update(status=exc.code, running_exchange=exc.code, compatibility='unverified')
         rows.append(dict(client=kind, version=version, client_check=report))
     code = _client_outcome(rows, matrix)
     plan = dict(schema='device-bundle-recheck/1', ok=code == 'ok', code=code, written=False,
@@ -717,6 +727,8 @@ def _batch(args):
         result['code'] = exc.code if isinstance(exc, VpnError) else 'bundle_failed'
         return result
     result.update(server_version=server.snapshot['serverVersion'], server_source=server.source)
+    if args.confirm_running_exchange:
+        result['running_exchange_required'] = True
     for row, item in zip(bundles, saved, strict=True):
         try:
             row.update(_check_saved(args, item, pins, minimums, server))
@@ -758,8 +770,8 @@ def _recheck(args):
     if not (args.server_data or args.server_requirements):
         raise VpnError('server_probe_required')
     if args.recheck_bundle:
-        if (args.recheck or args.manifest_sha256 or args.reissue or args.running_server
-                or args.confirm_loopback_check or args.confirm_running_exchange
+        if (args.recheck or args.manifest_sha256 or args.reissue or args.confirm_loopback_check
+                or bool(args.running_server) != args.confirm_running_exchange
                 or not 2 <= len(args.recheck_bundle) <= _MAX_CLIENTS):
             raise VpnError('invalid_arguments')
         return _batch(args)

@@ -149,6 +149,8 @@ def _plan(args, windows=None, *, review_seed=None):
     )
     if windows:
         values += ('windows-stdio',)
+    if hasattr(args, 'host_review'):
+        values += ('temporary-host-v1', args.host_review)
     if getattr(args, 'check_https', False):
         values += ('GET / HTTPS 200',)
     # A confirmation binds the exact review. Keep raw key material out of
@@ -179,9 +181,9 @@ def _command(args, plan, folder):
     ]
 
 
-def _ssh_options(args, identity, global_hosts, hosts):
+def _ssh_options(args, identity, global_hosts, hosts, *, session=False):
     return [
-        '-N',
+        *([] if session else ['-N']),
         '-T',
         '-a',
         '-x',
@@ -524,7 +526,7 @@ class _Parser(argparse.ArgumentParser):
 def _parser():
     parser = _Parser(prog='proxy-workbench ssh-port', allow_abbrev=False, description=__doc__,
                      epilog='See ssh-port check-saved --help for saved profiles or ssh-port estimate --help '
-                            'for offline VPS costs.')
+                            'for offline VPS costs or ssh-port host --help to start a temporary private server.')
     parser.add_argument('--server', required=True, metavar='IPV4')
     parser.add_argument('--ssh-port', type=int, default=22)
     parser.add_argument('--user', required=True)
@@ -570,6 +572,9 @@ def main(argv=None):
     try:
         if argv == ['--supervise'] and sys.platform != 'win32':
             return _supervise()
+        if argv[:1] == ['host']:
+            from . import ssh_host
+            return ssh_host.run(argv[1:])
         if argv[:1] == ['estimate']:
             from .ssh_port_cost import run
 

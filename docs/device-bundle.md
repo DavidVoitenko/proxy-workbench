@@ -656,9 +656,45 @@ Other bundles show `not_run`. A saved client matrix applies only to its
 own bundle. Adding `--require-client-matrix` requires each bundle to pass
 its own matrix. An installed-core matrix still requires `--server-data`.
 
-Batch mode writes nothing to the bundles and cannot run network tests.
-Use the single `--recheck` command with `--manifest-sha256` for a reissue
-or a bundle that requires a running server or loopback exchange.
+Batch mode leaves the bundles unchanged. Use the single `--recheck`
+command with `--manifest-sha256` for a reissue, a version-only check of
+a running process or a temporary server test (`--confirm-loopback-check`).
+
+### Recheck several bundles through one running server
+
+To test all the saved clients against one existing Mihomo process, use
+the [isolated Linux setup](#send-a-test-through-the-running-server).
+Only `lo` may exist. The server must already run in `direct` mode with
+LAN access disabled and an authenticated local controller. Supply both
+`--running-server PID CONFIG` and `--confirm-running-exchange` with
+`--server-data`. A batch rejects either flag alone, even if only one
+manifest requires the running server.
+
+```sh
+python -m proxy_workbench device-bundle \
+  --recheck-bundle ./laptop "$LAPTOP_MANIFEST_SHA256" \
+  --recheck-bundle ./phone "$PHONE_MANIFEST_SHA256" \
+  --server-data ./data --server-minimum mihomo 1.19.35 --server-minimum sing-box 1.11.0 \
+  --running-server "$MIHOMO_PID" ./private/config.json --confirm-running-exchange \
+  --minimum-client clash 1.19.35 --minimum-client sing-box@1.14.0 1.11.0 \
+  --check-client clash /opt/clients/mihomo "$MIHOMO_SHA256" \
+  --check-client sing-box@1.14.0 /opt/clients/sing-box "$SING_BOX_SHA256" \
+  --confirm-client-check --confirm-owner
+```
+
+Workbench validates every directory before probing the server. Each
+profile that passes its offline client check gets a separate HTTP CONNECT
+test, even when two bundles share a client. The exchange uses temporary
+settings and random bytes on loopback. It never contacts the saved
+destinations. Hiddify and bundles requiring a temporary server test
+cannot use this mode.
+
+Check `bundles[].clients[].client_check.running_exchange` or the
+`Running HTTP CONNECT` column. A rejected profile shows `not_run`.
+Every exchange must pass for exit 0. If the final check detects a change
+to the process or its private configuration, all earlier bundle successes
+are invalidated. Check the overall `code` as well as each bundle's result.
+Workbench never falls back to a snapshot or a replacement server.
 
 ## Reissue a checked bundle
 

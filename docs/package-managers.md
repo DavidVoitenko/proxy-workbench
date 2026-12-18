@@ -3,10 +3,13 @@
 ## Get a review bundle for a published release
 
 Open **Actions → Package manager manifests** and select the successful run for
-the desired stable tag. Download the review and the validated catalogs from
+the desired stable tag. Download the proof, review and validated catalogs from
 the same successful attempt within 30 days. If you rerun only a failed job,
 it may reuse earlier inputs. Rerun all jobs for matching attempt numbers.
 
+- `package-proof-vX.Y.Z-attempt-N` contains `release-attestations.json` with the
+  complete set of release digests, GitHub attestation bundles and trust root.
+  This artifact alone does not establish that validation succeeded.
 - `package-managers-vX.Y.Z-attempt-N` contains the review files listed below,
   `package-managers.json` and a **bundle** checksum list named `SHA256SUMS`.
 - `package-validated-vX.Y.Z-attempt-N` contains the [catalog trees](#check-the-catalog-trees-from-actions),
@@ -30,15 +33,25 @@ the final index was available, use the completed source run or select
 **Run workflow** on the default branch and enter the existing tag, for example
 `v3.2.0`. Manual retries require an already published stable release with the
 complete attested asset set. They never create a tag or rebuild installers.
+The source workflow must have built from the actual tag. A branch run that
+created the tag later cannot provide the required source ref.
 
 All jobs use the same generator revision from the default branch. The version,
 description, license and installer definitions come from the release commit.
 The first job resolves the tag and checks the triggering commit on automatic
 runs. Both preparation jobs check the published asset inventory and the
-common release index with [the release verification tools](signing.md). For each input,
-including the index, they check the GitHub digest, uploader and the build
-attestation for `release.yml` at that commit. They stop if the index changes
-between jobs. The macOS runner verifies both architectures, including the apps
+common release index with [the release verification tools](signing.md).
+The macOS job downloads every indexed file plus `SHA256SUMS`, even the source
+archive, wheel and platform checksums. It saves and replays the GitHub SLSA
+attestations with the project repository, `release.yml`, tag ref and commit
+pinned. The save step checks GitHub digests and the `github-actions[bot]`
+uploader again after retrieving the bundles. A manual reupload blocks the
+run even when the bytes match. The Windows job independently checks the
+current inventory, index and its own build inputs. A missing proof pin or
+changed index blocks assembly. The optional signed update catalog
+(`updates.json`) follows the index and is outside the attested set.
+
+The macOS runner verifies both architectures, including the apps
 in the ZIPs. If a build is explicitly unnotarized, the report records
 `skipped.homebrew`. An unsupported signature or ticket claim fails the run.
 Windows checks the portable binaries and setup with the Windows SDK available.
@@ -137,8 +150,10 @@ install a tap or cask.
    `Review report SHA-256` and that of `catalogs/tap-and-bucket/package-managers.json`
    with `Tap and bucket report SHA-256`. Both kit reports must carry the
    review digest in `review_sha256` and the same release tag, commit and
-   index hash. Check that the paths and hashes in each report's `files`
-   match the extracted files and the checksum list. Stop if evidence is
+   index hash. Compare `release.proof_sha256` across all four reports with
+   **Release proof SHA-256** in the macOS job log. Check that the paths
+   and hashes in each report's `files` match the extracted files and the
+   checksum list. Stop if evidence is
    missing or differs.
 2. Run the [WinGet offline check](#stage-and-check-a-winget-catalog-offline)
    with `--check catalogs/winget` and `--package-id ProxyWorkbench.ProxyWorkbench`.
@@ -160,22 +175,39 @@ managers, calls Git, submits changes or publishes a package.
 Start with separate, private, existing directories on local filesystems
 that support hard links. Keep other writers out during the transfer. From
 the **validated** job log, copy **Native validation report SHA-256** into
-`native_hash`. Set `commit` to the full release commit. Use the actual stable
-version and the same generator revision as the workflow. For a first
-transfer to three empty directories, preview the plan in a POSIX shell.
+`native_hash`. Set `commit` to the independently reviewed full release commit.
+Use the actual stable version and the same generator revision as the workflow.
+
+Install [GitHub CLI for offline verification](signing.md#repeat-the-check-offline).
+Extract `release-attestations.json` from the proof artifact. In a separate
+`release-files` directory place all indexed release attachments under their
+original names plus the release's own `SHA256SUMS`. Exclude `updates.json`,
+GitHub's automatic source archives and any extra files. Keep the proof
+outside that directory. Even a single checkout requires this full set.
+For a first transfer to three empty directories, preview the plan in a POSIX shell.
 
 ```sh
 python packaging/package_managers_catalog.py transfer \
   --validated catalogs --native-sha256 "$native_hash" \
+  --dist release-files --proof release-attestations.json \
   --version 3.2.0 --commit "$commit" \
   --tap ../homebrew-tap --bucket ../scoop-bucket --winget ../winget-pkgs
 ```
 
-Check the release identity, native results and each absolute path in the
+Check the release identity, `verified_files`, native results and each absolute path in the
 JSON plan. Each change includes SHA-256 values before and after transfer.
 A null `before` means the file must be absent. Repeat the command with
 `--apply` to rerun all checks and write the selected files. Inspect the
 diffs before submission. Keep the validated artifact for the next update.
+
+The log digest pins the native report and its `release.proof_sha256` value.
+Each command checks the saved proof and every file offline with `gh`, then
+matches the release index and the installer, CLI, GUI, ZIP and available
+disk image hashes to the catalogs. Offline verification cannot detect a
+later reupload. Rerun the workflow before submission to check current
+publication and uploader data. Older validated artifacts without a proof
+pin retain their previous checks and omit `verified_files`. Rerun all jobs
+to obtain a proof-bound artifact.
 
 For upgrades, add `--previous older-catalogs/tap-and-bucket` to both
 commands. This must be the trusted kit used for the last tap or bucket
@@ -202,7 +234,7 @@ three expected files, and no unfinished transfer. A successful check prints
 
 ### Recover an interrupted checkout update
 
-Keep the validated artifact, the previous kit if used and the original
+Keep the validated artifact, proof, release files, previous kit if used and original
 command. Stop all writers, including any earlier transfer process. On a write
 or verification error the tool attempts to restore the original files and
 remove its additions in reverse order. If the process stopped unexpectedly,
@@ -214,6 +246,7 @@ example, for an upgrade across all three checkouts, run
 ```sh
 python packaging/package_managers_catalog.py transfer \
   --validated catalogs --native-sha256 "$native_hash" \
+  --dist release-files --proof release-attestations.json \
   --version 3.2.0 --commit "$commit" --previous older-catalogs/tap-and-bucket \
   --tap ../homebrew-tap --bucket ../scoop-bucket --winget ../winget-pkgs \
   --recover
@@ -448,7 +481,7 @@ such a release, ask for `--target winget --target scoop` only.
 
 - The project generates WinGet 1.6.0 with `InstallerType: inno` and `Scope: user`. The Homebrew cask uses `on_arm`/`on_intel` blocks and `depends_on arch:` for a single architecture. The local generators do not run native validators. Actions validates the original YAML and uses a separate local copy for installation. Repeat `winget validate` after choosing a real identifier. Run destination-specific Scoop checks and `brew audit --new --cask` before submitting.
 - `ProxyWorkbench.ProxyWorkbench` is a placeholder winget identifier, not a registered one. Choose the real one with `--package-id`.
-- The URLs assume that the files will be attached to a GitHub release tagged `v<version>` under the same names. Only the Actions workflow verifies publication and provenance.
+- The URLs assume that the files will be attached to a GitHub release tagged `v<version>` under the same names. Actions checks publication and provenance. Offline transfer replays the saved attestations for proof-bound catalogs.
 - Generating the original review bundle for a signed Windows build requires `signtool` on Windows. The offline WinGet step uses the result recorded by that runner.
 - Not generated: Scoop `checkver`/`autoupdate`, winget `Commands`/`InstallModes`/`ReleaseNotesUrl`, and a Homebrew `zap` stanza. They need decisions or paths that this repository does not state.
 - A minimum macOS version is not declared, because no build file states one.
@@ -463,12 +496,15 @@ invalid casks. It does not register a tap, download a disk image or install
 an app. A pass establishes how Homebrew interprets the manifest. Checking
 installation, upgrade and launch requires separate tests of the real builds.
 
-`python -m unittest tests.test_package_manager_release147 tests.test_package_managers tests.test_package_managers_catalog tests.test_winget169 tests.test_distribution171 tests.test_catalog178 tests.test_scoop188 tests.test_winget197 tests.test_packaging205 tests.test_release228`
+`python -m unittest tests.test_package_manager_release147 tests.test_package_managers tests.test_package_managers_catalog tests.test_winget169 tests.test_distribution171 tests.test_catalog178 tests.test_scoop188 tests.test_winget197 tests.test_packaging205 tests.test_release228 tests.test_release232`
 runs the workflow fixture, the local generator tests and offline
 catalog creation, reproducibility, upgrade, conflict and rollback checks.
 The recovery tests stop real CLI subprocesses during apply, rollback and
 cleanup, then rerun against the same temporary checkouts.
 The fixture simulates GitHub, native signature tools and package validators.
+The full proof test covers a manual reupload during collection, a failed
+attestation replay, a missing pin, altered evidence and a changed wheel
+during a Scoop transfer.
 It exercises tag and commit checks, verifies the output checksums and covers
 a changed release between runners, tampered catalogs, missing tools and
 incorrect architecture results. The Scoop fixture simulates the pinned tool

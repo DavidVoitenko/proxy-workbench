@@ -15,6 +15,7 @@ from .vpn_exits import VpnError
 
 _LIFETIME = 300
 _REPLY_WINDOW = 20
+_PHONE_WINDOW = 12
 _TOKEN = re.compile(r'[A-Za-z0-9_-]{43}')
 _ID = re.compile(r'[a-f0-9]{32}')
 
@@ -26,7 +27,7 @@ def _digest(role, token):
 
 
 class Reach:
-    """Keep only the latest public status and the digest needed for the next step.
+    """Keep the latest public status and short-lived exchange material in memory.
 
     Call clear() when the listener closes or its network authorization changes.
     rtt_ms measures server time from begin to finish, including client handling.
@@ -54,6 +55,7 @@ class Reach:
         self._verifier = self._began = None
         self._receipt = receipt
         if receipt is None:
+            self._reload = self._reload_until = None
             self._deadline = self._wall_until = self._wall = self._mono = None
 
     def _expire(self):
@@ -87,6 +89,8 @@ class Reach:
                 self._expire()
             else:
                 self._wall = wall
+                if self._reload is not None and self._mono >= self._reload_until:
+                    self._reload = self._reload_until = None
 
     def _status(self):
         seconds = 0
@@ -130,15 +134,40 @@ class Reach:
             if (self._state != 'pending' or self._began is not None
                     or not hmac.compare_digest(self._verifier, digest)):
                 raise VpnError('denied')
-            if variants is not bool(self._ports) or (variants and not peer):
+            if variants is not bool(self._ports) or (variants and (type(peer) is not str or not peer)):
                 raise VpnError('denied')
             self._peer = peer
             challenge = secrets.token_urlsafe(32)
             self._verifier = _digest(b'challenge', challenge)
+            if variants:
+                # Keep the two domain-separated derivatives only as long as
+                # the report or its receipt is pending. No clear peer after finish.
+                self._reload_until = self._mono + _PHONE_WINDOW
+                self._reload = (hashlib.sha256(peer.encode()).digest(),
+                                _digest(b'reload-auth', challenge), _digest(b'reload-aes', challenge))
             self._began = self._mono
             self._deadline = min(self._deadline, self._mono + _REPLY_WINDOW)
             self._wall_until = min(self._wall_until, self._wall + _REPLY_WINDOW)
             return challenge
+
+    def resume(self, digest, tag, *, peer):
+        """Authenticate a sealed browser report without receiving the report itself."""
+        with self._lock:
+            self._advance()
+            if (self._reload is None or type(peer) is not str or not peer
+                    or any(type(v) is not str or not re.fullmatch('[a-f0-9]{64}', v) for v in (digest, tag))):
+                raise VpnError('denied')
+            address, auth, key = self._reload
+            # Neither the public ID nor a new check with the same ports
+            # authorizes recovery. Include the original order after bind teardown.
+            scope = self._id + ':' + ','.join(map(str, self._ports)) + ':' + digest
+            if (not hmac.compare_digest(address, hashlib.sha256(peer.encode()).digest())
+                    or not hmac.compare_digest(hmac.digest(auth, scope.encode('ascii'), 'sha256'), bytes.fromhex(tag))):
+                raise VpnError('denied')
+            remaining = math.floor((min(self._deadline, self._reload_until) - self._mono) * 1000)
+            if remaining <= 0:
+                raise VpnError('denied')
+            return dict(key=key.hex(), remaining_ms=remaining, committed=self._receipt is not None)
 
     def proof(self, identifier, port, peer):
         """One opaque reply per extra listener, accepted only back on the primary."""
@@ -158,7 +187,7 @@ class Reach:
 
     def _fingerprint(self, challenge, peer, proofs):
         # Include the exact ordered list, even the missing replies. Keep neither
-        # the peer address nor individual verifiers after committing the report.
+        # the peer address nor individual proof verifiers after committing the report.
         if (type(challenge) is not str or not _TOKEN.fullmatch(challenge)
                 or not self._ports or type(peer) is not str or not peer
                 or type(proofs) is not list or len(proofs) != len(self._ports) - 1

@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Host one approved HTTPS service over temporary Hysteria 2 and Shadowsocks 2022 inputs on a personal Linux server through SSH. Review the host key and release archive, then open the private subscription or scan the QR locally.
+- Resume a group wait with its original budget and select approved addresses sooner in large queues. Keep the local port reserved through core validation.
+- Check multiple private subscriptions in Desktop, verify several bundles with a running local core and recover DNS receipts and interrupted phone reports.
+- Review trust and saved owner HAR journals in Desktop. Retry provider verification without repeating an update. Recover an interrupted database handoff and verify the full saved release proof before applying new package catalogs.
 - Wait for enough current results in every selected job at once. Concurrent initial group reads can share the same scan. Deadline filtering can skip unnecessary lookups.
 - Check up to four private HTTPS subscriptions with individual pins, export selected IPv6 matches from Desktop, recheck MTProto responses before export and accept redirected lists in the ProxyBroker adapter.
 - Test one approved service from your own Android phone over USB. The Android client requires a foreground session, mobile data and a temporary password. Verify the forwarded port and run a single HTTPS check from the CLI.

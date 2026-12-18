@@ -34,18 +34,106 @@ def read(path):
     try:
         raw, info = transfer._read_regular_file(path, records.MAX_MANIFEST_BYTES)
         vpn_distribution._safe(info)
-        record = records.strict_json_loads(raw, limit=records.MAX_MANIFEST_BYTES)
+        return check._file_stamp(info), _parse(raw)
     except records.WorkspaceTransferError:
         raise check.Refusal('invalid_receipt') from None
+
+
+def _parse(raw):
+    record = records.strict_json_loads(raw, limit=records.MAX_MANIFEST_BYTES)
     if not isinstance(record, dict):
         raise check.Refusal('invalid_receipt')
     header = {k: v for k, v in record.items() if k != 'database_v1'}
     if len(json.dumps(header, separators=(',', ':'))) > check.MAX_MANIFEST:
         raise check.Refusal('invalid_receipt')
-    return check._file_stamp(info), record
+    return record
 
 
-def save(data, directory, pointer, signer, digest, recheck, *, previous_gui=None, baseline=None):
+def _validate_header(receipt, key):
+    from . import update_preflight_recovery as recovery
+
+    required = {'previous', 'pointer', 'signer', 'recovery_sha256'}
+    if (not required <= receipt.keys() <= required | {'previous_gui_sha256', 'database_v1'}
+            or not all(isinstance(receipt[k], str) for k in ('previous', 'signer', 'recovery_sha256'))
+            or not recovery._PROGRAM_VERSION.fullmatch(receipt['previous'])
+            or not _DIGEST.fullmatch(receipt['recovery_sha256'])):
+        raise check.Refusal('invalid_receipt')
+    target = check._verify_pointer(receipt['pointer'], key, require_newer=False)
+    name = check._target(target.version)
+    mac = name.endswith('.dmg')
+    signer = receipt['signer']
+    if 'previous_gui_sha256' in receipt and (mac or not isinstance(receipt['previous_gui_sha256'], str)
+                                              or not _DIGEST.fullmatch(receipt['previous_gui_sha256'])):
+        raise check.Refusal('invalid_receipt')
+    if (desktop.compare_versions(target.version, receipt['previous']) <= 0
+            or target.url != f'{check.PROJECT_URL}/releases/download/v{target.version}/{name}'
+            or not (re.fullmatch('[A-Z0-9]{10}', signer) if mac else _DIGEST.fullmatch(signer))):
+        raise check.Refusal('invalid_receipt')
+
+    return target, mac, signer
+
+
+def current(folder, *, key=None):
+    """Bind an approval to the receipt it may supersede, including absence."""
+    from . import workspace_transfer as transfer
+
+    path = vpn_distribution._local(folder / FILE)
+    try:
+        vpn_distribution._safe(path.lstat())
+    except FileNotFoundError:
+        return None
+    raw, info = transfer._read_regular_file(path, records.MAX_MANIFEST_BYTES)
+    vpn_distribution._safe(info)
+    if key is not None:
+        _validate_header(_parse(raw), key)
+    return transfer._stat_stamp(info), hashlib.sha256(raw).hexdigest()
+
+
+def retry_marker(folder, directory, parent, previous, pointer, publisher, gui, files):
+    """Scope a lookup hint to the same directories, handoff and exact stopped snapshot."""
+    identity = [(info.st_dev, info.st_ino) for info in (directory, parent)]
+    contents = {name: hashlib.sha256(raw).hexdigest() for name, raw in files.items()}
+    scope = [identity, PRODUCT_VERSION, previous, pointer, publisher, gui, contents]
+    key = hashlib.sha256(json.dumps(scope, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    return vpn_distribution._local(folder / ('.retry-' + key))
+
+
+def retry_point(marker):
+    from . import workspace_transfer as transfer
+
+    try:
+        vpn_distribution._safe(marker.lstat())
+    except FileNotFoundError:
+        return None
+    raw, info = transfer._read_regular_file(marker, 144)
+    vpn_distribution._safe(info)
+    if (not re.fullmatch(rb'[a-f0-9]{144}', raw)
+            or raw[80:] != hashlib.sha256(marker.name.encode() + raw[:80]).hexdigest().encode()):
+        raise check.Refusal('recovery_changed')
+    return raw[:16].decode(), raw[16:80].decode()
+
+
+def remember_point(marker, directory, suffix, digest, recheck):
+    """Make the encrypted point discoverable before writing any fingerprints."""
+    from . import corporate_bundle
+
+    raw = (suffix + digest).encode()
+    recheck()
+    if retry_point(marker) is None:
+        checksum = hashlib.sha256(marker.name.encode() + raw).hexdigest().encode()
+        corporate_bundle.publish_private_file(marker, raw + checksum, expected_parent=directory)
+    with corporate_bundle._directory(marker.parent) as fd:
+        if fd is not None:
+            if not os.path.samestat(directory, os.fstat(fd)):
+                raise check.Refusal('changed_during_check')
+            os.fsync(fd)
+    if (not os.path.samestat(directory, vpn_distribution._local(marker).parent.lstat())
+            or retry_point(marker) != (suffix, digest)):
+        raise check.Refusal('recovery_changed')
+    recheck()
+
+
+def save(data, directory, pointer, signer, digest, recheck, *, previous_gui=None, baseline=None, previous=None):
     """Atomically replace only our local record, then read it back before dispatch."""
     from . import corporate_bundle, workspace_transfer as transfer
 
@@ -69,10 +157,14 @@ def save(data, directory, pointer, signer, digest, recheck, *, previous_gui=None
         try:
             transfer._write_exclusive(fd, path.parent, name, raw, created)
             recheck()
-            if (not os.path.samestat(directory, vpn_distribution._local(path.parent).lstat())
+            if (current(path.parent) != previous
+                    or not os.path.samestat(directory, vpn_distribution._local(path.parent).lstat())
                     or not os.path.samestat(created[name], os.stat(tmp, dir_fd=fd, follow_symlinks=False))):
                 raise check.Refusal('changed_during_check')
-            os.replace(tmp, FILE if fd is not None else path, src_dir_fd=fd, dst_dir_fd=fd)
+            if previous is None:
+                corporate_bundle._publish(fd, tmp, FILE if fd is not None else path)
+            else:
+                os.replace(tmp, FILE if fd is not None else path, src_dir_fd=fd, dst_dir_fd=fd)
             if fd is not None:
                 os.fsync(fd)
         except Exception:
@@ -98,25 +190,9 @@ def inspect(data):
     vpn_distribution._safe(path.parent.lstat(), directory=True)
     vpn_distribution._safe(info)
     stamp, receipt = read(path)
-    required = {'previous', 'pointer', 'signer', 'recovery_sha256'}
-    if (not required <= receipt.keys() <= required | {'previous_gui_sha256', 'database_v1'}
-            or not all(isinstance(receipt[k], str) for k in ('previous', 'signer', 'recovery_sha256'))
-            or not recovery._PROGRAM_VERSION.fullmatch(receipt['previous'])
-            or not _DIGEST.fullmatch(receipt['recovery_sha256'])):
-        raise check.Refusal('invalid_receipt')
     key_path = data / updates.PUBLIC_KEY
     key_stamp, key = updates._read_key(key_path)
-    target = check._verify_pointer(receipt['pointer'], key, require_newer=False)
-    name = check._target(target.version)
-    mac = name.endswith('.dmg')
-    signer = receipt['signer']
-    if 'previous_gui_sha256' in receipt and (mac or not isinstance(receipt['previous_gui_sha256'], str)
-                                              or not _DIGEST.fullmatch(receipt['previous_gui_sha256'])):
-        raise check.Refusal('invalid_receipt')
-    if (desktop.compare_versions(target.version, receipt['previous']) <= 0
-            or target.url != f'{check.PROJECT_URL}/releases/download/v{target.version}/{name}'
-            or not (re.fullmatch('[A-Z0-9]{10}', signer) if mac else _DIGEST.fullmatch(signer))):
-        raise check.Refusal('invalid_receipt')
+    target, mac, signer = _validate_header(receipt, key)
 
     def recheck():
         # Windows timestamps can survive a same-length edit during a native probe.

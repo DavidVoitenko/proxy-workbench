@@ -348,6 +348,8 @@ class DeviceShare:
                     if set(body) == {'ticket', 'confirm_variants'} and body['confirm_variants'] is True:
                         challenge = self._reach.begin(body['ticket'], peer=peer, variants=True)
                         return {'challenge': challenge, 'id': self._reach.status()['id']}
+                if path == '/check/resume' and set(body) == {'digest', 'tag'}:
+                    return self._reach.resume(body['digest'], body['tag'], peer=peer)
                 if path == '/check/received' and set(body) == {'challenge', 'proofs'}:
                     self._reach.received(body['challenge'], peer=peer, proofs=body['proofs'])
                     return {'received': True}
@@ -683,7 +685,7 @@ def _handler(share):
 
         def do_POST(self):
             allowed = (('/check/proof',) if self.server.proof_only else
-                       ('/claim', '/invite/received', '/invite/status', '/check/begin', '/check/finish',
+                       ('/claim', '/invite/received', '/invite/status', '/check/begin', '/check/finish', '/check/resume',
                         *phone_control.ROUTES))
             self._json_request(allowed)
 
@@ -730,6 +732,12 @@ def _handler(share):
                             result = share.phone.exchange(self.server, self.client_address[0], self.path, body)
                             payload = json.dumps(result).encode('ascii')
                             return self._send(200, payload, 'application/json; charset=utf-8')
+                    if self.path == '/check/resume':
+                        # Keep cancellation serialized with this short private reply.
+                        with owner._lock:
+                            result = share._exchange(self.server, self.path, body, self.client_address[0])
+                            return self._send(200, json.dumps(result).encode('ascii'),
+                                              'application/json; charset=utf-8')
                     result = share._exchange(self.server, self.path, body, self.client_address[0])
                 payload = json.dumps(result).encode('ascii')
             except Exception:

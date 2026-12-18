@@ -29,6 +29,7 @@ _BODY = 256 * 1024
 _FILE = 32 * 1024
 _SCHEMA = 'workbench-result-cursors/1'
 _WAIT_SCHEMA = 'workbench-match-wait/1'
+_GROUP_WAIT_SCHEMA = 'workbench-match-group-wait/1'
 
 
 class WatchError(Exception):
@@ -50,7 +51,7 @@ def _parser():
     views.add_argument('--batch-matches', action='store_true',
                        help='also print private addresses separately for 2 to 50 private_find jobs')
     views.add_argument('--snapshot-matches', action='store_true',
-                       help='print one private snapshot for all selected jobs in a single GET and exit')
+                       help='print one private snapshot for all selected jobs and exit')
     parser.add_argument('--match-limit', type=int, metavar='N',
                         help='with --snapshot-matches, cap each job at N selections (1 to 1000)')
     parser.add_argument('--sort', choices=('latency',),
@@ -67,7 +68,7 @@ def _parser():
     files.add_argument('--match-checkpoint', metavar='FILE',
                        help='start --until-matches with a new private checkpoint')
     files.add_argument('--resume-matches', metavar='FILE',
-                       help='continue --until-matches with the same key, job, options and remaining limits')
+                       help='continue --until-matches with the same key, ordered jobs, options and remaining limits')
     parser.add_argument('--format', choices=('summary', 'jsonl'), default='summary')
     parser.add_argument('--wait-s', type=int, default=12, help='long poll seconds, 1 to 15')
     parser.add_argument('--max-seconds', type=int, default=300, help='overall timeout, 1 to 3600')
@@ -314,21 +315,24 @@ def _events(raw, job, after):
 class _MatchWait:
     """Account for a single wait across restarts without persisting its selection."""
 
-    def __init__(self, file, resuming, key, options, max_seconds, requests, budget, retries):
+    def __init__(self, file, resuming, key, options, max_seconds, requests, budget, retries, *, group=False):
         saved, self.publish = file
-        # Only the caller supplies the port, job and options. A file cannot
+        schema = _GROUP_WAIT_SCHEMA if group else _WAIT_SCHEMA
+        # Only the caller supplies the port, jobs and options. A file cannot
         # redirect the reader or change even one limit.
         self.key = hmac.digest(key.encode('ascii'), self._encode(
-            [_WAIT_SCHEMA, options, max_seconds, requests, budget, retries]), 'sha256')
+            [schema, options, max_seconds, requests, budget, retries]), 'sha256')
         now = time.time()
-        self.state = dict(schema=_WAIT_SCHEMA, deadline=now + max_seconds, updated=now, requests=requests,
+        self.state = dict(schema=schema, deadline=now + max_seconds, updated=now, requests=requests,
                           budget=budget, retries=retries, retry_at=0, delay=1, scope=None, seq=0, closed=False)
+        if group:
+            self.state.update(seq=[], as_of=0, refilled=False)
         if not resuming:
             _require(saved is None, 'checkpoint_exists')
             return
         _require(saved is not None, 'checkpoint_missing')
         signature = saved.pop('mac', None)
-        _require(saved.keys() == self.state.keys() and saved['schema'] == _WAIT_SCHEMA
+        _require(saved.keys() == self.state.keys() and saved['schema'] == schema
                  and isinstance(signature, str) and re.fullmatch('[0-9a-f]{64}', signature), 'invalid_checkpoint')
         _require(hmac.compare_digest(signature, self._sign(saved)), 'checkpoint_mismatch')
         _require(not saved['closed'], 'checkpoint_closed')
@@ -366,6 +370,19 @@ class _MatchWait:
         _require(seq >= self.state['seq'], 'cursor_ahead')
         if self.state['scope'] is None or seq != self.state['seq']:
             self.save(scope=scope, seq=seq)
+
+    def bind_group(self, identity, batch):
+        _require(isinstance(identity, str) and re.fullmatch('[0-9a-f]{64}', identity))
+        scope = self._sign(identity)
+        _require(self.state['scope'] in (None, scope), 'checkpoint_mismatch')
+        seq = [item['progress']['last_seq'] for item in batch]
+        previous = self.state['seq']
+        if previous:
+            _require(all(new >= old for new, old in zip(seq, previous, strict=True)), 'cursor_ahead')
+        stamp = batch[0]['as_of']
+        _require(stamp >= self.state['as_of'], 'clock_rollback')
+        if previous != seq or stamp != self.state['as_of']:
+            self.save(scope=scope, seq=seq, as_of=stamp)
 
 
 class _Reader:
@@ -683,19 +700,24 @@ def _snapshot_rows(raw, ids, filters, minimum, limit):
     stamp = batch[0]['as_of']
     _require(all(item['as_of'] == stamp for item in batch))
     _require(sum(item['found'] for item in batch) <= 1000)
-    return batch, terminal_shortfall
+    return batch, terminal_shortfall, page.get('match_scope')
 
 
-def _deliver_snapshot(batch, sink, minimum, deadline, target, *, refill=False):
+def _deliver_snapshot(batch, sink, minimum, deadline, target, *, refill=False, checkpoint=None):
     stamp = batch[0]['as_of']
-    if target:
-        _require(all(item['found'] + item['missing'] == target for item in batch), 'invalid_limit')
+
+    def checked_time():
+        if checkpoint:
+            checkpoint.remaining()
+        _require(asyncio.get_running_loop().time() < deadline, 'time_limit')
+        now = time.time()
+        _require(now >= stamp, 'clock_rollback')
+        return now
+
     while True:
         ready = not target or all(item['found'] == target for item in batch)
         line = _line(dict(type='matches.snapshot', as_of=stamp, jobs=batch)) if ready else None
-        now = time.time()
-        _require(now >= stamp, 'clock_rollback')
-        _require(asyncio.get_running_loop().time() < deadline, 'time_limit')
+        now = checked_time()
         expired = False
         expires = float('inf')
         for item in batch:
@@ -709,6 +731,8 @@ def _deliver_snapshot(batch, sink, minimum, deadline, target, *, refill=False):
                     # A completed job still has other rows behind the server
                     # limit. A fresh read can promote one of those rows.
                     return False, None
+                if checkpoint:
+                    checkpoint.save(closed=True)
                 raise WatchError('match_shortfall')
             for row in live:
                 expires = min(expires, row['valid_until'] - minimum)
@@ -717,7 +741,10 @@ def _deliver_snapshot(batch, sink, minimum, deadline, target, *, refill=False):
         if not expired:
             _write(sink, line)
             if target:
-                _require(stamp <= time.time() < expires, 'matches_expired')
+                _require(checked_time() < expires, 'matches_expired')
+                if checkpoint:
+                    checkpoint.save(closed=True)
+                    _require(checked_time() < expires, 'matches_expired')
             return True, expires
 
 
@@ -729,7 +756,8 @@ async def _snapshot_matches(reader, ids, sink, filters, minimum, limit, deadline
     if limit is not None:
         query['match_limit'] = limit
     tag, stamp, expires = None, None, float('inf')
-    refilled = False
+    checkpoint = reader.checkpoint
+    refilled = checkpoint.state['refilled'] if checkpoint else False
     loop = asyncio.get_running_loop()
     while True:
         start = loop.time()
@@ -742,17 +770,24 @@ async def _snapshot_matches(reader, ids, sink, filters, minimum, limit, deadline
         raw, tag = await reader.get('jobs/progress', params, etag=tag)
         unchanged = raw is None
         if not unchanged:
-            batch, terminal_shortfall = _snapshot_rows(raw, ids, filters, minimum, limit)
+            batch, terminal_shortfall, identity = _snapshot_rows(raw, ids, filters, minimum, limit)
+            if target:
+                _require(all(item['found'] + item['missing'] == target for item in batch), 'invalid_limit')
+            if checkpoint:
+                checkpoint.bind_group(identity, batch)
             stamp = batch[0]['as_of']
             # Only a group with all terminal jobs satisfied *at the server*
             # can justify one extra read if an entry ages out in transit.
             refill = target and not refilled and not terminal_shortfall
-            delivered, expires = _deliver_snapshot(batch, sink, minimum, deadline, target, refill=refill)
+            delivered, expires = _deliver_snapshot(batch, sink, minimum, deadline, target,
+                                                    refill=refill, checkpoint=checkpoint)
             del raw, batch
             if delivered:
                 return
             if expires is None:
                 refilled = True
+                if checkpoint:
+                    checkpoint.save(refilled=True)
                 tag, expires = None, float('inf')
                 continue
         _require(reader.requests > 0, 'request_limit')
@@ -829,7 +864,7 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
     _require(format in ('summary', 'jsonl'), 'invalid_format')
     path = resume_matches if resume_matches is not None else match_checkpoint
     if path is not None:
-        _require(matches and until_matches is not None and resume is None
+        _require(until_matches is not None and resume is None
                  and (match_checkpoint is None or resume_matches is None), 'invalid_arguments')
     key = os.environ.get('PROXY_WORKBENCH_KEY', '')
     _require(re.fullmatch(r'[!-~]{1,4096}', key), 'key_required')
@@ -843,7 +878,7 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                 options = [ids, api_port, format, wait_s, max_events, until_matches, min_valid_seconds or 0,
                            sort, float(max_latency_ms) if max_latency_ms is not None else None]
                 checkpoint = _MatchWait(file, resume_matches is not None, key, options, max_seconds,
-                                        max_requests, max_bytes, retries)
+                                        max_requests, max_bytes, retries, group=snapshot_matches)
             async with asyncio.timeout(checkpoint.remaining() if checkpoint else max_seconds) as timer:
                 async with httpx.AsyncClient(base_url=f'http://127.0.0.1:{api_port}/v1/', trust_env=False,
                                              follow_redirects=False, timeout=wait_s + 5,

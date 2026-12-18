@@ -194,6 +194,12 @@ class _Session:
             '-W', f'{plan["address"]}:{plan["service"]}', args.server,
         ]
 
+    def host_command(self, args, options):
+        _own_children(self.kernel)
+        hosts = f'"{_path(args.server_key).as_posix()}"'
+        return [str(self.exe), '-F', 'none',
+                *options(args, _path(args.identity).as_posix(), hosts, hosts, session=True), args.server]
+
     async def connect(self, command):
         return await asyncio.create_subprocess_exec(
             *command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,

@@ -200,6 +200,22 @@ mobile link. The carrier can see the server address and TLS hostname. The
 service sees the public exit used by that carrier. Use a private input pipe
 and a different temporary password for each port. Keep TLS verification on.
 
+The separate [temporary SSH server](ssh-port.md) command transfers a
+pinned Linux archive, temporary credentials and one approved service
+destination to the owner's server. It starts a foreground process and
+opens two encrypted inputs and an HTTPS subscription listener there.
+The local CLI verifies the subscription directly and can check both
+nodes with additional consent. Treat the client files and QR code as
+credentials. Copies may survive the end of the session.
+
+[Exit trust](vpn-policy.md) and [HAR journal review](owner-fetch.md)
+read selected files in the local Desktop process. Neither sends probes
+or publishes files. The `api.example.test` placeholder is never queried.
+Use your own data. For a phone port check, the
+original tab may keep an encrypted report in its browser history until
+the short-lived recovery window ends. The server can invalidate the key
+earlier. Reloading a page does not renew authorization.
+
 The optional `ssh-port` command starts the local OpenSSH client only after
 confirmation. Your SSH server sees your connection and the pinned service.
 The destination sees the server address. The local process list can include

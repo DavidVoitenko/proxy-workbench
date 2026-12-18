@@ -699,6 +699,18 @@ workbench_api "$base/jobs/progress?ids=${first_id:?},${second_id:?}&matches=true
   a new read. A 304 retains the original `as_of`. An untagged response
   requires a fresh read. Do not reuse cached results after an access error.
 
+When the HTTP 200 response covers all requested IDs, the top-level
+`match_scope` is a 64-character lowercase hexadecimal digest of the
+workspace and ordered job identities. It remains stable as measurements
+and progress change. For [a resumed group wait](watch-jobs.md#resume-a-group-wait),
+the CLI makes a fresh GET without an ETag and checks this digest and each
+job's `last_seq`. A digest never grants access or replaces the ETag.
+
+For a large queue with a positive `min_valid_seconds` and no latency
+sort, the server can skip clearly short-lived or slow records before
+decoding the full result. Reused matches still come first. Address order
+within each group is preserved.
+
 When several clients request the same group concurrently without a tag,
 the server can share the initial scan. The key, grants, job order and
 filters must match. Each client gets its own progress and result objects.

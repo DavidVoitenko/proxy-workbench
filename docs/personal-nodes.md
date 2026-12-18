@@ -16,8 +16,10 @@ link list, or a Clash or Mihomo list in
 The limit is 16 KiB for the file and 4,096 ASCII characters per link.
 [Desktop](#combine-several-private-files-in-desktop) and the
 [CLI](#combine-several-private-files-in-the-cli) can combine several
-local files within the same limits. The CLI can also
-[combine two to four personal HTTPS subscriptions](#combine-private-https-subscriptions-in-the-cli).
+local files within the same limits. You can also combine two to four
+personal HTTPS subscriptions in
+[Desktop](#check-private-https-subscriptions-in-desktop) or the
+[CLI](#combine-private-https-subscriptions-in-the-cli).
 On macOS and Linux, use a regular file owned by you
 with mode 0600 or 0400 and no extra hard links. On Windows use Python
 3.13 or later on a fixed drive, absolute local paths and an owner-only
@@ -235,7 +237,8 @@ passed row from Results or export a profile. Re-enter the paths and
 hostnames in Gateway after a reload. The results show only file and
 row numbers for the sources. Editing or replacing even a file containing
 only duplicates invalidates the review and stops a running port.
-Desktop supports one subscription at a time.
+For URL files, use the [subscription controls](#check-private-https-subscriptions-in-desktop)
+instead of **Additional .conf files**.
 
 For **Android pool**, enter the combined row numbers of passed Trojan
 nodes in import order. For **Split TUN**, choose one passed row. Check
@@ -594,7 +597,12 @@ Press Ctrl+C to close it early.
 Put the single URL in a separate private `source.conf`. Use an HTTPS
 hostname on port 443 and a simple absolute path with no query, fragment,
 credentials in the authority or encoded characters. Protect the file if the
-path contains a secret. Obtain the expected SHA-256 of the response bytes
+path contains a secret. For a [temporary server](ssh-port.md#start-a-temporary-private-server),
+enter `HOST:PORT` exactly as reviewed. A port from 1024 to 65535 is
+allowed only with the generated `/profiles/` path and 43-character
+access token. Use this authority in Desktop, `--subscription-host`,
+`--add-subscription` or the download-only `--target`. Keep the HTTPS
+destination for node checks on TCP 443. Obtain the expected SHA-256 of the response bytes
 from the publisher independently. The public DNS answer is checked before
 one direct GET. The server sees your direct IP. The request uses no
 ambient proxy, cookies, redirect, automatic retry or decompression.
@@ -611,11 +619,61 @@ matching supported file is saved as `new-list/nodes.conf`. No connections
 to nodes occur during download. Inspect the new list before selecting it
 for checks. A later update needs a fresh review and its own output folder.
 
+### Check private HTTPS subscriptions in Desktop
+
+In **Gateway → Personal nodes**, disable gateway LAN access. Choose
+**Check nodes from HTTPS subscriptions** to check one to four lists
+without opening an application port. Use only subscriptions you host,
+your own nodes and HTTPS services you operate.
+
+1. Enter the full path to a [private .conf file](#prepare-a-private-list)
+   containing one URL as described above. Enter its exact publisher
+   hostname and the SHA-256 of the expected response, obtained separately
+   as 64 lowercase hexadecimal digits. Use **Add subscription** for
+   each additional file, hostname and digest. Different paths on the same
+   server are allowed. Repeated files or URLs are rejected.
+2. Enter up to eight HTTPS service names separated by commas. Choose
+   **Review subscription**. Check the numbered file paths, publishers,
+   digests, targets, core and direct GET count. This step is offline.
+3. Confirm ownership and choose **Fetch lists for review** (**Fetch
+   list for review** for one list). Each publisher sees your IP once
+   per list. Desktop verifies all responses in file order. Check the
+   combined row numbers, original file and row, protocols and maximum
+   number of HTTPS checks. No nodes have been contacted yet.
+4. Confirm separately and choose **Fetch again and check nodes**.
+   Desktop fetches and verifies every list again before any node check.
+   Only the first occurrence of a node is checked. **Also in** identifies
+   duplicates in later lists. The total limit is **eight input rows and
+   16 KiB** before removing duplicates. A duplicate within a list, invalid
+   response, changed digest or denied node stops the operation.
+
+Choose **Cancel** to stop after an in-flight operation. If at least one
+row finished and more remain, **Review unfinished rows** repeats both
+approvals for the remaining checks. To use a passed row instead, set the
+port lifetime in seconds and choose **Review this node in Gateway** beside
+that row. Review the combined number, approve the direct downloads, then
+confirm **Fetch again and open checked port**. The node must pass every
+service again. Follow the [application setup steps](#check-nodes-in-desktop).
+
+Keep all paths, hostnames, digests and targets in order. Re-enter them
+after a reload. Each approval lasts up to one minute. The original
+five-minute window includes continuation and port opening. Continuing
+and opening a passed row share one opportunity. Starting the second
+download round for either action consumes it. A service refusal ends
+the series. Changing a source, network, core or local policy requires
+a fresh check. A running port monitors even files contributing only
+duplicates. Remote contents are checked only at approved downloads.
+Desktop keeps results and continuation data in memory. These checks
+cannot export profiles or save a list snapshot.
+
 ### Open a subscription port in Desktop
 
 In **Gateway → Personal nodes**, disable gateway LAN access and choose
 **Open a port from an HTTPS subscription**. Use only a subscription,
-nodes and a target HTTPS service you operate.
+nodes and a target HTTPS service you operate. For multiple lists, use
+**Add subscription** as [above](#check-private-https-subscriptions-in-desktop)
+and enter combined row numbers. Each approval covers one direct GET
+per list. The steps below describe one list.
 
 1. Enter the full path to the private `source.conf` described above.
    Keep the URL in that file. In **Subscription hostname**, enter just
@@ -935,6 +993,11 @@ Stopping the client can also restore a direct route. This file is separate
 from the administrator-installed default-route service.
 
 ## Verification scope
+
+The [Desktop subscription tests for multiple sources](../tests/test_subscriptions232.py)
+use simulated GETs and probes with local Chrome. They cover separate
+approvals, source changes, deduplication, cancellation, continuation,
+refusal and rechecking a passed row before opening a port.
 
 The [multiple subscription CLI tests](../tests/test_remote231.py)
 use a loopback HTTPS publisher and simulated downloads, core and probes.

@@ -30,6 +30,8 @@
   mode.add(orderMode);
   const subscriptionMode = new Option('', 'subscription');
   mode.add(subscriptionMode);
+  const checkMode = new Option('', 'subscription_check');
+  mode.add(checkMode);
   const publisher = el('input'), pin = el('input');
   Object.assign(publisher, {placeholder:'profiles.example.test', maxLength:253});
   pin.pattern = '[0-9a-f]{64}';
@@ -45,16 +47,41 @@
   const captions = fields.map(() => el('span', 'hint'));
   let tun = null, android = null;
   const ordered = () => !tun && !android && mode.value === 'ordered';
-  const subscription = () => !tun && !android && mode.value === 'subscription';
+  const checkingLists = () => mode.value === 'subscription_check';
+  const subscription = () => !tun && !android && (checkingLists() || mode.value === 'subscription');
+  const lists = [], listFields = el('div'), listHint = el('p', 'hint');
+  const addList = button(() => {
+    if (lists.length >= 3 || busy || running()) return;
+    const inputs = [path, publisher, pin].map(template => {
+      const input = template.cloneNode();
+      input.value = '';
+      input.addEventListener('input', reset);
+      input.addEventListener('change', reset);
+      return input;
+    });
+    const labels = inputs.map(() => el('span', 'hint'));
+    const group = el('div', 'field-grid two', ...inputs.map((input, i) => el('label', '', labels[i], input)));
+    lists.push({inputs, labels, group});
+    listFields.append(group);
+    reset();
+    inputs[0].focus();
+  });
+  const removeList = button(() => {
+    if (!lists.length || busy || running()) return;
+    lists.pop().group.remove();
+    reset();
+  });
+  const subscriptions = el('div', '', listHint, listFields, el('div', 'button-row', addList, removeList));
   const androidRows = el('input');
   Object.assign(androidRows, {maxLength:15, autocomplete:'off', required:true, spellcheck:false});
   androidRows.addEventListener('input', reset);
   function selection() {
     const source = {path:path.value, target:target.value,
       ...(subscription() ? {subscription_host:publisher.value, fetch_sha256:pin.value} : additional())};
+    if (subscription() && lists.length) source.add_subscription = lists.map(list => list.inputs.map(f => f.value));
     if (android) return {...source, ...android, rows:androidRows.value};
     if (tun) return {...source, ...tun, route_ip:address.value, platform:platform.value};
-    return {...source, serve:ordered() || subscription() ? orderRows.value : Number(mode.value), seconds:Number(seconds.value)};
+    return {...source, serve:checkingLists() ? 0 : ordered() || subscription() ? orderRows.value : Number(mode.value), seconds:Number(seconds.value)};
   }
   const form = el('div', 'button-row', ...fields.map((field, i) => {
     field.autocomplete = 'off';
@@ -106,7 +133,7 @@
     el('label', '', androidLabel, androidRows), androidReview, androidClose));
   const approved = () => consent.checked && (!(tun || android) || (routeConsent.checked && keyConsent.checked));
   const run = button(() => request(current.subscription
-    ? (current.fetch_only ? 'subscription_fetch' : 'subscription_open')
+    ? (current.fetch_only ? 'subscription_fetch' : current.check_only ? 'subscription_check' : 'subscription_open')
     : android ? 'android_download' : tun ? 'tun_download' : 'apply'), true);
   const cancel = button(reset);
   const orderSummary = el('p'), fileSummary = el('ol', 'mono');
@@ -114,7 +141,7 @@
   const approval = el('div', '', fileSummary, summary, subscriptionSummary, orderSummary, el('label', 'check-label', consent, agreement),
     extra, el('div', 'button-row', run, cancel));
   status.setAttribute('role','status');
-  panel.append(title, intro, targetsHint, form, fileField, filesHint, el('div', 'button-row', review, refresh, retry, stop, reveal, password, erase, androidOpen),
+  panel.append(title, intro, targetsHint, form, subscriptions, fileField, filesHint, el('div', 'button-row', review, refresh, retry, stop, reveal, password, erase, androidOpen),
     approval, status, output);
   if ($('gateway-traffic')) $('gateway-traffic').before(panel);
   else page.append(panel);
@@ -173,6 +200,9 @@
     if (current.state === 'exported') return text('tunDone');
     if (current.state === 'tun_failed') return text('tunFailed');
     if (current.state === 'error') {
+      if (['subscription_changed', 'resume_changed'].includes(current.code) ||
+          subscription() && ['review_changed', 'profile_changed'].includes(current.code)) return text('listsChanged');
+      if (['confirmation_used', 'row_not_passed'].includes(current.code)) return text('outdated');
       if (current.code === 'duplicate_node_file') return text('repeatFile');
       if (ordered() && ['invalid_row', 'single_target_required', 'quic_last_required'].includes(current.code))
         return text('orderHint');
@@ -225,7 +255,10 @@
     if (busy || running() || !latest || latest.stale) return;
     if (typeof showTab === 'function') showTab('gateway');
     tun = android = null;
-    mode.value = String(row || 0);
+    if (latest.subscription) {
+      mode.value = row ? 'subscription' : 'subscription_check';
+      if (row) orderRows.value = String(row);
+    } else mode.value = String(row || 0);
     reset();
     panel.scrollIntoView({block:'nearest'});
     // The browser must still supply the original path and domain. A different
@@ -254,7 +287,7 @@
         if (name === 'col-latency' && Number.isFinite(row.elapsed_ms))
           td.textContent = fmt(row.elapsed_ms) + ' ' + uiLabel('personal.ms');
         if (name === 'col-age') td.textContent = new Date(row.checked_at * 1000).toLocaleTimeString(lang);
-        if (name === 'col-actions' && row.result === 'passed' && !latest.stale && !latest.subscription) {
+        if (name === 'col-actions' && row.result === 'passed' && !latest.stale && (!latest.subscription || latest.can_select)) {
           const open = button(() => reviewSaved(row.row));
           open.classList.add('chip');
           open.textContent = text('openReview');
@@ -271,7 +304,8 @@
     title.textContent = text('title');
     intro.textContent = text('intro');
     intro.hidden = subscription() || ordered() || !!current.active_row;
-    targetsHint.textContent = text(subscription() ? 'subscriptionHint' : ordered() || current.active_row ? 'orderHint' : 'targetsHint');
+    const listHints = checkingLists() || current.selection === 'checked_row' ? 'checkListsHint' : 'subscriptionHint';
+    targetsHint.textContent = text(subscription() ? listHints : ordered() || current.active_row ? 'orderHint' : 'targetsHint');
     for (const [i, name] of [shared('path'), text('target'), shared('mode'), text('subscriptionHost'),
       text('subscriptionPin'), text('orderRows'), shared('seconds')].entries())
       captions[i].textContent = name;
@@ -279,11 +313,25 @@
       mode.options[row].textContent = row ? text('serve', {row}) : text('action');
     orderMode.textContent = text('ordered');
     subscriptionMode.textContent = text('subscription');
+    checkMode.textContent = text('checkLists');
+    subscriptions.hidden = !subscription();
+    listHint.textContent = text('listsHint');
+    addList.textContent = text('addList');
+    removeList.textContent = text('removeList');
+    addList.hidden = lists.length >= 3;
+    removeList.hidden = !lists.length;
+    addList.disabled = removeList.disabled = busy || running();
+    lists.forEach(({inputs, labels}, index) => {
+      inputs.forEach((input, i) => {
+        input.disabled = !subscription() || busy || running();
+        labels[i].textContent = text('listField', {index:index + 2, field:captions[[0,3,4][i]].textContent});
+      });
+    });
     form.className = subscription() ? 'field-grid two' : 'button-row';
     path.placeholder = subscription() ? '/…/source.conf' : '/…/nodes.conf';
     for (const field of fields) field.disabled = busy || running();
     for (const field of [publisher, pin, orderRows]) {
-      field.parentElement.hidden = !subscription() && !(field === orderRows && ordered());
+      field.parentElement.hidden = field === orderRows ? !ordered() && (!subscription() || checkingLists()) : !subscription();
       if (field.parentElement.hidden) field.disabled = true;
     }
     const exporting = !!(tun || android);
@@ -311,6 +359,7 @@
     else if (!tunFields.isConnected) approval.before(tunFields);
     mode.parentElement.hidden = exporting;
     seconds.parentElement.hidden = exporting || mode.value === '0';
+    if (checkingLists()) captions[6].textContent = text('laterLifetime');
     tunTitle.textContent = tun ? text('tunRow', {row:tun.row}) : '';
     scopeHint.textContent = text(multiple() ? 'groupScope' : 'tunScope');
     addressLabel.textContent = text(multiple() ? 'groupAddress' : 'tunAddress');
@@ -331,7 +380,7 @@
     refresh.disabled = busy;
     stop.textContent = ['checking','fetching'].includes(current.state) ? t('common.cancel') : shared('stop');
     retry.textContent = text('retry');
-    retry.hidden = exporting || subscription() || running() || !latest?.resume || Boolean(token);
+    retry.hidden = exporting || running() || !latest?.resume || Boolean(token);
     retry.disabled = busy;
     erase.textContent = text('clear');
     erase.hidden = exporting || !latest || running() || Boolean(token);
@@ -340,17 +389,33 @@
     stop.disabled = current.state === 'stopping' || busy;
     approval.hidden = !token;
     subscriptionSummary.hidden = !token || !current.subscription;
-    subscriptionSummary.textContent = subscriptionSummary.hidden ? '' : text('subscriptionScope', {
-      host:publisher.value, pin:pin.value, order:orderRows.value.split(',').join(' → '), seconds:seconds.value
-    });
+    subscriptionSummary.textContent = '';
+    if (!subscriptionSummary.hidden) {
+      const scope = [text('listGets', {count:current.direct_gets,
+        time:new Date(current.expires_at * 1000).toLocaleTimeString(lang)})];
+      if (current.check_only) scope.push(text('checksOnly'));
+      else scope.push(text(current.direct_gets === 1 ? 'subscriptionScope' : 'listPort', {
+        host:publisher.value, pin:pin.value, order:orderRows.value.split(',').join(' → '), seconds:seconds.value
+      }));
+      if (current.completed?.length) scope.push(text('listSkip', {rows:current.completed.map(r => r.row).join(', ')}));
+      if (current.selected_check) scope.push(text('listPassed', {row:current.selected_check.row}));
+      subscriptionSummary.textContent = scope.join(' · ');
+    }
     orderSummary.hidden = !token || current.selection !== 'first_reachable';
     orderSummary.textContent = orderSummary.hidden ? '' : text('orderReview', {
       order:current.rows.map(r => r.row).join(' → '), count:current.max_tcp_checks, seconds:current.seconds
     });
-    agreement.textContent = current.subscription ? text(current.fetch_only ? 'subscriptionConsent' : 'subscriptionPortConsent')
-      : text(multiple() ? 'groupConfirm' : 'confirm');
-    run.textContent = current.subscription ? text(current.fetch_only ? 'subscriptionFetch' : 'subscriptionOpen')
-      : android ? text('androidDownload') : tun ? text('tunDownload') : mode.selectedOptions[0].textContent;
+    const several = current.direct_gets > 1;
+    if (current.subscription && current.fetch_only) {
+      agreement.textContent = text(several ? 'listsConsent' : 'subscriptionConsent');
+      run.textContent = text(several ? 'listsFetch' : 'subscriptionFetch');
+    } else if (current.subscription) {
+      agreement.textContent = text(current.check_only ? 'listsCheckConsent' : several ? 'listsPortConsent' : 'subscriptionPortConsent');
+      run.textContent = text(current.check_only ? 'listsCheck' : 'subscriptionOpen');
+    } else {
+      agreement.textContent = text(multiple() ? 'groupConfirm' : 'confirm');
+      run.textContent = android ? text('androidDownload') : tun ? text('tunDownload') : mode.selectedOptions[0].textContent;
+    }
     cancel.textContent = t('common.cancel');
     for (const check of checks) check.disabled = busy;
     run.disabled = !token || !approved() || busy;
@@ -374,13 +439,19 @@
       const tr = el('tr', '', ...[row.row, nodeProtocol(row), result, latency].map(x => el('td', '', String(x))));
       if (!exporting && !token && !running() && row.result === 'passed' && latest && !latest.stale && canExport() && !subscription())
         tr.lastElementChild.append(' ', tunButton(row.row));
+      if (!exporting && !token && !running() && row.result === 'passed' && latest?.subscription && latest.can_select) {
+        const open = button(() => reviewSaved(row.row));
+        open.textContent = text('openReview');
+        open.disabled = busy;
+        tr.lastElementChild.append(' ', open);
+      }
       body.append(tr);
     }
     output.append(table);
   }
   async function request(action) {
     if (busy) return;
-    if (moreFiles.value && action === 'subscription_preview') return;
+    if (moreFiles.value && subscription() && ['subscription_preview','from_row','resume'].includes(action)) return;
     if ((action === 'android_preview' || action === 'tun_preview') && !canExport()) return;
     const selected = selection();
     const body = {action};
@@ -391,13 +462,14 @@
       if (!tun || running() || ![path, target, address].every(f => f.reportValidity())) return;
       Object.assign(body, selected);
     } else if (['preview','subscription_preview','from_row','resume'].includes(action)) {
-      if (running() || !fields.every(f => f.reportValidity())) return;
+      if (running() || !fields.every(f => f.reportValidity())
+          || subscription() && !lists.every(list => list.inputs.every(f => f.reportValidity()))) return;
       Object.assign(body, selected);
       if (action === 'from_row' || action === 'resume') body.batch = latest.batch;
     } else if (action === 'clear') {
       if (!latest || running()) return;
       body.batch = latest.batch;
-    } else if (['apply', 'subscription_fetch', 'subscription_open', 'tun_download', 'android_download'].includes(action)) {
+    } else if (['apply', 'subscription_fetch', 'subscription_open', 'subscription_check', 'tun_download', 'android_download'].includes(action)) {
       if (!token || !approved() || chosen !== JSON.stringify(selected)) return;
       if (current.subscription) body.confirm_credentials = true;
       if (action === 'android_download') Object.assign(body, {confirm_device_pool:true, confirm_credentials:true});
@@ -432,7 +504,7 @@
         latest = null;
         include.checked = false;
       }
-      if (action === 'status' || action === 'apply' || action === 'subscription_open' || result.state === 'checked') {
+      if (action === 'status' || action === 'apply' || action === 'subscription_open' || action === 'subscription_check' || result.state === 'checked') {
         const snapshot = await api('/api/node-port', {action:'results'});
         latest = snapshot.results || null;
       }
@@ -451,13 +523,17 @@
         const routes = result.route?.split(',');
         const services = selected.target.split(',').map((name, n) =>
           name + ':443' + (routes ? ' → ' + routes[n] : ''));
-        if (selected.add_conf) {
+        if (result.subscription && (result.check_only || selected.add_subscription)) {
+          const sources = [[selected.path, selected.subscription_host, selected.fetch_sha256], ...(selected.add_subscription || [])];
+          for (const [file, host, digest] of sources)
+            fileSummary.append(el('li', '', el('bdi', '', file), ' · ' + host + ' · SHA-256 ' + digest));
+        } else if (selected.add_conf) {
           for (const name of [selected.path, ...selected.add_conf])
             fileSummary.append(el('li', '', el('bdi', '', name)));
         } else services.unshift(selected.path);
         summary.textContent = [...services, 'Mihomo ' + result.core].join(' · ');
         if (result.route) summary.textContent += ' · TCP 443 · ' + result.platform;
-        if (result.requests && !result.selection) summary.textContent += ' · ' + text('requests', {count:result.requests});
+        if (result.requests && result.selection !== 'first_reachable') summary.textContent += ' · ' + text('requests', {count:result.requests});
         expired = setTimeout(reset, 60000);
       } else {
         summary.textContent = '';
@@ -501,6 +577,8 @@
     clearTimeout(expired);
     discard();
     token = chosen = claim = secret = '';
+    lists.length = 0;
+    listFields.replaceChildren();
     publisher.value = pin.value = path.value = moreFiles.value = target.value = '';
     fileSummary.replaceChildren();
     summary.textContent = subscriptionSummary.textContent = '';

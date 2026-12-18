@@ -127,8 +127,12 @@ def _summary(rows):
 
 
 def compare(before, after, read, max_drop, max_rise):
-    scope, timeline, left = _load(before, read)
-    other, later_timeline, right = _load(after, read)
+    return _compare(_load(before, read), _load(after, read), max_drop, max_rise)
+
+
+def _compare(before, after, max_drop, max_rise):
+    scope, timeline, left = before
+    other, later_timeline, right = after
     stamp = 'startedDateTime' if timeline else '_observedAt'
     if scope != other or timeline != later_timeline or left[-1][stamp] >= right[0][stamp]:
         raise ValueError
@@ -159,3 +163,35 @@ def compare(before, after, read, max_drop, max_rise):
                 median_delta_ms=float(delta) if delta is not None else None, failure_types=types,
                 max_success_drop_pp=float(max_drop), max_median_rise_ms=float(max_rise),
                 review_required=bool(reasons), review_reasons=reasons)
+
+
+def _uploaded(text, maximum):
+    # Browser selections are content only. Never interpret a string as a path.
+    if type(text) is not str or not 0 < len(text) <= maximum:
+        raise ValueError
+    raw = text.encode('utf-8')
+    if len(raw) > maximum:
+        raise ValueError
+    return raw
+
+
+def _observations(rows):
+    return [dict(source=har.diagnosis(row)['source'], status=row['response']['status'],
+                 result=row['_result'], time_ms=row['time']) for row in rows]
+
+
+def desktop(payload):
+    """Inspect a saved series or compare two, without the live fetch service."""
+    if (type(payload) is not dict or set(payload) not in ({'before'}, {'before', 'after'})
+            or any(type(items) is not list for items in payload.values())):
+        raise ValueError
+    before = _load(payload['before'], _uploaded)
+    if 'after' in payload:
+        after = _load(payload['after'], _uploaded)
+        report = _compare(before, after, 0, 0)
+        report['after_entries'] = _observations(after[2])
+    else:
+        report = dict(schema=1, kind='owner_series_review', mode='timeline' if before[1] else 'diagnostics',
+                      before=_summary(before[2])[0])
+    report['before_entries'] = _observations(before[2])
+    return report

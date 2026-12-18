@@ -145,15 +145,31 @@ excluded. For one link, keep using `subscription-dns` above.
    link confirm that Mihomo already trusts the CA. Choose **Apply DNS to
    selected subscriptions** and confirm the list. Workbench checks every
    profile and the signed revision before changing the group together.
-4. Keep the panel open. Refresh the original links in the local clients.
+4. Refresh the original links in the local clients.
    Choose **Check DNS profile delivery**. Repeat the check after any
    missing updates. Only full responses since assignment count. A 304
    alone leaves the file unsent. Verify import in each client separately.
 
-The check uses a temporary receipt held in this panel. Closing or
-reloading the panel clears it. Keep the original URLs private. After
-a vault lock or restart, measure again and issue fresh links. Bound links
-are excluded from automatic restoration.
+### Reopen a DNS delivery receipt
+
+After closing the panel or reloading the page, open **Sources → VPN setup
+→ Device access → View DNS delivery receipts**. Use the same button to
+pick up assignments made in another tab. Find the country, revision,
+transport and device suffixes, then choose **Check DNS profile delivery**.
+The check includes files sent while the panel was closed. Reopening and
+checking never reapply DNS or ask a device to refresh. For a newer
+publication check its own receipt. Each check reads current results.
+
+**Forget this receipt** asks for confirmation. It ends this check in all
+tabs, including outstanding waits. The DNS settings and links remain
+active. Keep the original URLs private.
+
+The listener keeps up to 32 recent group receipts in memory, newest
+first. A receipt also disappears when an ended device's report is
+evicted. Closing the listener, locking the vault, restarting Desktop
+or a delivery interruption that replaces the listener clears the list.
+After a vault lock or restart, measure again and issue fresh links.
+Bound links are excluded from automatic restoration.
 
 ### Use the authenticated owner API
 
@@ -214,11 +230,21 @@ empty `404` on its next GET and leaves the other approvals intact.
 
 ### Check delivery of the approved DNS revision
 
-With `"observe": true`, save the **`wait` object** in the approval response.
+With `"observe": true`, use the **`wait` object** in the approval response.
 Omitting the flag keeps the original response. The server takes the
 starting counters when it switches the selected profiles to the new
 revision. This includes a GET that starts before the approval response
 reaches you and excludes one already in progress at the switch.
+
+To recover the same request, POST `{"action":"subscription-dns-receipts",
+"delivery_revision":null}` to the authenticated owner endpoint. Use the
+current delivery revision in place of `null` when present. Each entry in
+`receipts` contains `country`, `transport` and the original `wait`. Keep
+these requests in memory. They are absent from ordinary status responses.
+To forget just one group, send `subscription-dns-forget` with the same
+`delivery_revision`, its exact `dns_batch` from `wait` and `"confirm":true`.
+The response is `{"forgotten":true}`. An old request cannot clear a
+new receipt. A forgotten or evicted request fails with `plan_changed`.
 
 Refresh each local subscription. POST the saved object itself to
 `/api/personal/vpn-preview` with the same owner's `X-Workbench-Token`.
@@ -253,7 +279,7 @@ the old observation `superseded`. Revoked and expired grants also lose
 their writes from the count. Repeat measurement and approval for a new
 release. Verify import in each app separately.
 
-Run `python -m unittest -v tests.test_subscription231 tests.test_dns230`
+Run `python -m unittest -v tests.test_dns232 tests.test_subscription231 tests.test_dns230`
 for the offline owner API and loopback delivery checks. With Playwright
 and local Chrome installed, set `PROXY_WORKBENCH_TEST_CHROME=1` to include
 the Desktop flow against a loopback DoH fixture.

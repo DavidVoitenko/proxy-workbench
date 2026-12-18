@@ -160,13 +160,15 @@ class _Listener:
 
 
 @contextmanager
-def start(core, port, config, *, password):
+def start(core, port, config, reservation=None, *, password):
     payload = config.to_bytes()
     with job.run(core, payload, check=True) as test:
         if test.poll(5000) != 0:
             raise VpnError('invalid_core_config')
     # Pin the same single listener from handshake through the last poll.
     ports = SimpleNamespace(control_port=port, mixed_port=port)
+    if reservation is not None:
+        reservation.close()
     with job.run(core, payload) as child:
         owner = proof._Owner(child, ports)
         _authenticate(owner, ports, password)

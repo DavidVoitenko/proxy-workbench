@@ -117,6 +117,17 @@ The first entry has `number: 1` and two matches. Its `classes.own.next_check` is
 
 Read `reasons` for screening failures and `route_reasons` for the separate connection restrictions from `explain`. Every `action` stays `block`, even with `next_check: "review"`. An ID match alone never establishes ownership. The verified class still needs independent node admission and full TLS verification or a validated Reality key. The untrusted class still needs actual TLS, application identity and trusted encrypted DNS. Sensitive names block both weaker classes. The same optional `--transport` and `--blocklist` apply. The command creates no exit, modifies no pool and opens no connection.
 
+#### Check the same files in Desktop
+
+1. Open **Sources**. If the VPN tools are hidden, choose **Show VPN setup for this session** and confirm the reload. Open **Check exit trust** on the same page.
+2. For the example above, enter `ci-build` and `https://api.example.test`. Leave **Transport** on TCP. Select `ci.json` as the policy, `reference.json` as the independent reference and `checks.json` as the current measurements. Select a compiled blocklist if your policy uses one.
+3. For a split batch, replace `checks.json` with `current.json` and select `earlier.json` under **Earlier measurements**. See [how to split the example](#include-earlier-measurements-in-a-review). Include up to eight disjoint earlier files each time. Including both a full file and its parts repeats checks and invalidates the report.
+4. Choose **Check saved measurements**. Select an exit by its position in the current file. Compare the history count, full matches in the last day, age of the latest check and reasons under all three classes. A mismatch from history excludes the exit even after a clean latest check. **Needs separate review** still leaves traffic blocked. No exit is assigned and no direct fallback is enabled.
+
+Keep logins, passwords, banking, email, government, health, wallet and work data off third-party exits. A node operator can see destinations. An untrusted proxy can also change cleartext traffic. A missing protected-name match is no guarantee that a service is safe.
+
+Desktop sends the selected file contents to its local session for the same offline comparison as the CLI. The report identifies rows by number. It saves neither captures nor history. Edits invalidate the displayed result. Close the panel or choose **Clear inputs and results** to clear the selection. The complete Desktop request, including JSON encoding, must fit in 32 MiB. Use the CLI for larger requests within the limits below, keeping the full history.
+
 **Input contract**
 
 - Use regular UTF-8 JSON files without duplicate or extra fields. Limits are 4 MiB for the reference and 32 MiB for measurements, 4,096 captures, 1–1,000 distinct exits, and up to 4,096 attempts per exit. Supply lowercase 64-digit hexadecimal identifiers. A different network fingerprint, duplicate attempt ID or second within one exit, future timestamp, invalid capture index or invalid encoding refuses the batch with status 2. A completed report returns 0 even if all entries fail. Entries are numbered in input order. No addresses, IDs, captured bytes or file names appear in the report.

@@ -40,10 +40,10 @@ async def _body(response: httpx.Response, limit: int) -> bytes:
     return bytes(raw)
 
 
-async def _download(host: str, path: str, limit: int) -> bytes:
+async def _download(host: str, path: str, limit: int, *, port=443) -> bytes:
     async with asyncio.timeout(10):
         rows = await asyncio.get_running_loop().getaddrinfo(
-            host + '.', 443, type=socket.SOCK_STREAM, proto=socket.IPPROTO_TCP)
+            host + '.', port, type=socket.SOCK_STREAM, proto=socket.IPPROTO_TCP)
         # Reject the entire answer set on any local or metadata destination.
         if any(row[4][0] in FORBIDDEN_HOSTS for row in rows):
             raise DownloadError('pac_destination_refused')
@@ -54,8 +54,8 @@ async def _download(host: str, path: str, limit: int) -> bytes:
         # The socket gets only the checked literal. Use the approved hostname
         # for both TLS certificate verification and the HTTP Host field.
         request = httpx.Request(
-            'GET', httpx.URL(scheme='https', host=address, path=path),
-            headers={'Host': host, 'Accept-Encoding': 'identity', 'Connection': 'close',
+            'GET', httpx.URL(scheme='https', host=address, port=port, path=path),
+            headers={'Host': host if port == 443 else f'{host}:{port}', 'Accept-Encoding': 'identity', 'Connection': 'close',
                      'Cache-Control': 'no-store'},
             extensions={'sni_hostname': host},
         )
@@ -65,6 +65,16 @@ async def _download(host: str, path: str, limit: int) -> bytes:
                 return await _body(response, limit)
             finally:
                 await response.aclose()
+
+
+def host_subscription(host, port, path, limit):
+    """One explicitly approved Workbench subscription. Never widen an ordinary PAC fetch."""
+    if not 1024 <= port <= 65535 or not re.fullmatch(r'/profiles/[A-Za-z0-9_-]{43}', path):
+        raise DownloadError('pac_download_refused')
+    try:
+        return _run(_download(host, path, limit, port=port))
+    except (OSError, ValueError, httpx.HTTPError, httpx.InvalidURL):
+        raise DownloadError('pac_download_failed') from None
 
 
 def download(host: str, path: str, limit: int) -> bytes:

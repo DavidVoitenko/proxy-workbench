@@ -4,18 +4,19 @@ from __future__ import annotations
 import argparse
 import json
 import os
-from pathlib import Path
 import shutil
 import sys
 import tempfile
 import tomllib
+from pathlib import Path
 
 import package_managers as pm
 import package_managers_catalog as catalog
 import package_managers_winget as winget
+
+from proxy_workbench import release_proof
 from proxy_workbench import release_provenance as origin
 from proxy_workbench import update_preflight as local
-
 
 SKIP_CASK = 'Not all macOS builds were signed and notarized'
 
@@ -37,17 +38,28 @@ def published(tag, commit):
     return origin.release_info(tag, commit)
 
 
-def download(directory, tag, commit, digests, platform):
+def download(directory, tag, commit, digests, platform, *, proof=None):
     """Verify attestations for the index and this runner's inputs before parsing them."""
-    names = {origin.INDEX}
-    if platform == 'windows':
-        names.update([pm.GUI_EXE, pm.CLI_EXE])
-    prefix = f'{pm.PRODUCT}-{tag[1:]}-{platform}-'
-    names.update(name for name in digests if name.startswith(prefix) and not name.endswith('.sha256'))
+    if proof is not None:
+        names = set(digests)
+    else:
+        names = {origin.INDEX}
+        if platform == 'windows':
+            names.update([pm.GUI_EXE, pm.CLI_EXE])
+        prefix = f'{pm.PRODUCT}-{tag[1:]}-{platform}-'
+        names.update(name for name in digests if name.startswith(prefix) and not name.endswith('.sha256'))
     patterns = [value for name in sorted(names) for value in ('--pattern', name)]
     origin.gh('release', 'download', tag, '--repo', origin.REPOSITORY,
               '--dir', str(directory), *patterns, timeout=600)
-    origin.verify_files(directory, sorted(names), digests, commit)
+    pin = None
+    if proof is None:
+        origin.verify_files(directory, sorted(names), digests, commit)
+    else:
+        args = argparse.Namespace(action='save', tag=tag, commit=commit, directory=directory,
+                                  proof=proof, file=None, platform=None)
+        pin, _ = release_proof.verify(args)
+        # Reopen the serialized evidence with the in-memory pin before trusting any manifest.
+        catalog.check_proof(directory, proof, tag, commit, pin, digests[origin.INDEX])
     for name in names:
         if name.endswith('.manifest.json'):
             path = directory / name
@@ -56,15 +68,18 @@ def download(directory, tag, commit, digests, platform):
             data = json.loads(path.read_bytes(), object_pairs_hook=local._unique)
             if not isinstance(data, dict) or data.get('channel') != 'stable':
                 raise pm.PackageManagerError(f'Expected a stable build manifest: {name}')
-    return {name: digests[name] for name in names}
+    return {name: digests[name] for name in names}, pin
 
 
-def macos(directory, tag, commit):
+def macos(directory, tag, commit, proof=None):
     commit, digests = published(tag, commit)
-    inputs = download(directory, tag, commit, digests, 'macos')
+    inputs, pin = download(directory, tag, commit, digests, 'macos', proof=proof)
     images = pm.macos_release(directory, tag[1:], skip_unnotarized=True)
     pm.confirm_unchanged(directory, inputs)
     stage = dict(tag=tag, commit=commit, index_sha256=digests[origin.INDEX])
+    if pin is not None:
+        stage['proof_sha256'] = pin
+        print('Release proof SHA-256:', pin, file=sys.stderr)
     if images is None:
         stage['skipped'] = dict(homebrew=SKIP_CASK)
     else:
@@ -102,18 +117,22 @@ def stage_catalogs(out, directory, review, pin, files, report):
             print('tap_sha256=' + digest, file=output)
 
 
-def windows(directory, stage, out, catalogs=None, scoop_input=None, winget_input=None):
+def windows(directory, stage, out, catalogs=None, scoop_input=None, winget_input=None, require_proof=False):
     required = {'tag', 'commit', 'index_sha256'}
+    if require_proof or isinstance(stage, dict) and 'proof_sha256' in stage:
+        required.add('proof_sha256')
     if not isinstance(stage, dict) or set(stage) not in (required | {'images'}, required | {'skipped'}):
         raise pm.PackageManagerError('Expected the complete macOS verification report')
     pm._strict(stage['commit'], origin.COMMIT, 'verified release commit')
     pm._strict(stage['tag'], origin.TAG, 'verified release tag')
+    if 'proof_sha256' in stage:
+        pm._strict(stage['proof_sha256'], pm.SHA256_RE, 'release proof SHA-256')
     tag = stage['tag']
     version = tag[1:]
     commit, digests = published(tag, stage['commit'])
     if stage['index_sha256'] != digests[origin.INDEX]:
         raise pm.PackageManagerError('The release changed between runners')
-    inputs = download(directory, tag, commit, digests, 'windows')
+    inputs, _ = download(directory, tag, commit, digests, 'windows')
     for name in ('pyproject.toml', 'LICENSE', 'packaging/windows-installer.iss'):
         (directory / Path(name).name).write_bytes(source_file(commit, name))
     if tomllib.loads((directory / 'pyproject.toml').read_text('utf-8'))['project']['version'] != version:
@@ -135,6 +154,8 @@ def windows(directory, stage, out, catalogs=None, scoop_input=None, winget_input
         report['targets']['homebrew'] = dict(draft=True, artifacts=images)
     report['release'] = dict(repository=origin.REPOSITORY, workflow=origin.WORKFLOW,
                              tag=tag, commit=commit, index_sha256=digests[origin.INDEX])
+    if 'proof_sha256' in stage:
+        report['release']['proof_sha256'] = stage['proof_sha256']
     pm.confirm_unchanged(directory, inputs)
     if winget_input is not None:
         # Pin the installed executables independently of the setup that will unpack them.
@@ -161,7 +182,11 @@ def main():
     parser.add_argument('--catalogs', type=Path, help='Windows only: new directory beside --out for catalog kits')
     parser.add_argument('--scoop-input', type=Path, help='New directory for the verified portable ZIP')
     parser.add_argument('--winget-input', type=Path, help='New directory for the verified Inno setup')
+    parser.add_argument('--proof', type=Path, help='macOS: save and recheck full release evidence in a new file')
+    parser.add_argument('--require-proof', action='store_true', help='Windows: require the macOS release proof pin')
     args = parser.parse_args()
+    if (args.out and args.proof) or (not args.out and args.require_proof):
+        parser.error('Use --proof on macOS and --require-proof on Windows')
     for folder in (args.scoop_input, args.winget_input):
         if folder and (not args.catalogs or folder.parent.resolve() != args.catalogs.parent.resolve()):
             parser.error('Windows inputs require a directory beside --catalogs')
@@ -175,7 +200,8 @@ def main():
                 if sys.platform != 'win32':
                     parser.error('Final assembly requires Windows')
                 stage = json.loads(os.environ['MACOS_REPORT'], object_pairs_hook=local._unique)
-                result = windows(Path(temporary), stage, args.out, args.catalogs, args.scoop_input, args.winget_input)
+                result = windows(Path(temporary), stage, args.out, args.catalogs, args.scoop_input,
+                                 args.winget_input, args.require_proof)
                 print(json.dumps(result, indent=2))
                 return 0
             if sys.platform != 'darwin':
@@ -192,14 +218,15 @@ def main():
             if event != 'workflow_dispatch' and not (tag.startswith('v') and pm.VERSION_RE.fullmatch(tag[1:])):
                 print('Skipping a non-stable release')
                 return 0
-            stage = macos(Path(temporary), tag, commit)
+            stage = macos(Path(temporary), tag, commit, args.proof)
             with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
                 print(f'tag={tag}', file=output)
                 print(f'report={json.dumps(stage)}', file=output)
     except origin.VerificationError as error:
         print(origin.MESSAGES[error.code], error.name or '', file=sys.stderr)
         return 1
-    except (pm.PackageManagerError, local.Refusal, OSError, ValueError, KeyError) as error:
+    except (pm.PackageManagerError, release_proof.InvalidProof, local.Refusal, OSError,
+            ValueError, RecursionError, KeyError) as error:
         print(f'Package manifests not prepared: {error}', file=sys.stderr)
         return 1
     return 0

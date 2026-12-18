@@ -149,9 +149,9 @@ malformed response or lack of access stops the request without partial output.
 The optional `--match-limit` sets a smaller goal for each read. The API
 allows up to 50 IDs and 1000 addresses in total. The client's response
 limit of 256 KiB also applies. Lower the goal or split large requests if
-needed. There are no event pages or cursor updates in this mode. Omit
-`--resume` and the two match checkpoint options. For continuous
-updates use `--batch-matches` instead.
+needed. This mode reads no event pages and does not accept `--resume`.
+Match checkpoints require `--until-matches`. For continuous updates use
+`--batch-matches`.
 
 ### Wait for every selected job
 
@@ -179,6 +179,35 @@ request or byte budget ending first gives exit 3. Use only output with
 exit 0. If the output stream stalls until a measurement expires, the
 command reports `matches_expired` with exit 2. Discard the entire line.
 Check validity again when you use the results.
+
+### Resume a group wait
+
+Choose a new checkpoint in a private local directory. To keep the same
+wait across interruptions, run the first command once. Run the second
+only after an interruption.
+
+```sh
+./run.sh watch-jobs --job "${first_id:?}" --job "${second_id:?}" \
+  --snapshot-matches --until-matches 5 --min-valid-seconds 120 \
+  --max-seconds 300 --match-checkpoint "$HOME/group.wait"
+
+./run.sh watch-jobs --job "${first_id:?}" --job "${second_id:?}" \
+  --snapshot-matches --until-matches 5 --min-valid-seconds 120 \
+  --max-seconds 300 --resume-matches "$HOME/group.wait"
+```
+
+Keep the same workspace, API key, port, job IDs **in order**, filters
+and limits. Use a server that supplies [`match_scope`](api.md#read-private-matches-for-several-jobs-together).
+The first GET after a restart requests the whole group without an ETag.
+After the first validated snapshot, the reader checks the workspace and
+job identities, the common sample time and each job's journal position.
+A replaced job or a rollback stops the wait before output. Only current
+results from one response can satisfy the goal.
+
+In Python add `match_checkpoint=path` to the group call above, then use
+`resume_matches=path` in its place. Success writes one `matches.snapshot`
+line and returns `None`. The [checkpoint rules](#continue-an-interrupted-wait-for-matches)
+apply to the whole group, including time away and all previous requests.
 
 ## Follow several private searches
 
@@ -216,7 +245,8 @@ Allow at least one request per job for the first snapshots, plus requests
 for result pages and updates. Only measurements count toward `--max-events`
 and advance `--resume`. Restarting reads all selections afresh.
 For a shared goal, switch to [a snapshot wait](#wait-for-every-selected-job).
-The two match checkpoint options require a single job with `--matches`.
+Match checkpoints work with `--until-matches` in the single-job and
+group snapshot modes only.
 
 ## Stop after the first N current matches
 
@@ -279,7 +309,7 @@ local directory. Start the wait with `--match-checkpoint FILE`.
 
 After an interruption, repeat the command with `--resume-matches FILE`
 in place of `--match-checkpoint FILE`. Use the same API key, local port,
-job ID, filters, format and limits. Keep stdout private on both runs.
+ordered job IDs, mode, filters, format and limits. Keep stdout private on both runs.
 
 ```sh
 ./run.sh watch-jobs --job "${job_id:?}" --matches --until-matches 2 \
@@ -288,11 +318,12 @@ job ID, filters, format and limits. Keep stdout private on both runs.
 ```
 
 The first request after restart is a fresh, authorized GET without an
-ETag. It checks the job's identity, scope and journal position against
+ETag. It checks each job's identity, scope and journal position against
 the last validated snapshot. The reader selects from the new reply alone.
-A revoked key cannot read a saved list. The versioned file contains only
-time and budget counters, retry state, a journal position, a completion
-flag and keyed authentication codes. It omits the API key, job ID,
+The versioned file holds times and budget counters, retry state, journal
+positions, a completion flag and keyed authentication codes. For a group
+it also records whether the reader already requested a replacement for
+a result that expired in transit. It omits the API key, job IDs,
 addresses, ETags and response bodies. The same private file and lock
 rules as for measurement cursors apply. Use only one of the three file
 options per invocation. In Python use `match_checkpoint=path` for the

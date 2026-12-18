@@ -4,11 +4,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-from pathlib import Path
 import sys
 import tempfile
+from pathlib import Path
 
 import package_managers as pm
+
+from proxy_workbench import release_proof
 from proxy_workbench import release_provenance as origin
 from proxy_workbench import update_preflight as local
 
@@ -43,6 +45,32 @@ def read_file(root, relative, *, optional=False):
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def checked_release(release, version, commit):
+    index = pm._strict(release.get('index_sha256'), pm.SHA256_RE, 'release index SHA-256')
+    expected = {'repository': origin.REPOSITORY, 'workflow': origin.WORKFLOW,
+                'tag': 'v' + version, 'commit': commit, 'index_sha256': index}
+    if 'proof_sha256' in release:
+        expected['proof_sha256'] = pm._strict(release['proof_sha256'], pm.SHA256_RE, 'release proof SHA-256')
+    if release != expected:
+        raise pm.PackageManagerError('Wrong release repository, workflow, tag or commit')
+    return expected
+
+
+def check_proof(directory, proof, tag, commit, pin, index_sha256, artifacts=None):
+    """Require the entire saved release, including files no package manager installs."""
+    args = argparse.Namespace(action='check', tag=tag, commit=commit, directory=directory,
+                              proof=proof, proof_sha256=pin, file=None, platform=None)
+    _, names = release_proof.verify(args)
+    index = read_file(directory, origin.INDEX)
+    if sha(index) != index_sha256:
+        raise pm.PackageManagerError('Release index differs from the reviewed release')
+    # The verifier already enforced a canonical index and every digest. Bind
+    # each generated manifest and the installed Windows payload to its entry.
+    if artifacts and not set(origin.checksum_bytes(artifacts).splitlines()) <= set(index.splitlines()):
+        raise pm.PackageManagerError('Catalog artifacts disagree with the attested release')
+    return names
 
 
 def validate_tree(root, expected):

@@ -456,7 +456,8 @@ it. A failed check can clear saved progress. If the gap exceeds two
 intervals, start a fresh series. If this happens during confirmation,
 repeat the preview. Desktop and the CLI use the same private progress
 file and [timing and safety checks](#resume-matching-checks-in-the-terminal).
-If the CLI run used extra read retries, continue it in the terminal.
+If the earlier run used extra read attempts, select the displayed number
+again in Desktop or pass the same `--retry-reads` value in the terminal.
 
 ### Resume matching checks in the terminal
 
@@ -498,7 +499,8 @@ Cancelling a matching review leaves the earlier count unchanged.
 ### Verify a lost reply on the next poll
 
 Select the checkbox before the Desktop check or start the CLI with this
-option. The second confirmation phrase ends in `VERIFY`. This choice lasts
+option. The second confirmation phrase includes `VERIFY`. In Desktop,
+selecting extra attempts adds `RETRY N` after `VERIFY`. This choice lasts
 only for the current run.
 
 ```sh
@@ -517,8 +519,8 @@ Any further move needs a fresh series of matching polls.
 Each verification attempt consumes one poll from `--checks`. A lost
 creation reply, a mismatch, HTTP 429 or exhaustion of the checks ends
 the run. A connection loss during verification also ends the run unless
-you enable [bounded read-only retries](#retry-verification-on-an-unstable-connection)
-in the CLI. No write is retried. Respect any `wait_seconds` and check
+you enable [bounded read-only retries](#retry-verification-on-an-unstable-connection).
+No write is retried. Respect any `wait_seconds` and check
 the dashboard.
 
 After a restart, the CLI command above first checks any saved removal.
@@ -611,9 +613,33 @@ repeat a write to find out whether it succeeded.
 ### Retry verification on an unstable connection
 
 If the connection drops again while checking a saved removal, you can
-allow a limited number of extra checks in the terminal. Use the original
-home plan, including after a restart. To keep automatic maintenance
-running through a second disconnect, include both verification options.
+allow a limited number of extra checks. Use the original home plan and
+the same approved new IP, including after a restart.
+
+**In Desktop**, zero extra attempts means one verification. Choose 1–9
+extra attempts to allow up to 2–10 complete checks per interrupted move.
+
+- For a pending removal, check both authorization IDs in the dashboard.
+  Set **Extra verification attempts** and **Seconds between verification
+  attempts** (60–86400, default 300). Select **Verify interrupted move**.
+  Review the plan, both IDs, total attempts and interval before confirming.
+  Desktop starts the first check immediately. An exact match uses one
+  move from the same local balance as the CLI. Monitoring stays off.
+- For an approved run, select the **Verify interrupted move** checkbox
+  and extra attempts before **Check with Webshare**. Verification uses
+  **Seconds between checks**. For two extra attempts, confirm the second
+  phrase ending in `VERIFY RETRY 2`. Changing the options clears the
+  preview. Each subsequent move still requires new matching checks.
+
+The panel shows the attempt number, limit and pause after a disconnect.
+Select **Stop verification** during a manual check or **Pause moves**
+during monitoring to stop before the next request. Closing Desktop also
+stops the run. Reopening the panel only reads local status. Confirm
+verification again to continue. A changed credential during verification
+stops the checks. No retry can create or delete an authorization.
+
+**In the terminal**, to keep automatic maintenance running through a
+second disconnect, include both verification options.
 
 ```sh
 python -m proxy_workbench provider-allowlist --snapshot home.json --maintain-ip --apply --verify-on-poll --retry-reads 2 --interval 60 --checks 5

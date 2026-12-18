@@ -156,8 +156,23 @@ While the report is pending, only the phone shows the local reasons for
 missing replies. Desktop lists the ports without a verdict until the report
 arrives. An expired check without a report gives no result for any port.
 
-Reloading or leaving the page discards the saved report. To test the ports
-again, have the owner select **Check all ports** and confirm the numbers.
+If the tab reloads after the port checks finish, wait for **Report restored**,
+then tap **Send report** or **Send report again**. A reload does not submit
+the report, contact the additional ports or restart the 12 seconds. Use
+the original tab and phone address. Opening a new tab, going back or
+reloading before the report is ready cannot recover it. If the page no
+longer offers to send the report, check the desktop result with the owner.
+
+The browser keeps an AES-GCM encrypted copy and an authentication tag in
+the current history entry. It saves no ticket, original link or clear key
+there. On reload, the primary server checks a digest and tag against the
+original exchange, ordered ports, address and deadline. The phone uses
+the returned key in memory. Reload recovery needs Web Crypto and the
+Navigation API to bind the copy to this tab. If the browser cannot protect
+the copy, keep the page open and retry there. The server discards the recovery
+keys on acknowledgement, cancellation, replacement or expiry.
+
+To test the ports again, have the owner select **Check all ports** and confirm the numbers.
 Open the new link or scan the new QR, review the list and tap **Check all
 listed ports**. This also works in the previous tab. A new link cancels the
 old exchange. Record any earlier result before replacing it.
@@ -216,8 +231,25 @@ Workbench выдаст QR для всех входов, только если с
 Когда связь восстановится, нажмите **Отправить отчёт ещё раз** в той же
 вкладке. С первого нажатия **Проверить все указанные порты** есть до
 12 секунд, включая саму проверку. Срок на сервере может закончиться
-раньше. При уходе со страницы или перезагрузке отчёт стирается. Если
-время вышло, сверьте результат на компьютере перед запросом новой ссылки.
+раньше. Если время вышло, сверьте результат на компьютере перед запросом
+новой ссылки.
+
+Если вкладка перезагрузилась после завершения проверки портов, дождитесь
+сообщения **Отчёт восстановлен**. Нажмите **Отправить отчёт** или
+**Отправить отчёт ещё раз**. При перезагрузке браузер не отправляет отчёт,
+не обращается к дополнительным портам и не запускает отсчёт заново.
+Используйте ту же вкладку с прежнего адреса. В новой вкладке, при возврате
+кнопкой «Назад» или перезагрузке до готовности отчёта восстановить его
+не удастся.
+
+В текущей записи истории браузера остаются зашифрованный отчёт и код
+проверки подлинности. Исходная ссылка, одноразовый билет и ключ в открытом
+виде там не сохраняются. Основной сервер сверяет сессию, порядок портов,
+адрес телефона и срок. Браузер использует полученный ключ только в памяти.
+Для защиты копии и привязки к вкладке нужны Web Crypto и Navigation API.
+Если браузер их не поддерживает, повторите отправку без перезагрузки.
+Сервер удаляет ключи при подтверждении доставки, отмене, замене ссылки
+или истечении срока.
 
 Телефон повторяет отправку того же отчёта с прежнего адреса на основной
 порт. Ссылка и дополнительные порты повторно не используются. Если

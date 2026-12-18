@@ -1023,6 +1023,10 @@ class _HomePlan:
         self.check_claim()
         self.finish(added, final, progress)
 
+    def wait_retry(self, interval):
+        print(f'Connection interrupted. Restarting read-only verification in {interval}s.', file=sys.stderr)
+        time.sleep(interval)
+
     def reconcile(self, api, progress, *, retry_reads=None, interval=None):
         progress.update(state='removal_unconfirmed', remaining=self.remaining)
         limit = retry_reads or 0
@@ -1039,8 +1043,7 @@ class _HomePlan:
                 self.check_claim()
                 _require(time.monotonic() + interval < self.deadline and time.time() + interval < self.expires,
                          'stale_snapshot')
-                print(f'Connection interrupted. Restarting read-only verification in {interval}s.', file=sys.stderr)
-                time.sleep(interval)
+                self.wait_retry(interval)
                 self.check_claim()
         # Local publication is never retried, even if the last read succeeded.
         self.check_claim()

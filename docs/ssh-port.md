@@ -6,8 +6,10 @@ with the system OpenSSH client. Run both without elevation.
 Workbench exposes an authenticated SOCKS5 listener on `127.0.0.1` for one approved
 TCP service. Use a server and destination that you own or have permission
 to use. Clients outside that listener keep their normal network settings.
-Workbench never creates cloud resources, installs software on the server
-or changes the system proxy.
+This forwarding mode does not install software on the server. The
+separate [temporary hosting command](#start-a-temporary-private-server)
+runs a reviewed program there. Neither mode creates cloud resources or
+changes system proxy settings.
 
 To budget for existing or planned servers, [estimate monthly VPS costs](#estimate-monthly-vps-costs)
 before preparing any SSH files.
@@ -35,8 +37,8 @@ no symbolic links and only one link to each file. Windows has separate
 
 Linux and macOS use [OpenSSH local forwarding](https://man.openbsd.org/ssh)
 through a private Unix socket. Each platform uses a pinned host key and ignores
-personal SSH client configuration. No remote command, shell or agent
-forwarding is requested.
+personal SSH client configuration. The forwarding and saved-profile modes
+request no remote command, shell or agent forwarding.
 
 ## Windows command line
 
@@ -606,6 +608,126 @@ HTTP status when available, elapsed time, byte count and check time. A
 redirect, login requirement, certificate error or large page can cause a
 failed check even if SSH is working. A pass covers that root request at
 that time. Verify other paths and signed-in actions in the intended client.
+
+## Start a temporary private server
+
+Use `ssh-port host` for a service you own. The command runs two encrypted
+inputs on one Linux server for 30–3600 seconds. Hysteria 2 uses UDP and
+Shadowsocks 2022 uses TCP on the same port number. Both accept connections
+to the exact approved service name on TCP 443 only. The server routes to
+the approved IPv4. A second TCP port serves a private HTTPS subscription.
+This is a foreground session. Keep the command running while using it.
+
+### Prepare your own Linux host
+
+- Use an existing ARM64 or x86-64 Linux server with its own public IPv4,
+  `/usr/bin/python3` (3.10 or newer), `/proc` and a dedicated non-root
+  SSH account with a POSIX shell. The SSH account must allow running the
+  fixed hosting command. Keep forwarding-only accounts restricted.
+- The server name must resolve to the server address. In the dedicated
+  account's home, provision a private `.proxy-workbench-host` directory
+  (0700) with `fullchain.pem` and its matching unencrypted `key.pem` (0600).
+  All three must belong to that account. Use regular, unlinked files and
+  a chain valid for the server name and trusted by the clients. Keep the
+  key on the server. Workbench does not obtain or renew certificates.
+- Choose two free ports above 1023, different from the SSH port. Check
+  reachability for your authorized clients and restrict inbound access to
+  them. The command makes no firewall, DNS or route changes. Allow space
+  to unpack the core and permission to execute it under this account.
+- Use a **separate** HTTPS service name and public IPv4 for the destination.
+  Use a dedicated endpoint. The restriction is on the requested name, port
+  and pinned address. The server cannot inspect paths, headers or virtual
+  hosts inside encrypted application traffic.
+
+On the computer running Workbench, use the identity and independent host
+key formats [above](#prepare-the-server-and-key-files) or the
+[Windows key files](#windows-command-line). Obtain the original standard
+Linux archive for the **server** from [sing-box 1.14.9](https://github.com/SagerNet/sing-box/releases/tag/v1.14.9).
+The CLI accepts only the following archive bytes. It verifies them before
+SSH and again on the server. No download or system installation is automatic.
+
+| Archive | Required SHA-256 |
+| --- | --- |
+| `sing-box-1.14.9-linux-arm64.tar.gz` | `4b5430e10694163a03abe0781213a4e1d9120394c21b65edcd6337d1b3a0d505` |
+| `sing-box-1.14.9-linux-amd64.tar.gz` | `24cadd90f6907ea0c5786a7dd61a3bfc1aa6b6fd0c4455fcf8737b57f6018f33` |
+
+### Review, start and stop
+
+Set the example variables to your own values. Use absolute paths. Choose
+a new output directory under a private folder. For `--check-nodes`, the
+local data folder must contain an [installed pinned Mihomo core](vpn-distribution.md).
+That flag authorizes up to two additional HTTPS `HEAD /` requests to
+your service, one through each node. Omit it from **both** calls for
+subscription verification alone.
+
+```sh
+set -- ssh-port host --server "${SERVER_IP:?}" --user "${SSH_USER:?}" \
+  --identity "${IDENTITY:?}" --server-key "${SERVER_KEY:?}" \
+  --core-archive "${LINUX_ARCHIVE:?}" --tls-name "${SERVER_NAME:?}" \
+  --port 18443 --https-port 19443 --seconds 600 \
+  --allow "${SERVICE_NAME:?}=${SERVICE_IP:?}:443" --output "${NEW_DIR:?}" \
+  --data "${DATA:?}" --check-nodes
+proxy-workbench "$@"
+```
+
+The first call is offline. Verify the Ed25519 fingerprint independently,
+the two names and addresses, the core digest, ports, duration, service
+checks and output path. Set `REVIEW` privately to the exact `confirm` value.
+Submit within five minutes only if you approve the following actions.
+
+```sh
+proxy-workbench "$@" --confirm-owner --confirm-deploy --confirm-credentials \
+  --confirm "${REVIEW:?}"
+```
+
+The second call sends the approved archive and temporary settings over
+OpenSSH and executes a fixed Python supervisor under the reviewed account.
+It creates a private session directory, checks the core configuration
+and verifies that the child owns both listeners. Workbench retrieves the
+subscription directly over TLS at the pinned server address and compares
+all bytes. With `--check-nodes`, a service refusal stops the checks. If
+only one path is reachable, `preferred_row` identifies the first passing
+row. No listener is selected for an application automatically.
+
+When `state` is `serving`, the following files appear together.
+
+- `nodes.conf` contains two personal links. With [node-port](personal-nodes.md#use-the-cli)
+  use row 1 for Hysteria 2 or choose row 2 to use TCP when UDP is unavailable.
+- `subscription.conf` contains one private HTTPS URL. In [Desktop](personal-nodes.md#check-private-https-subscriptions-in-desktop)
+  enter that path, the exact server name **with** the subscription port,
+  and `subscription_sha256` from the serving message. Use the original
+  approved service name for the check.
+- `invite.html` opens locally and renders the subscription QR without
+  external resources. Scan it only with a trusted client that understands
+  a Base64 list of the two link types. Availability of the QR alone does
+  not establish that an app accepted the subscription.
+
+Each file grants access or contains credentials. Keep files out of logs,
+cloud sync and public folders. The local process list and SSH audit log
+can reveal the server, destination and user. The application does not
+print the generated passwords or the full URL. The server operator can
+read them and see the service traffic metadata.
+
+Press Ctrl+C to stop. The remote worker stops its core on SSH input
+closure or expiry, then removes the temporary directory. A network failure
+can delay this until the remote deadline. For `cleanup_unconfirmed`, check
+the dedicated account, listening ports and `session-` directories directly
+before starting again. A crashed supervisor or power loss can leave files
+behind. Local files and previously downloaded profiles are not erased.
+Revoke their use by stopping the server, remove old copies and use a
+fresh output directory and a new review for a new session.
+
+### What the hosting check covered
+
+A Linux ARM64 guest with no external network adapter used a dedicated
+unprivileged login, real OpenSSH, sing-box and Mihomo. A changed port
+invalidated approval. A mismatched TLS name left no client files. Both
+inputs delivered HTTPS 204, direct subscription import worked and an
+alternate service was refused. A client chose the TCP entry and reached
+the approved service through HTTP CONNECT and SOCKS5. After interruption
+the listeners closed and the session directory was removed. The Windows
+command was checked with simulated interfaces. A public VPS, real carrier
+network and phone import were not tested.
 
 ## Failure and verification scope
 

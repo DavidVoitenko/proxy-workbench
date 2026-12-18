@@ -1306,6 +1306,34 @@
         });
       }), box);
     }
+    function readOptions(seconds = 300) {
+      const retries = el('select'), interval = el('input');
+      for (let n = 0; n <= 9; n++) retries.add(new Option(String(n), String(n)));
+      interval.type = 'number';
+      interval.min = '60';
+      interval.max = '86400';
+      interval.value = String(seconds);
+      interval.required = true;
+      return {retries, interval};
+    }
+    function verifyMove(data) {
+      const {retries, interval} = readOptions();
+      interval.disabled = true;
+      retries.addEventListener('change', () => { interval.disabled = retries.value === '0'; });
+      area.append(label(text('retryReads'), retries), label(text('retryInterval'), interval),
+        hint(text('retryHint')), button(text('reconcile'), () => {
+          const more = Number(retries.value);
+          const payload = {action:'reconcile', scope:data.scope, removal:data.removal, confirm:true};
+          let question = text('confirmReconcile', data);
+          if (more) {
+            if (!interval.reportValidity()) return;
+            payload.retry_reads = more;
+            payload.interval = interval.valueAsNumber;
+            question += '\n' + text('retryTerms', {read_limit:more + 1, interval:payload.interval});
+          }
+          if (confirm(question)) request(payload, result => result.started ? homeIP() : render(result));
+        }));
+    }
     function render(data) {
       if (data.empty) return createPlan();
       const {scope} = data;
@@ -1314,15 +1342,22 @@
       if (data.removal) {
         area.append(hint(text('pendingRemoval', data)));
       } else if (data.running && data.state === 'removal_unconfirmed') {
-        area.append(hint(text(data.state)), hint(verifyOnPoll), hint(text('previewHint')));
+        area.append(hint(text(data.state)), hint(data.verify_only ? text('reconcile') : verifyOnPoll),
+          hint(text('previewHint')));
       } else if (['add_unconfirmed','added_no_delete','removal_unconfirmed'].includes(data.state)) {
         area.append(hint(text(data.state)), hint(text('unknown')));
       } else if (data.state === 'verified') area.append(hint(text('verified')));
+      if (data.read_limit && (data.running || data.read_attempt)) {
+        area.append(hint(text('retryTerms', data)));
+        if (data.read_attempt) area.append(hint(text('readProgress', data)));
+        if (data.waiting && !data.stopping) area.append(hint(text('readWait', data)));
+      }
       if (data.running) {
-        area.append(hint(data.stopping ? t('phase.stopping') : text('running', data)));
-        area.append(hint(text('stableProgress', data)));
+        if (data.stopping) area.append(hint(t('phase.stopping')));
+        else if (!data.verify_only) area.append(hint(text('running', data)));
+        if (!data.verify_only) area.append(hint(text('stableProgress', data)));
         if (data.state === 'pending' && data.required === 2) area.append(hint(text('pending')));
-        if (!data.stopping) area.append(button(text('pause'), () => {
+        if (!data.stopping) area.append(button(text(data.verify_only ? 'stopReads' : 'pause'), () => {
           request({action:'pause', scope, confirm:true}, render);
         }));
         setTimeout(() => {
@@ -1331,11 +1366,8 @@
       } else {
         const error = data.blocked || data.error;
         if (data.removal) {
-          area.append(button(text('reconcile'), () => {
-            if (confirm(text('confirmReconcile', data))) {
-              request({action:'reconcile', scope, removal:data.removal, confirm:true}, render);
-            }
-          }));
+          if (data.error && data.read_limit) area.append(hint(text('unverified')));
+          verifyMove(data);
         } else if (error) area.append(hint(reason(error, data.wait_seconds)));
         if (!data.blocked) review(scope, data.saved_polls);
       }
@@ -1346,12 +1378,14 @@
       }
     }
     function review(scope, savedPolls) {
-      const interval = el('input'), polls = el('select'), verify = el('input'), box = el('div');
+      const {interval, retries} = readOptions(savedPolls?.interval);
+      const polls = el('select'), verify = el('input'), box = el('div');
       const resume = el('input');
       for (let n = 2; n <= 10; n++) polls.add(new Option(String(n), String(n)));
       if (savedPolls) {
         area.append(hint(text('savedPolls', savedPolls)));
         if (savedPolls.verify) area.append(hint(verifyOnPoll));
+        if (savedPolls.retries) area.append(hint(text('savedRetries', savedPolls)));
         polls.value = String(savedPolls.required);
       }
       resume.type = 'checkbox';
@@ -1363,31 +1397,36 @@
         if (resume.disabled) resume.checked = false;
       });
       verify.type = 'checkbox';
-      verify.addEventListener('change', () => box.replaceChildren());
-      interval.type = 'number';
-      interval.min = '60';
-      interval.max = '86400';
-      interval.value = String(savedPolls?.interval ?? 300);
-      interval.required = true;
+      retries.disabled = true;
+      verify.addEventListener('change', () => {
+        box.replaceChildren();
+        retries.disabled = !verify.checked;
+        if (!verify.checked) retries.value = '0';
+      });
+      retries.addEventListener('change', () => box.replaceChildren());
       interval.addEventListener('input', () => box.replaceChildren());
       area.append(label(text('interval'), interval), label(text('stablePolls'), polls), hint(text('stableHint')),
-        label(text('resumePolls'), resume), label(verifyOnPoll, verify), hint(text('previewHint')),
+        label(text('resumePolls'), resume), label(verifyOnPoll, verify),
+        label(text('retryReads'), retries), hint(text('retryHint')), hint(text('previewHint')),
         button(text('preview'), () => {
           box.replaceChildren();
           if (!interval.reportValidity()) return;
           const seconds = interval.valueAsNumber, verify_on_poll = verify.checked, required = Number(polls.value);
-          const resumePolls = resume.checked;
+          const resumePolls = resume.checked, more = Number(retries.value);
           const preview = {action:'preview', scope, interval:seconds, verify_on_poll, confirm:true};
           if (required !== 2) preview.stable_polls = required;
           if (resumePolls) preview.resume_polls = true;
+          if (more) preview.retry_reads = more;
           request(preview, data => {
             if (data.required !== required || resumePolls !== Number.isInteger(data.resume_count)) throw new Error();
             box.append(hint(text('match', data)),
               hint(text(required === 2 ? 'risk' : 'stableRisk', {interval:seconds, required})));
             if (resumePolls) box.append(hint(text('resumeRisk', {matches:data.resume_count})));
+            if (more) box.append(hint(text('retryTerms', {read_limit:more + 1, interval:seconds})));
             confirmPhrases(box, data.phrases, 'apply', (ips, maintain) => {
               if (interval.valueAsNumber !== seconds || verify.checked !== verify_on_poll ||
-                  resume.checked !== resumePolls || Number(polls.value) !== required) return;
+                  resume.checked !== resumePolls || Number(polls.value) !== required ||
+                  Number(retries.value) !== more) return;
               request({action:'apply', ticket:data.ticket, ips, maintain, confirm:true}, homeIP);
             });
           });

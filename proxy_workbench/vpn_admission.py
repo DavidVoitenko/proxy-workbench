@@ -36,7 +36,12 @@ def _digest(value):
 
 def _document(path, limit, *fields):
     try:
-        raw = integrity._read_stable(path, limit)
+        # Desktop supplies the original UTF-8 bytes, never paths or parsed objects.
+        if type(path) is bytes:
+            _require(len(path) <= limit)
+            raw = path
+        else:
+            raw = integrity._read_stable(path, limit)
         doc = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
     except (ValueError, RecursionError):
         raise VpnError('invalid_measurements') from None

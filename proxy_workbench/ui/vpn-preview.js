@@ -1001,10 +1001,34 @@
     function regionalDns(active) {
       const local = active.filter(d => !d.invitation && !d.grant.country_routed &&
         ['clash', 'sing-box'].includes(d.kind) && d.grant.selection?.length === 1);
-      if (local.length < 2 || !status.delivery) return;
+      if (!status.delivery || pause || status.delivery.sleeping) return;
       const panel = node('div'), receipts = node('div');
       const live = () => current === generation && panel.isConnected;
       const delivery_revision = status.delivery.revision;
+      const view = button(title('dnsReceipts'), async () => {
+        if (!live() || view.disabled || removing) return;
+        view.disabled = true;
+        receipts.replaceChildren(hint(uiLabel('personal.working')));
+        try {
+          const result = await post({action:'subscription-dns-receipts', delivery_revision});
+          if (!live()) return;
+          receipts.replaceChildren();
+          for (const {country, transport, wait} of result.receipts) {
+            const summary = [country, 'v' + wait.dns_revision, transport === 'dot' ? 'DoT' : 'DoH'].join(' · ');
+            // Preserve ended links and the exact order even if this tab's
+            // active device list has since changed.
+            delivery(summary, wait, wait.devices.map(point => {
+              const item = local.find(d => d.grant.id === point.id);
+              return {point, label:[item?.device_name, point.id.slice(-8), item?.kind].filter(Boolean).join(' · ')};
+            }));
+          }
+          if (!result.receipts.length) receipts.append(hint(title('dnsEmpty')));
+        } catch {
+          if (live()) receipts.replaceChildren(hint(title('dnsWaitFailed')));
+        } finally {
+          view.disabled = false;
+        }
+      });
       const review = button(title('dnsReview'), async () => {
         if (!live() || review.disabled) return;
         review.disabled = true;
@@ -1021,7 +1045,8 @@
           review.disabled = false;
         }
       });
-      devices.append(review, panel, receipts);
+      if (local.length >= 2) devices.append(review);
+      devices.append(panel, view, receipts);
 
       function choose({approval, transport, ca_sha256, sing_box:limits}, eligible) {
         const summary = [approval.country, 'v' + approval.revision, transport === 'dot' ? 'DoT' : 'DoH'].join(' · ');
@@ -1061,13 +1086,16 @@
           apply.disabled = count < 2 || count > 32;
         }
         const apply = button(title('dnsApply'), async () => {
-          if (!live() || !box.isConnected || apply.disabled || removing) return;
+          if (!live() || !box.isConnected || apply.disabled || removing || view.disabled) return;
           const chosen = selected();
           const items = chosen.map(({device, version}) => ({...device, confirm:true,
             ...(version ? {client_version:version.value, ca_sha256} : {})}));
           const names = chosen.map(c => c.label + (c.version ? ' · ' + c.version.value : ''));
           if (!confirm([title('dnsConfirm'), summary, ...names].join('\n'))) return;
-          removing = review.disabled = box.disabled = true;
+          removing = view.disabled = review.disabled = box.disabled = true;
+          // A new assignment can supersede results already on screen, even
+          // when its HTTP response never reaches this tab.
+          receipts.replaceChildren();
           counter.textContent = uiLabel('personal.working');
           try {
             const response = await post({action:'subscription-dns-batch', observe:true, confirm:true,
@@ -1078,11 +1106,12 @@
                 wait.action !== 'wait-profiles' || wait.dns_revision !== approval.revision ||
                 wait.devices.length !== items.length || response.ids.length !== items.length ||
                 items.some(({id}, i) => response.ids[i] !== id || wait.devices[i].id !== id)) throw new Error();
+            panel.replaceChildren();
             delivery(summary, wait, chosen.map((c, i) => ({label:c.label, point:wait.devices[i]})));
           } catch {
             if (live()) panel.replaceChildren(hint(title('dnsFailed')));
           } finally {
-            removing = review.disabled = false;
+            removing = view.disabled = review.disabled = false;
           }
         });
         box.addEventListener('change', update);
@@ -1092,6 +1121,9 @@
       }
 
       function delivery(summary, wait, chosen) {
+        if (wait.action !== 'wait-profiles' || !/^[0-9a-f]{64}$/.test(wait.dns_batch) ||
+            !Number.isSafeInteger(wait.dns_revision) || wait.dns_revision < 1 ||
+            chosen.length < 2 || chosen.length > 32) throw new Error();
         const output = node('div');
         output.setAttribute('role', 'status');
         const check = button(title('dnsCheck'), async () => {
@@ -1099,7 +1131,8 @@
           check.disabled = true;
           output.textContent = uiLabel('personal.working');
           try {
-            const result = await post(wait);
+            const result = await post({action:'wait-profiles', devices:wait.devices, timeout:3,
+              dns_revision:wait.dns_revision, dns_batch:wait.dns_batch});
             if (!live() || !check.isConnected) return;
             if (result.dns_revision !== wait.dns_revision) throw new Error();
             showProfileUpdates(output, result, chosen, true);
@@ -1109,9 +1142,24 @@
             check.disabled = false;
           }
         });
-        panel.replaceChildren();
-        receipts.append(node('fieldset', '', node('legend', '', summary), hint(title('dnsSent')),
-          ...chosen.map(c => hint(c.label)), check, output));
+        const forget = button(title('dnsForget'), async () => {
+          if (!live() || !box.isConnected || removing || view.disabled ||
+              !confirm([title('dnsForgetConfirm'), summary, ...chosen.map(c => c.label)].join('\n'))) return;
+          removing = view.disabled = box.disabled = true;
+          try {
+            const result = await post({action:'subscription-dns-forget', delivery_revision,
+              dns_batch:wait.dns_batch, confirm:true});
+            if (!result.forgotten) throw new Error();
+            if (live()) box.replaceWith(hint(title('dnsForgotten')));
+          } catch {
+            if (live()) output.textContent = title('dnsWaitFailed');
+          } finally {
+            removing = view.disabled = box.disabled = false;
+          }
+        });
+        const box = node('fieldset', '', node('legend', '', summary), hint(title('dnsSent')),
+          ...chosen.map(c => hint(c.label)), check, forget, output);
+        receipts.append(box);
       }
     }
     function drawDevices(data) {

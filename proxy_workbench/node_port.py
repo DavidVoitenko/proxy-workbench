@@ -140,7 +140,7 @@ def _policy(data, selected, target, address, publishers=()):
     deny = proxytool.load_local_denylist(Path(data))
     peers = [(n.server, n.port) for _, n in selected] + [(n.sni, n.port) for _, n in selected if n.sni]
     peers.extend((name, 443) for name in vpn_nodes.hostnames(target))
-    peers.extend((host, 443) for host in publishers)
+    peers.extend(_publisher(host) for host in publishers)
     if address:
         peers.extend((ip, 443) for ip in address.split(','))
     if deny.error or deny.invalid or any(deny.match(f'https://{host}:{port}') for host, port in peers):
@@ -176,11 +176,23 @@ def _destination(args):
     return device_bundle._destination(args.output)
 
 
+def _publisher(authority):
+    """An explicit nonstandard port is only for a temporary Workbench subscription."""
+    name, sep, raw = authority.partition(':')
+    vpn_nodes.hostname(name)
+    if not sep:
+        return name, 443
+    if not re.fullmatch(r'[1-9][0-9]{3,4}', raw) or not 1024 <= int(raw) <= 65535:
+        raise ValueError
+    return name, int(raw)
+
+
 def _resource(raw, target):
     url = raw.decode('ascii').removesuffix('\n').removesuffix('\r')
     base = 'https://' + target
     resource = url.removeprefix(base)
-    if (not url.startswith(base) or len(resource) > 1024 or not re.fullmatch(r'(/[a-zA-Z0-9_.~-]+)+', resource)
+    if (':' in target and not re.fullmatch(r'/profiles/[A-Za-z0-9_-]{43}', resource)
+            or not url.startswith(base) or len(resource) > 1024 or not re.fullmatch(r'(/[a-zA-Z0-9_.~-]+)+', resource)
             or any(part in ('.','..') for part in resource.split('/'))):
         raise VpnError('invalid_subscription')
     return resource
@@ -189,7 +201,11 @@ def _resource(raw, target):
 def _download(target, resource, expected, limit=wireguard_profile.MAX_CONF_BYTES):
     from . import corporate_pac_fetch
     try:
-        body = corporate_pac_fetch.download(target, resource, limit)
+        host, port = _publisher(target)
+        if port == 443:
+            body = corporate_pac_fetch.download(host, resource, limit)
+        else:
+            body = corporate_pac_fetch.host_subscription(host, port, resource, limit)
     except corporate_pac_fetch.DownloadError:
         raise VpnError('subscription_failed') from None
     if not hmac.compare_digest(hashlib.sha256(body).hexdigest(), expected):
@@ -205,14 +221,15 @@ def _fetch(args, emit):
             or args.password_stdin or args.confirm_route or not re.fullmatch('[a-f0-9]{64}', args.fetch_sha256)):
         raise VpnError('invalid_subscription')
     try:
-        target = vpn_nodes.hostname(args.target)
+        target = args.target
+        host, _ = _publisher(target)
     except ValueError:
         raise VpnError('invalid_target') from None
     path = corporate_bundle.local_path(args.conf)
     raw, stamp = _private(path)
     resource = _resource(raw, target)
     output, parent = _destination(args)
-    policy = _policy(args.data, [], target, None)
+    policy = _policy(args.data, [], host, None, (target,))
     token = _approval(args, raw, ['pwb-node-subscription-v1', str(path), stamp, args.fetch_sha256, target,
                                   str(output), parent.st_dev, parent.st_ino, policy])
     if args.confirm is None:
@@ -224,7 +241,7 @@ def _fetch(args, emit):
     nodes = vpn_nodes.parse(body)
 
     def recheck():
-        if _private(path)[1] != stamp or _policy(args.data, list(enumerate(nodes)), target, None) != policy:
+        if _private(path)[1] != stamp or _policy(args.data, list(enumerate(nodes)), host, None, (target,)) != policy:
             raise VpnError('review_changed')
 
     device_bundle._publish(output, parent, {'nodes.conf':body}, recheck)
@@ -267,7 +284,7 @@ def _subscription(args, sources, emit, cancelled):
         target = args.target
         names = vpn_nodes.hostnames(target)
         for host in publishers:
-            vpn_nodes.hostname(host)
+            _publisher(host)
     except ValueError:
         raise VpnError('invalid_target') from None
     path = corporate_bundle.local_path(args.conf)
@@ -471,9 +488,11 @@ def _listener(runtime, core, node, target, number, password, address):
     with _reserve(number) as reservation:
         port = reservation.getsockname()[1]
         config = vpn_nodes.render(node, target, port, password, address=address)
-    options = dict(password=password) if sys.platform == 'win32' else {}
-    with runtime.start(core, port, config, **options) as member:
-        yield member, port
+        options = dict(password=password) if sys.platform == 'win32' else {}
+        # Retain the reservation across validation and guard startup. The
+        # runtime releases it just before handing the profile to the core.
+        with runtime.start(core, port, config, reservation, **options) as member:
+            yield member, port
 
 
 def _first_reachable(selected, rows, current):
@@ -563,7 +582,14 @@ def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None
             reviewing_list = getattr(args, 'subscription_host', None) and (args.confirm or '').startswith('ng1.')
             if cancelled() or (args.serve and args.confirm and not password and not reviewing_list):
                 raise VpnError('interrupted')
-            return _run(args, runtime, emit, cancelled, password, [])
+            rows = []
+            try:
+                return _run(args, runtime, emit, cancelled, password, rows)
+            except VpnError as exc:
+                if (rows and not args.serve and getattr(args, 'subscription_host', None)
+                        and exc.code in ('interrupted', 'core_stopped', 'core_start_failed', 'core_timeout')):
+                    emit(state='interrupted', **args.series.report(rows))
+                raise
         with wireguard_port._signals() as stop:
             rows = []
             try:

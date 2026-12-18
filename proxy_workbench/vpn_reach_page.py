@@ -58,7 +58,10 @@ _SCRIPT = r"""(() => {
   'use strict';
   let ticket = location.hash.slice(1);
   const localPage = location.protocol === 'https:' && location.pathname === '/check' && !location.search;
-  history.replaceState(null, '', '/check');
+  const navigationType = globalThis.navigation?.activation?.navigationType;
+  const saved = localPage && location.href === location.origin + '/check' &&
+    navigationType === 'reload' && Boolean(history.state);
+  if (!saved) history.replaceState(null, '', '/check');
   const token = value => typeof value === 'string' && value.length === 43 && /^[A-Za-z0-9_-]+$/.test(value);
   if (!localPage || !token(ticket)) ticket = '';
 
@@ -83,6 +86,11 @@ _SCRIPT = r"""(() => {
       send: 'Send report',
       ready: 'The check finished while this tab was hidden. Send the report to the owner.',
       retry: 'No reply to the report. The owner may already have it. Once reconnected, send it again in this tab.',
+      savedPorts: 'HTTPS ports in this report',
+      unavailableReport: 'This report could not be restored. Check the result with the owner before requesting a new link.',
+      restoring: 'Checking whether the saved report can still be sent…',
+      reloaded: 'Report restored. Send the same results without checking the ports again.',
+      stay: 'Keep this tab open. Reload recovery is unavailable.',
       remaining: 'Time left on this phone',
       local: 'Observed on this phone only',
       unsent: 'The report was not sent. Ask the owner for a new link to repeat the check.',
@@ -111,6 +119,11 @@ _SCRIPT = r"""(() => {
       send: 'Отправить отчёт',
       ready: 'Проверка завершилась, пока вкладка была скрыта. Отправьте отчёт владельцу.',
       retry: 'Ответ на отчёт не получен. Возможно, владелец уже получил отчёт. Когда связь восстановится, отправьте его ещё раз в этой вкладке.',
+      savedPorts: 'Порты HTTPS в отчёте',
+      unavailableReport: 'Не удалось восстановить отчёт. Сверьте результат с владельцем перед запросом новой ссылки.',
+      restoring: 'Проверяем, можно ли ещё отправить сохранённый отчёт…',
+      reloaded: 'Отчёт восстановлен. Отправьте прежние результаты без повторной проверки портов.',
+      stay: 'Оставьте вкладку открытой. При перезагрузке отчёт будет потерян.',
       remaining: 'Осталось на телефоне',
       local: 'Наблюдения на этом телефоне',
       unsent: 'Связь подтвердить не удалось. Отчёт не отправлен. Для новой проверки попросите у владельца новую ссылку.',
@@ -123,7 +136,8 @@ _SCRIPT = r"""(() => {
   const id = name => document.getElementById(name);
   const controller = new AbortController();
   let ports = [], results = [], observations = [];
-  let sending = null, attempted = false;
+  let sending = null, attempted = false, restored = false, leaving = false;
+  let checkId, savedAttempt;
   let report = null, timer, deadline, wallDeadline;
   const now = () => globalThis.performance?.now() ?? Date.now();
   const remaining = () => Math.min(deadline - now(), wallDeadline - Date.now());
@@ -138,13 +152,15 @@ _SCRIPT = r"""(() => {
     document.title = text.title + ' · Proxy Workbench';
     for (const key of ['title','intro','scope','check']) id(key).textContent = text[key];
     if (ports.length) {
-      id('scope').textContent += ' ' + text.ports + ' ' + [location.port, ...ports].join(', ') + '.';
+      const label = ticket ? text.ports : text.savedPorts;
+      id('scope').textContent += ' ' + label + ' ' + [location.port, ...ports].join(', ') + '.';
       id('check').textContent = state === 'retry' ? text.resend : state === 'ready' ? text.send : text.variants;
       const note = id('delivery');
       note.textContent = state === 'partial' ? text.repeat : '';
       if (canSend()) {
         const seconds = Math.max(0, Math.ceil(remaining() / 1000));
         note.textContent = text.remaining + ' · ' + seconds + (lang === 'ru' ? ' с.' : ' s.');
+        if (savedAttempt === undefined) note.textContent += ' ' + text.stay;
         const issues = observations.flatMap((reason, i) => reason ? ['HTTPS ' + ports[i] + ' · ' + text[reason]] : []);
         if (issues.length) note.textContent += ' ' + text.local + ' — ' + issues.join(', ') + '.';
       }
@@ -156,11 +172,16 @@ _SCRIPT = r"""(() => {
         return row;
       }));
     }
-    const status = state ? text[state] : '';
+    const status = restored && canSend() ? text.reloaded : state ? text[state] : '';
     if (id('status').textContent !== status) id('status').textContent = status;
     id('check').disabled = !ticket && !canSend();
   }
+  function forget() {
+    if (!leaving && history.state) history.replaceState(null, '');
+    savedAttempt = undefined;
+  }
   function stop() {
+    forget();
     ticket = '';
     report = null;
     if (timer !== undefined) clearTimeout(timer);
@@ -169,14 +190,24 @@ _SCRIPT = r"""(() => {
     sending?.abort();
     observations = [];
     if (state === 'pending' || state === 'sending' || canSend()) state = failure();
+    if (state === 'restoring') state = 'unavailableReport';
     if (!state) state = 'invalid';
     if (id('check')) render();
   }
-  window.addEventListener('pagehide', stop, {once:true});
+  window.addEventListener('pagehide', () => {
+    leaving = true;
+    stop();
+  }, {once:true});
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) {
+      leaving = false;
+      forget();
+    }
+  });
   document.addEventListener('visibilitychange', () => {
     // Timers can be suspended while the phone is in another app. Never
     // renew the deadline or submit a saved report on a visibility event.
-    if (!ports.length || timer === undefined) return;
+    if (!ports.length || timer === undefined || state === 'restoring') return;
     if (!active()) stop();
     else if (document.hidden) sending?.abort();
     else render();
@@ -204,7 +235,7 @@ _SCRIPT = r"""(() => {
     if (signal.aborted || response.status !== 200 || response.redirected ||
         response.url !== endpoint.href) throw new Error();
     const result = await response.json();
-    const size = path === '/check/begin' && ports.length ? 2 : 1;
+    const size = path === '/check/resume' ? 3 : path === '/check/begin' && ports.length ? 2 : 1;
     if (signal.aborted || !result || typeof result !== 'object' ||
         Array.isArray(result) || Object.keys(result).length !== size) throw new Error();
     return result;
@@ -239,10 +270,86 @@ _SCRIPT = r"""(() => {
     if (!token(challenge) || !active()) throw new Error();
     if (!ports.length) return {challenge};
     if (typeof id !== 'string' || id.length !== 32 || !/^[a-f0-9]+$/.test(id)) throw new Error();
+    checkId = id;
     const replies = await Promise.all(ports.map(port => proof(port, id)));
     if (!active()) throw new Error();
     observations = replies.map(reply => reply.reason);
     return {challenge, proofs:replies.map(reply => reply.value ?? null), recover:true};
+  }
+
+  // Only authenticated ciphertext and its MAC occupy the current history
+  // entry. The primary server sees a digest, never the local observations.
+  const encode = text => new TextEncoder().encode(text);
+  const hex = bytes => Array.from(new Uint8Array(bytes), n => n.toString(16).padStart(2, '0')).join('');
+  const sha = bytes => crypto.subtle.digest('SHA-256', bytes);
+  const derive = role => sha(encode('pwb-reach-v1\0reload-' + role + '\0' + report.challenge));
+  function entry() {
+    const key = globalThis.navigation?.currentEntry?.key;
+    if (!key || !navigationType) throw new Error();
+    return encode(location.origin + '/check\0' + key);
+  }
+  const fingerprint = async packet => hex(await sha(new Uint8Array([...entry(), ...packet])));
+  const validHash = value => typeof value === 'string' && value.length === 64 && /^[a-f0-9]+$/.test(value);
+
+  async function seal(sent) {
+    if (savedAttempt === sent) return;
+    try {
+      const key = await crypto.subtle.importKey('raw', await derive('aes'), 'AES-GCM', false, ['encrypt']);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const plain = JSON.stringify({checkId, ports, report, observations, sent, wallDeadline,
+                                    until:performance.timeOrigin + deadline});
+      const data = await crypto.subtle.encrypt({name:'AES-GCM', iv, additionalData:entry()}, key, encode(plain));
+      const packet = new Uint8Array([...iv, ...new Uint8Array(data)]);
+      const auth = await crypto.subtle.importKey('raw', await derive('auth'),
+        {name:'HMAC', hash:'SHA-256'}, false, ['sign']);
+      const scope = checkId + ':' + [location.port, ...ports].join(',') + ':' + await fingerprint(packet);
+      const tag = hex(await crypto.subtle.sign('HMAC', auth, encode(scope)));
+      if (!active()) return;
+      history.replaceState({packet, tag}, '');
+      savedAttempt = sent;
+    } catch {
+      // Web Crypto or history can be unavailable. Keep the in-memory retry.
+      forget();
+    }
+  }
+
+  async function restore({packet, tag}) {
+    state = 'restoring';
+    render();
+    timer = setTimeout(stop, 12000);
+    try {
+      if (!(packet instanceof Uint8Array) || packet.length < 29 || packet.length > 1024 ||
+          !validHash(tag)) throw new Error();
+      const digest = await fingerprint(packet);
+      const start = now(), wall = Date.now();
+      const reply = await exchange('/check/resume', {digest, tag});
+      const ms = reply.remaining_ms;
+      if (!validHash(reply.key) || !Number.isInteger(ms) || ms <= 0 || ms > 12000 ||
+          typeof reply.committed !== 'boolean') throw new Error();
+      const raw = Uint8Array.from(reply.key.match(/../g), pair => parseInt(pair, 16));
+      const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+      const plain = await crypto.subtle.decrypt({name:'AES-GCM', iv:packet.slice(0, 12),
+        additionalData:entry()}, key, packet.slice(12));
+      const data = JSON.parse(new TextDecoder().decode(plain));
+      // The listener list can be empty after a committed reply was lost.
+      // Restored ports are for display only. Never call prepare() on reload.
+      if ((!ports.length && !reply.committed) || (ports.length && ports.join() !== data.ports.join()) ||
+          !Number.isFinite(data.until) || !Number.isFinite(data.wallDeadline)) throw new Error();
+      deadline = Math.min(data.until - performance.timeOrigin, start + ms);
+      wallDeadline = Math.min(data.wallDeadline, wall + ms);
+      if (!active() || remaining() > 12000) throw new Error();
+      clearTimeout(timer);
+      checkId = data.checkId;
+      ports = data.ports;
+      report = data.report;
+      observations = data.observations;
+      savedAttempt = attempted = data.sent;
+      restored = true;
+      state = attempted ? 'retry' : 'ready';
+      tick();
+    } catch {
+      stop();
+    }
   }
 
   function tick() {
@@ -290,9 +397,16 @@ _SCRIPT = r"""(() => {
         render();
       }
       if (!active()) throw new Error();
-      if (report.recover && document.hidden) {
-        state = 'ready';
-        return;
+      restored = false;
+      if (report.recover) {
+        if (!document.hidden) await seal(true);
+        if (!active()) throw new Error();
+        if (document.hidden) {
+          await seal(attempted);
+          if (!active()) throw new Error();
+          state = attempted ? 'retry' : 'ready';
+          return;
+        }
       }
       const result = await submit();
       if (result === null) return;
@@ -309,6 +423,7 @@ _SCRIPT = r"""(() => {
       state = failure();
     } finally {
       if (!canSend()) {
+        forget();
         report = null;
         observations = [];
         if (timer !== undefined) clearTimeout(timer);
@@ -332,7 +447,8 @@ _SCRIPT = r"""(() => {
     id('language').value = navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en';
     id('language').addEventListener('change', render);
     id('check').addEventListener('click', check);
-    render();
+    if (saved && !controller.signal.aborted) restore(history.state);
+    else render();
   });
 })();
 """

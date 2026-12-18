@@ -117,7 +117,7 @@ class Member:
 
 
 @contextmanager
-def start(core, port, config):
+def start(core, port, config, reservation=None):
     with tempfile.TemporaryDirectory(prefix='member-', dir=core.parent) as directory:
         try:
             if not vpn_core._invoke(core, Path(directory), 5, config=config):
@@ -145,12 +145,19 @@ def start(core, port, config):
                 raise VpnError('core_start_failed')
             pid = int(raw)
             with guard.stdin:
-                guard.stdin.write(config.to_bytes())
+                payload = config.to_bytes()
+                if reservation is not None:
+                    reservation.close()
+                guard.stdin.write(payload)
             deadline = time.monotonic() + 8
             while guard.poll() is None:
                 try:
                     if _owns(pid, port) and guard.poll() is None:
                         break
+                except subprocess.TimeoutExpired:
+                    # A busy host may delay lsof. Do not send credentials
+                    # until ownership is actually proved within the deadline.
+                    pass
                 except (OSError, subprocess.SubprocessError):
                     raise VpnError('listener_unverified') from None
                 if time.monotonic() >= deadline:
