@@ -1,14 +1,57 @@
 # Review static provider entries for replacement
 
-Use this offline review before deciding whether to contact a provider. It reads
-the existing system-store index in your Workbench data directory. The offline planner never
-reads credentials, performs a check, submits a request, purchases anything, changes
+Use this offline review before deciding whether to contact a provider.
+Choose the system store or [review a copy of your encrypted file](#review-an-encrypted-copy)
+in the CLI. The offline planner never looks up proxy or provider credentials,
+performs a check, submits a request, purchases anything, changes
 provider settings or selects a new address. A manual decision updates only the
 local decision history. Estimates, balance checks, submissions, job searches
 and online status checks contact Webshare. Only **Replace this IP permanently** in the
 [Desktop queue](#work-through-a-webshare-queue-in-desktop) or
 [`--webshare-submit` in the CLI](#submit-one-included-webshare-replacement)
 can replace an address.
+
+## Review an encrypted copy
+
+For example, to check which of your fixed proxies have enough saved evidence
+for manual review, put two files in a private local folder.
+
+1. Prepare [`review.json`](#prepare-a-private-policy) from the unlocked
+   **Encrypted file** list. Select the affected entries and separate control
+   proxies from that same file. Use only profiles of services you own.
+   Count all slots already used for this period in `prior_used`, including
+   any spent through the system store. Mark existing requests in
+   `already_submitted`. The two stores have separate histories.
+2. Lock the file after the checks finish. Copy the encrypted `personal.pwv`
+   from your Workbench data directory into the folder as `review.pwv`.
+   Use a regular local copy. Links are rejected.
+3. In a terminal in that folder, run
+
+```sh
+python -m proxy_workbench provider-replacement --file-copy ./review.pwv --confirm-owner --policy review.json --dry-run
+```
+
+`--confirm-owner` authorizes opening your own copy for this review.
+Enter the **file passphrase** at the hidden prompt. Keep it out of the
+command and JSON. If the terminal cannot hide input, the command stops.
+The file format seals the index and credentials together. Workbench
+authenticates and decrypts that block in memory, skips the credential
+section without parsing it and reads the index in memory only.
+
+Match each `item` to its position in `static`, starting at 1. For example,
+if three entries qualify and two slots remain, the first two show
+`review` and the third shows `limit_reached`. A `missing_control` result
+means the saved checks cannot distinguish this failure from a wider
+outage. See the [evidence rules](#run-the-preview) and optional
+[ranking](#prepare-a-batch-of-proposals). For stale checks or a revision
+conflict, verify the original entries and checks, then update both files.
+
+The private report has `storage=file`, `dry_run=true` and
+`provider_changes=0`. It omits addresses, access and profile IDs, service
+names and any approval or review revision. It includes counts and times.
+No check, order, quota reservation, decision or provider request runs here.
+The copy stays unchanged. All decision, queue and online commands below
+require a separate system-store review.
 
 ## Review in Desktop
 
@@ -389,14 +432,16 @@ or billing.
 For the CLI, put the same choices in a local file.
 
 1. In **Sources → Providers**, identify your [connected account](provider-adapters.md)
-   in the system store. Resolve any pending list review or refresh error first.
-   Check the date of the last successful sync. The offline preview cannot verify
-   current provider inventory or quota. Encrypted-file and session stores are outside
-   this command's scope.
+   in the system store for `--data` or the unlocked encrypted file for
+   `--file-copy`. Session storage is unsupported. Resolve any pending list
+   review or refresh error first. Check the date of the last successful sync.
+   The offline preview cannot verify current provider inventory or quota.
 2. In **Sources → My proxies**, identify the static entries covered by your
-   agreement and separate control entries that you own. Use the existing
-   authenticated local `POST /api/personal/list` response for that view.
-   From `items[]` in `system` storage, copy each selected `id` and `revision`.
+   agreement and separate control entries that you own. In the browser's
+   developer tools, open **Network** before opening the list. Select the local
+   `POST /api/personal/list` request and look at **Response**.
+   From `items[]` with the selected `storage` (`system` or `file`), copy each
+   selected `id` and `revision`.
    Copy `profile_id` from `history.sites[]` only for checks of your own services.
    Keep the full response private. Do not copy URLs, credentials or notes.
 3. Save a private UTF-8 JSON file, for example `review.json`. Replace the
@@ -434,8 +479,10 @@ Enter your own allowance for the UTC period from `period_start` inclusive
 to `period_end` exclusive, spanning 1–366 days. Zero disables planning.
 `prior_used` counts all requests already charged to that allowance outside
 this log, including entries in `already_submitted`. List the corresponding
-static IDs in that array, or use `[]`. Do not count local `submitted` decisions
-again. In this example one request remains and only item 1 can qualify.
+static IDs in that array, or use `[]`. With `--data`, do not count that
+directory's logged `submitted` decisions again. With `--file-copy`, include
+all usage because the system log is unavailable. In this example one request
+remains and only item 1 can qualify.
 
 ## Run the preview
 
@@ -443,7 +490,7 @@ again. In this example one request remains and only item 1 can qualify.
 python -m proxy_workbench provider-replacement --data ./data --policy review.json --dry-run
 ```
 
-Omitting `--dry-run` also gives a read-only preview. Match each `item` number
+With `--data`, omitting `--dry-run` also gives a read-only preview. Match each `item` number
 to the one-based position in your private `static` array. The JSON omits
 addresses, logins, access IDs, profile IDs, service names and raw errors.
 Keep it private because decision counts, timestamps and the review digest
