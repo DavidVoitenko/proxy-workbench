@@ -744,8 +744,8 @@
         parts.push(batchLabel(win.event === 'recovery' ? 'reviewRecovered' : 'reviewPathsBack',
           {seconds:fmt(win.elapsed_s), status:win.previous_status}));
       } else if (win.finding === 'path') {
-        const latest = win.failed_items.find(row => row.job === Math.max(...win.rows));
-        parts.push(batchLabel('httpsPath', {item:fmt(latest.item)}));
+        const item = win.failed_item ?? win.failed_items.find(row => row.job === Math.max(...win.rows)).item;
+        parts.push(batchLabel('httpsPath', {item:fmt(item)}));
       } else if (win.finding === 'paths_passed') {
         parts.push(batchLabel('reviewPaths'));
       } else if (Object.hasOwn(httpsLabels, win.finding)) {
@@ -911,6 +911,173 @@
           node('label', '', uiLabel('ownerArchive.service'), service), run), output);
     } catch (error) { failed(error); }
   }
+  const digestLabel = (key, values) => uiLabel('digest.' + key, values);
+  const serviceName = n => t('targetHealth.service', {number:fmt(n)});
+  function digestConclusion(data) {
+    const {finding, service, failed_item, http_status, stage} = data;
+    const parts = service ? [serviceName(service)] : [];
+    let advice = batchLabel('review_gaps');
+    if (stage) {
+      parts.push(periodFinding(data, true));
+    } else {
+      if (http_status && !['service_pause','rate_limit'].includes(finding)) parts.push('HTTP ' + http_status);
+      if (failed_item) parts.push(batchLabel('httpsPosition', {item:fmt(failed_item)}));
+      switch (finding) {
+        case 'device_offline': parts.push(explainLabel('kind.device_network')); break;
+        case 'timeout': parts.push(t('targetHealth.timeout'), text('pairedUnknown')); break;
+        case 'service_pause':
+          if (!data.pause) parts.push(uiLabel('outage.interrupted', {status:http_status}));
+          break;
+        case 'rate_limit': parts.push(t('targetHealth.rate_limit')); break;
+        case 'incomplete': parts.push(evidenceLabel('incomplete_queue')); break;
+        case 'isolated_observation': parts.push(batchLabel('single_address'), text('pairedUnknown')); break;
+        case 'gateway_observed':
+        case 'gateway_response': parts.push(batchLabel('gateway_response'), batchLabel('target_control_missing')); break;
+        case 'target': parts.push(batchLabel('target'), text('pairedTarget')); break;
+        case 'path': parts.push(batchLabel('single_address'), text('pairedConnection')); break;
+        case 'dns_failure': parts.push(batchLabel('dns_failure')); break;
+        case 'internet_connection': parts.push(batchLabel('connectionLoss')); break;
+        case 'possible_internet_connection':
+          parts.push(batchLabel('shared_connection'), text('pairedDevice'), batchLabel('insufficient_control_times'));
+          break;
+        case 'passed': parts.push(text('pairedPass')); break;
+        case 'paths_passed': parts.push(batchLabel('reviewPaths')); break;
+        case 'unstable': parts.push(text('unstable')); break;
+        case 'client_limit': parts.push(batchLabel('client_limit')); break;
+        case 'mixed_transfers': parts.push(batchLabel('client_limit'), text('interruption')); break;
+        case 'partial_transfer':
+        case 'path_interruption':
+        case 'interrupted_transfer': parts.push(text('interruption'), text('pairedUnknown')); break;
+        default:
+          parts.push(data.queue.confirmed === data.queue.total ? batchLabel('reviewPaths') : text('pairedUnknown'));
+          if (data.reason) parts.push(data.reason === 'incomplete' && data.attempts_per_service === 1
+            ? batchLabel('insufficient_attempts') : periodGap(data.reason));
+      }
+      if (data.event === 'recovery') parts.push(periodLabel('recovered', {seconds:fmt(data.elapsed_s)}));
+      if (data.event === 'unconfirmed') parts.push(batchLabel('plan_unconfirmed'));
+      if (data.sequence?.finding === 'repeated_path') parts.push(periodLabel('repeat', {count:fmt(data.sequence.jobs)}));
+      else if (data.sequence?.finding === 'repeated_threshold') parts.push(evidenceLabel('transferRepeat'));
+      else if (data.sequence) parts.push(periodGap(data.sequence.finding));
+    }
+    if (finding === 'rate_limit') advice = uiLabel('outage.rate') + ' ' + t('targetHealth.tip.rate_limit');
+    else if (['timeout','device_offline','internet_connection','possible_internet_connection','dns_failure'].includes(finding))
+      advice = batchLabel('check_network');
+    else if (['service_pause','gateway_response','gateway_observed','target'].includes(finding) ||
+             finding === 'shared' && http_status >= 500) advice = batchLabel('reviewGateway');
+    else if (['isolated_observation','path'].includes(finding)) advice = batchLabel('inspect_path');
+    else if (finding === 'client_limit') advice = t('targetHealth.tip.response_limit');
+    else if (['mixed_transfers','partial_transfer','path_interruption','interrupted_transfer'].includes(finding))
+      advice = t('targetHealth.tip.response_limit') + ' ' + batchLabel('review_service');
+    else if (data.event === 'unconfirmed') advice = periodLabel('match');
+    else if (['passed','paths_passed'].includes(finding) ||
+             finding === 'unknown' && data.queue.confirmed === data.queue.total) advice = evidenceLabel('passed');
+    else if (stage === 'http') advice = batchLabel('review_service');
+    else if (stage) advice = ''; // The localized TLS message already gives the next step.
+    const block = node('section');
+    block.dataset.digestFinding = finding;
+    if (parts.length) block.append(node('strong', '', parts.join(' · ')));
+    if (data.pause) block.append(pauseSection({...data.pause, target:data.pause.service - 1, pending:data.queue.pending}));
+    else if (data.wait_s) block.append(node('p', '', batchLabel('stopWait', {seconds:fmt(data.wait_s)})));
+    if (advice) block.append(node('p', '', advice));
+    return block;
+  }
+  function digestService(service, total) {
+    const {comparison, runs, observations, attempts} = service;
+    const area = node('section', '', node('h4', '', serviceName(service.service) + ' · ' +
+      digestLabel('passes', {count:fmt(service.confirmed), total:fmt(total)})));
+    area.dataset.digestService = service.service;
+    if (comparison) {
+      const reading = comparison.failed_paths == null ? periodFinding(comparison, true) :
+        [batchLabel('httpsTotals', {passed:fmt(comparison.passed_paths), failed:fmt(comparison.failed_paths)}),
+         comparison.http_status ? 'HTTP ' + comparison.http_status : '', periodGap(comparison.reason)].filter(Boolean).join(' · ');
+      area.append(node('p', '', reading));
+    }
+    const counts = (entries, label) => Object.entries(entries).map(([code, count]) =>
+      label(code) + ' × ' + fmt(count)).join(' · ');
+    const outcomes = counts(attempts, code => {
+      const label = t('targetHealth.' + code);
+      return label.startsWith('targetHealth.') ? diagnosisReason(code) : label;
+    });
+    area.append(node('div', '', digestLabel('attempts', {complete:fmt(service.complete), repeats:fmt(service.repeats)}) +
+      ' · ' + (outcomes || t('targetHealth.unmeasured'))));
+    if (Object.keys(observations).length)
+      area.append(node('div', 'hint', text('item') + ' · ' + counts(observations, diagnosisReason)));
+    if (service.read_examples) {
+      const range = service.min_bytes == null ? '—' : fmt(service.min_bytes) + '–' + fmt(service.max_bytes);
+      area.append(node('div', '', digestLabel('bytes', {range, limit:fmt(service.limit_bytes)})),
+        node('div', 'hint', service.read_examples.map(row => text('item') + ' ' + fmt(row.item) +
+          ' · ' + diagnosisReason(row.reason)).join(' · ')));
+    }
+    if (runs) {
+      const latest = runs.latest === 'transport' ? uiLabel('outage.transport') : diagnosisReason(runs.latest);
+      const current = [runs.event && text(runs.event), latest].filter(Boolean);
+      if (runs.latest === 'unstable' && runs.last_refusals)
+        current.push(counts(runs.last_refusals, status => 'HTTP ' + status));
+      area.append(node('strong', '', current.join(' · ')), node('div', '', uiLabel('outage.attempts', runs.last_attempts)));
+      if (runs.incidents) area.append(node('div', 'hint', uiLabel('failures.historyTarget', {
+        n:service.service, incidents:runs.incidents, recoveries:runs.recoveries,
+        recurrences:Math.max(0, runs.incidents - 1)})));
+    }
+    return area;
+  }
+  async function loadDigest(content, selection, current) {
+    const started = performance.now();
+    try {
+      const data = await api(path, {digest:true, ...selection}, {timeoutMs:60000});
+      if (!current()) return;
+      const q = data.queue;
+      if (data.version !== 1 || data.scope !== (selection.collection_id === 'public-base' ? 'public' : 'private') ||
+          !q.total || q.total !== q.pending + q.unavailable + q.incomplete + q.complete || !data.services.length)
+        throw new Error();
+      const scope = node('p', 'hint', digestLabel('scope'));
+      const time = node('p', 'hint');
+      if (q.oldest_age_s != null)
+        time.append(digestLabel('ages', {old:fmt(q.oldest_age_s), recent:fmt(q.newest_age_s), fresh:fmt(q.fresh)}));
+      if (data.runs) time.append(' ', digestLabel('run', {count:fmt(data.runs), age:fmt(data.last_run_age_s)}),
+        ' ', explainLabel('elapsed') + ' · ' + fmt(data.last_run_offset_s) + ' ' + t('unit.sec'));
+      const coverage = node('p', '', node('strong', '', digestLabel('passes', {
+        count:fmt(q.confirmed), total:fmt(q.total)}) + ' (' + fmt(q.confirmed_percent) + '%)'),
+        node('br'), digestLabel('gaps', {complete:fmt(q.complete), incomplete:fmt(q.incomplete),
+          unavailable:fmt(q.unavailable), pending:fmt(q.pending)}));
+      content.replaceChildren(scope, digestConclusion(data), coverage, time,
+        node('h3', '', batchLabel(data.scope === 'private' ? 'httpsServices' : 'reviewServices')),
+        ...data.services.map(service => digestService(service, q.total)));
+      const stale = () => { if (current()) scope.append(' ', node('strong', '', periodLabel('stale'))); };
+      if (data.fresh) setTimeout(stale, data.fresh_ms - (performance.now() - started));
+      else stale();
+    } catch {
+      if (current()) content.textContent = digestLabel('unavailable');
+    }
+  }
+
+  const digestDialog = document.getElementById('https-digest-dialog');
+  function clearDigest() {
+    if (digestDialog.open) digestDialog.close();
+    digestDialog.replaceChildren();
+  }
+  digestDialog.addEventListener('close', () => { if (!digestDialog.open) clearDigest(); });
+  document.addEventListener('pwb:language', clearDigest);
+  document.addEventListener('pwb:tab', clearDigest);
+  window.addEventListener('pagehide', clearDigest);
+  document.getElementById('jobs-list').addEventListener('click', event => {
+    const trigger = event.target.closest('[data-job-digest]');
+    if (!trigger) return;
+    const row = jobsState.view?.jobs.find(job => job.id === trigger.dataset.jobDigest);
+    if (!row) return;
+    const title = node('h2', '', digestLabel('open'));
+    title.id = 'https-digest-title';
+    const close = button(t('common.close'), clearDigest);
+    const refresh = button(t('common.refresh'), read);
+    function read() {
+      const content = node('div', '', uiLabel('provider.loading'));
+      content.setAttribute('role', 'status');
+      digestDialog.replaceChildren(node('div', 'dialog-heading', title, refresh, close), content);
+      if (!digestDialog.open) digestDialog.showModal();
+      loadDigest(content, {job_id:row.id, collection_id:row.collection_id},
+        () => digestDialog.open && digestDialog.contains(content));
+    }
+    read();
+  });
   async function show(initial = '') {
     const id = ++revision;
     const title = node('h2', '', text('title'));
@@ -1004,7 +1171,14 @@
     });
     period.id = 'compare-local-period';
     period.setAttribute('aria-controls', detail.id);
-    jobActions.append(compare, period, evidence);
+    const digest = button(digestLabel('open'), () => {
+      const job_id = jobs.value;
+      const {current, content} = openDetail(digest, digestLabel('open'), revision, job_id);
+      loadDigest(content, {job_id, collection_id:'public-base'}, current);
+    });
+    digest.id = 'compare-local-digest';
+    digest.setAttribute('aria-controls', detail.id);
+    jobActions.append(digest, compare, period, evidence);
     function hideAttempt() {
       ++request;
       compare.disabled = false;

@@ -1,10 +1,11 @@
 """One offline reading of a saved HTTPS queue. Keep controls and attempts separate."""
 import math
+import time
 from collections import Counter
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import jobs, local_failures, outage_retry, proxytool
+from . import db, jobs, local_failures, outage_retry, proxytool
 from . import target_health as health
 from . import target_health_batch as batch
 from . import target_health_history as history
@@ -34,7 +35,7 @@ def _private(conn, key, directory, now):
     execution = outage_retry._execution(conn, key)
     interruption = None
     if 'interruption' in execution:
-        interruption = outage_retry._continuation(conn, job, execution, rules, directory)
+        interruption = outage_retry._continuation(conn, job, execution, rules, directory, observation_only=True)
         latest = interruption['windows'][-1]
         if (interruption.get('reason') == 'changed' or latest['offset'] > now - job.created_at
                 or latest['checked'] != interruption['finished']
@@ -45,9 +46,33 @@ def _private(conn, key, directory, now):
     return scope, config, interruption
 
 
-def read(directory, key, now):
+def desktop(directory, body):
+    """The owner must explicitly select one Jobs row. No latest-job fallback."""
+    if (type(body) is not dict or set(body) != {'digest', 'job_id', 'collection_id'}
+            or body['digest'] is not True or type(body['job_id']) is not str
+            or not outage_retry._JOB.fullmatch(body['job_id'])
+            or type(body['collection_id']) is not str or not 1 <= len(body['collection_id']) <= 128):
+        raise local_failures.LocalFailureError('invalid_request')
+    try:
+        result = read(directory, body['job_id'], time.time(), collection_id=body['collection_id'])
+    except (ValueError, KeyError, TypeError, RecursionError, OverflowError, AttributeError, IndexError):
+        raise local_failures.LocalFailureError('job_unavailable') from None
+    # Desktop localizes the fixed codes. No journal text or CLI prose.
+    for entry in [result, *result['services']]:
+        entry.pop('summary', None)
+        entry.pop('recommendation', None)
+        if 'comparison' in entry:
+            entry['comparison'].pop('recommendation', None)
+    return result
+
+
+def read(directory, key, now, *, collection_id=None):
     with history.journal(directory) as conn:
-        keys = [job['job_id'] for job in local_failures.recent(conn)['jobs']]
+        if collection_id is not None and not conn.execute(
+                "SELECT 1 FROM job WHERE id=? AND collection_id=?", (key, collection_id)).fetchone():
+            raise ValueError
+        keys = ([job['job_id'] for job in local_failures.recent(conn)['jobs']]
+                if collection_id in (None, db.PUBLIC_COLLECTION_ID) else [])
         interruption = None
         try:
             if key is None or key in keys:
@@ -58,6 +83,12 @@ def read(directory, key, now):
             else:
                 scope, config, interruption = _private(conn, key, Path(directory), now)
                 keys = None  # Public controls never supplement private observations.
+                if collection_id is not None and conn.execute("""
+                        SELECT 1 FROM job_item i JOIN job j ON j.id=i.job_id
+                        LEFT JOIN membership m ON m.endpoint_id=i.endpoint_id AND m.collection_id=j.collection_id
+                        WHERE j.id=? AND (m.added_at IS NULL OR m.added_at<=0 OR m.added_at>j.created_at)
+                        LIMIT 1""", (key,)).fetchone():
+                    raise ValueError
             health._check_profile(config)
             if (config.get('tls_verified', True) is not True or any(
                     urlsplit(t['url']).scheme != 'https' or t.get('tls_verified', True) is not True
@@ -68,7 +99,15 @@ def read(directory, key, now):
             pending, = conn.execute("""SELECT count(*) FROM job_item WHERE job_id=? AND state='pending'
                                        AND observation_id IS NULL AND error_code IS NULL""",
                                     (scope['job_id'],)).fetchone()
-            return observations.result(report, pending, interruption, keys is None)
+            result = observations.result(report, pending, interruption, keys is None)
+            if collection_id is not None and interruption:
+                latest = interruption['windows'][-1]
+                result['last_run_offset_s'] = latest['offset']
+                if 'status' in latest and 'pause' not in result:
+                    result.update(service=latest['target'] + 1, http_status=latest['status'])
+            if collection_id is not None and result['fresh']:
+                result['fresh_ms'] = max(0, math.floor(1000 * (observations.fresh_until - now)))
+            return result
         except (jobs.JobError, AttributeError, KeyError, IndexError):
             raise ValueError from None
 
@@ -80,6 +119,7 @@ class _Observations:
         self.now = now
         self.config = config
         self.first = self.latest = None
+        self.fresh_until = now + proxytool.TARGET_OUTAGE_WINDOW_S
         self.measured = self.complete = self.confirmed = self.fresh = 0
         self.failed_item = None
         self.services = [{'service': i, 'confirmed': 0, 'complete': 0, 'attempts': Counter(), 'repeats': 0,
@@ -91,6 +131,7 @@ class _Observations:
             return
         self.first = min(self.first or at, at)
         self.latest = max(self.latest or at, at)
+        self.fresh_until = min(self.fresh_until, row['valid_until'], at + proxytool.TARGET_OUTAGE_WINDOW_S)
         self.measured += 1
         self.fresh += self.now - at <= proxytool.TARGET_OUTAGE_WINDOW_S and proxytool.row_fresh(row, self.now)
         self.confirmed += len(reasons.get('valid', ())) == len(reports)

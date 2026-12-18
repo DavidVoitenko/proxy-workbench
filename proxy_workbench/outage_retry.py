@@ -245,7 +245,7 @@ def protected_run(workbench, job, cfg, options, previous):
                                           previous=windows, created=job.created_at, queue=queue)
 
 
-def _continuation(conn, job, execution, rules, data):
+def _continuation(conn, job, execution, rules, data, *, observation_only=False):
     cfg, digest = _profile(conn, job)
     windows = target_health_pause.history(execution, digest, len(cfg['targets']))
     store = jobs.JobStore(conn)
@@ -297,7 +297,10 @@ def _continuation(conn, job, execution, rules, data):
     until = execution.get('next_attempt_at')
     if until is not None and (type(until) not in (float, int) or not job.created_at < until <= 253402300799):
         raise RetryError('changed')
-    until = _later_delay(conn, job, job.created_at, until)
+    # Only a dispatch decision needs the shared cooldown. A saved-job
+    # explanation must never disclose timing from another collection.
+    if not observation_only:
+        until = _later_delay(conn, job, job.created_at, until)
     if execution['interruption']['limited'] or execution.get('stop_reason') == 'RATE_LIMITED':
         report['reason'] = 'rate'
     elif (goal_met or progress['unfinished'] != latest['pending'] or progress['finished'] != latest['checked']
@@ -308,7 +311,7 @@ def _continuation(conn, job, execution, rules, data):
         report['reason'] = 'spent'
     elif max(until or 0, execution['interruption']['earliest']) > time.time():
         report.update(reason='wait', until=max(until or 0, execution['interruption']['earliest']))
-    else:
+    elif not observation_only:
         report['resume_seq'] = progress['last_seq']
     return report
 

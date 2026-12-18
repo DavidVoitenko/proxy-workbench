@@ -391,6 +391,9 @@ class StrictPostMixin:
             if self.path != path or type(payload) is not dict:
                 return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
             try:
+                if 'digest' in payload:
+                    from . import target_health_digest
+                    return self.respond(200, target_health_digest.desktop(self.app.data, payload))
                 conn = self.app.read_connection()
                 with closing(conn) if conn is not None else nullcontext():
                     if 'batch' in payload:

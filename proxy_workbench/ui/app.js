@@ -4325,6 +4325,15 @@ const messages = {
     'workspace.meter.invalid': "Check the provider, time range and invoice. The end cannot be in the future.",
     'workspace.meter.failed': "Could not read the usage history. Check that the selected store is available.",
     'workspace.meter.saveError': "Could not save the usage report.",
+    'workspace.digest.open': "Explain HTTPS queue",
+    'workspace.digest.scope': "Saved checks only. No requests, retries or verdict changes. Counts and ages apply at review time.",
+    'workspace.digest.passes': "Unexpired passes · {count} of {total}",
+    'workspace.digest.gaps': "Complete · {complete} · Incomplete · {incomplete} · Unavailable · {unavailable} · Pending without a verdict · {pending}",
+    'workspace.digest.ages': "Measurements from {old} to {recent} s ago. Within 60 s and unexpired · {fresh}.",
+    'workspace.digest.run': "Runs · {count}. Latest run {age} s ago. Its counts include provisional attempts and may cover different paths.",
+    'workspace.digest.attempts': "Complete entries · {complete} · Saved attempts (including {repeats} repeats)",
+    'workspace.digest.bytes': "Interrupted reads · {range} bytes · Limit · {limit} bytes",
+    'workspace.digest.unavailable': "This queue is unavailable. Choose a recent HTTPS check with unchanged access and no credentials. A paused check needs a saved interruption.",
     'workspace.failures.title': "Local check failures",
     'workspace.failures.hint': "Read saved attempts for one job, including rows omitted from the published results. Row numbers are positions within that job. Nothing is rechecked or exported.",
     'workspace.failures.empty': "No jobs with saved checks.",
@@ -12259,6 +12268,15 @@ const messages = {
     'workspace.meter.invalid': "Проверьте провайдера, даты и сумму по счёту. Конец периода не может быть в будущем.",
     'workspace.meter.failed': "Не удалось прочитать историю расхода. Проверьте доступность выбранного хранилища.",
     'workspace.meter.saveError': "Не удалось сохранить отчёт о трафике.",
+    'workspace.digest.open': "Разобрать очередь HTTPS",
+    'workspace.digest.scope': "Только сохранённые проверки. Новых запросов, повторов и изменений вердиктов нет. Числа и возраст указаны на момент разбора.",
+    'workspace.digest.passes': "Успешные результаты с действующим сроком · {count} из {total}",
+    'workspace.digest.gaps': "Полные · {complete} · Неполные · {incomplete} · Недоступны · {unavailable} · Ожидают без вердикта · {pending}",
+    'workspace.digest.ages': "Замеры сделаны от {old} до {recent} с назад. За последние 60 с с действующим сроком · {fresh}.",
+    'workspace.digest.run': "Запусков · {count}. Последний был {age} с назад. Его счётчики включают предварительные попытки, набор маршрутов мог измениться.",
+    'workspace.digest.attempts': "Полных записей · {complete} · Сохранённые попытки (включая повторы · {repeats})",
+    'workspace.digest.bytes': "Обрыв чтения · {range} байт · Лимит · {limit} байт",
+    'workspace.digest.unavailable': "Очередь недоступна. Выберите недавнюю проверку HTTPS без учётных данных с неизменным доступом. Для паузы нужна запись о прерывании.",
     'workspace.failures.title': "Ошибки локальных проверок",
     'workspace.failures.hint': "Сохранённые попытки одного задания, включая строки, которые не попали в публикацию. Номера соответствуют позициям в задании. Новых проверок и экспорта нет.",
     'workspace.failures.empty': "Нет заданий с сохранёнными проверками.",
@@ -28334,6 +28352,10 @@ function renderJobs(view) {
   if (list) {
     list.innerHTML = rows.length ? rows.map(row => {
       const progress = row.progress || {};
+      const digest = row.collection_id === 'public-base'
+        ? ['check','scan','quick_test','recheck','pool_recheck','run'].includes(row.kind) &&
+          ['succeeded','partial','failed','cancelled','timed_out'].includes(row.state)
+        : !row.cli_owned && ['check','recheck'].includes(row.kind) && ['paused','partial','succeeded'].includes(row.state);
       const byState = Object.entries(progress.by_state || {})
         .map(([key, value]) => `<span class="badge subtle">${esc(key)} ${fmt(value)}</span>`).join(' ');
       return `<div class="catalog-row job-row" data-job-id="${esc(row.id)}">
@@ -28358,6 +28380,8 @@ function renderJobs(view) {
               <input type="checkbox" data-compare-run="${esc(row.id)}" aria-label="${esc(runLabel('pick') + ' ' + row.id)}">
               ${esc(runLabel('pick'))}</label>` : ''}
             <button class="button chip" data-job-select="${esc(row.id)}">${esc(t('jobs.detail'))}</button>
+            ${digest ? `<button type="button" class="button chip" data-job-digest="${esc(row.id)}"
+              aria-haspopup="dialog" aria-controls="https-digest-dialog">${esc(t('workspace.digest.open'))}</button>` : ''}
             ${jobActionButtons(row)}
           </div>
         </div>
