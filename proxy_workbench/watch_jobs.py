@@ -21,7 +21,7 @@ from typing import Literal
 
 import httpx
 
-from . import apiv1, jobs, maintenance
+from . import apiv1, jobs, maintenance, watch_jobs_digest
 from .match_union import quota_owners as _quota_owners, unique_matches as _unique_matches
 from .route_policy import unique_fields
 from .sourcedesk import retry_after_from_response
@@ -32,6 +32,7 @@ _PAGE = 64
 _BATCH_PARALLEL = 4
 _NEED_LISTS = object()
 _BODY = 256 * 1024
+_DIGEST_TAG = re.compile(r'"[0-9a-f]{32}"')
 _MATCH_TAG = re.compile(r'W/"[0-9a-f]{32}"')
 _FILE = 32 * 1024
 _SCHEMA = 'workbench-result-cursors/1'
@@ -103,6 +104,10 @@ def _parser():
                        help='watch saved interruptions and remaining budgets without resuming jobs')
     views.add_argument('--snapshot-recovery', action='store_true',
                        help='print one recovery report for all selected jobs and exit')
+    views.add_argument('--digest', action='store_true',
+                       help='watch saved private HTTPS summaries for 1 to 20 jobs until stopped or limited')
+    views.add_argument('--snapshot-digest', action='store_true',
+                       help='read one group of saved private HTTPS summaries for 1 to 20 jobs and exit')
     views.add_argument('--matches', action='store_true',
                        help='also print current private addresses for one private_find job')
     views.add_argument('--batch-matches', action='store_true',
@@ -134,7 +139,7 @@ def _parser():
     files.add_argument('--resume-matches', metavar='FILE',
                        help='continue a match wait with the same key, ordered jobs, options and remaining limits')
     parser.add_argument('--format', choices=('summary', 'jsonl'), default='summary')
-    parser.add_argument('--wait-s', type=int, default=12, help='long poll seconds, 1 to 15')
+    parser.add_argument('--wait-s', type=int, default=12, help='long poll or local digest interval in seconds, 1 to 15')
     parser.add_argument('--max-seconds', type=int, default=300, help='overall timeout, 1 to 3600')
     parser.add_argument('--max-requests', type=int, default=120, help='all attempts, 1 to 1000')
     parser.add_argument('--max-events', type=int, default=1000, help='delivered results, 1 to 10000')
@@ -825,6 +830,11 @@ class _Reader:
                             if stream:
                                 if not body or body.endswith(b'\n\n'):
                                     return bytes(body), None
+                            elif params.get('digest'):
+                                # This strong validator also covers the principal's grants.
+                                tag = reply.headers.get('etag', '')
+                                _require(_DIGEST_TAG.fullmatch(tag))
+                                return bytes(body), tag
                             elif params.get('matches'):
                                 tag = reply.headers.get('etag')
                                 _require(tag is None or _MATCH_TAG.fullmatch(tag))
@@ -945,6 +955,60 @@ def _deliver_matches(raw, job, position, output, target, minimum, deadline, chec
                 checkpoint.save(closed=True)
                 _require(expires > cutoff(), 'matches_expired')
             return result
+
+
+def _digest_page(raw, ids):
+    page = _decode(raw)
+    items = page.get('items')
+    _require(_number(page.get('requested')) and isinstance(items, list) and len(items) == len(ids) == page['requested'])
+    rows = []
+    totals = dict(total=0, finished=0, unfinished=0)
+    visible = 0
+    for job, item in zip(ids, items):
+        _require(isinstance(item, dict) and item.get('id') == job and _number(item.get('status')))
+        if item['status'] == 404:
+            _require(item == dict(id=job, status=404, code='E_STATE_NOT_FOUND'))
+            rows.append(dict(job_id=job, status=404, code='E_STATE_NOT_FOUND'))
+            continue
+        _require(item['status'] == 200 and item.get('kind') in ('check', 'recheck', 'run')
+                 and item.get('state') in ('paused', 'succeeded', 'partial') and 'staged' not in item)
+        counts = _counts(item)
+        _require(item['progress']['by_state'].keys() <= set(jobs.ITEM_STATES))
+        try:
+            digest = watch_jobs_digest.project(item.get('digest'), counts, item['kind'])
+        except ValueError:
+            raise WatchError('invalid_response') from None
+        rows.append(dict(job_id=job, status=200, kind=item['kind'], digest=digest, **counts))
+        visible += 1
+        for field in totals:
+            totals[field] += counts[field]
+    supplied = page.get('totals')
+    _require(_number(page.get('visible')) and page['visible'] == visible and isinstance(supplied, dict)
+             and all(_number(supplied.get(k)) and supplied[k] == v for k, v in totals.items()))
+    return dict(type='digest.snapshot', requested=len(ids), visible=visible, totals=totals, jobs=rows)
+
+
+async def _watch_digest(reader, ids, output, once, interval, deadline):
+    # Expiry and visibility can change after a job ends. The digest endpoint
+    # accepts no long-poll options, so wait locally even after a changed read.
+    query = {'ids': ','.join(ids), 'digest': 'true'}
+    previous = tag = None
+    clock = asyncio.get_running_loop().time
+    while True:
+        raw, tag = await reader.get('jobs/progress', query, etag=tag)
+        report = _digest_page(raw, ids) if raw is not None else previous
+        line = _line(report) if report != previous else None
+        _require(_api_key() == reader.key, 'access_denied')
+        _require(clock() < deadline, 'time_limit')
+        if line is not None:
+            _write(output, line)
+            _require(clock() < deadline, 'time_limit')
+            if once:
+                return report
+            previous = report
+        _require(reader.requests > 0, 'request_limit')
+        _require(reader.budget > 0, 'byte_limit')
+        await asyncio.sleep(interval)
 
 
 async def _watch(reader, ids, positions, save, output, mode, wait_s, matches=False,
@@ -1578,13 +1642,15 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                      until_matches=None, min_valid_seconds=None, sort=None, max_latency_ms=None,
                      match_checkpoint=None, resume_matches=None, batch_matches=False,
                      snapshot_matches=False, match_limit=None, until_unique=None, min_per_job=None, eta=False,
-                     stable_only=False, recovery=False, snapshot_recovery=False):
-    """Read recovery reports or forecasts, stream events or explicitly select private addresses."""
+                     stable_only=False, recovery=False, snapshot_recovery=False, digest=False, snapshot_digest=False):
+    """Read saved summaries or forecasts, stream events or explicitly select private addresses."""
     ids = _job_ids(job_ids)
-    _require(all(type(flag) is bool for flag in (eta, recovery, snapshot_recovery))
-             and sum((eta, recovery, snapshot_recovery)) <= 1, 'invalid_arguments')
+    views = (eta, recovery, snapshot_recovery, digest, snapshot_digest)
+    _require(all(type(flag) is bool for flag in views) and sum(views) <= 1, 'invalid_arguments')
     recovery = recovery or snapshot_recovery
-    if eta or recovery:
+    digest = digest or snapshot_digest
+    _require(not digest or len(ids) <= apiv1.DIGEST_LIMIT, 'invalid_jobs')
+    if eta or recovery or digest:
         _require(format == 'summary' and resume is None and not (matches or batch_matches or snapshot_matches),
                  'invalid_arguments')
     _require(type(matches) is bool and (not matches or len(ids) == 1), 'invalid_jobs')
@@ -1643,8 +1709,10 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                 async with _api_client(api_port, key, wait_s) as client:
                     reader = _Reader(client, max_requests, max_bytes, retries, checkpoint,
                                      events=max_events, active=len(ids) if batch_matches else 1,
-                                     key=key if recovery else None)
+                                     key=key if recovery or digest else None)
                     sink = output if output is not None else sys.stdout
+                    if digest:
+                        return await _watch_digest(reader, ids, sink, snapshot_digest, wait_s, timer.when())
                     if snapshot_matches:
                         return await _snapshot_matches(reader, ids, sink, filters, min_valid_seconds or 0,
                                                        match_limit, timer.when(), target=until_matches or until_unique,
