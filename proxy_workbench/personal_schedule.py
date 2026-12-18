@@ -1,6 +1,6 @@
-"""Session-only repeat plan for explicitly chosen private accesses.
+"""Session timers for explicitly chosen private accesses.
 
-Only an unfinished file queue can survive this process. A plan is created by an explicit confirmed
+File selections and unfinished queues can survive this process. A plan is created by an explicit confirmed
 request, keeps the selected IDs as given and never widens them. Each run goes
 through the desk's own ``check`` action, so cooldown, quarantine, denylist and
 service backoff stay in one place. Any sign that the vault, the selection or
@@ -17,7 +17,7 @@ import threading
 import time
 import weakref
 
-from . import personal_schedule_recovery as recovery
+from . import personal_schedule_recovery as recovery, personal_schedule_saved as saved
 from .personal import CHECK_RATE, CHECK_WORKERS, PersonalDesk, PersonalError
 
 
@@ -86,16 +86,29 @@ class Schedule:
         with self.lock, self.desk.lock:
             if self.closed:
                 raise PersonalError('unavailable')
+            if action in ('create', 'delete') and 'saved' in payload:
+                if set(payload) != {'action', 'confirm', 'saved'}:
+                    raise PersonalError('invalid_request')
+                if payload['confirm'] is not True:
+                    raise PersonalError('confirmation_required')
             if action == 'create':
+                if 'saved' in payload:
+                    payload = saved.selection(self, payload['saved'])
                 plan = self._create(payload)
                 result = self._listing()
                 result['created'] = plan['id']
             elif action == 'list':
-                if set(payload) != {'action'}:
+                if set(payload) - {'action', 'saved'} or payload.get('saved', True) is not True:
                     raise PersonalError('invalid_request')
                 result = self._listing()
+                if 'saved' in payload:
+                    result['saved'] = saved.listing(self)
             elif action == 'delete':
-                self._delete(payload)
+                if 'saved' in payload:
+                    key, _ = saved.find(self, payload['saved'])
+                    saved.forget(self.desk, key)
+                else:
+                    self._delete(payload)
                 result = self._listing()
             elif action == 'run-due':
                 if set(payload) != {'action'}:
@@ -147,11 +160,17 @@ class Schedule:
         if (not isinstance(ids, list) or not 1 <= len(ids) <= MAX_IDS
                 or any(type(i) is not str for i in ids) or len(set(ids)) != len(ids)):
             raise PersonalError('invalid_selection')
-        if len(self.plans) >= MAX_PLANS:
+        previous = next((p for p in self.plans.values() if p['storage'] == storage
+                         and p['profile_id'] == task and set(p['ids']) == set(ids)), None)
+        if previous:
+            # Fresh consent after relocking can replace an inert timer. Never
+            # remove the saved selection belonging to the current unlock.
+            if storage != 'file' or previous['vault']() is self.desk._file:
+                raise PersonalError('plan_exists')
+            if self.inflight and self.inflight['plan'] == previous['id']:
+                raise PersonalError('busy')
+        elif len(self.plans) >= MAX_PLANS:
             raise PersonalError('plan_limit')
-        if any(p['storage'] == storage and p['profile_id'] == task and set(p['ids']) == set(ids)
-               for p in self.plans.values()):
-            raise PersonalError('plan_exists')
         listing = self.desk.handle('list', {})
         if storage == 'file' and not listing.get('file_unlocked'):
             raise PersonalError('vault_locked')
@@ -179,19 +198,21 @@ class Schedule:
                     next_at=now + minutes * 60, backoff_until=None, failures=0,
                     state='active', reason=None, last=None)
         if storage == 'file' and isinstance(self.desk, PersonalDesk):
-            reason = recovery.restore(self.desk, plan)
+            reason = saved.attach(self, plan, listing)
             if reason:
                 self._pause(plan, reason)
-            elif plan.get('tail'):
+            elif plan.get('restored') or plan.get('tail'):
                 # Re-anchor the remaining service wait and the newly confirmed
                 # interval to this process's elapsed clock, never a saved one.
-                wait = max(plan['next_at'], plan['backoff_until']) - now
+                wait = max(plan['next_at'], plan['backoff_until'] or 0) - now
                 plan['hold_elapsed'] = self._elapsed() + wait
             for key, (_, _, until) in plan.get('tail', {}).items():
                 if until:
                     identity = (storage, key, plan['revisions'][key])
                     self._recovery_until[identity] = max(until, self._recovery_until.get(identity, 0))
         self.plans[plan['id']] = plan
+        if previous:
+            self._delete({'id': previous['id']})
         return plan
 
     def _delete(self, body):
@@ -211,8 +232,9 @@ class Schedule:
             if self.desk.running and run['worker'] is getattr(self.desk, 'worker', None):
                 self.desk.handle('stop', {})
             self._record_finish(max(run['last_seen'], self.clock()))
-        if plan['storage'] == 'file' and isinstance(self.desk, PersonalDesk):
-            recovery.forget(self.desk, plan)
+        if (plan['storage'] == 'file' and isinstance(self.desk, PersonalDesk)
+                and self.desk._file is not None and plan['vault']() is self.desk._file):
+            saved.forget(self.desk, recovery._key(plan))
 
     def _file_ref(self):
         """Identity of the unlocked file vault. A relock yields a new object."""
@@ -382,7 +404,12 @@ class Schedule:
                 return 'vault_locked'
         if profile is None or _fingerprint(profile['spec']) != plan['fingerprint']:
             return 'profile_changed'
-        rows = {row['id']: row for row in listing.get('items', ())}
+        rows = {}
+        for row in listing.get('items', ()):
+            key = row['id']
+            if key in rows and key in plan['revisions']:
+                return 'selection_changed'
+            rows[key] = row
         for key in plan['ids']:
             row = rows.get(key)
             if row is None or row['storage'] != plan['storage']:

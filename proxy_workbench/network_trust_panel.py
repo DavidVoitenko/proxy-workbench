@@ -852,6 +852,14 @@ class _Panel:
             if reason:
                 schedule._pause(plan, reason)
                 raise VpnError('stale_review')
+            # Seal the restriction before a grant can make this plan runnable.
+            # Do file I/O outside the delivery and network tracker locks.
+            from . import personal_schedule_saved
+            try:
+                personal_schedule_saved.restrict(schedule.desk, plan)
+            except PersonalError:
+                schedule._pause(plan, 'vault_locked')
+                raise VpnError('unavailable') from None
             self._view(payload, approved={profile['id']})
 
     def _port_row(self, listener, identity, rules):

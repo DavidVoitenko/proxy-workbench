@@ -36,6 +36,8 @@
     check_profile_changed: 'resumeOwn.profile',
     check_cooldown: 'resumeOwn.cooldown',
     check_plan_exists: 'keepCheck.exists',
+    plan_exists: 'scheduleOwn.exists',
+    plan_limit: 'scheduleOwn.limit',
     check_plan_storage: 'keepCheck.storage',
     blocklist_changed: 'blocklist.changed',
     budget_exhausted: 'personal.budgetExceeded',
@@ -1205,27 +1207,105 @@
       ++pollVersion;
       run(() => post('stop', {}), () => {}).finally(() => { if (active()) nextProgress(500); });
     });
-    function schedules(data) {
+    let restoredInterval;
+    function schedules(data, restore) {
       const box = node('details', 'advanced-accordion', node('summary', '', t('sched.title')));
       const minutes = input('number'), plans = node('div');
       minutes.min = '15';
       minutes.max = '10080';
       minutes.step = '1';
-      minutes.value = '60';
+      minutes.value = String(restoredInterval || 60);
+      box.open = !!restoredInterval;
+      restoredInterval = null;
+      const load = () => post('schedule', {action:'list', saved:true});
+      const change = body => run(async () => {
+        await post('schedule', body);
+        return load();
+      }, show);
+      const review = (entry, count, period) => {
+        const {target, reference_pair:pair, ipv6_pin:pin} = entry.spec;
+        return [entry.name + ' · ' + storeName(entry.storage), target,
+          ...(pair ? [pair.text, pair.js, uiLabel('integrityNow.pairHelp')] : []),
+          ...(pin ? [pin.address, uiLabel('personal.pinConfirm')] : []),
+          uiLabel('personal.selected') + ' ' + count, t('sched.interval') + ' ' + period,
+          entry.storage === 'file' ? uiLabel('scheduleOwn.remember') : sessionTitle()];
+      };
+      function savedPlans(rows) {
+        if (!rows.length) return;
+        plans.append(node('h3', '', uiLabel('scheduleOwn.saved')));
+        const items = new Map(data.items.map(item => [item.id, item]));
+        for (const plan of rows) {
+          const entry = data.profiles.find(p => p.storage === 'file' && p.id === plan.profile_id);
+          const title = [entry?.name || fileTitle(), plan.count ? uiLabel('personal.selected') + ' ' + plan.count : '',
+            plan.interval_min ? t('sched.interval') + ' ' + plan.interval_min : ''].filter(Boolean).join(' · ');
+          const forget = button(uiLabel('keepCheck.forget'), () => {
+            if (confirm(title + '\n' + uiLabel('scheduleOwn.remove')))
+              change({action:'delete', saved:plan.token, confirm:true});
+          });
+          const actions = node('div', 'button-row');
+          plans.append(node('strong', '', title));
+          if (!entry || plan.reason || !plan.ids?.length || plan.ids.some((id, i) => {
+            const item = items.get(id);
+            return item?.storage !== 'file' || item.revision !== plan.revisions[i];
+          })) {
+            const issue = plan.reason === 'profile_changed' ? 'resumeOwn.profile' :
+              Object.hasOwn(statuses, plan.reason) ? statuses[plan.reason] : 'resumeOwn.stale';
+            plans.append(hint(uiLabel(issue)));
+          } else {
+            const details = review(entry, plan.count, plan.interval_min);
+            const info = [entry.spec.target];
+            if (plan.pending) {
+              info.push(t('progress.remaining', {count:fmt(plan.pending)}),
+                uiLabel('personal.checked') + ' ' + plan.last.checked, uiLabel('personal.working2') + ' ' + plan.last.passed);
+            }
+            if (plan.backoff_until) info.push(uiLabel('scheduleOwn.wait', {
+              time:new Date(plan.backoff_until * 1000).toLocaleString(lang)}));
+            if (plan.restricted) info.push(uiLabel('scheduleOwn.network'));
+            plans.append(hint(info.join(' · ')));
+            const selection = node('details', '', node('summary', '', uiLabel('personal.selected') + ' ' + plan.count));
+            const list = node('ol');
+            for (const id of plan.ids) list.append(node('li', '', items.get(id).proxy + ' · ' + id.slice(-8)));
+            selection.append(list);
+            plans.append(selection);
+            const select = button(selectionLabel('restore'), () => {
+              if (!confirm(title + '\n' + selectionLabel('reset'))) return;
+              run(load, result => {
+                const current = result.saved.find(p => p.token === plan.token);
+                if (!current?.ids || current.reason) {
+                  show(result);
+                  status.textContent = uiLabel('resumeOwn.stale');
+                  return;
+                }
+                restoredInterval = current.interval_min;
+                restore(current.ids);
+              });
+            });
+            const resume = button(t('sched.resume'), () => {
+              if (confirm([t('sched.resume') + '?', ...details, ...info.slice(1)].join('\n')))
+                change({action:'create', saved:plan.token, confirm:true});
+            }, 'primary');
+            actions.append(select, resume);
+          }
+          actions.append(forget);
+          plans.append(actions);
+        }
+      }
       const show = result => {
         plans.replaceChildren();
-        if (!result.plans.length) plans.append(hint(t('sched.empty')));
+        if (!result.plans.length && !result.saved.length) plans.append(hint(t('sched.empty')));
         for (const plan of result.plans) {
           const entry = data.profiles.find(p => p.storage === plan.storage && p.id === plan.profile_id);
           const next = Math.max(plan.next_at || 0, plan.backoff_until || 0);
           const when = plan.state === 'paused' ? t('sched.paused') : plan.running ? uiLabel('personal.working') : next ?
             new Date(next * 1000).toLocaleString(lang) : t('sched.noNext');
           const remove = button(t('sched.remove'), () => {
-            run(() => post('schedule', {action:'delete', id:plan.id}), show);
+            if (plan.storage !== 'file' || plan.reason === 'vault_locked' || confirm(uiLabel('scheduleOwn.remove')))
+              change({action:'delete', id:plan.id});
           });
           plans.append(node('div', 'button-row', node('b', '', entry?.name || plan.id),
             node('span', '', uiLabel('personal.selected') + ' ' + plan.count + ' · ' + t('pool.nextAttempt') + ' ' + when), remove));
           if (plan.pending > 0) plans.append(hint(t('progress.remaining', {count:fmt(plan.pending)})));
+          if (plan.network_paused) plans.append(hint(uiLabel('scheduleOwn.network')));
           const last = plan.last;
           if (last?.at) {
             const details = [t('sched.last') + ' ' + new Date(last.at * 1000).toLocaleString(lang)];
@@ -1245,11 +1325,13 @@
             plans.append(hint(t('sched.reason') + ' · ' + message));
           }
         }
+        savedPlans(result.saved);
       };
       box.addEventListener('toggle', () => {
-        if (box.open) run(() => post('schedule', {action:'list'}), show);
+        if (box.open) run(load, show);
+        else plans.replaceChildren();
       });
-      box.append(hint(uiLabel('personal.thisSessionOnly') + ' · ' + t('sched.interval') + ' 15–10080'),
+      box.append(hint((data.file_unlocked ? uiLabel('scheduleOwn.remember') : sessionTitle()) + ' · ' + t('sched.interval') + ' 15–10080'),
         label(t('sched.interval'), minutes), plans);
       for (const profile of data.profiles) {
         const title = profile.name + ' · ' + (profile.storage === 'file' ? fileTitle() : sessionTitle());
@@ -1261,13 +1343,9 @@
             status.textContent = t('error.input') + ' · ' + t('sched.interval') + ' 15–10080 · ' + uiLabel('personal.selected') + ' 1–200';
             return;
           }
-          const pair = profile.spec.reference_pair;
-          const prompt = [title, profile.spec.target, ...(pair ? [pair.text, pair.js, uiLabel('integrityNow.pairHelp')] : []),
-            ...(profile.spec.ipv6_pin ? [profile.spec.ipv6_pin.address, uiLabel('personal.pinConfirm')] : []),
-            uiLabel('personal.selected') + ' ' + selected.size,
-            t('sched.interval') + ' ' + period, uiLabel('personal.thisSessionOnly')].join('\n');
-          if (confirm(prompt)) run(() => post('schedule', {action:'create', confirm:true, ids:[...selected],
-            storage:profile.storage, profile_id:profile.id, interval_min:period}), show);
+          if (confirm(review(profile, selected.size, period).join('\n')))
+            change({action:'create', confirm:true, ids:[...selected], storage:profile.storage,
+              profile_id:profile.id, interval_min:period});
         });
         box.append(node('div', 'button-row', node('strong', '', title), schedule));
       }
@@ -1556,6 +1634,16 @@
       if (items.length) area.append(management);
       let batchReview;
       const savedLists = node('div');
+      function restoreSelection(selection) {
+        profile = comparison = providerFilter = '';
+        statusFilter = 'all';
+        subnetCap = 0;
+        family = null;
+        onlyStable = targetIPv6 = profileExitIPv6 = false;
+        selected.clear();
+        for (const id of selection) selected.add(id);
+        render(data);
+      }
       function showLists() {
         batchReview?.reset();
         savedLists.replaceChildren();
@@ -1572,14 +1660,7 @@
                 status.textContent = uiLabel('resumeOwn.stale');
                 return;
               }
-              profile = comparison = providerFilter = '';
-              statusFilter = 'all';
-              subnetCap = 0;
-              family = null;
-              onlyStable = targetIPv6 = profileExitIPv6 = false;
-              selected.clear();
-              for (const id of result.ids) selected.add(id);
-              render(data);
+              restoreSelection(result.ids);
             });
           });
           const forget = button(selectionLabel('forget'), () => {
@@ -1601,7 +1682,7 @@
         if (subnetCap) area.append(hint(uiLabel('personal.subnetShown', {shown:items.length, total:candidates.length})));
         if (candidates.some(item => item.network.shared)) area.append(hint(uiLabel('personal.subnetWarning')));
       }
-      if (Array.isArray(data.profiles)) area.append(schedules(data));
+      if (Array.isArray(data.profiles)) area.append(schedules(data, restoreSelection));
       if (running) {
         status.textContent = uiLabel('personal.checkingProxies');
         nextProgress(1500);
