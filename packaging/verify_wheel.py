@@ -143,6 +143,7 @@ def verify(path):
                          'country-combobox.js',
                          'desktop-status.js',
                          'export-comparison.js',
+                         'language-menu.js',
                          'compare.js', 'selection.js', 'quality-changes.js', 'check-plan.js', 'thresholds.js',
                          'share-report.js', 'alerts.js', 'bootstrap.js', 'source-compare.js', 'personal.js',
                          'providers.js', 'gateway-traffic.js', 'gateway-connections.js', 'local-failures.js', 'gateway-lan.js', 'client-examples.js', 'developer-export.js', 'region-options.js', 'issue-report.js',
