@@ -35,7 +35,7 @@ class _Part:
     file: int
     position: int
     length: int
-    source: str
+    source: str | None
     digest: str
     candidates: int
     size: int
@@ -131,6 +131,7 @@ def _plan(options, confirmed=()):
                 # Only a signed receipt can supply normalized counts and hashes.
                 # File hashes still cover every byte, including comment-only chunks.
                 cached = confirmed[len(parts)] if len(parts) < len(confirmed) else None
+                source = None
                 if cached and cached[:2] == [number, start]:
                     normalized, rows, size, available = cached[2:]
                 else:
@@ -138,9 +139,13 @@ def _plan(options, confirmed=()):
                     if not rows:
                         continue
                     normalized, size = hashlib.sha256(data).hexdigest(), len(data)
+                    # Only a part about to be sent needs a separate hash for
+                    # the second open. The approval always covers the entire file.
+                    if options.confirm and not options.status:
+                        source = normalized if data == raw else hashlib.sha256(raw).hexdigest()
                 _require(len(parts) < _MAX_PARTS and rows <= 500_000, 'too_many_parts')
                 lines += available
-                parts.append(_Part(number, start, len(raw), hashlib.sha256(raw).hexdigest(),
+                parts.append(_Part(number, start, len(raw), source,
                                    normalized, rows, size, available))
         _require(len(parts) > before, 'empty_input')
         files.append(digest.hexdigest())
@@ -164,8 +169,13 @@ def _load(options, part):
         stream.seek(part.position)
         raw = stream.read(part.length)
     _require(hashlib.sha256(raw).hexdigest() == part.source, 'input_changed')
-    data, _, _ = _content(raw, part.position == 0, options.allow_private_endpoints)
-    _require(hashlib.sha256(data).hexdigest() == part.digest, 'input_changed')
+    # The reviewed source may already be byte-for-byte canonical. Reuse
+    # only the freshly read bytes after checking both digests.
+    if part.source == part.digest:
+        data = raw
+    else:
+        data, _, _ = _content(raw, part.position == 0, options.allow_private_endpoints)
+        _require(hashlib.sha256(data).hexdigest() == part.digest, 'input_changed')
     return {'content': data.decode('utf-8'), 'stage_for_run': True,
             'allow_private_endpoints': options.allow_private_endpoints}
 

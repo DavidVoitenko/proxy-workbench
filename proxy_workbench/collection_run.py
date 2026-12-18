@@ -635,7 +635,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         input_error = None
         check_early = refill
         input_key = str(input_index)
-        fingerprint = None
+        fingerprint = staged_digest = None
         start_bytes = collection_budget['bytes']
         offset = previous_rows = 0
         try:
@@ -654,9 +654,16 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     if input_size is not None:
                         fingerprint = _input_fingerprint(input_index, denylist, allow_private_endpoints,
                                                          detect_protocols, line_limit, max_source_candidates)
+                        if _open_input:
+                            from . import run_inputs
+                            staged_digest = run_inputs.completed_digest(fingerprint, path)
                         saved = _completed_inputs.get(input_key)
                         if saved and saved[0] == input_size:
-                            if await _matches_local_input(handle, fingerprint, *saved, collection_deadline_expired):
+                            # Ordinary files and legacy staged checkpoints
+                            # still need the combined hash of rules + bytes.
+                            verified = staged_digest and saved == [input_size, staged_digest]
+                            if verified or await _matches_local_input(
+                                    handle, fingerprint, *saved, collection_deadline_expired):
                                 reports.append(dict(input=f'local-input-{input_index}', rows=0, invalid=0,
                                                     blocked=0, complete=True, error=None, resumed=True))
                                 continue
@@ -666,7 +673,6 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     _completed_inputs.pop(input_key, None)
                 if _input_prefix and fingerprint is not None:
                     if _open_input:
-                        from . import run_inputs
                         offset, fingerprint = run_inputs.resume_prefix(handle, fingerprint, _input_prefix, input_index)
                     else:
                         offset, fingerprint = await _resume_cli_input(
@@ -767,7 +773,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         if goal_reached:
             report['stop_reason'] = 'want_reached'
         if report['complete'] and fingerprint is not None:
-            _completed_inputs[input_key] = [offset + collection_budget['bytes'] - start_bytes, fingerprint.hexdigest()]
+            size = offset + collection_budget['bytes'] - start_bytes
+            _completed_inputs[input_key] = [size, staged_digest or fingerprint.hexdigest()]
             if _input_prefix is not None:
                 _input_prefix.clear()
         prefix_rows = prefix_blocked = 0

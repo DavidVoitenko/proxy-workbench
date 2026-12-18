@@ -306,6 +306,17 @@ def resume_prefix(handle, fingerprint, cursor, index):
     return offset, prefix
 
 
+def completed_digest(fingerprint, item):
+    """Bind the parser rules and position to the reviewed ID, size, SHA-256 and policy.
+
+    Only for fully consumed staged inputs. The opener checks the entire
+    file against this SHA-256 on every resume, including spent budgets.
+    """
+    proof = fingerprint.copy()
+    proof.update(b'\0staged-v1\0' + json.dumps(item, separators=(',', ':')).encode())
+    return proof.hexdigest()
+
+
 def settled(data, job, saved):
     """Even with zero remaining bytes, distinguish EOF from a cancelled prefix."""
     from . import proxytool as engine
@@ -319,7 +330,12 @@ def settled(data, job, saved):
     for index, item in enumerate(inputs, 1):
         digest = engine._input_fingerprint(index, denylist, item[3], False, engine.DEFAULT_SOURCE_MAX_LINE_BYTES,
                                            engine.DEFAULT_SOURCE_MAX_CANDIDATES)
-        digest.update(_verified_bytes(data, item))
-        if proofs.get(str(index)) != [item[1], digest.hexdigest()]:
-            return False
+        content = _verified_bytes(data, item)
+        saved_proof = proofs.get(str(index))
+        if saved_proof != [item[1], completed_digest(digest, item)]:
+            # Older workers hashed the rules and the complete file together.
+            digest.update(content)
+            if saved_proof != [item[1], digest.hexdigest()]:
+                return False
+        del content  # Release this snapshot before opening the next one.
     return True
