@@ -25896,6 +25896,11 @@ function resetImportSource() {
   importNote('');
 }
 
+// ---------------------------------------------------------------------------
+// Pools and schedules
+// ---------------------------------------------------------------------------
+// Bind the existing controls here. pools.js owns the requests and page state.
+
 function setupPoolsListeners() {
   if ($('pool-refresh')) $('pool-refresh').onclick = loadPools;
   if ($('pool-create')) $('pool-create').onclick = createPoolFromForm;
