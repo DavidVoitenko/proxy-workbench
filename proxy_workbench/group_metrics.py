@@ -26,8 +26,8 @@ Integration interface
 ``pseudonym(group_id, key=b'')``
     The irreversible label used instead of the group's identifier.
 ``trends(history, *, now=None) -> dict``
-    Usage over the last ``TREND_WINDOW`` seconds and the moment the limit of
-    the current fixed window runs out, from an already written history.
+    Working address stability, recent usage and a forecast of when the
+    limit of the current window runs out, from an already written history.
     Groups are never mixed across pseudonyms. A forecast is ``unknown`` with
     a ``reason`` from ``TREND_REASONS`` when the history cannot support it.
 ``read_working(path) -> {pseudonym: (working, checked_at)}``
@@ -78,7 +78,7 @@ import sys
 import tempfile
 import time
 
-from . import group_ports, home_metrics, route_policy
+from . import group_metrics_stability as stability, group_ports, home_metrics, route_policy
 from .traffic_budget import TrafficBudget, _window
 
 
@@ -266,12 +266,13 @@ def _valid_entry(entry):
 
 
 def _valid_sample(item):
-    return (isinstance(item, dict) and set(item) == set(SAMPLE_KEYS) and item['schema'] == SCHEMA_VERSION
+    return (isinstance(item, dict) and set(item) - {'observations'} == set(SAMPLE_KEYS)
+            and type(item['schema']) is int and item['schema'] == SCHEMA_VERSION
             and type(item['t']) is int and item['snapshot'] in SNAPSHOT_STATES
             and all(item[key] is None or (type(item[key]) is int and item[key] >= 0)
                     for key in ('configured', 'reservations_open'))
             and isinstance(item['groups'], dict)
-            and all(isinstance(name, str) and len(name) == 17 and name[0] == 'g' for name in item['groups'])
+            and all(isinstance(name, str) and _PSEUDONYM.fullmatch(name) for name in item['groups'])
             and all(map(_valid_entry, item['groups'].values())))
 
 
@@ -282,13 +283,28 @@ def read_history(path):
     except FileNotFoundError:
         return []
     history = []
-    for line in raw.decode('utf-8', 'replace').splitlines():
+    damaged = False
+    for line in raw.splitlines():
         try:
-            item = json.loads(line)
-        except ValueError:
+            item = json.loads(line.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
+        except (ValueError, RecursionError):
+            item = None
+        if not _valid_sample(item):
+            damaged = True
             continue
-        if _valid_sample(item):
-            history.append(item)
+        if 'observations' in item:
+            if not stability.valid_observations(item):
+                del item['observations']
+            elif damaged:
+                # An unreadable line may hide a change. Keep the next check
+                # for its own state but never join it across the damage.
+                item['observations']['break_before'] = True
+        damaged = False
+        history.append(item)
+    if damaged and history and 'observations' in history[-1]:
+        # A truncated tail cannot provide a timestamp. Preserve the last
+        # valid observation but prevent reuse as current or across the break.
+        history[-1]['observations']['break_after'] = True
     return sorted(history, key=lambda item: item['t'])
 
 
@@ -317,7 +333,7 @@ TREND_GAP_FLOOR = 300      # A pause is a gap above 3 typical intervals, at leas
 TREND_MIN_COVERAGE = 50    # Percent of the span that must be free of gaps.
 TREND_KEYS = ('period', 'limited', 'limit_bytes', 'remaining_bytes', 'reset_at', 'points',
               'span_seconds', 'used_bytes_in_span', 'rate_bytes_per_hour', 'gaps', 'coverage_percent',
-              'segment_start', 'forecast', 'reason', 'exhaust_at')
+              'segment_start', 'forecast', 'reason', 'exhaust_at', 'stability')
 # Why the counted samples start where they do.
 SEGMENT_STARTS = ('history_start', 'window_start', 'group_absent', 'conditions_changed',
                   'period_reset', 'counter_reset', 'reservation')
@@ -426,6 +442,12 @@ def trends(history, *, now=None):
                   other_pseudonyms=len({name for item in recent for name in item['groups']} - set(current)),
                   groups={name: _group_trend(usable, name, as_of, result['gap_seconds'], latest_ok, now)
                           for name in sorted(current)})
+    # Include unusable trailing samples in the unknown time, even though
+    # budget forecasts end at the last usable snapshot.
+    start = max(history[0]['t'], history[-1]['t'] - TREND_WINDOW)
+    samples = [item for item in recent if item['t'] >= start]
+    for name, trend in result['groups'].items():
+        trend['stability'] = stability.report(samples, name, start, result['gap_seconds'], now)
     return result
 
 
@@ -455,7 +477,22 @@ def append_history(path, data, *, keep=DEFAULT_KEEP):
     # moved backwards keeps both; readers sort by time.
     older = [json.dumps(item, sort_keys=True) for item in read_history(path) if item['t'] != data['t']]
     lines = older[-(keep - 1):] if keep > 1 else []
-    lines.append(render_json(data).rstrip('\n'))
+    sample = {key: data[key] for key in SAMPLE_KEYS}
+    if 'observations' in data:
+        if not stability.valid_observations(data):
+            raise ValueError('invalid observations')
+        sample['observations'] = data['observations']
+    lines.append(json.dumps(sample, sort_keys=True))
+    # Never produce a history larger than the reader accepts. JSON here
+    # escapes non-ASCII text, so each character is one byte.
+    size = 0
+    for i, line in enumerate(reversed(lines)):
+        size += len(line) + 1
+        if size > MAX_HISTORY_BYTES:
+            if not i:
+                raise ValueError('sample too large')
+            lines = lines[-i:]
+            break
     temporary = _replace(path, ('\n'.join(lines) + '\n').encode('utf-8'))
     try:
         # History holds a long record of usage; keep it private.
@@ -742,7 +779,7 @@ def _parser():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--data', type=Path, help='existing Workbench data directory')
     source.add_argument('--history', type=Path, metavar='PATH',
-                        help='print usage trends and limit forecasts from a written history file')
+                        help='print stability, usage and forecasts as JSON or use --format prometheus for stability gauges')
     parser.add_argument('--key-file', type=Path,
                         help='private pseudonym key, created with 32 random bytes if missing')
     output = parser.add_mutually_exclusive_group()
@@ -756,9 +793,9 @@ def _parser():
                         help=f'replace {DASHBOARD_FILE} and {SHIELDS_DIR}/<group>.json in this dedicated folder')
     readings = parser.add_mutually_exclusive_group()
     readings.add_argument('--working', type=Path, metavar='FILE',
-                          help='use local working counts per pseudonym (badges and dashboard only)')
+                          help='use local working counts for history, badges or dashboard')
     readings.add_argument('--working-from-publication', action='store_true',
-                          help='count fresh matches from the verified local publication (badges and dashboard only)')
+                          help='count verified publication matches for history, badges or dashboard')
     parser.add_argument('--working-max-age', type=_max_age, metavar='SECONDS',
                         help=f'drop working counts older than this (default {WORKING_MAX_AGE})')
     parser.add_argument('--label', type=home_metrics._label,
@@ -768,7 +805,7 @@ def _parser():
     return parser
 
 
-def _print_trends(path):
+def _print_trends(path, fmt):
     # The history is only read. Errors never echo the path.
     if path.is_symlink() or not path.is_file():
         _log('history_unavailable')
@@ -778,7 +815,8 @@ def _print_trends(path):
     except (OSError, ValueError):
         _log('history_unavailable')
         return 2
-    sys.stdout.write(render_trends(trends(history)))
+    report = trends(history)
+    sys.stdout.write(stability.prometheus(report, PREFIX) if fmt == 'prometheus' else render_trends(report))
     sys.stdout.flush()
     return 0
 
@@ -790,14 +828,13 @@ def main(argv=None):
     except SystemExit as stop:
         return stop.code
     if args.history is not None:
-        if args.working_from_publication or any(value is not None for value in (
-                args.key_file, args.format, args.write, args.keep, args.badges,
-                args.working, args.working_max_age, args.label, args.serve_port)):
-            # The trend report takes no other options; say so like the parser does.
+        if args.working_from_publication or args.format not in (None, 'prometheus') or any(
+                value is not None for value in (args.key_file, args.write, args.keep, args.badges,
+                                                args.working, args.working_max_age, args.label, args.serve_port)):
             sys.stderr.write('{"error": "invalid_arguments"}\n')
             return 2
         try:
-            return _print_trends(args.history)
+            return _print_trends(args.history, args.format)
         except KeyboardInterrupt:
             return 130
     serving = args.serve_port is not None
@@ -806,7 +843,8 @@ def main(argv=None):
     if ((args.badges is not None and args.format is not None)
             or (serving and any(value is not None for value in (
                 args.format, args.write, args.keep, args.badges)))
-            or (not board_wanted and (has_readings or args.label is not None))
+            or (not board_wanted and args.label is not None)
+            or (not board_wanted and has_readings and args.write is None)
             or (not has_readings and args.working_max_age is not None)):
         sys.stderr.write('{"error": "invalid_arguments"}\n')
         return 2
@@ -853,17 +891,19 @@ def main(argv=None):
         snapshot = read_snapshot(args.data)
         data, assigned = _collect(args.data, now, key, snapshot=snapshot)
         board = None
-        if board_wanted:
+        if board_wanted or has_readings:
+            groups = {pseudonym(group['id'], key): group for group in snapshot[1]} if data['groups'] else {}
             max_age = args.working_max_age or WORKING_MAX_AGE
             if args.working_from_publication:
                 from . import group_working
-                groups = {pseudonym(group['id'], key): group for group in snapshot[1]} if data['groups'] else {}
                 working, dropped = group_working.read(args.data, groups, now, max_age)
             board = dashboard(data, assigned, working, max_age=max_age)
             if args.working_from_publication:
                 board['working_source'] = 'publication'
                 if dropped:
                     board['working_dropped'][dropped] += len(data['groups'])
+            if args.write is not None and has_readings:
+                data['observations'] = stability.observations(board, groups, key)
         missing = data['snapshot'] == UNAVAILABLE and not args.data.is_dir()
         badge_dir = None
         if args.badges is not None:

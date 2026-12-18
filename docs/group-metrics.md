@@ -92,7 +92,7 @@ The rules follow the group manager and [traffic limits](traffic-budget.md):
 
 ## Privacy
 
-Groups appear only as pseudonyms such as `g3f0c9a1d2b4e5f60`, a truncated SHA-256 of the random group identifier. The outputs contain only counts, byte totals, periods, states and Unix timestamps. They never contain group names, tags, pool names, ports, endpoint countries, members, access rules, addresses or the identifiers themselves.
+Groups appear only as pseudonyms such as `g3f0c9a1d2b4e5f60`, a truncated SHA-256 of the random group identifier. Public outputs contain counts, byte totals, periods, states and Unix timestamps. When recording working counts, private history also stores an opaque settings fingerprint to recognize changes. They never contain group names, tags, pool names, ports, endpoint countries, members, access rules, addresses or the identifiers themselves.
 
 Pseudonyms stay the same between runs, so time series continue. Anyone who has your `group-ports.json` can recompute them. To make them unlinkable to the file, pass `--key-file PATH`. The command creates the file with 32 random bytes, readable only by you, if it doesn't exist. Keep it outside the output folder and use the same file every time.
 
@@ -108,7 +108,7 @@ python -m proxy_workbench.group_metrics --data ./data --key-file ./group-metrics
 | `proxy_workbench_group.prom` | The node_exporter textfile collector |
 | `group-metrics-history.jsonl` | One sample per line, oldest first, readable only by you |
 
-The two documents are written in full and each is replaced in a single step. Then the sample is added to the history, which is also replaced in one step. The history keeps the newest `--keep` samples (default 10080, one week at one run per minute). A sample from the same second replaces the previous one. Damaged lines are skipped and dropped on the next write. The `--write` folder follows the same rules as home metrics: it can't be the data folder, a folder inside `exports/`, a folder that contains the data folder or a symbolic link.
+The two documents are written in full and each is replaced in a single step. Then the sample is added to the history, which is also replaced in one step. The history keeps up to `--keep` samples (default 10080, one week at one run per minute). The oldest records also roll off when the file reaches 64 MiB. A sample from the same second replaces the previous one. Damaged lines are skipped and dropped on the next write. The `--write` folder follows the same rules as home metrics: it can't be the data folder, a folder inside `exports/`, a folder that contains the data folder or a symbolic link.
 
 Run the command from cron or a systemd timer. In Python, read the history with `group_metrics.read_history(path)` and get one series with `group_metrics.series(history, 'used_bytes', 'g…')`. Missing values are `None`.
 
@@ -118,7 +118,7 @@ Run the command from cron or a systemd timer. In Python, read the history with `
 python -m proxy_workbench.group_metrics --history ./group-metrics/group-metrics-history.jsonl
 ```
 
-The command only reads a history that `--write` already saved. It takes no other options. It doesn't read `group-ports.json` and doesn't change the history. For each group of the latest readable sample it prints the usage rate over the last day and when the limit of the current window runs out:
+The command only reads a history that `--write` already saved. It doesn't read `group-ports.json` or change the history. The default JSON includes [working-address stability](#working-address-stability) and a usage forecast for each group of the latest readable sample. Only the budget fields are shown here.
 
 ```json
 {"as_of": 1699963200, "gap_seconds": 900, "generated": 1699963260, "groups": {"g3f0c…": {"coverage_percent": 100, "exhaust_at": 1699976000, "forecast": "exhaust_at", "gaps": 0, "limit_bytes": 1000000, "limited": true, "period": "day", "points": 25, "rate_bytes_per_hour": 180000, "reason": null, "remaining_bytes": 640000, "reset_at": 1700006400, "segment_start": "history_start", "span_seconds": 7200, "used_bytes_in_span": 360000}}, "other_pseudonyms": 0, "samples": 25, "schema": 1, "unusable_samples": 0, "window_seconds": 86400}
@@ -159,6 +159,68 @@ Samples whose snapshot was damaged or unavailable are skipped and leave a pause.
 | `gaps` | Gaps cover more than half of the span |
 
 The forecast assumes the average rate over the span continues. It isn't a guarantee: traffic can stop or spike. Groups that appear only in older samples, for example under another `--key-file`, are counted in `other_pseudonyms` and never merged. The report has the same privacy as the samples: pseudonyms, counts, byte totals and Unix timestamps only. A missing, non-regular or linked history file gives exit code 2 and `{"result": "history_unavailable"}`.
+
+## Working-address stability
+
+Record a working count alongside each budget sample. Use the same key and one
+source on each run. A [local measurement file](#supply-a-local-measurement-file)
+can report a measured zero. Alternatively, use `--working-from-publication`
+in place of `--working ./counts.json` to count verified matches. A publication
+with no matches supplies no reading, so it cannot establish a loss.
+
+```sh
+python -m proxy_workbench group-metrics --data ./data --working ./counts.json --write ./group-metrics
+python -m proxy_workbench group-metrics --history ./group-metrics/group-metrics-history.jsonl
+python -m proxy_workbench group-metrics --history ./group-metrics/group-metrics-history.jsonl --format prometheus
+```
+
+With a working source, the private JSONL gains an optional `observations`
+object with the source, age limit and a count, check time and opaque
+settings fingerprint per measured group. The public budget JSON and
+textfile stay unchanged. Old budget-only lines still support forecasts and
+contribute unknown time. Older programs that require an exact set of
+schema 1 keys can skip extended lines. Keep their output folders separate.
+
+Read `groups.<pseudonym>.stability` in the JSON report. All times are Unix
+seconds. The span runs from the first saved sample or the start of the last
+24 hours of history, whichever is later, through the final saved sample.
+A damaged final snapshot extends unknown time beyond the budget's `as_of`.
+
+| Field | How to read it |
+| --- | --- |
+| `state`, `working`, `checked_at` | `working` means a positive count, `empty` means a measured zero. Missing, rejected, future or stale readings give `unknown` and two nulls. The last sample must be within `gap_seconds` and the check within its recorded age limit. |
+| `events` | Each `loss` goes from a positive count to zero. A `recovery` goes from zero to a positive count. `previous_at` and `checked_at` bracket the change, with `before` and `after` counts. |
+| `losses`, `repeat_losses`, `recoveries` | Counts of observed transitions. Only losses after the first in the same uninterrupted sequence count as repeats. Several consecutive zeros produce no extra losses. `last_empty_at` also records an isolated zero. |
+| `working_seconds`, `empty_seconds` | Time bracketed by comparable checks that both found working addresses or both found zero. |
+| `confirmed_seconds`, `coverage_percent` | Sum of those times and its percentage of `span_seconds`, rounded down. Coverage is null for a single instant. |
+| `unknown_seconds`, `unknown_by_reason` | Remaining time, partitioned by reason. This plus confirmed time equals `end_at - start_at`. |
+
+For example, counts `2, 0, 0, 1, 0` at one-minute intervals with matching
+save and check times give two losses, one repeat and one recovery. The
+middle pair confirms 60 seconds empty. The other 180 seconds are
+`transition` time because the exact instant of each change is unknown.
+
+A long pause (`gap`), a different source, age limit or saved group settings
+(`settings_changed`), a missing group (`group_absent`), damaged data
+(`unusable`) or missing reading (`unmeasured`) breaks the sequence.
+The interval between checks and between saves must fit both `gap_seconds`
+and the recorded age limit. Reusing the same check cannot extend coverage.
+Unbracketed time, including the tail after the last check, is
+`unconfirmed`. A new check can only establish a transition within one
+comparable sequence. Renames, traffic increments and billing resets alone
+leave the address settings unchanged.
+
+These intervals describe sampled counts. Short changes between checks can
+go unseen. No traffic, an exhausted budget or an open reservation says
+nothing about working addresses. The report cannot establish listener
+uptime, destination reachability or why an individual proxy failed.
+
+The optional Prometheus report uses gauges with a `group` label and the
+prefix `proxy_workbench_group_stability_`. Fields are `working`,
+`checked_timestamp_seconds`, `losses`, `repeat_losses`, `recoveries`,
+`working_seconds`, `empty_seconds` and `unknown_seconds`. Unknown counts
+and check times are omitted. Event counts cover a rolling span. Check
+coverage before treating zero observed events as evidence of stability.
 
 ## Prometheus
 
@@ -346,12 +408,12 @@ For local Homepage, Homarr, or Dashy dashboards running on the same machine, req
 | `--badges DIR` | Write `group-dashboard.json` and `shields/`. Can be combined with `--write`, not with `--format` or `--serve-port`. Logs `{"result": "badges_written", "snapshot", "badges", "removed", "working", "dropped"}`. |
 | `--format dashboard` | Print the dashboard document to stdout. |
 | `--serve-port PORT` | Serve `/group-dashboard.json`, `/widgets.json`, `/widgets/<pseudonym>.json`, and `/shields/<pseudonym>.json` on `127.0.0.1:PORT` (`0` or `1024..65535`). Cannot be combined with `--format`, `--write`, `--keep`, `--badges`, or `--history`. |
-| `--working FILE` | Opt in to working counts. Only with `--badges`, `--format dashboard`, or `--serve-port`. Read before anything is written or served. |
-| `--working-from-publication` | Count fresh published measurements for `--badges`, `--format dashboard`, or `--serve-port`. Mutually exclusive with `--working FILE`. |
+| `--working FILE` | Opt in to working counts. Only with `--write`, `--badges`, `--format dashboard`, or `--serve-port`. Read before anything is written or served. |
+| `--working-from-publication` | Count fresh published measurements for `--write`, `--badges`, `--format dashboard`, or `--serve-port`. Mutually exclusive with `--working FILE`. |
 | `--working-max-age SECONDS` | 60 to 10000000, default 3600. Requires either working-count source. |
 | `--label TEXT` | Badge label. Only with `--badges`, `--format dashboard`, or `--serve-port`. |
 
-`--history` accepts none of these options. Exit codes are the same as below. An invalid working file gives code 2 and changes nothing. A badge folder that can't be written or a port that can't be bound gives code 1 (`{"result": "write_failed"}` or `{"result": "serve_failed"}`).
+`--history PATH` accepts only the optional `--format prometheus` for stability gauges. Omit the format for the JSON report. Exit codes are the same as below. An invalid working file gives code 2 and changes nothing. A badge folder that can't be written or a port that can't be bound gives code 1 (`{"result": "write_failed"}` or `{"result": "serve_failed"}`).
 
 ## Exit codes
 
@@ -381,6 +443,16 @@ For local Homepage, Homarr, or Dashy dashboards running on the same machine, req
 Группы обозначаются необратимыми псевдонимами. Имена, метки, пулы, порты, адреса и идентификаторы в вывод не попадают. С `--key-file` псевдонимы нельзя сопоставить с файлом настроек. С `--write ПАПКА` команда заменяет JSON и файл для node_exporter и дописывает локальную историю. Готовый дашборд Grafana лежит в `integrations/grafana/proxy-workbench.json`.
 
 Команда `--history ФАЙЛ` читает уже записанную историю и для каждой группы последней читаемой выборки показывает расход за последние сутки и момент исчерпания лимита в текущем окне. Сравниваются только точные счётчики одного псевдонима при неизменных периоде и лимите в одном окне и без открытого резерва. Сброс окна или счётчика, смена условий и резерв начинают отсчёт заново. Если данных мало, есть крупные разрывы, резерв открыт или история устарела, прогноз равен `unknown`, а поле `reason` объясняет причину.
+
+### Устойчивость групп по истории
+
+Для каждого замера выполняйте `python -m proxy_workbench group-metrics --data ./data --working ./counts.json --write ./group-metrics`. В [файле замеров](#supply-a-local-measurement-file) указывайте число рабочих адресов и время проверки. Вариант `--working-from-publication` учитывает проверенные совпадения. Если совпадений нет, состояние неизвестно. Подтвердить ноль может только явный замер из файла. Прежняя история без замеров сохраняет прогноз расхода, а время работы в ней неизвестно.
+
+Откройте `python -m proxy_workbench group-metrics --history ./group-metrics/group-metrics-history.jsonl`. Раздел `groups.<псевдоним>.stability` охватывает до суток, заканчивающихся последней записью. В поле `state` значение `working` означает наличие рабочих адресов, `empty` — измеренный ноль, `unknown` — отсутствие достоверного свежего замера. В `events` у каждого перехода к нулю (`loss`) и восстановления (`recovery`) есть время двух проверок и число адресов до и после. Счётчики `losses`, `repeat_losses` и `recoveries` показывают число переходов к нулю, повторных потерь в непрерывной серии и восстановлений. Несколько нулей подряд не добавляют сбоев.
+
+Время между сопоставимыми проверками с одинаковым состоянием входит в `working_seconds` или `empty_seconds`. Их сумма равна `confirmed_seconds`. Остальное время (`unknown_seconds`) разбито в `unknown_by_reason` по причинам, включая разрывы, смену настроек, отсутствие группы или замера, повреждение данных и интервалы перехода. Повторная запись старого замера не продлевает покрытие. Нулевой расход не говорит о сбое, а по числу адресов нельзя судить о доступности порта или причине отказа отдельного прокси. Флаг `--format prometheus` выводит [показатели устойчивости](#working-address-stability) с префиксом `proxy_workbench_group_stability_`.
+
+### Значки и локальная панель
 
 Параметр `--badges ПАПКА` записывает `group-dashboard.json` для Homepage, Homarr и Dashy и по одному документу shields.io на группу. Параметр `--format dashboard` выводит тот же JSON. Поле `assigned` показывает число адресов, выбранных вручную.
 
