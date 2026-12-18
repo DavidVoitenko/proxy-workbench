@@ -147,6 +147,7 @@ def verify(path):
                          'local-maintenance.js',
                          'pools.js',
                          'result-rows.js',
+                         'scan-monitor.js',
                          'compare.js', 'selection.js', 'quality-changes.js', 'check-plan.js', 'thresholds.js',
                          'share-report.js', 'alerts.js', 'bootstrap.js', 'source-compare.js', 'personal.js',
                          'providers.js', 'gateway-traffic.js', 'gateway-connections.js', 'local-failures.js', 'gateway-lan.js', 'client-examples.js', 'developer-export.js', 'region-options.js', 'issue-report.js',
