@@ -2,7 +2,11 @@
   'use strict';
   const page = document.getElementById('page-scan');
   if (!page || document.getElementById('collection-find')) return;
-  const label = (key, vars) => key === 'maxLatency' ? t('filter.maxLatency') : uiLabel('findDesk.' + key, vars);
+  function label(key, vars) {
+    if (key === 'maxLatency') return t('filter.maxLatency');
+    if (key === 'stableOnly') return t('workspace.personal.stableOnly');
+    return uiLabel('findDesk.' + key, vars);
+  }
   const fields = [];
   function node(tag, cls, ...children) {
     const n = document.createElement(tag);
@@ -65,7 +69,14 @@
   Object.assign(latency, {required:false, min:0, step:'any'});
   const minValid = number(main, 'minValidSeconds', 0, 86400);
   minValid.min = 0;
-  const filters = [{want,maxItems,protocol,countries,latency,minValid}];
+  const stable = field(main, 'stableOnly', node('input'));
+  stable.type = 'checkbox';
+  stable.parentElement.className = 'check-label';
+  stable.parentElement.prepend(stable);
+  const criteria = node('p','hint');
+  criteria.id = 'find-desk-stability';
+  stable.setAttribute('aria-describedby', criteria.id);
+  const filters = [{want,maxItems,protocol,countries,latency,minValid,stable}];
   const firstHeading = node('strong');
   const extraFilters = node('div');
   const add = button('addFilter','light', addFilter);
@@ -105,7 +116,7 @@
   run.id = 'find-desk-start';
   const stop = button('stop', 'danger', cancel);
   const form = node('form','',text('p','scopeNote','hint'),
-    node('label','check-label',savedOnly,text('span','savedOnly')),savedNote,firstHeading,main,comparison,advanced,
+    node('label','check-label',savedOnly,text('span','savedOnly')),savedNote,firstHeading,main,comparison,criteria,advanced,
     node('label','check-label',confirm,text('span','permission')),node('div','button-row',run,stop,refresh));
   const notice = node('p','hint');
   notice.setAttribute('role','status');
@@ -168,7 +179,8 @@
       const wrapper = source.parentElement.cloneNode(true);
       const field = filter[key] = wrapper.querySelector('input,select');
       field.removeAttribute('id');
-      field.value = source.value;
+      if (field.type === 'checkbox') field.checked = source.checked;
+      else field.value = source.value;
       field.addEventListener('input', editField);
       grid.append(wrapper);
     }
@@ -190,6 +202,7 @@
   }
   function renderFilters(saved) {
     comparison.hidden = !saved;
+    criteria.hidden = !saved || !filters.some(filter => filter.stable.checked);
     firstHeading.hidden = filters.length < 2;
     firstHeading.textContent = label('filterNumber', {n:1});
     add.disabled = busy || running || filters.length >= 8;
@@ -211,6 +224,7 @@
     const values = {protocol:filter.protocol.value,countries:filter.countries.value.trim(),
       want:filter.want.valueAsNumber,max_items:filter.maxItems.valueAsNumber,
       min_valid_seconds:filter.minValid.valueAsNumber};
+    if (filter.stable.checked) values.stable_only = true;
     if (filter.latency.value !== '') values.max_latency_ms = filter.latency.valueAsNumber;
     return values;
   }
@@ -249,8 +263,9 @@
         uiLabel('runForecast.found',{found:row.found,total:row.requested}), label('missing',{count:row.missing}),
         label('protocol_' + row.protocol), row.countries.join(', ') || t('geo.countries') + ' · ' + t('filter.all'),
         label('filterLimits',{cap:row.max_items,seconds:row.min_valid_seconds}),
-        label('maxLatency') + ' ≤ ' + (row.max_latency_ms ?? '∞')
-      ].join(' · ');
+        label('maxLatency') + ' ≤ ' + (row.max_latency_ms ?? '∞'),
+        row.stable_only ? label('stableOnly') : ''
+      ].filter(Boolean).join(' · ');
     });
   }
   const privateStart = button('open','light', startWizard);
@@ -346,6 +361,10 @@
     choices(profile, options, match?.value);
     if (wizard) wizard.choose = false;
   }
+  function savedUntil(row, item) {
+    const until = item.valid_until - row.min_valid_seconds;
+    return row.stable_only ? Math.min(until, item.stability?.until ?? 0) : until;
+  }
   // One local wake-up at the next strict boundary. The next explicit
   // search or export will check the full collection for replacements.
   function pruneSaved() {
@@ -354,14 +373,15 @@
     const now = Date.now() / 1000;
     let remaining = Infinity;
     groups.forEach((row, index) => {
-      const cutoff = now + row.min_valid_seconds;
-      const items = row.items.filter(item => item.valid_until > cutoff);
-      if (items.length !== row.items.length) {
-        groups[index] = {...row, items, found:items.length, reused:items.length,
-          missing:row.requested - items.length, goal_met:false};
-        toast = 'savedExpired';
+      const items = row.items.filter(item => savedUntil(row, item) > now);
+      const lost = items.length !== row.items.length;
+      if (lost || (!row.outdated && row.history_until <= now)) {
+        groups[index] = {...row, items, found:items.length, reused:items.length, outdated:true,
+          missing:row.requested - items.length, goal_met:items.length === row.requested};
+        if (lost) toast = 'savedExpired';
       }
-      for (const item of items) remaining = Math.min(remaining, item.valid_until - cutoff);
+      if (row.history_until > now) remaining = Math.min(remaining, row.history_until - now);
+      for (const item of items) remaining = Math.min(remaining, savedUntil(row, item) - now);
     });
     last = groups[selectedGroup];
     if (Number.isFinite(remaining)) expiryTimer = setTimeout(render, Math.min(2147483647, Math.ceil(remaining * 1000)));
@@ -374,8 +394,9 @@
     const ready = Boolean((saved || catalog?.worker) && collection.value && profile.value);
     for (const input of fields) input.disabled = busy || running;
     savedOnly.disabled = busy || running;
-    savedNote.hidden = latency.parentElement.hidden = minValid.parentElement.hidden = !saved;
-    latency.disabled = minValid.disabled = !saved || busy || running;
+    if (!saved) stable.checked = false;
+    savedNote.hidden = latency.parentElement.hidden = minValid.parentElement.hidden = stable.parentElement.hidden = !saved;
+    latency.disabled = minValid.disabled = stable.disabled = !saved || busy || running;
     deadline.parentElement.hidden = advanced.hidden = confirm.parentElement.hidden = saved;
     if (saved) for (const input of [deadline,requests,mib,workers,rate]) input.disabled = true;
     if (profile.value === 'wizard' && wizard?.purpose === 'telegram') {
@@ -416,13 +437,22 @@
     if (last.cached_only) {
       summary.textContent = uiLabel('runForecast.found', {found:last.found, total:last.requested});
       const stamp = new Intl.DateTimeFormat(undefined, {dateStyle:'short',timeStyle:'medium'});
-      metrics.textContent = stamp.format(last.as_of * 1000);
+      metrics.textContent = label('selectedAt', {time:stamp.format(last.as_of * 1000)});
       message.textContent = last.missing ? label('missing', {count:last.missing}) : '';
+      if (last.stable_only) {
+        metrics.textContent += ' · ' + label('stableOnly');
+        if (last.outdated) message.textContent += ' ' + label('historyChanged');
+        else if (last.excluded) message.textContent += ' ' + label('stableMissing',
+          {eligible:last.eligible, ...last.excluded});
+      }
       list.value = last.items.map(item => {
         const latencyText = item.latency_ms == null ? label('unknown') : ms(item.latency_ms);
         const times = label('savedTimes', {checked:stamp.format(item.checked_at * 1000),
           until:stamp.format(item.valid_until * 1000)});
-        return [item.proxy, item.country, latencyText, times].filter(Boolean).join(' · ');
+        const proof = item.stability;
+        const rating = proof ? label('stableProof', {passed:proof.passed, checks:proof.checks,
+          latest:stamp.format(proof.latest * 1000), until:stamp.format(proof.until * 1000)}) : '';
+        return [item.proxy, item.country, latencyText, times, rating].filter(Boolean).join(' · ');
       }).join('\n');
       telegram.hidden = clash.hidden = true;
       output.hidden = !last.items.length;
@@ -461,6 +491,7 @@
       for (const o of filter.protocol.options) o.textContent = label('protocol_' + o.value);
       filter.countries.placeholder = label('countryExample');
     }
+    criteria.textContent = t('workspace.stability.criteria');
     copy.textContent = t('api.copy');
     telegram.textContent = t('gateway.telegram') + ' · SOCKS5';
     adjust.textContent = document.getElementById('quick-customize')?.textContent || label('limits');
@@ -733,7 +764,8 @@
       // A saved search may substitute a new winner after expiry or revocation.
       // Show any changes before letting a second click copy or download them.
       if (query && (changed || JSON.stringify(displayed.items) !== JSON.stringify(result.items)
-          || result.items.some(item => item.valid_until <= Date.now() / 1000 + result.min_valid_seconds))) {
+          || result.history_until <= Date.now() / 1000
+          || result.items.some(item => savedUntil(result, item) <= Date.now() / 1000))) {
         toast = 'hint_expired';
         return;
       }

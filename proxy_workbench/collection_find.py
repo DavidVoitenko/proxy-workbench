@@ -18,7 +18,7 @@ from .source_assessment import Refusal
 _SEARCH_FIELDS = frozenset({'action', 'collection_id', 'profile_id', 'profile_revision',
                             'protocol', 'countries', 'want', 'max_items'})
 _START_FIELDS = _SEARCH_FIELDS | {'confirm', 'max_requests', 'max_bytes', 'deadline', 'workers', 'rate'}
-_SAVED_FIELDS = _SEARCH_FIELDS | {'max_latency_ms', 'min_valid_seconds'}
+_SAVED_FIELDS = _SEARCH_FIELDS | {'max_latency_ms', 'min_valid_seconds', 'stable_only'}
 
 
 def _integer(value, high):
@@ -70,7 +70,8 @@ def _settings(payload):
 
 
 def _saved(app, payload):
-    if set(payload) - _SAVED_FIELDS:
+    stable = payload.get('stable_only', False)
+    if set(payload) - _SAVED_FIELDS or type(stable) is not bool:
         raise Refusal('invalid')
     args = _search_args(payload)
     limit = payload.get('max_latency_ms')
@@ -79,6 +80,15 @@ def _saved(app, payload):
     minimum = payload.get('min_valid_seconds', 0)
     if type(minimum) is not int or not 0 <= minimum <= 86400:
         raise Refusal('invalid')
+    if stable:
+        # Keep the single-search schema while sharing the batch's rating and explanation.
+        args.min_valid_seconds = minimum
+        args.max_latency_ms = limit
+        args.sort = 'latency'
+        args.stable_only = True
+        result = _read_groups(app, [args])
+        row, = result.pop('groups')
+        return dict(result, **row)
     # cached owns its read transaction. app.read_connection() would begin a nested one.
     with closing(db.connect(app.data / db.DB_FILENAME, read_only=True)) as conn:
         result = quick_find.cached(proxytool.Workbench(app.data, conn=conn), args, args.countries,
@@ -104,12 +114,19 @@ def _saved_batch(app, payload):
         # Desktop's saved-only mode always lists the fastest measurements first.
         group.sort = 'latency'
         key = (group.protocol, group.countries, group.want, group.max_items,
-               group.max_latency_ms, group.min_valid_seconds)
+               group.max_latency_ms, group.min_valid_seconds, group.stable_only)
         if key in seen:
             raise Refusal('duplicateFilter')
         seen.add(key)
+    return _read_groups(app, groups)
+
+
+def _read_groups(app, groups):
+    from . import private_match_batch
+
     with closing(db.connect(app.data / db.DB_FILENAME, read_only=True)) as conn:
-        return private_match_batch.read(proxytool.Workbench(app.data, conn=conn), groups, timeout=15)
+        return private_match_batch.read(proxytool.Workbench(app.data, conn=conn), groups, timeout=15,
+                                        explain_stability=True)
 
 
 def _recent(conn):
