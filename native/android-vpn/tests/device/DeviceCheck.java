@@ -32,17 +32,22 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.Key;
 import java.security.KeyStore;
+import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.FutureTask;
 import java.util.function.BooleanSupplier;
 import javax.crypto.Cipher;
+import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.PBEKeySpec;
+import javax.crypto.spec.SecretKeySpec;
 
 /** Exercises the installed app. No app classes or hooks are linked into the runner. */
 public final class DeviceCheck extends Instrumentation {
@@ -132,17 +137,19 @@ public final class DeviceCheck extends Instrumentation {
         });
     }
 
-    private void importFile(String text, boolean valid) throws Exception {
+    private void importFile(byte[] bytes, String action, String next) throws Exception {
         ContentResolver resolver = getTargetContext().getContentResolver();
         ContentValues metadata = new ContentValues();
-        metadata.put(MediaStore.MediaColumns.DISPLAY_NAME, "acceptance-" + UUID.randomUUID() + ".txt");
-        metadata.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+        boolean protectedFile = "Расшифровать".equals(next);
+        metadata.put(MediaStore.MediaColumns.DISPLAY_NAME,
+            "acceptance-" + UUID.randomUUID() + (protectedFile ? ".pwb" : ".txt"));
+        metadata.put(MediaStore.MediaColumns.MIME_TYPE, protectedFile ? "application/octet-stream" : "text/plain");
         metadata.put(MediaStore.MediaColumns.IS_PENDING, 1);
         Uri document = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, metadata);
         check(document != null);
         try {
             try (OutputStream out = resolver.openOutputStream(document)) {
-                out.write(text.getBytes(StandardCharsets.US_ASCII));
+                out.write(bytes);
             }
             // Substitute only the system file chooser. The app still opens the content URI.
             IntentFilter filter = new IntentFilter(Intent.ACTION_OPEN_DOCUMENT, "*/*");
@@ -150,11 +157,11 @@ public final class DeviceCheck extends Instrumentation {
             ActivityMonitor chooser = addMonitor(filter,
                 new ActivityResult(Activity.RESULT_OK, new Intent().setData(document)), true);
             try {
-                if (valid) {
-                    click("Открыть файл");
-                    onMain(() -> find("Подтверждаю") != null && find(null) != null);
+                if (next != null) {
+                    click(action);
+                    onMain(() -> find(next) != null && find(null) != null);
                 } else {
-                    ui.executeAndWaitForEvent(() -> click("Заменить пул"), event ->
+                    ui.executeAndWaitForEvent(() -> click(action), event ->
                         event.getEventType() == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED &&
                         event.getText().toString().contains("Файл не принят"), TIMEOUT);
                 }
@@ -201,6 +208,54 @@ public final class DeviceCheck extends Instrumentation {
             (DNS + "\n" + expected).getBytes(StandardCharsets.US_ASCII)));
     }
 
+    private static byte[] transfer(String text, String password) throws Exception {
+        SecureRandom random = new SecureRandom();
+        byte[] salt = new byte[16], iv = new byte[12];
+        random.nextBytes(salt);
+        random.nextBytes(iv);
+        byte[] header = ByteBuffer.allocate(36).put("PWBPOOL\001".getBytes(StandardCharsets.US_ASCII))
+            .put(salt).put(iv).array();
+        PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, 600_000, 256);
+        byte[] key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key, "AES"), new GCMParameterSpec(128, iv));
+        cipher.updateAAD(header);
+        byte[] sealed = cipher.doFinal(text.getBytes(StandardCharsets.US_ASCII));
+        return ByteBuffer.allocate(header.length + sealed.length).put(header).put(sealed).array();
+    }
+
+    private void encryptedImport(File file, byte[] original, Key key, String replacement) throws Exception {
+        stage = "protected-open";
+        String password = "Фраза " + UUID.randomUUID();
+        byte[] document = transfer(replacement, password);
+        importFile(document, "Заменить пул", "Расшифровать");
+        stage = "protected-wrong-passphrase";
+        runOnMainSync(() -> find(null).setText(password + "x"));
+        click("Расшифровать");
+        onMain(() -> find(null) != null && find(null).getError() != null && find(null).length() == 0
+            && find("Подтверждаю") == null);
+        check(Arrays.equals(original, Files.readAllBytes(file.toPath())));
+
+        stage = "protected-review";
+        runOnMainSync(() -> find(null).setText(password));
+        click("Расшифровать");
+        onMain(() -> find("Подтверждаю") != null && find(null) != null && DNS.contentEquals(find(null).getText()));
+        click("Отмена");
+        onMain(() -> find("Подтверждаю") == null && find(NODE) != null);
+        check(Arrays.equals(original, Files.readAllBytes(file.toPath())));
+
+        stage = "protected-replace";
+        importFile(document, "Заменить пул", "Расшифровать");
+        runOnMainSync(() -> find(null).setText(password));
+        click("Расшифровать");
+        onMain(() -> find("Подтверждаю") != null && find(null) != null);
+        check(Arrays.equals(original, Files.readAllBytes(file.toPath())));
+        click("Подтверждаю");
+        onMain(() -> find("Подтверждаю") == null && find(NODE) != null);
+        verifySaved(file, key, replacement);
+        check(!Arrays.equals(original, Files.readAllBytes(file.toPath())));
+    }
+
     private void exercise() throws Exception {
         Context app = getTargetContext();
         check(APP.equals(app.getPackageName()));
@@ -217,7 +272,7 @@ public final class DeviceCheck extends Instrumentation {
         String secret = UUID.randomUUID().toString();
         String link = "trojan://" + secret + "@8.8.8.8:443?sni=server.example";
         String pool = link + "\n" + link.replace(":443", ":8443") + "\n";
-        importFile(pool, true);
+        importFile(pool.getBytes(StandardCharsets.US_ASCII), "Открыть файл", "Подтверждаю");
         check(!file.exists() && !keys().containsAlias(KEY));
         runOnMainSync(() -> find(null).setText(DNS));
         click("Подтверждаю");
@@ -233,7 +288,7 @@ public final class DeviceCheck extends Instrumentation {
         onMain(() -> initial.isDestroyed() && find(NODE) != null);
 
         stage = "invalid-file";
-        importFile(link + "\n" + link, false);
+        importFile((link + "\n" + link).getBytes(StandardCharsets.US_ASCII), "Заменить пул", null);
         onMain(() -> find("Подтверждаю") == null && find(NODE) != null);
         check(Arrays.equals(sealed, Files.readAllBytes(file.toPath())));
 
@@ -281,6 +336,8 @@ public final class DeviceCheck extends Instrumentation {
         click(split);
         onMain(() -> find(null) == null && !((CompoundButton) find(split)).isChecked());
         check(Arrays.equals(afterEdits, Files.readAllBytes(file.toPath())));
+
+        encryptedImport(file, afterEdits, key, link.replace(secret, UUID.randomUUID().toString()) + "\n");
 
         stage = "vpn-consent";
         Intent consent = VpnService.prepare(app);

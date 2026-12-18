@@ -14,6 +14,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 final class Pool {
+    static final int MAX_BYTES = 4096;
     private static final Pattern LINK = Pattern.compile(
         "trojan://([A-Za-z0-9_-]{12,128})@([0-9.]{7,15}):([1-9][0-9]{0,4})\\?([a-z0-9.=&-]{5,300})");
     private static final Pattern DOMAIN = Pattern.compile(
@@ -170,17 +171,21 @@ final class Pool {
     }
 
     static Pool read(InputStream input) throws IOException {
+        return new Pool(new String(readBytes(input, MAX_BYTES), StandardCharsets.US_ASCII));
+    }
+
+    static byte[] readBytes(InputStream input, int limit) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         byte[] chunk = new byte[1024];
         for (int count; (count = input.read(chunk)) != -1;) {
-            require(count > 0 && bytes.size() + count <= 4096);
+            require(count > 0 && bytes.size() + count <= limit);
             bytes.write(chunk, 0, count);
         }
-        return new Pool(new String(bytes.toByteArray(), StandardCharsets.US_ASCII));
+        return bytes.toByteArray();
     }
 
     Pool(String input) {
-        require(input.length() <= 4096);
+        require(input.length() <= MAX_BYTES);
         text = input.replace("\r\n", "\n");
         String body = text.endsWith("\n") ? text.substring(0, text.length() - 1) : text;
         String[] lines = body.split("\n", -1);

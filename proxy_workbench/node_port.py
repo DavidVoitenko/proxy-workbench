@@ -5,6 +5,7 @@ from contextlib import contextmanager, nullcontext
 import base64
 import errno
 from functools import cache, lru_cache
+import getpass
 import hashlib
 import hmac
 from http.client import HTTPConnection, HTTPException
@@ -18,6 +19,7 @@ import subprocess
 import sys
 import time
 from types import SimpleNamespace
+import warnings
 
 from . import android_pool, corporate_bundle, device_bundle, proxytool, vpn_distribution, vpn_nodes
 from . import reputation, wireguard_nm, wireguard_port, wireguard_profile
@@ -59,7 +61,9 @@ def _parser():
     add('--serve', metavar='ROWS', action=once,
         help='Serve one checked row, or for one host try TCP nodes in order (2,1) before a single HTTPS check')
     add('--android-pool', action=once, metavar='ROWS',
-        help='Recheck every target on each selected Trojan/TLS row in order and save pool.txt, e.g. 2,1')
+        help='Recheck each selected Trojan/TLS row in order, e.g. 2,1. Default pool.txt contains plaintext passwords')
+    add('--encrypt-android-pool', action='store_true',
+        help='With --android-pool, prompt twice for a transfer passphrase and save only encrypted pool.pwb')
     add('--confirm-device-pool', action='store_true',
         help='Approve exporting device VPN credentials without the desktop destination restrictions')
     add('--export-port', metavar='ROW', type=int, action=once, help='Check one node and export a private loopback client profile')
@@ -189,6 +193,25 @@ def _destination(args):
         from .wireguard_port_windows import _local_paths
         _local_paths(args.data, args.output)
     return device_bundle._destination(args.output)
+
+
+def _android_details(args):
+    encrypted = getattr(args, 'encrypt_android_pool', False)
+    return dict(client='android', filename=android_pool.ENCRYPTED_FILENAME if encrypted else android_pool.FILENAME,
+                encrypted=encrypted, contains_credentials=True, destination_rules_included=False,
+                system_routes_changed=False)
+
+
+def _android_passphrase():
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', getpass.GetPassWarning)
+            password = getpass.getpass('New Android transfer passphrase (16-128 printable characters): ')
+            if password != getpass.getpass('Repeat transfer passphrase: '):
+                raise VpnError('passphrase_mismatch')
+            return password
+    except (OSError, EOFError, KeyboardInterrupt, getpass.GetPassWarning):
+        raise VpnError('passphrase_unavailable') from None
 
 
 def _publisher(authority):
@@ -413,6 +436,8 @@ def _subscription(args, sources, emit, cancelled):
     elif export:
         output, parent = export
         scope.extend(['android-device-pool-v1', android, str(output), parent.st_dev, parent.st_ino])
+        if args.encrypt_android_pool:
+            scope.append('encrypted-v1')
     elif android is not None:
         scope.extend(['android-device-pool-v1', android, 'desktop'])
     elif selecting:
@@ -434,8 +459,7 @@ def _subscription(args, sources, emit, cancelled):
             dict(source=i, kind='file') if host is None else dict(source=i, kind='subscription', host=host)
             for i, (_, host, _) in enumerate(sources, 1)]
     if android is not None:
-        details.update(client='android', filename=android_pool.FILENAME, pool_rows=list(order),
-                       contains_credentials=True, destination_rules_included=False, system_routes_changed=False)
+        details.update(pool_rows=list(order), **_android_details(args))
     if tun:
         details.update(selected_check=series.selected_check, **_tun_preview(args, addresses))
     if serving:
@@ -606,6 +630,8 @@ def _review(args, *, claimed=None):
              [str(export[0]), export[1].st_dev, export[1].st_ino] if export else None, policy]
     if android is not None:
         scope.extend(['android-device-pool-v1', android, 'file' if export else 'desktop'])
+        if getattr(args, 'encrypt_android_pool', False):
+            scope.append('encrypted-v1')
     if client_row is not None:
         scope.extend(['export-port', client_row, args.client])
     if series:
@@ -782,8 +808,7 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
                 if ordered else {}),
              **(dict(host=_LOCAL, selected_check=series.selected_check) if selecting else {}),
              **(dict(completed=series.previous, expires_at=series.issued + 300) if series else {}),
-             **(dict(client='android', filename=android_pool.FILENAME, contains_credentials=True,
-                     destination_rules_included=False, system_routes_changed=False) if android is not None else {}),
+             **(_android_details(args) if android is not None else {}),
              **(dict(client=args.client, host=_LOCAL, contains_credentials=True, system_routes_changed=False)
                 if exporting_port else {}),
              **(_tun_preview(args, addresses) if args.tun is not None else {}))
@@ -793,6 +818,13 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
             or (exporting_port and not args.confirm_credentials)):
         raise VpnError('confirmation_required')
     secret = (supplied or wireguard_port._password(args.password_stdin)) if args.serve else None
+    if android is not None:
+        # Prepare the exact reviewed rows in memory before starting a node.
+        # A failed encryption must never fall back to publishing the TXT.
+        pool_details = _android_details(args)
+        pool_profile = android_pool.render(android, nodes)
+        if pool_details['encrypted']:
+            pool_profile = android_pool.encrypt(pool_profile, _android_passphrase())
     if not 0 <= int(time.time()) - int(token.split('.')[1]) < 300:
         raise VpnError('review_expired')
     # Load trusted roots once per approved run, only after the first CONNECT.
@@ -961,14 +993,11 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
 
     if android is not None and success:
         current()
-        # Use the same combined row numbers as the successful checks.
-        profile = android_pool.render(android, nodes)
         if export is None:
             recheck()
-            return profile
-        device_bundle._publish(*export, {android_pool.FILENAME: profile.to_bytes()}, recheck)
-        emit(ok=True, state='exported', rows=rows, client='android', filename=android_pool.FILENAME,
-             contains_credentials=True, destination_rules_included=False, system_routes_changed=False)
+            return pool_profile
+        device_bundle._publish(*export, {pool_details['filename']: pool_profile.to_bytes()}, recheck)
+        emit(ok=True, state='exported', rows=rows, **pool_details)
         return 0
     if exporting_port and success:
         current()
@@ -1020,7 +1049,7 @@ def main(argv=None):
                     or any(x is not None for x in (args.serve, args.seconds, args.port, args.tun,
                                                    args.route_ip, args.platform, args.export_port, args.client))):
                 raise VpnError('invalid_android_selection')
-        elif args.confirm_device_pool:
+        elif args.confirm_device_pool or args.encrypt_android_pool:
             raise VpnError('invalid_android_selection')
         if args.export_port is not None or args.client is not None:
             if (args.export_port is None or not args.client or not args.output or args.port is None
