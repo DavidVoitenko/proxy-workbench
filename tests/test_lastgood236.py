@@ -190,6 +190,23 @@ class LastGood(unittest.TestCase):
         self.apply(preview['restore_sha256'], rc=2)
         self.assertFalse(self.target.exists())
 
+    def test_publish_failure_and_destination_race_leave_no_partial_result(self):
+        self.make('verified.bak', 1)
+        pin = self.plan()['restore_sha256']
+        publish = backup_recovery.corporate_bundle._publish
+        with patch.object(backup_recovery.corporate_bundle, '_publish', side_effect=OSError):
+            self.apply(pin, rc=2)
+        self.assertFalse(self.target.exists())
+
+        def create_before_rename(fd, source, destination):
+            self.target.mkdir()
+            publish(fd, source, destination)
+
+        with patch.object(backup_recovery.corporate_bundle, '_publish', create_before_rename):
+            self.apply(pin, rc=2)
+        self.assertEqual(list(self.target.iterdir()), [])
+        self.assertEqual(list(self.home.glob('.pwb-recovery-*')), [])
+
     def test_source_change_during_copy_and_failed_rebuild_do_not_publish(self):
         item = self.make('chosen.bak', 1)
         pin = self.plan()['restore_sha256']

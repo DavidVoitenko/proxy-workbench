@@ -5,12 +5,13 @@ from contextlib import closing
 from dataclasses import replace
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import sqlite3
 import tempfile
 
-from . import db
+from . import corporate_bundle, db
 from .backup_guard import contains_credential
 
 
@@ -101,7 +102,9 @@ def plan_digest(manifest, target):
 def restore(manifest, target, confirmation):
     """Rebuild from private, checksum-pinned bytes before publishing the result."""
     target.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix='.pwb-recovery-', dir=target.parent) as temp:
+    parent = target.parent.lstat()
+    with (corporate_bundle._directory(target.parent) as fd,
+          tempfile.TemporaryDirectory(prefix='.pwb-recovery-', dir=target.parent) as temp):
         source = Path(temp) / 'source.sqlite'
         # SQLite reopens by path. Do not let a changed source or a newly
         # introduced WAL supply different rows after confirmation.
@@ -118,11 +121,16 @@ def restore(manifest, target, confirmation):
         destination = target / db.DB_FILENAME
         result = replace(report.manifest, path=str(destination), source_path=manifest.path)
         db.write_json(db.manifest_path(report.manifest.path), result.to_dict())
-        # Reserve the directory exclusively even if another process created an
-        # empty folder after preview. Publish the database last.
-        if target.resolve() != target:
+        # Commit the pair in one exclusive rename. A competing writer must
+        # never observe a target containing just the manifest or lose its own
+        # empty directory in a race after preview.
+        ready.chmod(0o700)
+        if (target.resolve() != target or not os.path.samestat(parent, target.parent.lstat())
+                or fd is not None and not os.path.samestat(parent, os.fstat(fd))):
             raise ValueError('destination changed')
-        target.mkdir(mode=0o700)
-        db.manifest_path(report.manifest.path).rename(db.manifest_path(destination))
-        Path(report.manifest.path).rename(destination)
+        if (db.local_backup_manifest(manifest.path) != manifest
+                or plan_digest(manifest, target) != confirmation):
+            raise ValueError('backup changed')
+        corporate_bundle._publish(fd, ready if fd is None else ready.relative_to(target.parent),
+                                  target if fd is None else target.name)
         return result
