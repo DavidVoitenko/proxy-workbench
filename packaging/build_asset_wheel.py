@@ -51,12 +51,16 @@ def read_publisher(path, fingerprint):
     return public
 
 
-def _pin(folder, name, public):
-    module = folder / name
-    code = module.read_bytes().replace(b'\r\n', b'\n')
+def _pinned_code(code, name, public):
+    code = code.replace(b'\r\n', b'\n')
     if code.count(MARKER) != 1:
         raise ValueError(f'expected one unconfigured publisher in {name}')
-    pinned = code.replace(MARKER, f"\n_BUILTIN_PUBLISHER = bytes.fromhex('{public.hex()}')\n".encode('ascii'))
+    return code.replace(MARKER, f"\n_BUILTIN_PUBLISHER = bytes.fromhex('{public.hex()}')\n".encode('ascii'))
+
+
+def _pin(folder, name, public):
+    module = folder / name
+    pinned = _pinned_code(module.read_bytes(), name, public)
     module.write_bytes(pinned)
     return pinned
 

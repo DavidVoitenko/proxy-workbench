@@ -12,6 +12,7 @@ import subprocess
 import tarfile
 import tempfile
 
+import build_asset_wheel as keys
 from linux_portable import MANIFEST, verify_bundle
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,8 +27,39 @@ finally:
     sys.path.pop(0)
 
 
-def sources():
+def publisher_options(parser):
+    group = parser.add_argument_group('private build only (provide all four options once)')
+    group.add_argument('--public-key-file', type=Path, action='append', help='asset Ed25519 public key (.pub)')
+    group.add_argument('--publisher-sha256', action='append', help='trusted SHA-256 of raw asset public key')
+    group.add_argument('--desktop-key-file', type=Path, action='append', help='separate Desktop public key (.pub)')
+    group.add_argument('--desktop-key-sha256', action='append', help='trusted SHA-256 of raw Desktop public key')
+
+
+def publisher_keys(args, *, building):
+    options = (args.public_key_file, args.publisher_sha256, args.desktop_key_file, args.desktop_key_sha256)
+    if not any(options):
+        return None
+    if not building:
+        raise ValueError('publisher options are only available when building')
+    if not all(option and len(option) == 1 for option in options):
+        raise ValueError('supply all four publisher options exactly once')
+    try:
+        assets = keys.read_publisher(args.public_key_file[0], args.publisher_sha256[0])
+        desktop = keys.read_publisher(args.desktop_key_file[0], args.desktop_key_sha256[0])
+    except ImportError as exc:
+        raise ValueError('private builds require the project dependencies') from exc
+    keys._validate(assets, desktop)
+    return assets, desktop
+
+
+def sources(*, publishers=None):
     """Never traverse the working copy, even if it already has a profile."""
+    if publishers is not None:
+        # Programmatic builds must also provide two distinct, complete keys.
+        assets, desktop = publishers
+        if desktop is None:
+            raise ValueError('private Linux builds require both publisher keys')
+        keys._validate(assets, desktop)
     archive = subprocess.run(
         ['git', 'archive', '--format=tar', 'HEAD', '--', 'proxy_workbench', *sorted(STATIC)],
         cwd=ROOT, env=dict(os.environ, GIT_NO_LAZY_FETCH='1', GIT_NO_REPLACE_OBJECTS='1'),
@@ -46,11 +78,14 @@ def sources():
     if launcher.count(b'BUNDLED = False') != 1:
         raise ValueError('incompatible portable launcher')
     files['packaging/linux_portable.py'] = launcher.replace(b'BUNDLED = False', b'BUNDLED = True')
+    if publishers is not None:
+        for name, public in ((keys.MODULE, assets), (keys.DESKTOP_MODULE, desktop)):
+            files[name] = keys._pinned_code(files.get(name, b''), name, public)
     return files
 
 
-def build(destination):
-    files = sources()
+def build(destination, *, publishers=None):
+    files = sources(publishers=publishers)
     destination.mkdir(mode=0o700)  # exclusive, with an existing parent
     for name, content in sorted(files.items()):
         path = destination / name
@@ -63,8 +98,8 @@ def build(destination):
     return verify_bundle(destination, hashlib.sha256(manifest).hexdigest())
 
 
-def build_zip(destination):
-    files = sources()
+def build_zip(destination, *, publishers=None):
+    files = sources(publishers=publishers)
     files[MANIFEST] = manifest_for(files)
     with tempfile.NamedTemporaryFile(dir=destination.parent, prefix='.portable-') as staged:
         os.fchmod(staged.fileno(), 0o600)
@@ -85,16 +120,18 @@ if __name__ == '__main__':
     mode.add_argument('--zip', type=Path, help='new portable ZIP in a trusted directory')
     mode.add_argument('--verify-zip', type=Path, help='verify a portable ZIP without extracting')
     parser.add_argument('--sha256', help='trusted SHA-256 of the entire ZIP for --verify-zip')
+    publisher_options(parser)
     args = parser.parse_args()
     if args.sha256 is not None and not args.verify_zip:
         parser.error('--sha256 requires --verify-zip')
     try:
+        publishers = publisher_keys(args, building=not args.verify_zip)
         if args.verify_zip:
             result = verify_zip(args.verify_zip, args.sha256)
         elif args.zip:
-            result = build_zip(args.zip)
+            result = build_zip(args.zip, publishers=publishers)
         else:
-            result = build(args.into)
+            result = build(args.into, publishers=publishers)
         print(json.dumps(result, indent=2))
     except (OSError, subprocess.CalledProcessError, tarfile.TarError, *ZIP_ERRORS) as exc:
         parser.error(str(exc))
