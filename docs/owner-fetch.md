@@ -1491,6 +1491,46 @@ GET and never contact the recorded service.
 
 To test how your application handles a change, outage or recovery, use
 the same 2–32 private files and checksums as for [one entry](#replay-one-entry-from-a-series).
+
+#### Desktop
+
+1. Open **Results → Inspect saved exchanges**. Leave comparison off.
+   Choose the first HAR, then use **Add exchange to series** for the
+   others in playback order. Each file must hold one recording of your
+   own service, up to 4 KiB. Check the order and count against your own
+   list. Desktop cannot detect a file you never selected.
+2. Enter each original **HAR SHA-256**. For **JSON** and **text/plain**,
+   also enter the independently approved **Body SHA-256**. Once you have
+   added a second entry, you can select **Diagnostic (no body)** for any
+   single diagnostic HAR. Its body digest stays disabled. Keep diagnostics
+   for the same request in chronological order, even across intervening
+   exchanges. Duplicate recordings and journals are rejected.
+3. Choose **Replay entire series offline** and confirm the count. Cancel
+   to keep the selection without submitting it. The browser checks the
+   original bytes, then sends the selected contents and digests to the
+   authenticated local Desktop handler. Desktop verifies the entire
+   ordered set before running the same in-memory replay as the CLI.
+   No site, proxy, signing service or live fetch listener is needed.
+4. Read the numbered rows from top to bottom. **Change** compares each
+   step with the preceding one. The field column identifies exactly what
+   changed, including different bytes of the same length. **Delivered**
+   means the mock returned an HTTP response, even for a service error.
+   **No response** means a recorded transfer or tunnel failure. See the
+   [report details below](#whole-series-cli-and-report).
+5. To save a verified test body, choose **Download** on its row. For
+   example, **response-3.txt** contains the original text bytes, including
+   the final newline if present. The browser rechecks the body SHA-256
+   against the selected local copy. No further request is sent. Diagnostic
+   rows have no download. Use a private folder and follow the
+   [browser file rules](#replay-and-download-in-desktop).
+
+No automatic download occurs. The report excludes contents, filenames,
+headers and digests. A failed check blocks all rows and downloads.
+Editing a selection, clearing the panel or leaving Results discards the
+report and pending results. Confirm again to repeat the run.
+
+#### Whole series CLI and report
+
 Use `--replay-all --confirm-replay` without `--entry` or `--output`.
 Each `--replay-series` adds one step. The entire selection is checked
 before the first in-memory GET. No file is written and no URL from a HAR
