@@ -1,7 +1,8 @@
 """Compare private dated owner HAR series or pinned JSON journals offline."""
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import defaultdict, deque
+from dataclasses import dataclass
 from fractions import Fraction
 import hashlib
 import hmac
@@ -240,13 +241,18 @@ def _journal_reference(text, entry):
     return dict(journal=har.journal_selection(journal_id, entry))
 
 
-def review_exchange(raw, digest, pin, *, plain):
-    """Verify original file bytes and approved body separately for CLI and Desktop."""
-    if (not 0 < len(raw) <= har.MAX_HAR_BYTES
-            or any(type(value) is not str or not re.fullmatch('[a-f0-9]{64}', value) for value in (digest, pin))
+def _pinned_document(raw, digest):
+    if (not 0 < len(raw) <= har.MAX_HAR_BYTES or type(digest) is not str or not re.fullmatch('[a-f0-9]{64}', digest)
             or not hmac.compare_digest(hashlib.sha256(raw).hexdigest(), digest)):
         raise ValueError('invalid_exchange_digest')
-    document = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+    return json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+
+
+def review_exchange(raw, digest, pin, *, plain):
+    """Verify original file bytes and approved body separately for CLI and Desktop."""
+    if type(pin) is not str or not re.fullmatch('[a-f0-9]{64}', pin):
+        raise ValueError('invalid_exchange_digest')
+    document = _pinned_document(raw, digest)
     har.check_layout(document, fixture_sha256=pin, text_role='primary' if plain else None, exchange=True)
     har_report_compare.analyze(document, 'recording', {'owner.invalid'})
     item, = document['log']['entries']
@@ -267,13 +273,25 @@ def _exchange_selection(item):
                            item['text_sha256' if plain else 'fixture_sha256'], plain=plain)
 
 
-def review_exchange_series(items):
+def review_exchange_series(items, *, diagnostics=False):
     """Check every original and body before returning any numbered report."""
     if type(items) is not list or not 2 <= len(items) <= har.MAX_FIXTURE_ENTRIES:
         raise ValueError
     reports = []
     seen = set()
+    samples = []
     for item in items:
+        if diagnostics and set(item) == {'diagnostic', 'har_sha256'}:
+            doc = _pinned_document(item['diagnostic'], item['har_sha256'])
+            if doc['log']['comment'] != har.DIAGNOSTIC_COMMENT:
+                raise ValueError
+            # analyze also checks the exact single-record diagnostic layout.
+            har_report_compare.analyze(doc, 'recording', {'owner.invalid'})
+            row, = doc['log']['entries']
+            samples.append(doc)
+            reports.append({'status': row['response']['status'], 'result': row['_result'],
+                            'source': har.diagnosis(row)['source']})
+            continue
         scope, report = _exchange_selection(item)
         # Whitespace or object key order must not give a duplicate another number.
         identity = har.recording_digest([scope, report])
@@ -281,41 +299,113 @@ def review_exchange_series(items):
             raise ValueError
         seen.add(identity)
         reports.append(report)
+    if samples:
+        har.review_failures(samples)  # Check the dated subsequence for scope, order and duplicates.
     return reports
 
 
 REPLAY_URL = 'https://replay.invalid/'
 
 
+@dataclass(frozen=True, repr=False)
+class _Reply:
+    """Keep only the verified values needed by the mock, detached from the private HAR."""
+    status: int
+    result: str
+    body: bytes = b''
+    media: str | None = None
+    language: str | None = None
+    source: str = 'service'
+
+    @property
+    def error(self):
+        if self.source == 'proxy':
+            return httpx.ProxyError
+        if self.result == 'timeout':
+            return httpx.ReadTimeout
+        if self.result in har.TRANSFER_ERRORS:
+            return httpx.ReadError
+        return None
+
+
+def _reply(report):
+    if 'source' in report:
+        return _Reply(**report)
+    content = report['response']['content']
+    return _Reply(report['status'], report['result'], content['text'].encode('ascii'),
+                  content['mimeType'], report['request']['headers'][1]['value'])
+
+
 def _replay_transport(report):
     """One-use mock shared by CLI and Desktop after strict exchange validation."""
-    content = report['response']['content']
-    body = content['text'].encode('ascii')
-    media = content['mimeType']
-    status = report['status']
-    language = report['request']['headers'][1]['value']
+    return _series_transport((_reply(report),))
+
+
+def _series_transport(replies):
     lock = Lock()
-    used = False
+    pending = deque(replies)
 
     def respond(request):
-        nonlocal used
         with lock:
-            if used:
+            if not pending:
                 raise ValueError('offline replay already used')
-            used = True
-        headers = request.headers
-        allowed = {'host', 'accept', 'accept-language', 'accept-encoding', 'connection', 'user-agent'}
-        if (request.method != 'GET' or str(request.url) != REPLAY_URL or request.content
-                or set(headers) - allowed or headers.get_list('host') != ['replay.invalid']
-                or headers.get_list('accept') not in ([], ['*/*'], [media])
-                or headers.get_list('accept-language') not in ([], [language])):
-            raise ValueError('expected one credential-free GET to the offline replay URL')
+            reply = pending.popleft()
+            headers = request.headers
+            allowed = {'host', 'accept', 'accept-language', 'accept-encoding', 'connection', 'user-agent'}
+            if (request.method != 'GET' or str(request.url) != REPLAY_URL or request.content
+                    or set(headers) - allowed or headers.get_list('host') != ['replay.invalid']
+                    or headers.get_list('accept') not in ([], ['*/*'], [reply.media])
+                    or headers.get_list('accept-language') not in ([], [reply.language])):
+                # A rejected request must not let a caller skip to a later response.
+                pending.clear()
+                raise ValueError('expected one credential-free GET to the offline replay URL')
         # Construct a fresh response without carrying the original request,
         # recording permission or route metadata into the application.
-        return httpx.Response(status, headers={'Content-Type': media, 'Content-Length': str(len(body)),
-                                               'Cache-Control': 'no-store'}, stream=httpx.ByteStream(body))
+        if reply.error:
+            raise reply.error('recorded offline failure', request=request)
+        fields = {'Content-Length': str(len(reply.body)), 'Cache-Control': 'no-store'}
+        if reply.media:
+            fields['Content-Type'] = reply.media
+        return httpx.Response(reply.status, headers=fields, stream=httpx.ByteStream(reply.body))
 
     return httpx.MockTransport(respond)
+
+
+def _transition(previous, current):
+    if previous is None:
+        return 'initial', []
+    fields = [name for name in ('source', 'status', 'result', 'body')
+              if getattr(previous, name) != getattr(current, name)]
+    if previous.error is None and current.error is not None:
+        return 'missing', fields
+    if previous.result != 'success' and current.result == 'success':
+        return 'recovered', fields
+    if previous.result == 'success' and current.result != 'success':
+        return 'failed', fields
+    return ('changed' if fields else 'unchanged'), fields
+
+
+def _replay_all(replies):
+    """Run the verified snapshots with the application mock. Never return private HAR fields."""
+    rows = []
+    previous = None
+    with httpx.Client(transport=_series_transport(replies), trust_env=False) as client:
+        for number, reply in enumerate(replies, 1):
+            try:
+                response = client.get(REPLAY_URL)
+            except httpx.TransportError as exc:
+                if type(exc) is not reply.error:
+                    raise
+            else:
+                if (reply.error or response.status_code != reply.status or response.content != reply.body
+                        or response.headers.get('content-type') != reply.media):
+                    raise ValueError('offline response mismatch')
+            change, fields = _transition(previous, reply)
+            rows.append({'entry': number, 'status': reply.status, 'source': reply.source, 'result': reply.result,
+                         'delivered': reply.error is None, 'bytes': len(reply.body) if reply.media else None,
+                         'change': change, 'fields': fields})
+            previous = reply
+    return {'schema': 1, 'kind': 'offline_series_replay', 'entries': rows}
 
 
 def replay_once(transport: httpx.MockTransport):

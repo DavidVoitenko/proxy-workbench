@@ -1487,6 +1487,93 @@ an invalid selection, missing confirmation, failed verification or file
 error. Existing files remain intact. Both interfaces use one in-memory
 GET and never contact the recorded service.
 
+### Replay a whole series offline
+
+To test how your application handles a change, outage or recovery, use
+the same 2–32 private files and checksums as for [one entry](#replay-one-entry-from-a-series).
+Use `--replay-all --confirm-replay` without `--entry` or `--output`.
+Each `--replay-series` adds one step. The entire selection is checked
+before the first in-memory GET. No file is written and no URL from a HAR
+is requested.
+
+An `--exchange` file always contains a verified HTTP 200 test body. To
+include a recorded failure, insert a [single diagnostic HAR](#review-http-failures-offline)
+with `diagnostic -`. Use the original file SHA-256 saved separately when
+you archived that diagnostic, for example with `shasum -a 256 outage.har`
+at recording time. A diagnostic contains no body and accepts no body pin.
+Omit that step if you only have pinned exchanges.
+
+~~~sh
+proxy-workbench owner-har \
+  --replay-series first.har "$first_digest" json "$first_pin" \
+  --replay-series outage.har "$outage_digest" diagnostic - \
+  --replay-series second.har "$second_digest" text "$second_pin" \
+  --replay-all --confirm-replay
+~~~
+
+For a service 503 between two exchanges, the `offline_series_replay`
+report shows `initial`, `failed`, then `recovered`. Read `entries` in order.
+
+- `entry` starts at 1. `source`, `status` and `result` describe the recording.
+  Status 0 means no final response. A proxy status belongs to CONNECT.
+- `delivered` says whether HTTPX returned a response. A recorded service
+  503 returns a response. A transfer failure or refused tunnel raises an
+  HTTPX exception even if a status was recorded. `bytes` is the verified
+  body length or `null` for a diagnostic.
+- `fields` lists differences from the preceding step. `body` includes
+  changes in exact bytes or a switch to or from a diagnostic. The report
+  omits contents, headers, URLs, paths, tags and hashes.
+- After `initial`, `change` is `missing` if HTTPX stops delivering responses,
+  `failed` if a success becomes an HTTP failure, or `recovered` on the next
+  successful transfer after a failure. Other steps say `changed` or
+  `unchanged`. These comparisons use transfer outcomes and exact recorded
+  bytes. They do not interpret values inside a test body.
+
+Exit 0 means the whole replay matched, including any expected failures.
+Exit 2 means invalid input or a mismatch. No partial report is printed.
+To save a single body separately, use [one exchange](#replay-one-exchange-offline)
+with its own confirmation and a new private output file.
+
+For Python, use the same four values per step in a list or tuple. This
+example expects a recorded service 503 and checks the recovered text
+without printing it.
+
+~~~sh
+python3 - "$first_digest" "$first_pin" "$outage_digest" "$second_digest" "$second_pin" <<'PY'
+import hashlib, sys
+import httpx
+from proxy_workbench.owner_fetch_cli import REPLAY_URL, replay_series_transport
+
+_, first_digest, first_pin, outage_digest, second_digest, second_pin = sys.argv
+items = [
+    ("first.har", first_digest, "json", first_pin),
+    ("outage.har", outage_digest, "diagnostic", "-"),
+    ("second.har", second_digest, "text", second_pin),
+]
+transport = replay_series_transport(items, confirm_replay=True)
+with httpx.Client(transport=transport, trust_env=False) as client:
+    first = client.get(REPLAY_URL)
+    assert first.status_code == 200 and hashlib.sha256(first.content).hexdigest() == first_pin
+    assert client.get(REPLAY_URL).status_code == 503
+    recovered = client.get(REPLAY_URL)
+    assert recovered.status_code == 200 and hashlib.sha256(recovered.content).hexdigest() == second_pin
+PY
+~~~
+
+Use sequential bodyless GETs with default headers and the mock as the
+only transport. `httpx.AsyncClient` also works. A diagnostic service
+response has an empty body. Catch `httpx.ReadTimeout` for a recorded
+timeout, `httpx.ReadError` for another transfer error and `httpx.ProxyError`
+for a refused CONNECT. Each such exception consumes one step. A mismatched
+request cancels the rest. Invalid inputs, request mismatches and attempts
+past the last step raise `ValueError`.
+
+All diagnostic entries must share a scope and follow observation order.
+The selection defines playback order. Exchange timestamps are placeholders,
+and scope tags cannot establish that different recording modes share an
+endpoint. Use your own trusted recordings for the intended scenario.
+Playback does not reproduce delays or change any live pause.
+
 ## Record a verified test response
 
 Use this option to check the language sent to a diagnostic page and
