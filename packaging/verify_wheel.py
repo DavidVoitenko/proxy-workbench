@@ -20,6 +20,7 @@ def verify(path):
         for module in ('__init__', '__main__', 'proxytool', 'desktop', 'gui', 'owner_fetch',
                        'desktop_artifacts', 'desktop_autostart', 'desktop_commands', 'desktop_profile',
                        'desktop_tray', 'desktop_wake', 'proxybroker_post', 'target_health_digest',
+                       'device_bundle_panel', 'provider_budget_combined', 'node_port_pipeline',
                        'source_http', 'collection_inputs', 'collection_store', 'collection_run',
                        'workbench', 'candidate_selection', 'probe_config', 'probe_runtime',
                        'probe_transport', 'probe_http', 'probe_results', 'scan_plan', 'scan_run', 'scan_jobs',
@@ -145,7 +146,7 @@ def verify(path):
                          'allowlist-from-usage.js', 'attempt-report.js', 'network-trust.js',
                          'asset-review.js', 'provider-replacement.js', 'collection-find.js', 'desktop-batch.js', 'scrapoxy-import.js', 'archive-panel.js',
                          'workspace-panel.js', 'outage-retry.js', 'renewal-panel.js',
-                         'phone-control.js', 'grants-panel.js', 'host-vpn.js', 'wireguard-panel.js', 'wireguard-port.js', 'node-port.js', 'ssh-port.js', 'dns-gateway.js', 'corporate-pac.js', 'purchase-claim.js',
+                         'device-bundle.js', 'phone-control.js', 'grants-panel.js', 'host-vpn.js', 'wireguard-panel.js', 'wireguard-port.js', 'node-port.js', 'ssh-port.js', 'dns-gateway.js', 'corporate-pac.js', 'purchase-claim.js',
                          'personal-ca-panel.js', 'observe-panel.js', 'device-replacement.js', 'tray-settings.js', 'blocklist-panel.js', 'error-help.js',
                          'connection-review.js', 'tailnet-panel.js',
                          'version-notice.js', 'desktop-updates.js', 'quick-start.js', 'glossary.js'):

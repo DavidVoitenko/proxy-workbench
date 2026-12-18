@@ -173,6 +173,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** For saved CLI searches, add [`--pause-on-interruption`](quick-find.md#пауза-при-сбое-связи-в-cli) when creating a `quick-find --plan` for up to 500 personal entries. Continue with `quick-find --data DIR --resume FILE --json`. You cannot change the approved queue, skip a rate limit or enable protection during recovery.
 
+**After 3.2.0, from source.** To [explain an HTTPS queue](target-health.md#explain-a-saved-https-queue) in Desktop, open **Pools & Schedules → Jobs and their progress** and choose **Explain HTTPS queue** on the job. The summary uses stored evidence only. Select the job again to update the report.
+
 **After 3.2.0, from source.** To [explain an earlier HTTPS check](target-health.md#explain-a-saved-https-queue), run `service-evidence --data DIR --digest --job-id ID`. The private report gives separate counts for members, attempts and unfinished work. It sends no requests.
 
 **After 3.2.0, from source.** To [preserve an interrupted private search](target-health.md#continue-a-private-search), enable the pause option in **Results → Retry after a service interruption** before starting. Use an HTTPS profile and up to 500 entries. Once eligible, resume the same job. It retains the original queue, goal and remaining allowance.
@@ -180,6 +182,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 **After 3.2.0, from source.** In **Results → Retry after a service interruption**, [follow one HTTPS service across continuations](target-health.md#follow-one-service-across-continuations). A successful later attempt on one service cannot confirm recovery on other services or untested paths.
 
 **After 3.2.0, from source.** In [saved searches in Desktop](quick-find.md#стабильность-по-сохранённой-истории), select **Use saved checks only, fastest first → Stable only**. Check any shortfall before copying results. Inspect local country and provider databases with [`geo status --json --data DIR`](guide.md#network-filters-and-saved-checks).
+
+**After 3.2.0, from source.** In **Sources → My proxies**, [estimate a shared quota across stores](provider-budget.md#estimate-one-quota-across-stores). Select the connections billed together, set the UTC period and enter either the remaining allowance or other usage. This one-time estimate leaves active limits unchanged.
 
 **After 3.2.0, from source.** If both saved Webshare connections share one plan, [compare the copy with System](provider-replacement.md#check-a-webshare-copy-against-system) using `--system-quota DIR --confirm-same-account`. Close Workbench first. Supply the quota policy with external usage only. The report cannot verify live billing.
 
@@ -418,7 +422,11 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 **After 3.2.0, from source.** Before installing a [signed regional update](region-presets.md#import-a-signed-regional-update-in-desktop), check which subscriptions would pause or need a fresh DNS measurement. On Windows, [`app-routes run-windows`](app-routes-windows.md#один-https-запрос-из-дочернего-python) can test one approved HTTPS request from a child Python process. Native Windows verification is pending.
 
+**After 3.2.0, from source.** In **Advanced mode → Mobile & Clients**, choose [Check device bundles before or after copying](device-bundle.md#compare-selected-bundles-in-desktop). Supply independent hashes and the current server requirements. The report checks file integrity and version limits. Test the actual import on the client separately.
+
 **After 3.2.0, from source.** Before distributing [several client profiles](device-bundle.md#test-each-protocol-across-several-bundles), use `--confirm-loopback-check` with the local server snapshot. If one protocol fails, Workbench stops the batch reissue. For [signed regional updates](vpn-subscription.md#follow-signed-regional-updates), select and approve each set of links. Local DNS changes require a new measurement using the approved CA.
+
+**After 3.2.0, from source.** For one local file in **My nodes**, choose **Check all nodes** and [prepare the next node early](personal-nodes.md#prepare-the-next-node-early). The CLI flag is `--prepare-next` at preview and confirmation. A second local core can start while the first is running. This needs extra memory. Service requests remain sequential.
 
 **After 3.2.0, from source.** In **Gateway**, [check the selected application port](personal-nodes.md#choose-a-passed-node-and-verify-the-application-port) against the first approved HTTPS service before use. [Check exit trust](vpn-policy.md#test-a-destination-and-save-a-restricted-profile) can restrict a Clash profile to one application and site. For your own server, [save the WhatsApp setup link and QR](whatsapp-proxy.md#review-and-start) when the service is ready. Under **Sources**, [Telegram from files](telegram-profile.md#telegram-from-files) uses fresh personal records and saved measurements.
 
@@ -614,6 +622,8 @@ In the [browser extension](browser-extension.md#optional-manual-ip-measurement),
 
 **Source checkout.** You can [let a phone stop and restart one device port](phone-control.md#stop-and-start-one-limited-personal-port) for up to five minutes. Clients must reconnect after a stop. Usage counters and deadlines still apply.
 
+**After 3.2.0, from source.** To [verify closure of several temporary sessions](ssh-port.md#verify-several-host-sessions-after-a-disconnect), use `ssh-port host --saved NAME --check-closures FILE` for one saved host. After a lost reply, add `--retry-unconfirmed` with the last retry value and review the remaining sessions again.
+
 **After 3.2.0, from source.** For a temporary server you control, add `--sing-box` to both the preview and confirmation of `ssh-port host`. [Read the QR in sing-box for Android](ssh-port.md#import-a-temporary-profile-in-sing-box-for-android), turn off automatic updates and confirm the import. The profile only covers the approved service. After shutdown, delete the local copy on the phone.
 
 **After 3.2.0, from source.** After [mobile data returns on Android](personal-vpn-android.md#after-a-mobile-interruption), remove the old USB forward. Confirm a fresh session on the phone and use the new port and password. On macOS an administrator can [pair a signed helper with a signed Desktop](vpn-macos-service.md#pair-the-helper-with-signed-desktop) before installation.
@@ -780,6 +790,8 @@ To read fresh results without starting another check, use [the saved matches end
 **After 3.2.0, from source.** Use [`proxybroker find --post`](proxybroker.md#filter-by-a-saved-post) only for private collections with a saved, approved HTTP POST from a Python profile. This reads evidence locally. The adapter sends no POST and accepts no body or credentials.
 
 **After 3.2.0, from source.** To [filter private matches by stability](quick-find.md#выбрать-только-стабильные-адреса), add `--stable-only` to `quick-find --cached-only` or `--cached-batch`. In the API, use `stable_only=true` or enable the option per group. An incomplete history can leave the list short.
+
+**After 3.2.0, from source.** With [several prepared TXT files](run-stream-recovery.md#несколько-подготовленных-txt), resume the original upload or job. Workbench checks each approved digest and access again before skipping completed work. Older checkpoints remain readable.
 
 **After 3.2.0, from source.** In [`stage-inputs`](api.md#stage-files-from-the-terminal), repeat `--input FILE` in order. Check the offline preview, then use `--confirm SHA256 --resume FILE` to prepare the list on the loopback API. After a lost reply, repeat the same command with the same checkpoint. Submit the returned IDs separately when ready.
 

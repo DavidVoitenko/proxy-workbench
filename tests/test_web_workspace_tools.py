@@ -28,7 +28,7 @@ class WorkspaceToolsTests(unittest.TestCase):
                                              '/error-help.js', '/personal-ca-panel.js', '/tray-settings.js',
                                              '/blocklist-panel.js', '/connection-review.js', '/developer-export.js',
                                              '/region-options.js', '/allowlist-from-usage.js', '/attempt-report.js',
-                                             '/asset-review.js', '/collection-find.js', '/desktop-batch.js', '/scrapoxy-import.js',
+                                             '/asset-review.js', '/device-bundle.js', '/collection-find.js', '/desktop-batch.js', '/scrapoxy-import.js',
                                              '/archive-panel.js', '/workspace-panel.js', '/outage-retry.js',
                                              '/renewal-panel.js', '/purchase-claim.js'])
         self.assertLess(scripts.index('/selection.js'), scripts.index('/compare.js'))

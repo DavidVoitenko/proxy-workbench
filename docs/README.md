@@ -14,6 +14,9 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 
 | Task | Guide |
 | --- | --- |
+| Check your own nodes and hosts | [Prepare the next local node early](personal-nodes.md#prepare-the-next-node-early) · [Verify several closed sessions](ssh-port.md#verify-several-host-sessions-after-a-disconnect) |
+| Review private lists in Desktop | [Explain HTTPS checks](target-health.md#explain-a-saved-https-queue) · [Compare device files](device-bundle.md#compare-selected-bundles-in-desktop) · [Estimate shared usage](provider-budget.md#estimate-one-quota-across-stores) |
+| Continue a multi-file job | [Resume without reprocessing completed TXT files](run-stream-recovery.md#несколько-подготовленных-txt) |
 | Protect an approved queue | [Pause in the CLI](quick-find.md#пауза-при-сбое-связи-в-cli) · [Explain an HTTPS check](target-health.md#explain-a-saved-https-queue) · [Filter by recorded POST](proxybroker.md#filter-by-a-saved-post) |
 | Check a personal app rule | [Isolated Linux HTTPS application](vpn-policy.md#apply-a-reviewed-profile-in-an-isolated-https-application) · [API load measurements](api-results-performance.md#memory-and-time-compared-with-c37a9e2d) |
 | Resume a private search | [Preserve search goal and limits](target-health.md#continue-a-private-search) · [Check readiness over the API](api.md#inspect-a-private-interruption) |
