@@ -5691,6 +5691,30 @@ const messages = {
     'workspace.devExport.copyFailed': "Copy the command below manually.",
     'workspace.devExport.error': "Could not prepare the settings.",
     'workspace.devExport.publicWarning': "Public proxy operators may see unencrypted traffic.",
+    'workspace.runForecast.compare': "Compare forecasts",
+    'workspace.runForecast.pick': "Compare",
+    'workspace.runForecast.selected': "Select 2–8 runs. Selected {count}",
+    'workspace.runForecast.snapshot': "Snapshot at {time}. Compare again to refresh.",
+    'workspace.runForecast.deadline': "Time to deadline",
+    'workspace.runForecast.txt': "Reading staged TXT files",
+    'workspace.runForecast.read': "TXT reading time left",
+    'workspace.runForecast.eof': "All files read",
+    'workspace.runForecast.inactive': "Run inactive, unread data",
+    'workspace.runForecast.stopped': "Reading stopped early",
+    'workspace.runForecast.insufficient': "Byte limit too low",
+    'workspace.runForecast.exhausted': "Budget or deadline reached",
+    'workspace.runForecast.unconfirmed': "Balance unconfirmed",
+    'workspace.runForecast.balance': "Bytes left in budget",
+    'workspace.runForecast.shortfall': "Byte shortfall",
+    'workspace.runForecast.files': "Files read / total",
+    'workspace.runForecast.byteRate': "Bytes per second",
+    'workspace.runForecast.rowRate': "Candidates per second",
+    'workspace.runForecast.savedBytes': "Bytes saved / total",
+    'workspace.runForecast.leftBytes': "Unread bytes",
+    'workspace.runForecast.savedRows': "Candidates saved / total",
+    'workspace.runForecast.leftRows': "Candidates left",
+    'workspace.runForecast.current': "Current file {index}",
+    'workspace.runForecast.hint': "Reading and checks can overlap. Rereading uses the byte budget again. A dash means no confirmed value.",
     'workspace.runForecast.title': "Forecast for the whole run",
     'workspace.runForecast.goal': "Time to goal",
     'workspace.runForecast.queue': "Time to finish the queue",
@@ -13594,6 +13618,30 @@ const messages = {
     'workspace.devExport.copyFailed': "Скопируйте команду ниже вручную.",
     'workspace.devExport.error': "Не удалось подготовить настройки.",
     'workspace.devExport.publicWarning': "Операторы публичных прокси могут видеть незашифрованный трафик.",
+    'workspace.runForecast.compare': "Сравнить прогнозы",
+    'workspace.runForecast.pick': "Сравнить",
+    'workspace.runForecast.selected': "Выберите 2–8 запусков. Отмечено {count}",
+    'workspace.runForecast.snapshot': "Снимок на {time}. Для обновления повторите сравнение.",
+    'workspace.runForecast.deadline': "До истечения срока",
+    'workspace.runForecast.txt': "Чтение подготовленных TXT",
+    'workspace.runForecast.read': "До конца чтения TXT",
+    'workspace.runForecast.eof': "Все файлы прочитаны",
+    'workspace.runForecast.inactive': "Запуск неактивен, часть файлов не дочитана",
+    'workspace.runForecast.stopped': "Чтение остановлено досрочно",
+    'workspace.runForecast.insufficient': "Не хватит лимита байтов",
+    'workspace.runForecast.exhausted': "Исчерпан бюджет или истёк срок",
+    'workspace.runForecast.unconfirmed': "Остаток не подтверждён",
+    'workspace.runForecast.balance': "Остаток лимита в байтах",
+    'workspace.runForecast.shortfall': "Не хватает байтов",
+    'workspace.runForecast.files': "Прочитано файлов / всего",
+    'workspace.runForecast.byteRate': "Байтов в секунду",
+    'workspace.runForecast.rowRate': "Кандидатов в секунду",
+    'workspace.runForecast.savedBytes': "Сохранено байтов / всего",
+    'workspace.runForecast.leftBytes': "Не прочитано байтов",
+    'workspace.runForecast.savedRows': "Сохранено кандидатов / всего",
+    'workspace.runForecast.leftRows': "Осталось кандидатов",
+    'workspace.runForecast.current': "Текущий файл № {index}",
+    'workspace.runForecast.hint': "Чтение и проверка могут идти одновременно. Повторное чтение снова расходует лимит байтов. Прочерк означает, что подтверждённых данных нет.",
     'workspace.runForecast.title': "Прогноз для всего запуска",
     'workspace.runForecast.goal': "До достижения цели",
     'workspace.runForecast.queue': "До конца очереди",
@@ -28215,7 +28263,7 @@ const JOB_ACTIONS = {
   retry:   {from: ['partial', 'failed', 'cancelled', 'timed_out'], to: 'queued'}
 };
 
-const jobsState = {view: null, selected: '', offset: 0, onlyPaused: false,
+const jobsState = {view: null, selected: '', compareRequest: 0, offset: 0, onlyPaused: false,
   eventRequest: 0, eventFilter: 'all', eventBusy: false,
   request: 0, summaryRequest: 0, paused: 0, timer: null};
 
@@ -28268,6 +28316,7 @@ function renderJobs(view) {
   jobsState.view = view;
   const rows = view.jobs || [];
   const list = $('jobs-list');
+  const compare = rows.filter(row => row.kind === 'run').length >= 2;
   if (list) {
     list.innerHTML = rows.length ? rows.map(row => {
       const progress = row.progress || {};
@@ -28291,6 +28340,9 @@ function renderJobs(view) {
         </div>
         <div class="catalog-cell catalog-cell-choice">
           <div class="catalog-actions">
+            ${compare && row.kind === 'run' ? `<label class="check-label">
+              <input type="checkbox" data-compare-run="${esc(row.id)}" aria-label="${esc(runLabel('pick') + ' ' + row.id)}">
+              ${esc(runLabel('pick'))}</label>` : ''}
             <button class="button chip" data-job-select="${esc(row.id)}">${esc(t('jobs.detail'))}</button>
             ${jobActionButtons(row)}
           </div>
@@ -28298,6 +28350,7 @@ function renderJobs(view) {
       </div>`;
     }).join('') : `<p class="hint">${esc(t(jobsState.onlyPaused ? 'jobs.noPaused' : 'jobs.empty'))}</p>`;
     applyProgressWidths(list);
+    setupForecastComparison(list);
     list.querySelectorAll('[data-job-select]').forEach(button => {
       button.onclick = () => selectJob(button.dataset.jobSelect);
     });
@@ -28321,6 +28374,145 @@ function renderJobDetail(view) {
   followRunForecast(view);
 }
 
+function runLabel(name, values) {
+  return t('workspace.runForecast.' + name, values);
+}
+
+function setupForecastComparison(list) {
+  const choices = [...list.querySelectorAll('[data-compare-run]')];
+  const controls = $('jobs-compare-controls');
+  if (!controls) return;
+  controls.hidden = !choices.length;
+  const button = $('jobs-compare'), status = $('jobs-compare-status'), box = $('jobs-comparison');
+  function select() {
+    const revision = ++jobsState.compareRequest;
+    box.replaceChildren();
+    const ids = choices.filter(input => input.checked).map(input => input.dataset.compareRun);
+    choices.forEach(input => { input.disabled = !input.checked && ids.length >= 8; });
+    button.disabled = ids.length < 2;
+    status.textContent = runLabel('selected', {count:ids.length});
+    button.onclick = async () => {
+      button.disabled = true;
+      status.textContent = '…';
+      box.replaceChildren();
+      const query = new URLSearchParams(ids.map(id => ['ids', id]));
+      try {
+        const {items} = await api('/api/jobs/forecast?' + query, undefined, {timeoutMs:8000});
+        if (revision !== jobsState.compareRequest) return;
+        if (items.length !== ids.length || items.some((row,i) => row.id !== ids[i] || !row.forecast)) {
+          throw new Error();
+        }
+        const rows = items.map(({id,forecast}) => {
+          const section = document.createElement('section');
+          const heading = document.createElement('h4');
+          heading.textContent = id + ' · ' + forecast.state;
+          section.append(heading, forecastGrid(forecast, true));
+          return section;
+        });
+        box.replaceChildren(...rows);
+        status.textContent = runLabel('snapshot', {time:new Date().toLocaleTimeString(lang)});
+      } catch {
+        if (revision === jobsState.compareRequest) status.textContent = t('jobs.readFailed');
+      } finally {
+        if (revision === jobsState.compareRequest) button.disabled = false;
+      }
+    };
+  }
+  choices.forEach(input => { input.onchange = select; });
+  select();
+}
+
+function forecastGrid(data, compact=false) {
+  const number = value => Number.isSafeInteger(value) && value >= 0 ? value.toLocaleString(lang) : '—';
+  const measure = (value, options={}) => Number.isFinite(value) && value >= 0
+    ? value.toLocaleString(lang, {maximumFractionDigits:3,
+        ...(value > 0 && value < .001 ? {maximumSignificantDigits:2} : {}), ...options}) : '—';
+  const seconds = value => measure(value, {style:'unit',unit:'second'});
+  function estimate(value, reason, goal) {
+    if (value === 0) {
+      // Very high rates can round a nonempty tail to zero seconds.
+      if ((goal ? data.remaining : data.pending) > 0) return '< ' + seconds(1);
+      return runLabel(goal ? 'complete' : 'finished');
+    }
+    if (Number.isFinite(value) && value > 0) return value < 60 ? seconds(value) : duration(value);
+    if (reason === 'paused' || reason === 'collecting') return runLabel(reason);
+    if (reason === 'target_unreachable') return runLabel('unreachable');
+    if (reason === 'no_matches') return runLabel('noMatches');
+    return reason === 'not_running' ? '—' : runLabel('waiting');
+  }
+  const pairs = [];
+  if (Number.isSafeInteger(data.requested) && data.requested > 0) {
+    pairs.push([runLabel('found', {found:number(data.found),total:number(data.requested)}),
+      estimate(data.eta_goal_s, data.eta_goal_reason, true)]);
+  }
+  pairs.push([runLabel('queue'), estimate(data.eta_queue_s, data.eta_queue_reason, false)]);
+  if (!compact) {
+    pairs.push([runLabel('new'), number(data.new_checks)], [runLabel('reused'), number(data.reused_checks)],
+      [runLabel('rate'), measure(data.checks_per_s)], [runLabel('active'), seconds(data.active_s)]);
+  }
+  const result = document.createDocumentFragment();
+  function grid(entries) {
+    const summary = document.createElement('dl');
+    summary.className = 'job-progress-grid';
+    for (const [title,value,warning] of entries) {
+      const row = document.createElement('div');
+      const term = document.createElement('dt'), metric = document.createElement('dd');
+      term.textContent = title;
+      metric.className = warning ? 'mono badge warn' : 'mono';
+      metric.textContent = value;
+      row.append(term, metric);
+      summary.append(row);
+    }
+    result.append(summary);
+  }
+  const read = data.staged;
+  if (!compact || !read) grid(pairs);
+  if (!read) return result;
+
+  // A stopped reader may have met the check goal with unread files.
+  const reasons = {
+    paused:'paused', not_running:'inactive', read_stopped:'stopped', insufficient_byte_budget:'insufficient',
+    budget_exhausted:'exhausted', awaiting_checkpoint:'unconfirmed', insufficient_samples:'waiting'
+  };
+  const readTime = read.eta_read_s === 0 && read.bytes_remaining === 0 ? runLabel('eof')
+    : read.eta_read_s > 0 ? seconds(read.eta_read_s) : runLabel(reasons[read.eta_read_reason] || 'waiting');
+  const fraction = (saved,total) => number(saved) + ' / ' + number(total);
+  const position = part => [
+    [runLabel('savedBytes'), fraction(part.bytes_saved,part.bytes_total)],
+    [runLabel('leftBytes'), number(part.bytes_remaining)],
+    [runLabel('savedRows'), fraction(part.candidates_saved,part.candidates_total)],
+    [runLabel('leftRows'), number(part.candidates_remaining)]
+  ];
+  const budget = [
+    [runLabel('read'), readTime],
+    [runLabel('balance'), number(read.budget_bytes_remaining)],
+    [runLabel('shortfall'), number(read.budget_shortfall_bytes), read.budget_shortfall_bytes > 0]
+  ];
+  if (compact) {
+    grid([...pairs, ...budget]);
+    grid(position(read));
+    return result;
+  }
+  const heading = document.createElement('h4');
+  heading.textContent = runLabel('txt');
+  result.append(heading);
+  grid([...budget, [runLabel('files'), fraction(read.inputs_done,read.inputs_total)]]);
+  grid([[runLabel('active'), seconds(read.active_s)], [runLabel('byteRate'), measure(read.bytes_per_s)],
+    [runLabel('rowRate'), measure(read.candidates_per_s)]]);
+  grid(position(read));
+  if (read.current) {
+    const current = document.createElement('strong');
+    current.textContent = runLabel('current', {index:number(read.current.index)});
+    result.append(current);
+    grid(position(read.current));
+  }
+  const note = document.createElement('p');
+  note.className = 'hint';
+  note.textContent = runLabel('hint');
+  result.append(note);
+  return result;
+}
+
 function renderRunForecast(data, stale=false) {
   const box = $('jobs-forecast');
   if (!box) return;
@@ -28329,46 +28521,14 @@ function renderRunForecast(data, stale=false) {
     box.replaceChildren();
     return;
   }
-  const label = (name, values) => uiLabel('runForecast.' + name, values);
-  const number = value => Number.isSafeInteger(value) && value >= 0 ? fmt(value) : '—';
-  function estimate(seconds, reason, goal) {
-    if (seconds === 0) return label(goal ? 'complete' : 'finished');
-    if (Number.isFinite(seconds) && seconds > 0) return duration(seconds);
-    if (reason === 'paused') return label('paused');
-    if (reason === 'collecting') return label('collecting');
-    if (reason === 'target_unreachable') return label('unreachable');
-    if (reason === 'no_matches') return label('noMatches');
-    return reason === 'not_running' ? '—' : label('waiting');
-  }
-  const pairs = [];
-  if (Number.isSafeInteger(data.requested) && data.requested > 0) {
-    pairs.push([label('found', {found:number(data.found),total:number(data.requested)}),
-      estimate(data.eta_goal_s, data.eta_goal_reason, true)]);
-  }
-  pairs.push([label('queue'), estimate(data.eta_queue_s, data.eta_queue_reason, false)],
-    [label('new'), number(data.new_checks)], [label('reused'), number(data.reused_checks)],
-    [label('rate'), Number.isFinite(data.checks_per_s)
-      ? data.checks_per_s.toLocaleString(lang, {maximumFractionDigits:2}) : '—'],
-    [label('active'), duration(data.active_s)]);
   const heading = document.createElement('h3');
-  heading.textContent = label('title');
-  const summary = document.createElement('dl');
-  summary.className = 'job-progress-grid';
-  for (const [title,value] of pairs) {
-    const row = document.createElement('div');
-    const term = document.createElement('dt'), metric = document.createElement('dd');
-    term.textContent = title;
-    metric.className = 'mono';
-    metric.textContent = value;
-    row.append(term, metric);
-    summary.append(row);
-  }
-  box.replaceChildren(heading, summary);
+  heading.textContent = runLabel('title');
+  box.replaceChildren(heading, forecastGrid(data));
   if (stale) {
     const note = document.createElement('p');
     note.className = 'hint';
-    note.textContent = label('stale');
-    box.append(note);
+    note.textContent = runLabel('stale');
+    box.prepend(note);
   }
 }
 
@@ -28424,7 +28584,7 @@ function renderJobCounters(view) {
         [t('jobs.finished'), fmt(progress.finished)],
         [t('jobs.unfinished'), fmt(progress.unfinished)],
         [t('jobs.elapsed'), duration(progress.elapsed_s)],
-        [t('jobs.remaining'), progress.remaining_s === null || progress.remaining_s === undefined
+        [runLabel('deadline'), progress.remaining_s === null || progress.remaining_s === undefined
           ? '—' : duration(progress.remaining_s)],
         [t('jobs.slept'), duration(progress.slept_s || 0)],
         [t('jobs.lastSeq'), fmt(progress.last_seq || 0)]
@@ -28583,6 +28743,8 @@ function changeJobPage(paused, offset=0) {
 
 async function loadJobs() {
   const request = ++jobsState.request;
+  jobsState.compareRequest++;
+  if ($('jobs-compare-controls')) $('jobs-compare-controls').hidden = true;
   const params = new URLSearchParams({timeline: 'recent'});
   if (jobsState.selected) {
     params.set('id', jobsState.selected);
