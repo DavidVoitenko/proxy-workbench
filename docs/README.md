@@ -14,6 +14,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 
 | Task | Guide |
 | --- | --- |
+| Use local ports from CSV | [Import in Chromium or Apache JMeter](group-csv.md#import-into-a-browser-or-jmeter) · [Browser safeguards](browser-extension.md#import-a-local-csv) |
 | Check your own nodes and hosts | [Prepare the next local node early](personal-nodes.md#prepare-the-next-node-early) · [Verify several closed sessions](ssh-port.md#verify-several-host-sessions-after-a-disconnect) |
 | Review private lists in Desktop | [Explain HTTPS checks](target-health.md#explain-a-saved-https-queue) · [Compare device files](device-bundle.md#compare-selected-bundles-in-desktop) · [Estimate shared usage](provider-budget.md#estimate-one-quota-across-stores) |
 | Continue a multi-file job | [Resume without reprocessing completed TXT files](run-stream-recovery.md#несколько-подготовленных-txt) |

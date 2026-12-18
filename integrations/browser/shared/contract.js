@@ -322,6 +322,40 @@
     };
   }
 
+  // Only accept the Desktop writer's fixed local HTTP fields. CSV carries
+  // no trusted group identities, upstream addresses or exit observations.
+  function parseLocalPorts(text) {
+    const invalid = {ok: false, error: "invalid_local_csv"};
+    const lines = text.replace(/^\uFEFF/, "").replace(/\r?\n$/, "").split(/\r?\n/);
+    if (lines.length < 2) return invalid;
+    if (lines.length > MAX_GROUPS + 1) return {ok:false, error:"too_many_groups"};
+    const separators = [",", ";", "|", "\t"].filter(value => lines[0].includes(value));
+    if (separators.length !== 1) return invalid;
+    const sep = separators[0];
+    const columns = lines[0].split(sep).map(label => {
+      if (!/^[A-Za-z]+$/.test(label)) return "";
+      const key = label.toLowerCase();
+      return key === "ip" ? "host" : key === "protocol" ? "scheme" : key;
+    });
+    const allowed = ["host", "port", "scheme", "country", "name"];
+    if (!columns.includes("host") || !columns.includes("port") ||
+        new Set(columns).size !== columns.length || columns.some(key => !allowed.includes(key))) return invalid;
+    const groups = [];
+    for (const line of lines.slice(1)) {
+      const cells = line.split(sep);
+      if (cells.length !== columns.length || /[\r\n]/.test(line)) return invalid;
+      const get = key => cells[columns.indexOf(key)];
+      const port = get("port"), name = "Local " + port;
+      if (get("host") !== LOOPBACK_HOST || !/^[1-9][0-9]{0,4}$/.test(port) ||
+          (columns.includes("scheme") && get("scheme") !== "http") ||
+          (columns.includes("country") && !COUNTRY_RE.test(get("country"))) ||
+          (columns.includes("name") && get("name") !== name)) return invalid;
+      groups.push({id:"csv-" + port, port:Number(port), name, country:get("country") || "",
+                   host:LOOPBACK_HOST, scheme:"http", exit_ip:null});
+    }
+    return {ok:true, value:{schema:SCHEMA_VERSION, groups}};
+  }
+
   function parseGroupsImport(rawText) {
     if (typeof rawText !== "string" || rawText.trim() === "") {
       return { ok: false, error: "empty_file" };
@@ -329,11 +363,18 @@
     if (utf8ByteLength(rawText) > MAX_FILE_BYTES) {
       return { ok: false, error: "file_too_large" };
     }
+    const csv = /^\uFEFF?[a-zA-Z]+[,;|\t]/.test(rawText);
     let parsed;
-    try {
-      parsed = JSON.parse(rawText);
-    } catch (_err) {
-      return { ok: false, error: "invalid_json" };
+    if (csv) {
+      const local = parseLocalPorts(rawText);
+      if (!local.ok) return local;
+      parsed = local.value;
+    } else {
+      try {
+        parsed = JSON.parse(rawText);
+      } catch (_err) {
+        return { ok: false, error: "invalid_json" };
+      }
     }
     if (!isPlainObject(parsed)) {
       return { ok: false, error: "invalid_schema" };
@@ -387,6 +428,7 @@
       ok: true,
       exportedAt: exportedAt,
       groups: groups,
+      ...(csv ? {localCSV:true} : {}),
     };
   }
 

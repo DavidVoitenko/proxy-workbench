@@ -27,6 +27,33 @@ The scheme describes the local HTTP listener. The upstream protocol filter can d
 
 Export uses the same local selection check as the [extension JSON](browser-groups.md). It starts no ports, runs no network checks and changes no client settings. Group IDs, original names, tags, upstream addresses, exit IPs, logins and passwords stay out of the file. [Personal export templates](export-templates.md) are separate.
 
+### Import into a browser or JMeter
+
+**After 3.2.0, from source.** Leave **Include column names** on and
+select `host,port,scheme`. In the [local browser extension](browser-extension.md#import-a-local-csv)
+choose **Импорт JSON или CSV** while disconnected. To filter the imported
+groups by country, include `country` for groups with a saved country.
+
+For an authorized local test in Apache JMeter, keep both local ports running.
+Use [CSV Data Set Config](https://jmeter.apache.org/usermanual/component_reference.html#CSV_Data_Set_Config)
+with the unedited UTF-8 file and matching delimiter. Leave **Variable Names**
+empty to use the first row. Set **Recycle on EOF** to false and **Stop thread
+on EOF** to true. Use one thread. In the HTTP Request sampler's advanced
+proxy settings set the server to `${host}`, port to `${port}` and scheme
+to `${scheme}`. Use an endpoint under your control. Stop the test before
+closing the local ports.
+
+[The JMeter 5.6.3 test](../tests/test_group_import166.py) imported two
+Desktop downloads in a temporary directory. The first used the default
+three columns and commas. The second used `port;host;scheme;name;country`.
+Each file selected the two expected Workbench listeners, received their
+different test responses and stopped at EOF without a third request.
+The local upstream fixtures did not forward traffic. For a repeat, set
+`JAVA_HOME`, `PROXY_WORKBENCH_TEST_CHROME=1` and `PWB_TEST_JMETER_563`
+to the path of the [Apache binary archive](https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-5.6.3.tgz).
+Run `python -B -m unittest -v tests.test_group_import166`. The test
+checks SHA-512 before extracting the archive.
+
 ## CSV для локальных HTTP-клиентов
 
 В **Ротирующем шлюзе → Порты групп** нажмите **Экспорт локальных портов в CSV**. Файл предназначен для вашего HTTP-клиента на том же устройстве.
@@ -45,3 +72,12 @@ Export uses the same local selection check as the [extension JSON](browser-group
 Перед скачиванием Workbench заново читает готовый CSV и сверяет названия столбцов, разделитель, число и порядок строк и каждое значение с настройками и подтверждёнными портами. При несовпадении скачивание блокируется. Откройте экспорт заново и проверьте выбор.
 
 В `name` попадёт псевдоним порта, в `scheme` — `http`, в `country` — фильтр страны адреса прокси. Если фильтра нет, снимите отметки с указанных портов или уберите столбец `country`. При изменении настроек обновите список и повторите выбор. Выгрузка не пропускает строки и не включает исходные названия, идентификаторы групп, адреса внешних прокси, IP выхода, логины и пароли.
+
+### Импорт в браузер и JMeter
+
+**После 3.2.0, в исходниках.** Оставьте заголовок `host,port,scheme`.
+В [расширении Workbench](browser-extension.md#import-a-local-csv) отключите
+текущий порт, снимите назначения сайтов и выберите «Импорт JSON или CSV».
+После импорта сверьте порт и выберите подключение отдельно. Для JMeter
+используйте [CSV Data Set Config](#import-into-a-browser-or-jmeter).
+Проверены два файла без ручной правки, включая перестановку столбцов.

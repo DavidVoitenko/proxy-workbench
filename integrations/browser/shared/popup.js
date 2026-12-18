@@ -13,6 +13,8 @@
     empty_file: "Выбран пустой файл.",
     file_too_large: "Файл слишком большой (максимум 256 КБ).",
     invalid_json: "Файл не является корректным JSON.",
+    invalid_local_csv: "Нужен CSV из Workbench с заголовком, адресом 127.0.0.1 и портами HTTP.",
+    disconnect_for_csv: "Сначала отключите текущий порт, затем выберите CSV ещё раз.",
     invalid_schema: "Неподдерживаемая схема импорта групп.",
     unknown_field: "В файле импорта есть неизвестные поля.",
     forbidden_secret: "Импорт отклонён: запрещённые поля секретов или учётных данных.",
@@ -636,7 +638,7 @@
       try {
         rawText = new TextDecoder("utf-8", {fatal:true}).decode(await file.arrayBuffer());
       } catch (_err) {
-        setFeedback("Не удалось прочитать файл групп. Выберите доступный JSON в кодировке UTF-8.", true);
+        setFeedback("Не удалось прочитать файл групп. Выберите JSON или CSV в кодировке UTF-8.", true);
         return;
       }
       await handleImportText(rawText);

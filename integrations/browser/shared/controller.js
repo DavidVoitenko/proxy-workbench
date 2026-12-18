@@ -495,6 +495,14 @@
 
           const stored = await readState();
           const control = await adapter.getControlState();
+          // A port number is not a stable group identity. Never transfer an
+          // existing connection or per-site assignments to a CSV selection.
+          if (parsed.localCSV) {
+            if (stored.enabled || control === "controlled_by_self") return failure("disconnect_for_csv");
+            if (stored.sites.length) return failure("assigned_group_changed");
+            stored.selectedGroupId = null;
+            stored.selectedCountry = "ALL";
+          }
           const previous = findGroup(stored.groups, stored.activeGroupId);
           if (stored.sites.some(site => {
             const old = findGroup(stored.groups, site.groupId);

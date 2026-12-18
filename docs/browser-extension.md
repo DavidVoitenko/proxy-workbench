@@ -45,7 +45,7 @@ reconnect if necessary and request a new measurement.
 ## Export and connect
 
 1. In Workbench, open **Group ports → Export for extension**, select the [local group ports](browser-groups.md) and save JSON. The exit address is omitted by default. When you opt in, the file may include the last confirmed address and time for a running group. This measurement may be out of date. For the CLI, run `python -m proxy_workbench browser-groups preview --data DATA_DIR --id GROUP_ID`. Repeat `--id` for additional groups. Inspect the document and copy its confirmation digest. Run `python -m proxy_workbench browser-groups export --data DATA_DIR --id GROUP_ID --confirm DIGEST --out groups.json` with the same IDs in the same order and a new filename.
-2. Open the extension and choose **Импорт JSON**. Check **Страна**, **Группа** and the displayed `127.0.0.1` port. Import alone leaves a disconnected profile disconnected. If the file cannot be read or contains invalid UTF-8 bytes, the extension keeps the existing groups. Export a fresh copy and retry.
+2. Open the extension and choose **Импорт JSON или CSV**. Check **Страна**, **Группа** and the displayed `127.0.0.1` port. Import alone leaves a disconnected profile disconnected. If the file cannot be read or contains invalid UTF-8 bytes, the extension keeps the existing groups. Export a fresh copy and retry.
 3. Choose **Срок подключения** and click **Включить**. **Подключено** means the browser reports this extension's selected proxy setting. Connecting sends no automatic probe. Workbench on localhost stays reachable.
 4. Click **Выключить** before changing group or country. Reimporting a changed or removed active endpoint releases the old setting first. A failed release keeps the previous group available for retry. **Очистить** releases the setting and forgets the imported list.
 
@@ -54,6 +54,35 @@ Reopen the popup after browser restart or a control change. The extension checks
 If the saved group is missing or the port has changed, **Выключить** can still release this extension’s own setting. Automatic expiry and group imports leave mismatched settings alone. In Firefox you can import a group list while disconnected before granting private-window access. Connecting and transferring settings still require permission.
 
 A stopped port can cause a page load failure. If the browser emits a proxy error, reopen the popup to see **Ошибка порта**. No automatic port selection takes place. Firefox may report a connection failure only on the page itself. Switch off before stopping Workbench.
+
+### Import a local CSV
+
+**After 3.2.0, from source.** Keep the header when you
+[export local ports in Desktop](group-csv.md). Disconnect the extension
+and clear any per-site assignments before replacing the list with CSV.
+Choose **Импорт JSON или CSV** and select the unedited file. Check the
+country filter and port before enabling a connection. Importing leaves
+the browser disconnected. A malformed row rejects the entire file.
+
+Use `host,port,scheme` or another column order from the exporter. Include
+`host` and `port` exactly once. Optional columns are `scheme`, `country` and
+`name`. The aliases `IP` and `Protocol` are accepted. Use comma, semicolon,
+pipe or tab consistently. The reader accepts up to 200 rows and 256 KiB
+of UTF-8. It accepts only `127.0.0.1`, a decimal port from 1 through 65535
+without leading zeroes, and HTTP. If present, names must be `Local PORT`
+and country codes must be two uppercase letters. Do not include
+credentials, upstream addresses or quoted custom fields.
+
+CSV supplies no stable group ID or measured exit IP. The extension
+creates local identifiers from the port numbers. Select JSON when you
+need to retain existing group identities and site assignments.
+
+A temporary Chromium 156.0.8078.4 profile loaded an actual Desktop CSV,
+selected two different local listeners in turn and reverted to the
+disconnected state. A file with an unexpected host and a replacement
+while connected were both refused. The browser test used isolated local
+listeners and a synthetic destination. Run `tests.test_extension_csv166`
+with `PWB_EXTENSION_CHROMIUM` and `PROXY_WORKBENCH_TEST_CHROME=1` to repeat it.
 
 ## End a session automatically
 
@@ -143,7 +172,7 @@ redirect an assigned group. Edit the assignments first.
    import replaces it. Saving edits, clearing the groups, importing a
    group file or starting with a changed duration discards it.
 
-The settings file is distinct from the original **Импорт JSON** group
+The settings file is distinct from the original **Импорт JSON или CSV** group
 list. It uses UTF-8 JSON with schema `proxy-workbench-browser-settings/1`
 and a maximum size of 256 KiB. It contains only the following fields
 besides the schema.
@@ -263,7 +292,7 @@ exit IP or availability of a real group.
 
 ## Кратко по-русски
 
-Запустите группу в Workbench и экспортируйте выбранные локальные порты. В отдельном профиле откройте расширение, выберите **Импорт JSON**, страну и группу. Сверьте номер порта и нажмите **Включить**. Если файл не читается или в нём повреждена кодировка UTF-8, прежний список сохраняется. Экспортируйте файл заново. Статус показывает настройку браузера. **IP из файла** может устареть.
+Запустите группу в Workbench и экспортируйте выбранные локальные порты. В отдельном профиле откройте расширение, выберите **Импорт JSON или CSV**, страну и группу. Сверьте номер порта и нажмите **Включить**. Если файл не читается или в нём повреждена кодировка UTF-8, прежний список сохраняется. Экспортируйте файл заново. Статус показывает настройку браузера. **IP из файла** может устареть.
 
 Для ручной проверки добавьте к командам сборки и проверки архива `--echo-host ip.example.org`, заменив пример доменом своего HTTPS-сервера. Требования к ответу описаны выше. Подключите весь профиль, сверьте адрес сервера и нажмите **Проверить IP сейчас**. Сервер увидит адрес запроса. Результат с отметкой времени остаётся только в открытой панели. При смене маршрута и за шесть секунд до конца сеанса панель убирает адрес и отменяет запрос. Запоздалый ответ не заменит новый. Без своего сервера проверка отключена.
 
