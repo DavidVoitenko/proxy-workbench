@@ -7,7 +7,7 @@ import asyncio
 import contextlib
 from contextlib import asynccontextmanager as asynccontextmanager
 import csv
-import errno
+import errno as errno
 from functools import lru_cache as lru_cache
 from itertools import islice as islice
 import hashlib
@@ -19,7 +19,7 @@ from pathlib import Path
 import random
 import re
 import shutil as shutil  # Re-exported for callers patching proxytool.shutil.copyfile.
-import socket
+import socket as socket
 import sqlite3
 import ssl as ssl  # Backward-compatible module attribute.
 import stat as stat
@@ -125,7 +125,7 @@ from .saved_measurements import (
     next_history as next_history, record_observation, reputation_status, row_fresh as row_fresh,
     row_history as row_history, stamp_freshness as stamp_freshness,
 )
-from . import socks4
+from . import socks4 as socks4
 from . import source_catalog_settings
 # Keep existing CLI, API and job-runner imports of the source planning helpers.
 from .source_catalog_settings import (
@@ -153,7 +153,7 @@ from .source_recommendations import (
     source_map as source_map,
 )
 from . import tls
-from . import formats
+from . import formats as formats
 from .i18n import tr, utf8_output
 from . import paths
 from .pipeline import AdaptiveConcurrency, MeasurementDeferred, PipelineControl as PipelineControl
@@ -230,6 +230,12 @@ from .probe_config import (
 from .probe_runtime import (
     Rate, TARGET_OUTAGE_HOSTS as TARGET_OUTAGE_HOSTS, TARGET_OUTAGE_WINDOW_S as TARGET_OUTAGE_WINDOW_S,
     _CheckRun, _target_pause_message,
+)
+from .probe_transport import (
+    LOCAL_CONNECT_ERRNOS as LOCAL_CONNECT_ERRNOS, NETWORK_DOWN_ERRNOS as NETWORK_DOWN_ERRNOS, Transport,
+    _LOCAL_RESOURCES as _LOCAL_RESOURCES, _network_down, _probe_stage_of as _probe_stage_of,
+    _tunnel_host_port as _tunnel_host_port, _ws_frame as _ws_frame, _ws_frames as _ws_frames, local_os_error,
+    local_resource as local_resource, proxy_client, reachable, request_timeout as request_timeout,
 )
 
 ROOT = paths.PACKAGE
@@ -329,391 +335,6 @@ def resolve_collect_sources(args, *, data=None, catalog=None):
     return source_catalog_settings.resolve_collect_sources(
         args, data=data, catalog=catalog, bundled_sources_path=bundled_sources_path,
         write_source_settings=write_source_settings)
-
-
-def proxy_client(proxy, config):
-    """A fresh client for one request through `proxy`; SOCKS4 needs its own transport."""
-    options = dict(trust_env=False, timeout=request_timeout(config), follow_redirects=False)
-    if proxy.startswith('socks4://'):
-        return httpx.AsyncClient(transport=socks4.transport(proxy, verify=TLS), **options)
-    return httpx.AsyncClient(proxy=proxy, verify=TLS, **options)
-
-
-def request_timeout(config):
-    """Whole-request timeout with an optional shorter limit for connecting."""
-    return httpx.Timeout(config['timeout'], connect=config.get('connect_timeout', config['timeout']))
-
-
-def _tunnel_host_port(url):
-    parsed = urlsplit(url)
-    if not parsed.hostname:
-        raise ValueError('URL без хоста')
-    return parsed.hostname, parsed.port or (443 if parsed.scheme in ('https', 'wss') else 80)
-
-
-def _probe_stage_of(exc, stage='target'):
-    """The stage and stable code of a transport failure, from the one classifier."""
-    return diagnostics.classification(exc)
-
-
-def _ws_frame(payload, opcode=0x1):
-    """One masked client frame (RFC 6455 §5.3)."""
-    import os as _os
-    mask = _os.urandom(4)
-    masked = bytes(byte ^ mask[index % 4] for index, byte in enumerate(payload))
-    length = len(payload)
-    if length < 126:
-        head = bytes((0x80 | opcode, 0x80 | length))
-    elif length < 65536:
-        head = bytes((0x80 | opcode, 0x80 | 126)) + length.to_bytes(2, 'big')
-    else:
-        head = bytes((0x80 | opcode, 0x80 | 127)) + length.to_bytes(8, 'big')
-    return head + mask + masked
-
-
-def _ws_frames(buffer, max_frame_bytes=None):
-    """Decode as many complete frames as the buffer holds; the rest is returned."""
-    out = []
-    while True:
-        if len(buffer) < 2:
-            break
-        first, second = buffer[0], buffer[1]
-        opcode = first & 0x0F
-        length = second & 0x7F
-        offset = 2
-        if length == 126:
-            if len(buffer) < offset + 2:
-                break
-            length = int.from_bytes(buffer[offset:offset + 2], 'big')
-            offset += 2
-        elif length == 127:
-            if len(buffer) < offset + 8:
-                break
-            length = int.from_bytes(buffer[offset:offset + 8], 'big')
-            offset += 8
-        if max_frame_bytes is not None and length > max_frame_bytes:
-            raise ValueError('BODY_TOO_LARGE')
-        if second & 0x80:
-            if len(buffer) < offset + 4:
-                break
-            offset += 4
-        if len(buffer) < offset + length:
-            break
-        out.append((opcode, buffer[offset:offset + length]))
-        buffer = buffer[offset + length:]
-    return out, buffer
-
-
-class Transport:
-    """The network seam ``probes.py`` measures through.
-
-    ``probes`` never opens a socket: it builds a request, hands it to one of
-    these four methods and interprets what comes back.  Everything the probe
-    ladder can measure has an entry point here, so an endpoint that cannot
-    carry a transfer is never recorded as if it did:
-
-    * :meth:`send` -- one request, bounded by ``ProbeRequest.max_bytes``;
-    * :meth:`download` -- a chunk-level :class:`probes.TransferTrace`, which is
-      what the throughput window is computed from;
-    * :meth:`websocket` -- a real RFC 6455 upgrade plus ping/pong;
-    * :meth:`hold` -- a connection that must stay open.
-
-    ``send`` and ``download`` go through ``httpx`` (the same client, the same
-    SOCKS4 transport and the same TLS context as the rest of the product);
-    ``websocket`` and ``hold`` need a raw socket, so the CONNECT is issued by
-    hand -- ``asyncio.open_connection`` has no proxy argument.
-    """
-
-    def __init__(self, proxy=None, config=None):
-        self.proxy = proxy
-        self.config = config or {}
-        self.calls = 0
-        self._keepalive = None
-
-    def _client(self, timeout, connect=None):
-        options = dict(trust_env=False, verify=TLS, follow_redirects=False,
-                       timeout=httpx.Timeout(timeout, connect=connect or timeout))
-        if self.proxy and self.proxy.startswith('socks4://'):
-            return httpx.AsyncClient(transport=socks4.transport(self.proxy, verify=TLS), **options)
-        if self.proxy:
-            options['proxy'] = self.proxy
-        return httpx.AsyncClient(**options)
-
-    # -- 1. a single bounded request -------------------------------------
-
-    async def send(self, request, *, options):
-        from . import probes
-        self.calls += 1
-        started = time.perf_counter()
-        try:
-            async with self._client(options.read_timeout_s, options.connect_timeout_s) as client:
-                async with client.stream(request.method, request.url,
-                                         headers=request.header_map(),
-                                         content=request.body) as response:
-                    first = time.perf_counter()
-                    body = bytearray()
-                    # A bounded chunk size is what makes the byte budget real: a
-                    # transport that only checked after a 64 KiB chunk would
-                    # overshoot the ceiling by that much.
-                    size = max(1, min(8192, request.max_bytes)) if request.max_bytes else 8192
-                    async for chunk in response.aiter_bytes(chunk_size=size):
-                        body.extend(chunk[:max(0, request.max_bytes - len(body))])
-                        if len(body) >= request.max_bytes:
-                            break
-                    finished = time.perf_counter()
-                    return probes.ProbeResponse(
-                        status=response.status_code, headers=tuple(response.headers.items()),
-                        body=bytes(body), url=str(response.url),
-                        connect_ms=round((first - started) * 1000, 2),
-                        handshake_ms=round((first - started) * 1000, 2),
-                        ttfb_ms=round((first - started) * 1000, 2),
-                        transfer_ms=round((finished - first) * 1000, 2),
-                        total_ms=round((finished - started) * 1000, 2))
-        except Exception as exc:  # a broken proxy raises more than httpx errors
-            stage, code = _probe_stage_of(exc)
-            return probes.ProbeResponse(code=code, stage=request.stage if stage is None else stage)
-
-    async def send_stage(self, request, *, options):
-        """``run_stage`` uses the same seam; the proxy address is the target."""
-        return await self.send(request, options=options)
-
-    # -- 2. a bounded download -------------------------------------------
-
-    async def download(self, target, *, options, reuse=False, trace=None):
-        from . import probes
-        trace = trace or probes.TransferTrace(url=target.url, connection='cold')
-        started = time.perf_counter()
-        trace.begin(started)
-        try:
-            async with self._client(options.read_timeout_s, options.connect_timeout_s) as client:
-                headers = merge_headers(self.config.get('request_profile', DEFAULT_REQUEST_PROFILE),
-                                        dict(target.headers))
-                async with client.stream('GET', target.url, headers=headers) as response:
-                    trace.status = response.status_code
-                    if response.status_code != 200:
-                        return trace.fail(f'HTTP_{response.status_code}', time.perf_counter())
-                    # Measure payload bytes without decompression or rechunking.
-                    # A fixed-size iterator loses its buffered tail on timeout.
-                    length = response.headers.get('content-length', '')
-                    expected = int(length) if re.fullmatch('[0-9]{1,20}', length) else None
-                    # Transfer-Encoding overrides Content-Length. Also avoid
-                    # comparing an already decoded buffer to its encoded size.
-                    if 'transfer-encoding' in response.headers or (
-                            response.is_stream_consumed and response.headers.get('content-encoding')):
-                        expected = None
-                    chunks = response.aiter_bytes() if response.is_stream_consumed else response.aiter_raw()
-                    async for chunk in chunks:
-                        if not chunk:
-                            continue
-                        accepted = min(len(chunk), target.max_bytes - trace.bytes)
-                        trace.add(accepted, time.perf_counter())
-                        if trace.bytes >= target.max_bytes:
-                            # Do not read past the reservation to discover EOF.
-                            trace.truncated = accepted < len(chunk) or expected != trace.bytes
-                            break
-                    else:
-                        # Only a natural EOF can establish a short response.
-                        # Reaching our own cap above is not a peer disconnect.
-                        if expected is not None and trace.bytes < expected:
-                            return trace.fail('CONTENT_TRUNCATED', time.perf_counter())
-                        if expected is not None and trace.bytes > expected:
-                            trace.truncated = True
-                    return trace.finish(trace.last_byte_at or time.perf_counter())
-        except Exception as exc:
-            # Headers already arrived even when the first body read failed.
-            if trace.status == 200 and isinstance(exc, (httpx.RemoteProtocolError, httpx.ReadError)):
-                return trace.fail('CONTENT_TRUNCATED', time.perf_counter())
-            return trace.fail(diagnostics.classification(exc)[1], time.perf_counter())
-
-    # -- raw socket behind the proxy --------------------------------------
-
-    async def _open(self, url, timeout):
-        host, port = _tunnel_host_port(url)
-        writer = None
-        try:
-            # The same protocol handshake as the gateway, under one deadline.
-            # Sending CONNECT to a SOCKS listener can never establish a tunnel.
-            async with asyncio.timeout(timeout):
-                if self.proxy:
-                    from .gateway import open_tunnel
-                    reader, writer = await open_tunnel(self.proxy, host, port, ssl_context=TLS)
-                else:
-                    reader, writer = await asyncio.open_connection(host, port)
-                if urlsplit(url).scheme in ('https', 'wss'):
-                    await writer.start_tls(TLS, server_hostname=host)
-                return reader, writer
-        except BaseException:
-            if writer is not None:
-                writer.close()
-                with contextlib.suppress(Exception):
-                    await writer.wait_closed()
-            raise
-
-    # -- 3. websocket ------------------------------------------------------
-
-    async def websocket(self, request, *, options, spec):
-        from . import probes
-        trace = probes.WsTrace(connection='cold')
-        started = time.perf_counter()
-        writer = None
-        budget = spec.budget
-        try:
-            reader, writer = await self._open(request.url, float(budget['handshake_timeout_s']))
-            parsed = urlsplit(request.url)
-            host = parsed.netloc
-            path = parsed.path or '/'
-            if parsed.query:
-                path += '?' + parsed.query
-            import base64
-            import os as _os
-            key = base64.b64encode(_os.urandom(16)).decode('ascii')
-            lines = [f'GET {path} HTTP/1.1', f'Host: {host}', 'Upgrade: websocket',
-                     'Connection: Upgrade', f'Sec-WebSocket-Key: {key}',
-                     'Sec-WebSocket-Version: 13']
-            for name, value in request.header_map().items():
-                lines.append(f'{name}: {value}')
-            writer.write(('\r\n'.join(lines) + '\r\n\r\n').encode('latin-1'))
-            await writer.drain()
-            head = await asyncio.wait_for(reader.readuntil(b'\r\n\r\n'),
-                                          float(budget['handshake_timeout_s']))
-            fields = head.split(b' ')
-            trace.status = int(fields[1]) if len(fields) > 1 and fields[1].isdigit() else 0
-            trace.handshake_ms = round((time.perf_counter() - started) * 1000, 2)
-            headers = {}
-            for line in head.decode('latin-1').split('\r\n')[1:]:
-                if ':' in line:
-                    name, _, value = line.partition(':')
-                    headers[name.strip().lower()] = value.strip()
-            trace.upgrade = headers.get('upgrade')
-            trace.subprotocol = headers.get('sec-websocket-protocol')
-            trace.extensions = headers.get('sec-websocket-extensions')
-            if trace.status != 101:
-                return trace
-            expected = base64.b64encode(hashlib.sha1(
-                (key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode('ascii')).digest()).decode('ascii')
-            if (headers.get('sec-websocket-accept') != expected
-                    or 'upgrade' not in {item.strip().lower()
-                                         for item in headers.get('connection', '').split(',')}):
-                trace.error = 'WS_HANDSHAKE_INVALID'
-                return trace
-            wanted = int(budget.get('max_pings') or 0)
-            buffer = b''
-            for index in range(max(1, wanted)):
-                ping_started = time.perf_counter()
-                ping_payload = b'ping%d' % index
-                writer.write(_ws_frame(ping_payload, opcode=0x9))
-                await writer.drain()
-                trace.pings_sent += 1
-                while True:
-                    remaining = float(budget['ping_timeout_s']) - (time.perf_counter() - ping_started)
-                    if remaining <= 0:
-                        return trace
-                    try:
-                        chunk = await asyncio.wait_for(reader.read(4096), remaining)
-                    except (asyncio.TimeoutError, TimeoutError):
-                        # No frame inside the ping budget: the trace is finished
-                        # and the summarizer names it `no_pong` or `closed`
-                        # from what did arrive, which is the honest verdict.
-                        return trace
-                    if not chunk:
-                        trace.closed_by_peer = True
-                        return trace
-                    buffer += chunk
-                    try:
-                        frames, buffer = _ws_frames(buffer, int(budget['max_frame_bytes']))
-                    except ValueError:
-                        trace.error = 'BODY_TOO_LARGE'
-                        return trace
-                    for opcode, payload in frames:
-                        trace.frames += 1
-                        trace.bytes_in += len(payload)
-                        if trace.bytes_in > int(budget['max_frame_bytes']):
-                            trace.error = 'BODY_TOO_LARGE'
-                            return trace
-                        if opcode == 0x9:  # a ping from the server, answered
-                            writer.write(_ws_frame(payload, opcode=0xA))
-                            await writer.drain()
-                        elif opcode == 0xA and payload == ping_payload:
-                            trace.pongs += 1
-                            trace.rtt_ms = round((time.perf_counter() - ping_started) * 1000, 2)
-                            break
-                    if trace.pongs > index:
-                        break
-            return trace
-        except asyncio.CancelledError:
-            raise
-        except Exception as exc:
-            trace.error = type(exc).__name__
-            trace.detail = diagnostics.classification(exc)[1]
-            return trace
-        finally:
-            if writer is not None:
-                with contextlib.suppress(Exception):
-                    writer.close()
-
-    # -- 4. a connection that must stay open -------------------------------
-
-    async def hold(self, request, *, options, spec):
-        from . import probes
-        trace = probes.HoldTrace(connection='cold')
-        budget = spec.budget
-        want = float(budget.get('hold_s') or 0)
-        minimum = float(budget.get('min_sustained_s') or 0)
-        writer = None
-        try:
-            opened = time.perf_counter()
-            reader, writer = await self._open(request.url, options.connect_timeout_s)
-            parsed = urlsplit(request.url)
-            path = parsed.path or '/'
-            if parsed.query:
-                path += '?' + parsed.query
-            lines = [f'GET {path} HTTP/1.1', f'Host: {parsed.netloc}', 'Connection: keep-alive']
-            for name, value in request.header_map().items():
-                lines.append(f'{name}: {value}')
-            writer.write(('\r\n'.join(lines) + '\r\n\r\n').encode('latin-1'))
-            await writer.drain()
-            trace.opened_at = opened
-            buffer = await asyncio.wait_for(reader.read(4096), options.read_timeout_s)
-            trace.first_byte_at = time.perf_counter()
-            trace.status = 200
-            trace.bytes, trace.chunks = len(buffer), 1
-            deadline = trace.first_byte_at + want
-            while time.perf_counter() < deadline:
-                remaining = min(deadline - time.perf_counter(), options.read_timeout_s)
-                if remaining <= 0:
-                    break
-                try:
-                    chunk = await asyncio.wait_for(reader.read(4096), remaining)
-                except (asyncio.TimeoutError, TimeoutError):
-                    # The hold window ended with the connection still open and
-                    # nothing more to deliver.  That is the measurement the
-                    # caller asked for, not a failure of the connection.
-                    break
-                if not chunk:
-                    trace.closed_by_peer = True
-                    break
-                trace.bytes += len(chunk)
-                trace.chunks += 1
-                trace.last_byte_at = time.perf_counter()
-            trace.closed_at = time.perf_counter()
-            sustained = trace.sustained_s or 0.0
-            if not trace.closed_by_peer and sustained >= minimum and trace.chunks > 1:
-                trace.error = None
-            elif trace.closed_by_peer or sustained < minimum:
-                trace.error = 'CONNECTION_CLOSED'
-                trace.detail = f'соединение прожило {sustained:.2f} с при минимуме {minimum:.2f} с'
-            return trace
-        except asyncio.CancelledError:
-            raise
-        except Exception as exc:
-            trace.error = 'CONNECTION_CLOSED'
-            trace.detail = diagnostics.classification(exc)[1]
-            trace.closed_at = time.perf_counter()
-            return trace
-        finally:
-            if writer is not None:
-                with contextlib.suppress(Exception):
-                    writer.close()
 
 
 @contextlib.asynccontextmanager
@@ -1508,47 +1129,6 @@ def fit_prefilter(workers, requested):
     return max(1, min(requested, fit_workers(workers + requested) - workers))
 
 
-#: Connect errors that describe this machine running out of something, not the
-#: proxy being dead.  They are raised instead of becoming ``UNREACHABLE``: a
-#: verdict about the proxy would be wrong, and the adaptive limit must see them.
-NETWORK_DOWN_ERRNOS = frozenset((errno.ENETDOWN, 10050))  # includes Winsock WSAENETDOWN
-
-
-def _network_down(exc):
-    return exc.errno in NETWORK_DOWN_ERRNOS or getattr(exc, 'winerror', None) == 10050
-
-
-# Winsock may supply the socket code in either errno or winerror. Some
-# Python builds translate it to the equivalent POSIX errno first.
-_LOCAL_RESOURCES = {10024: 'handles', 10049: 'address', 10055: 'memory'}
-_LOCAL_RESOURCES.update({getattr(errno, symbol): reason for symbol, reason in (
-    ('EMFILE', 'handles'), ('ENFILE', 'handles'), ('EADDRNOTAVAIL', 'address'),
-    ('ENOMEM', 'memory'), ('ENOBUFS', 'memory')) if hasattr(errno, symbol)})
-LOCAL_CONNECT_ERRNOS = frozenset(_LOCAL_RESOURCES)
-
-
-def local_resource(exc):
-    if isinstance(exc, socket.gaierror):
-        if exc.errno is not None and exc.errno == getattr(socket, 'EAI_MEMORY', None):
-            return 'memory'
-        return None
-    if isinstance(exc, OSError):
-        return _LOCAL_RESOURCES.get(getattr(exc, 'winerror', None)) or _LOCAL_RESOURCES.get(exc.errno)
-    return None
-
-
-def local_os_error(exc):
-    """The local-resource ``OSError`` behind ``exc`` (httpx wraps it), or None."""
-    seen = set()
-    while exc is not None and id(exc) not in seen:
-        seen.add(id(exc))
-        if isinstance(exc, OSError) and (local_resource(exc) is not None
-                                       or (not isinstance(exc, socket.gaierror) and _network_down(exc))):
-            return exc
-        exc = exc.__cause__ or exc.__context__
-    return None
-
-
 class EndpointConcurrency(AdaptiveConcurrency):
     """The scan's adaptive limit: only local trouble counts as overload.
 
@@ -1562,23 +1142,6 @@ class EndpointConcurrency(AdaptiveConcurrency):
 
     def observe_outcome(self, outcome):
         return self.observe(outcome.ok or bool(outcome.failed_stage), outcome.latency_s)
-
-
-async def reachable(proxy, timeout):
-    """Whether anything accepts a TCP connection at the proxy's address."""
-    _, host, port = formats.split(proxy)
-    try:
-        _, writer = await asyncio.wait_for(asyncio.open_connection(host, port), timeout)
-    except (asyncio.TimeoutError, ValueError):
-        return False
-    except OSError as exc:
-        if local_os_error(exc) is not None:
-            raise
-        return False
-    writer.close()
-    with contextlib.suppress(OSError):
-        await writer.wait_closed()
-    return True
 
 
 def unreachable_result(proxy):
