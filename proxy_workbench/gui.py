@@ -8,7 +8,7 @@ import re
 import copy
 import asyncio
 import dataclasses
-import gzip
+import gzip as gzip
 import hashlib
 import hmac
 import json
@@ -96,6 +96,7 @@ from .gui_documents import (
     _MEASUREMENT_JSON as _MEASUREMENT_JSON, _measurement_float as _measurement_float,
     _measurement_int as _measurement_int,
 )
+from .gui_http import BrowserSessionMixin, MAX_BODY, _GUI_CSP as _GUI_CSP
 
 
 def _source_id_flag(payload, flag):
@@ -147,7 +148,6 @@ def jobs_state_names():
                 terminal=sorted(jobs_module.TERMINAL_JOB_STATES),
                 active=sorted(jobs_module.ACTIVE_JOB_STATES))
 
-MAX_BODY = 32 * 1024 * 1024
 MAX_SELECTION = 1000
 # A bulk action over "all matching" runs on the server: the browser sends the
 # filter, not the rows, so a 100k-row scope never has to reach the page.
@@ -6296,106 +6296,8 @@ _INVALID_SELECTION = 'Проверьте название коллекции, в
 _INVALID_TARGET_QUERY = 'Проверьте параметры диагностики сервисов.'
 
 
-# Offline reports run inside srcdoc, so their two fixed stylesheets must
-# satisfy both their own policy and the embedding page's policy.
-_GUI_CSP = (
-    "default-src 'none'; script-src 'self'; style-src 'self' "
-    "'sha256-4n4EPS6PpPo+pQjjBkjDcKY2JFCMTXmxk049NKoaGMU=' "
-    "'sha256-Jm1Nu6sVV8la13RwIdnw1sHMKlV6KEq8le9o9qxv+q0='; "
-    "img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self'; "
-    "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
-)
-
-
-class Handler(BaseHTTPRequestHandler):
+class Handler(BrowserSessionMixin, BaseHTTPRequestHandler):
     server_version = f'{PRODUCT_ID}/{PRODUCT_VERSION}'
-
-    def log_message(self, *args):
-        pass
-
-    @property
-    def app(self):
-        return self.server.app
-
-    # Answers a browser repolls twice a second: an unchanged state is a hash
-    # the client revalidates with If-None-Match, so an idle bench costs the
-    # server a digest and crosses the wire as an empty 304, and large
-    # compressible answers ride gzip instead of raw bytes.
-    COMPRESSIBLE = frozenset(('application/json', 'text/html', 'text/javascript', 'text/css'))
-
-    def respond(self, code, payload, mime='application/json; charset=utf-8', *, etag=None, cache='no-store',
-                attachment=None, result_count=None, retry_after=None, fetch_route=None):
-        if not isinstance(payload, bytes):
-            payload = json.dumps(payload, ensure_ascii=False).encode()
-        if etag and self.etag_matches(etag):
-            return self.not_modified(etag, cache)
-        self.send_response(code)
-        self.send_header('Content-Type', mime)
-        self.send_header('Cache-Control', cache)
-        if type(retry_after) is int and 0 < retry_after <= 253402300799:
-            self.send_header('Retry-After', str(retry_after))
-        if fetch_route is not None:
-            # Only the exact signed-fetch handler supplies these values. Never
-            # copy headers verbatim from an upstream proxy or remote page.
-            self.send_header('X-Workbench-Upstream', fetch_route[0])
-            if fetch_route[1] is not None:
-                self.send_header('X-Workbench-Exit-IP', fetch_route[1])
-        if attachment is not None:
-            self.send_header('Content-Disposition', f'attachment; filename="{attachment}"')
-            self.send_header('X-Result-Count', str(result_count))
-        if etag:
-            self.send_header('ETag', f'"{etag}"')
-            self.send_header('Vary', 'Accept-Encoding')
-        body = payload
-        if (len(payload) >= 1024 and mime.split(';')[0].strip() in self.COMPRESSIBLE
-                and 'gzip' in (self.headers.get('Accept-Encoding') or '')):
-            body = gzip.compress(payload, 6)
-            self.send_header('Content-Encoding', 'gzip')
-        self.send_header('Content-Length', str(len(body)))
-        # A tab can close between the request and a background response.
-        # Never try to report a read error over the already closed connection.
-        try:
-            self.end_headers()
-            self.wfile.write(body)
-        except ConnectionError:
-            self.close_connection = True
-
-    def end_headers(self):
-        # A reviewed single-use iframe may reach the exact observer URLs.
-        # Do not let its policy survive into the next keep-alive response.
-        self.send_header('Content-Security-Policy', self.__dict__.pop('_review_csp', _GUI_CSP))
-        self.send_header('X-Content-Type-Options', 'nosniff')
-        self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
-        self.send_header('Referrer-Policy', 'same-origin')
-        super().end_headers()
-
-    def etag_matches(self, etag):
-        header = self.headers.get('If-None-Match')
-        if not header:
-            return False
-        for candidate in header.split(','):
-            candidate = candidate.strip()
-            if candidate == '*' or candidate.removeprefix('W/').strip('"') == etag:
-                return True
-        return False
-
-    def not_modified(self, etag, cache='no-cache'):
-        self.send_response(304)
-        self.send_header('Cache-Control', cache)
-        self.send_header('ETag', f'"{etag}"')
-        self.send_header('Content-Length', '0')
-        try:
-            self.end_headers()
-        except ConnectionError:
-            self.close_connection = True
-
-    def serve_static(self, source, mime, *, substitutions=()):
-        """A UI file with a content ETag: reloads revalidate instead of resending."""
-        content = source.read_bytes()
-        for old, new in substitutions:
-            content = content.replace(old.encode(), new.encode())
-        etag = hashlib.sha1(content).hexdigest()[:24]
-        return self.respond(200, content, mime, etag=etag, cache='no-cache')
 
     def _manage_views(self, payload=_MISSING):
         try:
@@ -6407,63 +6309,6 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             return self.respond(500, dict(error='Не удалось прочитать или сохранить представления.'))
         return self.respond(200, result)
-
-    def _browser_request(self):
-        # Fetch supplies these metadata headers itself. A cross-origin form,
-        # navigation, preflight or embedded resource cannot start a session.
-        return (self.headers.get_all('Sec-Fetch-Site') == ['same-origin']
-                and self.headers.get_all('Sec-Fetch-Mode') == ['same-origin']
-                and self.headers.get_all('Sec-Fetch-Dest') == ['empty']
-                and self.headers.get_all('X-Workbench-Request') == ['gui']
-                and (self.command != 'POST' or 'Origin' in self.headers))
-
-    def _browser_pass(self, nonce):
-        # No cookies: every loopback port would receive the same cookie.
-        # Each tab gets its own proof, valid only until this GUI restarts.
-        signature = hmac.new(self.app.token.encode(), ('gui:' + nonce).encode(), 'sha256')
-        return nonce + '.' + signature.hexdigest()
-
-    def allowed(self, auth=True):
-        expected = f'127.0.0.1:{self.server.server_port}'
-        if self.client_address[0] != '127.0.0.1' or self.headers.get_all('Host') != [expected]:
-            self.respond(403, dict(error='Неверный адрес приложения.'))
-            return False
-        if self.headers.get_all('Origin') not in (None, ['http://' + expected]):
-            self.respond(403, dict(error='Запрос с другого сайта отклонён.'))
-            return False
-        if not auth:
-            return True
-        direct = self.headers.get_all('X-Workbench-Token', [])
-        passes = self.headers.get_all('X-Workbench-Session', [])
-        scoped = self.headers.get_all('X-Workbench-Fetch-Token', [])
-        if scoped:
-            if (self.command == 'POST' and self.path == '/api/fetch' and not direct and not passes
-                    and 'Origin' not in self.headers and len(scoped) == 1 and self.app.owner_fetch is not None
-                    and self.app.owner_fetch.accepts_token(scoped[0])):
-                return True
-            self.respond(403, dict(code='session_required'))
-            return False
-        if len(direct) == 1 and not passes and direct[0].isascii() and secrets.compare_digest(direct[0], self.app.token):
-            return True
-        if (not direct and len(passes) == 1 and self._browser_request()
-                and re.fullmatch(r'[0-9a-f]{32}\.[0-9a-f]{64}', passes[0])
-                and secrets.compare_digest(passes[0], self._browser_pass(passes[0][:32]))):
-            return True
-        self.respond(403, dict(error='Обновите страницу приложения.', code='session_required'))
-        return False
-
-    def do_HEAD(self):
-        """Public launch identity for a second local instance. Grants no access."""
-        if not self.allowed(auth=False):
-            return
-        instance = getattr(self.server, 'gui_instance', None)
-        if self.path == '/' and instance:
-            self.send_response(200)
-            self.send_header('X-Workbench-Instance', instance)
-        else:
-            self.send_response(404)
-        self.send_header('Cache-Control', 'no-store')
-        self.end_headers()
 
     def do_GET(self):
         path = urlsplit(self.path)
@@ -6738,43 +6583,6 @@ class Handler(BaseHTTPRequestHandler):
             # instead of a sentence it could show.
             self.respond(400, dict(error='Не удалось прочитать данные: %s'
                                    % (type(exc).__name__,)))
-
-    def query_body(self, query):
-        """Query parameters as a payload, for the reads that take options.
-
-        Every value is a list because `parse_qs` says so; the first one is the
-        only one a single-valued option can have, and a repeated one is the
-        caller's mistake rather than something to guess at.
-        """
-        body = {}
-        for name, values in (query or {}).items():
-            if not isinstance(values, (list, tuple)) or not values:
-                continue
-            text = values[0]
-            if text in ('true', 'false'):
-                body[name] = text == 'true'
-            elif text.lstrip('-').isdigit():
-                body[name] = int(text)
-            else:
-                body[name] = text
-        return body
-
-    def discard_body(self):
-        """Read an unused request body, or close the connection if it cannot be read.
-
-        Answering before the body is read leaves it in the socket: on a kept-alive
-        connection it would be parsed as the next request, and on Windows closing
-        a socket with unread data resets it, so the client sees a connection
-        abort instead of the refusal.
-        """
-        try:
-            length = int(self.headers.get('Content-Length', '0'))
-        except ValueError:
-            length = -1
-        if 0 < length <= MAX_BODY:
-            self.rfile.read(length)
-        elif length != 0:
-            self.close_connection = True
 
     def _check_plan(self, payload):
         # Accept only the unsaved settings needed for a review. No access to
