@@ -2822,10 +2822,10 @@ class Background:
         return start(data, **options)
 
     def __init__(self, data, host=DEFAULT_HOST, port=DEFAULT_PORT, token=None, **options):
-        self.loop = asyncio.new_event_loop()
         bind = resolve_bind(host, port, options.pop('lan', None), options.pop('bind', None),
                             options.pop('interface', None))
         self.bind = bind
+        self.loop = asyncio.new_event_loop()
         try:
             self.server = self.loop.run_until_complete(self._listen(data, bind=bind, token=token, **options))
         except BaseException:
