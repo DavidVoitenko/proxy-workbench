@@ -315,6 +315,8 @@ markers remain, creation is blocked. Preserve the files and
    moves left. Choose the interval and **Consecutive matching checks before
    each move**. Leave **2** for the original behavior or choose **3–10** to
    [wait for a stable connection](#wait-for-a-stable-home-connection).
+   With 3–10 checks you can also [keep matches across
+   restarts](#resume-matching-checks-in-desktop).
    Select **Check with Webshare** for a fresh read-only check. To
    [verify a lost removal reply at the next
    poll](#verify-a-lost-reply-on-the-next-poll), first tick **Verify
@@ -326,9 +328,10 @@ markers remain, creation is blocked. Preserve the files and
    moves**. First enrollment must finish within ten minutes of the initial
    plan review (`approved_at`). Desktop checks the connected account and the
    live preview again. Only observations after you start count toward a move.
-   Changing the interval, count or verification option clears the preview.
-   With three matches and a 60-second interval, the first possible move
-   takes at least two minutes.
+   Changing the interval, count or either checkbox clears the preview.
+   With three matches and a 60-second interval, a new series takes at
+   least two minutes. Two saved matches can let the first check after
+   confirmation complete a move.
 3. The panel updates local status every three seconds while running.
    It shows consecutive matches for a new IP and the required count.
    Refreshing this panel does not poll Webshare or increase the count.
@@ -430,6 +433,31 @@ original expiry, remaining moves and any saved retry deadline. Verifying
 an interrupted move supplies no readings for the next move. Each move,
 including a return, needs a full series.
 
+### Resume matching checks in Desktop
+
+1. Choose 3–10 checks. Select **Keep matching checks after a pause or
+   restart** before **Check with Webshare** on the first run. Confirm both
+   phrases, including `STABLE 3 RESUME 0` for a new series of three.
+2. Select **Pause moves** or quit between checks. Reopen **Webshare home IP
+   authorization**. Desktop displays the saved count and restores the interval
+   and required count. Opening the panel reads local status only.
+3. Select **Keep matching checks** again and match the previous **Verify
+   interrupted move** setting. Both boxes start unchecked. If the interval
+   has not elapsed, wait the displayed number of seconds and select **Check
+   with Webshare** again. No check runs automatically after a restart.
+4. Review the current IP and the number of earlier matches Desktop can use.
+   Confirm both phrases again. With `STABLE 3 RESUME 2`, the first matching
+   check after confirmation can trigger a move. Desktop still checks the
+   individual record, plan, full list and public IP again before writing.
+
+A preview adds no matches. Cancel a matching review to keep the original
+count, or start a confirmed run with **Keep matching checks** off to clear
+it. A failed check can clear saved progress. If the gap exceeds two
+intervals, start a fresh series. If this happens during confirmation,
+repeat the preview. Desktop and the CLI use the same private progress
+file and [timing and safety checks](#resume-matching-checks-in-the-terminal).
+If the CLI run used extra read retries, continue it in the terminal.
+
 ### Resume matching checks in the terminal
 
 Add `--resume-polls` **from the first run** to save each confirmed partial
@@ -453,8 +481,8 @@ Cancelling a matching review leaves the earlier count unchanged.
 - Keep the same plan file, account, interval, required count, verification
   and read retry settings. You can change `--checks` between runs.
   `poll_settings_changed` stops the command before asking for a key.
-  To start over, confirm a run without `--resume-polls`. Desktop always
-  starts a fresh series. A read-only preview adds no matches.
+  To start over, confirm a run without `--resume-polls`. A read-only
+  preview adds no matches.
 - Press Ctrl+C **between checks**. An early restart waits out the interval.
   A gap longer than two intervals starts over. The CLI compares system and
   monotonic clocks. A rollback or inconsistent elapsed times can stop the

@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import secrets
 import threading
+from types import SimpleNamespace
 
 import httpx
 
@@ -133,6 +134,7 @@ class _DesktopPlan(allow._HomePlan):
         super().__init__(path)
         self.stop = threading.Event()
         self.matches = 0
+        self.poll_options = None
 
     def removal_id(self, ref):
         # A stale confirmation must not settle a later move or another connection.
@@ -176,14 +178,16 @@ class HomeMaintenance:
                 return self._create(body)
             if action == 'save' and set(body) == {'action', 'confirm', 'ticket', 'sha256', 'ips', 'save'}:
                 return self._create(body)
-            if action == 'preview' and set(body) - {'verify_on_poll', 'stable_polls'} == {
+            if action == 'preview' and set(body) - {'verify_on_poll', 'stable_polls', 'resume_polls'} == {
                     'action', 'confirm', 'scope', 'interval'}:
                 seconds = body['interval']
                 verify = body.get('verify_on_poll', False)
                 stable = body.get('stable_polls')
+                resume = body.get('resume_polls', False)
                 if (type(seconds) is int and 60 <= seconds <= 86400 and type(verify) is bool
-                        and ('stable_polls' not in body or type(stable) is int and 3 <= stable <= 10)):
-                    return self._preview(body['scope'], seconds, verify, stable)
+                        and ('stable_polls' not in body or type(stable) is int and 3 <= stable <= 10)
+                        and type(resume) is bool and (not resume or stable is not None)):
+                    return self._preview(body['scope'], seconds, verify, stable, resume)
             if action == 'apply' and set(body) == {'action', 'confirm', 'ticket', 'ips', 'maintain'}:
                 return self._apply(body)
             if action == 'reconcile' and set(body) == {'action', 'confirm', 'scope', 'removal'}:
@@ -289,6 +293,8 @@ class HomeMaintenance:
                     data.pop('record', None)
                 else:
                     data.update(remaining=home.remaining, record=str(home.ids[-1]))
+                    if home.polls:
+                        data['saved_polls'] = {k: home.polls[k] for k in ('matches', 'required', 'interval', 'verify')}
                 wait = math.ceil(max(self.retry_at, home.retry_at) - allow.time.time())
                 if wait > 0:
                     data.update(blocked='rate_limited', wait_seconds=wait)
@@ -350,7 +356,7 @@ class HomeMaintenance:
             with self.lock:
                 self.previewing = False
 
-    def _preview(self, scope, interval, verify_on_poll, stable_polls):
+    def _preview(self, scope, interval, verify_on_poll, stable_polls, resume_polls):
         with self.lock:
             allow._require(not self.closed and not self.previewing and not self.active, 'busy')
             self.draft = self.preview = None
@@ -359,24 +365,45 @@ class HomeMaintenance:
             home = _DesktopPlan()
             allow._require(home.scope == scope, 'snapshot_changed')
             with allow._watch_lock(home.source.path):
-                home.load()
                 home.verify_on_poll = verify_on_poll
                 home.stable_polls = stable_polls
+                if resume_polls:
+                    home.resume_count = 0
+                    home.poll_options = SimpleNamespace(interval=interval, stable_polls=stable_polls, retry_reads=None)
+                home.load()
                 wait = math.ceil(max(self.retry_at, home.retry_at) - allow.time.time())
                 if wait > 0:
                     return dict(error='rate_limited', wait_seconds=wait)
+                if resume_polls:
+                    # Do not hold a Desktop request or unlock the vault while waiting.
+                    delay = home.poll_delay(home.poll_options, home.polls)
+                    if delay:
+                        allow._require(allow.time.time() + delay < home.expires, 'stale_snapshot')
+                        return dict(error='poll_wait', wait_seconds=math.ceil(delay))
                 key, home.binding = _credential(self.desk)
                 home.desk = self.desk
                 with httpx.HTTPTransport(trust_env=False, retries=0) as wire:
-                    reading = home.observe(allow._Webshare(wire, key, home.doc))
+                    api = allow._Webshare(wire, key, home.doc)
+                    if resume_polls:
+                        try:
+                            reading, _, _ = home.observe_polls(api, home.poll_options, confirmed=False)
+                        except allow._RateLimited as exc:
+                            if home.state.previous is not None:
+                                home.retry_at = math.ceil(allow.time.time() + exc.delay)
+                                home.save()
+                            raise
+                    else:
+                        reading = home.observe(api)
                 ticket = secrets.token_hex(24)
                 with self.lock:
                     allow._require(not self.closed, 'paused')
                     home.check()
-                    self.preview = ticket, home, interval, reading, allow.time.monotonic() + 120
+                    deadline = api.deadline if resume_polls else allow.time.monotonic() + 120
+                    self.preview = ticket, home, interval, reading, deadline
                 owner = reading[1][home.ids[-1]]
                 return dict(ticket=ticket, owner=owner['ip_address'], observed=reading[2],
-                            remaining=home.remaining, required=home.required_polls, phrases=home.phrases(interval))
+                            remaining=home.remaining, required=home.required_polls, phrases=home.phrases(interval),
+                            resume_count=home.resume_count)
         finally:
             with self.lock:
                 self.previewing = False
@@ -416,14 +443,21 @@ class HomeMaintenance:
                     if home.pending:
                         home.reconcile(api, progress)
                     else:
-                        reading = home.observe(api)
+                        poll = None
+                        if home.poll_options:
+                            reviewed = home.resume_count
+                            reading, previous, poll = home.observe_polls(api, home.poll_options, confirmed=True)
+                            if approved is not None:
+                                allow._require(reviewed == home.resume_count, 'review_expired')
+                        else:
+                            reading = home.observe(api)
                         allow._require(not home.stop.is_set(), 'paused')
                         if approved is not None:
                             allow._require(reading == approved, 'state_changed')
                             home.enroll(reading[1])
                             approved = None
                         progress['state'] = 'monitoring'
-                        previous = home.advance(api, reading, previous, progress)
+                        previous = home.advance(api, reading, previous, progress, poll=poll)
                         if previous is not None:
                             progress['state'] = 'pending'
                     del api, key

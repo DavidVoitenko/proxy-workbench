@@ -1205,7 +1205,8 @@
     if (saved === true) bar.after(hint(text('saved')));
     function reason(code, seconds) {
       if (['revoked','move_limit','stale_snapshot','paused','protected','inputs'].includes(code)) return text(code);
-      if (code === 'rate_limited') return text(code, {seconds});
+      if (code === 'poll_settings_changed') return text(code);
+      if (code === 'rate_limited' || code === 'poll_wait') return text(code, {seconds});
       if (code === 'account_unavailable' || code === 'vault_unavailable') return text('account');
       if (code === 'sync_already_claimed' || code === 'invalid_home_state') return text('unknown');
       if (code === 'busy') return uiLabel('provider.waitForTheCurrentOperationTo');
@@ -1333,7 +1334,7 @@
             }
           }));
         } else if (error) area.append(hint(reason(error, data.wait_seconds)));
-        if (!data.blocked) review(scope);
+        if (!data.blocked) review(scope, data.saved_polls);
       }
       if (!data.stopping && data.blocked !== 'revoked') {
         area.append(button(text('revoke'), () => {
@@ -1341,33 +1342,49 @@
         }));
       }
     }
-    function review(scope) {
+    function review(scope, savedPolls) {
       const interval = el('input'), polls = el('select'), verify = el('input'), box = el('div');
+      const resume = el('input');
       for (let n = 2; n <= 10; n++) polls.add(new Option(String(n), String(n)));
-      polls.addEventListener('change', () => box.replaceChildren());
+      if (savedPolls) {
+        area.append(hint(text('savedPolls', savedPolls)));
+        if (savedPolls.verify) area.append(hint(verifyOnPoll));
+        polls.value = String(savedPolls.required);
+      }
+      resume.type = 'checkbox';
+      resume.disabled = polls.value === '2';
+      resume.addEventListener('change', () => box.replaceChildren());
+      polls.addEventListener('change', () => {
+        box.replaceChildren();
+        resume.disabled = polls.value === '2';
+        if (resume.disabled) resume.checked = false;
+      });
       verify.type = 'checkbox';
       verify.addEventListener('change', () => box.replaceChildren());
       interval.type = 'number';
       interval.min = '60';
       interval.max = '86400';
-      interval.value = '300';
+      interval.value = String(savedPolls?.interval ?? 300);
       interval.required = true;
       interval.addEventListener('input', () => box.replaceChildren());
       area.append(label(text('interval'), interval), label(text('stablePolls'), polls), hint(text('stableHint')),
-        label(verifyOnPoll, verify), hint(text('previewHint')),
+        label(text('resumePolls'), resume), label(verifyOnPoll, verify), hint(text('previewHint')),
         button(text('preview'), () => {
           box.replaceChildren();
           if (!interval.reportValidity()) return;
           const seconds = interval.valueAsNumber, verify_on_poll = verify.checked, required = Number(polls.value);
+          const resumePolls = resume.checked;
           const preview = {action:'preview', scope, interval:seconds, verify_on_poll, confirm:true};
           if (required !== 2) preview.stable_polls = required;
+          if (resumePolls) preview.resume_polls = true;
           request(preview, data => {
-            if (data.required !== required) throw new Error();
+            if (data.required !== required || resumePolls !== Number.isInteger(data.resume_count)) throw new Error();
             box.append(hint(text('match', data)),
               hint(text(required === 2 ? 'risk' : 'stableRisk', {interval:seconds, required})));
+            if (resumePolls) box.append(hint(text('resumeRisk', {matches:data.resume_count})));
             confirmPhrases(box, data.phrases, 'apply', (ips, maintain) => {
               if (interval.valueAsNumber !== seconds || verify.checked !== verify_on_poll ||
-                  Number(polls.value) !== required) return;
+                  resume.checked !== resumePolls || Number(polls.value) !== required) return;
               request({action:'apply', ticket:data.ticket, ips, maintain, confirm:true}, homeIP);
             });
           });

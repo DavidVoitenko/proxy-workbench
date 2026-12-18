@@ -888,7 +888,7 @@ class _HomePlan:
     def required_polls(self):
         return self.stable_polls or 2
 
-    def advance(self, api, reading, previous, progress):
+    def advance(self, api, reading, previous, progress, *, poll=None):
         _, records, current = reading
         matches = 1
         if previous is not None:
@@ -903,6 +903,10 @@ class _HomePlan:
         if current == records[self.ids[-1]]['ip_address']:
             return None
         if matches < self.required_polls:
+            if poll is not None:
+                self.check()
+                self.polls = dict(poll, matches=matches)
+                self.save()
             return reading, matches
         try:
             self.transfer(api, reading, progress)
@@ -1114,6 +1118,7 @@ def _maintain(args, progress):
                     checks += attempts - 1  # The first attempt is the current poll.
                     print(f"Move verified. Moves left: {home.remaining}.", file=sys.stderr)
                 else:
+                    poll = None
                     if args.resume_polls:
                         reading, previous, poll = home.observe_polls(api, args, confirmed)
                     else:
@@ -1129,11 +1134,7 @@ def _maintain(args, progress):
                         home.enroll(records)
                         confirmed = True
                         progress.update(state='monitoring', remaining=home.remaining)
-                    previous = home.advance(api, reading, previous, progress)
-                    if args.resume_polls and previous:
-                        home.check()
-                        home.polls = dict(poll, matches=previous[1])
-                        home.save()
+                    previous = home.advance(api, reading, previous, progress, poll=poll)
                 checks += 1
                 if not home.remaining or checks == args.checks:
                     _require(not home.pending, 'unavailable')

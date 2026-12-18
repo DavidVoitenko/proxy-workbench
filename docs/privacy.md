@@ -10,6 +10,8 @@ The separate [macOS Personal VPN app](personal-vpn-macos.md) asks macOS to store
 
 With an approved [jsDelivr mirror](asset-catalog.md), `cdn.jsdelivr.net` receives your address and the repository, commit and object paths. Approve signed data, core files and [Desktop installers](update-mirrors.md) separately. Resumed requests may include the number of bytes already downloaded.
 
+When you opt in to [resuming Webshare checks](provider-allowlist.md), a private local file records the count, timestamps, settings and fingerprints of the destination and provider list. Protect it like the plan itself. The key and your approval do not carry over to the next run.
+
 The [offline release verifier](signing.md) reads `https://slsa.dev/provenance/v1` as a type identifier in the attestation. It makes no request to `slsa.dev`.
 
 [Scheduled private GitHub export](export-events.md) is optional. Its local preview and workflow generator send nothing. A separately installed job sends selected, checked HTTP and SOCKS5 addresses, ports and measurement times to `api.github.com` with the job token. Anyone with repository read access can copy them. Expiration and revocation stop new uploads. History and copies remain. Never put `approval.json`, the selection file or Workbench data in the repository.
