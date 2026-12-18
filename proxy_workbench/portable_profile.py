@@ -204,6 +204,12 @@ def _clear_inherited_settings():
 
 
 def transfer(base, argv, *, linux=False):
+    if argv[:1] == ['doctor'] and '--migration-plan' in argv:
+        # Run before prepare() creates folders, profile markers or SQLite probes.
+        _validate_args(argv, base / 'data')
+        _clear_inherited_settings()
+        from . import migration_plan
+        return migration_plan.run(argv[1:])
     if argv[:1] not in (['--portable-export'], ['--portable-import']):
         return None
     _clear_inherited_settings()

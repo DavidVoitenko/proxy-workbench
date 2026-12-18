@@ -1599,6 +1599,20 @@ def ensure_observation_lookup(conn):
     conn.execute(COUNTRY_INDEX.replace("CREATE INDEX ", "CREATE INDEX IF NOT EXISTS ", 1))
 
 
+def migration_workspace_bytes(version, size):
+    """Space guard shared with the stopped-profile preview, excluding the snapshot."""
+    rebuild = any(step >= version for step in DESTRUCTIVE_MIGRATIONS)
+    return 1024 * 1024 + (size if rebuild else 0)
+
+
+def backup_workspace_bytes(conn):
+    """Initial disk check for the SQLite snapshot, including its extra page."""
+    page_size = conn.execute("PRAGMA page_size").fetchone()[0]
+    pages = conn.execute("PRAGMA page_count").fetchone()[0]
+    free_pages = conn.execute("PRAGMA freelist_count").fetchone()[0]
+    return (pages - free_pages + 1) * page_size
+
+
 def _require_space(directory, required, *, backup=False):
     """Check each destination separately, including custom backup volumes."""
     error = BackupError if backup else DbError
@@ -1661,9 +1675,7 @@ def _migrate(path, backup_dir, app_version, now, create):
     # Allow for schema pages and the migration journal. Rebuilds can need
     # another database's worth of space. Recheck after the backup, which can
     # be on the same filesystem. SQLite still handles concurrent disk usage.
-    workspace = 1024 * 1024
-    if existed and any(version >= user_version for version in DESTRUCTIVE_MIGRATIONS):
-        workspace += database_bytes(path)
+    workspace = migration_workspace_bytes(user_version, database_bytes(path) if existed else 0)
     _require_space(path.parent, workspace)
     backup = None
     if existed:
@@ -1859,10 +1871,7 @@ def create_backup(source, backup_dir, *, reason="pre-migration", name=None, app_
         if conn.in_transaction:
             # VACUUM INTO cannot run inside a transaction; the caller keeps its data.
             raise BackupError(E_BACKUP_FAILED, "source connection is inside a transaction")
-        page_size = conn.execute("PRAGMA page_size").fetchone()[0]
-        pages = conn.execute("PRAGMA page_count").fetchone()[0]
-        free_pages = conn.execute("PRAGMA freelist_count").fetchone()[0]
-        _require_space(backup_dir, (pages - free_pages + 1) * page_size, backup=True)
+        _require_space(backup_dir, backup_workspace_bytes(conn), backup=True)
         # Check before creating even a temporary database. If another
         # connection commits while we copy, inspect the actual snapshot too.
         version = conn.execute("PRAGMA data_version").fetchone()[0]

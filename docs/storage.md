@@ -22,7 +22,13 @@ journal entry retains the original date, application version and backup
 path. New migrations record the new backup. A missing entry for the
 starting version is filled during the upgrade.
 
-For a separate trial, copy the source checkout without its data or
+To [try an upgrade before opening the original](doctor.md#plan-an-upgrade-of-a-stopped-database),
+run `doctor --migration-plan --data ./work` from the new version while the
+profile is stopped. For a full rehearsal of the database upgrade, add
+`--rehearse-in ./private` with an existing private directory outside the
+profile. The trial copy and its backup are unencrypted.
+
+For a separate trial of the whole application, copy the source checkout without its data or
 environment and [start it](guide.md#start-from-source-after-an-update)
 with an explicit new private `--data` directory. Changing only `HOME`
 does not redirect a source checkout's usual `data/` directory.

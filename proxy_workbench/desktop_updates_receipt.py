@@ -11,10 +11,11 @@ import secrets
 from . import desktop, desktop_updates_macos, desktop_updates_windows
 from . import update_preflight as check, vpn_distribution, workspace_records as records
 from .branding import PRODUCT_VERSION
-from .desktop_artifacts import (
-    INSTALL_DIRECTORY as DIRECTORY, FIRST_LAUNCH as PENDING, first_launch_pending as pending,
-)
+from . import desktop_artifacts
 
+DIRECTORY = desktop_artifacts.INSTALL_DIRECTORY
+PENDING = desktop_artifacts.FIRST_LAUNCH
+pending = desktop_artifacts.first_launch_pending
 FILE = 'last.json'
 _DIGEST = re.compile('[0-9a-f]{64}')
 
