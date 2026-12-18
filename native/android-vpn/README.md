@@ -57,6 +57,14 @@ listener refuses reconnection even when the network returns.
 The build verifies the APK archive, manifest, native architecture and alignment.
 These checks don't establish that Android has routed device traffic.
 
+For the [CLI transfer](../../docs/personal-vpn-android.md#export-an-encrypted-pool)
+test, run `python3 -m unittest tests.test_androidpool160` from the repository
+root as a regular macOS or Linux user with Workbench dependencies and
+`JAVA_HOME` set to JDK 21. The test passes a real CLI file to the JVM reader
+using simulated node checks. It also checks changes to the header, payload
+and tag, truncated and oversized files, an incorrect passphrase and duplicate
+rows inside an authenticated file.
+
 ### Build a disposable test APK
 
 ```sh
@@ -127,16 +135,20 @@ the following checks inside the test app's process.
    Decrypt each saved pool to check the order, retained credentials and DNS.
 5. Enable app selection. Reject empty, self and malformed entries. Clear
    the option and verify the saved pool is unchanged.
-6. Open the real Android VPN consent screen and choose the system **Cancel**
+6. Import a protected document with a fresh passphrase. Check the original
+   encrypted bytes after a wrong phrase, after cancelling the review and
+   just before approval. Confirm and verify the replacement through Keystore.
+7. Open the real Android VPN consent screen and choose the system **Cancel**
    button. Check its package, negative button ID and localized label before
    the click. If any of these cannot be verified, stop the test. Require
    consent to remain pending and the VPN service to be stopped. Never grant
    consent during this test.
-7. Confirm **Удалить пул** and verify that both the file and key are gone.
+8. Confirm **Удалить пул** and verify that both the file and key are gone.
 
 The runner deletes its documents and the host uninstalls only packages it
 successfully installed. After a disconnect or interruption, check for these
-two test packages and pending `acceptance-*.txt` fixtures before retrying.
+two test packages and pending `acceptance-*.txt` or `acceptance-*.pwb` fixtures
+before retrying.
 The command fails if the OS hides the rejection toast or consent window
 from UI automation. Only a successful device run confirms this stage.
 The separate network checks require controlled endpoints. For an isolated
@@ -146,8 +158,10 @@ network and recovery. The scripts belong in a disposable guest only.
 
 ## Import and connect
 
-1. Put a plain ASCII text file on the device using a private transfer. It
-   contains credentials. One to eight lines, LF or CRLF, 4,096 bytes total.
+1. Use [`node-port --android-pool … --encrypt-android-pool`](../../docs/personal-vpn-android.md#export-an-encrypted-pool)
+   and transfer `pool.pwb` privately. Keep its transfer phrase separate.
+   The app also accepts the original ASCII TXT with readable credentials.
+   Both carry one to eight lines, LF or CRLF, 4,096 bytes total before encryption.
    Each server must have a different IPv4 and port pair. Use this syntax,
    substituting your actual values.
 
@@ -159,7 +173,9 @@ network and recovery. The scripts belong in a disposable guest only.
    digits, underscores or hyphens. Use a lowercase DNS name matching the
    TLS certificate. Optional fields are `&security=tls` and `&type=tcp`.
    No labels, percent escapes, other settings or arbitrary profiles.
-2. Tap **Открыть файл**. Check every server. Enter the public IPv4 of a DNS
+2. Tap **Открыть файл** or **Заменить пул**. For a protected file, enter
+   the transfer phrase and tap **Расшифровать**. Cancel if you expected
+   encryption but see **Открытый TXT**. Check every server. Enter the public IPv4 of a DNS
    resolver you're authorized to use, reachable from your servers over both
    UDP and TCP port 53. Tap **Подтверждаю**. This replaces the whole pool.
    Remove the source file and other plaintext copies once import succeeds.
@@ -195,6 +211,15 @@ before dialing, returns one result and exits without applying a profile.
 No VPN service starts. Leaving the panel, changing network or reaching
 five minutes cancels the pass. Verify cancellation, a mixed pass and a
 mobile-only refusal on Wi-Fi during device acceptance.
+
+The binary transfer format starts with ASCII `PWBPOOL`, version byte
+`0x01`, 16 random salt bytes and a random 12-byte nonce. The entire
+36-byte header is additional authenticated data. PBKDF2-HMAC-SHA256 with
+600,000 iterations on the exact UTF-8 phrase derives the 32-byte key.
+AES-256-GCM encrypts the TXT and appends a 16-byte tag. The reader limits
+input to 4,148 bytes, authenticates the protected content before parsing,
+and discards a pending review when the activity pauses. No plaintext
+transfer file is created by the protected export or import.
 
 The app encrypts the stored pool with AES-256-GCM in the app's no-backup
 directory. It passes the selected entry, resolver, network mode and TUN descriptor to its

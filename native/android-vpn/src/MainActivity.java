@@ -13,6 +13,7 @@ import android.os.SystemClock;
 import android.text.InputType;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -30,6 +31,7 @@ public final class MainActivity extends Activity {
     private TextView status;
     private Button connect, cancelSwitch, stop, replace, forget, usb, check, promote, remove;
     private AlertDialog preview;
+    private int importId;
     private Recovery.Change switching;
     private CheckPanel checks;
     private UsbPanel mobile;
@@ -130,11 +132,12 @@ public final class MainActivity extends Activity {
         });
         stop = button("Отключить", () -> startService(
             new Intent(this, TunnelService.class).setAction(TunnelService.STOP)));
-        label("Только свои серверы Trojan TLS. Импортируйте локальный TXT с 1–8 строками. "
+        label("Только свои серверы Trojan TLS. Импортируйте защищённый PWB или открытый TXT с 1–8 строками. "
             + "Чтобы изменить пул, режим сети или резервирование, отключите VPN.", 15);
         promote = button("Сделать первым", () -> edit(Pool.Edit.MOVE_FIRST));
         remove = button("Исключить сервер", () -> edit(Pool.Edit.REMOVE));
         replace = button("Открыть файл", () -> {
+            if (!idle() || preview != null) return;
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
                 .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY, true);
             try { startActivityForResult(i, PICK); }
@@ -168,6 +171,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        importId++;
         dismissPreview();
         checks.stop();
         mobile.stop();
@@ -426,44 +430,121 @@ public final class MainActivity extends Activity {
         }
         if (request != PICK || result != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
-        if (!"content".equals(uri.getScheme())) return;
+        if (!"content".equals(uri.getScheme()) || !idle() || preview != null) return;
         Vault original = vault;
+        int id = ++importId;
         new Thread(() -> {
-            try (InputStream input = getContentResolver().openInputStream(uri)) {
-                Pool pool = Pool.read(input);
-                runOnUiThread(() -> { if (vault == original) review(pool); });
+            try {
+                PoolFile file;
+                try (InputStream input = getContentResolver().openInputStream(uri)) {
+                    file = new PoolFile(input);
+                }
+                runOnUiThread(() -> {
+                    if (id != importId || vault != original || !idle() || preview != null
+                            || isFinishing() || isDestroyed()) return;
+                    if (file.plain == null) unlock(file);
+                    else review(file.plain, false);
+                });
             } catch (Exception ex) {
-                runOnUiThread(() -> notice("Файл не принят. Проверьте формат, размер и дубли серверов"));
+                runOnUiThread(() -> {
+                    if (id == importId) notice("Файл не принят. Проверьте формат, размер и дубли серверов");
+                });
             }
         }).start();
     }
 
-    private void review(Pool pool) {
+    private void unlock(PoolFile file) {
+        Vault original = vault;
+        EditText password = new EditText(this);
+        password.setHint("Фраза для передачи пула");
+        password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD
+            | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        password.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        password.setSaveEnabled(false);
+        password.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        password.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);
+        password.setFilterTouchesWhenObscured(true);
+        AlertDialog window = new AlertDialog.Builder(this).setTitle("Защищённый пул")
+            .setMessage("Введите фразу, заданную при экспорте. Затем проверьте список серверов и DNS.")
+            .setView(password).setNegativeButton("Отмена", null)
+            .setPositiveButton("Расшифровать", null).create();
+        preview = window;
+        window.setOnDismissListener(d -> {
+            password.getText().clear();
+            if (preview == window) preview = null;
+        });
+        window.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        window.show();
+        Button open = window.getButton(AlertDialog.BUTTON_POSITIVE);
+        open.setFilterTouchesWhenObscured(true);
+        open.setOnClickListener(v -> {
+            if (preview != window || !window.isShowing() || vault != original || !idle() || !open.isEnabled()) return;
+            int length = password.length();
+            int count = Character.codePointCount(password.getText(), 0, length);
+            if (count < 16 || count > 128) {
+                password.setError("Нужно от 16 до 128 символов");
+                return;
+            }
+            char[] chars = new char[length];
+            password.getText().getChars(0, length, chars, 0);
+            password.getText().clear();
+            password.setEnabled(false);
+            open.setEnabled(false);
+            open.setText("Проверка…");
+            new Thread(() -> {
+                Pool result;
+                try { result = file.unlock(chars); }
+                catch (Exception failed) { result = null; }
+                Pool pool = result;
+                runOnUiThread(() -> {
+                    if (preview != window || !window.isShowing() || vault != original || !idle()) return;
+                    if (pool == null) {
+                        open.setText("Расшифровать");
+                        open.setEnabled(true);
+                        password.setEnabled(true);
+                        password.setError("Неверная фраза или файл повреждён");
+                    } else {
+                        dismissPreview();
+                        review(pool, true);
+                    }
+                });
+            }).start();
+        });
+    }
+
+    private void review(Pool pool, boolean encrypted) {
         if (isFinishing() || isDestroyed() || !idle() || preview != null) return;
         Vault original = vault;
-        StringBuilder text = new StringBuilder("Подтверждаю право использовать эти серверы и DNS. "
-            + "Сохранённый пул будет заменён.\n");
+        StringBuilder text = new StringBuilder(encrypted ? "Защищённый файл расшифрован. "
+            : "Открытый TXT содержит пароли. ");
+        text.append("Подтверждаю право использовать эти серверы и DNS. "
+            + "Сохранённый пул будет заменён. VPN останется выключен.\n");
         for (Pool.Node n : pool.nodes) text.append("\n").append(n.label());
         EditText dns = new EditText(this);
         dns.setHint("Ваш DNS · публичный IPv4");
         dns.setInputType(InputType.TYPE_CLASS_PHONE);
         dns.setSingleLine(true);
+        dns.setSaveEnabled(false);
+        dns.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        dns.setFilterTouchesWhenObscured(true);
         if (vault != null) dns.setText(vault.dns);
         AlertDialog confirm = new AlertDialog.Builder(this).setTitle("Проверка серверов")
             .setMessage(text).setView(dns).setNegativeButton("Отмена", null)
-            .setPositiveButton("Подтверждаю", null).show();
+            .setPositiveButton("Подтверждаю", null).create();
+        preview = confirm;
+        confirm.setOnDismissListener(d -> { if (preview == confirm) preview = null; });
+        confirm.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        confirm.show();
         Button approve = confirm.getButton(AlertDialog.BUTTON_POSITIVE);
         approve.setFilterTouchesWhenObscured(true);
         approve.setOnClickListener(v -> {
-            if (vault != original || !idle() || preview != null || !confirm.isShowing()) return;
+            if (vault != original || !idle() || preview != confirm || !confirm.isShowing()) return;
             try {
                 Vault.save(this, original, pool, dns.getText().toString());
-                confirm.dismiss();
                 load();
             } catch (IllegalArgumentException ex) {
                 dns.setError("Нужен публичный IPv4 без порта");
             } catch (Exception ex) {
-                confirm.dismiss();
                 notice("Не удалось подтвердить сохранение пула");
                 load();
             }

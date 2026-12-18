@@ -19,10 +19,13 @@ Install the [pinned desktop Mihomo](vpn-distribution.md) before checking.
 The phone has its own embedded core. The imported pool is stored on the device. It needs no
 connection to Desktop.
 
-**The file contains plaintext passwords.** It does not carry desktop
-destination restrictions. When you allow the VPN, other apps can send
-traffic to any destination through the selected server. Use dedicated
-credentials and a secure local transfer.
+For a password-protected transfer, use the [CLI export](#export-an-encrypted-pool)
+and a current Android build. Desktop and the CLI without the encryption
+flag still produce [plaintext TXT](#export-a-plain-text-pool).
+Both formats contain server credentials and omit desktop destination
+restrictions. When you allow the VPN, other apps can send traffic to any
+destination through the selected server. Use dedicated credentials and
+a private local transfer.
 
 For [a mix of files and subscriptions](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop)
 you can check up to eight HTTPS services that you control. Keep their order
@@ -30,28 +33,51 @@ when you export. Every selected row must pass all the services again before
 Workbench creates the file. One refusal stops the export. Workbench sends
 only the pool entries to the file. The service list stays on the computer.
 
-In the private node panel, run a check. Choose **Android pool**, review the
-passed Trojan rows, and enter their numbers in import order, e.g. `2,1`.
-Choose **Review Android pool**. Confirm ownership, credential export and
-the broader device scope, then choose **Recheck and download pool.txt**.
+### Export an encrypted pool
 
-For the command line, specify a new private output directory and preview first.
+Set `DATA` to your data directory, `CONF` to the private node file,
+`TARGET` to your HTTPS hostname and `OUTPUT` to a new directory in a
+private folder. Preview the selected Trojan/TLS rows in import order.
 
 ```sh
 proxy-workbench node-port --data "$DATA" --conf "$CONF" --target "$TARGET" \
-  --android-pool 2,1 --output "$OUTPUT"
+  --android-pool 2,1 --encrypt-android-pool --output "$OUTPUT"
 ```
 
-Check the proposed rows and target. Set `APPROVAL` to the preview's
-`confirm` value and repeat within five minutes with the same arguments.
+Check the rows and target, `"filename":"pool.pwb"` and `"encrypted":true`.
+Set `APPROVAL` to the preview's `confirm` value and repeat within five
+minutes with the same arguments.
 
 ```sh
 proxy-workbench node-port --data "$DATA" --conf "$CONF" --target "$TARGET" \
-  --android-pool 2,1 --output "$OUTPUT" --confirm "$APPROVAL" \
+  --android-pool 2,1 --encrypt-android-pool --output "$OUTPUT" --confirm "$APPROVAL" \
   --confirm-owner --confirm-credentials --confirm-device-pool
 ```
 
-The result is `$OUTPUT/pool.txt` only if all selected rows pass again.
+Enter a new, unique transfer passphrase twice at the hidden terminal
+prompts. Use 16–128 printable characters, including at least one
+non-space character. The exact characters and spaces matter. Keep the
+phrase separate from the file and server passwords. Never put it in
+the command. A missing hidden prompt or a mismatch stops the export.
+
+After all checks pass, transfer only `$OUTPUT/pool.pwb`. Workbench
+encrypts the pool in memory before staging the file. The original
+`.conf` stays as it was. If you forget the phrase, export again to a
+new directory. For [mixed sources](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-from-the-cli),
+add `--encrypt-android-pool` from the first `--android-pool` preview
+and keep it through both approvals. Changing the format invalidates
+the preview.
+
+### Export a plain text pool
+
+**The TXT contains readable server passwords.** For compatibility, omit
+`--encrypt-android-pool` from both CLI commands. Alternatively, in the
+Desktop private node panel, run a check. Choose **Android pool**, review
+the passed Trojan rows, and enter their numbers in import order, e.g. `2,1`.
+Choose **Review Android pool**. Confirm ownership, credential export and
+the broader device scope, then choose **Recheck and download pool.txt**.
+
+The CLI saves `$OUTPUT/pool.txt` only if all selected rows pass again.
 Each line contains one `trojan://PASSWORD@IPV4:PORT?sni=DNS_NAME` entry.
 Use distinct public IPv4 and port pairs, a lowercase certificate name and
 12–128 ASCII letters, digits, hyphens or underscores for the password.
@@ -60,10 +86,16 @@ rejects the entire export. You can also prepare this local file yourself.
 
 ## On the phone
 
-1. Open **Открыть файл** and choose the private file. Review the servers,
-   enter the public IPv4 of a DNS resolver you approve, and tap **Подтверждаю**.
-   The resolver must accept TCP and UDP port 53 from your servers. The
-   encrypted pool replaces any previous entries. Remove plaintext copies.
+1. While disconnected, tap **Открыть файл** or **Заменить пул** and choose
+   the local file. For `pool.pwb`, enter the transfer phrase and tap
+   **Расшифровать**. If the review shows **Открытый TXT** when you expected
+   a protected file, cancel. Check each server and the public IPv4 of a
+   DNS resolver you approve. It must accept TCP and UDP port 53 from your
+   servers. Tap **Подтверждаю** to replace the entire saved pool. A wrong
+   phrase, a damaged protected file or **Отмена** keeps the saved pool.
+   Leaving the app closes the review. Import starts no VPN or server
+   check. The phone stores the approved pool under an Android Keystore
+   key. Remove unneeded transfer files and plaintext copies.
 2. You can [edit the saved pool](#edit-the-saved-pool) before connecting.
    Choose a server manually or [check the pool first](#check-the-pool-before-connecting).
    To allow trying the rest of the approved list after
@@ -400,6 +432,15 @@ certificates were refused. No physical USB or cellular interface was
 involved in that check.
 
 ## Verification scope
+
+The [CLI and JVM transfer test](../tests/test_androidpool160.py) used
+simulated node checks and a Unicode passphrase. The Java reader rejected
+the wrong phrase, edits to the header, ciphertext or tag, invalid sizes
+and duplicate rows. On an isolated Android 13 guest without a network
+adapter, a test build imported a protected CLI file through a content URI.
+A wrong phrase and a cancelled review left the previous encrypted bytes
+unchanged. Confirmation replaced the saved credentials. A test supplied
+the document in place of the system picker. Physical phones remain untested.
 
 A Linux ARM64 guest without an external adapter ran Workbench with two
 test servers. The CLI refused missing permissions, rejected a reordered

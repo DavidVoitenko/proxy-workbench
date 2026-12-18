@@ -1,13 +1,17 @@
 """Reviewed Trojan/TLS rows for the separate Android client. No network or filesystem I/O."""
 from __future__ import annotations
 
+import hashlib
 import re
+import secrets
 
 from . import vpn_core, vpn_nodes
 from .vpn_exits import VpnError
 
 
 FILENAME = 'pool.txt'
+ENCRYPTED_FILENAME = 'pool.pwb'
+MAGIC = b'PWBPOOL\x01'
 
 
 def numbers(selection):
@@ -43,3 +47,17 @@ def render(selection, nodes):
     if len(data) > 4096 or vpn_nodes.parse(data) != tuple(node for _, node in entries):
         raise VpnError('incompatible_android_pool')
     return vpn_core.PrivateConfig(data)
+
+
+def encrypt(profile, passphrase):
+    """PoolFile.java v1. Authenticate the entire fixed header and the canonical TXT together."""
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    if not 16 <= len(passphrase) <= 128 or not passphrase.strip() or not passphrase.isprintable():
+        raise VpnError('invalid_passphrase')
+    salt = secrets.token_bytes(16)
+    nonce = secrets.token_bytes(12)
+    header = MAGIC + salt + nonce
+    key = hashlib.pbkdf2_hmac('sha256', passphrase.encode('utf-8'), salt, 600_000, dklen=32)
+    sealed = AESGCM(key).encrypt(nonce, profile.to_bytes(), header)
+    return vpn_core.PrivateConfig(header + sealed)
