@@ -1,0 +1,271 @@
+'use strict';
+
+// Deleting local data used to be one click: the server removed the database,
+// every generation and the logs, and only then printed what had gone.  The
+// preview comes first, it says how many bytes are involved, and it can be
+// cancelled without a single file being touched.
+async function clearLocalData() {
+  const box = $('cleanup-preview-box');
+  try {
+    const preview = await api('/api/maintenance/cleanup-preview');
+    if (box) box.hidden = false;
+    renderCleanupPreview(preview);
+    await poll();
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
+function renderCleanupPreview(preview) {
+  const list = $('cleanup-preview-list');
+  const total = $('cleanup-preview-total');
+  const remove = (preview && preview.remove) || [];
+  const protectedFiles = (preview && preview.protected) || [];
+  if (list) {
+    const rows = remove.map(item => `<div class="maint-row">
+        <span class="maint-name">${esc(item.name)}</span>
+        <span class="maint-size">${esc(humanBytes(item.bytes))}</span>
+      </div>`);
+    const kept = protectedFiles.map(item => `<div class="maint-row is-kept">
+        <span class="maint-name">${esc(item.name)}</span>
+        <span class="maint-size">${esc(humanBytes(item.bytes))} — ${esc(item.reason)}</span>
+      </div>`);
+    list.innerHTML = rows.join('') + (kept.length
+      ? `<h4 class="maint-subhead">${esc(t('maint.protected'))}</h4>${kept.join('')}`
+      : '');
+  }
+  if (total) total.textContent = t('maint.total', {size: humanBytes(preview && preview.total_bytes)});
+  toast(t('maint.cleanupAsked'));
+}
+
+const applyLocalCleanup = async () => {
+  const button = $('cleanup-apply');
+  button.disabled = true;
+  try {
+    const result = await api('/api/maintenance/cleanup', {});
+    toast(t('maint.cleanupDone', {count: (result.removed || []).length}));
+    const box = $('cleanup-preview-box');
+    if (box) box.hidden = true;
+    await poll();
+  } catch (error) {
+    toast(error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+};
+
+let localBackups = [];
+let backupNotice = null;
+let backupsBusy = false;
+let selectedRestoreBackup = null;
+let restoreInputRevision = 0;
+let restorePreviewRequest = null;
+
+function listedRestoreBackup() {
+  return selectedRestoreBackup && localBackups.find(backup =>
+    backup.path === selectedRestoreBackup.path && backup.sha256 === selectedRestoreBackup.sha256);
+}
+
+function renderLocalBackups() {
+  const selector = $('restore-backup');
+  if (!selector) return;
+  const options = localBackups.map(backup => {
+    const date = new Date(backup.created_at * 1000).toLocaleString(lang);
+    const filename = backup.path.split(/[/\\]/).pop();
+    return new Option(`${date} · ${humanBytes(backup.bytes)} · ${filename}`, backup.path);
+  });
+  selector.replaceChildren(selector.options[0], ...options);
+  selector.value = listedRestoreBackup()?.path || '';
+  selector.disabled = !options.length;
+  $('backup-status').textContent = backupNotice?.message
+    ?? (backupNotice ? t(backupNotice.key, backupNotice.values) : '');
+}
+
+async function loadBackups(create = false) {
+  if (backupsBusy || !$('restore-backup')) return;
+  const createButton = $('backup-create');
+  const refreshButton = $('backup-refresh');
+  backupsBusy = createButton.disabled = refreshButton.disabled = true;
+  backupNotice = {key: create ? 'maint.backupBusy' : 'maint.backupLoading'};
+  renderLocalBackups();
+  try {
+    if (create) {
+      const backup = await api('/api/maintenance/backup', {}, {timeoutMs: 120000});
+      localBackups = [backup, ...localBackups.filter(item => item.path !== backup.path)];
+      backupNotice = {key: 'maint.backupDone', values: {path: backup.path}};
+    } else {
+      const result = await api('/api/maintenance/backups', {});
+      localBackups = result.backups;
+      backupNotice = localBackups.length ? null : {key: 'maint.backupEmpty'};
+      if (selectedRestoreBackup && !listedRestoreBackup()) {
+        invalidateRestorePreview();
+        backupNotice = {key: 'maint.backupSelectionChanged'};
+      }
+    }
+  } catch (error) {
+    backupNotice = {message: error.message};
+  } finally {
+    backupsBusy = createButton.disabled = refreshButton.disabled = false;
+    renderLocalBackups();
+  }
+}
+
+function invalidateRestorePreview() {
+  restoreInputRevision += 1;
+  restorePreviewRequest = null;
+  $('restore-apply').disabled = true;
+  $('restore-preview-box').hidden = true;
+}
+
+function restoreSourceChanged() {
+  if (backupNotice?.key === 'maint.backupSelectionChanged') {
+    backupNotice = localBackups.length ? null : {key: 'maint.backupEmpty'};
+    renderLocalBackups();
+  }
+  invalidateRestorePreview();
+}
+
+function currentRestoreRequest() {
+  const source = $('restore-source').value;
+  const target = $('restore-target').value.trim();
+  if (selectedRestoreBackup?.path === source) {
+    return {source, target, backup_sha256: selectedRestoreBackup.sha256};
+  }
+  return {source: source.trim(), target};
+}
+
+const selectRestoreBackup = () => {
+  const backup = localBackups.find(item => item.path === $('restore-backup').value);
+  if (!backup) return;
+  selectedRestoreBackup = backup;
+  $('restore-source').value = backup.path;
+  restoreSourceChanged();
+};
+
+const editRestoreSource = () => {
+  selectedRestoreBackup = null;
+  $('restore-backup').value = '';
+  restoreSourceChanged();
+};
+
+const previewRestore = async () => {
+  const button = $('restore-preview');
+  if (button.disabled) return;
+  button.disabled = true;
+  invalidateRestorePreview();
+  const revision = restoreInputRevision;
+  const request = currentRestoreRequest();
+  try {
+    const preview = await api('/api/maintenance/restore-preview', request);
+    if (restoreInputRevision !== revision) return;
+    const box = $('restore-preview-box');
+    if (box) box.hidden = false;
+    const list = $('restore-preview-list');
+    if (list) {
+      list.innerHTML = (preview.files || []).map(item =>
+        `<div class="maint-row"><span class="maint-name">${esc(item[0])}</span>
+          <span class="maint-size">${esc(humanBytes(item[1]))}</span></div>`).join('');
+    }
+    const note = $('restore-preview-note');
+    if (note) {
+      note.textContent = (preview.conflicts || []).length
+        ? t('maint.restoreConflicts', {names: (preview.conflicts || []).join(', ')})
+        : t('maint.restoreNote', {size: humanBytes(preview.total_bytes), target: preview.target_path});
+    }
+    restorePreviewRequest = preview.ok && preview.total_bytes ? request : null;
+    $('restore-apply').disabled = !restorePreviewRequest;
+  } catch (error) {
+    if (restoreInputRevision === revision) toast(error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+};
+
+const applyRestore = async () => {
+  const button = $('restore-apply');
+  const request = restorePreviewRequest;
+  if (button.disabled || !request) return;
+  const current = currentRestoreRequest();
+  if (request.source !== current.source || request.target !== current.target ||
+      request.backup_sha256 !== current.backup_sha256) {
+    invalidateRestorePreview();
+    return;
+  }
+  invalidateRestorePreview();
+  const previewButton = $('restore-preview');
+  previewButton.disabled = true;
+  try {
+    const result = await api('/api/maintenance/restore', request);
+    if (!result.verified) throw new Error(t('maint.backupVerificationFailed'));
+    const target = (result.preview && result.preview.target_path) || '';
+    toast(t('maint.restoreDone', {target}));
+  } catch (error) {
+    toast(error.message, true);
+  } finally {
+    previewButton.disabled = false;
+  }
+};
+
+let movePreviewRequest = null;
+let moveInputRevision = 0;
+
+function invalidateMovePreview() {
+  moveInputRevision += 1;
+  movePreviewRequest = null;
+  $('move-apply').disabled = true;
+  $('move-preview-box').hidden = true;
+}
+
+const previewDataMove = async () => {
+  const button = $('move-preview');
+  if (button.disabled) return;
+  button.disabled = true;
+  invalidateMovePreview();
+  const revision = moveInputRevision;
+  const target = $('move-target').value.trim();
+  try {
+    const preview = await api('/api/maintenance/data-path', {target, apply: false});
+    if (revision !== moveInputRevision || target !== $('move-target').value.trim()) return;
+    if (preview.ok && preview.review_sha256 && preview.total_bytes) {
+      movePreviewRequest = {target, review_sha256: preview.review_sha256, apply: true};
+    }
+    const note = preview.conflicts.length
+      ? t('maint.restoreConflicts', {names: preview.conflicts.join(', ')})
+      : t('maint.moveNote', {size: humanBytes(preview.total_bytes), target: preview.target_path}) +
+        ' · TXT × ' + fmt(preview.staged_inputs);
+    $('move-preview-note').textContent = note;
+    $('move-preview-box').hidden = false;
+    $('move-apply').disabled = !movePreviewRequest;
+  } catch (error) {
+    if (revision === moveInputRevision) toast(error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+};
+
+const applyDataMove = async () => {
+  const request = movePreviewRequest;
+  if ($('move-apply').disabled || !request) return;
+  invalidateMovePreview();
+  const target = $('move-target');
+  if (target.value.trim() !== request.target) return;
+  $('move-preview').disabled = true;
+  target.disabled = true;
+  try {
+    const result = await api('/api/maintenance/data-path', request);
+    if (!result.applied || !result.verified || !result.backup_path || !result.target_path) {
+      throw new Error(t('maint.backupVerificationFailed'));
+    }
+    const note = t('maint.moveDone', {
+      target: result.target_path, note: t('maint.backupDone', {path: result.backup_path})
+    });
+    $('move-preview-note').textContent = note + ' · SHA-256 ' + result.backup_sha256;
+    $('move-preview-box').hidden = false;
+    toast(note);
+  } catch (error) {
+    toast(error.message, true);
+  } finally {
+    target.disabled = false;
+    $('move-preview').disabled = false;
+  }
+};
