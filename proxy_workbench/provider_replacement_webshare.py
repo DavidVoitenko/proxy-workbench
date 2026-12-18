@@ -183,6 +183,18 @@ def _body(endpoint, *, dry_run):
             'replace_with': [{'type': 'any', 'count': 1}], 'dry_run': dry_run}
 
 
+def _echo_key(reply):
+    """Match both documented single-IP echoes without widening the approved set."""
+    selector = reply.get('to_replace')
+    if (type(selector) is dict and selector.keys() == {'type', 'ip_addresses'}
+            and selector['type'] == 'ip_address' and type(selector['ip_addresses']) is list
+            and len(selector['ip_addresses']) == 1 and type(selector['ip_addresses'][0]) is str):
+        selector = dict(selector, count=1)
+    # JSON encoding distinguishes true and 1, and also 1.0 and 1. Match the
+    # original request including the IP, replacement quantity and dry-run flag.
+    return _digest(dict(dry_run=reply.get('dry_run'), to_replace=selector, replace_with=reply.get('replace_with')))
+
+
 def _client(token):
     headers = {'Authorization': 'Token ' + token, 'Accept-Encoding': 'identity', 'Accept': 'application/json'}
     return httpx.Client(headers=headers, trust_env=False, follow_redirects=False, timeout=6)
@@ -205,10 +217,7 @@ def _validate(reply, body, request_id, plan_id):
              and _positive(reply.get('plan_id', plan_id)) and reply.get('plan_id', plan_id) == plan_id
              and reply.get('dry_run') is True and reply.get('completed_at') is None
              and state in ('validating', 'validated', 'failed')
-             and reply.get('to_replace') == body['to_replace']
-             and reply.get('replace_with') == body['replace_with']
-             and type(reply['to_replace']['count']) is int
-             and type(reply['replace_with'][0]['count']) is int, 'preview_mismatch')
+             and _echo_key(reply) == _digest(body), 'preview_mismatch')
     if state != 'failed':
         _require(not reply.get('error') and not reply.get('error_code'), 'preview_mismatch')
         for field in ('proxies_removed', 'proxies_added'):
@@ -391,8 +400,7 @@ def _find_job(conn, client, deadline, plan_id, body_key, started):
                 continue
             _require(type(row.get('dry_run')) is bool and isinstance(row.get('to_replace'), dict)
                      and isinstance(row.get('replace_with'), list), 'job_list_incomplete')
-            echo = {field: row.get(field) for field in ('dry_run', 'to_replace', 'replace_with')}
-            if _digest(echo) != body_key:
+            if _echo_key(row) != body_key:
                 continue
             created = _job_time(row.get('created_at'), 'job_list_incomplete')
             if started <= created <= min(started + 30, time.time()):
@@ -561,11 +569,9 @@ def _progress(reply, job):
     state = reply.get('state')
     request_id = reply.get('id')
     plan = reply.get('plan_id', job['plan_id'])
-    echo = {'dry_run': reply.get('dry_run'), 'to_replace': reply.get('to_replace'),
-            'replace_with': reply.get('replace_with')}
     _require(_positive(request_id) and request_id != job['preview_id']
              and (job['request_id'] is None or request_id == job['request_id'])
-             and _positive(plan) and plan == job['plan_id'] and _digest(echo) == job['body_key']
+             and _positive(plan) and plan == job['plan_id'] and _echo_key(reply) == job['body_key']
              and state in ('validating', 'validated', 'processing', 'completed', 'failed'),
              'submission_mismatch')
     if state != 'failed':

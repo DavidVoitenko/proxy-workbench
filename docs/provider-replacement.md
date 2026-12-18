@@ -703,6 +703,13 @@ replacement. Webshare receives the plan ID and proxy IP and can keep a
 record of the calculation. Workbench sends no check history or service URLs.
 The estimate cannot submit a real replacement, buy anything or change plan settings.
 
+When checking a response, Workbench accepts the [single-IP selector](https://apidocs.webshare.io/proxy-replacement/proxy_replacement)
+with an explicit count of one or with the count omitted, as in the
+[provider's create example](https://apidocs.webshare.io/proxy-replacement/proxy_replacement/proxy_replacement_create).
+The list must contain exactly the approved IP. The replacement count,
+mode and provider totals must still match. This also applies when looking
+up a lost reply. A missing field never triggers a second submission.
+
 - `validated` means Webshare estimated one address removed and one added.
   The counts are hypothetical. The local allowance and submission log
   stay unchanged. Do not record this result as `submitted`.
