@@ -75,6 +75,11 @@ environment of the process that launches Workbench.
 
 ## Check HTTPS access from a phone
 
+On minimal Linux systems the TLS loader can use `/proc/self/fd` when
+`/dev/fd` is missing. The certificate and key must still pass the same
+ownership and permission checks. If neither directory is available,
+Workbench cannot open the secure listener.
+
 Set the five variables above and enable `PROXY_WORKBENCH_VPN_PREVIEW=1`.
 Open **Sources → VPN setup → Phone connectivity check** and select
 **Create check link**. Review the confirmation before the listener opens.

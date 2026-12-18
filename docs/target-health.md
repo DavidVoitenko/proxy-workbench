@@ -300,6 +300,15 @@ that boundary give `extended_window`. `jobs` counts the jobs contributing
 to a conclusive finding. A false `latest_window_fresh` means the review
 cannot establish current conditions. Reading the report sends no requests.
 
+In a loopback exercise with three independent CONNECT listeners, two
+HTTPS names and a test CA, the second service returned 500 on all three
+paths and directly. The review reported `shared`. When the same paths
+succeeded without a new direct check, the event was `paths_recovered`.
+A certificate for the wrong name on one path then identified that path
+only. A separate run with 503 stopped the job with `TARGET_UNAVAILABLE`
+and left all three items pending. The DNS answers and spacing between
+windows were simulated. The TCP, TLS and HTTP exchanges were real.
+
 #### Compare a service with its controls and follow recovery
 
 For a service you operate, use a saved profile where that service was

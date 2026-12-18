@@ -6,6 +6,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Reserve each client port until startup. Let Linux load verified TLS files through procfs on minimal systems and deliver an HTTP refusal for a rejected small JSON request.
 - Diagnose failures for each service and retry selected IPv6 measurements. Read saved wait limits offline, filter by earlier ProxyBroker reports and decode fewer results for small private searches.
 - Check which HTTPS ports received requests and which DNS subscriptions still need a refresh. Verify device files offline and retry interrupted TCP setup for approved SSH profiles.
 - Reuse verified components across signed data releases. Create a new backup of current data if the previous recovery file disappeared during an update.

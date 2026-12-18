@@ -69,8 +69,12 @@ def _load(address, cert, key):
         chain_bytes, secret_bytes = chain.read(cstat.st_size + 1), secret.read(kstat.st_size + 1)
         chain.seek(0)
         secret.seek(0)
+        # Minimal Linux images may mount procfs without the /dev/fd link.
+        fd_dir = '/dev/fd'
+        if sys.platform == 'linux' and not os.path.isdir(fd_dir):
+            fd_dir = '/proc/self/fd'
         return cert, key, *_server_context(address, chain_bytes, secret_bytes,
-                                            f'/dev/fd/{chain.fileno()}', f'/dev/fd/{secret.fileno()}')
+                                            f'{fd_dir}/{chain.fileno()}', f'{fd_dir}/{secret.fileno()}')
 
 
 def _current(cert, key):

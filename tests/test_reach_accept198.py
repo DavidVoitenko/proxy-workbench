@@ -143,8 +143,9 @@ class RecipientLink(unittest.TestCase):
                 expect(panel.nth(i)).to_contain_text('HTTPS ' + str(port))
         expect(page.locator('#reachability')).to_contain_text('cannot verify a VPN connection')
         expect(phone.locator('#results li').last).to_contain_text('Нет подтверждения')
-        expect(page.locator('#reach-entries li').last).to_contain_text('No confirmation')
+        expect(page.locator('#reach-entries li').last).to_contain_text('No valid request received before the report.')
         status = self.post('reach-status')
+        self.assertIs(status['entries'][-1]['request_received'], False)
         self.assertEqual([r['state'] for r in status['entries']], ['confirmed', 'confirmed', 'failed'])
         for marker in (ticket, report['challenge'], report['proofs'][0], self.tls.host):
             self.assertNotIn(marker, json.dumps(status))

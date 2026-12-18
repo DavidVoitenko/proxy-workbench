@@ -326,6 +326,11 @@ protocol share one test per client.
 | HTTPS | Authenticated HTTP CONNECT inside TLS to the local Mihomo proxy |
 | SOCKS5h | Refused by the structured profile check before launch |
 
+For a local pair, Workbench reserves both input ports while writing the
+configurations. It releases each port just before starting its process
+and checks the listener owner. If another process acquired a port, the
+check cannot confirm the pair. Stop competing work and retry the preview.
+
 For HTTPS the selected client establishes TLS directly to a temporary
 Mihomo listener on `127.0.0.1`. Workbench generates a fresh, short-lived
 self-signed certificate for that IP for each pair. The Mihomo client checks

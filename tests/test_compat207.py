@@ -1,6 +1,7 @@
 """One real, isolated server/client exchange per protocol of the approved device bundle."""
 import json
 import os
+import socket
 import subprocess
 import sys
 import unittest
@@ -42,7 +43,16 @@ class ProfileMatrixTests(unittest.TestCase):
         self.args = ['--client', 'clash', '--client', self.target, *self.options]
 
     def test_mixed_profiles_use_both_protocols_for_each_pinned_pair(self):
-        with patch.object(loopback, '_run', wraps=loopback._run) as launches:
+        launch = loopback._run
+
+        def check_reservation(*args, reservation, **kwargs):
+            address = ('127.0.0.1', args[2])
+            self.assertEqual(reservation.getsockname(), address)
+            with socket.socket() as other, self.assertRaises(OSError):
+                other.bind(address)
+            return launch(*args, reservation=reservation, **kwargs)
+
+        with patch.object(loopback, '_run', side_effect=check_reservation) as launches:
             preview = self.cli(*self.args)
         for row in preview['clients']:
             self.assertEqual(row['client_check']['loopback_protocols'], {'http': 'passed', 'socks5': 'passed'}, row)

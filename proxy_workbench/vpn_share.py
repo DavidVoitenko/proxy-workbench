@@ -690,14 +690,24 @@ def _handler(share):
             self._json_request(allowed)
 
         def _json_request(self, allowed):
+            lengths = self.headers.get_all('Content-Length', [])
+            if (len(lengths) != 1 or not re.fullmatch('[1-9][0-9]{0,2}', lengths[0])
+                    or 'Transfer-Encoding' in self.headers or 'Expect' in self.headers):
+                return self._send(403)
+            size = int(lengths[0])
             if (not self._addressed() or self.path not in allowed
                     or self.headers.get_all('Origin') != [share.settings.origin]
-                    or self.headers.get_all('Content-Type') != ['application/json']
-                    or len(self.headers.get_all('Content-Length', [])) != 1
-                    or not re.fullmatch('[1-9][0-9]{0,2}', self.headers.get('Content-Length', ''))):
-                return self._send(403)
+                    or self.headers.get_all('Content-Type') != ['application/json']):
+                self._send(403)
+                # Closing with unread TLS data can reset the connection on
+                # Linux before the client sees the refusal. Discard at most
+                # one small record without parsing or extending the request.
+                with suppress(OSError):
+                    self.connection.settimeout(0.1)
+                    self.rfile.read1(size)
+                return
             try:
-                raw = self.rfile.read(int(self.headers['Content-Length']))
+                raw = self.rfile.read(size)
                 body = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
                 if type(body) is not dict:
                     raise VpnError('denied')
