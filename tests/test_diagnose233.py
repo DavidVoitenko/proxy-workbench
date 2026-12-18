@@ -43,6 +43,80 @@ class ServiceReview(unittest.TestCase):
         self.assertEqual(self.review(key)['finding'], 'shared')
         self.get.assert_awaited_once()
 
+    def test_confirm_recovery_requires_exact_service_and_separate_approval(self):
+        self.second()
+        at = self.at
+        key = self.job([200] * 3, None)
+        self.get.reset_mock()
+        self.dns.reset_mock()
+        self.get.return_value = httpx.Response(200)
+        with patch('time.time', return_value=at + 4):
+            args = self.args(key)
+            self.cli(*args, error='control_first')
+            self.cli(*args[:-1], '--confirm-recovery', error='invalid_arguments')
+            self.cli(*args, '--confirm-recovery', '--confirm-recovery', error='invalid_arguments')
+            self.cli(*self.args(key, 1, 'one'), '--confirm-recovery', error='control_recovery')
+            self.cli(*self.args(key, 2, 'one'), '--confirm-recovery', error='control_target')
+            self.dns.assert_not_called()
+            self.assertEqual(self.review(key)['event'], 'paths_recovered')
+            self.assertEqual(self.cli(*args, '--confirm-recovery'), dict(saved=True, service=2, http_status=200))
+            self.assertEqual(self.review(key)['event'], 'recovery')
+            self.cli(*args, '--confirm-recovery', error='control_exists')
+        self.get.assert_awaited_once()
+
+    def test_direct_failure_after_path_recovery_is_not_a_recovery(self):
+        self.second()
+        at = self.at
+        key = self.job([200] * 3, None)
+        self.get.return_value = httpx.Response(500)
+        with patch('time.time', return_value=at + 4):
+            self.cli(*self.args(key), '--confirm-recovery')
+            result = self.review(key)
+            self.assertEqual(result['finding'], 'direct_only')
+            self.assertNotIn('event', result)
+
+    def test_clean_jobs_cannot_authorize_recovery_or_direct_body(self):
+        at = self.at
+        key = self.job([200] * 3, None)
+        with patch('time.time', return_value=at + 4):
+            args = self.args(key)
+            self.cli(*args, '--confirm-recovery', error='control_recovery')
+            self.cli(*args[:6], '--direct-body', args[9], *args[10:], '--confirm-recovery',
+                     error='invalid_arguments')
+        self.dns.assert_not_called()
+        self.get.assert_not_called()
+
+    def test_older_or_expired_job_cannot_be_used_for_recovery(self):
+        self.second()
+        at = self.at
+        key = self.job([200] * 3, None)
+        self.at -= 80
+        self.job([200] * 3, None)
+        self.dns.reset_mock()
+        self.get.reset_mock()
+        with patch('time.time', return_value=at + 15):
+            self.cli(*self.args(key), '--confirm-recovery', error='control_recovery')
+        with patch('time.time', return_value=at + 60):
+            self.cli(*self.args(key), '--confirm-recovery', error='control_expired')
+        self.dns.assert_not_called()
+        self.get.assert_not_called()
+
+    def test_previous_control_changed_before_get_revokes_recovery(self):
+        first = self.second()
+        at = self.at
+        key = self.job([200] * 3, None)
+        self.get.reset_mock()
+
+        def invalidate(*_):
+            self.conn.execute("DELETE FROM checkpoint WHERE job_id=? AND name='direct_http_v1'", (first,))
+            self.conn.commit()
+            return {'ok': True}
+
+        self.tcp.side_effect = invalidate
+        with patch('time.time', return_value=at + 4):
+            self.cli(*self.args(key), '--confirm-recovery', error='control_recovery')
+        self.get.assert_not_called()
+
     def test_confirmed_recovery_and_one_broken_path(self):
         self.job([500] * 3, 500)
         result = self.review(self.job([200] * 3, 200), 0)

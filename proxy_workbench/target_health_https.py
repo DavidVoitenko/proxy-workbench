@@ -313,8 +313,8 @@ def _signature(job, index):
     direct = service['direct_comparison']
     finding = direct['finding']
     if finding == 'unknown':
-        # The explicit service check requires a failure. When a subsequent job
-        # succeeds, the only new evidence may be the original paths passing.
+        # Without a separately confirmed recovery check, a subsequent job
+        # can establish only that the original paths are working again.
         checked = job['https'][job['https_index']]['direct_comparison']
         if (direct['reason'] in ('first_target_only', 'control_missing')
                 and all(s['finding'] == 'passed' for s in job['https'])

@@ -85,7 +85,9 @@ bindings and check metadata locally. A [Windows Kerberos port](corporate-pac.md)
 can identify your signed-in account to the approved corporate proxy.
 `proxy.corp.example` is a placeholder for the server approved by your
 organization. Check its exact name and service principal before signing in.
-A [direct control](target-health.md) reveals your direct IP. A
+A [direct control](target-health.md) reveals your direct IP. This includes
+an optional recovery check with `--confirm-recovery`. The status check
+sends one GET to your approved service. The URL can remain in shell history. A
 [diagnostic HAR](owner-fetch.md) can retain the explicitly approved
 test JSON and selected headers. Treat exported files as private.
 

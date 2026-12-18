@@ -128,7 +128,7 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 ## First check
 
-**Source checkout.** Use [the service report](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#did-the-service-recover-or-did-one-proxy-path-fail) to distinguish one failed proxy from a shared HTTP error. In a saved [IPv6 site and echo check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#recheck-selected-site-or-echo-results), preview failed measurements and repeat just the selected checks.
+**Source checkout.** Use [the service report](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#did-the-service-recover-or-did-one-proxy-path-fail) to distinguish one failed proxy from a shared HTTP error. After `paths_recovered`, [confirm recovery](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#confirm-a-service-recovery) only if you agree to reveal your direct IP to your service. In a saved [IPv6 site and echo check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#recheck-selected-site-or-echo-results), preview failed measurements and repeat just the selected checks.
 
 **Source checkout.** In **Gateway → Personal nodes**, [review up to four of your own HTTPS subscriptions](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#check-private-https-subscriptions-in-desktop). Keep each file, hostname and digest together. For a local evaluation of saved measurements, use [Check exit trust](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-policy.md#check-the-same-files-in-desktop).
 

@@ -6,6 +6,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Confirm recovery after a shared service failure with one separately approved direct status check on the latest matching job.
 - Reserve each client port until startup. Let Linux load verified TLS files through procfs on minimal systems and deliver an HTTP refusal for a rejected small JSON request.
 - Diagnose failures for each service and retry selected IPv6 measurements. Read saved wait limits offline, filter by earlier ProxyBroker reports and decode fewer results for small private searches.
 - Check which HTTPS ports received requests and which DNS subscriptions still need a refresh. Verify device files offline and retry interrupted TCP setup for approved SSH profiles.

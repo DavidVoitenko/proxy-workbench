@@ -128,7 +128,7 @@ proxy-workbench
 
 ## Первая проверка
 
-**Рабочая ветка.** В [отчёте по сервису](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#did-the-service-recover-or-did-one-proxy-path-fail) можно отличить отказ одного прокси от общей ошибки HTTP. Для [парной проверки IPv6](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#recheck-selected-site-or-echo-results) откройте список неудачных измерений и повторите только выбранные.
+**Рабочая ветка.** В [отчёте по сервису](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#did-the-service-recover-or-did-one-proxy-path-fail) можно отличить отказ одного прокси от общей ошибки HTTP. При `paths_recovered` можно [подтвердить восстановление](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#confirm-a-service-recovery) прямым запросом. Ваш сервис увидит ваш IP. Для [парной проверки IPv6](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#recheck-selected-site-or-echo-results) откройте список неудачных измерений и повторите только выбранные.
 
 **Рабочая ветка.** В разделе «Шлюз → Мои узлы» [сверьте до четырёх личных HTTPS-подписок](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#check-private-https-subscriptions-in-desktop). У каждой свой файл, имя сервера и контрольная сумма. Для локального разбора замеров откройте [«Проверить доверие к выходам»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-policy.md#check-the-same-files-in-desktop).
 

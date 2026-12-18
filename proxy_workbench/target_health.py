@@ -1156,9 +1156,11 @@ def _parser():
     direct.add_argument('--direct-body', action=_Once, metavar='URL',
                         help='confirm the exact first HTTPS URL for a bounded body check on a failed --job-id and --item')
     direct.add_argument('--direct-service', action=_Once, metavar='URL',
-                        help='confirm the exact saved HTTPS URL for one status check on a failed --job-id and --item')
+                        help='confirm the exact saved HTTPS URL for one status check on a failed item or an approved recovery')
     parser.add_argument('--service', action=_Once, type=int, metavar='N',
                         help='profile service number, starting at 1 (required only with --direct-service)')
+    parser.add_argument('--confirm-recovery', action=_Once, nargs=0,
+                        help='allow one --direct-service check after a shared HTTP failure and path recovery in this profile')
     parser.add_argument('--confirm-owner', action=_Once, nargs=0,
                         help='confirm you own this service and authorize the check')
     parser.add_argument('--confirm-direct', action=_Once, nargs=0,
@@ -1400,17 +1402,19 @@ def main(argv=None):
                 or args.control is not None and not (args.item and args.job_id and _timestamp(args.control_at))):
             raise ValueError
         if (args.direct_body is not None or args.direct_service is not None or args.service is not None
-                or args.confirm_owner or args.confirm_direct):
+                or args.confirm_owner or args.confirm_direct or args.confirm_recovery):
             from . import local_failures, target_health_direct
             if (not (args.data and args.job_id and args.item and (args.direct_body or args.direct_service)
                      and args.confirm_owner and args.confirm_direct)
                     or (args.direct_service is None) != (args.service is None)
+                    or args.confirm_recovery and args.direct_service is None
                     or args.service is not None and not 1 <= args.service <= 20
                     or args.recovery or args.batch or args.control is not None):
                 raise ValueError
             try:
                 report = target_health_direct.measure(_local_path(args.data), args.job_id, args.item,
-                                                      args.direct_body or args.direct_service, service=args.service)
+                                                      args.direct_body or args.direct_service, service=args.service,
+                                                      confirm_recovery=bool(args.confirm_recovery))
             except local_failures.LocalFailureError as exc:
                 error = exc.code
                 raise

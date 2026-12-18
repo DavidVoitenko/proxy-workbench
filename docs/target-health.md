@@ -307,7 +307,7 @@ succeeded without a new direct check, the event was `paths_recovered`.
 A certificate for the wrong name on one path then identified that path
 only. A separate run with 503 stopped the job with `TARGET_UNAVAILABLE`
 and left all three items pending. The DNS answers and spacing between
-windows were simulated. The TCP, TLS and HTTP exchanges were real.
+windows were simulated. The TCP, TLS and HTTP exchanges were real. In a second run, an explicitly approved [direct check after the outage](#confirm-a-service-recovery) returned 200 and the event changed to `recovery`.
 
 #### Compare a service with its controls and follow recovery
 
@@ -667,6 +667,33 @@ with `stage: certificate_verification` means verification failed directly
 and through every measured proxy for service 2. Keep verification enabled.
 If another service also failed or the control did not cover all measurements,
 the paired finding stays `unknown`. The proxy counts remain separate.
+
+#### Confirm a service recovery
+
+When `--batch` shows `review.event` equal to `paths_recovered` for your
+service, a shared HTTP 5xx was followed by successful checks on the same
+paths. To check whether the service now answers directly as well, use
+the **latest** completed job for that profile revision while the
+measurements are fresh. Supply the exact URL, item and service number
+from that job. Only do this for a service you own.
+
+```sh
+python -m proxy_workbench service-evidence --data ./data --job-id job-0123456789abcdef --item 1 --service 2 --direct-service https://service.example/health --confirm-owner --confirm-direct --confirm-recovery
+python -m proxy_workbench service-evidence --data ./data --job-id job-0123456789abcdef --batch
+```
+
+The first command exposes your direct IP and uses the same DNS, TCP and
+single HTTPS status check described above. It uses the job's one control
+slot. The second command is offline. For service 2, look for
+`https_comparisons[1].review.event` equal to `recovery`. A failed or
+conflicting direct check cannot confirm recovery. A `control_recovery`
+error means the selected service no longer meets these conditions.
+Read the latest batch report before deciding whether to check again.
+
+`--confirm-recovery` does not authorize a body download, an unrelated
+service, a second control, or an ordinary successful job without a
+preceding shared outage. Without the option, the usual requirement
+for a failed item still applies.
 
 #### Measure a direct response body once
 

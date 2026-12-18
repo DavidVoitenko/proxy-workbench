@@ -331,15 +331,17 @@ def read(directory, job_id, position, *, recovery=False):
         return scope, profile, total, records
 
 
-def desktop_target(conn, key, position, now, index=0):
-    """Select one recent measured failure. Never accept a destination from the UI."""
+def desktop_target(conn, key, position, now, index=0, *, confirm_recovery=False):
+    """Select a recent failure, or an explicitly requested recovery. Use the stored target only."""
     from urllib.parse import urlsplit
     from . import browser_check, proxytool, target_health as health
     from .workload_proxy import FORBIDDEN_HOSTS
     from .jobrunner import _sample_profile_digest
 
-    if (conn is None or db.read_header(conn) != (db.SCHEMA_VERSION, db.APPLICATION_ID)
-            or not any(job['job_id'] == key for job in local_failures.recent(conn)['jobs'])):
+    if conn is None or db.read_header(conn) != (db.SCHEMA_VERSION, db.APPLICATION_ID):
+        raise local_failures.LocalFailureError('control_unavailable')
+    keys = [job['job_id'] for job in local_failures.recent(conn)['jobs']]
+    if key not in keys:
         raise local_failures.LocalFailureError('control_unavailable')
     if conn.execute('SELECT 1 FROM checkpoint WHERE job_id=? AND name=?', (key, _CONTROL)).fetchone():
         raise local_failures.LocalFailureError('control_exists')
@@ -360,8 +362,26 @@ def desktop_target(conn, key, position, now, index=0):
     if (not health._timestamp(finished) or not health._timestamp(selected[8])
             or not row['checked_at'] <= selected[8] <= finished <= now < until):
         raise local_failures.LocalFailureError('control_expired')
-    if (not reports[index]['complete'] or not any(s['target'] == index and not s['ok']
-                                                 and local_failures._eligible(s) for s in row['samples'])):
+    recovery = None
+    if confirm_recovery:
+        from . import target_health_batch
+        # Never turn a passing job into a general direct-check capability.
+        # Use the same comparison as --batch, including intervening jobs.
+        slots = ','.join('?' for _ in keys)
+        matches = conn.execute(f'SELECT id FROM job WHERE id IN ({slots}) AND profile_id=? AND profile_revision=?',
+                               (*keys, scope['profile_id'], scope['profile_revision']))
+        same_profile = {row[0] for row in matches}
+        related = [k for k in keys if k in same_profile]
+        if not related or related[0] != key:
+            raise local_failures.LocalFailureError('control_recovery')
+        batch = target_health_batch.review(conn, scope, config, now, keys=related)
+        decision = batch['https_comparisons'][index]['review']
+        if (decision.get('event') != 'paths_recovered' or decision['finding'] != 'paths_passed'
+                or decision['latest_window_fresh'] is not True or not reports[index]['complete']):
+            raise local_failures.LocalFailureError('control_recovery')
+        recovery = (related, decision)
+    elif (not reports[index]['complete'] or not any(s['target'] == index and not s['ok']
+                                                   and local_failures._eligible(s) for s in row['samples'])):
         raise local_failures.LocalFailureError('control_first')
     try:
         # Match the CLI's selected GET and allow only an unambiguous,
@@ -379,7 +399,10 @@ def desktop_target(conn, key, position, now, index=0):
             raise ValueError
     except (ValueError, KeyError, TypeError):
         raise local_failures.LocalFailureError('control_target') from None
-    binding = _sample_profile_digest([scope, position, index, finished, selected[3], selected[8], config, row])
+    material = [scope, position, index, finished, selected[3], selected[8], config, row]
+    if recovery is not None:
+        material.append(recovery)
+    binding = _sample_profile_digest(material)
     return scope, config, binding, until
 
 

@@ -1,4 +1,4 @@
-"""One explicitly approved direct GET for a fresh, failed public job item."""
+"""One explicitly approved direct GET for a recent failure or a recovered service."""
 from contextlib import closing
 from pathlib import Path
 import sqlite3
@@ -65,13 +65,19 @@ async def count_response(response, body):
         body['state'] = 'complete'
 
 
-def measure(directory, job, item, approved_url, *, service=None):
+def measure(directory, job, item, approved_url, *, service=None, confirm_recovery=False):
     """Use Desktop's exact target, expiry, address and TLS checks without a GUI."""
     index = 0 if service is None else service - 1
     path = Path(directory).absolute() / db.DB_FILENAME
+
+    def target(conn, now):
+        if confirm_recovery and service is None:
+            raise local_failures.LocalFailureError('control_recovery')
+        return history.desktop_target(conn, job, item, now, index, confirm_recovery=confirm_recovery)
+
     try:
         with history.snapshot(directory, job) as (conn, *_):
-            scope, config, binding, until = history.desktop_target(conn, job, item, time.time(), index)
+            scope, config, binding, until = target(conn, time.time())
         if approved_url != config['targets'][index]['url']:
             raise local_failures.LocalFailureError('control_target')
         body = counter(config) if service is None else None
@@ -87,7 +93,7 @@ def measure(directory, job, item, approved_url, *, service=None):
 
         def verify():
             with history.snapshot(directory, job) as (current, *_):
-                if history.desktop_target(current, job, item, time.time(), index)[2] != binding:
+                if target(current, time.time())[2] != binding:
                     raise local_failures.LocalFailureError('control_changed')
 
         control = history.run_desktop_control(config, remaining, verify, body=body, index=index)
@@ -105,7 +111,7 @@ def measure(directory, job, item, approved_url, *, service=None):
             conn.row_factory = sqlite3.Row
             conn.execute('PRAGMA foreign_keys=ON')
             conn.execute('BEGIN IMMEDIATE')
-            if history.desktop_target(conn, job, item, finished, index)[2] != binding:
+            if target(conn, finished)[2] != binding:
                 raise local_failures.LocalFailureError('control_changed')
             history._write_control(conn, scope, config, finished, facts)
         result = dict(saved=True, http_status=probe.get('status'))
