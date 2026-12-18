@@ -113,7 +113,7 @@ Filename: "{app}\{#AppExeName}"; Description: "Start {#AppName}"; Flags: nowait 
 Filename: "{app}\{#AppExeName}"; Parameters: "--quit"; Flags: runhidden waituntilterminated; RunOnceId: "QuitProxyWorkbench"
 
 [Code]
-; The Desktop watcher owns the only restart prompt for a verified handoff.
+// The Desktop watcher owns the only restart prompt for a verified handoff.
 function OrdinaryInstall: Boolean;
 begin
   Result := ExpandConstant('{param:PWBUPDATE|0}') <> '1';
