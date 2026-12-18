@@ -92,6 +92,37 @@
       details.append(node('strong', '', code), list);
     }
     if (Object.keys(release.changes).length) preview.append(details);
+    const rows = release.subscription_impact;
+    if (rows.length) {
+      const list = node('ul');
+      for (const row of rows) {
+        const description = delivery('impact.' + (row.reason || row.status), {
+          positions:row.added?.join(', '), transport:row.transport?.toUpperCase()
+        });
+        list.append(node('li', '', node('strong', '', [row.id_suffix, row.country, row.format,
+          row.mode === 'dns' ? 'DNS Lab' : 'HTTPS', 'r' + row.revision].join(' · ')),
+          node('p', row.status === 'paused' ? 'text-muted-warn' : '', description)));
+      }
+      preview.append(node('h3', '', impactSummary(rows)), node('p', 'hint', delivery('impact.scope')), list);
+    }
+  }
+  function impactSummary(rows) {
+    return delivery('impact.summary', {total:rows.length, paused:rows.filter(r => r.status === 'paused').length,
+      dns:rows.filter(r => r.status === 'measure').length});
+  }
+  function validImpact(rows) {
+    return Array.isArray(rows) && rows.length <= 32 && rows.every(row => {
+      if (!/^[a-f0-9]{8}$/.test(row?.id_suffix) || !/^[A-Z]{2}$/.test(row.country) ||
+          !['clash', 'sing-box'].includes(row.format) || !['rules', 'dns'].includes(row.mode) ||
+          !Number.isSafeInteger(row.revision) || row.revision < 1) return false;
+      if (row.status === 'paused') return ['access', 'publisher', 'country', 'profile', 'relaxed',
+        'incompatible'].includes(row.reason);
+      if (row.reason !== undefined) return false;
+      if (row.mode === 'dns') return row.status === 'measure' && ['dot', 'doh'].includes(row.transport);
+      return row.status === 'unchanged' || (row.status === 'restrict' && Array.isArray(row.added) &&
+        row.added.length > 0 && row.added.every((n, i) => Number.isInteger(n) && n > 0 && n <= 256 &&
+          (!i || n > row.added[i - 1])));
+    });
   }
   function fullText(value) {
     const code = node('code');
@@ -255,7 +286,7 @@
     apply.hidden = !review || !!review.encoded;
     undo.hidden = !previous;
     message.textContent = busy ? uiLabel('personal.working') :
-      notice.startsWith('presetLocal.') ? uiLabel(notice) : notice ? label(notice) : '';
+      notice.includes('.') ? uiLabel(notice) : notice ? label(notice) : '';
     preview.replaceChildren();
     renderMirrors();
     renderSubscriptions();
@@ -373,7 +404,11 @@
       if (!approved || !same(before, approved.before) || approved.release.country !== selected ||
           approved.key !== publicKey || installing !== !!approved.encoded) return invalidate('changed');
       if (installing) {
-        if (!window.confirm(local('confirm', approved.release) + '\nSHA-256 ' + approved.release.digest)) return;
+        const {release} = approved;
+        const prompt = [local('confirm', release)];
+        if (release.subscription_impact.length) prompt.push(impactSummary(release.subscription_impact));
+        prompt.push('SHA-256 ' + release.digest);
+        if (!window.confirm(prompt.join('\n'))) return;
         payload.preview_sha256 = approved.release.preview_sha256;
       } else {
         if (!window.confirm(label('confirm', approved.release))) return;
@@ -411,7 +446,8 @@
             !roots.every(value => typeof value === 'string' && /^(gcs|s3):[a-z0-9-]{3,63}$/.test(value)))) ||
           !/^[0-9a-f]{64}$/.test(release.publisher) || !/^[0-9a-f]{64}$/.test(release.digest) ||
           !Array.isArray(release.countries) || !release.countries.includes(selected) ||
-          (action === 'preview' && !/^[0-9a-f]{64}$/.test(release.preview_sha256)) ||
+          (action === 'preview' && (!/^[0-9a-f]{64}$/.test(release.preview_sha256) ||
+            !validImpact(release.subscription_impact))) ||
           release.revision < 1 || !Number.isSafeInteger(release.expires_at) ||
           typeof release.warning?.en !== 'string' || typeof release.warning?.ru !== 'string' ||
           !fields.slice(0, 4).every(field => Number.isSafeInteger(options[field])) ||
@@ -449,7 +485,8 @@
       notice = error?.code === 'revision_not_newer' ? 'presetLocal.older' :
         error?.code === 'country_unavailable' ? 'presetLocal.country' :
         ['publisher_required', 'invalid_publisher'].includes(error?.code) ? 'presetLocal.keyError' :
-        ['revision_changed', 'plan_changed', 'release_digest_mismatch'].includes(error?.code) ? 'changed' :
+        error?.code === 'plan_changed' ? 'regionDelivery.impact.stale' :
+        ['revision_changed', 'release_digest_mismatch'].includes(error?.code) ? 'changed' :
         ['expired', 'not_yet_valid'].includes(error?.code) ? 'presetLocal.validity' :
         ['unsafe_storage', 'storage_error', 'invalid_store'].includes(error?.code) ? 'presetLocal.storage' :
         error?.code === 'not_installed' ? 'missing' : 'invalid';

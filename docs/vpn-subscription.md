@@ -378,8 +378,13 @@ never go to an HTTPS device.
    enabling updates. A later invitation or newly issued link needs its own
    approval. To stop updates, **revoke** the link in VPN setup. Removing
    a signed restriction cannot reopen a site.
-4. Install newer signed packages with the same country and publisher in
-   the same data directory, for example with the [local watcher](region-presets.md#automatic-local-updates).
+4. Before a Desktop installation, choose [Review signed file](region-presets.md#import-a-signed-regional-update-in-desktop)
+   to check the impact on all active subscriptions following signed updates.
+   The preview compares regional policy only. It cannot confirm delivery,
+   remaining quota or successful client import. Installation does not grant
+   consent to any new links. Keep the same country, publisher and data
+   directory. The [local watcher](region-presets.md#automatic-local-updates)
+   can also install releases without a Desktop preview.
    For DNS, also [measure and apply each revision](dns-lab.md#apply-a-signed-revision-in-desktop).
    The same unlocked account, local profile name, client version and CA
    must remain approved. DNS can switch between measured DoT and DoH.
@@ -430,7 +435,16 @@ includes `grant.region_updates` (`rules` or `dns`), `grant.region_country`
 and `grant.region_revision`. That revision tracks assignment or preparation
 of a newer file. Check [full writes](#check-which-file-was-sent) separately.
 
-Run `python -m unittest -v tests.test_region155` using the optional
+For a local package upload, the authenticated `preview` action at
+`/api/region-options` returns `subscription_impact`. Each row includes
+`id_suffix`, `format`, `mode`, `country`, `revision` and `status`.
+Status is `restrict` with additional one-based positions in `added`,
+`unchanged` for the group’s existing restrictions, `measure` with the
+required DNS `transport`, or `paused` with a `reason`. The installation
+request uses the returned `preview_sha256`. Repeat the preview on
+`plan_changed`, including after a revocation or a newer group restriction.
+
+Run `python -m unittest -v tests.test_region155 tests.test_region157` using the optional
 [local client test inputs](#repeat-the-two-client-test). Set
 `PROXY_WORKBENCH_TEST_CHROME=1` for the owner panel. The tests use temporary
 keys, local HTTPS activation and loopback DNS. They exercise explicit

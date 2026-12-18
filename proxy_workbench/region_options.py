@@ -1,6 +1,7 @@
 """Desktop review, local package installation, selection and separate mirror approval."""
 from __future__ import annotations
 
+from contextlib import ExitStack
 import hashlib
 from pathlib import Path
 import re
@@ -80,9 +81,16 @@ def action(app, payload):
         return region_mirrors.run(args, reviewed=(revision, payload['digest']))
     key = _publisher(app.data, payload['public_key'])
     if upload:
-        result = region_presets.desktop_package(
-            app.data, payload['package'], payload['country'], key, install_digest=payload.get('digest'),
-            revision=payload.get('revision'), preview_sha256=payload.get('preview_sha256'))
+        preview = getattr(app, 'vpn_preview', None)
+        with ExitStack() as locks:
+            if preview is not None:
+                # Match the owner action lock order and pin this listener through publication.
+                locks.enter_context(preview.lock)
+                locks.enter_context(preview.subscriptions._lock)
+                locks.enter_context(preview.desk.lock)
+            result = region_presets.desktop_package(
+                app.data, payload['package'], payload['country'], key, install_digest=payload.get('digest'),
+                revision=payload.get('revision'), preview_sha256=payload.get('preview_sha256'), preview=preview)
     else:
         result = region_presets.desktop_selection(
             app.data, payload['country'], key, revision=payload.get('revision'), digest=payload.get('digest'))

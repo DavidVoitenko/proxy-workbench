@@ -1,7 +1,7 @@
 """Owner opt-in for signed restrictions and measured, same-machine DNS updates."""
 from __future__ import annotations
 
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, replace
 import hashlib
 import hmac
@@ -36,6 +36,10 @@ class Follow:
         return 'dns' if self.blocked is None else 'rules'
 
 
+def _below_floor(revision, digest, floor):
+    return floor is not None and (revision < floor[0] or revision == floor[0] and digest != floor[1])
+
+
 def _read(owner, key, country, provisioned):
     """Under the publication lock. An expired or withdrawn release still sets a floor."""
     data = owner._desk.path.parent
@@ -47,9 +51,7 @@ def _read(owner, key, country, provisioned):
         raise VpnError('plan_changed')
     raw, release = region_presets._stored_release(path, key)
     revision, digest = release['revision'], hashlib.sha256(raw).hexdigest()
-    floor = owner._region_floor
-    if (path != region_presets._latest(folder) or floor and (
-            revision < floor[0] or revision == floor[0] and digest != floor[1])):
+    if path != region_presets._latest(folder) or _below_floor(revision, digest, owner._region_floor):
         raise VpnError('plan_changed')
     owner._region_floor = revision, digest
     region_presets._current(release, region_presets._clock(None))
@@ -69,6 +71,80 @@ def _restrict(document, item, blocked):
             raise VpnError('invalid_policy')
         narrowed[position - 1]['action'] = 'block'
     return dict(schema=1, rules=narrowed)
+
+
+def _impact(preview, served, grant, item, key, pinned):
+    """Regional changes only. Do not fetch a profile, resolve exits or advance a floor."""
+    owner, follow = preview.subscriptions, served.region_updates
+    if key != follow.publisher or follow.provisioned and not pinned:
+        return dict(status='paused', reason='publisher')
+    if item is None:
+        return dict(status='paused', reason='country')
+    try:
+        served.check_members(vpn_grants._keys(grant['selection']))
+        policy = served.checked_policy(vpn_grants._checked_policy(grant))
+    except VpnError:
+        return dict(status='paused', reason='access')
+    shared = served.grant_id in owner._https_only
+    if follow.mode == 'dns':
+        if shared or not served.regional_dns:
+            return dict(status='paused', reason='access')
+        approved = served.regional_dns.measured
+        ref = item.get('dns_lab')
+        if not ref or ref['profile'] != approved.profile:
+            return dict(status='paused', reason='profile')
+        return dict(status='measure', transport=ref['transport'])
+    if not shared or not preview.share.accepts(served.grant_id) or served.regional_dns or served.binding:
+        return dict(status='paused', reason='access')
+    try:
+        _restrict(policy, item, follow.blocked)
+    except VpnError:
+        rules = item.get('subscription_rules')
+        relaxed = rules and not follow.blocked.issubset(rules['block'])
+        return dict(status='paused', reason='relaxed' if relaxed else 'incompatible')
+    added = sorted(set(item['subscription_rules']['block']) - follow.blocked)
+    return dict(status='restrict', added=added) if added else dict(status='unchanged')
+
+
+@contextmanager
+def package_impact(preview, payload, key, digest, plan):
+    """Under the Desktop, listener and desk locks. Read grants without touching clocks or logs."""
+    owner = preview.subscriptions
+    data = owner._desk.path.parent
+    pinned = os.path.lexists(data / region_options.PUBLIC_KEY)
+    region_options._publisher(data, key)
+    devices = [s for s in owner._served.values() if s.region_updates]
+    rows, state = [], []
+    try:
+        with ExitStack() as stack:
+            if devices:
+                if owner._closed or owner._desk.closed or not owner._permits_delivery():
+                    raise VpnError('not_active')
+                conn = stack.enter_context(owner._store._transaction(write=False))
+                now, rolled = owner._store._tick(conn, write=False)
+                if rolled:
+                    raise VpnError('not_active')
+                for served in devices:
+                    grant = conn.execute('SELECT * FROM grants WHERE id=?', (served.grant_id,)).fetchone()
+                    if not grant or grant['state'] != 'active' or now >= grant['expires_at']:
+                        continue
+                    follow = served.region_updates
+                    item = payload['countries'].get(follow.country)
+                    rows.append(dict(id_suffix=served.grant_id[-8:], format=served.kind, mode=follow.mode,
+                                     country=follow.country, revision=follow.revision,
+                                     **_impact(preview, served, grant, item, key, pinned)))
+                    state.append([served.grant_id, served.refresh.revision, grant['expires_at'], grant['renewals'],
+                                  follow.digest, sorted(follow.blocked or ())])
+            # A hidden newer release cannot be replaced with a lower revision.
+            floor = owner._region_floor
+            if _below_floor(payload['revision'], digest, floor):
+                raise region_presets.PresetError('revision_not_newer')
+            if rows and not owner._permits_delivery():
+                raise VpnError('not_active')
+            scope = json.dumps([pinned, floor, state, rows], sort_keys=True, separators=(',', ':')).encode()
+            yield rows, hmac.digest(owner._approval_key, plan + b'\0' + scope, 'sha256').hex()
+    except VpnError:
+        raise region_presets.PresetError('plan_changed') from None
 
 
 def _candidate(preview, served, follow, item):
@@ -185,7 +261,7 @@ def render(owner, served, body, publication):
     follow = served.region_updates
     vpn_subscription_dns.lock_publication(owner._desk, publication, desktop_dns=follow.mode == 'dns')
     revision, digest, item = _read(owner, follow.publisher, follow.country, follow.provisioned)
-    if revision < follow.revision or revision == follow.revision and digest != follow.digest:
+    if _below_floor(revision, digest, (follow.revision, follow.digest)):
         raise VpnError('plan_changed')
     binding = served.regional_dns
     if follow.mode == 'dns':
