@@ -12,6 +12,7 @@ import time
 
 from . import trusted_networks as tn
 from .android_usb import DesktopCheck
+from .trusted_modems_desktop import DesktopModems
 from .vpn_exits import VpnError
 
 
@@ -363,6 +364,7 @@ class _Panel:
     def __init__(self, app, *, preview=None):
         self.app = app
         self.usb = DesktopCheck()
+        self.modems = DesktopModems()
         self.preview = app.vpn_preview if preview is None else preview
         self.guard = self.preview.delivery
         self.desk = getattr(app, 'personal', None)
@@ -1284,6 +1286,7 @@ def close(app):
             limit = panel._port_limit()
             if limit:
                 limit.pause(permanent=True)
+        panel.modems.close()
         if panel.thread is not None:
             panel.thread.join()
         if panel.observer == 'windows':
@@ -1310,6 +1313,10 @@ def action(app, payload):
               'forget': {'confirm', 'revision', 'index'}}
     if type(payload) is not dict or type(payload.get('action')) is not str:
         raise VpnError('invalid_request')
+    if payload['action'].startswith('modem-'):
+        if panel.stop.is_set() or panel.preview.closed or sys.platform != 'linux':
+            raise VpnError('unavailable')
+        return panel.modems.action(payload)
     if payload['action'] in ('usb-review', 'usb-check', 'usb-cancel'):
         if panel.stop.is_set() or panel.preview.closed:
             raise VpnError('unavailable')

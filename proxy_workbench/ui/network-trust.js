@@ -279,6 +279,7 @@
   }
   function draw(state) {
     lastView = state;
+    modems.hidden = state.live_platform !== 'networkmanager';
     const usingManager = state.observer === 'networkmanager';
     const usingMac = state.observer === 'macos';
     const usingWindows = state.observer === 'windows';
@@ -359,6 +360,9 @@
   }
   function reset() {
     ++epoch;
+    modems.open = false;
+    modems.hidden = true;
+    resetModems();
     lastView = null;
     content.inert = pending = false;
     title.textContent = text('Title');
@@ -469,6 +473,129 @@
   }
   usb.addEventListener('toggle', resetUsb);
   resetUsb();
+  // USB diagnostics are independent of the primary-network observer and any gateway.
+  const modemText = (key, values) => uiLabel('usbModems.' + key, values);
+  const modems = node('details', 'advanced-accordion');
+  modems.id = 'usb-modems';
+  const modemTitle = node('summary');
+  const modemBody = node('div');
+  modems.append(modemTitle, modemBody);
+  panel.append(modems);
+  let modemEpoch = 0, modemPoll;
+  function resetModems() {
+    ++modemEpoch;
+    clearTimeout(modemPoll);
+    modemBody.inert = false;
+    modemTitle.textContent = modemText('title');
+    modemBody.replaceChildren();
+    if (!modems.open || !panel.open) return;
+    const hintText = hint(modemText('hint'));
+    const form = node('div');
+    const report = node('div');
+    const feedback = hint('');
+    feedback.setAttribute('role', 'status');
+    const list = button(modemText('list'), () => send({action:'modem-list', confirm:true}));
+    const stop = button(live('stop'), () => send({action:'modem-stop', revision}));
+    stop.hidden = list.hidden = true;
+    modemBody.append(hintText, node('div', 'button-row', list, stop), form, report, feedback);
+    let revision;
+    function choices(profiles) {
+      form.replaceChildren();
+      if (!profiles.length) {
+        form.append(hint(modemText('empty')));
+        return;
+      }
+      const fields = node('div', 'field-grid two');
+      function input(area, label, value = '') {
+        const control = node('input');
+        control.autocomplete = 'off';
+        control.spellcheck = false;
+        control.autocapitalize = 'none';
+        control.value = value;
+        if (value) control.inputMode = 'numeric';
+        area.append(node('label', '', node('span', '', label), control));
+        return control;
+      }
+      const host = input(fields, usbText('host'));
+      const address = input(fields, usbText('address'));
+      form.append(fields);
+      const rows = profiles.map(({slot, primary}) => {
+        const grid = node('div', 'field-grid three');
+        const box = node('input');
+        box.type = 'checkbox';
+        box.autocomplete = 'off';
+        const name = 'USB #' + slot;
+        grid.append(node('label', 'check-label', box, name + (primary ? ' · ' + modemText('primary') : '')));
+        const seconds = input(grid, name + ' · ' + modemText('duration'), '120');
+        const resume = input(grid, name + ' · ' + modemText('window'), '30');
+        seconds.disabled = resume.disabled = true;
+        box.addEventListener('change', () => { seconds.disabled = resume.disabled = !box.checked; });
+        form.append(grid);
+        return {slot, box, seconds, resume};
+      });
+      const start = button(modemText('start'), () => {
+        const number = field => /^[1-9][0-9]{0,2}$/.test(field.value) ? Number(field.value) : 0;
+        const slots = rows.filter(row => row.box.checked).map(row =>
+          ({slot:row.slot, seconds:number(row.seconds), resume_seconds:number(row.resume)}));
+        if (!slots.length || slots.length > 4 || !host.value || !address.value ||
+            slots.some(row => !row.resume_seconds || row.resume_seconds > row.seconds || row.seconds > 900)) {
+          feedback.textContent = modemText('invalid');
+          return;
+        }
+        const payload = {action:'modem-start', confirm:true, revision, host:host.value, address:address.value, slots};
+        if (window.confirm([modemText('confirm'), 'https://' + payload.host + ':443/ · ' + payload.address,
+            ...slots.map(row => 'USB #' + row.slot + ' · ' + modemText('limits', row))].join('\n'))) send(payload);
+      });
+      form.append(node('div', 'button-row', start));
+    }
+    function show(slots) {
+      form.replaceChildren();
+      const names = {checking:uiLabel('notice.checking'), stopped:uiLabel('traffic.stopped'),
+        expired:uiLabel('personal.expired'), timeout:uiLabel('ownerArchive.timeout'),
+        cancelled:t('imports.cancelled'), changed:live('changed')};
+      const label = value => names[value] || modemText(value);
+      report.replaceChildren(...slots.map(row => {
+        const parts = ['USB #' + row.slot, label(row.state)];
+        if (row.reason) parts.push(label(row.reason));
+        parts.push(modemText('limits', row), modemText('remaining', row));
+        if (row.state === 'paused') parts.push(modemText('window') + ' · ' + row.resume_remaining);
+        return hint(parts.join(' · '));
+      }));
+      list.hidden = slots.some(row => row.state !== 'stopped');
+      stop.hidden = !list.hidden;
+      if (list.hidden) modemPoll = setTimeout(() => send({action:'modem-status'}), 1000);
+    }
+    async function send(payload) {
+      const current = ++modemEpoch;
+      clearTimeout(modemPoll);
+      const poll = payload.action === 'modem-status';
+      if (!poll) {
+        modemBody.inert = true;
+        feedback.textContent = uiLabel('notice.checking');
+      }
+      try {
+        const view = await usbPost(payload);
+        if (current !== modemEpoch) return;
+        revision = view.revision;
+        feedback.textContent = '';
+        show(view.slots || []);
+        if (view.profiles) choices(view.profiles);
+      } catch (error) {
+        if (current !== modemEpoch) return;
+        feedback.textContent = error?.code === 'stale_review' ? live('changed') :
+          ['invalid_request', 'invalid_mobile_service'].includes(error?.code) ? modemText('invalid') : modemText('unavailable');
+        if (poll || error?.code === 'stale_review' || !error?.code || payload.action === 'modem-stop') {
+          report.replaceChildren();
+          form.replaceChildren();
+          modemPoll = setTimeout(() => send({action:'modem-status'}), 3000);
+        }
+      } finally {
+        if (current === modemEpoch) modemBody.inert = false;
+      }
+    }
+    send({action:'modem-status'});
+  }
+  modems.addEventListener('toggle', resetModems);
   function close() {
     usb.open = false;
     resetUsb();
