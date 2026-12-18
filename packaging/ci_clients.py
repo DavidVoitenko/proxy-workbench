@@ -23,6 +23,9 @@ REQUIRED = (
     'tests.test_kit239.LocalClients.test_cli_preserves_extra_protocol_only_for_the_client_accepting_it',
     'tests.test_kit240.InstalledReissue.test_pinned_clients_recheck_each_changed_profile_at_publication',
 )
+LOOPBACK_REQUIRED = (
+    'tests.test_clients155.InstalledBatch.test_exchanges_before_and_after_policy_update',
+)
 SING_VERSION = '1.14.9'
 
 
@@ -68,17 +71,21 @@ class MatrixResult(unittest.TextTestResult):
         self.passed.append(test.id())
 
 
-def require_checks(suite):
+def require_checks(suite, required=None):
+    if required is None:
+        required = REQUIRED
     result = unittest.TextTestRunner(verbosity=2, resultclass=MatrixResult).run(suite)
     if (not result.wasSuccessful() or result.skipped or result.expectedFailures
-            or result.testsRun != len(REQUIRED) or sorted(result.passed) != sorted(REQUIRED)):
+            or result.testsRun != len(required) or sorted(result.passed) != sorted(required)):
         raise SystemExit('Required client CLI checks did not all pass')
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--mihomo-archive', type=Path, required=True)
     parser.add_argument('--sing-box-archive', type=Path, required=True)
+    parser.add_argument('--confirm-loopback-check', action='store_true',
+                        help='also start isolated local pairs and require exchanges before and after a batch update')
     args = parser.parse_args()
     target = dist._target()
     if target not in SING:
@@ -100,8 +107,11 @@ def main():
         # The decorators read the pins at import time. CLI children start in the checkout.
         with patch.dict(os.environ, env, clear=True), patch.object(tempfile, 'tempdir', str(home)):
             os.chdir(ROOT)
-            require_checks(unittest.defaultTestLoader.loadTestsFromNames(REQUIRED))
-    print(f'Passed on {target}: Mihomo {mihomo.version} server × Mihomo {mihomo.version} and sing-box {SING_VERSION}')
+            required = REQUIRED + LOOPBACK_REQUIRED if args.confirm_loopback_check else REQUIRED
+            require_checks(unittest.defaultTestLoader.loadTestsFromNames(required), required)
+    suffix = ' (offline and loopback)' if args.confirm_loopback_check else ''
+    print(f'Passed on {target}: Mihomo {mihomo.version} server × '
+          f'Mihomo {mihomo.version} and sing-box {SING_VERSION}{suffix}')
 
 
 if __name__ == '__main__':

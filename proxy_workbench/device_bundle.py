@@ -88,8 +88,8 @@ def _parser():
                         help='check saved profiles with pinned clients and an installed core or reviewed snapshot')
     parser.add_argument('--recheck-bundle', nargs=2, action='append', metavar=('DIRECTORY', 'SHA256'),
                         help='repeat for 2–16 saved bundles with trusted manifest digests and one server policy '
-                             '(16 profiles total). Offline unless both --running-server and '
-                             '--confirm-running-exchange are given on isolated Linux')
+                             '(16 profiles total). Optional --confirm-loopback-check with --server-data, '
+                             'or --running-server and --confirm-running-exchange on isolated Linux')
     parser.add_argument('--verify-files', action='store_true',
                         help='with --recheck or --recheck-bundle, verify saved files against trusted '
                              'manifests without executing clients or probing a server')
@@ -1036,7 +1036,7 @@ def _check_saved(args, saved, pins, minimums, server, *, preview_only=False):
                                            previous=saved.profiles[target][0],
                                            approved=minimums[target], server=server.minimum(kind),
                                            protocols=saved.protocols[target],
-                                           loopback_server=server.pin if args.confirm_loopback_check else None)
+                                           loopback_server=server if args.confirm_loopback_check else None)
         report['previous_server_minimum_version'] = snapshot['minClientVer'][report['program']]
         if report['status'] == 'version_too_old':
             installed = device_bundle_check.release(report['installed_version'])
@@ -1125,6 +1125,8 @@ def _batch(args, pairs):
         result['code'] = exc.code if isinstance(exc, VpnError) else 'bundle_failed'
         return result
     result.update(server_version=server.snapshot['serverVersion'], server_source=server.source)
+    if args.confirm_loopback_check:
+        result['loopback_required'] = True
     if args.confirm_running_exchange:
         result['running_exchange_required'] = True
     if args.reissue_batch:
@@ -1205,7 +1207,10 @@ def _recheck(args):
         raise VpnError('server_probe_required')
     pairs = _saved_pairs(args)
     if args.recheck_bundle:
-        if args.reissue or args.confirm_loopback_check or bool(args.running_server) != args.confirm_running_exchange:
+        # A batch uses one exchange mode throughout. Never substitute a
+        # temporary pair for a required exchange through an existing PID.
+        if (args.reissue or bool(args.running_server) != args.confirm_running_exchange
+                or args.confirm_loopback_check and (not args.server_data or args.running_server)):
             raise VpnError('invalid_arguments')
         return _batch(args, pairs)
     directory, digest = pairs[0]
@@ -1247,7 +1252,7 @@ def _check_candidate(args, target, pins, minimums, server, pool, data):
                                       approved=minimums.get(target),
                                       server=server.minimum(kind) if server else None,
                                       protocols=_protocols(pool),
-                                      loopback_server=server.pin if args.confirm_loopback_check else None)
+                                      loopback_server=server if args.confirm_loopback_check else None)
     if server:
         server.check_exchange(kind, pins[target], check)
     return check
