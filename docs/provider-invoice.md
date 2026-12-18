@@ -128,6 +128,64 @@ number. It contains no partial results, file names, labels or account IDs.
 | `session_overlap`, `unfinished_session` | Wait for settlement and choose boundaries outside sessions. |
 | `unavailable` | Check access to the existing System index. |
 
+## Forecast a shared balance from CSV readings
+
+From a source checkout, use 3–32 snapshots for **one shared allowance**.
+Check that all logins under the selected System label actually spend the
+same allowance and have the same next reset. Keep them unchanged throughout
+the series, with no reset between readings. Use the same source connection
+for all logins, or use only manual entries. A matching label alone cannot
+confirm a shared plan.
+
+Supply both options below. Use the **remaining bytes at the last snapshot**
+once for the whole group. Keep the CSV columns as cumulative usage per login.
+Enter the next reset as Unix seconds or an ISO timestamp with seconds and
+an explicit time zone. It must fall after the final snapshot and within
+366 days of it. Replace the sample times and amounts with your own.
+
+```sh
+python -m proxy_workbench provider-invoice readings --data-dir DIR \
+  --provider "Example provider" --snapshot morning.csv \
+  --snapshot noon.csv --snapshot evening.csv \
+  --remaining-bytes 3000000000 --reset-at 2027-01-01T00:00:00Z
+```
+
+The anonymous `provider-readings-forecast/1` JSON uses the final snapshot
+as `as_of`. This is a projection from that instant, even for historical
+files. For a current estimate, take a fresh last snapshot and check the
+remaining allowance again. The command leaves the local budget unchanged.
+
+- `periods` retains each comparison. Its `totals.absolute_difference_bytes`
+  is the magnitude of the signed difference for that interval. The overall
+  `totals.absolute_period_differences_bytes` sums those magnitudes. For
+  instance, +7 then −7 gives 14 bytes despite a net difference of zero.
+  `absolute_login_differences_bytes` adds the magnitudes for individual
+  logins before any cancellation, within each interval and across the series.
+- `average` divides the total increase in provider counters by the total
+  elapsed seconds. `slowest` and `fastest` use the lowest and highest
+  observed interval rates and identify the one-based `period` used.
+  The range illustrates past variation. Future rates can fall outside it.
+- In each scenario, `projected_bytes` is additional demand up to reset.
+  `remaining_at_reset_bytes` is the unused balance just before reset and
+  `excess_bytes` is demand above it. The state is `within_limit`,
+  `at_risk` for excess demand, or `exhausted` for an initial zero balance.
+  `exhaust_at` is an estimated Unix second only for a positive balance
+  projected to run out strictly before reset. Otherwise it is null.
+  The calculation rounds up only at the final byte and second.
+
+Read `warnings` alongside the estimates. The provider period and the
+supplied balance are unverified. Opposing login discrepancies or unchanged
+provider counters can indicate reporting delays. The CLI cannot detect a
+reset hidden by later traffic or confirm payment.
+
+On an invalid snapshot or failed interval check the CLI returns status 2
+with `warning: "incomplete_series"`, an error code and the snapshot or
+period number. It omits all estimates and partial results. For
+`mixed_sources`, select one connection or one set of manual logins sharing
+a single allowance. Missing or repeated options give `invalid_arguments`.
+The balance must be an unsigned integer. Each byte count, total and
+projection must fit within 9,007,199,254,740,991 bytes (`invalid_number`).
+
 ## Compare two saved Decodo readings
 
 Use this source-checkout command for the single [Decodo Residential
