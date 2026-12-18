@@ -1,0 +1,243 @@
+"""Desktop launch, commands for a running instance and the port conflict dialog.
+
+A source login can start this module before the host is imported. Resolve the
+host's launch settings and callbacks when the command is invoked. GUI, worker
+and installer modules stay on their respective launch paths.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+
+from . import desktop_control
+from .desktop_control import QUIT_WAIT_S
+
+
+def main(argv=None):
+    """Start the browser GUI on resolved paths, with this process owning it.
+
+    The interface is still the product's user interface and it is still a page
+    in a browser; what this host adds is the part a page cannot be: closing the
+    page leaves the background work alone, quitting stops it, a second launch
+    reaches the one that is already running, and the login item exists only
+    because the user turned it on.
+
+    Every argument this host does not understand is passed on unchanged, so the
+    browser and headless paths keep working exactly as before.
+    """
+    from .desktop import (
+        CACHE_ENV, DATA_ENV, LOGS_ENV, DesktopHost, LayoutError, ensure_layout, resolve_layout, sys,
+    )
+
+    argv = list(sys.argv[1:] if argv is None else argv)
+    # Resolve --data before taking the instance lock. Otherwise two folders
+    # share one host, while its interface and journal point at different data.
+    data_parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    data_parser.add_argument('--data')
+    options, host_argv = data_parser.parse_known_args(argv)
+    if options.data is not None:
+        os.environ[DATA_ENV] = str(Path(options.data).expanduser().resolve())
+    argv = host_argv
+    if argv and argv[0] in ('--print-paths', '--portable', '--update-notice', '--autostart',
+                            '--autostart-status', '--status', '--quit', '--migrate-preview'):
+        return _host_command(argv)
+    if any(token in ('-h', '--help', '--version') for token in argv):
+        # `--help` and `--version` ask a question and change nothing, so they
+        # must be answered whether or not the application is already running.
+        # `__main__` routes `--data ... --help` here, because `--data` is one of
+        # this host's own flags; without this a running instance swallowed the
+        # question and answered "already running", which is a true sentence
+        # about the wrong thing.  The parser prints and exits, so the lock is
+        # never taken.
+        from . import proxytool
+        return proxytool.main(argv)
+    layout = resolve_layout()
+    try:
+        ensure_layout(layout)
+    except LayoutError as exc:
+        print(exc, file=sys.stderr, flush=True)
+        return 2
+    os.environ.update({DATA_ENV: str(layout.data), CACHE_ENV: str(layout.cache), LOGS_ENV: str(layout.logs)})
+    try:
+        host = DesktopHost(layout, argv)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr, flush=True)
+        return 2
+    if not host.claim():
+        return host.forward()
+    try:
+        deferred = host.defer_to_interface()
+        if deferred >= 0:
+            return deferred
+        # A first launch after handoff must see the exact stopped workspace.
+        # The common GUI entry checks it before starting any workspace services.
+        from . import desktop_updates_receipt
+        if not desktop_updates_receipt.pending(layout.data):
+            host.announce_migration()
+        host.start_platform()
+        passed = host.gui_arguments()
+        with host.gui_handle():
+            from . import gui
+            result = gui.main(['--data', str(layout.data), *passed])
+    finally:
+        host.release()
+    # Only the normal return path reaches this point, after both listeners,
+    # worker shutdown and release of the instance locks.
+    finish = getattr(host, '_finish_update', None)
+    if finish is not None and result in (None, 0):
+        return finish()
+    return result
+
+
+def _host_command(argv):
+    from .branding import PRODUCT_VERSION
+    from .desktop import (
+        UPDATE_MANIFEST_ENV, DesktopError, UpdateError, autostart_status, control_request,
+        describe_environment, find_update, legacy_data_roots, plan_migration, portable_root,
+        read_instance, read_manifest, resolve_layout, schema_compatible, set_autostart,
+        sys, tr, write_portable_marker,
+    )
+
+    command = argv[0]
+    layout = resolve_layout()
+    if command == '--print-paths':
+        print(json.dumps(describe_environment(layout), ensure_ascii=False, indent=2), flush=True)
+        return 0
+    if command == '--portable':
+        try:
+            marker = write_portable_marker(portable_root())
+        except OSError as exc:
+            print(tr(f'Не удалось включить portable mode: {exc}', f'Cannot enable portable mode: {exc}'),
+                  file=sys.stderr, flush=True)
+            return 2
+        print(tr(f'Portable mode включён: {marker}', f'Portable mode enabled: {marker}'), flush=True)
+        return 0
+    if command == '--autostart-status':
+        print(json.dumps(autostart_status(layout).as_dict(), ensure_ascii=sys.platform == 'win32',
+                         indent=2), flush=True)
+        return 0
+    if command == '--autostart':
+        if len(argv) != 2 or argv[1] not in ('on', 'off', 'true', 'false'):
+            print(tr('Укажите --autostart on или --autostart off.',
+                     'Use --autostart on or --autostart off.'), file=sys.stderr, flush=True)
+            return 2
+        wanted = argv[1] in ('on', 'true')
+        try:
+            status = set_autostart(layout, wanted)
+        except (DesktopError, OSError) as exc:
+            print(str(exc), file=sys.stderr, flush=True)
+            return 2
+        print(json.dumps(status.as_dict(), ensure_ascii=sys.platform == 'win32', indent=2), flush=True)
+        return 0
+    if command == '--migrate-preview':
+        sources = legacy_data_roots(layout)
+        print(json.dumps(dict(sources=[str(path) for path in sources],
+                              plans=[plan_migration(layout, source=path).as_dict() for path in sources]),
+                         ensure_ascii=False, indent=2), flush=True)
+        return 0
+    if command == '--status':
+        running = read_instance(layout)
+        if running is None:
+            print(json.dumps(dict(running=False, data=str(layout.data)), ensure_ascii=False, indent=2),
+                  flush=True)
+            return 1
+        answer = control_request(running.control, running.token, dict(action='status'))
+        answer.pop('layout', None)
+        print(json.dumps(answer, ensure_ascii=False, indent=2, default=str), flush=True)
+        return 0 if answer.get('ok') else 2
+    if command == '--quit':
+        return _quit_running(layout)
+    location = os.environ.get(UPDATE_MANIFEST_ENV)
+    if not location:
+        print(tr(f'Укажите файл манифеста обновления или переменную {UPDATE_MANIFEST_ENV}.',
+                 f'Pass an update manifest file or set {UPDATE_MANIFEST_ENV}.'), file=sys.stderr, flush=True)
+        return 2
+    try:
+        manifest = read_manifest(location)
+        notice = find_update(PRODUCT_VERSION, manifest)
+        compatibility = schema_compatible(layout.data, manifest)
+    except UpdateError as exc:
+        print(exc, file=sys.stderr, flush=True)
+        return 2
+    if notice is None:
+        print(json.dumps(dict(current_version=PRODUCT_VERSION, available=False,
+                              compatibility=compatibility.as_dict()), ensure_ascii=False, indent=2), flush=True)
+        return 0
+    print(json.dumps(dict(notice=notice.as_dict(), compatibility=compatibility.as_dict()),
+                     ensure_ascii=False, indent=2), flush=True)
+    return 0
+
+
+def _quit_running(layout, *, timeout=QUIT_WAIT_S):
+    """Ask the running instance to quit, and wait until it has let go of its folder.
+
+    The menu bar's Quit item does the same over the same channel.  Windows has
+    no menu bar and the GUI executable has no console, so without this command
+    the only way to stop the application there was the Task Manager.  The
+    uninstaller uses it too: files a running program holds cannot be removed.
+    Nothing running is not an error - the wanted state already holds.
+    """
+    from .desktop import control_request, read_instance, sys, tr
+
+    running = read_instance(layout)
+    if running is None:
+        print(tr('Приложение не запущено.', 'The application is not running.'), flush=True)
+        return 0
+    answer = control_request(running.control, running.token, dict(action='quit', reason='command'))
+    if not answer.get('bye'):
+        print(tr(f'Приложение не ответило на запрос выхода: {answer.get("error") or answer}',
+                 f'The application did not accept the quit request: {answer.get("error") or answer}'),
+              file=sys.stderr, flush=True)
+        return 2
+    if desktop_control.wait_for_release(layout, timeout=timeout, read=read_instance):
+        print(tr('Приложение закрыто.', 'The application has quit.'), flush=True)
+        return 0
+    print(tr(f'Приложение ещё не закрылось за {timeout:.0f} с.',
+             f'The application has not quit within {timeout:.0f}s.'), file=sys.stderr, flush=True)
+    return 2
+
+
+def choose_gui_port(message):
+    """Offer an explicit retry or OS allocation before the browser UI exists.
+
+    A missing desktop dialog leaves the CLI's instructions in force. Only
+    the fixed labels and port number go to the OS, never the launch arguments.
+    """
+    from .desktop import sys, tr
+
+    cancel = tr('Отмена', 'Cancel')
+    retry = tr('Повторить', 'Retry')
+    free = tr('Выбрать свободный порт', 'Choose an available port')
+    try:
+        if sys.platform == 'win32':
+            import ctypes
+            # MB_CANCELTRYCONTINUE | MB_ICONWARNING. Cancel is the default.
+            hint = tr('«Продолжить» выберет свободный порт для этого запуска.',
+                      'Continue selects an available port for this launch.')
+            result = ctypes.windll.user32.MessageBoxW(None, message + '\n\n' + hint, 'Proxy Workbench', 0x36)
+            return {2: 'cancel', 10: 'retry', 11: 'free'}.get(result)
+        if sys.platform == 'darwin':
+            script = """on run argv
+                set choices to {item 2 of argv, item 3 of argv, item 4 of argv}
+                try
+                    return button returned of (display dialog (item 1 of argv) with title "Proxy Workbench" buttons choices default button 1 cancel button 1 with icon caution)
+                on error number -128
+                    return item 2 of argv
+                end try
+            end run"""
+            command = ['/usr/bin/osascript', '-e', script, message, cancel, retry, free]
+        elif sys.platform.startswith('linux') and (os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY')):
+            command = ['/usr/bin/zenity', '--list', '--title=Proxy Workbench', '--text=' + message,
+                       '--hide-header', '--column=Action', '--cancel-label=' + cancel, retry, free]
+        else:
+            return None
+        result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, encoding='utf-8', check=False)
+        if not result.returncode:
+            return {cancel: 'cancel', retry: 'retry', free: 'free'}.get(result.stdout.strip())
+    except (OSError, UnicodeError, AttributeError):
+        pass
+    return None
