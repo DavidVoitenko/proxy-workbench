@@ -77,12 +77,12 @@ def _metadata(path, payload, launcher):
     shutil.copyfile(payload / 'proxy_workbench/demo/assets/social-preview.png', path / 'proxy-workbench.png')
 
 
-def appdir(path):
+def appdir(path, *, publishers=None):
     """Source-only developer staging. The released image uses frozen_appdir."""
     path.mkdir(mode=0o700)
     payload = path / 'usr/share/proxy-workbench'
     payload.parent.mkdir(parents=True)
-    receipt = source.build(payload)
+    receipt = source.build(payload, publishers=publishers)
     _metadata(path, payload, APP_RUN)
     return dict(receipt, format='AppDir', python_bundled=False)
 
@@ -100,14 +100,14 @@ def check_gnome_build():
     return verify_gnome()
 
 
-def frozen_appdir(path, stage, arch, *, gnome=False):
+def frozen_appdir(path, stage, arch, *, gnome=False, publishers=None):
     """Freeze the checked Git snapshot, never the developer's checkout or profile."""
     if not freezer_available(arch):
         raise ValueError(f'build on {arch} Linux with PyInstaller available in the build interpreter')
     if gnome:
         check_gnome_build()
     payload = stage / 'source'
-    receipt = source.build(payload)
+    receipt = source.build(payload) if publishers is None else source.build(payload, publishers=publishers)
     launcher = payload / 'packaging/linux_portable.py'
     entry = launcher.read_bytes()
     if b'def frozen_main(' not in entry:
@@ -164,7 +164,7 @@ def missing_build_tools():
     return [name for name in ('git', 'ldd', 'objdump', 'objcopy') if shutil.which(name) is None]
 
 
-def build_image(destination, runtime, digest, *, gnome=False):
+def build_image(destination, runtime, digest, *, gnome=False, publishers=None):
     binary, architecture = runtime_bytes(runtime, digest)
     programs = tools()
     if not all(programs.values()):
@@ -177,7 +177,7 @@ def build_image(destination, runtime, digest, *, gnome=False):
     with tempfile.TemporaryDirectory(dir=destination.parent, prefix='.pwb-image-') as work:
         stage = Path(work).resolve()
         folder = stage / 'Workbench.AppDir'
-        receipt = frozen_appdir(folder, stage, architecture, gnome=gnome)
+        receipt = frozen_appdir(folder, stage, architecture, gnome=gnome, publishers=publishers)
         # -all-root changes ownership. Every packaged source must remain
         # readable by ordinary users of the read-only mounted filesystem.
         for path in (folder, *folder.rglob('*')):
@@ -223,8 +223,10 @@ def main():
     parser.add_argument('--gnome', action='store_true', help='require and verify GNOME desktop bindings')
     parser.add_argument('--runtime', type=Path)
     parser.add_argument('--runtime-sha256')
+    source.publisher_options(parser)
     args = parser.parse_args()
     try:
+        publishers = source.publisher_keys(args, building=not args.check)
         if args.check:
             programs = tools()
             arch = None
@@ -245,9 +247,10 @@ def main():
         if args.appdir:
             if args.gnome:
                 parser.error('--gnome requires --check or --appimage')
-            result = appdir(args.appdir)
+            result = appdir(args.appdir, publishers=publishers)
         else:
-            result = build_image(args.appimage, args.runtime, args.runtime_sha256, gnome=args.gnome)
+            result = build_image(args.appimage, args.runtime, args.runtime_sha256,
+                                 gnome=args.gnome, publishers=publishers)
     except (OSError, ValueError, subprocess.CalledProcessError, tarfile.TarError) as exc:
         parser.error(str(exc))
     print(json.dumps(result, indent=2))

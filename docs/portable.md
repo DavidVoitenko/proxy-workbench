@@ -438,6 +438,47 @@ intact. For `target_conflict`, choose a fresh destination. If the file,
 catalogs or target change, verify the source and preview again. Do not
 take a new hash from an unverified copy.
 
+## Build a private Linux copy with two publisher keys
+
+**After 3.2.0, from source.** Use a trusted Git checkout with the project
+dependencies installed. Obtain separate Ed25519 public keys for the asset
+catalog and Desktop updates. Each local `.pub` file holds 64 hexadecimal
+digits. Use regular files with no links or `..` path components. Never
+supply private signing keys. Set `ASSET_SHA256` and `DESKTOP_SHA256` to
+independently verified lowercase SHA-256 fingerprints of the respective
+32 raw public bytes.
+
+From the checkout root, choose a new output in a private directory. For
+example, to build and check a source AppDir, run
+
+```sh
+python3 -B packaging/build_linux_appimage.py --appdir "Private.AppDir" \
+  --public-key-file ./assets.pub --publisher-sha256 "${ASSET_SHA256:?}" \
+  --desktop-key-file ./desktop.pub --desktop-key-sha256 "${DESKTOP_SHA256:?}"
+./Private.AppDir/AppRun asset-catalog publishers \
+  --expect-assets "${ASSET_SHA256:?}" --expect-desktop "${DESKTOP_SHA256:?}"
+```
+
+Use the same four options with `packaging/build_linux_portable.py` for
+[`--into`](#transfer-a-linux-source-folder) or
+[`--zip`](#transfer-a-reproducible-linux-source-zip), and with
+`packaging/build_linux_appimage.py` for
+[`--appimage`](#stage-an-appdir-or-build-a-linux-appimage-offline),
+including `--gnome`. Keep the separate runtime and digest options for
+AppImage. Omit all four publisher options for a standard build. A partial
+set, repeated option, wrong fingerprint or reused key stops the build.
+The builder embeds both keys in the Git `HEAD` snapshot before computing
+the manifest or freezing the application. It leaves the checkout unchanged.
+
+Verify the delivered copy independently before launching it. Run the
+same `asset-catalog publishers` command with the actual image or with
+`python3 -B packaging/linux_portable.py` from the unpacked source folder.
+Both expectations must pass. This starts the portable launcher and can
+create a profile. Keep the original distribution separate for transfers.
+For [catalog verification](asset-catalog.md#pin-and-preview-a-release),
+you can now omit `--public-key-file`. A conflicting key is refused.
+Rebuild in a new location to change either publisher.
+
 ## Transfer a reproducible Linux source ZIP
 
 Use a trusted checkout on a POSIX filesystem with hard links. From the
