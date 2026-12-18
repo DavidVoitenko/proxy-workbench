@@ -40,8 +40,8 @@ def _below_floor(revision, digest, floor):
     return floor is not None and (revision < floor[0] or revision == floor[0] and digest != floor[1])
 
 
-def _read(owner, key, country, provisioned):
-    """Under the publication lock. An expired or withdrawn release still sets a floor."""
+def _installed(owner, key, provisioned, *, observe):
+    """Observe on delivery or enrollment only. A comparison cannot move the floor."""
     data = owner._desk.path.parent
     if region_options._publisher(data, '' if provisioned else key) != key:
         raise VpnError('plan_changed')
@@ -53,11 +53,17 @@ def _read(owner, key, country, provisioned):
     revision, digest = release['revision'], hashlib.sha256(raw).hexdigest()
     if path != region_presets._latest(folder) or _below_floor(revision, digest, owner._region_floor):
         raise VpnError('plan_changed')
-    owner._region_floor = revision, digest
+    if observe:
+        owner._region_floor = revision, digest
     region_presets._current(release, region_presets._clock(None))
-    if country not in release['countries']:
+    return revision, digest, release['countries']
+
+
+def _read(owner, key, country, provisioned):
+    revision, digest, countries = _installed(owner, key, provisioned, observe=True)
+    if country not in countries:
         raise VpnError('plan_changed')
-    return revision, digest, release['countries'][country]
+    return revision, digest, countries[country]
 
 
 def _restrict(document, item, blocked):
@@ -183,9 +189,136 @@ def _candidate(preview, served, follow, item):
     return details, grant
 
 
+def _next_dns(owner, binding, revision, digest):
+    approved = binding.measured
+    current = getattr(owner._desk, '_dns_measured', None)
+    if (current is None or current.revision != revision or current.release_sha256 != digest
+            or current.revision == approved.revision and current != approved
+            or any(getattr(current, field) != getattr(approved, field) for field in
+                   ('unlock', 'account', 'public_key', 'country', 'profile', 'ca_sha256'))):
+        raise VpnError('invalid_lab_profile')
+    return replace(binding, measured=current)
+
+
+def _active_followers(owner, served):
+    """A read-only snapshot, including other active members of shared restriction sets."""
+    with owner._store._transaction(write=False) as conn:
+        now, rolled = owner._store._tick(conn, write=False)
+        if rolled:
+            raise VpnError('not_active')
+        return {row['id']: row for row in conn.execute(
+            "SELECT * FROM grants WHERE state='active' AND expires_at>?", (now,)) if row['id'] in served}
+
+
+def _comparison(preview, device, grant, item, key, pinned, revision, digest, available):
+    owner, follow = preview.subscriptions, device.region_updates
+    if _below_floor(revision, digest, (follow.revision, follow.digest)):
+        raise VpnError('plan_changed')
+    row = dict(id=device.grant_id, format=device.kind, credentials=device.credentials, mode=follow.mode,
+               country=follow.country, revision=follow.revision)
+    binding = device.regional_dns
+    if follow.mode == 'rules':
+        row.update(accepted=sorted(follow.blocked), rules=item and item.get('subscription_rules'))
+    elif binding:
+        approved = binding.measured
+        row.update(profile=approved.profile, transport=approved.transport, client_version=binding.sing_box_version,
+                   dns_lab=item and item.get('dns_lab'), ca_sha256=approved.ca_sha256)
+    impact = _impact(preview, device, grant, item, key, pinned)
+    if impact['status'] == 'paused':
+        return dict(row, **impact), None
+    if any(available.get(member) != proof for member, proof in device.identities.items()):
+        return dict(row, status='paused', reason='access'), None
+    if device.client and device.client.status(device.kind) not in ('off', 'compatible'):
+        return dict(row, status='paused', reason='core_' + device.client.status(device.kind)), None
+    if follow.mode == 'rules':
+        try:
+            owner._shared_members(device)
+        except VpnError:
+            return dict(row, status='paused', reason='access'), None
+        row['added'] = impact.get('added', [])
+    else:
+        try:
+            binding = _next_dns(owner, binding, revision, digest)
+            vpn_subscription_dns.check_current(owner._desk, binding.measured)
+        except VpnError:
+            return dict(row, status='paused', reason='measure'), None
+        row['binding_sha256'] = binding.measured.binding_sha256
+    row['status'] = 'current' if follow.revision == revision else 'ready'
+    return row, binding
+
+
+def _advance(preview, body, ids, key, pinned, applying):
+    """Under listener, desk and publication locks. No profile, login or DNS request."""
+    owner, country = preview.subscriptions, body['country']
+    revision, digest, countries = _installed(owner, key, pinned, observe=False)
+    if (revision, digest) != (body['revision'], body['digest']) or country not in countries:
+        raise VpnError('plan_changed')
+    served = {s.grant_id: s for s in owner._served.values() if s.region_updates}
+    grants = _active_followers(owner, served)
+    if any(k not in grants for k in ids):
+        raise VpnError('plan_changed')
+    # A GET shares a monotonic floor with the original HTTPS group. Never
+    # tighten another active link implicitly during an explicit owner action.
+    omitted = [served[k].region_updates.blocked for k in grants.keys() - set(ids)]
+    available = owner._pool.candidates().identities
+    rows, state, staged = [], [], []
+    measured = None
+    for k in ids:
+        device, grant = served[k], grants[k]
+        follow = device.region_updates
+        if follow.country != country and follow.country in countries:
+            raise VpnError('invalid_request')
+        item = countries.get(follow.country)
+        row, binding = _comparison(preview, device, grant, item, key, pinned, revision, digest, available)
+        if binding:
+            measured = binding.measured
+        if row.get('added') and any(follow.blocked is blocks for blocks in omitted):
+            row.update(status='paused', reason='group')
+        rows.append(row)
+        state.append([grant['expires_at'], grant['renewals'], follow.digest, device.refresh.revision,
+                      device.client_summary()])
+        if row['status'] == 'ready':
+            staged.append((device, replace(follow, revision=revision, digest=digest), binding,
+                           replace(device.refresh, revision=device.refresh.revision + 1)))
+    ready = bool(staged) and all(row['status'] != 'paused' for row in rows)
+    plan = dict(country=country, revision=revision, digest=digest, devices=rows, can_advance=ready,
+                publisher_sha256=hashlib.sha256(bytes.fromhex(key)).hexdigest())
+    if not ready:
+        if applying:
+            raise VpnError('plan_changed')
+        return plan
+    scope = json.dumps([body['delivery_revision'], pinned, owner._region_floor, state, plan],
+                       sort_keys=True, separators=(',', ':')).encode()
+    proof = hmac.digest(owner._approval_key, b'region-advance-v1\0' + scope, 'sha256').hex()
+    if not applying:
+        return dict(plan, preview_sha256=proof)
+    if (type(body['preview_sha256']) is not str or not body['preview_sha256'].isascii()
+            or not hmac.compare_digest(proof, body['preview_sha256'])):
+        raise VpnError('plan_changed')
+    if (_installed(owner, key, pinned, observe=False)[:2] != (revision, digest)
+            or os.path.lexists(owner._desk.path.parent / region_options.PUBLIC_KEY) != pinned):
+        raise VpnError('plan_changed')
+    if measured is not None:
+        vpn_subscription_dns.check_current(owner._desk, measured)
+    current = _active_followers(owner, served)
+    if (any(current.get(k) != grants[k] for k in ids) or not owner._permits_delivery()
+            or not preview.delivery.matches_revision(body['delivery_revision'])):
+        raise VpnError('plan_changed')
+    # No fallible checks left. Mutate only the selected in-memory approvals,
+    # leaving already-current members and actual delivery records untouched.
+    owner._region_floor = revision, digest
+    for device, follow, binding, refresh in staged:
+        if follow.mode == 'rules':
+            follow.blocked.update(countries[country]['subscription_rules']['block'])
+        device.region_updates, device.regional_dns, device.refresh = follow, binding, refresh
+        device.receipt = device.sealed = None
+    return dict(country=country, revision=revision, ids=ids, advanced=[s.grant_id for s, *_ in staged])
+
+
 def action(preview, body):
     """Authenticated Desktop control. Review and commit exactly one ordered group."""
-    applying = body['action'] == 'subscription-region-follow'
+    applying = body['action'] in ('subscription-region-follow', 'subscription-region-advance')
+    advancing = body['action'] in ('subscription-region-compare', 'subscription-region-advance')
     fields = {'action', 'ids', 'country', 'public_key', 'revision', 'digest', 'delivery_revision'}
     if applying:
         fields.update(('preview_sha256', 'confirm'))
@@ -210,6 +343,8 @@ def action(preview, body):
             data = owner._desk.path.parent
             key = region_options._publisher(data, body['public_key'])
             pinned = os.path.lexists(data / region_options.PUBLIC_KEY)
+            if advancing:
+                return _advance(preview, body, ids, key, pinned, applying)
             country = body['country']
             revision, digest, item = _read(owner, key, country, pinned)
             if revision != body['revision'] or digest != body['digest']:
@@ -267,14 +402,7 @@ def render(owner, served, body, publication):
     if follow.mode == 'dns':
         if served.grant_id in owner._https_only or not binding:
             raise VpnError('not_active')
-        approved = binding.measured
-        current = getattr(owner._desk, '_dns_measured', None)
-        if (current is None or current.revision != revision or current.release_sha256 != digest
-                or current.revision == approved.revision and current != approved
-                or any(getattr(current, field) != getattr(approved, field) for field in
-                       ('unlock', 'account', 'public_key', 'country', 'profile', 'ca_sha256'))):
-            raise VpnError('invalid_lab_profile')
-        binding = replace(binding, measured=current)
+        binding = _next_dns(owner, binding, revision, digest)
         body = vpn_subscription_dns.render_locked(owner._desk, binding, body, credentials=served.credentials)
     else:
         if (served.grant_id not in owner._https_only or binding or served.binding

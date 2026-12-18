@@ -489,7 +489,8 @@ class Preview:
         if action in ('exit-schedules', 'exit-schedule-review', 'exit-schedule-start'):
             from . import vpn_preview_schedule
             return vpn_preview_schedule.action(self, body)
-        if action in ('subscription-region-review', 'subscription-region-follow'):
+        if action in ('subscription-region-review', 'subscription-region-follow',
+                      'subscription-region-compare', 'subscription-region-advance'):
             from . import vpn_subscription_region
             return vpn_subscription_region.action(self, body)
         if action in ('subscription-compat', 'subscription-compat-current'):

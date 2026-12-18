@@ -137,7 +137,6 @@
     subscriptions.replaceChildren();
     if (!review || review.encoded || !document.getElementById('vpn-preview')) return;
     const {release, group} = review;
-    if (!release.dns_lab && !release.subscription_rules) return;
     const button = (action, disabled = false) => {
       const item = control('button', action, 'button', 'button light');
       item.textContent = delivery(action);
@@ -147,9 +146,8 @@
     };
     subscriptions.append(button('list'));
     if (review.deliveryNotice) subscriptions.append(node('p', 'hint', delivery(review.deliveryNotice)));
-    for (const device of review.following || []) {
-      subscriptions.append(node('p', 'hint', deviceLabel(device), ' · ', device.grant.region_country,
-        ' · ', uiLabel('deviceRefresh.activeRevision', {revision:device.grant.region_revision})));
+    if (!busy && review.following?.length) {
+      subscriptions.append(window.pwbRegionalAdvance(review, deviceLabel, fullText, restrictions));
     }
     if (!group) return;
     const fieldset = node('fieldset', '', node('legend', '', delivery('review')), node('p', 'hint', delivery('scope')));
@@ -212,8 +210,9 @@
       if (ticket !== sequence) return;
       if (!matches()) return invalidate('changed');
       if (step === 'list') {
+        review.delivery = result.delivery.revision;
         review.following = result.devices.served.filter(d => d.grant.region_updates &&
-          d.grant.region_country === release.country);
+          (d.grant.region_country === release.country || !release.countries.includes(d.grant.region_country)));
         const devices = result.devices.served.filter(d => !d.grant.region_updates && !d.grant.country_routed &&
           ['sing-box', 'clash'].includes(d.kind) && (d.invitation ?
             d.invitation === 'claimed' && d.grant.destination_restricted && release.subscription_rules &&
@@ -308,6 +307,8 @@
     if (review.encoded) changes(release);
     preview.append(node('p', 'text-muted-warn', release.warning[language()]),
       node('div', 'table-wrap', node('table', '', node('thead', '', header), body)));
+    if (release.dns_lab) preview.append(node('p', 'hint', 'DNS Lab · ', release.dns_lab.profile,
+      ' · ', release.dns_lab.transport.toUpperCase()));
     if (release.subscription_rules) preview.append(node('p', 'hint', restrictions(release.subscription_rules)));
   }
 
