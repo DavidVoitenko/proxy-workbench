@@ -83,6 +83,7 @@ class RecoveryRun(proxytool._CheckRun):
         self.protect_tail = armed
         self.digest = digest
         self.previous = previous
+        self.goal = options.get('want', 0)
         self.created = created
         self.spacing = max(self.interval, options.get('min_host_interval_s', 0))
         self.earliest = 0
@@ -193,7 +194,8 @@ class RecoveryRun(proxytool._CheckRun):
             return
         if not counters.get('stop_reason'):
             counters.update(self.backoff)
-        reason = self.backoff.get('stop_reason', 'complete' if not counters.get('pending') else 'partial')
+        complete = not counters.get('pending') or self.goal and counters['found'] >= self.goal
+        reason = self.backoff.get('stop_reason', 'complete' if complete else 'partial')
         item = dict(offset=max(0, int(time.time() - self.created)), reason=reason,
                     checked=counters['checked'], pending=counters['pending'], services=self.counts,
                     refusals=self.refusals)
@@ -203,6 +205,8 @@ class RecoveryRun(proxytool._CheckRun):
             item['failed_item'] = self.suspect[1]
         counters['interruption'] = dict(digest=self.digest, earliest=self.earliest, limited=self.limited,
                                         windows=[*self.previous, item][-_MAX_WINDOWS:])
+        if self.goal:
+            counters['interruption']['goal'] = self.goal
 
 
 def history(saved, digest, targets):

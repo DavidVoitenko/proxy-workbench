@@ -16,8 +16,8 @@ You can turn it off for future checks without changing a paused job.
 
 Use the original saved, active HTTPS URL profile and a fixed queue of up to
 500 credential-free members. The option excludes public lists, schedules,
-searches, source samples, reuse of fresh results, interactive rechecks,
-custom headers, query strings and auxiliary probes. The
+source samples, interactive rechecks, custom headers, query strings and
+auxiliary probes. Ordinary checks must leave fresh-result reuse off. The
 [existing retry for completed refusals](outage-retry.md) is a separate
 action that creates a bounded new job.
 
@@ -27,6 +27,38 @@ a search goal. A saved digest binds the fixed queue to that run.
 Reopening the job checks the remaining budget, current profile and
 the original entries again. A new member will not join that queue.
 Use `GET /v1/jobs/{id}?recovery=true` to inspect it from another local client.
+
+### Continue a private search
+
+**After 3.2.0, from source.** Enable the same pause setting before starting
+a search in Desktop or [submitting a private search](api.md#find-matches-in-an-approved-private-collection)
+with `private_find: true`, `no_sources: true` and an endpoint goal in `want`.
+Use an active HTTPS URL profile and choose `budget.max_items` between
+`want` and 500 to keep the queue within the protection limit. Only the
+manual and imported members selected at submission belong to the queue.
+The worker loads no sources. The protection applies to queues of up to
+500 actual entries. A generic run with just `want`, a CLI plan or a search
+governed by `require_robots` keeps its existing behavior.
+
+1. Review the interruption under **Results** or read
+   `GET /v1/jobs/{id}?recovery=true`. For `wait`, check again after
+   `until`. A rate limit, exhausted budget or unverifiable saved queue
+   blocks continuation.
+2. When the report shows `eligible`, resume the same search in Desktop
+   or send `POST /v1/jobs/{id}/resume` with a new idempotency key.
+   The worker checks the original queue, access, filters, profile revision
+   and request profile again. It deducts preparation time and the cost of
+   every attempt. **Retry** cannot create a separate copy of an interrupted
+   search.
+3. Check `GET /v1/jobs/{id}?progress=true&matches=true` separately to see
+   current matches. Fresh results can count toward `want`. An expired
+   result loses its credit and the worker leaves that finished entry alone.
+   It can only check unfinished entries from the approved queue.
+
+For example, with `want` of 3 and `max_items` of 5, one still valid match
+before the pause and two more after it meet the goal. The job can end
+with `want_reached` and two unchecked entries. Those entries have no new
+verdict. Resuming never adds members or approves another queue.
 
 ### Read the interruption before continuing
 

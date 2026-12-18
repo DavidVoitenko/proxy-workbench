@@ -120,69 +120,142 @@ def _later_delay(conn, job, since, until):
 
 def _stored_run(conn, job):
     flags = job.scope.filters
-    if (flags.get('no_sources') is not True or flags.get('reuse_fresh') is not False
+    search = job.private_search
+    if (flags.get('no_sources') is not True or flags.get('reuse_fresh') is not search
             or flags.get('check_as_collected') or flags.get('collect_budget') or flags.get('private_find')
-            or jobs._digest_rows(job.kind, job.scope, ())[0] != job.input_digest):
+            or not search and jobs._digest_rows(job.kind, job.scope, ())[0] != job.input_digest):
         raise RetryError('profile')
     saved = jobs.JobStore(conn).checkpoint(job.id, 'collection')
     state = saved and saved['state']
     if (not state or state.get('queue_ready') is not True or state.get('state') != 'complete'
-            or not state.get('queue_digest') or any(state.get(k) != 0 for k in ('requests', 'bytes', 'added'))
+            or not search and not state.get('queue_digest')
+            or any(state.get(k) != 0 for k in ('requests', 'bytes', 'added', 'sources_total', 'sources_done'))
             or type(state.get('seconds')) not in (int, float) or not 0 <= state['seconds'] < 2**53):
         raise RetryError('changed')
     return state
 
 
-def _protected_queue(conn, job, cfg, rules):
+def _search_queue(conn, job, cfg, data):
+    """Only the fixed endpoint search submitted by Desktop or the private API."""
+    flags = job.scope.filters
+    want, cap = flags.get('want'), job.scope.budgets.get('max_items')
+    if (type(want) is not int or type(cap) is not int or not 1 <= want <= min(1000, cap) or cap > 5000
+            or flags.get('count_what') != 'endpoint' or flags.get('cancel_on_goal') is not True
+            or flags.get('max_per_host') != 1 or job.scope.profile_digest != jobrunner._sample_profile_digest(cfg)
+            or (flags.get('desktop_queue') is True) != (flags.get('desktop_find') is True)
+            or bool(flags.get('find_request')) == bool(flags.get('desktop_find'))):
+        raise RetryError('changed')
+    from . import geoip
+    jobrunner.check_desktop_queue(conn, job)
+    return cap, geoip.CountryDB.load_optional(geoip.default_path(data)) if flags['countries'] else None
+
+
+def _protected_queue(conn, job, cfg, rules, data):
     """Validate the frozen private queue on dispatch, including Jobs → Resume."""
+    search = job.private_search
     if (job.collection_id in (db.PUBLIC_COLLECTION_ID, db.LEGACY_COLLECTION_ID)
-            or any(job.scope.filters.get(k) for k in ('want', 'source_sample', 'reuse_fresh', 'desktop_find',
-                                                       'find_request', 'local_inputs', 'require_robots'))
+            or any(job.scope.filters.get(k) for k in ('source_sample', 'local_inputs', 'require_robots'))
+            or not search and any(job.scope.filters.get(k) for k in ('want', 'reuse_fresh', 'desktop_find',
+                                                                      'find_request'))
             or not _permitted(job, cfg, stored_run=job.kind == 'run') or rules.error or rules.invalid
             or not conn.execute("SELECT 1 FROM collections WHERE id=? AND kind='private' AND archived_at IS NULL",
                                 (job.collection_id,)).fetchone()):
         raise RetryError('profile')
+    if search:
+        from . import quick_find
+        cap, geo = _search_queue(conn, job, cfg, data)
+        flags = job.scope.filters
     items = conn.execute("""
         SELECT i.item_id,i.endpoint_id,i.access_id,i.access_revision,i.state,i.observation_id,
-               e.canonical,m.added_at,r.checked_at
+               e.canonical,m.added_at,r.checked_at,r.observation_id,c.country
         FROM job_item i LEFT JOIN endpoints e ON e.id=i.endpoint_id
+        LEFT JOIN candidate_meta c ON c.proxy=e.canonical
         LEFT JOIN membership m ON m.endpoint_id=i.endpoint_id AND m.collection_id=?
         LEFT JOIN results r ON r.endpoint_id=i.endpoint_id AND r.profile_id=? AND r.profile_revision=?
               AND r.access_id=i.access_id AND r.access_revision=i.access_revision
         WHERE i.job_id=? ORDER BY i.rowid LIMIT ?
     """, (job.collection_id, job.profile_id, job.profile_revision, job.id, _MAX_REVIEW + 1))
     queue = []
-    for item, endpoint, access, revision, state, obs, address, added, latest in items:
-        if (len(queue) >= _MAX_REVIEW or item != endpoint or access != db.PUBLIC_ACCESS_ID or revision != 1
+    for item, endpoint, access, revision, state, obs, address, added, latest, current, declared in items:
+        if len(queue) >= _MAX_REVIEW:
+            raise RetryError('limit')
+        if (item != endpoint or access != db.PUBLIC_ACCESS_ID or revision != 1
                 or not address or db.endpoint_id(address) != endpoint):
             raise RetryError('changed')
-        if state in jobs.UNFINISHED_ITEM_STATES and (
-                obs is not None or type(added) not in (int, float) or not 0 < added <= job.created_at
-                or latest is not None and latest >= job.created_at or rules.match(address)):
+        if search and (len(queue) >= cap or not quick_find._eligible_member(
+                endpoint, address, declared, flags['protocol'], flags['countries'], geo)[0]):
+            raise RetryError('changed')
+        pending = state in jobs.UNFINISHED_ITEM_STATES
+        if (pending or search) and (type(added) not in (int, float) or not 0 < added <= job.created_at):
+            raise RetryError('changed')
+        if pending and (obs is not None or latest is not None and latest >= job.created_at or rules.match(address)):
+            raise RetryError('changed')
+        if search and not pending and (state not in ('done', 'unreachable', 'partial')
+                                       or current != obs or latest is None):
             raise RetryError('changed')
         queue.append((item, endpoint, access, revision))
-    expected = _stored_run(conn, job)['queue_digest'] if job.kind == 'run' else job.input_digest
-    if not queue or jobs._digest_rows(job.kind, job.scope, queue)[0] != expected:
+    # A private search submits its exact ordered rows with the request. A
+    # stored-only sweep seals the rows later and has a separate queue digest.
+    expected = job.input_digest
+    if job.kind == 'run':
+        frozen = _stored_run(conn, job)
+        if not search:
+            expected = frozen['queue_digest']
+    if jobs._digest_rows(job.kind, job.scope, queue)[0] != expected:
         raise RetryError('changed')
+    if not queue:
+        raise RetryError('none')
     return queue
 
 
-def protected_run(conn, job, cfg, options, previous):
+def _search_receipt(store, job, execution):
+    """Bind the saved balance and the exact positions already settled, including reused rows."""
+    rows = store._conn.execute("""
+        SELECT i.item_id,i.state,i.observation_id,m.origin,m.added_at,c.country
+        FROM job_item i LEFT JOIN membership m ON m.endpoint_id=i.endpoint_id AND m.collection_id=?
+        LEFT JOIN endpoints e ON e.id=i.endpoint_id LEFT JOIN candidate_meta c ON c.proxy=e.canonical
+        WHERE i.job_id=? ORDER BY i.rowid LIMIT ?
+    """, (job.collection_id, job.id, _MAX_REVIEW + 1))
+    return dict(digest=jobs._digest(job.id, job.input_digest, _stored_run(store._conn, job), execution,
+                                    list(map(tuple, rows))))
+
+
+def save_search_receipt(store, job, execution):
+    # Written only by the worker, in the same transaction as the pause.
+    store.save_checkpoint(job.id, 'find_pause', _search_receipt(store, job, execution), emit=False)
+
+
+def protected_run(workbench, job, cfg, options, previous):
+    conn = workbench.conn
     profile, digest = _profile(conn, job)
     if profile != cfg:
         raise RetryError('profile')
-    queue = _protected_queue(conn, job, cfg, options['denylist'])
+    queue = _protected_queue(conn, job, cfg, options['denylist'], workbench.data)
     windows = (target_health_pause.history(previous, digest, len(cfg['targets']))
                if 'interruption' in previous else [])
+    if windows and job.private_search and previous['interruption']['goal'] != options['want']:
+        raise RetryError('changed')
     armed = bool(windows) or target_health_pause._recent_pass(conn, job, cfg)
     return target_health_pause.RecoveryRun(cfg, options, armed=armed, digest=digest,
                                           previous=windows, created=job.created_at, queue=queue)
 
 
-def _continuation(conn, job, execution, rules):
+def _continuation(conn, job, execution, rules, data):
     cfg, digest = _profile(conn, job)
     windows = target_health_pause.history(execution, digest, len(cfg['targets']))
-    progress = jobs.JobStore(conn).queue_progress(job)
+    store = jobs.JobStore(conn)
+    progress = store.queue_progress(job)
+    search = job.private_search
+    goal_met = False
+    if search:
+        goal = execution['interruption']['goal']
+        found = execution['found']
+        receipt = store.checkpoint(job.id, 'find_pause')
+        if (type(goal) is not int or not 1 <= goal <= job.scope.filters['want']
+                or type(found) is not int or not 0 <= found <= progress['finished']
+                or not receipt or receipt['state'] != _search_receipt(store, job, execution)):
+            raise RetryError('changed')
+        goal_met = found >= goal
     report = dict(job_id=job.id, state=job.state, created_at=job.created_at, profile=job.profile_id,
                   revision=job.profile_revision, targets=len(cfg['targets']),
                   finished=progress['finished'], total=progress['total'])
@@ -210,10 +283,10 @@ def _continuation(conn, job, execution, rules):
     if job.terminal:
         if execution['interruption']['limited']:
             report['reason'] = 'rate'
-        elif progress['unfinished'] and any(value <= 0 for value in balance.values()):
+        elif not goal_met and progress['unfinished'] and any(value <= 0 for value in balance.values()):
             report['reason'] = 'spent'
         return report
-    _protected_queue(conn, job, cfg, rules)
+    _protected_queue(conn, job, cfg, rules, data)
     latest = windows[-1]
     until = execution.get('next_attempt_at')
     if until is not None and (type(until) not in (float, int) or not job.created_at < until <= 253402300799):
@@ -221,7 +294,7 @@ def _continuation(conn, job, execution, rules):
     until = _later_delay(conn, job, job.created_at, until)
     if execution['interruption']['limited'] or execution.get('stop_reason') == 'RATE_LIMITED':
         report['reason'] = 'rate'
-    elif (progress['unfinished'] != latest['pending'] or progress['finished'] != latest['checked']
+    elif (goal_met or progress['unfinished'] != latest['pending'] or progress['finished'] != latest['checked']
           or any(execution.get(k) != latest[k] for k in ('pending', 'checked'))
           or not progress['unfinished']):
         report['reason'] = 'changed'
@@ -236,7 +309,7 @@ def _continuation(conn, job, execution, rules):
 
 def resume_ready(workbench, job, previous):
     try:
-        review = _continuation(workbench.conn, job, previous, _rules(workbench))
+        review = _continuation(workbench.conn, job, previous, _rules(workbench), workbench.data)
         return 'resume_seq' in review
     except (jobs.JobError, ValueError, TypeError, KeyError, AttributeError, IndexError, sqlite3.Error,
             OSError, RuntimeError, OverflowError, RecursionError):
@@ -250,8 +323,10 @@ def recovery_summary(service, store, job):
     try:
         execution = _execution(store._conn, job.id)
         if 'interruption' not in execution:
+            if job.kind == 'run' and store.has_search_pause(job.id):
+                return {'status': 'changed'}
             return {'status': 'not_recorded'}
-        report = _continuation(store._conn, job, execution, _rules(service))
+        report = _continuation(store._conn, job, execution, _rules(service), service.data)
     except (jobs.JobError, ValueError, TypeError, KeyError, AttributeError, IndexError, sqlite3.Error,
             OSError, RuntimeError, OverflowError, RecursionError):
         return {'status': 'changed'}
@@ -363,7 +438,7 @@ def _plan(app, conn, job_id, expires, denylist):
     parent = store.job(job_id)
     execution = _execution(conn, job_id)
     if 'interruption' in execution:
-        report = _continuation(conn, parent, execution, denylist)
+        report = _continuation(conn, parent, execution, denylist, app.data)
         if 'resume_seq' in report and not getattr(app, '_job_runner', None):
             del report['resume_seq']
             report['reason'] = 'worker'

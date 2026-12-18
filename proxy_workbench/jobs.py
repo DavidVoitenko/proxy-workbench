@@ -470,6 +470,12 @@ class Job:
         """Only the CLI can reconstruct the collection cursor and batch budgets."""
         return 'cli_run' in self.scope.filters
 
+    @property
+    def private_search(self) -> bool:
+        """A search submitted with a frozen queue by Desktop or the private API."""
+        flags = self.scope.filters
+        return self.kind == 'run' and (flags.get('desktop_find') is True or bool(flags.get('find_request')))
+
     def to_json(self) -> dict:
         scope = json.loads(self.scope.to_json())
         filters = scope['filters']
@@ -1473,6 +1479,11 @@ class JobStore:
                     stop = service_stop(execution['state'], now=now, started=job.created_at)
                     if stop.get('next_attempt_at') is not None:
                         raise RetryDeferred(stop['next_attempt_at'], now, stop.get('target_status'))
+                # Retry would give an interrupted private search another
+                # allowance and discard its goal progress and service stop.
+                if job.kind == 'run' and (self.has_search_pause(job_id)
+                        or job.private_search and execution and 'interruption' in execution['state']):
+                    raise Conflict('an interrupted private search can only continue in the same job')
             excluded = 0
             if items is None:
                 # The digest and the copy use the same order and the same
@@ -1860,6 +1871,11 @@ class JobStore:
             (job_id, *UNFINISHED_ITEM_STATES)).fetchone()[0])
 
     # -- checkpoints, heartbeat, sleep -------------------------------------
+
+    def has_search_pause(self, job_id: str) -> bool:
+        """A missing or unreadable execution record must not reset a paused search."""
+        return self._conn.execute("SELECT 1 FROM checkpoint WHERE job_id=? AND name='find_pause'",
+                                  (job_id,)).fetchone() is not None
 
     def save_checkpoint(self, job_id: str, name: str, state: Mapping[str, Any], *,
                         emit: bool = True) -> dict:

@@ -382,6 +382,10 @@ def _resume(app, key, seq, *, advance=False):
                     raise Refusal('changed')
                 queued, _ = plan._successor(wb, job, members, state, left, desktop=True)
             else:
+                if 'interruption' in state or store.has_search_pause(key):
+                    from . import outage_retry
+                    if not outage_retry.resume_ready(wb, job, state):
+                        raise Refusal('changed')
                 jobrunner.check_desktop_queue(conn, job)
                 if job.scope.filters.get('desktop_queue') is True:
                     dispatch_goal(wb, job)
@@ -500,7 +504,7 @@ def _read(app, key, *, result):
         found = min(target, found)
         stop = execution.get('stop_reason')
         reason = ('target' if stop in ('RATE_LIMITED', 'TARGET_UNAVAILABLE') else
-                  'network' if stop == 'LOCAL_NETWORK_UNAVAILABLE' else
+                  'network' if stop in ('LOCAL_NETWORK_UNAVAILABLE', 'NETWORK_UNCERTAIN', 'INCONCLUSIVE') else
                   'deadline' if stop == 'DEADLINE_EXCEEDED' else
                   'budget' if stop == 'E_LIMIT_BUDGET' else
                   'empty' if progress['total'] == 0 else 'short')
