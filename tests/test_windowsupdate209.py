@@ -200,4 +200,5 @@ class InstallerContract(unittest.TestCase):
         self.assertIn('VersionInfoProductTextVersion={#ProductVersion}', script)
         self.assertIn('RestartApplications=no', script)
         self.assertIn('postinstall skipifsilent; Check: OrdinaryInstall', script)
+        self.assertNotRegex(script.split('[Code]', 1)[1], r'(?m)^\s*;')
         self.assertIn("ExpandConstant('{param:PWBUPDATE|0}') <> '1'", script)
