@@ -597,7 +597,13 @@ def _archive(data, selection=None, *, desktop_view=False):
                          'invalid_storage')
                 if selection == (source, start, end):
                     period = dict(source=source, period_start=start, period_end=end, limit=limit, prior_used=prior)
-                    return _follow_up(conn, period, now, archive=True, desktop_view=desktop_view)
+                    report = _follow_up(conn, period, now, archive=True, desktop_view=desktop_view)
+                    if desktop_view and source == 'webshare':
+                        from . import provider_replacement_webshare
+                        batch = provider_replacement_webshare.saved_batch(conn, start, now)
+                        if batch:
+                            report['last_batch'] = batch
+                    return report
                 periods.append(dict(source=source, period_start=start, period_end=end, submitted=count))
         _require(selection is None, 'period_conflict')
         return dict(schema='provider-replacement-periods/1', periods=periods, generated_at=now,

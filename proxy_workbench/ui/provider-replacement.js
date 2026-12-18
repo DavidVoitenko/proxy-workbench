@@ -15,7 +15,23 @@
     checkAgain:['Repeat the checks on all affected profiles. No fresh confirmation after the match and the latest sync.',
       'Повторите проверки по всем затронутым профилям. После сохранения пары и последней синхронизации нет свежего подтверждения.']
   };
-  const label = (name, values) => syncLabels[name]?.[lang === 'ru' ? 1 : 0] ?? uiLabel('replaceDesk.' + name, values);
+  const watchLabels = {
+    en: ['Last selection in this period', 'Select unfinished jobs', 'Webshare confirmed the pair.'],
+    ru: ['Последняя выборка за период', 'Выбрать незавершённые задания', 'Webshare подтвердил пару.'],
+    uk: ['Остання вибірка за період', 'Вибрати незавершені завдання', 'Webshare підтвердив пару.'],
+    de: ['Letzte Auswahl in diesem Zeitraum', 'Offene Aufträge auswählen', 'Webshare hat das Paar bestätigt.'],
+    es: ['Última selección del período', 'Seleccionar trabajos pendientes', 'Webshare confirmó el par.'],
+    fr: ['Dernière sélection de la période', 'Sélectionner les tâches en attente', 'Webshare a confirmé la paire.'],
+    pt: ['Última seleção do período', 'Selecionar tarefas pendentes', 'A Webshare confirmou o par.'],
+    it: ['Ultima selezione del periodo', 'Seleziona le attività in sospeso', 'Webshare ha confermato la coppia.'],
+    pl: ['Ostatni wybór w tym okresie', 'Wybierz niedokończone zadania', 'Webshare potwierdził parę.'],
+    tr: ['Bu dönemdeki son seçim', 'Tamamlanmamış işleri seç', 'Webshare çifti doğruladı.'],
+    zh: ['此期间上次所选的任务', '选择未完成的任务', 'Webshare 已确认地址对。'],
+    ja: ['この期間の前回の選択', '未完了のジョブを選択', 'Webshare がペアを確認しました。']
+  };
+  const watchKeys = {lastSelection:0, selectUnfinished:1, pairConfirmed:2};
+  const label = (name, values) => (watchLabels[lang] || watchLabels.en)[watchKeys[name]] ??
+    syncLabels[name]?.[lang === 'ru' ? 1 : 0] ?? uiLabel('replaceDesk.' + name, values);
   const providers = {webshare:'Webshare', proxycheap:'Proxy-Cheap', proxyseller:'Proxy-Seller'};
   const hint = key => node('p', 'hint', label(key));
   const field = (title, input) => node('label', '', node('span', '', title), input);
@@ -254,7 +270,8 @@
     }
   }
 
-  function batchControls(results, report, run, read, render, batch) {
+  function batchControls(results, report, run, read, render) {
+    const batch = report.last_batch;
     if (report.source !== 'webshare') return;
     const picks = new Map();
     for (const row of report.rows) {
@@ -267,7 +284,11 @@
     if (!picks.size && !batch) return;
     const summary = node('p');
     summary.setAttribute('role', 'status');
-    if (batch) summary.textContent = label('batchSummary', {matched:batch.matched, total:batch.rows.length});
+    if (batch) {
+      summary.textContent = label('lastSelection') + ' · ' +
+        label('batchSummary', {matched:batch.matched, total:batch.rows.length});
+      if (batch.retry_at) summary.textContent += ' ' + label('pause') + ' · ' + utc(batch.retry_at) + ' UTC';
+    }
     results.append(summary);
     const selected = () => [...picks.keys()].filter(code => picks.get(code).checked);
     const check = button('batchCheck', () => {
@@ -276,14 +297,17 @@
           !confirm(label('batchConfirm', {codes:codes.join(', ')}))) return;
       run(async () => {
         try {
-          const result = await queueRequest({action:'webshare-status-batch', codes, confirm:true});
-          return {result, current:await read()};
+          await queueRequest({action:'webshare-status-batch', codes, confirm:true});
         } catch (error) {
-          return {failure:batchMessage(error?.code)};
+          // A lost response can follow a successful commit. Read only the
+          // archive, never repeat the provider check without confirmation.
+          return {failure:batchMessage(error?.code), current:await read().catch(() => null)};
         }
-      }, ({result, current, failure}) => {
-        if (failure) return results.replaceChildren(hint(failure));
-        render(current, null, result);
+        return {current:await read().catch(() => null)};
+      }, ({current, failure}) => {
+        if (!current) return results.replaceChildren(hint(failure || 'batchLost'));
+        render(current);
+        if (failure) results.prepend(hint(failure));
       });
     });
     function update() {
@@ -292,10 +316,20 @@
       for (const pick of picks.values()) pick.disabled = !pick.checked && count >= 10;
     }
     update();
-    if (picks.size) results.append(hint('batchHint'), check);
+    const pending = new Set(batch?.rows.filter(row => row.error === 'submission_pending' && picks.has(row.code))
+      .map(row => row.code));
+    if (picks.size) results.append(hint('batchHint'));
+    if (pending.size) results.append(button('selectUnfinished', () => {
+      for (const [code, pick] of picks) pick.checked = pending.has(code);
+      update();
+    }));
+    if (picks.size) results.append(check);
     return (actions, row) => {
       const result = batch?.rows.find(item => item.code === row.code);
-      if (result) actions.append(hint(result.synced_entry ? 'batchMatched' : batchMessage(result.error)));
+      if (row.webshare_state === 'completed') actions.append(hint('pairConfirmed'));
+      if (result && !['unknown', 'failed'].includes(row.webshare_state)) {
+        actions.append(hint(result.synced_entry ? 'batchMatched' : batchMessage(result.error)));
+      }
       const pick = picks.get(row.code);
       if (pick) actions.append(node('label', 'check-label', pick, node('span', '', label('batchPick', row))));
     };
@@ -315,11 +349,11 @@
         const {source, period_start, period_end} = periods[select.selectedIndex];
         const archive = {action:'archive', source, period_start, period_end};
         const read = () => api('/api/personal/provider-replacement', archive);
-        function render(report, recovered, batch) {
+        function render(report, recovered) {
           const match = node('div');
           results.replaceChildren();
           if (recovered) results.append(node('p', 'hint', label('recoverSaved', {code:recovered})));
-          const selectJob = batchControls(results, report, run, read, render, batch);
+          const selectJob = batchControls(results, report, run, read, render);
           showFollow(results, report, null, (code, locate) => matchPanel(match, run, archive, code, render, locate),
             request => run(async () => {
               await queueRequest(request);

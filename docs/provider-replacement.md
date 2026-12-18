@@ -384,16 +384,41 @@ Enter the original entries, profiles, dates, limit and external usage. Use
    jobs and their replacement details. Completed jobs use the local log.
 3. Read the match count and the result beside each selected code. The
    [same checks as the CLI](#check-several-recorded-webshare-jobs) apply.
-   A partial result preserves successful matches. After a pause or lost
-   reply, reopen the history and select unresolved jobs again. A saved
-   `verifying` job needs only the replacement details. Workbench never
-   resumes polling on its own. If the connection changed, verify the
-   original account with Webshare. Never resubmit a request.
+   **Webshare confirmed the pair** describes the recorded job. **IP and
+   port match the synced list** means the same pair also passes the
+   current local list checks. A partial result preserves successful pairs.
 4. For each exact match choose **Find synced entry**. Even if several
    entries changed together, a provider-confirmed IP and port can identify
    the new entry. [Check the affected profiles and save the local match](#find-a-single-webshare-change)
    separately for each request. The batch spends no slots, accepts no
    entries and makes no changes to plans, proxy lists or routes.
+
+#### Resume an interrupted Desktop check
+
+Open **Request history**, choose the same period and click **Check saved
+list**. **Last selection in this period** restores the latest Desktop
+batch from the private log, even after a restart. Workbench saves the
+selection before the first GET. Opening the history checks the current
+local list without contacting Webshare or opening the provider vault.
+The match count can drop if the list changed or the sync is over 15
+minutes old. The original job confirmation stays in the log.
+
+- For pending or interrupted jobs, click **Select unfinished jobs**.
+  This replaces the ticked boxes with the pending requests from the last
+  selection. Review them, click **Check selected Webshare jobs** and
+  confirm the codes. A saved `verifying` job needs only the replacement
+  details. The new selection replaces the previous batch summary.
+- During a provider pause, wait until the displayed UTC time. If a
+  fresh sync is required, refresh the original connection and finish
+  any list review. Click **Check saved list** again.
+- For an unknown outcome, [verify the lost reply](#recover-a-standalone-request-in-desktop)
+  separately. A failed job keeps its local reservation. Check conflicts or
+  a changed connection directly with Webshare. These jobs are excluded
+  from **Select unfinished jobs**. Never resubmit a replacement.
+
+Older logs without a saved batch still show individual requests. Select
+their codes manually for the first check. The CLI does not change the
+Desktop selection.
 
 ### Recover a standalone request in Desktop
 
