@@ -4,7 +4,8 @@ Use `watch-jobs` with 1–50 distinct IDs from your own `run`, `check`,
 `recheck` or `quick-test` jobs. The client only reads the local
 [control API](api.md). It never submits, resumes or cancels work.
 To [inspect a saved wait offline](#inspect-a-saved-wait-offline), you
-only need the private checkpoint file.
+only need the private checkpoint file. Choose 1–20 jobs for
+[saved private HTTPS digests](#read-saved-private-https-digests).
 
 Use a trusted Workbench listener on `127.0.0.1` and supply its scoped API
 key through `PROXY_WORKBENCH_KEY`. Grant `jobs.read` for the relevant
@@ -57,6 +58,82 @@ the result cursor.
 By default both formats discard addresses, credentials, item IDs and free text.
 Treat job IDs and timestamps as private. A cursor advances in either
 format. Use separate files if you want both views of the same history.
+
+## Read saved private HTTPS digests
+
+**After 3.2.0, from source.** Choose 1–20 distinct job IDs from Jobs.
+Use an API key with `jobs.read`, `read.results` and `read.results.detail`
+for your collections and pools. To inspect one job, supply just one
+`--job`. To inspect several in the same snapshot, run
+
+```sh
+./run.sh watch-jobs --job job-001 --job job-002 --snapshot-digest --max-requests 1
+```
+
+This prints one `digest.snapshot` JSON line and exits. Each poll uses one
+[batch GET](api.md#explain-saved-private-https-checks) with `ids` and
+`digest=true`. No service or proxy is contacted. The client never requests
+event pages or addresses, retries a check or changes a job. Use summary
+format without cursors, match options, forecasts or recovery modes.
+
+Read `jobs` in request order. Each entry has the supplied `job_id` and
+a `status`. Exit 0 means the read succeeded, even when `visible` is zero.
+An absent, hidden or ineligible job has status 404 and only the code
+`E_STATE_NOT_FOUND` alongside those fields. Only status 200 jobs contribute
+to `totals`. The API considers the latest 20 eligible private checks,
+rechecks and runs in scope. It requires a saved HTTPS queue of at most
+500 entries and a recorded interruption for a paused job.
+
+For a 200 entry, check its state and read `digest` as follows.
+
+* `finding` describes the selected queue. `queue.confirmed` counts unexpired
+  passes across all services. `queue.pending` counts entries awaiting a
+  verdict. `queue.fresh` also applies the short observation window.
+  For a recorded stop see `service` and `http_status`, or those fields
+  inside `pause`. A `wait_until` in Unix seconds never authorizes a retry.
+* `services[].service` starts at 1 in profile order. For each service read
+  `history.finding`. A `repeated_path` identifies the same failing path by
+  its `failed_item` position in the selected queue. A `repeated_service`
+  identifies one service failing on the same paths while others passed.
+  `repeated_shared` covers every path and service. `paths_recovered`
+  means all paths passed after a failure. For example, `failed_paths` of
+  `[4,4,0]` shows the oldest job first and one successful job at the end.
+  `unknown` means the evidence cannot establish a pattern.
+* `digest.history.jobs` counts comparable jobs, including the selected job
+  when eligible. Compare with `fresh_jobs` when present. Expired results
+  can still explain history. No direct comparison confirms a cause.
+  A service's `attempts` counts settled requests in this job. Its optional
+  `runs` reports interruptions and recoveries within the job and can
+  include provisional attempts. Reused search results add no requests.
+
+To keep reading after jobs finish, run
+
+```sh
+./run.sh watch-jobs --job job-001 --digest --wait-s 5 --max-seconds 120
+```
+
+The client waits locally between polls and sends the ETag with the next
+request. An unchanged 304 prints nothing. Each changed line replaces the
+**whole group**, including any jobs that just became unavailable. Validity,
+waits and access can change without a queue event. On access denial discard
+previous results. A malformed response stops the read before that snapshot
+is printed. The usual [limits](#limits-and-exit-status) apply even after
+all jobs finish. Stop with Ctrl-C or expect exit 3 at a limit.
+
+In Python the one-shot call also returns the printed dictionary. Use a
+private text stream to keep it off stdout.
+
+```python
+from io import StringIO
+from proxy_workbench.watch_jobs import watch_jobs
+
+async def read_group(ids):
+    report = await watch_jobs(ids, snapshot_digest=True, max_requests=1, output=StringIO())
+    return report["jobs"]
+```
+
+Use `await watch_jobs(ids, digest=True, wait_s=5, max_seconds=120)` for
+updates. Cancelling the task stops polling. Limits raise `WatchError`.
 
 ## Inspect recovery for several jobs
 
@@ -839,7 +916,7 @@ ahead of the journal or an invalid page stops the reader.
 | Option | Default | Range |
 | --- | ---: | ---: |
 | `--api-port` | 8765 | 1–65535 |
-| `--wait-s` per long poll | 12 | 1–15 |
+| `--wait-s` per long poll or between digest reads | 12 | 1–15 |
 | `--max-seconds` including retry waits | 300 | 1–3600 |
 | `--max-requests` including all attempts | 120 | 1–1000 |
 | `--max-events` delivered measurements | 1000 | 1–10000 |
@@ -852,8 +929,9 @@ The reader honors `Retry-After` in seconds or HTTP date form. The session
 deadline also covers that delay. A blocked local output sink can delay
 shutdown.
 
-For a continuous watch, exit 0 means all selected jobs reached terminal
-states. In modes that stream results the reader also drained the available
+For a continuous watch other than `--digest`, exit 0 means all selected
+jobs reached terminal states. In modes that stream results the reader
+also drained the available
 measurements. Inspect `progress.state` in summary mode
 to tell successful jobs from failed, cancelled or partial jobs. Exit 3
 indicates a time, request, event or byte limit. Exit 2 indicates a refusal,
