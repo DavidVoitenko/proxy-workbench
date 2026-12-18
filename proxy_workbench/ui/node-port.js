@@ -89,6 +89,10 @@
   const androidRows = el('input');
   Object.assign(androidRows, {maxLength:15, autocomplete:'off', required:true, spellcheck:false});
   androidRows.addEventListener('input', reset);
+  const encryptPool = el('input'), encryptLabel = el('span');
+  Object.assign(encryptPool, {type:'checkbox', autocomplete:'off'});
+  encryptPool.addEventListener('change', reset);
+  const protectedPool = () => !!android && encryptPool.checked;
   function selection() {
     const extraLists = lists().map(list => list.inputs.map(f => f.value));
     const source = {target:target.value};
@@ -100,7 +104,8 @@
       Object.assign(source, subscription() ? {subscription_host:publisher.value, fetch_sha256:pin.value} : additional());
       if (subscription() && extraLists.length) source.add_subscription = extraLists;
     }
-    if (android) return {...source, ...android, rows:androidRows.value};
+    if (android) return {...source, ...android, rows:androidRows.value,
+      ...(protectedPool() ? {encrypt_android_pool:true} : {})};
     if (tun) return {...source, ...tun, route_ip:address.value, platform:platform.value};
     if (mixed()) return {...source, serve:mixedRow || 0, seconds:Number(seconds.value)};
     return {...source, serve:checkingLists() ? 0 : ordered() || subscription() ? orderRows.value : Number(mode.value), seconds:Number(seconds.value)};
@@ -142,7 +147,8 @@
     field.addEventListener('change', reset);
   }
   const routeConsent = el('input'), keyConsent = el('input'), routeText = el('span'), keyText = el('span');
-  const checks = [consent, routeConsent, keyConsent];
+  const encryptionConsent = el('input'), encryptionText = el('span');
+  const checks = [consent, routeConsent, keyConsent, encryptionConsent];
   for (const check of checks) Object.assign(check, {type:'checkbox', autocomplete:'off'});
   const extra = el('div', '', el('label', 'check-label', routeConsent, routeText),
     el('label', 'check-label', keyConsent, keyText));
@@ -155,6 +161,7 @@
     if (busy || running() || !latest || latest.stale || !canAndroid()) return;
     const available = latest.rows.filter(androidCandidate);
     android = {batch:latest.batch};
+    encryptPool.checked = false;
     tun = null;
     androidRows.placeholder = available.map(r => r.row).join(',');
     androidRows.value = mixed() && multiple() ? '' : androidRows.placeholder;
@@ -164,10 +171,32 @@
   const androidLabel = el('span'), androidHint = el('p', 'hint');
   const androidReview = button(() => request('android_preview'), true);
   const androidClose = button(() => { android = null; androidRows.value = ''; reset(); });
-  const androidFields = el('div', '', androidHint, el('div', 'button-row',
-    el('label', '', androidLabel, androidRows), androidReview, androidClose));
+  const androidFields = el('div', '', el('label', 'check-label', encryptPool, encryptLabel), androidHint,
+    el('div', 'button-row', el('label', '', androidLabel, androidRows), androidReview, androidClose));
   const exportConsent = () => (tun || android) && !current.fetch_only;
-  const approved = () => consent.checked && (!exportConsent() || (routeConsent.checked && keyConsent.checked));
+  const phrase = el('input'), repeat = el('input'), phraseLabel = el('span'), repeatLabel = el('span');
+  const phraseError = el('p', 'hint');
+  phraseError.setAttribute('aria-live', 'polite');
+  const protection = el('div', '', el('label', 'check-label', encryptionConsent, encryptionText),
+    el('div', 'field-grid two', el('label', '', phraseLabel, phrase), el('label', '', repeatLabel, repeat)), phraseError);
+  const clearPhrase = () => { phrase.value = repeat.value = ''; };
+  function validPhrase() {
+    const value = phrase.value;
+    if (value !== repeat.value || value.length > 256 || !value.trim()) return false;
+    // Count Unicode code points and allow regular spaces, as in android_pool.py.
+    const size = Array.from(value).length;
+    return size >= 16 && size <= 128 && !/[\p{C}\p{Z}]/u.test(value.replaceAll(' ', ''));
+  }
+  const approved = () => consent.checked && (!exportConsent() || (routeConsent.checked && keyConsent.checked
+    && (!protectedPool() || (encryptionConsent.checked && validPhrase()))));
+  function updateApproval() {
+    run.disabled = !token || !approved() || busy;
+    phraseError.textContent = repeat.value && !validPhrase() ? text('invalidPhrase') : '';
+  }
+  for (const field of [phrase, repeat]) {
+    Object.assign(field, {type:'password', autocomplete:'new-password', spellcheck:false, required:true});
+    field.addEventListener('input', updateApproval);
+  }
   const run = button(() => {
     if (current.fetch_only) return request('subscription_fetch');
     if (android) return request('android_download');
@@ -256,7 +285,8 @@
   });
   const running = () => ['fetching','checking','listening','stopping'].includes(current.state);
   function discard() {
-    if (token && (current.named || current.subscription || current.selection === 'checked_row' || current.rows?.some(r => r.source)))
+    if (token && (current.client === 'android' || current.named || current.subscription
+        || current.selection === 'checked_row' || current.rows?.some(r => r.source)))
       api('/api/node-port', {action:'discard', confirmation:token}).catch(() => {});
   }
   function reset() {
@@ -274,7 +304,8 @@
       time:new Date(review.expires_at * 1000).toLocaleTimeString(lang)});
   }
   function message() {
-    if (current.state === 'android_exported') return text('androidDone');
+    if (current.state === 'android_exported') return text(current.encrypted ? 'encryptedDone' : 'androidDone');
+    if (current.code === 'invalid_passphrase') return text('invalidPhrase');
     if (current.state === 'android_failed') return text('androidFailed');
     if (current.state === 'exported') return text('tunDone');
     if (current.state === 'tun_failed') return text('tunFailed');
@@ -460,7 +491,9 @@
     if (!android) androidFields.remove();
     else if (!androidFields.isConnected) approval.before(androidFields);
     androidLabel.textContent = text('androidRows');
-    androidHint.textContent = text('androidHint');
+    encryptLabel.textContent = text('encryptPool');
+    encryptPool.disabled = busy || running();
+    androidHint.textContent = text(protectedPool() ? 'encryptedHint' : 'androidHint');
     androidReview.textContent = text('androidReview');
     androidClose.textContent = t('common.cancel');
     androidClose.hidden = androidReview.hidden = !!token;
@@ -482,7 +515,16 @@
     if (!canExport()) previewTun.disabled = true;
     if (!canAndroid()) androidReview.disabled = true;
     routeText.textContent = text(android ? 'androidScope' : multiple() ? 'groupRoute' : 'tunRoute');
-    keyText.textContent = text(android && mixed() ? 'poolCredentials' : 'tunCredentials');
+    keyText.textContent = text(android && mixed() && !protectedPool() ? 'poolCredentials' : 'tunCredentials');
+    if (token && protectedPool() && exportConsent()) {
+      if (!protection.isConnected) extra.after(protection);
+      encryptionText.textContent = text('encryptedConsent');
+      phraseLabel.textContent = text('newPhrase');
+      repeatLabel.textContent = text('repeatPhrase');
+    } else {
+      clearPhrase();
+      protection.remove();
+    }
     extra.hidden = !exportConsent();
     review.hidden = refresh.hidden = exporting;
     review.textContent = text(mixed() ? 'reviewSources' : subscription() ? 'subscriptionReview' : 'review');
@@ -512,7 +554,7 @@
     if (!subscriptionSummary.hidden) {
       const scope = [text('listGets', {count:current.direct_gets,
         time:new Date(current.expires_at * 1000).toLocaleTimeString(lang)})];
-      if (current.pool_rows) scope.push(text('poolOrder', {order:current.pool_rows.join(' → ')}));
+      if (current.pool_rows) scope.push(text('poolOrder', {filename:current.filename, order:current.pool_rows.join(' → ')}));
       else if (current.check_only || current.route) scope.push(text('checksOnly'));
       else scope.push(text(!current.mixed && current.direct_gets === 1 ? 'subscriptionScope' : 'listPort', {
         host:publisher.value, pin:pin.value, order:current.mixed ? current.selected_check.row : orderRows.value.split(',').join(' → '),
@@ -527,23 +569,24 @@
       order:current.rows.map(r => r.row).join(' → '), count:current.max_tcp_checks, seconds:current.seconds
     });
     const several = current.direct_gets > 1;
+    const poolDownload = protectedPool() ? 'encryptedDownload' : 'androidDownload';
     if (current.subscription && current.fetch_only) {
       agreement.textContent = text(several ? 'listsConsent' : 'subscriptionConsent');
       run.textContent = text(several ? 'listsFetch' : 'subscriptionFetch');
     } else if (current.subscription && exporting) {
       agreement.textContent = text('listsCheckConsent');
-      run.textContent = text(android ? 'androidDownload' : 'tunDownload');
+      run.textContent = text(android ? poolDownload : 'tunDownload');
     } else if (current.subscription) {
       agreement.textContent = text(current.check_only ? 'listsCheckConsent' :
         several || multiple() ? 'listsPortConsent' : 'subscriptionPortConsent');
       run.textContent = text(current.check_only ? 'listsCheck' : 'subscriptionOpen');
     } else {
       agreement.textContent = text(multiple() ? 'groupConfirm' : 'confirm');
-      run.textContent = android ? text('androidDownload') : tun ? text('tunDownload') : mode.selectedOptions[0].textContent;
+      run.textContent = android ? text(poolDownload) : tun ? text('tunDownload') : mode.selectedOptions[0].textContent;
     }
     cancel.textContent = t('common.cancel');
     for (const check of checks) check.disabled = busy;
-    run.disabled = !token || !approved() || busy;
+    updateApproval();
     cancel.disabled = busy;
     reveal.hidden = !secret || current.state !== 'listening';
     reveal.textContent = shared(visible ? 'hide' : 'show');
@@ -601,7 +644,10 @@
     } else if (['apply', 'subscription_fetch', 'subscription_open', 'subscription_check', 'tun_download', 'android_download'].includes(action)) {
       if (!token || !approved() || chosen !== selectedKey) return;
       if (current.subscription) body.confirm_credentials = true;
-      if (action === 'android_download') Object.assign(body, {confirm_device_pool:true, confirm_credentials:true});
+      if (action === 'android_download') {
+        Object.assign(body, {confirm_device_pool:true, confirm_credentials:true});
+        if (protectedPool()) Object.assign(body, {confirm_encryption:true, passphrase:phrase.value});
+      }
       if (action === 'tun_download') Object.assign(body, {confirm_route:true, confirm_credentials:true});
       Object.assign(body, {confirmation:token, confirm:true});
     } else if (action === 'status' && claim) body.claim = claim;
@@ -616,15 +662,26 @@
     for (const check of checks) check.checked = false;
     render();
     try {
-      const result = await api('/api/node-port', body);
+      const response = api('/api/node-port', body);
+      delete body.passphrase;
+      const result = await response;
       if (['tun_download','android_download'].includes(action) && result.ok) {
         const mobile = action === 'android_download';
-        if (!(mobile ? android : tun) || chosen !== selectionKey(selection()) || !result.profile ||
+        if (!(mobile ? android : tun) || chosen !== selectionKey(selection()) ||
             result.state !== (mobile ? 'android_exported' : 'exported')) throw new Error();
-        const file = new Blob([result.profile], {type:'application/octet-stream'});
+        const encrypted = mobile && protectedPool();
+        let data = result.profile;
+        if (encrypted) {
+          if (result.encrypted !== true || 'profile' in result || !result.profile_base64) throw new Error();
+          const binary = atob(result.profile_base64);
+          if (!binary.startsWith('PWBPOOL\x01')) throw new Error();
+          data = Uint8Array.from(binary, c => c.charCodeAt(0));
+        } else if (result.encrypted || result.profile_base64 || !data) throw new Error();
+        const file = new Blob([data], {type:'application/octet-stream'});
         delete result.profile;
+        delete result.profile_base64;
         const link = el('a');
-        link.download = mobile ? 'pool.txt' : 'personal-node.yaml';
+        link.download = encrypted ? 'pool.pwb' : mobile ? 'pool.txt' : 'personal-node.yaml';
         link.href = URL.createObjectURL(file);
         try { link.click(); } finally { URL.revokeObjectURL(link.href); }
         tun = android = null;
@@ -644,8 +701,11 @@
         if (action === 'tun_download' && latest?.stale) tun = null;
       }
       if (result.state === 'preview') {
-        if ((result.subscription || result.named || result.selection === 'checked_row') && (selectedKey !== selectionKey(selection())
-            || (result.subscription && !result.fetch_only && chosen !== selectedKey))) {
+        const wrongPool = android && (result.client !== 'android' || result.encrypted !== protectedPool()
+          || result.filename !== (protectedPool() ? 'pool.pwb' : 'pool.txt'));
+        const guarded = android || result.subscription || result.named || result.selection === 'checked_row';
+        if (wrongPool || (guarded && selectedKey !== selectionKey(selection()))
+            || (result.subscription && !result.fetch_only && chosen !== selectedKey)) {
           api('/api/node-port', {action:'discard', confirmation:result.confirmation}).catch(() => {});
           current = {state:'error', code:'stale_review'};
           claim = chosen = '';
@@ -720,7 +780,10 @@
   }
   for (const check of checks) check.addEventListener('change', render);
   document.addEventListener('pwb:language', render);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { visible = false; render(); } });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { visible = false; clearPhrase(); render(); }
+  });
+  document.addEventListener('pwb:tab', () => { if (protection.isConnected) reset(); });
   window.addEventListener('pagehide', () => {
     clearTimeout(poll);
     clearTimeout(expired);
@@ -735,6 +798,7 @@
     approval.hidden = true;
     current = {};
     tun = android = null;
+    clearPhrase();
     androidRows.value = orderRows.value = address.value = '';
     visible = false;
     latest = null;

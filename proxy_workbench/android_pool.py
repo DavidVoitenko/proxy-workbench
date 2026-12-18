@@ -49,12 +49,17 @@ def render(selection, nodes):
     return vpn_core.PrivateConfig(data)
 
 
+def validate_passphrase(passphrase):
+    if (type(passphrase) is not str or not 16 <= len(passphrase) <= 128
+            or not passphrase.strip() or not passphrase.isprintable()):
+        raise VpnError('invalid_passphrase')
+
+
 def encrypt(profile, passphrase):
     """PoolFile.java v1. Authenticate the entire fixed header and the canonical TXT together."""
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-    if not 16 <= len(passphrase) <= 128 or not passphrase.strip() or not passphrase.isprintable():
-        raise VpnError('invalid_passphrase')
+    validate_passphrase(passphrase)
     salt = secrets.token_bytes(16)
     nonce = secrets.token_bytes(12)
     header = MAGIC + salt + nonce

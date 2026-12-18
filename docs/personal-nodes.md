@@ -1246,13 +1246,37 @@ files contributing only duplicates. There is no background refresh.
 
 ## Send approved rows to Workbench VPN for Android
 
-Select **Android pool** after checking your private nodes in Desktop.
-Choose only Trojan/TLS rows that passed all your services. For local
-files, use `node-port --android-pool 2,1` in a terminal with the same
-files, ordered targets and a new private output folder. Follow the
-[preview and approval steps](personal-vpn-android.md#export-from-workbench).
-The file contains plaintext credentials for a device VPN. It carries
-no per-service restrictions. Reordering the rows requires a new preview.
+In **Gateway → Personal nodes**, check one or more local files or a
+[mix of files and your own subscriptions](#mix-files-and-subscriptions-in-desktop).
+Choose **Android pool**. Enter the combined numbers of up to eight
+Trojan/TLS rows in import order, for example `2,1`. Every selected row
+must have passed all your services. Both file formats contain VPN
+credentials. The Android VPN can route other destinations because the
+file carries no Desktop service restrictions.
+
+For a protected transfer to a current Android client, select **Encrypt
+the Android pool (pool.pwb)** before **Review Android pool**. Check
+the file order, rows and services. For subscriptions, follow the
+[additional approvals below](#export-a-checked-mix-of-files-and-subscriptions-in-desktop).
+At the final review, confirm ownership, the device VPN scope and
+credential export. Separately approve saving the encrypted file.
+
+Enter a new, unique transfer passphrase twice in the masked fields.
+Use 16–128 printable characters including at least one non-space
+character. Spaces and case matter. Choose **Recheck and download
+pool.pwb**. Only this final request sends the matching phrase to
+your local Desktop. Desktop encrypts the pool in memory. All selected
+rows must pass every service again before the browser gets the file.
+
+Keep the phrase separate from the file. [Open the file on Android](personal-vpn-android.md#on-the-phone)
+and enter the phrase, then delete the transfer copy. If you forget the
+phrase, export again. Cancelling or changing the format or row order
+clears the fields and requires a fresh review. A failed protected
+export never produces a TXT file.
+
+For compatibility, leaving encryption unchecked selects **Recheck
+and download pool.txt**. **This file contains readable passwords.**
+For terminal instructions see [Export from Workbench](personal-vpn-android.md#export-from-workbench).
 
 ### Export a checked mix of files and subscriptions in Desktop
 
@@ -1262,17 +1286,19 @@ no per-service restrictions. Reordering the rows requires a new preview.
    **Android pool** and enter the combined numbers of Trojan/TLS rows
    in import order, for example `2,1`. If the check was interrupted,
    only rows that already passed every service are eligible.
-2. Choose **Review Android pool**. Verify the order, numbered files,
-   subscription hosts, SHA-256 values, services and direct GET count.
+2. Select **Encrypt the Android pool (pool.pwb)** for a protected file.
+   Choose **Review Android pool**. Verify the filename, order, numbered
+   files, subscription hosts, SHA-256 values, services and direct GET count.
    Approve **Fetch lists for review** (**Fetch list for review** for
    one subscription). Each publisher sees your IP. This step checks
    the response digests and compatibility without contacting nodes.
 3. Verify the selected rows, source locations and duplicates. Approve
    another direct GET per subscription and the displayed HTTPS checks.
-   Separately confirm that Android can route other destinations and
-   that `pool.txt` will contain readable passwords. Choose **Recheck
-   and download pool.txt**. Desktop reads every source again and checks
-   each selected node from the first service onward. For two nodes
+   Confirm the Android VPN scope and credential export. For `pool.pwb`,
+   approve encryption and enter the new passphrase twice as described
+   above. Recheck and download the reviewed format. Desktop reads every
+   source again and checks each selected node from the first service
+   onward. For two nodes
    and two services, review up to four HTTPS checks. If any check
    fails, the tab receives no file.
 
