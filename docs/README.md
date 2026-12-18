@@ -14,6 +14,9 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 
 | Task | Guide |
 | --- | --- |
+| Upload a TXT without manual splitting | [Stage the files, resume and obtain IDs](api.md#stage-files-from-the-terminal) · [When the next result appears](run-stream-recovery.md#когда-видны-первые-результаты) |
+| Recover saved work | [Relaunch one encrypted schedule](personal-schedule.md#restore-a-file-schedule) · [Continue an Oxylabs list](oxylabs.md#resume-an-interrupted-oxylabs-list) · [Read saved job pages](api-results-performance.md#resuming-a-saved-job-over-http) |
+| Check a client before updating | [Review effects on live subscriptions](region-presets.md#import-a-signed-regional-update-in-desktop) · [Check a Windows child process](app-routes-windows.md#один-https-запрос-из-дочернего-python) |
 | Follow a large TXT job | [Saved bytes and remaining rows](api.md#poll-several-jobs-in-one-snapshot) · [Watch from a terminal](watch-jobs.md) |
 | Keep client profiles current | [Test every local protocol](device-bundle.md#test-each-protocol-across-several-bundles) · [Follow signed regional updates](vpn-subscription.md#follow-signed-regional-updates) · [Windows DNS files](dns-lab.md#regional-dns-pairs-on-windows) |
 | Recover on a device | [Windows service](vpn-windows-service.md#restart-after-an-unexpected-service-exit) · [Signed macOS helper](vpn-macos-service.md#pair-the-helper-with-signed-desktop) · [New Android USB session](personal-vpn-android.md#after-a-mobile-interruption) |

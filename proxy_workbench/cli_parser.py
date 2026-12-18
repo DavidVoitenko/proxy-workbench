@@ -27,6 +27,8 @@ Additional commands (use COMMAND --help)
   wireguard-profile, trusted-networks            review profiles, temporary connections and networks
   allowlist-from-usage                           review group rules or run a trusted CI command
   quick-find                                    find matches or use --cached-only to skip new checks
+  stage-inputs                                  preview or resume staging private TXT lists for the local API
+  watch-jobs                                    follow existing checks and saved TXT positions
   service-evidence, vpn-platform-evidence        diagnose saved service and platform checks
   integrity, network-lab                         check saved responses and reproduce local faults
   integrity-pair                                compare your site's saved text and JavaScript samples
@@ -96,6 +98,8 @@ EPILOG_RU = """примеры:
   wireguard-profile, trusted-networks            профили, временные подключения и доверенные сети
   allowlist-from-usage                           правила группы и запуск доверенной команды CI
   quick-find                                    поиск адресов, с --cached-only без новых проверок
+  stage-inputs                                  подготовить личные TXT для локального API, продолжить после сбоя
+  watch-jobs                                    следить за заданиями и сохранённой частью TXT
   service-evidence, vpn-platform-evidence        разбор сохранённых проверок сервисов и ОС
   integrity, network-lab                         целостность ответов и локальная имитация сбоев
   integrity-pair                                сверка текста и JavaScript своего сайта

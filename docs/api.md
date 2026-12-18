@@ -135,6 +135,8 @@ to check only this list. The same API key needs `import.read`, `import.commit`
 and `jobs.submit` for that collection. Add `jobs.read` for progress and
 `jobs.control` to pause and resume.
 
+**After 3.2.0, from source.** The [`stage-inputs` command](#stage-files-from-the-terminal) can perform steps 1 and 2, including recovery from a lost reply. If you send the requests yourself, use the following procedure.
+
 1. Split a UTF-8 TXT list at line boundaries. Keep each complete JSON
    request under the server body limit (8 MiB by default), with at most
    500,000 distinct addresses per chunk. Send the **text** in `content`
@@ -185,6 +187,71 @@ A rolled-back measurement can be retried and both attempts count. A
 changed input or profile fails the job. Canonical files stay under
 `run-inputs/` in the workspace with owner-only access. Keep them for
 future runs and recovery. No API request accepts a local file path.
+
+#### Stage files from the terminal
+
+Use one or more local TXT files that you own. Run the command from a
+private directory. Choose an existing private collection on your own
+loopback API. Use a fresh checkpoint path for a new upload.
+
+```sh
+set -- stage-inputs --collection "${COLLECTION_ID:?}" --api-port 8765 \
+  --input ./first.txt --input ./second.txt
+proxy-workbench "$@"
+```
+
+This first command reads the complete selection offline without an API
+key. Use UTF-8 with LF or CRLF. An initial BOM is optional. Do not include
+passwords or user names. Empty lines and comment lines starting with `#`
+are skipped. A rejected address stops the whole preview. For hostnames or
+local addresses on your own network add `--allow-private-endpoints` to the
+options before previewing. The command performs no DNS lookup.
+
+Verify the collection, port and private endpoint policy. `rows` counts
+input addresses. `candidates` and `input_bytes` describe the normalized
+TXT, with duplicates removed within each part. An address in two parts
+counts twice. Existing members are retained once per part. By default a
+part ends at the first line boundary at or after 1 MiB. Adjust
+`--chunk-kib` from 64 to 2048 if the local service uses a smaller request
+limit. There can be at most 128 parts, and each file must contain at
+least one usable address. Split an oversized input into separate uploads
+and keep the same collection and policy.
+
+Copy `approval_sha256` to `APPROVAL` and set `PROXY_WORKBENCH_KEY` privately.
+Use the same files in the same order. Only the local API at 127.0.0.1
+receives the normalized addresses. Confirming does not enqueue a check,
+open a port or change collection membership.
+
+```sh
+proxy-workbench "$@" --confirm "${APPROVAL:?}" --resume ./morning.stage
+```
+
+Save the returned `local_input_ids` in order. With the **same key** submit
+them in [step 3](#check-a-large-local-list) when you are ready to run the
+approved profile. Keep the local API and its workspace together.
+A completed checkpoint returns its saved receipt without contacting the
+API. It cannot verify that the server still has the files.
+
+- If interrupted, repeat the confirmed command with the **same checkpoint**.
+  Keep its companion `.lock` file alongside it. Confirmed parts are skipped.
+  A part with a missing reply keeps its original idempotency key and preview
+  so that a committed part can recover the same ID even across a server restart.
+- For `preview_expired`, check the collection and service, then repeat the
+  same command for a new server preview of the unfinished part. For
+  `api_http_429`, respect the API's retry time. No retry runs automatically.
+- If the files, order, options or API key have changed, stop and review the
+  selection again. Use a fresh checkpoint only for a new upload. Earlier
+  parts remain private staged imports. The checkpoint contains IDs and
+  authentication data for resuming. It contains no file paths, addresses or
+  API secret. Keep it private.
+- Credentials in an input file are refused. For accounts with logins use
+  [the encrypted personal store](personal.md#open-an-encrypted-file).
+
+For direct API imports, a merge preview compares the submitted addresses
+with members of the selected collection. The first occurrence of an
+existing address counts as `already_member`. Further copies in that part
+count as `duplicate_in_source`. A replace preview still compares the
+entire collection. Staging accepts merge only.
 
 ### Read saved private matches
 

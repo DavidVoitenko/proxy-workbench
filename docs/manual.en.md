@@ -155,6 +155,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 ## First check
 
+**After 3.2.0, from source.** After unlocking the original file, open **My proxies → Schedules → Saved schedules**. [Restore the selection or resume one timer](personal-schedule.md#restore-a-file-schedule). Reapprove a trusted network if required. To [continue an interrupted Oxylabs list](oxylabs.md#resume-an-interrupted-oxylabs-list), refresh the same account with the file unlocked.
+
 **After 3.2.0, from source.** In **Sources → My proxies**, [save a selection](personal.md#reuse-a-selection) of up to 1,000 entries from one store. Restore it, choose a profile, and preview which rows are new or due for another check. Confirm the eligible rows only after reviewing the omissions. An expired preview requires another review.
 
 For ordinary private HTTPS checks, you can [pause an interrupted queue](target-health.md#pause-a-private-check-when-connectivity-changes) under **Results → Retry after a service interruption**. Confirm continuation to keep the same job and remaining budget. A partially checked row can request some services again. [Webshare proposals](provider-replacement.md#schedule-offline-reviews-in-desktop) run locally on a schedule. Each replacement still needs your approval.
@@ -367,6 +369,8 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 <a id="gateway"></a>
 
 ## Connect an application
+
+**After 3.2.0, from source.** Before installing a [signed regional update](region-presets.md#import-a-signed-regional-update-in-desktop), check which subscriptions would pause or need a fresh DNS measurement. On Windows, [`app-routes run-windows`](app-routes-windows.md#один-https-запрос-из-дочернего-python) can test one approved HTTPS request from a child Python process. Native Windows verification is pending.
 
 **After 3.2.0, from source.** Before distributing [several client profiles](device-bundle.md#test-each-protocol-across-several-bundles), use `--confirm-loopback-check` with the local server snapshot. If one protocol fails, Workbench stops the batch reissue. For [signed regional updates](vpn-subscription.md#follow-signed-regional-updates), select and approve each set of links. Local DNS changes require a new measurement using the approved CA.
 
@@ -718,6 +722,8 @@ To read fresh results without starting another check, use [the saved matches end
 **Source checkout.** To [cancel the approved MCP run](mcp-status.md#cancel-the-approved-run), start the server with `--allow-run` and `--allow-cancel`. The client calls `cancel_run()` without a job ID. The same key needs permission to read and control that job.
 
 **Source checkout.** To [monitor one page you control with Crawl4AI](change-monitor.md#crawl4ai), confirm the host and ownership marker. The private gateway retrieves the page. A local container processes the verified response without network access.
+
+**After 3.2.0, from source.** In [`stage-inputs`](api.md#stage-files-from-the-terminal), repeat `--input FILE` in order. Check the offline preview, then use `--confirm SHA256 --resume FILE` to prepare the list on the loopback API. After a lost reply, repeat the same command with the same checkpoint. Submit the returned IDs separately when ready.
 
 **After 3.2.0, from source.** In [job progress](api.md#poll-several-jobs-in-one-snapshot) or [`watch-jobs`](watch-jobs.md), use `staged.bytes_remaining` for the amount of TXT left to read. `candidates_remaining` counts input rows after deduplication within each file. Older lists can omit it. Read the queue separately to see how many checks finished.
 

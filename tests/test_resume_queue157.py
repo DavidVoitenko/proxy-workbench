@@ -47,4 +47,3 @@ class ResumeQueue(JobFixture):
                 self.store.pause(job)
                 self.store.resume(job)
                 self.assertEqual(self.summaries(job), [jobs._summarize_ids(ids)] * 2)
-

@@ -4,6 +4,18 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Private TXT uploads and saved work
+
+- `stage-inputs` splits one or more private TXT lists, validates every part offline and resumes uploads to the local API. A lost reply can recover the original import ID.
+- After an interrupted check the first new result is saved promptly. Pausing and resuming skip redundant writes. Repeated job reads reuse selected event positions. Short queues in a saved search share a database read.
+- Restore one schedule from an encrypted file, recover a partial Oxylabs download, review how a signed update affects active subscriptions, or check a Windows application rule with one child process.
+
+### Загрузка личных TXT и продолжение работы
+
+- `stage-inputs` делит один или несколько TXT на части, проверяет их локально и продолжает загрузку через локальный API. После потери ответа можно получить прежний ID импорта.
+- После перерыва первый новый результат сохраняется сразу. Пауза и продолжение пропускают лишние записи в базу. Повторное чтение использует сохранённые позиции событий. Поиск по коротким очередям читает данные группами.
+- Можно восстановить отдельное расписание из зашифрованного файла, дозагрузить список Oxylabs, посмотреть последствия обновления для подписок и проверить правило Windows на одном дочернем процессе.
+
 ### Job progress and device recovery
 
 - Read saved bytes and remaining rows for staged lists through the API and `watch-jobs`. Identical concurrent batch searches can share a snapshot after access checks.

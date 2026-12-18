@@ -1,6 +1,6 @@
 """Temporarily substitute only named imports, keeping other loaded classes intact."""
-from contextlib import contextmanager
 import sys
+from contextlib import contextmanager
 
 
 @contextmanager
