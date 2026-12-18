@@ -108,6 +108,18 @@ cause a nonzero exit. Verify the executable independently before running
 it. This check covers the selected keys only. Platform signing and
 notarization remain separate release steps.
 
+On Linux, the [portable builders](portable.md#build-a-private-linux-copy-with-two-publisher-keys)
+use these same four key options on the Git checkout. Run the fingerprint
+check on the resulting launcher. The Linux builder reads local Git HEAD
+directly.
+
+In a local test, executables built for Apple Silicon and Intel on macOS
+checked both embedded fingerprints, then verified a signed set of geographic
+data, a domain filter, a source catalog and a core manifest without a key
+file. Both rejected swapped pins, a different signer and a conflicting
+key file. The Intel executable ran under Rosetta. The temporary keys were
+for this test only. The application bundles had no distribution signature.
+
 ## Prepare Desktop, Mihomo and data in one run
 
 ### Prepare updates in Desktop

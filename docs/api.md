@@ -1270,7 +1270,15 @@ for the worker. Use a private collection, an active HTTPS profile and up
 to 500 credential-free members. In addition to ordinary checks and
 rechecks, a [stored-only run](#checking-only-an-existing-collection)
 can participate when `no_sources` is true and `reuse_fresh` is explicitly
-false. Omit `want` and private search options. The worker seals the member
+false. Omit `want` and private search options for that sweep.
+
+A [private endpoint search](target-health.md#continue-a-private-search)
+with `private_find: true` and `no_sources: true` uses the same protection
+on its own fixed queue of up to 500 members. The search can reuse fresh
+results and stop at `want` with entries still pending. Resume the same job.
+Retrying cannot duplicate the interrupted search or reset its limits.
+
+The worker seals the member
 queue once before the first attempt. It keeps both the request digest and
 a separate digest of that ordered selection.
 

@@ -5411,7 +5411,7 @@
     'workspace.trustPort.guestLimitConfirm': "Wstrzymać ten port na wszystkich innych połączeniach na maksymalnie godzinę? Ta sieć Wi-Fi pozostanie niezaufana. Automatyczne wznowienie wymaga osobnej zgody.",
     'workspace.trustPort.guestResumeConfirm': "Zezwolić na automatyczne wznowienie w wybranych poniżej sieciach Wi-Fi do osiągnięcia początkowego limitu czasu lub danych? Port pozostanie wstrzymany w zaufanych sieciach, w punktach dostępu o znanej nazwie i innym adresie oraz na stronach logowania.",
     'workspace.outage.scope': "Ostatnie prywatne kontrole i przerwy. Sama odpowiedź usługi nie potwierdza awarii. Przed każdym wznowieniem sprawdź połączenie i dostępność usługi.",
-    'workspace.outage.protect': "Wstrzymuj nowe prywatne kontrole i ponowne kontrole HTTPS do 500 wpisów przy kolejnych przekroczeniach czasu, utracie sieci lub awarii usługi. Wznawiaj ręcznie w ramach pozostałego limitu.",
+    'workspace.outage.protect': "Wstrzymuj nowe prywatne kontrole i ponowne kontrole HTTPS do 500 wpisów przy kolejnych przekroczeniach czasu, utracie sieci lub awarii usługi. Wznawiaj ręcznie w ramach pozostałego limitu. Dotyczy to również wyszukiwania we własnej kolekcji.",
     'workspace.outage.balance': "Pozostałe limity · Żądania {requests} · Bajty {bytes} · Sekundy {seconds}",
     'workspace.outage.interval': "+{offset} s · {finding} · Ukończono {checked} · Oczekuje {pending}",
     'workspace.outage.attempts': "Próby w tym okresie · Udane {passed} · Bez odpowiedzi {silence} · Odmowy usługi {service} · Błędy połączenia lub logowania {transport} · Inne {other}",

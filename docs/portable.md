@@ -479,6 +479,13 @@ For [catalog verification](asset-catalog.md#pin-and-preview-a-release),
 you can now omit `--public-key-file`. A conflicting key is refused.
 Rebuild in a new location to change either publisher.
 
+On Ubuntu Base 24.04.5 ARM64 without Python or a network adapter, the
+AppImage launched with `--appimage-extract-and-run` and verified a local
+catalog with temporary publisher keys. It rejected an altered expectation,
+a conflicting key file and a catalog from another signer. After a move,
+the program retained both fingerprints and the same portable profile.
+This run did not use FUSE or launch the desktop window.
+
 ## Transfer a reproducible Linux source ZIP
 
 Use a trusted checkout on a POSIX filesystem with hard links. From the

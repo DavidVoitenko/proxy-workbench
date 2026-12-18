@@ -5411,7 +5411,7 @@
     'workspace.trustPort.guestLimitConfirm': "Suspendre ce port sur toutes les autres connexions pendant une heure au maximum ? Ce Wi-Fi restera non fiable. La reprise automatique exige un accord distinct.",
     'workspace.trustPort.guestResumeConfirm': "Autoriser la reprise automatique sur les réseaux Wi-Fi sélectionnés ci-dessous dans la limite de durée ou de données initiale ? Le port reste suspendu sur les réseaux de confiance, les points d’accès de nom connu mais d’adresse différente et les pages de connexion.",
     'workspace.outage.scope': "Vérifications privées et pauses récentes. Une réponse seule ne prouve pas une panne. Vérifiez la connexion et la disponibilité du service avant chaque reprise.",
-    'workspace.outage.protect': "Suspendre les nouvelles vérifications et contre-vérifications HTTPS privées de 500 entrées maximum en cas de délais dépassés à répétition, de panne réseau ou de service. Reprise manuelle avec le budget restant.",
+    'workspace.outage.protect': "Suspendre les nouvelles vérifications et contre-vérifications HTTPS privées de 500 entrées maximum en cas de délais dépassés à répétition, de panne réseau ou de service. Reprise manuelle avec le budget restant. Cela inclut les recherches dans votre propre collection.",
     'workspace.outage.balance': "Limites restantes · {requests} requêtes · {bytes} octets · {seconds} s",
     'workspace.outage.interval': "+{offset} s · {finding} · Terminées {checked} · En attente {pending}",
     'workspace.outage.attempts': "Essais sur cet intervalle · Réussites {passed} · Sans réponse {silence} · Refus du service {service} · Erreurs de connexion ou d’accès {transport} · Autres {other}",

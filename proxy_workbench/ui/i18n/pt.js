@@ -5411,7 +5411,7 @@
     'workspace.trustPort.guestLimitConfirm': "Pausar esta porta em todas as outras conexões por até uma hora? Esta rede Wi-Fi continuará sem ser confiável. A retomada automática exige uma autorização separada.",
     'workspace.trustPort.guestResumeConfirm': "Permitir a retomada automática nas redes Wi-Fi selecionadas abaixo até o limite inicial de tempo ou dados? A porta continuará pausada em redes confiáveis, em pontos de acesso com nome conhecido e endereço diferente e nas páginas de login.",
     'workspace.outage.scope': "Verificações privadas e pausas recentes. Uma resposta isolada não comprova uma falha. Verifique a conexão e a disponibilidade do serviço antes de cada retomada.",
-    'workspace.outage.protect': "Pausar novas verificações e repetições HTTPS privadas de até 500 entradas após vários tempos de espera esgotados, perda de rede ou falha do serviço. Retomar manualmente com o orçamento restante.",
+    'workspace.outage.protect': "Pausar novas verificações e repetições HTTPS privadas de até 500 entradas após vários tempos de espera esgotados, perda de rede ou falha do serviço. Retomar manualmente com o orçamento restante. Isso inclui pesquisas na sua coleção.",
     'workspace.outage.balance': "Limites restantes · {requests} solicitações · {bytes} bytes · {seconds} s",
     'workspace.outage.interval': "+{offset} s · {finding} · Concluídas {checked} · Pendentes {pending}",
     'workspace.outage.attempts': "Tentativas no intervalo · Sucesso {passed} · Sem resposta {silence} · Recusas do serviço {service} · Erros de conexão ou acesso {transport} · Outros {other}",

@@ -155,6 +155,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** To [verify a private build](asset-catalog.md#verify-the-publishers-in-a-desktop-build), run `asset-catalog publishers` with `--expect-assets` and `--expect-desktop`. Use the two fingerprints obtained independently from the publisher. A missing pin fails the check.
 
+**After 3.2.0, from source.** On Linux, [prepare a private portable build](portable.md#build-a-private-linux-copy-with-two-publisher-keys) with the same two public keys. Verify the fingerprints with the launcher you will use.
+
 **After 3.2.0, from source.** When a [signed data download](asset-catalog.md#resume-an-interrupted-pair-download) stops, keep the same approved mirror, release and cache to resume an interrupted object. Changing mirrors restarts that file.
 
 **After 3.2.0, from source.** After cancelling a [download from several mirrors](asset-catalog.md#prepare-updates-in-desktop), keep the caches. Review the mirror order again and confirm that the publisher and release match. Workbench verifies saved bytes before resuming the installer and Mihomo downloads. Installation needs separate approval.
@@ -164,6 +166,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 <a id="check"></a>
 
 ## First check
+
+**After 3.2.0, from source.** To [preserve an interrupted private search](target-health.md#continue-a-private-search), enable the pause option in **Results → Retry after a service interruption** before starting. Use an HTTPS profile and up to 500 entries. Once eligible, resume the same job. It retains the original queue, goal and remaining allowance.
 
 **After 3.2.0, from source.** In **Results → Retry after a service interruption**, [follow one HTTPS service across continuations](target-health.md#follow-one-service-across-continuations). A successful later attempt on one service cannot confirm recovery on other services or untested paths.
 

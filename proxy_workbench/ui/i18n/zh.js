@@ -5411,7 +5411,7 @@
     'workspace.trustPort.guestLimitConfirm': "要在所有其他连接上暂停此端口，最长一小时吗？此 Wi-Fi 仍不受信任。自动恢复需要另行授权。",
     'workspace.trustPort.guestResumeConfirm': "是否允许在下方选定的 Wi-Fi 网络中自动恢复，直至达到原有的时间或流量上限？在受信任的网络、名称相同但地址不同的接入点和登录页面上，端口将保持暂停。",
     'workspace.outage.scope': "查看最近的私有检查和暂停记录。仅凭一次响应无法确认服务中断。每次继续前请检查网络连接和服务可用性。",
-    'workspace.outage.protect': "当连续超时、网络中断或服务异常时，暂停新的私有 HTTPS 检查和复查（最多 500 条）。在剩余额度内手动继续。",
+    'workspace.outage.protect': "当连续超时、网络中断或服务异常时，暂停新的私有 HTTPS 检查和复查（最多 500 条）。在剩余额度内手动继续。也适用于在自己的集合中搜索。",
     'workspace.outage.balance': "剩余额度 · 请求 {requests} 次 · {bytes} 字节 · {seconds} 秒",
     'workspace.outage.interval': "+{offset} 秒 · {finding} · 已完成 {checked} · 待处理 {pending}",
     'workspace.outage.attempts': "本时段的尝试 · 成功 {passed} · 无响应 {silence} · 服务拒绝 {service} · 连接或登录错误 {transport} · 其他 {other}",

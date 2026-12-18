@@ -5411,7 +5411,7 @@
     'workspace.trustPort.guestLimitConfirm': "Diesen Port für bis zu eine Stunde bei allen anderen Verbindungen pausieren? Dieses WLAN bleibt nicht vertrauenswürdig. Die automatische Wiederaufnahme erfordert eine separate Zustimmung.",
     'workspace.trustPort.guestResumeConfirm': "Die automatische Wiederaufnahme in den unten ausgewählten WLANs bis zum ursprünglichen Zeit- oder Datenlimit zulassen? In vertrauenswürdigen Netzen, bei Zugangspunkten mit bekanntem Namen und anderer Adresse sowie auf Anmeldeseiten bleibt der Port pausiert.",
     'workspace.outage.scope': "Letzte private Prüfungen und Pausen. Eine Antwort allein belegt keinen Ausfall. Prüfen Sie vor jeder Fortsetzung die Verbindung und die Verfügbarkeit des Dienstes.",
-    'workspace.outage.protect': "Neue private HTTPS-Prüfungen und Nachprüfungen mit bis zu 500 Einträgen bei wiederholten Zeitüberschreitungen, Netz- oder Dienstausfällen pausieren. Manuell mit dem Restbudget fortsetzen.",
+    'workspace.outage.protect': "Neue private HTTPS-Prüfungen und Nachprüfungen mit bis zu 500 Einträgen bei wiederholten Zeitüberschreitungen, Netz- oder Dienstausfällen pausieren. Manuell mit dem Restbudget fortsetzen. Dies gilt auch für die Suche in der eigenen Sammlung.",
     'workspace.outage.balance': "Verbleibend · {requests} Anfragen · {bytes} Byte · {seconds} s",
     'workspace.outage.interval': "+{offset} s · {finding} · Fertig {checked} · Offen {pending}",
     'workspace.outage.attempts': "Versuche im Intervall · Erfolgreich {passed} · Keine Antwort {silence} · Dienst abgelehnt {service} · Verbindungs- oder Anmeldefehler {transport} · Sonstige {other}",

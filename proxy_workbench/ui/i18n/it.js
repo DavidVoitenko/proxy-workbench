@@ -5411,7 +5411,7 @@
     'workspace.trustPort.guestLimitConfirm': "Sospendere questa porta sulle altre connessioni per un massimo di un’ora? Questa rete Wi-Fi resterà non attendibile. La ripresa automatica richiede un consenso separato.",
     'workspace.trustPort.guestResumeConfirm': "Consentire la ripresa automatica sulle reti Wi-Fi selezionate sotto fino al limite iniziale di tempo o dati? La porta resterà in pausa sulle reti attendibili, sui punti di accesso con un nome noto e un indirizzo diverso e sulle pagine di accesso.",
     'workspace.outage.scope': "Verifiche private e pause recenti. Una sola risposta non dimostra un’interruzione. Verifica la connessione e la disponibilità del servizio prima di ogni ripresa.",
-    'workspace.outage.protect': "Sospendi le nuove verifiche e ripetizioni HTTPS private fino a 500 voci in caso di timeout ripetuti o interruzioni della rete o del servizio. Riprendi manualmente con il budget residuo.",
+    'workspace.outage.protect': "Sospendi le nuove verifiche e ripetizioni HTTPS private fino a 500 voci in caso di timeout ripetuti o interruzioni della rete o del servizio. Riprendi manualmente con il budget residuo. Include le ricerche nella tua raccolta.",
     'workspace.outage.balance': "Limiti residui · {requests} richieste · {bytes} byte · {seconds} s",
     'workspace.outage.interval': "+{offset} s · {finding} · Completate {checked} · In attesa {pending}",
     'workspace.outage.attempts': "Tentativi nell’intervallo · Riusciti {passed} · Senza risposta {silence} · Rifiuti del servizio {service} · Errori di connessione o accesso {transport} · Altro {other}",

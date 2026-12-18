@@ -5411,7 +5411,7 @@
     'workspace.trustPort.guestLimitConfirm': "Bu bağlantı noktası diğer tüm bağlantılarda en fazla bir saat duraklatılsın mı? Bu Wi-Fi ağı güvenilmeyen ağ olarak kalır. Otomatik devam için ayrıca onay gerekir.",
     'workspace.trustPort.guestResumeConfirm': "İlk süre veya veri sınırına ulaşana kadar aşağıda seçilen Wi-Fi ağlarında otomatik devam edilsin mi? Güvenilen ağlarda, adı bilinen ancak adresi farklı erişim noktalarında ve oturum açma sayfalarında bağlantı noktası duraklatılmış kalır.",
     'workspace.outage.scope': "Son özel kontroller ve duraklamalar. Tek bir yanıt kesintiyi kanıtlamaz. Her devam işleminden önce bağlantıyı ve hizmetin kullanılabilirliğini kontrol edin.",
-    'workspace.outage.protect': "500 kayda kadar yeni özel HTTPS kontrollerini ve yeniden kontrolleri art arda zaman aşımında, ağ veya hizmet kesintisinde duraklat. Kalan bütçeyle elle devam et.",
+    'workspace.outage.protect': "500 kayda kadar yeni özel HTTPS kontrollerini ve yeniden kontrolleri art arda zaman aşımında, ağ veya hizmet kesintisinde duraklat. Kalan bütçeyle elle devam et. Kendi koleksiyonunuzdaki aramalar da buna dahildir.",
     'workspace.outage.balance': "Kalan sınırlar · {requests} istek · {bytes} bayt · {seconds} sn",
     'workspace.outage.interval': "+{offset} sn · {finding} · Tamamlanan {checked} · Bekleyen {pending}",
     'workspace.outage.attempts': "Bu aralıktaki denemeler · Başarılı {passed} · Yanıt yok {silence} · Hizmet reddi {service} · Bağlantı veya giriş hatası {transport} · Diğer {other}",

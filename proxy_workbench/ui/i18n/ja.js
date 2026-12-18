@@ -5411,7 +5411,7 @@
     'workspace.trustPort.guestLimitConfirm': "他の接続では最長 1 時間このポートを一時停止しますか？この Wi-Fi は信頼済みになりません。自動再開には別途許可が必要です。",
     'workspace.trustPort.guestResumeConfirm': "当初の時間または通信量の上限に達するまで、下記の Wi-Fi で自動再開を許可しますか？信頼済みのネットワーク、既知の名前でアドレスが異なるアクセスポイント、ログイン画面ではポートを一時停止します。",
     'workspace.outage.scope': "最近の非公開チェックと一時停止を確認できます。サービスの応答だけでは障害を断定できません。再開するたびに接続とサービスの稼働状況を確認してください。",
-    'workspace.outage.protect': "500 件以下の新しい非公開 HTTPS チェックと再チェックを、タイムアウトの繰り返し、ネットワーク切断、サービス障害時に一時停止します。残りの上限内で手動で再開します。",
+    'workspace.outage.protect': "500 件以下の新しい非公開 HTTPS チェックと再チェックを、タイムアウトの繰り返し、ネットワーク切断、サービス障害時に一時停止します。残りの上限内で手動で再開します。自分のコレクション内の検索も対象です。",
     'workspace.outage.balance': "残りの上限 · リクエスト {requests} 件 · {bytes} バイト · {seconds} 秒",
     'workspace.outage.interval': "+{offset} 秒 · {finding} · 完了 {checked} · 保留 {pending}",
     'workspace.outage.attempts': "この区間の試行 · 成功 {passed} · 応答なし {silence} · サービスによる拒否 {service} · 接続または認証エラー {transport} · その他 {other}",
