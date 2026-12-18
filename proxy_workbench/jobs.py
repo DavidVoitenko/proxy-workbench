@@ -938,9 +938,11 @@ class JobStore:
         # Match _summarize_ids without sorting or holding every identifier.
         # A long pending queue can use the primary key in item order. For
         # a short tail, let SQLite use the state index and sort just the tail.
-        state = '+state' if count >= 1024 else 'state'
+        # Unary + on the ordering expression prevents SQLite preferring a
+        # full primary-key walk for a handful of widely separated rows.
+        state, order = ('+state', 'item_id') if count >= 1024 else ('state', '+item_id')
         sample = conn.execute(
-            f"SELECT item_id FROM job_item WHERE job_id=? AND {state}='pending' ORDER BY item_id LIMIT 50",
+            f"SELECT item_id FROM job_item WHERE job_id=? AND {state}='pending' ORDER BY {order} LIMIT 50",
             (job_id,))
         return {'count': count, 'items': [row[0] for row in sample], 'truncated': count > 50}
 
