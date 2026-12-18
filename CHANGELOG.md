@@ -4,20 +4,28 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
-## [3.2.0] Preview — 2026-12-18
+## [3.2.0] — 2026-12-18
 
 ### Proxy Workbench 3.2.0
 
-Предварительный выпуск. Не все проверки Windows и Linux прошли. Включены сборки Windows x64 и macOS Apple Silicon. Сборка Intel Mac не запустилась. Для этого выпуска доступна сверка SHA-256 без подтверждения издателя.
+[Выпуск 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0) содержит тот же код, что и [предварительный выпуск](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0). Перед установкой сохраните резервную копию данных. Часть проверок Windows и Linux завершилась с ошибками. Сборка для Mac с Intel не запустилась и в выпуск не вошла.
+
+- **Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.zip)
+- **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-portable.zip)
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy_workbench-3.2.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-source.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/SHA256SUMS)
 
 - Результаты поступают во время сбора. После паузы можно продолжить проверку личного списка, а API отбирает стабильные адреса по сохранённой истории.
 - Добавлены импорт и обновление личных списков провайдеров, группы, бюджеты и диагностика отказов с сопоставлением DNS и HTTPS.
-- В [реестре выпуска](https://github.com/DavidVoitenko/proxy-workbench/blob/preview-3.2.0/docs/confirmed-3.2.0.ru.md) перечислены все 122 подтверждённых требования. Для каждого указаны условия проверки. Отдельный VPN-клиент Android собирается из `native/android-vpn` в архиве исходников.
-- Установщики для Windows и macOS без подписи издателя. Сверьте SHA-256 перед запуском. [Руководство](https://github.com/DavidVoitenko/proxy-workbench/blob/preview-3.2.0/docs/manual.ru.md) · [Проверка загрузки](https://github.com/DavidVoitenko/proxy-workbench/blob/preview-3.2.0/docs/download-warnings.md).
+- В [реестре выпуска](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.2.0/docs/confirmed-3.2.0.ru.md) перечислены все 122 подтверждённых требования. Для каждого указаны условия проверки. Отдельный VPN-клиент Android собирается из `native/android-vpn` в архиве исходников.
+- Установщики для Windows и macOS без подписи издателя. Сверьте SHA-256 перед запуском. [Руководство](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.2.0/docs/manual.ru.md) · [Проверка загрузки](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.2.0/docs/download-warnings.md).
 
 ### Release highlights
 
-This prerelease omits Intel Mac builds. Windows and Linux checks have not all passed. The [release inventory](https://github.com/DavidVoitenko/proxy-workbench/blob/preview-3.2.0/docs/confirmed-3.2.0.ru.md) lists all 122 accepted items across the three project roadmaps. Native VPN applications require separate builds from the source archive. Windows and macOS installers have no publisher signature. Check SHA-256 before opening a file. [User guide](https://github.com/DavidVoitenko/proxy-workbench/blob/preview-3.2.0/docs/manual.en.md) · [Build verification](https://github.com/DavidVoitenko/proxy-workbench/blob/preview-3.2.0/docs/signing.md).
+[Release 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0) uses the same code as the [prerelease](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0). Back up your workspace before installing. Some Windows and Linux checks failed. The Intel Mac app failed to start and is omitted. The [release inventory](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.2.0/docs/confirmed-3.2.0.ru.md) lists all 122 accepted items across the three project roadmaps. Native VPN applications require separate builds from the source archive. Windows and macOS installers have no publisher signature. Check SHA-256 before opening a file. [User guide](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.2.0/docs/manual.en.md) · [Download warnings](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.2.0/docs/download-warnings.md#if-your-system-warns-about-a-download).
+
+- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.zip)
+- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-portable.zip)
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy_workbench-3.2.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-source.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/SHA256SUMS)
 
 - Read IPRoyal Residential sub-users by API token, including pagination, traffic eligibility and separate approval for changed access. Datacenter file import remains available.
 - Resume a private node check at the next unconfirmed service. Compare saved DNS and HTTPS evidence and export IPv6 results confirmed across two runs.

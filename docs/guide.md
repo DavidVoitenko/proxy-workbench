@@ -2,7 +2,13 @@
 
 [Home](../README.md) · [Русский](guide.ru.md) · [All guides](README.md)
 
-## New in the 3.2.0 prerelease
+[Release 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0) · [Quick start](#-quick-start) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/SHA256SUMS)
+
+**The 3.2.0 installers have no publisher signature.** Check SHA-256 before opening a file. Back up your workspace before installing. Some Windows and Linux checks failed. The Intel Mac app failed to start and is omitted from this release.
+
+**Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.zip)
+
+## New in 3.2.0
 
 In **Gateway**, [check your own IP or a published exit](connection-review.md#check-my-ip-or-a-measured-exit).
 Online lookups require explicit permission to share the address. In **Results**,
@@ -283,14 +289,14 @@ The interface has dark and light themes and 12 languages. HTTP(S), SOCKS4, SOCKS
 
 ## 🚀 Quick start
 
-Choose the build for your system. The [latest release](https://github.com/DavidVoitenko/proxy-workbench/releases/latest) has installers, portable archives, checksums, and a Python wheel.
+**The 3.2.0 installers have no publisher signature.** Check SHA-256 before opening a file. [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy_workbench-3.2.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-source.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/SHA256SUMS)
 
 | System | Install or run | Requirements |
 | --- | --- | --- |
-| **macOS, Apple Silicon** | Extract `proxy-workbench-3.2.0-macos-arm64.zip` in a separate directory. | No Python needed |
-| **macOS, Intel** | This build failed to launch and is omitted from the prerelease. | Use 3.1.0 |
-| **Windows x64** | Run `proxy-workbench-3.2.0-windows-x64-setup.exe`; a portable ZIP and separate CLI `.exe` are also available. | No Python needed |
-| **Linux, or any OS with Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@preview-3.2.0` then `proxy-workbench` | Python 3.11+, Git and [pipx](https://pypa.io/pipx/) |
+| **Mac with an M-series chip (Apple Silicon)** | Open the [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.dmg) or extract the [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.zip) to a separate directory. | No Python needed |
+| **macOS, Intel** | No 3.2.0 build is available. | [3.1.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0) |
+| **Windows x64** | [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-setup.exe) or [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-portable.zip) | No Python needed |
+| **Linux, or any OS with Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.2.0` then `proxy-workbench` | Python 3.11+, Git and [pipx](https://pypa.io/pipx/) |
 | **Source checkout** | `Start.bat` on Windows, `Start.command` on macOS, or `./run.sh` on Linux. | Python 3.11+ |
 | **Docker server/NAS** | Set distinct `PROXY_WORKBENCH_API_TOKEN` and `PROXY_WORKBENCH_GATEWAY_TOKEN` and run `docker compose up -d --build` with [`compose.yml`](../compose.yml). | Docker; headless CLI/API/gateway, no GUI |
 

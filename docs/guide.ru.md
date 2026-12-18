@@ -2,7 +2,13 @@
 
 [На главную](../README.ru.md) · [English](guide.md) · [Все инструкции](README.md)
 
-## Новые возможности предрелиза 3.2.0
+[Выпуск 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0) · [Быстрый старт](#-быстрый-старт) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/SHA256SUMS)
+
+**Установщики 3.2.0 выпущены без подписи издателя.** Сверьте SHA-256 перед запуском. Перед установкой сохраните резервную копию данных. Часть проверок Windows и Linux завершилась с ошибками. Сборка для Mac с Intel не запустилась и в выпуск не вошла.
+
+**Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.zip)
+
+## Новые возможности версии 3.2.0
 
 - В **Шлюзе** [проверьте свой IP или измеренный выход](connection-review.md#check-my-ip-or-a-measured-exit). Для передачи адреса внешнему сервису требуется отдельное согласие.
 - В **Результатах** [уточните номер сервиса с ошибкой шлюза](target-health.md#identify-a-gateway-error-when-the-direct-check-covered-another-service). В Linux можно [поставить новый AppImage рядом с прежним](portable.md#upgrade-a-linux-appimage-and-keep-the-previous-copy).
@@ -242,14 +248,14 @@
 
 ## 🚀 Быстрый старт
 
-Выберите сборку для своей системы. В [последнем релизе](https://github.com/DavidVoitenko/proxy-workbench/releases/latest) есть установщики, portable-архивы, контрольные суммы и Python wheel.
+**Установщики 3.2.0 выпущены без подписи издателя.** Проверьте SHA-256 перед запуском. [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy_workbench-3.2.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-source.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/SHA256SUMS)
 
 | Система | Установка или запуск | Что нужно |
 | --- | --- | --- |
-| **macOS, Apple Silicon** | Распакуйте `proxy-workbench-3.2.0-macos-arm64.zip` в отдельную папку. | Python не нужен |
-| **macOS, Intel** | Сборка для Intel не прошла проверку запуска и не включена в предрелиз. | Используйте 3.1.0 |
-| **Windows x64** | Запустите `proxy-workbench-3.2.0-windows-x64-setup.exe`. Есть portable ZIP и отдельный CLI `.exe`. | Python не нужен |
-| **Linux или любая ОС с Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@preview-3.2.0`, затем `proxy-workbench`. | Python 3.11+, Git и [pipx](https://pypa.io/pipx/) |
+| **Mac с чипом M (Apple Silicon)** | Откройте [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.dmg) или распакуйте [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.zip) в отдельную папку. | Python не нужен |
+| **macOS, Intel** | Сборки 3.2.0 нет. | [3.1.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0) |
+| **Windows x64** | [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-setup.exe) или [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-portable.zip) | Python не нужен |
+| **Linux или любая ОС с Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.2.0`, затем `proxy-workbench`. | Python 3.11+, Git и [pipx](https://pypa.io/pipx/) |
 | **Папка с исходниками** | `Start.bat` на Windows, `Start.command` на macOS или `./run.sh` на Linux. | Python 3.11+ |
 | **Сервер/NAS с Docker** | Задайте разные `PROXY_WORKBENCH_API_TOKEN` и `PROXY_WORKBENCH_GATEWAY_TOKEN` и выполните `docker compose up -d --build` с готовым [`compose.yml`](../compose.yml). | Docker; CLI/API/шлюз без GUI |
 
