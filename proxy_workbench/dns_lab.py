@@ -330,7 +330,13 @@ def _exchange_udp(port, payload, deadline):
         sock.settimeout(_remaining(deadline))
         sock.send(payload)
         sock.settimeout(_remaining(deadline))
-        data = sock.recv(UDP_LIMIT + 1)
+        try:
+            data = sock.recv(UDP_LIMIT + 1)
+        except OSError as error:
+            # Winsock reports WSAEMSGSIZE instead of a truncated datagram.
+            if getattr(error, 'winerror', None) == 10040:
+                raise _Oversized from None
+            raise
     if len(data) > UDP_LIMIT:
         raise _Oversized
     return data
@@ -358,6 +364,23 @@ class _PinnedCA:
     sha256: str
 
 
+def _local_path(value):
+    from . import corporate_bundle
+    if os.name == 'nt':
+        from .dns_lab_windows import fixed_path
+        value = fixed_path(value)
+    path = corporate_bundle.local_path(value)
+    if os.name == 'nt':
+        import stat
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            return path
+        if info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            raise ValueError
+    return path
+
+
 def _lab_context(ca_file):
     from . import corporate_ca
     try:
@@ -366,7 +389,7 @@ def _lab_context(ca_file):
         if isinstance(ca_file, _PinnedCA):
             _, pem = corporate_ca._inspect(ca_file.path, ca_file.sha256)
         else:
-            _, pem = corporate_ca._inspect(Path(ca_file).absolute())
+            _, pem = corporate_ca._inspect(_local_path(ca_file))
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         context.minimum_version = ssl.TLSVersion.TLSv1_2
         context.verify_mode = ssl.CERT_REQUIRED
@@ -1093,11 +1116,12 @@ def main(argv=None):
             if args.cases == '-':
                 raw = sys.stdin.buffer.read(MAX_INPUT_BYTES + 1)
             else:
-                with open(args.cases, 'rb') as stream:
+                from . import vpn_distribution
+                with vpn_distribution._read(_local_path(args.cases), private=False) as (stream, _):
                     raw = stream.read(MAX_INPUT_BYTES + 1)
         except LabInputError as error:
             report = _invalid(error.code)
-        except OSError:
+        except (OSError, ValueError):
             report = _invalid('cases_unreadable')
         else:
             try:

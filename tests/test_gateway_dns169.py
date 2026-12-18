@@ -1,11 +1,14 @@
 """Private CLI listener and disposable loopback TLS servers. No external traffic."""
 import asyncio
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from io import StringIO
 import hashlib
 import json
+import os
+from pathlib import Path
 import socket
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -23,6 +26,19 @@ NAME = 'private.invalid'
 PUBLIC = '93.184.216.34'
 
 
+@contextmanager
+def _workspace():
+    # Earlier Windows Pythons can ignore mkdir(0700). Give the synthetic
+    # fixture a real protected inheritable DACL from the start.
+    with tempfile.TemporaryDirectory() as root:
+        path = Path(root).resolve()
+        if os.name == 'nt':
+            from proxy_workbench.private_storage_windows import _Windows
+            path /= 'DNS stand'
+            _Windows(path)._mkdir(path)
+        yield path
+
+
 @unittest.skipUnless(file_vault.supported(), 'file vault support required')
 class GatewayDNS(unittest.TestCase):
     free_port = staticmethod(broker.Serve.free_port)
@@ -30,7 +46,8 @@ class GatewayDNS(unittest.TestCase):
     serve = tls.EncryptedComparisonTests.serve
 
     def setUp(self):
-        broker.Serve.setUp(self)  # includes the offline socket guard
+        with patch.object(broker, 'tempfile', TemporaryDirectory=_workspace):
+            broker.Serve.setUp(self)  # includes the offline socket guard
         self.directory = self.data
         self.ca = issue('Synthetic CA')
         self.ca_file = self.data / 'lab.pem'
@@ -67,7 +84,7 @@ class GatewayDNS(unittest.TestCase):
                                   '--transport', transport, '--ca-file', str(self.ca_file), '--rounds', '2',
                                   '--cases', str(self.questions), '--confirm-owner', mode,
                                   str(self.source), str(self.saved), *approved])
-        self.assertEqual(code, 1)  # Server 1 deliberately failed both cases.
+        self.assertEqual(code, 1, output.getvalue())  # Server 1 deliberately failed both cases.
         self.assertEqual(json.loads(output.getvalue())['profile']['server'], 'server_2')
         self.server.received.clear()
         self.server.http.clear()

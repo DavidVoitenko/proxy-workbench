@@ -169,9 +169,10 @@ trust.
 
 ### Save and compare against a baseline (`--output`, `--baseline`)
 
-Save a `compare` report to a new local file with mode `0600` (existing
-files and symlinks are never overwritten) and later compare a new run
-against it:
+Save a `compare` report to a new local file, then compare a later run
+against it. Workbench creates the file with mode `0600` on POSIX and a
+protected access list for your account on Windows. It never replaces
+existing files or symlinks.
 
 ```sh
 python -m proxy_workbench dns-lab compare \
@@ -730,8 +731,8 @@ proxy-workbench dns-lab run-region --data ./data --region-preset DE \
 
 ### Regional DNS pairs on Windows
 
-Run as an ordinary user with Python 3.13 or newer. Use a private data
-directory on a fixed local drive with Windows permissions. Check **Properties
+Run as an ordinary user. Use a private data directory on a fixed local
+drive with persistent Windows access control lists. Check **Properties
 → Security → Advanced** for the data directory, `region-presets`, the local
 profile, selection and CA, and the Desktop `dns-region` and `dns-lab`
 folders and their contents. Your account must own them. Only your account,
@@ -739,6 +740,13 @@ SYSTEM and local Administrators may have access. Ensure private permissions
 pass to new folders and files. Shared grants, links, junctions, network
 paths or unverifiable permissions can block the operation. Workbench
 does not change permissions. Keep both clients stopped during the update.
+
+Use a full drive path or a path relative to the current directory. Avoid
+drive-relative names such as `C:input.yaml`, alternate data streams and
+mapped drives. Windows short names in a temporary directory are accepted
+only when they expand to the same verified path. If you see `unsafe_storage`,
+check the owner and permissions above and reopen the terminal without
+administrator privileges.
 
 Use the normal first save above. For a CLI refresh, add
 `--region-sha256 "$RELEASE_SHA"` with the independently verified digest
@@ -752,11 +760,13 @@ After an interruption, leave any `.pwb-dns-previous-*` directory in place.
 Repeat the same refresh with the same approval, inputs and signed history.
 In Desktop, review and confirm again. Fresh measurements must pass.
 With `dns-lab` missing, Workbench verifies the saved original and finishes
-the update. With the new pair already present, it checks all four files
-and returns `unchanged`. A conflicting backup or a changed pair blocks
-recovery. Keep both clients stopped in this case and check the original
-records. Never use a first save to bypass recovery. Protect any remaining
-`.pwb-dns-*` folders, which may contain a plaintext Mihomo login.
+the update. Workbench also reads back all four files in their final
+location before removing the backup. With the new pair already present,
+it checks all four files and returns `unchanged`. A conflicting backup
+or a changed pair blocks recovery. Keep both clients stopped in this case
+and check the original records. Never use a first save to bypass recovery.
+Protect any remaining `.pwb-dns-*` folders, which may contain a plaintext
+Mihomo login.
 
 ### Apply a transferred release
 

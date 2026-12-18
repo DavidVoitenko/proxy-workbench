@@ -15,14 +15,12 @@ import subprocess
 import sys
 import tempfile
 import threading
-import time
 import unittest
 from unittest.mock import patch
 
 from proxy_workbench import dns_lab as lab
 from proxy_workbench import dns_lab_baseline as baseline_mod
 from tests.offline_guard import offline_network
-from tests.test_ca_integration import service_cert
 from tests.test_corporate_ca import issue, pem, private_key
 from tests.test_dns_lab import RECORDS, ROOT, SECRETS, case, cases
 
@@ -385,7 +383,17 @@ class DnsBaselineTests(unittest.TestCase):
         )
         self.assertEqual(stdout, b'')
         self.assertTrue(baseline_file.is_file())
-        self.assertEqual(stat.S_IMODE(baseline_file.stat().st_mode), 0o600)
+        if os.name == 'nt':
+            from proxy_workbench import private_storage_windows as win
+            api = win._Windows(baseline_file)
+            handle = api._open(baseline_file, directory=False, private=True)
+            try:
+                acl = win._descriptor(api.security, api.kernel, handle)
+                self.assertEqual(acl.replace('D:PAI', 'D:P'), f'O:{api.sid}D:P(A;;FA;;;{api.sid})')
+            finally:
+                api.kernel.CloseHandle(handle)
+        else:
+            self.assertEqual(stat.S_IMODE(baseline_file.stat().st_mode), 0o600)
         saved = json.loads(baseline_file.read_text(encoding='utf-8'))
         self.assert_anonymous(saved)
         self.assertEqual(saved['verdict'], 'pass')

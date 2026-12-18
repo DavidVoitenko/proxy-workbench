@@ -1,13 +1,12 @@
 """Apply a previously approved DNS Lab choice to a sing-box selector."""
 from __future__ import annotations
 
-from contextlib import suppress
+from contextlib import ExitStack, suppress
 import hashlib
 import hmac
 import json
 import os
 import re
-import sys
 
 from . import corporate_bundle, corporate_ca, device_bundle, device_bundle_check
 from . import dns_lab as lab, dns_lab_profile, exportsvc, vpn_core
@@ -118,6 +117,24 @@ def _previous(args, target, source, ca_file, version):
 
 def _publish_region(args, target, parent, content, recheck, previous):
     """Stage privately, then serialize final consent checks and activation with catalog installs."""
+    if os.name == 'nt':
+        from . import dns_lab_windows
+
+        try:
+            with ExitStack() as publication:
+                def confirm():
+                    folder = region_presets._directory(args.data)
+                    publication.enter_context(region_presets._install_lock(folder, blocking=False))
+                    recheck()
+
+                dns_lab_windows.publish_file(target, parent, content, confirm,
+                                             previous_stamp=previous[0] if previous else None)
+        except region_presets.PresetError as error:
+            raise lab.LabInputError(error.code) from None
+        except RuntimeError:
+            raise lab.LabInputError('output_unwritable') from None
+        return []
+
     with corporate_bundle._directory(target.parent) as fd:
         if fd is not None and not os.path.samestat(parent, os.fstat(fd)):
             raise lab.LabInputError('plan_changed')
@@ -131,7 +148,7 @@ def _publish_region(args, target, parent, content, recheck, previous):
             with region_presets._install_lock(folder, blocking=False):
                 staged = _exact_file(target.parent / name, content)
                 recheck()
-                current = corporate_bundle.local_path(target).parent.lstat()
+                current = lab._local_path(target).parent.lstat()
                 vpn_distribution._safe(current, directory=True)
                 if (not os.path.samestat(parent, current) or staged[:2] != _stat_stamp(created[stage])[:2]
                         or staged != _stat_stamp(os.stat(stage, dir_fd=fd, follow_symlinks=False))):
@@ -173,7 +190,7 @@ def export(args):
     regional = args.command == 'export-region-sing-box'
     if regional:
         try:
-            args.data = corporate_bundle.local_path(args.data)
+            args.data = lab._local_path(args.data)
         except (OSError, ValueError):
             raise lab.LabInputError('unsafe_storage') from None
         profile, binding, reference = choice = dns_lab_profile._region_choice(args)
@@ -184,10 +201,8 @@ def export(args):
         profile = _once(args.profile)
     ca_file = _once(args.ca_file)
     destination = _once(args.output)
-    if os.name == 'nt' and sys.version_info < (3, 13):
-        raise lab.LabInputError('private_storage_unavailable')
     try:
-        target = corporate_bundle.local_path(destination)
+        target = lab._local_path(destination)
         parent = target.parent.lstat()
         if regional:
             vpn_distribution._safe(parent, directory=True)
@@ -254,6 +269,9 @@ def export(args):
                 warnings = _publish_region(args, target, parent, content, recheck, previous)
                 if warnings:
                     plan.update(warnings=warnings)
+            elif os.name == 'nt':
+                from . import dns_lab_windows
+                dns_lab_windows.publish_file(target, parent, content, approved)
             else:
                 approved()
                 corporate_bundle.publish_private_file(target, content, expected_parent=parent)
