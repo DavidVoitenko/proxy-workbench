@@ -924,20 +924,25 @@ class JobStore:
         self._emit(conn, job.id, 'job.state', reason_code or CODE_OK, payload, at=stamp)
         return self._job(conn, job.id)
 
-    def _requeue(self, conn: sqlite3.Connection, job_id: str,
-                 states: Sequence[str] = UNFINISHED_ITEM_STATES) -> list[str]:
-        """Send unfinished items back to ``pending``; observations stay attached."""
-        placeholders = ','.join('?' * len(states))
-        rows = conn.execute(
-            f'SELECT item_id FROM job_item WHERE job_id=? AND state IN ({placeholders})',
-            (job_id, *states)).fetchall()
-        ids = [row[0] for row in rows]
-        if not ids:
-            return []
+    def _requeue(self, conn: sqlite3.Connection, job_id: str) -> dict:
+        """Reset only active rows and summarize all pending work in this transaction."""
+        active = tuple(state for state in UNFINISHED_ITEM_STATES if state != 'pending')
+        placeholders = ','.join('?' * len(active))
         conn.execute(
-            f'UPDATE job_item SET state=? WHERE job_id=? AND state IN ({placeholders})',
-            ('pending', job_id, *states))
-        return ids
+            f"UPDATE job_item SET state='pending' WHERE job_id=? AND state IN ({placeholders})",
+            (job_id, *active))
+        count = conn.execute("SELECT count(*) FROM job_item WHERE job_id=? AND state='pending'",
+                             (job_id,)).fetchone()[0]
+        if not count:
+            return {'count': 0}
+        # Match _summarize_ids without sorting or holding every identifier.
+        # A long pending queue can use the primary key in item order. For
+        # a short tail, let SQLite use the state index and sort just the tail.
+        state = '+state' if count >= 1024 else 'state'
+        sample = conn.execute(
+            f"SELECT item_id FROM job_item WHERE job_id=? AND {state}='pending' ORDER BY item_id LIMIT 50",
+            (job_id,))
+        return {'count': count, 'items': [row[0] for row in sample], 'truncated': count > 50}
 
     # -- creation ---------------------------------------------------------
 
@@ -1313,7 +1318,7 @@ class JobStore:
                 raise StateConflict(f'pause is not allowed in state {job.state}')
             requeued = self._requeue(conn, job_id)
             data = {'action': 'pause', 'idempotency_key': idempotency_key,
-                    'requeued': _summarize_ids(requeued)}
+                    'requeued': requeued}
             if job.state == 'created':
                 job = self._set_state(conn, job, 'queued', reason_code=reason_code, event_data=data)
             job = self._set_state(conn, job, 'paused', reason_code=reason_code, event_data=data)
@@ -1353,7 +1358,7 @@ class JobStore:
                 raise StateConflict(f'resume is not allowed in state {job.state}')
             requeued = self._requeue(conn, job_id)
             data = {'action': 'resume', 'idempotency_key': idempotency_key,
-                    'requeued': _summarize_ids(requeued)}
+                    'requeued': requeued}
             job = self._set_state(conn, job, 'queued', reason_code=None, event_data=data)
             self._put_checkpoint(conn, job_id, 'interrupt', {'at': self._now(), 'reason': 'resumed'})
             return job
@@ -1991,9 +1996,9 @@ class JobStore:
                                       'last_seen_at': last_seen})
                 self._set_state(conn, job, 'paused', at=stamp, reason_code=CODE_INTERRUPTED,
                                 event_data={'action': 'recover', 'last_seen_at': last_seen,
-                                            'requeued': _summarize_ids(requeued)})
+                                            'requeued': requeued})
                 recovered.append(job.id)
-                requeued_total += len(requeued)
+                requeued_total += requeued['count']
             return Recovery(jobs=tuple(recovered), requeued_items=requeued_total,
                             observations_kept=kept)
 
