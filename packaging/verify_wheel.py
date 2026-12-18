@@ -18,6 +18,9 @@ def verify(path):
 
         # Also cover modules imported only when a GUI session or a subcommand starts.
         for module in ('__init__', '__main__', 'proxytool', 'desktop', 'gui', 'owner_fetch',
+                       'source_http', 'collection_inputs', 'collection_store', 'collection_run',
+                       'workbench', 'candidate_selection', 'probe_config', 'probe_runtime',
+                       'probe_transport', 'probe_http', 'probe_results', 'scan_plan', 'scan_run', 'scan_jobs',
                        'clients', 'dev_clients', 'web_bot_auth', 'signed_playwright', 'signed_scrapy',
                        'i18n', 'vpn_preview', 'profile_gallery', 'gallery_bundle',
                        'dev_profile', 'dev_docker', 'history_snapshots', 'portable_verify', 'offline_kit',
