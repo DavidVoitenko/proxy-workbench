@@ -4,6 +4,18 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Stable matches, device timers and private files
+
+- Require a stable history in private HTTP and CLI searches. Load verified API snapshots faster when publications change.
+- Connect one static Webshare Dedicated plan separately, compare consecutive provider readings and compare saved HTTPS reports offline.
+- Create a temporary ten-minute recheck timer for a device link. Transfer an encrypted Android pool file by CLI. Verify an encrypted workspace transfer after restoration.
+
+### Стабильные результаты, таймеры устройств и личные файлы
+
+- Для поиска по личным коллекциям в API и CLI доступен фильтр стабильности. При смене публикации снимок API загружается быстрее.
+- Можно отдельно подключить статический тариф Webshare Dedicated, сверить последовательные показания провайдера и сравнить сохранённые отчёты HTTPS.
+- Для действующей ссылки доступен временный таймер повторных проверок с интервалом десять минут. В CLI можно подготовить зашифрованный пул для Android и отдельно проверить восстановление рабочей папки.
+
 ### Moving a workspace and resuming interrupted work
 
 - Copy saved views and staged TXT parts with the database. Desktop now shows the verified backup path and checksum. A normal import audit record no longer blocks backups.

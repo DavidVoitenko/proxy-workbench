@@ -1240,23 +1240,27 @@
         if (scheduleScope && entry) {
           const plan = body.saved ? {saved:body.saved} :
             {storage:body.storage, profile_id:body.profile_id, interval_min:body.interval_min};
+          if (body.device_only) plan.device_only = true;
           await scoped({action:'exit-schedule-start',
             plan, spec:entry.spec, confirm:true});
         } else await post('schedule', body);
         return load();
       }, show);
       const scopeNote = scheduleScope && uiLabel('vpn.watchScope', {device:scheduleScope.id.slice(-8)});
-      function describe(entry) {
-        return scheduleScope ? [scopeNote, ...originals(entry.storage).map(key =>
+      function describe(entry, temporary) {
+        return scheduleScope ? [temporary ? uiLabel('vpn.timerTitle') : scopeNote, ...originals(entry.storage).map(key =>
           key.id.slice(-10) + ' · r' + key.revision)] : [];
       }
-      const review = (entry, count, period) => {
+      const timerNote = until => uiLabel('vpn.timerNote', {until: new Date(until * 1000).toLocaleString(lang)});
+      const review = (entry, count, period, temporary = false) => {
         const {target, reference_pair:pair, ipv6_pin:pin} = entry.spec;
         return [entry.name + ' · ' + storeName(entry.storage), target,
           ...(pair ? [pair.text, pair.js, uiLabel('integrityNow.pairHelp')] : []),
           ...(pin ? [pin.address, uiLabel('personal.pinConfirm')] : []),
           uiLabel('personal.selected') + ' ' + count, t('sched.interval') + ' ' + period,
-          entry.storage === 'file' ? uiLabel('scheduleOwn.remember') : sessionTitle(), ...describe(entry)];
+          ...(temporary ? [scheduleScope.id.slice(-8), timerNote(scheduleScope.expires_at)] :
+            [entry.storage === 'file' ? uiLabel('scheduleOwn.remember') : sessionTitle()]),
+          ...describe(entry, temporary)];
       };
       function savedPlans(rows) {
         if (!rows.length) return;
@@ -1328,13 +1332,15 @@
           const when = plan.state === 'paused' ? t('sched.paused') : plan.running ? uiLabel('personal.working') : next ?
             new Date(next * 1000).toLocaleString(lang) : t('sched.noNext');
           const remove = button(t('sched.remove'), () => {
-            if (plan.storage !== 'file' || plan.reason === 'vault_locked' || confirm(uiLabel('scheduleOwn.remove')))
+            if (plan.device_until || plan.storage !== 'file' || plan.reason === 'vault_locked' ||
+                confirm(uiLabel('scheduleOwn.remove')))
               change({action:'delete', id:plan.id});
           });
           const planTitle = entry ? entry.name + (scheduleScope ? ' · ' + plan.id : '') : plan.id;
           plans.append(node('div', 'button-row', node('b', '', planTitle),
             node('span', '', uiLabel('personal.selected') + ' ' + plan.count + ' · ' + t('pool.nextAttempt') + ' ' + when),
             ...(!scheduleScope || plan.exact ? [remove] : [])));
+          if (plan.device_until) plans.append(hint(timerNote(plan.device_until)));
           if (plan.pending > 0) plans.append(hint(t('progress.remaining', {count:fmt(plan.pending)})));
           if (plan.network_paused) plans.append(hint(uiLabel('scheduleOwn.network')));
           const last = plan.last;
@@ -1400,6 +1406,15 @@
         });
         if (scheduleScope) {
           const row = node('div', 'button-row', node('strong', '', title), schedule);
+          if ((profile.spec.interval_min || 0) <= 10) {
+            row.append(button(uiLabel('vpn.timerTitle'), () => {
+              const ids = originals(profile.storage).map(key => key.id);
+              if (confirm(review(profile, ids.length, 10, true).join('\n'))) {
+                change({action:'create', confirm:true, device_only:true, ids, storage:profile.storage,
+                  profile_id:profile.id, interval_min:10}, profile);
+              }
+            }));
+          }
           row.hidden = true;
           createButtons.set(profile, row);
           box.append(row);

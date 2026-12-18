@@ -141,7 +141,17 @@ class Schedule:
 
     # Plans -----------------------------------------------------------
 
-    def _create(self, body):
+    def create_device_timer(self, body, window):
+        """Only the live owner review can supply this in-memory permission."""
+        with self.lock, self.desk.lock:
+            if self.closed or not window.active(verify=True):
+                raise PersonalError('check_selection_changed')
+            plan = self._create(body, device=window)
+            self._ensure_thread()
+        self.wake.set()
+        return plan['id']
+
+    def _create(self, body, *, device=None):
         if body.get('confirm') is not True:
             raise PersonalError('confirmation_required')
         allowed = {'action', 'confirm', 'ids', 'storage', 'profile_id', 'interval_min'}
@@ -154,7 +164,8 @@ class Schedule:
         if not isinstance(task, str) or not _PROFILE.fullmatch(task):
             raise PersonalError('invalid_selection')
         minutes = body.get('interval_min')
-        if type(minutes) is not int or not MIN_INTERVAL <= minutes <= MAX_INTERVAL:
+        if type(minutes) is not int or (minutes != 10 if device is not None
+                                        else not MIN_INTERVAL <= minutes <= MAX_INTERVAL):
             raise PersonalError('invalid_interval')
         ids = body.get('ids')
         if (not isinstance(ids, list) or not 1 <= len(ids) <= MAX_IDS
@@ -197,7 +208,10 @@ class Schedule:
                     vault=vault, interval_min=minutes, created_at=now,
                     next_at=now + minutes * 60, backoff_until=None, failures=0,
                     state='active', reason=None, last=None)
-        if storage == 'file' and isinstance(self.desk, PersonalDesk):
+        if device is not None:
+            plan.update(device_timer=device, next_at=now + device.delay,
+                        hold_elapsed=self._elapsed() + device.delay)
+        elif storage == 'file' and isinstance(self.desk, PersonalDesk):
             reason = saved.attach(self, plan, listing)
             if reason:
                 self._pause(plan, reason)
@@ -232,7 +246,7 @@ class Schedule:
             if self.desk.running and run['worker'] is getattr(self.desk, 'worker', None):
                 self.desk.handle('stop', {})
             self._record_finish(max(run['last_seen'], self.clock()))
-        if (plan['storage'] == 'file' and isinstance(self.desk, PersonalDesk)
+        if ('device_timer' not in plan and plan['storage'] == 'file' and isinstance(self.desk, PersonalDesk)
                 and self.desk._file is not None and plan['vault']() is self.desk._file):
             saved.forget(self.desk, recovery._key(plan))
 
@@ -266,6 +280,12 @@ class Schedule:
                        next_at=plan['next_at'], backoff_until=plan['backoff_until'],
                        failures=plan['failures'], last=dict(plan['last']) if plan['last'] else None,
                        running=bool(self.inflight and self.inflight['plan'] == plan['id']))
+            if 'device_timer' in plan:
+                row['device_until'] = plan['device_timer'].until
+                if not plan['device_timer'].active():
+                    row.update(state='paused', reason='selection_changed', next_at=None, backoff_until=None)
+                    plans.append(row)
+                    continue
             if plan['state'] == 'active':
                 # Translate short elapsed-time holds for the desktop without
                 # overwriting either the original deadline or service backoff.
@@ -307,6 +327,9 @@ class Schedule:
     def _tick(self):
         """Finish the run in flight, otherwise start at most one due plan."""
         result = dict(started=None, finished=None)
+        for current in tuple(self.plans.values()):
+            if 'device_timer' in current and not current['device_timer'].active():
+                self._delete({'id': current['id']})
         if self.inflight is not None:
             # Restoring a rolled-back clock must not skip the gap or backoff.
             # A job cannot have ended before we last saw it running.
@@ -397,6 +420,8 @@ class Schedule:
 
     def _verify(self, plan, listing, profile):
         """Return a pause reason if the saved selection no longer holds."""
+        if 'device_timer' in plan and not plan['device_timer'].active(verify=True):
+            return 'selection_changed'
         if plan['storage'] == 'file':
             ref = plan['vault']
             current = getattr(self.desk, '_file', None)
@@ -418,6 +443,11 @@ class Schedule:
                 return 'revision_changed'
             if row['status'] in AUTH_LOST:
                 return 'auth_failed'
+            if 'device_timer' in plan:
+                from .vpn_personal import MAX_AGE
+                if (row['status'] != 'passed' or row.get('over_limit') or not row.get('checked_at')
+                        or not 0 <= self.clock() - row['checked_at'] < MAX_AGE):
+                    return 'selection_changed'
             if key in plan.get('tail', {}) and row['checked_at'] != plan['tail'][key][0]:
                 return 'selection_changed'
         return None
@@ -554,6 +584,9 @@ class Schedule:
             # Counting from the end of the run keeps the desk's cooldown
             # satisfied and collapses runs missed during a sleep into one.
             plan['next_at'] = now + plan['interval_min'] * 60
+        if 'device_timer' in plan and plan['state'] == 'active':
+            # A wall clock jump cannot consume the agreed ten-minute interval.
+            plan['hold_elapsed'] = max(plan.get('hold_elapsed', 0), self._elapsed() + plan['interval_min'] * 60)
         if scheduled and plan.get('tail'):
             try:
                 recovery.update_hold(self.desk, plan)

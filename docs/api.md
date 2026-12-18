@@ -290,6 +290,18 @@ members in address order, before the server takes `want` results.
 With either option each item includes `latency_ms` when the accepted observation
 has a valid timing. If you omit both options, the server omits this field.
 
+**After 3.2.0, from source.** To require [confirmed stability](result-stability.md#stable-only),
+add `stable_only=true` to the GET or `"stable_only": true` to an individual
+[batch group](#compare-saved-matches-from-one-collection). The flag is
+returned only when enabled. Within the approved prefix, an address needs
+at least five confirmed checks in seven days. The latest one must have
+passed less than a day ago. At least 80% of the most recent ten must pass,
+using all confirmed checks in the window if there are fewer than ten.
+The collection, profile revision, network and anonymous access must match.
+Scoped readers use only visible jobs. Missing evidence cannot qualify a
+row. The validator can expire as checks leave the window without any
+database write. The ordinary freshness and ranking rules still apply.
+
 For repeated reads, keep the weak `ETag` when supplied and send it unchanged
 in `If-None-Match` on the same request. A bodyless `304` confirms that the
 selection still meets the requested remaining lifetime. Keep the previous

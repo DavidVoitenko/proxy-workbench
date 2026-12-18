@@ -1,6 +1,9 @@
 """Read the next private attempts for one live device. Never run a check here."""
 from __future__ import annotations
 
+import sqlite3
+import weakref
+
 from . import personal_profiles, personal_recovery, personal_schedule, vpn_grants
 from .personal import PersonalError
 from .vpn_exits import VpnError
@@ -20,6 +23,48 @@ def _current(preview, body, served):
     if (int(row['expires_at']) != body['expires_at'] or row['renewals'] != body['renewals']
             or tuple(_selection(body['selection'])) != tuple(served.identities)):
         raise VpnError('preview_expired')
+
+
+class _DeviceTimer:
+    """Temporary permission for the original entries of a single live link."""
+
+    def __init__(self, preview, served, request, schedule, first_expiry):
+        self._preview = weakref.ref(preview)
+        self._owner = weakref.ref(preview.subscriptions)
+        self._key = next(k for k, item in preview.subscriptions._served.items() if item is served)
+        # Do not keep a grant URL, profile, vault or client credentials here.
+        self._request = {k: request[k] for k in ('delivery_revision', 'expires_at', 'renewals')}
+        self._request['selection'] = [dict(item) for item in request['selection']]
+        self.until = request['expires_at']
+        self._elapsed = schedule._elapsed
+        now = preview._now()
+        remaining = min(first_expiry, self.until) - now
+        if remaining <= 60:
+            raise VpnError('check_selection_changed')
+        self._deadline = self._elapsed() + self.until - now
+        self.delay = min(600, max(60, remaining - 120))
+
+    def active(self, *, verify=False):
+        # The scheduler can hold the desk lock. Never acquire the subscription
+        # lock here: delivery owns it before entering the desk. A single lookup
+        # observes removal, replacement and the listener's shutdown.
+        preview, owner = self._preview(), self._owner()
+        if (preview is None or owner is None or owner is not preview.subscriptions
+                or owner._closed or self._elapsed() >= self._deadline or preview._now() >= self.until
+                or not preview.delivery.matches_revision(self._request['delivery_revision'])
+                or not preview.delivery.permits_delivery()):
+            return False
+        served = owner._served.get(self._key)
+        if served is None:
+            return False
+        if verify:
+            try:
+                # This also observes revocation from another process.
+                _current(preview, self._request, served)
+            except (OSError, sqlite3.Error, ValueError, TypeError, KeyError):
+                return False
+            return self.active()
+        return True
 
 
 def _attempt(schedule, plan, listing, now):
@@ -79,7 +124,8 @@ def _report(schedule, served, available, expires, listing):
             elif state == 'scheduled':
                 if access not in candidates:
                     result = 'skipped'
-                elif row['expires_at'] and due < min(expires, row['expires_at']):
+                elif (row['expires_at'] and due < min(expires, row['expires_at'])
+                      and ('device_timer' not in plan or due < plan['device_timer'].until)):
                     result = 'before'
                 else:
                     result = 'late'
@@ -128,6 +174,11 @@ def _create(schedule, body):
     if set(request) == {'saved'}:
         payload = personal_schedule.saved.selection(schedule, request['saved'])
     elif set(request) == {'storage', 'profile_id', 'interval_min'}:
+        payload = dict(request)
+    elif (set(request) == {'storage', 'profile_id', 'interval_min', 'device_only'}
+          and request['device_only'] is True and type(request['interval_min']) is int
+          and request['interval_min'] == 10):
+        request = {k: v for k, v in request.items() if k != 'device_only'}
         payload = dict(request)
     else:
         raise VpnError('invalid_request')
@@ -199,4 +250,9 @@ def action(preview, body):
         _current(preview, body, served)
         if any(preview._now() >= row['checked_at'] + MAX_AGE for _, row in available.values()):
             raise VpnError('check_selection_changed')
+        if body['plan'].get('device_only') is True:
+            expiry = min(row['checked_at'] + MAX_AGE for key, (_, row) in available.items()
+                         if key[2] == request['storage'])
+            window = _DeviceTimer(preview, served, body, schedule, expiry)
+            return {'created': schedule.create_device_timer(request, window)}
         return dict(created=schedule.action(request)['created'])

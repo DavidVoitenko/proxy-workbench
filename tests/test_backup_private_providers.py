@@ -17,6 +17,13 @@ URL = 'https://list.invalid/?key=' + MARKER
 WRAPPED = 'https://a.invalid/?next=' + quote(quote(URL, safe=''), safe='')
 PRIVATE = (
     {'source': 'webshare', 'key': MARKER},
+    {'source': 'websharededicated', 'plan_id': 123456},
+    {'Webshare Dedicated': {'key': MARKER}},
+    {'webshareDedicatedKey': MARKER},
+    'webshare-dedicated-key=' + MARKER,
+    'https://proxy.webshare.io/api/v2/subscription/plan/123456/',
+    'https://proxy.webshare.io/api/v2/proxy/list/?mode=direct&plan_id=123456&page=1',
+    'https://proxy.webshare.io/api/v3/proxy/config?plan_id=123456',
     {'storage': 'file', 'key': MARKER},
     {'Proxy-Cheap': {'key': MARKER}},
     {'webshare_key': MARKER},
@@ -86,6 +93,8 @@ class PrivateExports(unittest.TestCase):
         path = self.home / db.DB_FILENAME
         db.migrate(path)
         raw = json.dumps({'webshare': {'key': 'sec_' + 32 * 'a'},
+                          'ordinary': {'plan_id': 123456},
+                          'websharededicated': {'key': 'sec_' + 32 * 'e', 'plan_id': '***'},
                           'proxycheap': {'key': 'vault://provider/one', 'secret': '***'},
                           'headers': {'Accept': 'application/json', 'X-Request-ID': 'public'},
                           'header_refs': {'X-Api-Secret': 'href-' + 16 * 'b'},

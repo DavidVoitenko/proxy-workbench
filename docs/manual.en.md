@@ -147,6 +147,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **Source checkout.** For an offline Windows x64 computer, a maintainer can [prepare a ZIP with embedded Python](windows-embedded.md). For an antivirus warning, stop and [check the download](download-warnings.md). Keep your security software enabled.
 
+**After 3.2.0, from source.** To [verify a restored transfer](workspace-transfer.md#verify-a-restored-workspace) before opening it, run `python -m proxy_workbench.workspace_transfer verify` with the bundle, target and expected digest. Keep the original until the transferred records and sealed vault match.
+
 **After 3.2.0, from source.** To [copy a workspace](storage.md#copy-a-workspace-in-desktop), choose an empty destination in **How it works → Move the data folder**. Check the staged TXT count, then review the backup path and SHA-256 after copying. Desktop stays on the original folder. Keep personal vaults separately.
 
 **After 3.2.0, from source.** If an update stops, [compare private data](update-preflight.md#check-what-happened-to-private-data) with the verified backup before restoring. In `user_data` check for changed or missing original records. An `unknown` result leaves the counts unconfirmed.
@@ -162,6 +164,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 ## First check
 
 **After 3.2.0, from source.** In **Results → Retry after a service interruption**, [follow one HTTPS service across continuations](target-health.md#follow-one-service-across-continuations). A successful later attempt on one service cannot confirm recovery on other services or untested paths.
+
+**After 3.2.0, from source.** To connect a separate [Webshare Dedicated plan](webshare-dedicated.md#connect-a-plan), use **Sources → Providers**. Review all changes before applying them. To [compare saved usage readings](provider-invoice.md#compare-saved-counter-csvs-from-the-cli), repeat `--snapshot` in chronological order with `provider-invoice readings`.
 
 **After 3.2.0, from source.** After unlocking the original file, open **My proxies → Schedules → Saved schedules**. [Restore the selection or resume one timer](personal-schedule.md#restore-a-file-schedule). Reapprove a trusted network if required. To [continue an interrupted Oxylabs list](oxylabs.md#resume-an-interrupted-oxylabs-list), refresh the same account with the file unlocked.
 
@@ -377,6 +381,8 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 <a id="gateway"></a>
 
 ## Connect an application
+
+**After 3.2.0, from source.** To [transfer a pool to Android](personal-vpn-android.md#export-an-encrypted-pool), include `--encrypt-android-pool` in the preview and confirmation. Send `pool.pwb` and its passphrase separately. For a live subscription, a [temporary ten-minute timer](vpn-personal.md#recheck-only-during-this-links-lifetime) can recheck your original exits before their checks expire.
 
 **After 3.2.0, from source.** In **VPN setup**, open [Track check deadlines](vpn-personal.md#track-check-deadlines) for an active device. Review a matching schedule in **My proxies**. A scheduled attempt can still finish after a check expires. If an SSH host session ended unexpectedly, use [`--check-closure`](ssh-port.md#verify-one-host-session-after-a-disconnect) with its receipt to verify the result separately.
 
@@ -737,6 +743,8 @@ To read fresh results without starting another check, use [the saved matches end
 
 **After 3.2.0, from source.** A key restricted to specific pools now sees the same jobs on the [dashboard](api.md#list-jobs-for-a-status-dashboard), on individual job pages and in result streams. The same scope applies to control requests. For an offline selection, use a [saved JSON report or page](proxybroker.md#reuse-a-saved-json-report) to narrow the current results.
 
+**After 3.2.0, from source.** To [filter private matches by stability](quick-find.md#выбрать-только-стабильные-адреса), add `--stable-only` to `quick-find --cached-only` or `--cached-batch`. In the API, use `stable_only=true` or enable the option per group. An incomplete history can leave the list short.
+
 **After 3.2.0, from source.** In [`stage-inputs`](api.md#stage-files-from-the-terminal), repeat `--input FILE` in order. Check the offline preview, then use `--confirm SHA256 --resume FILE` to prepare the list on the loopback API. After a lost reply, repeat the same command with the same checkpoint. Submit the returned IDs separately when ready.
 
 **After 3.2.0, from source.** Use [`eta.staged.eta_read_s`](api.md#estimate-remaining-work) for the time left to read the TXT parts. Check `budget_shortfall_bytes` before resuming. Checks and input processing can run at the same time.
@@ -906,6 +914,8 @@ Compare your version with the [published releases](https://github.com/DavidVoite
 <a id="help"></a>
 
 ## Troubleshooting
+
+**After 3.2.0, from source.** In **Sources → VPN setup**, [compare saved HTTPS checks](vpn-share-tls.md#compare-saved-https-checks). Supply up to twelve JSON files from oldest to newest. The comparison uses your order and cannot identify the device.
 
 **After 3.2.0, from source.** If the Windows service stops after exhausting its retries, [check the service code](vpn-windows-service.md#restart-after-an-unexpected-service-exit) and correct the cause before confirming a restart. Keep the network guard enabled. Check both IPv4 and IPv6 routes afterward. A [system proxy rollback](platform-tray.md#system-proxy-indicator-on-all-three-platforms) can restore gateway controls in the tray after the original settings are back.
 

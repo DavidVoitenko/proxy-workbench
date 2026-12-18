@@ -17,9 +17,10 @@ from .probes import SAFE_HEADERS
 # Match values, not field names in schema documentation, access references,
 # verifier hashes, labels, or the public prefix of an issued workbench key.
 _CREDENTIAL = re.compile(
-    r'(?:^pass|password|passwd|pwd|token|secret|apikey|providerkey|websharekey|proxycheapkey|proxysellerkey|decodokey|oxylabskey|listuuid|iproyal(?:resi(?:dential)?)?key|'
+    r'(?:^pass|password|passwd|pwd|token|secret|apikey|providerkey|webshare(?:dedicated)?key|proxycheapkey|proxysellerkey|decodokey|oxylabskey|listuuid|iproyal(?:resi(?:dential)?)?key|'
     r'privatekey|presharedkey|authorization|cookie|signature|^auth|^credential[s]?)$')
-_PROVIDERS = {'webshare', 'proxycheap', 'proxyseller', 'decodo', 'oxylabs', 'iproyal', 'iproyalresi', 'iproyalresidential'}
+_PROVIDERS = {'webshare', 'websharededicated', 'proxycheap', 'proxyseller', 'decodo', 'oxylabs',
+              'iproyal', 'iproyalresi', 'iproyalresidential'}
 _REFERENCE = re.compile(r'(?:sec_[0-9a-f]{32}|(?:ref|href|url|auth)-[0-9a-f]{16})\Z')
 _IN_TEXT = re.compile(
     r'://[^/@\s"<>]+@'
@@ -28,6 +29,8 @@ _IN_TEXT = re.compile(
     r'|(?:^|[\s/=])(?:\[[\da-f:.]+\]|[\w-]+(?:\.[\w-]+)+):\d{1,5}:[^:@\s]+:\S'
     r'|pwg_[A-Za-z0-9_-]{43}'  # vpn_grants: device token, including /sub/<token>
     r'|/v1/proxies/lists/[0-9a-f-]{36}'  # Oxylabs list selector.
+    r'|/api/v2/subscription/plan/[0-9]+(?:/|\b)'
+    r'|/api/v(?:2/proxy/list|3/proxy/config)/?\?[^\s#"<>]*?\bplan_id=[0-9]+'
     r'|/personal/api/v2/[a-z0-9_-]+(?:/|$)'  # Proxy-Seller places the key in the URL.
     r'|\bpwk_[A-Za-z0-9_-]{12}_[A-Za-z0-9_-]+'
     r'|\bBearer[ \t]+[A-Za-z0-9_+./=-]+'
@@ -36,13 +39,13 @@ _IN_TEXT = re.compile(
     r'|https?://(?:hooks\.[^/\s"]+/|[^/\s"]+/(?:[^/\s"]+/)*(?:web)?hooks?/)[^\s"<>]+',
     re.IGNORECASE | re.MULTILINE)
 _ASSIGNMENT = re.compile(
-    r'\b(?:(?:webshare|decodo|oxylabs|iproyal(?:[-_ ]?resi(?:dential)?)?|proxy[-_]?(?:cheap|seller)|provider)[-_ ]?key|api[-_ ]?(?:key|secret)|'
+    r'\b(?:(?:webshare(?:[-_ ]?dedicated)?|decodo|oxylabs|iproyal(?:[-_ ]?resi(?:dential)?)?|proxy[-_]?(?:cheap|seller)|provider)[-_ ]?key|api[-_ ]?(?:key|secret)|'
     r'(?:private|pre[-_ ]?shared)[-_ ]?key|authorization|password|passwd|token|secret|cookie)\s*[:=]\s*(\S+)',
     re.IGNORECASE)
 # A nested URL can introduce another query without an intervening ampersand.
 _QUERY = re.compile(r'[?&;#]([^?&;#=\s]+)=([^?&;#\s"<>]+|(?=\?))')
 _HINT = re.compile(r'pass|pwd|token|secret|key|auth|cookie|signature|hook|pw[kg]_|basic\s|bearer\s|'
-                   r'@|[?&#;%]|:\d{1,5}:|/personal/api/v2/|/v1/proxies/lists/', re.IGNORECASE)
+                   r'@|[?&#;%]|:\d{1,5}:|/personal/api/v2/|/v1/proxies/lists/|/api/v2/subscription/plan/', re.IGNORECASE)
 
 
 def _key(name):
@@ -101,6 +104,9 @@ def contains_credential(value, *, field='', webhook=False, extra_check=None):
                     or value.get('storage') in ('session', 'system', 'file')
                     or any(isinstance(value.get(key), str) and _key(value[key]) in _PROVIDERS
                            for key in ('source', 'provider')))
+        dedicated = field == 'websharededicated' or any(
+            isinstance(value.get(key), str) and _key(value[key]) == 'websharededicated'
+            for key in ('source', 'provider'))
         for key, item in value.items():
             # URLs can be dictionary keys as well as values.
             if extra_check or key.lower().startswith(('pwk_', 'pwg_')) or not key.isidentifier():
@@ -112,7 +118,8 @@ def contains_credential(value, *, field='', webhook=False, extra_check=None):
                     if decoded is None:
                         return True
                     name = _key(decoded)
-            if (provider and name == 'key') or (field in ('auth', 'credentials') and name in ('key', 'value')):
+            if ((provider and name == 'key') or (dedicated and name == 'planid')
+                    or (field in ('auth', 'credentials') and name in ('key', 'value'))):
                 name = 'providerkey'
             if headers:
                 # The source desk stores references, even for public headers.

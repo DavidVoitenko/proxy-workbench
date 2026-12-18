@@ -55,8 +55,8 @@ partial retry and an attempt already in progress give no credit. Service
 delays, the profile cooldown and the scheduler’s current wait apply.
 A missing or ineligible check has no remaining window.
 
-**The shortest interval is 15 minutes. A successful check must be less
-than 15 minutes old.** A new timer therefore cannot prevent the first
+**Ordinary timers start at 15 minutes. A successful check must be less
+than 15 minutes old.** A new ordinary timer cannot prevent the first
 gap. For example, a check at 10:00 expires at 10:15. A timer created at
 10:01 first becomes due at 10:16 or later. A successful manual check at
 10:06 can move that exit’s deadline to 10:21. A due time only predicts a
@@ -86,7 +86,7 @@ interrupt updates. Review all original exits before a planned download.
 4. Use **Remove** to stop an exact timer. Manage wider plans and stale
    selections under ordinary **My proxies → Schedules**. These are
    independent [personal schedules](personal-schedule.md). Revoking or
-   expiring a device link leaves confirmed timers running. Stopping a timer
+   expiring a device link leaves ordinary timers running. Stopping a timer
    never extends device access or removes a service wait.
 
 The Desktop owner endpoint uses `exit-schedules` for the local observation,
@@ -94,6 +94,39 @@ The Desktop owner endpoint uses `exit-schedules` for the local observation,
 for one confirmed create or resume. It rechecks the live grant, delivery
 revision, original access identities, storage and profile rules before
 accepting a timer. It never uses a device URL to authorize a check.
+
+### Recheck only during this link’s lifetime
+
+**After 3.2.0, from source.** For a shorter interval, select **Review
+schedules in My proxies** on an active device and choose **Check every
+10 minutes for this link** beside an approved profile. The profile's own
+cooldown must be at most ten minutes. The oldest eligible check in the
+selected store and the link must both have more than a minute left.
+Recheck the original entries first if necessary. Remove a matching
+ordinary timer or saved plan before changing modes.
+
+1. Check the target you own, device ID ending, original selections, storage
+   and deadline. Attempts can consume metered traffic. Cancel to leave
+   the schedule unchanged.
+2. On confirmation, Desktop schedules the first attempt in one to ten
+   minutes, aiming for two minutes before the earliest expiry when
+   possible. The next interval starts when the previous run finishes.
+   Quotas, profile cooldowns, other work, network restrictions, power
+   saving and service waits can still delay a check. The timer never
+   grants access to an expired or failed entry.
+3. Choose **Remove** to end it early. The temporary timer cannot follow a
+   renewed, revoked or replaced link or restart with Desktop. Existing
+   requests may already be in progress. The scheduler checks the current
+   authorization before starting more work. A lost approval or changed
+   selection can leave a stopped timer to remove.
+
+The schedule and its queue stay in memory, even with file storage.
+Completed measurements and service waits follow the ordinary storage
+rules. The device link's lifetime and traffic allowance stay unchanged.
+A device cannot start a timer. The authenticated owner action
+`exit-schedule-start` requires the extra `device_only: true` in the
+reviewed plan with `interval_min: 10`. A regular create request still
+requires at least fifteen minutes.
 
 ## Integration
 

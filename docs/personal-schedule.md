@@ -12,6 +12,12 @@ In [Eco mode](eco.md), a due private plan waits on confirmed battery power. Plan
 
 Manual checks remain available. While a manual check is running, all due plans wait five minutes before trying again. A busy response from the shared queue during provider synchronization also defers all due plans together. The scheduler skips reading power and loading the access list during that wait. A completed scheduled run retains its own counters even if a manual check begins before the result is collected.
 
+The [temporary device timer](vpn-personal.md#recheck-only-during-this-links-lifetime)
+is available separately from a confirmed, active subscription. It can
+run at ten-minute intervals until the original link expires. It is never
+added to saved plans. The usual minimum and restart rules below refer to
+ordinary schedules.
+
 ## Restore a file schedule
 
 Confirming **Create a schedule** saves the full ordered selection, profile ID, rule and access fingerprints and interval in the encrypted file. The file can hold 20 schedules, including those waiting for confirmation. Desktop can have up to 20 active or paused timers in memory across both stores.

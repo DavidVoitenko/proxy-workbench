@@ -189,7 +189,7 @@ def attach(schedule, plan, listing):
 
 def restrict(desk, plan):
     """Persist only the requirement for fresh consent before accepting a grant."""
-    if plan['storage'] != 'file':
+    if plan['storage'] != 'file' or 'device_timer' in plan:
         return
     conn = _current(desk)
     key = recovery._key(plan)

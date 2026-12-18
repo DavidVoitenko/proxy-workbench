@@ -77,7 +77,7 @@ def restore(desk, plan):
 def update_hold(desk, plan):
     # A scheduler tick can observe completion later than the worker did,
     # and a network restriction can be added while already waiting.
-    if (plan['storage'] != 'file' or not plan.get('tail') or not plan['vault']()
+    if ('device_timer' in plan or plan['storage'] != 'file' or not plan.get('tail') or not plan['vault']()
             or plan['vault']() is not desk._file):
         return
     conn = desk._db['file']
@@ -112,7 +112,8 @@ class ScheduledRun:
         self.entries = {}
 
     def permitted(self):
-        return not self.cancelled and permitted(self.plan)
+        return (not self.cancelled and permitted(self.plan)
+                and ('device_timer' not in self.plan or self.plan['device_timer'].active(verify=True)))
 
     def begin(self, remaining, items, limits):
         if self.plan['storage'] == 'file':
@@ -180,6 +181,10 @@ class ScheduledRun:
         if self.cancelled or plan['storage'] != 'file' or plan['vault']() is not desk._file:
             return
         self.sealed = self._progress(desk)
+        if 'device_timer' in plan:
+            # Save observations and service waits normally. The short schedule
+            # and its transient queue must not be resumable after a new unlock.
+            return
         conn = desk._db['file']
         pending = self.pending(desk.progress)
         if not pending and not self.persisted:
