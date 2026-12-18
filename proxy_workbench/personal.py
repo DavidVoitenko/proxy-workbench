@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter, defaultdict, deque
-from contextlib import suppress
+from contextlib import closing, suppress
 from dataclasses import dataclass, field
 from datetime import date
 import hashlib
@@ -566,6 +566,9 @@ class PersonalDesk:
         lines = self.scrapoxy_lines
         self._forget()
         result = self._add_entries(store, entries, meta, lines)
+        # Seal the committed batch before building the response. A failed
+        # listing or a disconnected client must not leave a RAM-only import.
+        self._save_file()
         return dict(self.listing(), **result)
 
     def _add_entries(self, store, entries, meta, lines=()):
@@ -577,19 +580,23 @@ class PersonalDesk:
         try:
             conn.execute('BEGIN IMMEDIATE')
             identities, existing = _import_endpoints(store, entries)
+            rows, indices = [], []
             for index, item in enumerate(entries):
                 endpoint = identities[item.endpoint.canonical]
                 if item.username in existing.get(endpoint, ()):
                     skipped += 1
                     continue
-                access = store.create(endpoint, item.endpoint.scheme, username=item.username, password=item.password)
-                if access.secret_ref:
-                    staged.append(access.secret_ref)
-                conn.execute('INSERT INTO personal(id,revision,provider,note,expires,limit_mb) VALUES(?,?,?,?,?,?)',
-                             (access.id, access.access_revision, *meta))
-                if lines:
-                    created[lines[index]] = (access.id, access.access_revision)
-                added += 1
+                rows.append((endpoint, item.endpoint.scheme, item.username, item.password))
+                indices.append(index)
+            with closing(store.create_many(rows)) as accesses:
+                for index, access in zip(indices, accesses, strict=True):
+                    if access.secret_ref:
+                        staged.append(access.secret_ref)
+                    conn.execute('INSERT INTO personal(id,revision,provider,note,expires,limit_mb) VALUES(?,?,?,?,?,?)',
+                                 (access.id, access.access_revision, *meta))
+                    if lines:
+                        created[lines[index]] = (access.id, access.access_revision)
+                    added += 1
             store.finish_pending()
             conn.commit()
         except BaseException:
@@ -1728,7 +1735,7 @@ class PersonalDesk:
                 return self._dispatch(action, body, public_conn=public_conn, asn_lookup=asn_lookup)
             result = self._dispatch(action, body, launch_limits=launch_limits,
                                     manual=action == 'check' and apply_saved_reference, scheduled=scheduled)
-            if action in ('import', 'update', 'delete', 'rotate', 'disconnect', 'profile-save', 'profile-delete'):
+            if action in ('update', 'delete', 'rotate', 'disconnect', 'profile-save', 'profile-delete'):
                 self._save_file()
             return result
 

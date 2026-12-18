@@ -140,6 +140,8 @@ Before importing, open **Sources → Encrypted file**. Choose a unique passphras
 
 The file contains the private index, notes, credentials and any linked provider key. Workbench keeps an unlocked copy in the application process. Unlocking is shared by the local app's tabs. Stop the associated gateway before choosing **Lock file**. Closing a tab leaves the file unlocked. Exiting the app locks it. Edit encrypted entries separately from entries in other stores. If the file changes on disk, reopen it and review the current list before retrying.
 
+Workbench saves the whole import to the encrypted file before preparing the updated list. If the connection drops after you confirm, reopen **My proxies** and check the same file. If entries are missing, preview the list again and confirm a new import. Existing address and login pairs keep their saved passwords.
+
 ## Import a provider list
 
 For [IPRoyal Datacenter](iproyal.md#connect-a-local-export), select the

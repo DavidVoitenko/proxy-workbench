@@ -26,6 +26,7 @@ import hashlib
 import hmac
 import ipaddress
 import json
+import os
 import re
 import secrets as _secrets
 import threading
@@ -1051,18 +1052,45 @@ class AccessStore:
         Accesses are additive: two credentials of one endpoint are two `Access`
         rows, never one row overwritten.
         """
+        access = self._new_access(endpoint_id, scheme, username, password, mode, access_id)
+        return self._insert(access, payload=self._payload(access, username, password))
+
+    def _new_access(self, endpoint_id, scheme, username, password, mode=None, access_id=None):
         if not isinstance(endpoint_id, str) or not endpoint_id.strip():
             raise SecretValidationError('endpoint_id is required')
         selected = mode or auth_mode_for(scheme, username=username, password=password)
         check_mode_scheme(selected, scheme)
         now = self._now()
-        access = Access(id=access_id or self._new_id(), endpoint_id=endpoint_id, mode=selected,
-                        secret_ref=None, access_revision=1, created_at=now, rotated_at=None)
-        if selected == MODE_NONE:
-            return self._insert(access)
-        payload = SecretPayload(username=username, password=password,
-                                verifier=make_verifier(password), revision=1)
-        return self._insert(access, payload=payload)
+        return Access(id=access_id or self._new_id(), endpoint_id=endpoint_id, mode=selected,
+                      secret_ref=None, access_revision=1, created_at=now, rotated_at=None)
+
+    @staticmethod
+    def _payload(access, username, password):
+        if access.mode != MODE_NONE:
+            return SecretPayload(username=username, password=password,
+                                 verifier=make_verifier(password), revision=1)
+
+    def create_many(self, rows):
+        """Yield accesses in input order. Only independent password work runs off-thread."""
+        from concurrent.futures import ThreadPoolExecutor
+
+        authenticated = sum(username is not None for _, _, username, _ in rows)
+        workers = min(8, authenticated, getattr(os, 'process_cpu_count', os.cpu_count)() or 1)
+        if workers < 2:
+            for endpoint, scheme, username, password in rows:
+                yield self.create(endpoint, scheme, username=username, password=password)
+            return
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            # Bound outstanding work even if a later vault or SQL write fails.
+            window = workers * 4
+            for offset in range(0, len(rows), window):
+                pending = []
+                for endpoint, scheme, username, password in rows[offset:offset + window]:
+                    access = self._new_access(endpoint, scheme, username, password)
+                    future = pool.submit(self._payload, access, username, password) if access.mode != MODE_NONE else None
+                    pending.append((access, future))
+                for access, future in pending:
+                    yield self._insert(access, payload=future.result() if future else None)
 
     def _insert(self, access, *, payload=None):
         ref = self._new_reference() if payload is not None else None
