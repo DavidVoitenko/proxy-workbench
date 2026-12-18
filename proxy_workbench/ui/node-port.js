@@ -28,8 +28,11 @@
   const targetsHint = el('p', 'hint');
   const multiple = () => target.value.includes(',');
   const captions = fields.map(() => el('span', 'hint'));
-  let tun = null;
-  const selection = () => tun ? {path:path.value, target:target.value, ...tun,
+  let tun = null, android = null;
+  const androidRows = el('input');
+  Object.assign(androidRows, {maxLength:15, autocomplete:'off', required:true, spellcheck:false});
+  androidRows.addEventListener('input', reset);
+  const selection = () => android ? {path:path.value, target:target.value, batch:android.batch, rows:androidRows.value} : tun ? {path:path.value, target:target.value, ...tun,
     route_ip:address.value, platform:platform.value} : ({path:path.value, target:target.value, serve:Number(mode.value), seconds:Number(seconds.value)});
   const form = el('div', 'button-row', ...fields.map((field, i) => {
     field.autocomplete = 'off';
@@ -64,12 +67,27 @@
   const closeTun = button(() => { tun = null; reset(); });
   const tunFields = el('div', '', tunTitle, scopeHint, el('div', 'button-row',
     el('label', '', addressLabel, address), el('label', '', platformLabel, platform), previewTun, closeTun));
-  const approved = () => consent.checked && (!tun || (routeConsent.checked && keyConsent.checked));
-  const run = button(() => request(tun ? 'tun_download' : 'apply'), true);
+  const androidOpen = button(() => {
+    if (busy || running() || !latest || latest.stale) return;
+    const available = latest.rows.filter(r => r.result === 'passed' && r.protocol === 'trojan');
+    if (!available.length) return;
+    android = {batch:latest.batch};
+    tun = null;
+    androidRows.value = available.map(r => r.row).join(',');
+    reset();
+    androidRows.focus();
+  });
+  const androidLabel = el('span'), androidHint = el('p', 'hint');
+  const androidReview = button(() => request('android_preview'), true);
+  const androidClose = button(() => { android = null; androidRows.value = ''; reset(); });
+  const androidFields = el('div', '', androidHint, el('div', 'button-row',
+    el('label', '', androidLabel, androidRows), androidReview, androidClose));
+  const approved = () => consent.checked && (!(tun || android) || (routeConsent.checked && keyConsent.checked));
+  const run = button(() => request(android ? 'android_download' : tun ? 'tun_download' : 'apply'), true);
   const cancel = button(reset);
   const approval = el('div', '', summary, el('label', 'check-label', consent, agreement), extra, el('div', 'button-row', run, cancel));
   status.setAttribute('role','status');
-  panel.append(title, intro, targetsHint, form, el('div', 'button-row', review, refresh, retry, stop, reveal, password, erase),
+  panel.append(title, intro, targetsHint, form, el('div', 'button-row', review, refresh, retry, stop, reveal, password, erase, androidOpen),
     approval, status, output);
   if ($('gateway-traffic')) $('gateway-traffic').before(panel);
   else page.append(panel);
@@ -109,9 +127,13 @@
     render();
   }
   function message() {
+    if (current.state === 'android_exported') return text('androidDone');
+    if (current.state === 'android_failed') return text('androidFailed');
     if (current.state === 'exported') return text('tunDone');
     if (current.state === 'tun_failed') return text('tunFailed');
     if (current.state === 'error') {
+      if (['invalid_android_selection', 'incompatible_android_pool'].includes(current.code))
+        return text('androidInvalid');
       if (['invalid_destination','route_conflict'].includes(current.code)) return text(multiple() ? 'groupInvalid' : 'tunInvalid');
       if (current.code === 'lan_enabled') return shared('lan');
       if (['not_installed','binary_mismatch'].includes(current.code)) return shared('core');
@@ -138,6 +160,7 @@
     const open = button(() => {
       if (busy || running() || latest?.batch !== batch || latest.stale) return;
       if (typeof showTab === 'function') showTab('gateway');
+      android = null;
       tun = {batch, row};
       address.value = '';
       reset();
@@ -152,7 +175,7 @@
   function reviewSaved(row) {
     if (busy || running() || !latest || latest.stale) return;
     if (typeof showTab === 'function') showTab('gateway');
-    tun = null;
+    tun = android = null;
     mode.value = String(row || 0);
     reset();
     panel.scrollIntoView({block:'nearest'});
@@ -203,10 +226,23 @@
     for (let row = 0; row <= 8; row++)
       mode.options[row].textContent = row ? text('serve', {row}) : text('action');
     for (const field of fields) field.disabled = busy || running();
+    const exporting = !!(tun || android);
+    androidOpen.hidden = exporting || !!token || running() || !latest || latest.stale ||
+      !latest.rows.some(r => r.result === 'passed' && r.protocol === 'trojan');
+    androidOpen.textContent = text('androidOpen');
+    androidOpen.disabled = busy;
+    if (!android) androidFields.remove();
+    else if (!androidFields.isConnected) approval.before(androidFields);
+    androidLabel.textContent = text('androidRows');
+    androidHint.textContent = text('androidHint');
+    androidReview.textContent = text('androidReview');
+    androidClose.textContent = t('common.cancel');
+    androidClose.hidden = androidReview.hidden = !!token;
+    androidRows.disabled = androidReview.disabled = androidClose.disabled = busy || running();
     if (!tun) tunFields.remove();
     else if (!tunFields.isConnected) approval.before(tunFields);
-    mode.parentElement.hidden = !!tun;
-    seconds.parentElement.hidden = !!tun || mode.value === '0';
+    mode.parentElement.hidden = exporting;
+    seconds.parentElement.hidden = exporting || mode.value === '0';
     tunTitle.textContent = tun ? text('tunRow', {row:tun.row}) : '';
     scopeHint.textContent = text(multiple() ? 'groupScope' : 'tunScope');
     addressLabel.textContent = text(multiple() ? 'groupAddress' : 'tunAddress');
@@ -215,10 +251,10 @@
     closeTun.textContent = t('common.cancel');
     closeTun.hidden = previewTun.hidden = !!token;
     address.disabled = platform.disabled = previewTun.disabled = closeTun.disabled = busy || running();
-    routeText.textContent = text(multiple() ? 'groupRoute' : 'tunRoute');
+    routeText.textContent = text(android ? 'androidScope' : multiple() ? 'groupRoute' : 'tunRoute');
     keyText.textContent = text('tunCredentials');
-    extra.hidden = !tun;
-    review.hidden = refresh.hidden = !!tun;
+    extra.hidden = !exporting;
+    review.hidden = refresh.hidden = exporting;
     if (mode.value === '0') seconds.value = '600';
     review.textContent = text('review');
     review.disabled = busy || running();
@@ -226,16 +262,16 @@
     refresh.disabled = busy;
     stop.textContent = current.state === 'checking' ? t('common.cancel') : shared('stop');
     retry.textContent = text('retry');
-    retry.hidden = !!tun || running() || !latest?.resume || Boolean(token);
+    retry.hidden = exporting || running() || !latest?.resume || Boolean(token);
     retry.disabled = busy;
     erase.textContent = text('clear');
-    erase.hidden = !!tun || !latest || running() || Boolean(token);
+    erase.hidden = exporting || !latest || running() || Boolean(token);
     erase.disabled = busy;
     stop.hidden = !running();
     stop.disabled = current.state === 'stopping' || busy;
     approval.hidden = !token;
     agreement.textContent = text(multiple() ? 'groupConfirm' : 'confirm');
-    run.textContent = tun ? text('tunDownload') : mode.selectedOptions[0].textContent;
+    run.textContent = android ? text('androidDownload') : tun ? text('tunDownload') : mode.selectedOptions[0].textContent;
     cancel.textContent = t('common.cancel');
     for (const check of checks) check.disabled = busy;
     run.disabled = !token || !approved() || busy;
@@ -255,7 +291,7 @@
       const result = row.result ? verdict(row) : '—';
       const latency = Number.isFinite(row.elapsed_ms) ? fmt(row.elapsed_ms) + ' ' + uiLabel('personal.ms') : '—';
       const tr = el('tr', '', ...[row.row, nodeProtocol(row), result, latency].map(x => el('td', '', String(x))));
-      if (!tun && !token && !running() && row.result === 'passed' && latest && !latest.stale)
+      if (!exporting && !token && !running() && row.result === 'passed' && latest && !latest.stale)
         tr.lastElementChild.append(' ', tunButton(row.row));
       body.append(tr);
     }
@@ -265,7 +301,10 @@
     if (busy) return;
     const selected = selection();
     const body = {action};
-    if (action === 'tun_preview') {
+    if (action === 'android_preview') {
+      if (!android || running() || ![path, target, androidRows].every(f => f.reportValidity())) return;
+      Object.assign(body, selected);
+    } else if (action === 'tun_preview') {
       if (!tun || running() || ![path, target, address].every(f => f.reportValidity())) return;
       Object.assign(body, selected);
     } else if (['preview','from_row','resume'].includes(action)) {
@@ -275,13 +314,14 @@
     } else if (action === 'clear') {
       if (!latest || running()) return;
       body.batch = latest.batch;
-    } else if (action === 'apply' || action === 'tun_download') {
+    } else if (['apply', 'tun_download', 'android_download'].includes(action)) {
       if (!token || !approved() || chosen !== JSON.stringify(selected)) return;
+      if (action === 'android_download') Object.assign(body, {confirm_device_pool:true, confirm_credentials:true});
       if (action === 'tun_download') Object.assign(body, {confirm_route:true, confirm_credentials:true});
       Object.assign(body, {confirmation:token, confirm:true});
     } else if (action === 'status' && claim) body.claim = claim;
     else if (action === 'stop') body.session = current.session;
-    if (action === 'status') tun = null;
+    if (action === 'status') tun = android = null;
     busy = true;
     clearTimeout(poll);
     clearTimeout(expired);
@@ -291,16 +331,18 @@
     render();
     try {
       const result = await api('/api/node-port', body);
-      if (action === 'tun_download' && result.ok) {
-        if (!tun || chosen !== JSON.stringify(selection()) || !result.profile) throw new Error();
+      if (['tun_download','android_download'].includes(action) && result.ok) {
+        const mobile = action === 'android_download';
+        if (!(mobile ? android : tun) || chosen !== JSON.stringify(selection()) || !result.profile ||
+            result.state !== (mobile ? 'android_exported' : 'exported')) throw new Error();
         const file = new Blob([result.profile], {type:'application/octet-stream'});
         delete result.profile;
         const link = el('a');
-        link.download = 'personal-node.yaml';
+        link.download = mobile ? 'pool.txt' : 'personal-node.yaml';
         link.href = URL.createObjectURL(file);
         try { link.click(); } finally { URL.revokeObjectURL(link.href); }
-        tun = null;
-        address.value = '';
+        tun = android = null;
+        androidRows.value = address.value = '';
       }
       if (action === 'clear' && result.ok) {
         latest = null;
@@ -352,8 +394,8 @@
     clearTimeout(poll);
     clearTimeout(expired);
     token = chosen = claim = secret = '';
-    tun = null;
-    address.value = '';
+    tun = android = null;
+    androidRows.value = address.value = '';
     visible = false;
     latest = null;
     include.checked = false;

@@ -145,6 +145,9 @@ terms before making a fresh selection.
 
 ### Recover a lost reply in Desktop
 
+For an individual CLI submission, use [Request history](#recover-a-standalone-request-in-desktop).
+For a saved Desktop queue, follow these steps.
+
 1. Use this only for the last submitted request marked `unknown` in the
    saved Webshare queue. Confirm the original IP, plan, time and remaining
    balance directly with Webshare. If you cannot identify the exact completed
@@ -185,6 +188,35 @@ If you still have the original selections, you can also use **Follow up on
 recorded requests** in the review form to match requests to addresses.
 Enter the original entries, profiles, dates, limit and external usage. Use
 **Request history** if the form shows a dash because a revision is gone.
+
+### Recover a standalone request in Desktop
+
+1. If a [single CLI submission](#submit-one-included-webshare-replacement)
+   lost its reply, find its 12-character local code in **Request history**.
+   **Never resend the request.** Check the original IP, plan, time and
+   remaining balance directly with Webshare. Stop unless you can identify
+   the exact completed replacement job.
+2. In **Sources → Providers**, refresh the original Webshare connection
+   and finish any pending list review. Within 15 minutes, open **My proxies
+   → Review replacements → Request history**, choose the original period
+   and click **Check saved list**. Find your code and check the plan ID.
+   The form appears for a missing original IP with Webshare state `unknown`
+   and a saved standalone reservation. Older submissions without a plan
+   fingerprint cannot be verified. For a queued request, even a queue of
+   one, use the [saved queue](#recover-a-lost-reply-in-desktop) or
+   [CLI](#recover-a-lost-queue-reply).
+3. Enter the **Completed Webshare job ID** as digits from 1 to
+   9223372036854775807 without leading zeros. Choose **Verify completed job**.
+   Confirm the local code, plan and job ID. Cancel to stay offline.
+   Verification uses only GET requests to Webshare and applies the
+   [same checks as CLI recovery](#recover-a-lost-queue-reply), including
+   the original account, balance, job timing and exact IP and port pair.
+4. The history refreshes after confirmation. Look for `Webshare · completed`
+   on the same row. The original slot stays spent. No further slot is used.
+   Choose **Find synced entry** to [check and match the new entry](#match-a-completed-replacement-in-desktop)
+   separately. If the reply is interrupted, check the saved list again.
+   A mismatch leaves the reservation unresolved. Check with Webshare
+   before proceeding.
 
 ### Match a completed replacement in Desktop
 
@@ -633,8 +665,10 @@ python -m proxy_workbench provider-replacement --data ./data --webshare-status "
   Workbench never sends the request again and blocks matching. Verify
   the result and actual balance directly with Webshare. If you have the exact
   completed job ID, [recover the lost reply](#recover-a-lost-queue-reply)
-  for a standalone or queued request. After an interrupted recovery, check
-  status again before taking any other action.
+  for a standalone or queued request. For a standalone request, you can
+  also [verify it in Desktop](#recover-a-standalone-request-in-desktop).
+  After an interrupted recovery, check status again before taking any
+  other action.
 
 In submission and status output, `provider_changes` describes the recorded
 job. It remains null until the pair is confirmed. Status never submits a

@@ -25,6 +25,7 @@ def render(rules, *, home=None, pause_on_portal=False):
 # control group. No privileged helper, persistent restart request or unit write.
 _PROGRAM = r'''
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -67,28 +68,77 @@ def query(*args, timeout=3):
     return result.stdout.decode('ascii')
 
 
-def uplink():
-    # Mihomo captures route get through its policy rules. Observe only
-    # the underlying IPv4 main-table default and its selected link.
-    rows = json.loads(query('/usr/sbin/ip', '-j', '-4', 'route', 'show', 'table', 'main', 'default'))
-    if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
+def default_route(family):
+    # Mihomo captures "route get". Read only the underlying main table.
+    rows = json.loads(query('/usr/sbin/ip', '-j', family, 'route', 'show', 'table', 'main', 'default'))
+    if family == '-6' and rows == []:
         return None
+    if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
+        raise ValueError
     route = rows[0]
     dev = route.get('dev')
     if (route.get('dst') != 'default' or route.get('type', 'unicast') != 'unicast'
             or route.get('flags') or not isinstance(dev, str)
             or not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_.-]{0,14}', dev)
             or dev.startswith(('tun', 'tap', 'wg', 'tailscale', 'pwb', 'ppp'))):
-        return None
-    link = NET / dev
+        raise ValueError
+    return route
+
+
+def sources(physical, family, route):
+    # Lease timers, address ordering and rotating IPv6 privacy addresses
+    # are not network identities. mngtmpaddr itself marks a stable template.
+    addresses, temporary = set(), set()
+    for item in physical['addr_info']:
+        if not isinstance(item, dict):
+            raise ValueError
+        if item['family'] != family or item['scope'] != 'global':
+            continue
+        if any(item.get(flag) for flag in ('tentative', 'dadfailed', 'deprecated')):
+            continue
+        if not isinstance(item['local'], str):
+            raise ValueError
+        local = ipaddress.ip_address(item['local'])
+        if (local.version != (4 if family == 'inet' else 6) or local.is_link_local
+                or local.is_multicast or local.is_loopback or local.is_unspecified):
+            raise ValueError
+        if family == 'inet6' and item.get('temporary'):
+            temporary.add(str(local))
+        else:
+            addresses.add(str(local))
+    if not addresses and not temporary:
+        raise ValueError
+    if 'prefsrc' in route and route['prefsrc'] not in temporary:
+        if route['prefsrc'] not in addresses:
+            raise ValueError
+        return frozenset([route['prefsrc']])
+    return frozenset(addresses)
+
+
+def uplink():
     try:
+        route = default_route('-4')
+        route6 = default_route('-6')
+        dev = route['dev']
+        if route6 and route6['dev'] != dev:
+            return None
+        link = NET / dev
+        index = int((link / 'ifindex').read_text())
         if ((link / 'type').read_text().strip() != '1' or (link / 'tun_flags').exists()
                 or (link / 'carrier').read_text().strip() != '1'):
             return None
-        # DHCP can replace the source while the gateway and AP stay put.
-        # Compare the selected address, not volatile metrics or lease timers.
-        return dev, int((link / 'ifindex').read_text()), route.get('gateway'), route.get('prefsrc')
-    except OSError:
+        physical, = json.loads(query('/usr/sbin/ip', '-j', 'addr', 'show', 'dev', dev))
+        if (physical['ifname'] != dev or type(physical['ifindex']) is not int or physical['ifindex'] != index
+                or not isinstance(physical['flags'], list) or not isinstance(physical['addr_info'], list)
+                or int((link / 'ifindex').read_text()) != index or physical['link_type'] != 'ether'
+                or 'UP' not in physical['flags'] or 'LOOPBACK' in physical['flags']):
+            return None
+        ipv4 = sources(physical, 'inet', route)
+        ipv6 = (route6.get('gateway'), sources(physical, 'inet6', route6)) if route6 else None
+        return dev, index, route.get('gateway'), ipv4, ipv6
+    except (OSError, KeyError, TypeError, ValueError, RecursionError,
+            subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        # A disappearing device or interrupted dump invalidates this sample.
         return None
 
 

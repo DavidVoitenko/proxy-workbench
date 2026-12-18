@@ -18,7 +18,6 @@ def render(home):
 
 _PROGRAM = r'''
 import fcntl
-import ipaddress
 
 HOME = 'proxy-workbench-home.service'
 SYS = Path('/proc/sys/net/ipv4')
@@ -56,6 +55,7 @@ def home_network(wan):
     address = ipaddress.IPv4Interface(source['local'] + '/' + str(source['prefixlen']))
     if (physical['ifname'] != wan[0] or physical['ifindex'] != wan[1]
             or 'UP' not in physical['flags'] or physical.get('link_type') != 'ether'
+            or source['local'] not in wan[3]
             or not wan[2] or ipaddress.IPv4Address(wan[2]) not in address.network
             or address.network.overlaps(ipaddress.IPv4Interface(ADDRESS).network)):
         raise ValueError

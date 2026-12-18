@@ -31,6 +31,8 @@ def verify(path):
                        'allowlist_from_usage_run', 'allowlist_from_usage_linux', 'allowlist_from_usage_limits',
                        'browser_origin', 'desktop_updates_macos',
                        'gui_views', 'host_vpn_panel', 'wireguard_panel',
+                       'gui_result_pages', 'source_catalog_settings', 'api_sources', 'desktop_control',
+                       'android_pool', 'app_routes_cli',
                        'vpn_windows_profile_status', 'dns_gateway_region', 'scrapoxy_inventory', 'owner_fetch_receipts',
                        'vpn_linux_home_resume', 'dns_lab_windows', 'export_events_repo',
                        'export_events_bundle', 'export_events_github', 'vpn_linux_portal', 'mcp_playwright_windows',

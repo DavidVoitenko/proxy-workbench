@@ -6,6 +6,9 @@ created for a check can participate.
 """
 from __future__ import annotations
 
+import hashlib
+import ssl
+
 from . import probes
 
 
@@ -103,6 +106,11 @@ class _SocksBackend:
         return _SocksStream(stream, self.result)
 
 
+def tls_binding(proxy, url):
+    """Tie an internal observation to its exact route, without a second copy of the URL."""
+    return hashlib.sha256(f'{proxy}\0{url}'.encode()).hexdigest()
+
+
 def watch(client, proxy, target, result):
     """Install on the current check only, preserving pacing, pinning and CA hooks."""
     import httpcore
@@ -112,6 +120,25 @@ def watch(client, proxy, target, result):
         return
     scheme = proxy.partition('://')[0].lower()
     tunnel = scheme in ('http', 'https') and target['url'].lower().startswith('https://')
+
+    async def observe_tls(response):
+        # The response stream is the inner connection to the service. In
+        # particular, a successful CONNECT is not a response on this stream.
+        result.pop('tls_verified', None)
+        result.pop('tls_binding', None)
+        try:
+            url = response.request.url
+            if (response.status_code != 200 or url.scheme != 'https' or response.request.method != 'GET'
+                    or result.get('headers_sent') is not True or url != httpx.URL(target['url'])):
+                return
+            peer = response.extensions['network_stream'].get_extra_info('ssl_object')
+            if (isinstance(peer, (ssl.SSLObject, ssl.SSLSocket))
+                    and peer.context.verify_mode == ssl.CERT_REQUIRED and peer.context.check_hostname
+                    and peer.server_hostname == url.raw_host.decode('ascii') and peer.getpeercert()):
+                result.update(tls_verified=True, tls_binding=tls_binding(proxy, target['url']))
+        except (AttributeError, KeyError, TypeError, ValueError, OSError, NotImplementedError):
+            # An unsupported transport provides no proof. Do not change its verdict.
+            return
 
     async def prepare(request):
         if scheme in ('socks5', 'socks5h'):
@@ -167,6 +194,8 @@ def watch(client, proxy, target, result):
         request.extensions['trace'] = trace
 
     client.event_hooks['request'].append(prepare)
+    if scheme in ('http', 'socks5') and '@' not in proxy and target['url'].lower().startswith('https://'):
+        client.event_hooks['response'].append(observe_tls)
 
 
 def judge_fields(response, usage, baseline):

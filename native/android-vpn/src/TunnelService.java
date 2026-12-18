@@ -1,0 +1,245 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Intent;
+import android.net.LocalServerSocket;
+import android.net.LocalSocket;
+import android.net.VpnService;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.ParcelFileDescriptor;
+import android.system.Os;
+import android.system.OsConstants;
+import android.system.StructPollfd;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileDescriptor;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public final class TunnelService extends VpnService {
+    private static final String CHANNEL = "tunnel";
+    static final String CONNECT = "vpn.connect";
+    static final String STOP = "vpn.stop";
+    static final String INDEX = "server";
+    static final String IDENTITY = "approvedPool";
+    static final String BACKUP = "allowBackup";
+    static final String IDLE = "VPN выключен";
+    // Read and published only on the main thread in this app process.
+    static Runnable changed;
+    static String status = IDLE;
+    static int active = -1;
+    static boolean usesBackup;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private ParcelFileDescriptor tun;
+    private Session session;
+    private String stopped = IDLE;
+
+    private void publish(int index, String message) {
+        active = index;
+        status = index < 0 ? message : "Сервер " + (index + 1) + " · " + message;
+        if (changed != null) changed.run();
+    }
+
+    private Notification notification(String message) {
+        PendingIntent open = PendingIntent.getActivity(this, 0,
+            new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent stop = PendingIntent.getService(this, 0,
+            new Intent(this, TunnelService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
+        return new Notification.Builder(this, CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_lock_lock)
+            .setOngoing(true).setOnlyAlertOnce(true).setContentTitle("Workbench VPN")
+            .setContentText(message).setContentIntent(open)
+            .addAction(new Notification.Action.Builder(null, "Отключить", stop).build()).build();
+    }
+
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent == null || !CONNECT.equals(intent.getAction())) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        try {
+            if (prepare(this) != null) throw new IllegalStateException();
+            getSystemService(NotificationManager.class).createNotificationChannel(
+                new NotificationChannel(CHANNEL, "VPN", NotificationManager.IMPORTANCE_LOW));
+            startForeground(1, notification("Подключение"));
+            int index = intent.getIntExtra(INDEX, -1);
+            Vault account = Vault.load(this);
+            if (account == null || !java.security.MessageDigest.isEqual(
+                    account.identity(), intent.getByteArrayExtra(IDENTITY))) throw new IllegalStateException();
+            boolean useBackup = intent.getBooleanExtra(BACKUP, false) && account.pool.nodes.size() > 1;
+            Pool.Selection selection = new Pool.Selection(index, account.pool.nodes.size(), useBackup);
+            // Android swaps the active network on successful establish().
+            // The core shares our UID, so only this application is excluded.
+            ParcelFileDescriptor next = new Builder().setSession("Workbench VPN")
+                .setMtu(1280).addAddress("198.18.0.1", 30).addAddress("fdfe:dcba:9876::1", 126)
+                .addRoute("0.0.0.0", 0).addRoute("::", 0).addDnsServer(account.dns)
+                .addDisallowedApplication(getPackageName()).establish();
+            if (next == null) throw new IllegalStateException();
+            closeTunnel();
+            tun = next;
+            usesBackup = useBackup;
+            session = new Session(account, selection, next.getFileDescriptor());
+            publish(index, "Проверка DNS через туннель…");
+            worker.execute(session);
+        } catch (Exception ex) {
+            if (session != null) {
+                publish(active, "Переключение не удалось. Остался прежний туннель");
+                startForeground(1, notification(status));
+            } else {
+                stopped = "VPN не запущен. Проверьте разрешение и локальный пул";
+                stopSelf();
+            }
+        }
+        return START_NOT_STICKY;
+    }
+
+    private void closeTunnel() {
+        main.removeCallbacksAndMessages(null);
+        if (session != null) session.cancel();
+        session = null;
+        if (tun != null) {
+            try { tun.close(); } catch (IOException ignored) { }
+            tun = null;
+        }
+    }
+
+    @Override public void onRevoke() {
+        main.post(() -> {
+            stopped = "Android отозвал разрешение VPN";
+            closeTunnel();
+            stopSelf();
+        });
+    }
+
+    @Override public void onDestroy() {
+        closeTunnel();
+        worker.shutdownNow();
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        usesBackup = false;
+        publish(-1, stopped);
+        super.onDestroy();
+    }
+
+    private final class Session implements Runnable {
+        final Vault account;
+        final Pool.Selection selection;
+        final Pool.Node node;
+        final String dns;
+        final int index;
+        final FileDescriptor descriptor;
+        private volatile boolean cancelled;
+        private volatile Process child;
+
+        Session(Vault account, Pool.Selection selection, FileDescriptor descriptor) {
+            this.account = account;
+            this.selection = selection;
+            this.index = selection.index;
+            this.node = account.pool.nodes.get(index);
+            this.dns = account.dns;
+            this.descriptor = descriptor;
+        }
+
+        void cancel() {
+            cancelled = true;
+            Process process = child;
+            if (process != null) process.destroyForcibly();
+        }
+
+        void update(String message) {
+            main.post(() -> {
+                if (session != this) return;
+                publish(index, message);
+                getSystemService(NotificationManager.class).notify(1, notification(status));
+            });
+        }
+
+        @Override public void run() {
+            if (cancelled) return;
+            boolean failedCheck = false, verified = false;
+            try (LocalSocket channel = launch()) {
+                channel.setFileDescriptorsForSend(new FileDescriptor[]{descriptor});
+                OutputStream output = channel.getOutputStream();
+                output.write(1);
+                channel.setFileDescriptorsForSend(null);
+                JSONObject selected = new JSONObject().put("Server", node.ip).put("Port", node.port)
+                    .put("SNI", node.sni).put("Password", node.password).put("DNS", dns);
+                output.write(selected.toString().getBytes(StandardCharsets.UTF_8));
+                channel.setSoTimeout(30000);
+                while (!cancelled) {
+                    int result = channel.getInputStream().read();
+                    if (result == '!') {
+                        failedCheck = true;
+                        break;
+                    }
+                    if (result != '+') break;
+                    verified = true;
+                    update("DNS через туннель работает");
+                    channel.setSoTimeout(16 * 60 * 1000);
+                }
+            } catch (Exception ignored) {
+                // No config, exceptions containing URIs, or native output in logcat.
+            } finally {
+                if (child != null) {
+                    child.destroyForcibly();
+                    try {
+                        child.waitFor();
+                    } catch (InterruptedException stopped) {
+                        Thread.currentThread().interrupt();
+                        cancelled = true;
+                    }
+                    child = null;
+                }
+            }
+            if (cancelled) return;
+            // Keep the parent TUN throughout. A new process must verify the
+            // next node before reading any traffic from this descriptor.
+            Pool.Selection next = selection.afterFailure(failedCheck, verified);
+            if (next.waitBeforeRetry) {
+                update("Соединение не подтверждено. Трафик заблокирован, повтор через 15 мин");
+            }
+            main.postDelayed(() -> {
+                if (cancelled || session != this || tun == null) return;
+                session = new Session(account, next, descriptor);
+                session.update("Проверка DNS через туннель…");
+                worker.execute(session);
+            }, next.waitBeforeRetry ? 15 * 60 * 1000L : 0);
+        }
+
+        private LocalSocket launch() throws Exception {
+            String address = "workbench-" + UUID.randomUUID();
+            try (LocalServerSocket server = new LocalServerSocket(address)) {
+                File binary = new File(getApplicationInfo().nativeLibraryDir, "libowned.so");
+                ProcessBuilder builder = new ProcessBuilder(binary.getPath(), address)
+                    .directory(getNoBackupFilesDir()).redirectErrorStream(true)
+                    .redirectOutput(new File("/dev/null"));
+                child = builder.start();
+                if (cancelled) throw new IOException();
+                StructPollfd poll = new StructPollfd();
+                poll.fd = server.getFileDescriptor();
+                poll.events = (short) OsConstants.POLLIN;
+                if (Os.poll(new StructPollfd[]{poll}, 8000) != 1
+                        || (poll.revents & OsConstants.POLLIN) == 0) throw new IOException();
+                LocalSocket peer = server.accept();
+                try {
+                    if (cancelled || peer.getPeerCredentials().getUid() != android.os.Process.myUid())
+                        throw new IOException();
+                    return peer;
+                } catch (Exception error) {
+                    peer.close();
+                    throw error;
+                }
+            }
+        }
+    }
+}

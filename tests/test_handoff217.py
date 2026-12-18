@@ -23,6 +23,14 @@ class LeaseRecovery(unittest.TestCase):
             raw = case.query(command, *args, **kwargs)
             if command != '/usr/sbin/ip':
                 return raw
+            if args[1] == 'addr':
+                device, = json.loads(raw)
+                # Keep the address set constant to isolate the route's selection.
+                device['addr_info'].extend(dict(device['addr_info'][0], local='192.0.2.' + last)
+                                           for last in ('11', '12'))
+                return json.dumps([device])
+            if args[1] != '-4':
+                return raw
             tick = case.tick
             counts[tick] = counts.get(tick, 0) + 1
             route, = json.loads(raw)

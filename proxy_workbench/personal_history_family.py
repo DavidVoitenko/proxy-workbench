@@ -11,6 +11,8 @@ from .proxytool import _parse_source_url, _source_ip_literal
 
 _WINDOWS = {'24h': history.DAY, '7d': history.WEEK}
 _MAX_GAP = 3600
+# The separate IPv6 echo has its own slot. Never store it as an IPv4 measurement.
+ECHO_SIDE = 0
 
 
 def _profiles(connections, keys):
@@ -125,6 +127,30 @@ def compare(row, network, started, now):
                              mismatches=mismatches, network=network, fresh=fresh)
 
 
+def site_matches(rows, field, started, now):
+    """Same-run observations only. A site's body never supplies exit evidence."""
+    matches = dict(exit_ipv4=[], exit_ipv6=[], target_ipv6=[], both_ipv6=[])
+    incomplete = False
+    for row in rows:
+        echo, site = row['echo'], row['ipv6']
+        peer = echo.setdefault('exit_family', None)
+        site['target_family'] = 6 if site['result'] == 'passed' else None
+        row['fresh'] = now - _MAX_GAP <= started <= now and all(
+            side['result'] == 'missing' or started <= side['checked_at'] <= now for side in (site, echo))
+        if row['network'] != 'same' or not row['fresh']:
+            incomplete = True
+            continue
+        if peer:
+            matches[f'exit_ipv{peer}'].append(row[field])
+        if site['target_family']:
+            matches['target_ipv6'].append(row[field])
+            if peer == 6:
+                matches['both_ipv6'].append(row[field])
+        if not peer or site['result'] not in ('passed', 'site_failure'):
+            incomplete = True
+    return matches, incomplete
+
+
 def matching_rows(rows, field):
     """Filter by both families in the same response, preserving selection order."""
     matches = {key: dict(exit_ipv4=[], exit_ipv6=[]) for key in ('target_ipv4', 'target_ipv6')}
@@ -207,7 +233,7 @@ def paired_runs(connections, items):
                 """SELECT run,started,code,version,stamp,status,ms,size FROM private_family_checks
                    WHERE id=? AND revision=? AND started BETWEEN ? AND ? AND stamp<=?
                    ORDER BY started DESC LIMIT 16""", (item['id'], item['revision'], now - history.WEEK, now, now)):
-            if (version not in (4, 6) or status not in history.STATUSES | {'interrupted'}
+            if (version not in (ECHO_SIDE, 4, 6) or status not in history.STATUSES | {'interrupted'}
                     or not history._number(started) or not history._number(stamp)
                     or ms is not None and not history._number(ms) or type(size) is not int or size < 0
                     or not re.fullmatch('[a-f0-9]{32}', run) or not re.fullmatch('[a-f0-9]{12}', code)):
@@ -227,28 +253,44 @@ def paired_runs(connections, items):
                     raise PersonalError('invalid_record')
                 entry['target_echo'] = True
                 row.setdefault('_tags', []).append(tag)
-            row[f'ipv{version}'] = dict(outcome(status, stamp, observed), ms=ms, body_bytes=size)
+            if version == ECHO_SIDE:
+                entry['site_echo'] = True
+            side = 'echo' if version == ECHO_SIDE else f'ipv{version}'
+            row[side] = dict(outcome(status, stamp, observed), ms=ms, body_bytes=size)
     routes = local_network.route_addresses() if any(run.get('target_echo') for run in runs.values()) else None
     for entry in runs.values():
         rows = entry['rows']
         if entry.get('target_echo'):
             current = personal_check_ipv6.route_tag(entry['run'], routes)
+        separate = entry.get('site_echo')
+        sides = ('echo' if separate else 'ipv4', 'ipv6')
         for position in range(1, len(items) + 1):
             row = rows.setdefault(position, dict(position=position))
-            for side in ('ipv4', 'ipv6'):
+            if separate and ('ipv4' in row or not entry.get('target_echo')
+                             or row.get('ipv6', {}).get('exit_family') is not None):
+                raise PersonalError('invalid_record')
+            for side in sides:
                 row.setdefault(side, dict(result='missing', checked_at=None, exit_family=None))
-            row['verdict'] = verdict(row['ipv4'], row['ipv6'])
+            if not separate:
+                row['verdict'] = verdict(row['ipv4'], row['ipv6'])
             if entry.get('target_echo'):
                 tags = row.pop('_tags', [])
-                measured = sum(row[side]['result'] != 'missing' for side in ('ipv4', 'ipv6'))
+                measured = sum(row[side]['result'] != 'missing' for side in sides)
                 if b'' in tags:
                     network = 'changed'
                 elif not tags or len(tags) != measured or any(tag != current for tag in tags):
                     network = 'unverified'
                 else:
                     network = 'same'
-                compare(row, network, entry['started'], now)
+                if separate:
+                    row['network'] = network
+                else:
+                    compare(row, network, entry['started'], now)
         entry['rows'] = [rows[i] for i in sorted(rows)]
+        if separate:
+            entry['matching_positions'], _ = site_matches(entry['rows'], 'position', entry['started'], now)
+            del entry['target_echo']
+            continue
         entry['counts'] = dict(Counter(row['verdict'] for row in rows.values()))
         if entry.get('target_echo'):
             entry['matching_positions'] = matching_rows(entry['rows'], 'position')

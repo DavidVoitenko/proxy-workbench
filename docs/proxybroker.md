@@ -39,8 +39,8 @@ your own. The port commands require [an approved account](#start-a-personal-port
 
 Public providers, judges, anonymity levels, DNS blocklist lookups and POST
 checks remain unsupported. The adapter rejects `--judge`, `--lvl`,
-`--dnsbl`, `--post`, `--verify-ssl` and `-ssl`. A saved tunnel does not
-establish the certificate policy of a new request. For `serve`, see
+`--dnsbl` and `--post`. Use [`--verify-ssl`](#require-verified-service-certificates)
+with a private collection to select saved HTTPS checks. For `serve`, see
 [TCP settings](#choose-the-tcp-queue-and-http-request-mode).
 The original package and its modules stay untouched.
 
@@ -176,6 +176,47 @@ metadata. Broker takes the timing directly from the same admitted result
 as the timestamps, including the selected profile and revision. It never
 borrows a value from another check of that address.
 
+## Require verified service certificates
+
+Use `--verify-ssl` or `-ssl` once, before or after `find`, `grab` or `run`.
+Reuse the [private collection arguments](#read-a-private-collection-directly)
+for the profile that checked your HTTPS service. For example, with a
+profile containing one HTTPS GET, these commands select HTTP endpoints
+that reached that exact service through CONNECT.
+
+```sh
+python -m proxy_workbench proxybroker --verify-ssl find "$@" --types HTTPS -f json
+python -m proxy_workbench proxybroker grab "$@" -ssl --types HTTPS --page-size 10
+python -m proxy_workbench proxybroker run "$@" -ssl examples/proxybroker/queue_app.py
+```
+
+In a script using the temporary import, set `Broker(queue, verify_ssl=True)`.
+The native adapter accepts `Broker(queue, source=source, confirm_owner=True,
+verify_ssl=True)`. A host can require the filter for the whole script with
+`local_proxybroker(source=source, confirm_owner=True, verify_ssl=True)` or
+the `run` switch. A constructor default of `False` inside the script
+cannot relax that requirement.
+
+- The normal Workbench check records whether the final HTTPS response
+  stream verified the certificate chain and the requested hostname.
+  Each observation is tied to the endpoint and complete service URL.
+  Every HTTPS target in the chosen profile must have successful GET
+  attempts with status 200, matching transfer evidence and verified TLS.
+  A failed or missing attempt, old record without this evidence or
+  inconsistent route disqualifies the result. To populate missing evidence,
+  run your usual check again on the owned collection.
+- This filter uses [verified protocols](#require-verified-protocols).
+  At least one selected type must be `HTTPS` (HTTP CONNECT) or `SOCKS5`
+  (an unauthenticated SOCKS5 connection to the HTTPS service).
+  Plain HTTP alone cannot qualify. `--strict` still requires every
+  requested protocol. Address lists, countries, timing limits and
+  provider filters still apply. Keep the TLS switch and filters unchanged
+  on subsequent cursor pages.
+- A queue read makes no new connection. The result describes the saved
+  check with the trust roots available at that time. Keep certificate
+  verification enabled in your own HTTP client. Fresh JSON, personal
+  ports and `serve` cannot supply this evidence.
+
 ## Require verified protocols
 
 For a private collection, use `-s` or `--strict` with `-p` to require
@@ -256,7 +297,8 @@ request counts retain their [saved meanings](#read-a-legacy-queue-report).
 
 Missing protocol evidence skips the item. The same protocol restrictions
 as for strict mode apply. Fresh JSON and personal ports cannot use this
-setting. Without it, non-strict calls still select by URI scheme.
+setting. Non-strict calls select by URI scheme unless you request verified
+types or [verified service certificates](#require-verified-service-certificates).
 
 ## Filter by an existing address list
 
@@ -462,7 +504,8 @@ For a file or collection, use the following queue operations.
   in order, as in `Broker(queue, 8, 200, 3, None, None, False, loop)`, or by
   keyword. Only `timeout=8`, `max_conn=200`, `max_tries=3`, `judges=None`,
   `providers=None` or [local lists](#select-from-several-local-provider-lists),
-  and `verify_ssl=False` are accepted for saved results.
+  and `verify_ssl=False` are accepted for all saved results.
+  A private collection also supports [`verify_ssl=True`](#require-verified-service-certificates).
   The deprecated integer spellings `max_concurrent_conn=200` and
   `attempts_conn=3` work with those same defaults for files and collections.
   A nondefault value in either spelling fails. These configure no requests
@@ -669,7 +712,9 @@ python -m proxy_workbench.proxybroker grab --file my-fresh.json -p SOCKS5H -l 5 
   `SOCKS5H`. Filtering is case-insensitive and uses the endpoint scheme.
   HTTPS denotes TLS to the proxy. The scheme alone proves neither CONNECT
   support nor remote DNS behavior. Use [`-s / --strict`](#require-verified-protocols)
-  for protocol checks in a private collection.
+  for protocol checks in a private collection. Use
+  [`--verify-ssl / -ssl`](#require-verified-service-certificates) to require
+  verified service certificates in the same checks.
 - `-c / --countries` accepts space-separated two-letter endpoint country
   codes. Omit a filter to include all matching rows.
 - `-l / --limit` defaults to 0 for all eligible results. The first eligible
@@ -797,8 +842,9 @@ either invalidates the cursor even if the same rows would still qualify.
 For a database, repeat all six collection options and the same filters on
 each page. Each request reads the current approved results again. A cursor
 is tied to the database, both IDs and revisions, and the complete ordered
-snapshot, including the saved counts and timed attempts exposed to Python.
-Restart a collection page sequence created before those fields were supported.
+snapshot, including the saved counts, timed attempts and evidence of
+service certificate verification. Restart a collection page sequence
+created before those fields were supported.
 A changed timing on another page or a result removed by expiry gives
 `invalid_cursor`. Start over without the cursor and handle any repeats.
 The cursor cannot authorize a different selection.

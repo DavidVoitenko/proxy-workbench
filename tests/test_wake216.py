@@ -20,7 +20,7 @@ class RouteDetection(unittest.TestCase):
         calls = {}
 
         def query(command, *args, **kwargs):
-            if command == '/usr/sbin/ip':
+            if command == '/usr/sbin/ip' and args[1] == '-4':
                 calls[case.tick] = calls.get(case.tick, 0) + 1
                 if case.tick == 2:
                     raise FileNotFoundError(command)

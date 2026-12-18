@@ -30,8 +30,15 @@ def _check(args):
     if args.confirm_owned != [args.target, args.ipv6, args.echo, args.echo_ipv6]:
         raise ReferenceError('confirmation_mismatch')
     _, entries, rules = pair._inputs(args)
+    configs = configs_for(args.target, args.ipv6, args.echo, args.echo_ipv6, rules,
+                          {entry.endpoint.host for entry in entries})
+    return pair._execute(entries, configs, rules, ('echo', 'ipv6'))
+
+
+def configs_for(target, ipv6, echo_url, echo_ipv6, rules, proxy_hosts):
+    """Validate both destinations before any proxy lookup, on CLI and Desktop."""
     configs = []
-    for url, address, echo in ((args.echo, args.echo_ipv6, True), (args.target, args.ipv6, False)):
+    for url, address, echo in ((echo_url, echo_ipv6, True), (target, ipv6, False)):
         try:
             host, port = personal_check_ipv6.domain(url)
             config = pair._base_config(url, echo)
@@ -41,12 +48,12 @@ def _check(args):
         ip = config['targets'][0]['ipv6_pin']['address']
         if rules.match(f'https://{host}:{port}') or rules.match(f'https://[{ip}]:{port}'):
             raise ReferenceError('target_denied')
-        if any(entry.endpoint.host in (host, ip) for entry in entries):
+        if host in proxy_hosts or ip in proxy_hosts:
             raise ReferenceError('proxy_matches_target')
         configs.append(config)
-    if httpx.URL(args.target) == httpx.URL(args.echo):
+    if httpx.URL(target) == httpx.URL(echo_url):
         raise ReferenceError('distinct_urls_required')
-    return pair._execute(entries, configs, rules, ('echo', 'ipv6'))
+    return configs
 
 
 def run(argv):
@@ -55,28 +62,11 @@ def run(argv):
     report = _check(args)
     current = personal_check_ipv6.route_tag(None)
     now = time.time()
-    matches = dict(exit_ipv4=[], exit_ipv6=[], target_ipv6=[], both_ipv6=[])
-    insufficient = bool(report['stop_reason'])
     for row in report['rows']:
-        echo, site = row['echo'], row['ipv6']
-        peer = echo.setdefault('exit_family', None)
-        site['target_family'] = 6 if site['result'] == 'passed' else None
         tag = row.pop('_route', None)
         row['network'] = 'same' if tag == current else 'changed' if tag is not None else 'unverified'
-        row['fresh'] = now - personal_history_family._MAX_GAP <= started <= now and all(
-            side['result'] == 'missing' or started <= side['checked_at'] <= now for side in (site, echo))
-        # Never interpret a site body as a peer report, or a successful echo as a site pass.
-        if row['network'] != 'same' or not row['fresh']:
-            insufficient = True
-            continue
-        if peer:
-            matches[f'exit_ipv{peer}'].append(row['line'])
-        if site['target_family']:
-            matches['target_ipv6'].append(row['line'])
-            if peer == 6:
-                matches['both_ipv6'].append(row['line'])
-        if not peer or site['result'] not in ('passed', 'site_failure'):
-            insufficient = True
+    matches, incomplete = personal_history_family.site_matches(report['rows'], 'line', started, now)
+    insufficient = incomplete or bool(report['stop_reason'])
     report['matching_lines'] = matches
     print(json.dumps(report))
     if report['stop_reason'] == 'interrupted':

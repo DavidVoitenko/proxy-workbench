@@ -1,0 +1,245 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.net.VpnService;
+import android.os.Build;
+import android.os.Bundle;
+import android.text.InputType;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+import java.io.InputStream;
+
+public final class MainActivity extends Activity {
+    private static final int PICK = 1, PREPARE = 2;
+    private LinearLayout page;
+    private TextView status;
+    private Button connect, stop, replace, forget;
+    private RadioGroup options;
+    private Vault vault;
+    private int pending = -1, lastActive = -1;
+    private boolean pendingBackup;
+    private byte[] reviewed;
+    private CheckBox backup;
+
+    private void notice(String message) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+    }
+
+    private Button button(String text, Runnable action) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setFilterTouchesWhenObscured(true);
+        b.setOnClickListener(v -> action.run());
+        page.addView(b);
+        return b;
+    }
+
+    private TextView label(String text, int size) {
+        TextView view = new TextView(this);
+        view.setTextSize(size);
+        view.setText(text);
+        view.setPadding(0, 12, 0, 12);
+        page.addView(view);
+        return view;
+    }
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        ScrollView scroll = new ScrollView(this);
+        page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        int p = (int) (20 * getResources().getDisplayMetrics().density);
+        page.setPadding(p, p, p, p);
+        scroll.addView(page);
+        scroll.setOnApplyWindowInsetsListener((v, insets) -> {
+            v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            return insets;
+        });
+        setContentView(scroll);
+        label("Личные серверы", 26);
+        status = label("", 17);
+        label("Через выбранный сервер пойдёт IPv4 и IPv6 трафик других приложений. "
+            + "Если остановить службу, Android вернётся к обычной сети.", 15);
+        options = new RadioGroup(this);
+        options.setOnCheckedChangeListener((group, id) -> refresh());
+        page.addView(options);
+        backup = new CheckBox(this);
+        backup.setSaveEnabled(false);
+        backup.setFilterTouchesWhenObscured(true);
+        backup.setText("Если проверка DNS не пройдёт, разрешаю пробовать другие серверы этого пула по порядку");
+        page.addView(backup);
+        connect = button("Подключить", this::request);
+        stop = button("Отключить", () -> stopService(new Intent(this, TunnelService.class)));
+        label("Только свои серверы Trojan TLS. Импортируйте локальный TXT с 1–8 строками. "
+            + "Чтобы изменить пул или режим резервирования, отключите VPN.", 15);
+        replace = button("Открыть файл", () -> {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
+                .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY, true);
+            try { startActivityForResult(i, PICK); }
+            catch (Exception ex) { notice("Нет системного приложения для открытия файла"); }
+        });
+        forget = button("Удалить пул", () -> new AlertDialog.Builder(this)
+            .setMessage("Удалить серверы и ключ шифрования на устройстве?")
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Удалить", (dialog, id) -> {
+                if (TunnelService.active >= 0) return;
+                try { Vault.clear(this); }
+                catch (Exception ex) { notice("Не удалось удалить локальные данные"); }
+                load();
+            }).show());
+        label("Проверка DNS по TCP через выбранный сервер при подключении и каждые 15 минут. "
+            + "По умолчанию переключение вручную. После отказа всего пула повтор через 15 минут.", 14);
+        label("Workbench VPN 0.1 · GPL-3.0 · Mihomo 1.19.35", 13);
+        load();
+    }
+
+    @Override protected void onStart() {
+        super.onStart();
+        TunnelService.changed = this::refresh;
+        refresh();
+    }
+
+    @Override protected void onStop() {
+        TunnelService.changed = null;
+        super.onStop();
+    }
+
+    private void load() {
+        vault = null;
+        backup.setChecked(false);
+        options.clearCheck();
+        options.removeAllViews();
+        try { vault = Vault.load(this); }
+        catch (Exception ex) { notice("Пул не читается. Удалите и импортируйте заново"); }
+        if (vault != null) {
+            for (int i = 0; i < vault.pool.nodes.size(); i++) {
+                RadioButton b = new RadioButton(this);
+                b.setId(i + 1);
+                b.setText((i + 1) + ". " + vault.pool.nodes.get(i).label());
+                b.setFilterTouchesWhenObscured(true);
+                options.addView(b);
+            }
+            options.check(Math.max(0, TunnelService.active) + 1);
+        }
+        refresh();
+    }
+
+    private void refresh() {
+        boolean up = TunnelService.active >= 0;
+        backup.setVisibility(vault != null && vault.pool.nodes.size() > 1 ? View.VISIBLE : View.GONE);
+        backup.setEnabled(!up && pending < 0);
+        if (up) backup.setChecked(TunnelService.usesBackup);
+        if (lastActive != TunnelService.active) {
+            lastActive = TunnelService.active;
+            if (up) options.check(lastActive + 1);
+            else backup.setChecked(false);
+        }
+        int choice = options.getCheckedRadioButtonId() - 1;
+        status.setText(TunnelService.status + (vault == null ? "" : "\nDNS  " + vault.dns));
+        connect.setText(!up ? "Подключить" :
+            choice == TunnelService.active ? "Переподключить и проверить" : "Переключить сервер");
+        connect.setEnabled(choice >= 0 && vault != null && pending < 0);
+        stop.setVisibility(up ? View.VISIBLE : View.GONE);
+        replace.setEnabled(!up && pending < 0);
+        replace.setText(vault == null ? "Открыть файл" : "Заменить пул");
+        forget.setEnabled(!up && pending < 0);
+    }
+
+    private void request() {
+        if (vault == null || pending >= 0) return;
+        pending = options.getCheckedRadioButtonId() - 1;
+        reviewed = vault.identity();
+        pendingBackup = backup.isChecked() && vault.pool.nodes.size() > 1;
+        refresh();
+        try {
+            Intent permission = VpnService.prepare(this);
+            if (permission != null) startActivityForResult(permission, PREPARE);
+            else begin();
+        } catch (Exception ex) {
+            pending = -1;
+            refresh();
+            notice("Невозможно запросить VPN");
+        }
+    }
+
+    private void begin() {
+        if (pending < 0) return;
+        try {
+            startForegroundService(new Intent(this, TunnelService.class)
+                .setAction(TunnelService.CONNECT).putExtra(TunnelService.INDEX, pending)
+                .putExtra(TunnelService.IDENTITY, reviewed).putExtra(TunnelService.BACKUP, pendingBackup));
+            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                    != PackageManager.PERMISSION_GRANTED)
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 3);
+        } catch (Exception ex) { notice("Не удалось запустить VPN"); }
+        pending = -1;
+        refresh();
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == PREPARE) {
+            if (result == RESULT_OK && pending >= 0) begin();
+            else {
+                pending = -1;
+                notice("Для подключения снова нажмите кнопку и подтвердите VPN в Android");
+                refresh();
+            }
+        }
+        if (request != PICK || result != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        if (!"content".equals(uri.getScheme())) return;
+        new Thread(() -> {
+            try (InputStream input = getContentResolver().openInputStream(uri)) {
+                Pool pool = Pool.read(input);
+                runOnUiThread(() -> review(pool));
+            } catch (Exception ex) {
+                runOnUiThread(() -> notice("Файл не принят. Проверьте формат, размер и дубли серверов"));
+            }
+        }).start();
+    }
+
+    private void review(Pool pool) {
+        if (isFinishing() || isDestroyed() || TunnelService.active >= 0) return;
+        StringBuilder text = new StringBuilder("Подтверждаю право использовать эти серверы и DNS. "
+            + "Сохранённый пул будет заменён.\n");
+        for (Pool.Node n : pool.nodes) text.append("\n").append(n.label());
+        EditText dns = new EditText(this);
+        dns.setHint("Ваш DNS · публичный IPv4");
+        dns.setInputType(InputType.TYPE_CLASS_PHONE);
+        dns.setSingleLine(true);
+        if (vault != null) dns.setText(vault.dns);
+        AlertDialog confirm = new AlertDialog.Builder(this).setTitle("Проверка серверов")
+            .setMessage(text).setView(dns).setNegativeButton("Отмена", null)
+            .setPositiveButton("Подтверждаю", null).show();
+        Button approve = confirm.getButton(AlertDialog.BUTTON_POSITIVE);
+        approve.setFilterTouchesWhenObscured(true);
+        approve.setOnClickListener(v -> {
+            if (TunnelService.active >= 0 || pending >= 0) return;
+            try {
+                Vault.save(this, new Vault(pool, dns.getText().toString()));
+                confirm.dismiss();
+                load();
+            } catch (IllegalArgumentException ex) {
+                dns.setError("Нужен публичный IPv4 без порта");
+            } catch (Exception ex) { notice("Не удалось зашифровать и сохранить пул"); }
+        });
+    }
+}

@@ -312,6 +312,16 @@ and leaves one empty replay marker. The second GET also consumes the
 receipt, even if the download fails. If that happens, start a new series.
 This workflow cannot serve a port or export a tunnel.
 
+## Send approved rows to Workbench VPN for Android
+
+Select **Android pool** after checking your private nodes in Desktop.
+Only passed Trojan rows can be selected. To prepare the same transfer
+in a terminal use `node-port --android-pool 2,1` with your existing
+file, target and a new private output folder. Follow the
+[preview and approval steps](personal-vpn-android.md#export-from-workbench).
+The file contains plaintext credentials for a device VPN. It carries
+no per-service restrictions. Reordering the rows requires a new preview.
+
 ## Export a local port for Mihomo or sing-box
 
 Use this CLI option when a separate client should run the port. It needs

@@ -204,6 +204,8 @@ def _grammar(names):
     flags(vpn_observe._parser(), 'vpn-observe')
     flags(reference_pack._parser(), 'reference-pack')
     flags(corporate_personal_ca._parser(), 'personal-ca')
+    from . import app_routes_cli
+    flags(app_routes_cli._parser(), 'app-routes')
     from . import host_vpn
     flags(host_vpn._parser(), 'host-vpn')
     flags(region_presets._parser(), 'region-presets')

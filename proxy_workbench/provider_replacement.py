@@ -25,6 +25,7 @@ _SKEW = 120
 _FRESH = 900
 _SPAN = 900
 _COUNT = 3
+_MAX_STATIC = 500
 # Deliberately independent of the access lifecycle. A sync may remove an
 # access, or give it a fresh ID without changing the address under review.
 _LEDGER = """CREATE TABLE IF NOT EXISTS provider_replacement(
@@ -104,7 +105,7 @@ def _validate(p):
             _require(type(p['proposal_hours']) is int
                      and 1 <= p['proposal_hours'] < history.MAX_HISTORY)
         entries = set()
-        for name, bound in (('static', 500), ('controls', 20)):
+        for name, bound in (('static', _MAX_STATIC), ('controls', 20)):
             _require(isinstance(p[name], list) and 1 <= len(p[name]) <= bound)
             for row in p[name]:
                 _require(_valid_entry(row) and row['id'] not in entries)
@@ -475,7 +476,7 @@ def _webshare_job(conn, review):
         return conn.execute('SELECT * FROM provider_webshare_job WHERE review=?', (review,)).fetchone()
 
 
-def _follow_up(conn, p, now, *, archive=False):
+def _follow_up(conn, p, now, *, archive=False, desktop_view=False):
     # The original policy can outlive its period, controls and static entries.
     # Its historical allowance is still governed by the same ledger rules.
     decisions, _ = _decisions(conn, p, set(), now)
@@ -528,6 +529,11 @@ def _follow_up(conn, p, now, *, archive=False):
         job = jobs.get(decision['review'])
         if job:
             row['webshare_state'] = job
+            if desktop_view and archive and job == 'unknown' and state == 'missing':
+                from . import provider_replacement_webshare
+                plan = provider_replacement_webshare.single_plan(conn, decision['review'])
+                if plan is not None:
+                    row['single_plan_id'] = str(plan)
         if decision['review'] in receipts:
             row['receipt'] = receipts[decision['review']]
             row['receipt']['provider_confirmed'] = job == 'completed'
@@ -558,7 +564,7 @@ def _index(data, *, write):
         yield conn
 
 
-def _archive(data, selection=None):
+def _archive(data, selection=None, *, desktop_view=False):
     with _index(data, write=False) as conn:
         now = time.time()
         periods = []
@@ -573,7 +579,7 @@ def _archive(data, selection=None):
                          'invalid_storage')
                 if selection == (source, start, end):
                     period = dict(source=source, period_start=start, period_end=end, limit=limit, prior_used=prior)
-                    return _follow_up(conn, period, now, archive=True)
+                    return _follow_up(conn, period, now, archive=True, desktop_view=desktop_view)
                 periods.append(dict(source=source, period_start=start, period_end=end, submitted=count))
         _require(selection is None, 'period_conflict')
         return dict(schema='provider-replacement-periods/1', periods=periods, generated_at=now,
@@ -784,7 +790,7 @@ def desktop(data: Path, payload):
         _require(type(payload) is dict, 'invalid_request')
         action = payload.get('action')
         if action in ('queue-save', 'queue-open', 'queue-estimate', 'queue-prepare', 'queue-submit',
-                      'webshare-status', 'webshare-recover'):
+                      'webshare-status', 'webshare-recover', 'webshare-recover-single'):
             from . import provider_replacement_webshare
             return provider_replacement_webshare.desktop_queue(data, payload)
         if action == 'list-periods':
@@ -797,7 +803,8 @@ def desktop(data: Path, payload):
             _require(set(payload) == {'action', 'source', 'period_start', 'period_end'}
                      and isinstance(payload['source'], str) and payload['source'] in provider_sync.LABELS
                      and _valid_period(payload['period_start'], payload['period_end']), 'invalid_request')
-            return _archive(data, (payload['source'], payload['period_start'], payload['period_end']))
+            return _archive(data, (payload['source'], payload['period_start'], payload['period_end']),
+                            desktop_view=True)
         if action == 'reconcile':
             _require(set(payload) == {'action', 'match'}, 'invalid_request')
             return _reconcile(data, payload['match'], None)
@@ -818,7 +825,7 @@ def desktop(data: Path, payload):
             _require(set(payload) == {'action', 'policy'}, 'invalid_request')
             return _run(data, _validate(payload['policy']), follow_up=action == 'follow-up', desktop_view=True)
         _require(payload.get('confirm') is True and type(payload.get('item')) is int
-                 and 1 <= payload['item'] <= 500 and isinstance(payload.get('revision'), str)
+                 and 1 <= payload['item'] <= _MAX_STATIC and isinstance(payload.get('revision'), str)
                  and re.fullmatch('[a-f0-9]{64}', payload['revision']), 'invalid_request')
         selection = {'action', 'policy', 'item', 'revision', 'confirm'}
         if action == 'webshare-preview':

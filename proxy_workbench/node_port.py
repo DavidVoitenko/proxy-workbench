@@ -18,7 +18,7 @@ import sys
 import time
 from types import SimpleNamespace
 
-from . import corporate_bundle, device_bundle, proxytool, vpn_distribution, vpn_nodes
+from . import android_pool, corporate_bundle, device_bundle, proxytool, vpn_distribution, vpn_nodes
 from . import wireguard_nm, wireguard_port, wireguard_profile
 from .doctor_connectivity import _context
 from .vpn_exits import VpnError
@@ -38,12 +38,16 @@ def _parser():
     add('--resumable', action='store_true', help='Enable one-use continuation for an interrupted full check')
     add('--resume', action=once, metavar='RECEIPT', help='Review only unfinished rows of an interrupted check')
     add('--serve', metavar='ROW', type=int, action=once, help='Check this row and keep the port for the approved services')
+    add('--android-pool', action=once, metavar='ROWS',
+        help='Recheck the numbered private Trojan/TLS rows in the given order and save pool.txt, e.g. 2,1')
+    add('--confirm-device-pool', action='store_true',
+        help='Approve exporting device VPN credentials without the desktop destination restrictions')
     add('--export-port', metavar='ROW', type=int, action=once, help='Check one node and export a private loopback client profile')
     add('--client', choices=('mihomo', 'sing-box'), action=once, help='External core for --export-port')
     add('--tun', metavar='ROW', type=int, action=once, help='Check one node and export a split TUN for the approved IPv4 addresses')
     add('--route-ip', action=once, help='One public IPv4 per name in --target order, separated by commas')
     add('--platform', choices=('linux','macos','windows'), action=once, help='External client platform for --tun')
-    add('--output', action=once, help='New private directory for --export-port, --tun or --fetch-sha256')
+    add('--output', action=once, help='New private directory for --android-pool, --export-port, --tun or --fetch-sha256')
     add('--fetch-sha256', action=once, metavar='HEX',
         help='Fetch one owner-hosted HTTPS list, matching the independently approved SHA-256')
     add('--subscription-host', action=once, metavar='HOST',
@@ -234,6 +238,7 @@ def _review(args):
     except ValueError:
         raise VpnError('invalid_target') from None
     client_row = getattr(args, 'export_port', None)
+    android = getattr(args, 'android_pool', None)
     if args.serve is None and client_row is None and (args.port is not None or args.seconds is not None or args.password_stdin):
         raise VpnError('serve_required')
     if ((args.port is not None and not 1024 <= args.port <= 65535)
@@ -250,7 +255,7 @@ def _review(args):
             addresses = vpn_nodes.route_addresses(args.route_ip, names)
         except ValueError:
             raise VpnError('invalid_destination') from None
-    elif client_row is None and (any(x is not None for x in (args.platform, args.output, args.route_ip))
+    elif client_row is None and android is None and (any(x is not None for x in (args.platform, args.output, args.route_ip))
                                  or args.confirm_route or args.confirm_credentials):
         raise VpnError('tun_required')
     row = args.tun if args.tun is not None else args.serve
@@ -260,9 +265,12 @@ def _review(args):
         raise VpnError('invalid_row')
     core = vpn_distribution.resolve_pinned(Path(args.data))
     binary, digest, version = core
-    selected = list(enumerate(nodes, 1)) if row is None else [(row, nodes[row - 1])]
+    if android is not None:
+        selected = android_pool.select(android, nodes)
+    else:
+        selected = list(enumerate(nodes, 1)) if row is None else [(row, nodes[row - 1])]
     policy = _policy(args.data, selected, target, args.route_ip)
-    export = _destination(args) if client_row is not None else None
+    export = _destination(args) if client_row is not None or android is not None and args.output else None
     if args.tun is not None:
         if selected[0][1].server in addresses:
             raise VpnError('route_conflict')
@@ -293,6 +301,8 @@ def _review(args):
     scope = ['pwb-personal-node-v1', str(binary), version, digest, str(path), stamp,
              target, after, args.serve, args.port, args.seconds, args.tun, args.route_ip, args.platform,
              [str(export[0]), export[1].st_dev, export[1].st_ino] if export else None, policy]
+    if android is not None:
+        scope.extend(['android-device-pool-v1', android, 'file' if export else 'desktop'])
     if client_row is not None:
         scope.extend(['export-port', client_row, args.client])
     if series:
@@ -369,7 +379,7 @@ def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None
             try:
                 return _run(args, runtime, emit, lambda: bool(stop), None, rows)
             except VpnError as exc:
-                if (not rows or args.serve or args.tun or args.export_port or exc.code not in
+                if (not rows or args.serve or args.tun or args.export_port or args.android_pool or exc.code not in
                         ('interrupted', 'core_stopped', 'core_start_failed', 'core_timeout')):
                     raise
                 series = getattr(args, 'series', None)
@@ -391,6 +401,7 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
     path, stamp, pin, selected, token, export, policy = review
     series = getattr(args, 'series', None)
     exporting_port = getattr(args, 'export_port', None) is not None
+    android = getattr(args, 'android_pool', None)
     seconds = (args.seconds or 600) if args.serve else 0
     names = vpn_nodes.hostnames(args.target)
     addresses = vpn_nodes.route_addresses(args.route_ip, names) if args.route_ip else (None,) * len(names)
@@ -401,12 +412,15 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
              rows=[dict(row=i, protocol=n.kind) for i, n in selected],
              port=args.port or 0, seconds=seconds, confirm=token,
              **(dict(completed=series.previous, expires_at=series.issued + 300) if series else {}),
+             **(dict(client='android', filename=android_pool.FILENAME, contains_credentials=True,
+                     destination_rules_included=False, system_routes_changed=False) if android is not None else {}),
              **(dict(client=args.client, host=_LOCAL, contains_credentials=True, system_routes_changed=False)
                 if exporting_port else {}),
              **(dict(route=','.join(ip + '/32' for ip in addresses), platform=args.platform, contains_credentials=True,
                      system_routes_changed=False) if args.tun is not None else {}))
         return 0
     if (not args.confirm_owner or (args.tun is not None and not (args.confirm_route and args.confirm_credentials))
+            or (android is not None and not (args.confirm_credentials and args.confirm_device_pool))
             or (exporting_port and not args.confirm_credentials)):
         raise VpnError('confirmation_required')
     secret = (supplied or wireguard_port._password(args.password_stdin)) if args.serve else None
@@ -490,6 +504,26 @@ def _run(args, runtime, emit, cancelled, supplied, rows):
                     hold(child, port)
     total = series.total if series else len(selected)
     success = len(rows) == total and all(row['result'] == 'passed' for row in rows)
+    if android is not None and success:
+        # Revalidate the exact source, order, platform and destination at
+        # handoff. No untested row or earlier partial result can be exported.
+        def recheck():
+            current()
+            if _review(args)[3] != selected:
+                raise VpnError('review_changed')
+
+        recheck()
+        raw, reviewed = _private(path)
+        if reviewed != stamp:
+            raise VpnError('profile_changed')
+        profile = android_pool.render(android, vpn_nodes.parse(raw))
+        if export is None:
+            recheck()
+            return profile
+        device_bundle._publish(*export, {android_pool.FILENAME: profile.to_bytes()}, recheck)
+        emit(ok=True, state='exported', rows=rows, client='android', filename=android_pool.FILENAME,
+             contains_credentials=True, destination_rules_included=False, system_routes_changed=False)
+        return 0
     if exporting_port and success:
         current()
         profile = vpn_nodes.client_profile(selected[0][1], args.target, args.port, args.client,
@@ -523,6 +557,14 @@ def main(argv=None):
     try:
         args = _parser().parse_args(argv)
         continuing = args.resumable or args.resume is not None
+        if args.android_pool is not None:
+            if (not args.output or continuing or args.confirm_route or args.password_stdin
+                    or any(x is not None for x in (args.serve, args.seconds, args.port, args.tun,
+                                                   args.route_ip, args.platform, args.export_port, args.client,
+                                                   args.fetch_sha256, args.subscription_host))):
+                raise VpnError('invalid_android_selection')
+        elif args.confirm_device_pool:
+            raise VpnError('invalid_android_selection')
         if args.export_port is not None or args.client is not None:
             if (args.export_port is None or not args.client or not args.output or args.port is None
                     or continuing or args.confirm_route or args.password_stdin

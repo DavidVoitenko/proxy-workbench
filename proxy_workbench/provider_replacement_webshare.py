@@ -24,6 +24,7 @@ from .provider_replacement import (
     _has_ledger,
     _index,
     _inventory,
+    _MAX_STATIC,
     _paused_origins,
     _plan,
     _plan_id,
@@ -492,7 +493,7 @@ def prepare_or_submit(data, path, plan_id, item, revision, approval, *, step=Non
             # A standalone approval has a one-step history of its own. Use a
             # distinct namespace so it can never advance a CLI or Desktop queue.
             if step is None:
-                step = dict(key=_digest(['webshare-single/1', plan_id, revision, item]),
+                step = dict(key=_single_key(plan_id, revision, item),
                             position=0, revision=revision)
             _reserve_step(conn, policy, step, plan, credentials[0])
             _require(time.monotonic() < deadline, 'preview_timeout')
@@ -580,6 +581,22 @@ def _terms(plan, token):
     return hmac.new(token.encode(), _digest(stable).encode(), 'sha256').hexdigest()
 
 
+def _single_key(plan_id, revision, item):
+    return _digest(['webshare-single/1', plan_id, revision, item])
+
+
+def single_plan(conn, review):
+    # The log retains the digest, not the policy or its original row number.
+    # Check the bounded set of valid positions. A queue of one is still a queue.
+    if _has_ledger(conn, 'provider_webshare_queue'):
+        row = conn.execute('''SELECT j.plan_id,q.queue_key FROM provider_webshare_job j
+            JOIN provider_webshare_queue q USING(review) WHERE j.review=? AND q.position=0
+            AND j.state='unknown' AND j.request_id IS NULL''', (review,)).fetchone()
+        if row and _positive(row['plan_id']) and any(
+                row['queue_key'] == _single_key(row['plan_id'], review, i) for i in range(1, _MAX_STATIC + 1)):
+            return row['plan_id']
+
+
 def _recovery_snapshot(conn, code, request_id, desktop):
     decision, context = _submission(conn, 'webshare', code)
     job = _webshare_job(conn, decision['review'])
@@ -596,7 +613,9 @@ def _recovery_snapshot(conn, code, request_id, desktop):
              and all(r['position'] == i and r['terms'] == history[-1]['terms']
                      for i, r in enumerate(history))
              and all(r['state'] == 'completed' for r in history[:-1]), 'queue_conflict')
-    if desktop is not None:
+    if desktop is not None and desktop[0] is None:
+        _require(len(history) == 1 and single_plan(conn, job['review']) == desktop[1], 'queue_conflict')
+    elif desktop is not None:
         # Stay bound to the displayed queue and plan, including at the final write.
         _require(desktop == (history[-1]['queue_key'], job['plan_id'])
                  and _has_ledger(conn, 'provider_webshare_selection')
@@ -744,20 +763,23 @@ def _desktop_selection(selection):
 
 def desktop_queue(data, payload):
     action = payload['action']
-    if action in ('webshare-status', 'webshare-recover'):
+    if action in ('webshare-status', 'webshare-recover', 'webshare-recover-single'):
         fields = {'action', 'code', 'confirm'}
+        if action != 'webshare-status':
+            fields.update(('plan_id', 'job_id'))
         if action == 'webshare-recover':
-            fields.update(('queue_key', 'plan_id', 'job_id'))
+            fields.add('queue_key')
         _require(set(payload) == fields and payload['confirm'] is True
                  and isinstance(payload['code'], str) and re.fullmatch('[a-f0-9]{12}', payload['code']),
                  'invalid_request')
+        if action == 'webshare-status':
+            return status(data, payload['code'])
+        key = payload.get('queue_key')
         if action == 'webshare-recover':
-            key = payload['queue_key']
             _require(isinstance(key, str) and re.fullmatch('[a-f0-9]{64}', key), 'invalid_request')
-            plan_id = _plan_id(payload['plan_id'], 'invalid_request')
-            job_id = _plan_id(payload['job_id'], 'invalid_request')
-            return recover(data, payload['code'], job_id, desktop=(key, plan_id))
-        return status(data, payload['code'])
+        plan_id = _plan_id(payload['plan_id'], 'invalid_request')
+        job_id = _plan_id(payload['job_id'], 'invalid_request')
+        return recover(data, payload['code'], job_id, desktop=(key, plan_id))
     if action == 'queue-save':
         _require(set(payload) == {'action', 'selection'}, 'invalid_request')
         selection = payload['selection']

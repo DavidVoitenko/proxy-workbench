@@ -471,10 +471,46 @@ and 130 for Ctrl+C.
 
 ### Check a site and a separate IPv6 echo
 
-If your HTTPS page does not report the caller's address, use `ipv6-pair site`
-to check it alongside [your own echo](#compare-exit-and-target-families-in-one-run).
-Both can run on IPv6-only services. Use distinct URLs. Two paths on the same
-host also work. Choose a small page returning an uncompressed HTTP 200.
+If your HTTPS page does not report the caller's address, pair it with
+[your own echo](#compare-exit-and-target-families-in-one-run). Both can
+run on IPv6-only services. Use distinct HTTPS URLs without queries.
+Two paths on the same host also work. Choose a small page returning an
+uncompressed HTTP 200.
+
+#### Desktop
+
+1. In **My proxies**, select 1–20 trusted rows and choose **Check site and
+   IPv6 exit**. Enter the site URL and its public IPv6 address, then the
+   echo URL and its public IPv6 address. Omit brackets and ports from the
+   IP fields.
+2. Choose **Preview both checks**. Check the list rows, both URLs and
+   addresses, then confirm ownership and permission. **Start both checks**
+   sends one GET to the echo followed by one to the site through each
+   selected proxy. TLS checks the domain of each destination. Follow the
+   progress counter or choose **Stop check** to keep partial results.
+3. In **Filter results**, choose **Echo saw IPv6**, **Site passed over
+   IPv6** or **Both IPv6 checks passed**. An IPv4 echo has a separate
+   filter. The site may see a different exit. A successful page never
+   supplies the echo result. The numbers refer to the current list rows.
+4. To read results again, mark the rows and open **Check site and IPv6
+   exit** → **Paired check history**. Choose the run by time and short
+   code. Reading and filtering send no probes.
+
+The [Desktop limits and retention rules](#check-both-families-in-desktop)
+apply. The short code covers both URL and address pairs. Only observations
+within the last hour on the same verified network enter the filters when
+history is read. After an application restart, unlock the encrypted store
+to review its saved observations. The previous network can no longer be
+verified, so those rows remain visible only in the unfiltered table.
+
+For this mode, the local `family-check` action takes `target`, `ipv6`,
+`echo` and `echo_ipv6` in place of the dual-family fields. Repeat those
+four exact strings in that order in `confirm_owned` on start. In
+`family-history`, runs with `site_echo: true` contain `rows[].echo` and
+`rows[].ipv6`. The four filters in `matching_positions` use the keys below
+and one-based positions in the requested selection.
+
+#### CLI
 
 Use the [private file format and limits above](#run-both-checks-now-from-the-cli).
 Replace both URLs and documentation addresses throughout. Confirm that you

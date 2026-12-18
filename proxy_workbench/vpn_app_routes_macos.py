@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 import base64
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, closing
 import ctypes
 import hashlib
-from http.client import HTTPConnection, HTTPException
+from http.client import HTTPConnection, HTTPException, HTTPResponse
 from ipaddress import IPv4Address
 import json
 import os
@@ -16,9 +17,10 @@ import socket
 import subprocess
 import sys
 import tempfile
+from threading import Timer
 import time
 
-from . import route_policy, vpn_app_routes, vpn_core, vpn_devices, vpn_distribution
+from . import route_policy, tls, vpn_app_routes, vpn_core, vpn_devices, vpn_distribution
 from .vpn_exits import VpnError
 
 
@@ -342,48 +344,149 @@ def _route(data, exit_, client, children, apps, host, port, blocked_apps, includ
     return name
 
 
+def _check_path(path):
+    if (type(path) is not str or len(path) > 2048
+            or not re.fullmatch(r'/[A-Za-z0-9._~/-]*', path)):
+        raise VpnError('invalid_target')
+
+
+@contextmanager
+def _system_client(directory, listener, executable, args, stdin, stdout):
+    port = listener.getsockname()[1]
+    command = ['/usr/bin/sandbox-exec', '-D', 'LAB=' + str(directory), '-p',
+               _CLIENT_SANDBOX.format(port=port), executable, *args]
+    child = subprocess.Popen(command, env={'HOME': str(directory), 'TMPDIR': str(directory)},
+                             cwd=directory, umask=0o077, stdin=stdin, stdout=stdout, stderr=subprocess.DEVNULL)
+    try:
+        yield child
+        if child.wait(timeout=3):
+            raise VpnError('client_failed')
+    finally:
+        if child.poll() is None:
+            child.kill()
+            child.wait(timeout=2)
+        if child.stdin is not None:
+            child.stdin.close()
+
+
+def _curl(directory, listener, url, route, ca_file=None):
+    inbound = listener.getsockname()[1]
+    args = ['--disable', '--silent', '--http1.1', '--max-time', '20', '--max-filesize', str(_MAX_BODY),
+            '--write-out', '%{http_code}', '--connect-to', f'::{_HOST}:{inbound}', '--config', '-']
+    if ca_file:
+        args.extend(['--cacert', ca_file])
+    with tempfile.TemporaryFile(dir=directory) as output:
+        with _system_client(directory, listener, _CURL, args, subprocess.PIPE, output) as child:
+            with child.stdin:
+                child.stdin.write(f'url = "{url}"\n'.encode('ascii'))
+            with listener.accept()[0] as client:
+                route(client, child, _CURL)
+        output.seek(0)
+        reply = output.read(_MAX_BODY + 4)
+        if len(reply) > _MAX_BODY + 3 or not re.fullmatch(rb'2[0-9]{2}', reply[-3:]):
+            raise VpnError('client_failed')
+        return int(reply[-3:]), reply[:-3]
+
+
+def _nc_https(stream, context, host, port, path):
+    # macOS nc transports TLS records between its stdio socket and its TCP
+    # socket. Workbench supplies TLS and HTTP, with no second TCP connection.
+    stream.settimeout(15)
+    with context.wrap_socket(stream, server_hostname=host) as secure:
+        secure.sendall(f'GET {path} HTTP/1.1\r\nHost: {host}:{port}\r\nConnection: close\r\n\r\n'.encode('ascii'))
+        with HTTPResponse(secure) as reply:
+            reply.begin()
+            length = reply.length
+            body = reply.read(_MAX_BODY + 1)
+            if (not 200 <= reply.status < 300 or len(body) > _MAX_BODY
+                    or length is not None and length != len(body)):
+                raise VpnError('client_failed')
+            return reply.status, body
+
+
+def _nc(directory, listener, host, port, path, route, ca_file):
+    context = tls.default_context(cafile=ca_file)
+    args = ['-n', '-w', '20', _HOST, str(listener.getsockname()[1])]
+    binary = Path('/usr/bin/nc')
+    local, remote = socket.socketpair()
+    with local, remote, ThreadPoolExecutor(max_workers=1) as pool:
+        with _system_client(directory, listener, binary, args, remote, remote) as child:
+            remote.close()
+            # nc's -w bounds idle time only. Bound the total transfer too.
+            deadline = Timer(20, child.kill)
+            deadline.start()
+            try:
+                with listener.accept()[0] as client:
+                    result = pool.submit(_nc_https, local, context, host, port, path)
+                    route(client, child, binary)
+            finally:
+                deadline.cancel()
+        return result.result()
+
+
+@contextmanager
+def _listener():
+    with tempfile.TemporaryDirectory(prefix='pwb-client-') as name, socket.socket() as listener:
+        listener.bind((_HOST, 0))
+        listener.listen(1)
+        listener.settimeout(8)
+        yield Path(name).resolve(), listener
+
+
+def run_export(data, exit_, profile, app, host, port, path='/', *, sha256, ca_file=None,
+               confirm_credentials=False):
+    """Run one fixed system client for one HTTPS GET through a reviewed Desktop profile."""
+    if sys.platform != 'darwin' or os.geteuid() == 0:
+        raise VpnError('macos_user_required')
+    _check_target(host, port)
+    _check_path(path)
+    if type(app) is not str or app not in ('curl', 'nc'):
+        raise VpnError('invalid_apps')
+    allowed, _ = _export_rules(profile, sha256, exit_)
+    if app not in allowed:
+        raise VpnError('app_blocked')
+    credentials = exit_.entry.username is not None
+    vpn_devices._check_consent(credentials, confirm_credentials)
+
+    def route(client, child, binary):
+        # Re-read the pinned file after launch. Do not select by the CLI name
+        # alone: route_export verifies both socket endpoints and the actual path.
+        route_export(data, exit_, client, {child: binary}, profile, host, port, sha256=sha256,
+                     include_credentials=credentials, confirm=confirm_credentials)
+
+    try:
+        with _listener() as (directory, listener):
+            ca = None
+            if ca_file is not None:
+                with vpn_distribution._read(vpn_distribution._local(ca_file), private=False) as (stream, info):
+                    if not 0 < info.st_size <= _MAX_BODY:
+                        raise VpnError('invalid_ca')
+                    ca = directory / 'ca.pem'
+                    ca.write_bytes(stream.read(info.st_size))
+            if app == 'curl':
+                return _curl(directory, listener, f'https://{host}:{port}{path}', route, ca)
+            return _nc(directory, listener, host, port, path, route, ca)
+    except (OSError, HTTPException, subprocess.SubprocessError):
+        raise VpnError('client_failed') from None
+
+
 def curl_get(data, exit_, host, port, path='/', *, https=True, include_credentials=False, confirm=False):
     """Run one verified system curl GET. Return a 2xx body up to 1 MiB."""
     if sys.platform != 'darwin' or os.geteuid() == 0:
         raise VpnError('macos_user_required')
     _check_target(host, port)
-    if (type(https) is not bool or type(path) is not str or len(path) > 2048
-            or not re.fullmatch(r'/[A-Za-z0-9._~/-]*', path)):
+    _check_path(path)
+    if type(https) is not bool:
         raise VpnError('invalid_target')
     # No user-supplied flags, redirects, curlrc, proxy environment or URL in argv.
     url = f'{"https" if https else "http"}://{host}:{port}{path}'
     try:
         with (_bound(data, exit_, _app(), include_credentials, confirm) as (sock, ports, _),
-              tempfile.TemporaryDirectory(prefix='pwb-curl-') as name, socket.socket() as listener,
-              tempfile.TemporaryFile(dir=name) as output):
-            directory = Path(name).resolve()
-            listener.bind((_HOST, 0))
-            listener.listen(1)
-            listener.settimeout(8)
-            inbound = listener.getsockname()[1]
-            command = ['/usr/bin/sandbox-exec', '-D', 'LAB=' + str(directory), '-p',
-                       _CLIENT_SANDBOX.format(port=inbound), _CURL, '--disable', '--silent', '--http1.1',
-                       '--max-time', '20', '--max-filesize', str(_MAX_BODY), '--write-out', '%{http_code}',
-                       '--connect-to', f'::{_HOST}:{inbound}', '--config', '-']
-            child = subprocess.Popen(command, env={'HOME': str(directory), 'TMPDIR': str(directory)},
-                                     cwd=directory, umask=0o077, stdin=subprocess.PIPE, stdout=output,
-                                     stderr=subprocess.DEVNULL)
-            try:
-                with child.stdin:
-                    child.stdin.write(f'url = "{url}"\n'.encode('ascii'))
-                with listener.accept()[0] as client:
-                    _forward_child(client, sock, ports, host, port,
-                                   lambda: _verify_client(child, client, inbound))
-                if child.wait(timeout=3):
-                    raise VpnError('client_failed')
-                output.seek(0)
-                reply = output.read(_MAX_BODY + 4)
-                if len(reply) > _MAX_BODY + 3 or not re.fullmatch(rb'2[0-9]{2}', reply[-3:]):
-                    raise VpnError('client_failed')
-                return reply[:-3]
-            finally:
-                if child.poll() is None:
-                    child.kill()
-                    child.wait(timeout=2)
+              _listener() as (directory, listener)):
+            def route(client, child, binary):
+                _forward_child(client, sock, ports, host, port,
+                               lambda: _verify_client(child, client, listener.getsockname()[1]))
+
+            return _curl(directory, listener, url, route)[1]
     except (OSError, subprocess.SubprocessError):
         raise VpnError('client_failed') from None

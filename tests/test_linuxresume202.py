@@ -117,9 +117,20 @@ class Resume(unittest.TestCase):
         self.children.append(child)
         return child
 
+    def addresses(self, dev, dual=False):
+        items = [dict(family='inet', local='192.0.2.10', scope='global', prefixlen=24)]
+        if dual:
+            items.append(dict(family='inet6', local='2001:db8::10', scope='global', prefixlen=64))
+        return json.dumps([dict(ifname=dev, ifindex=int((self.home / dev / 'ifindex').read_text()),
+                                flags=['UP'], link_type='ether', addr_info=items)])
+
     def query(self, command, *args, **kwargs):
         block = self.block if self.tick else ''
         if command == '/usr/sbin/ip':
+            if args == ('-j', '-6', 'route', 'show', 'table', 'main', 'default'):
+                return '[]'
+            if args[:-1] == ('-j', 'addr', 'show', 'dev'):
+                return Resume.addresses(self, args[-1])
             self.assertEqual(args, ('-j', '-4', 'route', 'show', 'table', 'main', 'default'))
             if self.tick in (2, 3):
                 return '[]'

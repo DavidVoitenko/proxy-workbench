@@ -57,6 +57,7 @@ class _Evidence(NamedTuple):
     working: bool = False
     counts: tuple[int, int] | None = None
     events: tuple[tuple[bool, float], ...] = ()
+    tls_routes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -72,6 +73,7 @@ class Proxy:
     _working: bool = False
     _counts: tuple[int, int] | None = None
     _events: tuple[tuple[bool, float], ...] = ()
+    _tls_routes: tuple[str, ...] = ()
     _legacy_output: bool = False
 
     @property
@@ -170,14 +172,16 @@ def _codes(values, *, countries=False):
     return result
 
 
-def _protocols(types, strict, source, verified_types=False):
+def _protocols(types, strict, source, verified_types=False, verify_ssl=False):
     if type(strict) is not bool or strict and (source is None or types is None):
         raise BrokerError('unsupported_mode')
     requested = _codes(types)
-    if verified_types and source is None:
+    if (verified_types or verify_ssl) and source is None:
         raise BrokerError('unsupported_mode')
-    if (strict or verified_types) and requested and not requested <= _STRICT_TYPES:
+    if (strict or verified_types or verify_ssl) and requested and not requested <= _STRICT_TYPES:
         raise BrokerError('unsupported_mode')
+    if verify_ssl and requested and not requested.intersection(('HTTPS', 'SOCKS5')):
+        raise BrokerError('invalid_arguments')
     return requested
 
 
@@ -244,7 +248,7 @@ def _check_defaults(timeout, max_conn, max_tries, judges, providers, verify_ssl,
             or type(max_conn) is not int or max_conn != 200 and not (streams and 1 <= max_conn <= 24)
             or type(max_tries) is not int or max_tries != 3 and not (personal and max_tries == 1)
             or judges is not None
-            or personal and providers is not None or verify_ssl is not False):
+            or personal and providers is not None or type(verify_ssl) is not bool):
         raise BrokerError('unsupported_mode')
 
 
@@ -292,8 +296,62 @@ def _checked_types(row, targets):
     return tuple(sorted(found))
 
 
+def _tls_routes(row, targets, samples):
+    """Require the actual verified service session for every HTTPS attempt."""
+    from . import wire_report
+
+    def safe(item):
+        return (item.get('tls_verified', True) is True and item.get('verify_ssl', True) is True
+                and item.get('insecure', False) is False and item.get('budget_limited', False) is False
+                and all(item.get(k) is None for k in ('error', 'error_code', 'code', 'error_stage',
+                                                     'proxy_status', 'socks5_rep')))
+
+    if not safe(row) or row.get('check_passed') is not True or row.get('aborted', False) is not False:
+        return ()
+    scheme = row['proxy'].partition(':')[0]
+    groups = [[] for _ in targets]
+    for sample in samples:
+        index = sample.get('target')
+        if type(index) is not int or not 0 <= index < len(targets):
+            return ()
+        groups[index].append(sample)
+    routes = []
+    for target, outcome, attempts in zip(targets, row['probe_targets'], groups):
+        if type(target) is not dict or type(target.get('url')) is not str:
+            return ()
+        url = target['url']
+        if url.lower().startswith('http://'):
+            continue
+        if not url.lower().startswith('https://'):
+            return ()
+        if (not attempts or target.get('method', 'GET') != 'GET' or not safe(target)
+                or type(outcome) is not dict or outcome.get('url') != url or not safe(outcome)
+                or outcome.get('ok') is not True or outcome.get('skipped') is not False
+                or type(outcome.get('status')) is not int or outcome['status'] != 200
+                or any(type(outcome.get(k)) is not int or outcome[k] != len(attempts)
+                       for k in ('attempts', 'successes', 'http_responses'))):
+            return ()
+        binding = wire_report.tls_binding(row['proxy'], url)
+        for number, sample in enumerate(attempts, 1):
+            if (not safe(sample) or sample.get('tls_verified') is not True or sample.get('tls_binding') != binding
+                    or type(sample.get('attempt')) is not int or sample['attempt'] != number
+                    or sample.get('method') != 'GET' or sample.get('headers_sent') is not True
+                    or sample.get('ok') is not True or sample.get('outcome') != 'passed'
+                    or type(sample.get('status')) is not int or sample['status'] != 200):
+                return ()
+            wire = wire_report.clean(sample.get('wire'), scheme, 'https')
+            if wire != sample.get('wire'):
+                return ()
+            if scheme == 'http' and wire.get('status') != 200:
+                return ()
+            if scheme == 'socks5' and (wire.get('selection') != [5, 0] or wire.get('reply') != [5, 0]):
+                return ()
+        routes.append(binding)
+    return tuple(routes)
+
+
 def _evidence(row, targets):
-    """Keep only protocol names, counts and safe timings from this admitted row."""
+    """Project only protocols, counts, timings and route bindings from this admitted row."""
     from . import profiles
 
     working = row.get('is_working') is True and row.get('evidence') == 'transfer_ok' and not row.get('aborted')
@@ -311,7 +369,8 @@ def _evidence(row, targets):
             or sum(s['ok'] for s in samples) != successes):
         return _Evidence(protocols, working)
     events = tuple((s['ok'], s['ms'] / 1000) for s in samples if _number(s.get('ms')))
-    return _Evidence(protocols, working, counts, events)
+    routes = _tls_routes(row, targets, samples) if 'HTTPS' in protocols or 'SOCKS5' in protocols else ()
+    return _Evidence(protocols, working, counts, events, routes)
 
 
 def _number(value):
@@ -376,7 +435,7 @@ class _VerifiedAddresses(NamedTuple):
     hints: dict[str, list[set[str]]]
 
 
-def _addresses(data, *, required=None, verified=False):
+def _addresses(data, *, required=None, verified=False, launch=False):
     """Legacy data only narrows a saved selection. Never treat it as a source."""
     if data is None:
         return None
@@ -405,7 +464,7 @@ def _addresses(data, *, required=None, verified=False):
                         or any(type(hint) is not str for hint in hints)):
                     raise BrokerError('invalid_filter')
                 expected = _codes(hints)
-                if verified and not expected <= _STRICT_TYPES:
+                if verified and not launch and not expected <= _STRICT_TYPES:
                     raise BrokerError('unsupported_mode')
             if type(host) is not str or len(host) > 4096:
                 raise BrokerError('invalid_filter')
@@ -715,14 +774,16 @@ def _verified_types(proxy, protocols, strict, launch, selection):
 
 
 def _matches(rows, protocols, regions, limit, maximum, fastest, addresses, *, at=None, strict=False,
-             launch=None, verified_types=False):
+             launch=None, verified_types=False, verify_ssl=False):
     seen = set()
     matches = []
     requested = tuple(sorted(protocols)) if strict else ()
     for proxy in rows:
-        if verified_types:
+        if verify_ssl and not proxy._tls_routes:
+            continue
+        if verified_types or verify_ssl:
             requested = _verified_types(proxy, protocols, strict, launch, addresses)
-            if not requested:
+            if not requested or verify_ssl and not ('HTTPS' in requested or 'SOCKS5' in requested):
                 continue
         else:
             if strict:
@@ -748,36 +809,44 @@ def _matches(rows, protocols, regions, limit, maximum, fastest, addresses, *, at
 
 
 def _results(file, types, countries, limit, page_size, cursor, *, source=None, max_latency_ms=None, sort=None,
-             data=None, strict=False, providers=None, details=False, verified_types=False):
+             data=None, strict=False, providers=None, details=False, verified_types=False, verify_ssl=False):
     if type(limit) is not int or limit < 0 or source is not None and limit > personal.MAX_ROWS:
         raise BrokerError('invalid_limit')
     if page_size is not None and (type(page_size) is not int or not 1 <= page_size <= _MAX_PAGE or limit):
         raise BrokerError('invalid_page_size')
     if cursor is not None and (page_size is None or type(cursor) is not str or not _CURSOR.fullmatch(cursor)):
         raise BrokerError('invalid_cursor')
-    protocols = _protocols(types, strict, source, verified_types)
+    protocols = _protocols(types, strict, source, verified_types, verify_ssl)
     regions = _codes(countries, countries=True)
-    addresses = _addresses(data, required=protocols if strict else None)
+    addresses = _addresses(data, required=protocols if strict else None, verified=verify_ssl)
     maximum, fastest = _latency_options(max_latency_ms, sort)
     # Validate and fingerprint the same read, including rows outside this page.
-    raw, rows = _read_source(file, source, evidence=details or strict or verified_types or page_size is not None)
+    evidence = details or strict or verified_types or verify_ssl or page_size is not None
+    raw, rows = _read_source(file, source, evidence=evidence)
     if providers is not None:
         rows = [row for row in rows if _selected(row, providers)]
     # CLI address lists are plain text. Keep the original set for the cursor.
-    selection = _VerifiedAddresses(addresses, {}) if verified_types and addresses is not None else addresses
+    selection = (_VerifiedAddresses(addresses, {}) if verified_types and addresses is not None and not verify_ssl
+                 else addresses)
     if page_size is None:
         return _matches(rows, protocols, regions, limit, maximum, fastest, selection,
-                        strict=strict, verified_types=verified_types), None
+                        strict=strict, verified_types=verified_types, verify_ssl=verify_ssl), None
 
     filters = [sorted(protocols or ()), sorted(regions or ())]
     if strict:
         filters.append('strict')
     if verified_types:
         filters.append('verified_types')
+    if verify_ssl:
+        filters.append('verify_ssl')
     if maximum is not None or fastest:
         filters.extend((maximum, fastest))
     if addresses is not None:
-        filters.append(sorted(addresses))
+        if verify_ssl:
+            filters.append(dict(plain=sorted(addresses.plain), hints=sorted(
+                (host, sorted(sorted(types) for types in hints)) for host, hints in addresses.hints.items())))
+        else:
+            filters.append(sorted(addresses))
     if providers is not None:
         filters.append(dict(providers=sorted(providers)))
     scope = hashlib.sha256(raw).digest() + json.dumps(filters).encode()
@@ -796,7 +865,7 @@ def _results(file, types, countries, limit, page_size, cursor, *, source=None, m
     # Rebuild the original order *before* skipping newly expired entries.
     # Expiry must neither shift the offset nor promote a later duplicate.
     original = _matches(rows, protocols, regions, 0, maximum, fastest, selection, at=started,
-                        strict=strict, verified_types=verified_types)
+                        strict=strict, verified_types=verified_types, verify_ssl=verify_ssl)
     if cursor is not None and offset >= len(original):
         raise BrokerError('invalid_cursor')
     page = []
@@ -1106,7 +1175,8 @@ class _QueueProducer:
         def select(rows):
             rows = (row for row in rows if _selected(row, self._providers))
             matches = _matches(rows, protocols, regions, remaining, maximum, fastest, selection,
-                               strict=strict, launch=launch, verified_types=verified_types)
+                               strict=strict, launch=launch, verified_types=verified_types,
+                               verify_ssl=self._verify_ssl)
             return _output_rows(matches, legacy_output)
 
         ordered = fastest or destination is not None
@@ -1159,6 +1229,9 @@ class Broker(_QueueProducer):
             _check_source(file, source, confirm_owner)
         elif file is not None or source is not None:
             raise BrokerError('invalid_source')
+        if verify_ssl and source is None:
+            raise BrokerError('unsupported_mode')
+        self._verify_ssl = verify_ssl
         self._source = source
         self._providers = _provider_lists(providers)
         self._timeout = min(timeout, 3)
@@ -1186,10 +1259,11 @@ class Broker(_QueueProducer):
                     and sort is None and destination is None):
                 if type(limit) is not int or not 0 <= limit <= personal.MAX_ROWS:
                     raise BrokerError('invalid_limit')
-                protocols = _protocols(types, strict, self._source)
+                protocols = _protocols(types, strict, self._source, verify_ssl=self._verify_ssl)
                 regions = _codes(countries, countries=True)
                 maximum, _ = _latency_options(max_latency_ms, sort)
-                selection = await asyncio.to_thread(_addresses, data, required=protocols if strict else None)
+                selection = await asyncio.to_thread(_addresses, data, required=protocols if strict else None,
+                                                    verified=self._verify_ssl)
                 reader = _CollectionReader(self._source)
                 try:
                     await self._stream(reader, protocols, regions, limit, maximum, selection, strict)
@@ -1199,7 +1273,7 @@ class Broker(_QueueProducer):
             rows, next_cursor = await asyncio.to_thread(
                 _results, self.file, types, countries, limit, page_size, cursor, source=self._source,
                 max_latency_ms=max_latency_ms, sort=sort, data=data, strict=strict,
-                providers=self._providers, details=True)
+                providers=self._providers, details=True, verify_ssl=self._verify_ssl)
             if destination:
                 # Publish before queue delivery, so an output failure releases no rows.
                 await asyncio.to_thread(_save, destination, _render(rows, format, page_size, next_cursor))
@@ -1337,13 +1411,16 @@ def _personal_session(app, port):
 
 @contextmanager
 def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_owner=False,
-                      max_latency_ms=None, sort=None, data=None, verified_types=False, legacy_output=False):
+                      max_latency_ms=None, sort=None, data=None, verified_types=False, legacy_output=False,
+                      verify_ssl=False):
     """Temporarily provide 'import proxybroker' for a trusted, single-process script."""
     if confirm_owner is not True:
         raise BrokerError('owner_confirmation_required')
     if type(legacy_output) is not bool or legacy_output and app is not None:
         raise BrokerError('unsupported_mode')
-    if type(verified_types) is not bool or verified_types and source is None:
+    require_ssl = verify_ssl
+    if (type(verified_types) is not bool or type(require_ssl) is not bool
+            or (verified_types or require_ssl) and source is None):
         raise BrokerError('unsupported_mode')
     if any(key == 'proxybroker' or key.startswith('proxybroker.') for key in sys.modules.copy()):
         raise BrokerError('module_in_use')
@@ -1364,7 +1441,13 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
         # the file nor waiting for a future observation can add more addresses.
         _check_source(file, source, confirm_owner)
         ceiling, ordered = _latency_options(max_latency_ms, sort)
-        addresses = _addresses(data, verified=verified_types)
+        addresses = _addresses(data, verified=verified_types or require_ssl)
+        tls_addresses = addresses
+        if source is not None and addresses is not None and not (verified_types or require_ssl):
+            # A script can request TLS at construction. Preserve launch-time
+            # protocol hints even when the host did not enable verified types.
+            tls_addresses = (_addresses(data, verified=True, launch=True)
+                             if type(data) in (tuple, list, set, frozenset) else _VerifiedAddresses(addresses, {}))
         if source is not None:
             reader = _CollectionReader(source)
             try:
@@ -1387,6 +1470,9 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
             _check_defaults(timeout, max_conn, max_tries, judges, providers, verify_ssl,
                             max_concurrent_conn=max_concurrent_conn, attempts_conn=attempts_conn,
                             personal=approved_port is not None, streams=approved_port is not None and queue is not None)
+            if verify_ssl and source is None:
+                raise BrokerError('unsupported_mode')
+            self._verify_ssl = verify_ssl or require_ssl
             self._sync = queue is None and approved_port is not None
             self._monitor = None
             if queue is None:
@@ -1425,17 +1511,18 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
                     raise BrokerError('unsupported_mode')
                 if type(limit) is not int or limit < 0 or source is not None and limit > personal.MAX_ROWS:
                     raise BrokerError('invalid_limit')
-                protocols = _protocols(types, strict, source, verified_types)
+                protocols = _protocols(types, strict, source, verified_types, self._verify_ssl)
                 regions = _codes(countries, countries=True)
                 selection = await asyncio.to_thread(_addresses, data, required=protocols if strict else None,
-                                                    verified=verified_types)
+                                                    verified=verified_types or self._verify_ssl)
                 maximum, fastest = _latency_options(max_latency_ms, sort)
                 destination = _destination(outfile, format)
                 if reader is not None:
                     if ceiling is not None:
                         maximum = min(ceiling, maximum) if maximum is not None else ceiling
                     return await self._stream(reader, protocols, regions, limit, maximum, selection, strict,
-                                              launch=addresses, fastest=fastest or ordered,
+                                              launch=tls_addresses if self._verify_ssl else addresses,
+                                              fastest=fastest or ordered,
                                               destination=destination, format=format, verified_types=verified_types,
                                               legacy_output=legacy_output)
                 rows = (row for row in snapshot if _selected(row, self._providers))
@@ -1589,7 +1676,7 @@ def _run_script(args, app):
         raise BrokerError('invalid_source')
     scope = local_proxybroker(file=args.file, source=_cli_source(args), confirm_owner=args.confirm_owner,
                               legacy_output=args.legacy_output, verified_types=args.verified_types,
-                              app=app, port=args.port[0] if args.port else None,
+                              verify_ssl=args.verify_ssl, app=app, port=args.port[0] if args.port else None,
                               max_latency_ms=args.max_latency_ms, sort=args.sort, data=_input_data(args))
     argv, path = sys.argv, sys.path
     runner = None
@@ -1631,7 +1718,13 @@ class _Parser(argparse.ArgumentParser):
         raise BrokerError('invalid_arguments')
 
 
+def _ssl_option(parser, dest):
+    parser.add_argument('--verify-ssl', '-ssl', dest=dest, action='count',
+                        help='Require saved HTTPS GETs with verified service certificates in a private collection')
+
+
 def _source_options(command, *, launch=False):
+    _ssl_option(command, 'verify_ssl')
     mode = command.add_mutually_exclusive_group(required=True) if launch else command
     if launch:
         mode.add_argument('--port', action='append', type=int, metavar='PORT',
@@ -1700,6 +1793,7 @@ def _log_selection(level, command, source, count):
 def _parser() -> argparse.ArgumentParser:
     parser = _Parser(prog='proxy-workbench proxybroker', description=__doc__, allow_abbrev=False)
     _log_option(parser, 'global_log')
+    _ssl_option(parser, 'global_ssl')
     parser.add_argument('-v', '--version', action='version', version=f'Proxy Workbench {__version__}')
     parser.add_argument('--provider', '--providers', dest='provider_files', action='append', metavar='FILE',
                         help='One or more local .txt or .list filters for find/grab')
@@ -1805,9 +1899,10 @@ def _provider_args(argv):
     options = ('--provider', '--providers')
     for index, token in enumerate(argv):
         if token in ('find', 'grab', 'serve', 'scopes', 'run'):
-            # Refuse the upstream SSL switch before argparse can expand
+            # Refuse malformed SSL switches before argparse can expand
             # -ssl1 to -s -s -l1. Never interpret a 'run' script's own args.
-            if token in ('find', 'grab') and any(part.startswith('-ssl') for part in argv[index + 1:]):
+            if token in ('find', 'grab') and any(part.startswith('-ssl') and part != '-ssl'
+                                                    for part in argv[index + 1:]):
                 raise BrokerError('invalid_arguments')
             yield from argv[index:]
             return
@@ -1832,6 +1927,10 @@ def main(argv=None, *, app=None):
     """The Desktop owner may supply its live app only for run --port."""
     try:
         args = _parser().parse_args(_provider_args(argv))
+        ssl_flags = (args.global_ssl or 0) + (getattr(args, 'verify_ssl', None) or 0)
+        if ssl_flags > 1 or ssl_flags and args.command not in ('find', 'grab', 'run'):
+            raise BrokerError('invalid_arguments')
+        args.verify_ssl = bool(ssl_flags)
         if app is not None and args.command != 'run':
             raise BrokerError('invalid_source')
         if (args.provider_files or args.show_stats or args.global_log) and args.command not in ('find', 'grab'):
@@ -1888,7 +1987,7 @@ def main(argv=None, *, app=None):
                                      args.cursor, source=source, max_latency_ms=args.max_latency_ms,
                                      sort=args.sort, data=_input_data(args), strict=args.strict,
                                      providers=_provider_lists(providers or None, cli=True), details=args.legacy_output,
-                                     verified_types=args.verified_types)
+                                     verified_types=args.verified_types, verify_ssl=args.verify_ssl)
         rows = _output_rows(rows, args.legacy_output)
         content = _render(rows, format, args.page_size, next_cursor, legacy_output=args.legacy_output)
         if destination:

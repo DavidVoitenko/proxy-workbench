@@ -8913,7 +8913,7 @@ def _direct_result(proxy, row, args, *, addresses_only=False):
         return dict(proxy=proxy, ok=ok and not too_slow, requests=measurement_requests(row),
                     outcomes=row.get('outcomes', {}), http_responses=row.get('http_responses', 0),
                     bytes=measurement_bytes(row), latency_ms=row.get('latency_ms'))
-    errors = {sample['error'] for sample in row.get('samples', ()) if sample.get('error')}
+    errors = {diagnostics.recorded_error(sample) for sample in row.get('samples', ()) if sample.get('error')}
     if 'confirmed' in row and row.get('error'):
         errors.add(row['error'])
     if too_slow:

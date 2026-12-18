@@ -73,12 +73,29 @@ The new hints use declared option names, fixed instructions, known codes and num
 | HTTP 429 | Respect the displayed wait time and reduce the request rate. |
 | HTTP 5xx | Check the service status. If it asks you to wait, follow that interval. |
 | DNS error | Check the hostname and local DNS settings. |
-| TLS error | Check the certificate and the clock on the device. |
+| `TLS_CERT_INVALID` | Check the server name, device clock, certificate validity dates and chain of trust. Keep certificate verification enabled. |
+| `TLS_ERROR` | Check the service port and TLS configuration. A TLS handshake failure alone does not identify a certificate problem. |
 | Connection failure or timeout | Check the network and service address. A timeout while contacting the app can leave the operation running. Check its state before repeating an action. |
 | Import error | Review the format, column mapping and record number, if shown. |
 | Results or selection changed | Refresh the table and review the selection before applying changes. |
 | Expired interface session | Reload the page. A failed request is never replayed automatically by the message handler. |
 | Local data unavailable | Check free space and folder permissions. Keep the existing data intact. |
+
+### Certificate failure after CONNECT
+
+A proxy can accept CONNECT with status 200 before the HTTPS handshake fails.
+In `test --json`, look for `TLS_CERT_INVALID` in the item's `errors` and
+the affected target's `code`. The stage is `tls`. A failed handshake counts
+as a transport error. It provides no HTTP response from the site and no
+evidence of a site block or a changed response body. A retry can still show
+`ConnectError` in `attempt_details[].error`. Read `error_code` for the cause.
+
+Compare the hostname or IP in the URL with the certificate's subject
+alternative names. For a service you manage, renew an expired certificate
+or supply missing intermediates on the server. Confirm a private CA with
+your administrator before trusting it. Recheck after the correction.
+An older result that only recorded `ConnectError` cannot establish a
+certificate failure.
 
 ## Privacy and troubleshooting
 

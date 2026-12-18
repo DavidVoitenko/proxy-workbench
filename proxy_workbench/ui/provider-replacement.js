@@ -102,7 +102,7 @@
       /^(?:https?|socks5h?):\/\/(?:[a-z0-9.-]+|\[[a-f0-9:]+\]):\d+$/i.test(row.proxy);
   }
 
-  function showFollow(results, report, address, openMatch, checkJob) {
+  function showFollow(results, report, address, openMatch, checkJob, recoverSingle) {
     const sync = report.last_sync == null ? '—' : utc(report.last_sync);
     results.append(node('p', '', label('followBudget', {...report, sync})),
       node('p', '', label('followCounts', report.counts)), hint('followNote'));
@@ -124,6 +124,7 @@
         const actions = node('td');
         if (row.webshare_state && row.webshare_state !== 'completed') {
           jobActions(actions, row.webshare_state, row.code, checkJob);
+          if (row.webshare_state === 'unknown' && row.single_plan_id) recoverSingle(actions, row);
         }
         const canMatch = row.state === 'missing' && (!row.webshare_state || row.webshare_state === 'completed');
         if (canMatch && report.source === 'webshare') {
@@ -246,17 +247,23 @@
         results.replaceChildren();
         const {source, period_start, period_end} = periods[select.selectedIndex];
         const archive = {action:'archive', source, period_start, period_end};
-        function render(report) {
+        const read = () => api('/api/personal/provider-replacement', archive);
+        function render(report, recovered) {
           const match = node('div');
           results.replaceChildren();
+          if (recovered) results.append(node('p', 'hint', label('recoverSaved', {code:recovered})));
           showFollow(results, report, null, (code, locate) => matchPanel(match, run, archive, code, render, locate),
             request => run(async () => {
               await queueRequest(request);
-              return api('/api/personal/provider-replacement', archive);
-            }, render));
+              return read();
+            }, render), (actions, row) => {
+              actions.append(node('p', 'mono', label('plan') + ' · ' + row.single_plan_id));
+              recover(actions, run, {action:'webshare-recover-single', code:row.code, plan_id:row.single_plan_id},
+                read, render);
+            });
           results.append(match);
         }
-        run(() => api('/api/personal/provider-replacement', archive), render);
+        run(read, render);
       });
       area.append(field(label('archivePeriod'), select), check, results);
     });
@@ -271,6 +278,51 @@
     area.append(hint('queuePending'), button('queueCheck', () => {
       if (confirm(label('queuePoll', {code}))) check({action:'webshare-status', code, confirm:true});
     }));
+  }
+
+  function recover(body, run, request, read, render) {
+    const {code, plan_id:plan, queue_key} = request;
+    const reopen = queue_key ? 'queueReopen' : 'failed';
+    const id = input('text'), message = node('p', 'hint');
+    id.inputMode = 'numeric';
+    message.setAttribute('role', 'status');
+    const verify = button('recoverCheck', () => {
+      const job = id.value;
+      if (!verify.isConnected || !body.contains(verify) || !validWebshareId(job) ||
+          !confirm(label('recoverConfirm', {code, plan, job}))) return;
+      message.textContent = '';
+      run(async () => {
+        try {
+          const result = await queueRequest({...request, job_id:job, confirm:true});
+          if (!result.provider_confirmed || result.code !== code) return {failure:reopen};
+          const current = await read();
+          const saved = queue_key ? current.report.queue_key === queue_key &&
+            current.report.history.some(row => row.code === code && row.state === 'completed') :
+            current.rows.some(row => row.code === code && row.webshare_state === 'completed');
+          return saved ? current : {failure:reopen};
+        } catch (error) {
+          switch (error?.code) {
+            case 'sync_required': case 'account_unavailable': return {failure:queue_key ? 'recoverSync' : 'matchSync'};
+            case 'account_changed': return {failure:'reason.account_changed'};
+            case 'provider_rate': return {failure:'pause'};
+            case 'submission_mismatch': case 'replacement_unverified': case 'queue_plan_changed':
+            case 'inventory_conflict': case 'original_present': case 'incomplete_inventory':
+              return {failure:'recoverMismatch'};
+            default: return {failure:reopen};
+          }
+        }
+      }, result => {
+        if (result.failure) {
+          message.textContent = label(result.failure);
+          return;
+        }
+        body.replaceChildren();
+        render(result, code);
+      });
+    });
+    verify.disabled = true;
+    id.addEventListener('input', () => { verify.disabled = !validWebshareId(id.value); });
+    body.append(hint('recoverHint'), field(label('recoverId'), id), verify, message);
   }
 
   function queuePanel(area, status, run) {
@@ -302,51 +354,6 @@
       send(request, null);
     }
 
-    function recover(code, plan, queue_key) {
-      const id = input('text'), message = node('p', 'hint');
-      id.inputMode = 'numeric';
-      message.setAttribute('role', 'status');
-      const verify = button('recoverCheck', () => {
-        const job = id.value;
-        if (!body.contains(verify) || !validWebshareId(job) ||
-            !confirm(label('recoverConfirm', {code, plan, job}))) return;
-        message.textContent = '';
-        run(async () => {
-          try {
-            const result = await queueRequest({action:'webshare-recover', code, plan_id:plan,
-              queue_key, job_id:job, confirm:true});
-            if (!result.provider_confirmed || result.code !== code) return {failure:'queueReopen'};
-            const current = await read();
-            if (current.report.queue_key !== queue_key ||
-                !current.report.history.some(row => row.code === code && row.state === 'completed')) {
-              return {failure:'queueReopen'};
-            }
-            return current;
-          } catch (error) {
-            switch (error?.code) {
-              case 'sync_required': case 'account_unavailable': return {failure:'recoverSync'};
-              case 'account_changed': return {failure:'reason.account_changed'};
-              case 'provider_rate': return {failure:'pause'};
-              case 'submission_mismatch': case 'replacement_unverified': case 'queue_plan_changed':
-              case 'inventory_conflict': case 'original_present': case 'incomplete_inventory':
-                return {failure:'recoverMismatch'};
-              default: return {failure:'queueReopen'};
-            }
-          }
-        }, result => {
-          if (result.failure) {
-            message.textContent = label(result.failure);
-            return;
-          }
-          body.replaceChildren();
-          render(result, code);
-        });
-      });
-      verify.disabled = true;
-      id.addEventListener('input', () => { verify.disabled = !validWebshareId(id.value); });
-      body.append(hint('recoverHint'), field(label('recoverId'), id), verify, message);
-    }
-
     function render({report, rows}, recovered) {
       if (report.state === 'empty') return body.append(hint('queueEmpty'));
       const {history, positions, plan_id:plan, next_item:item, queue_key, revision} = report;
@@ -364,7 +371,9 @@
       if (report.state === 'stopped') {
         const job = history.at(-1);
         jobActions(body, job.state, job.code, load);
-        if (job.state === 'unknown') recover(job.code, plan, queue_key);
+        if (job.state === 'unknown') {
+          recover(body, run, {action:'webshare-recover', code:job.code, plan_id:plan, queue_key}, read, render);
+        }
         return;
       }
       const proxy = rows[positions[step - 1]]?.proxy;

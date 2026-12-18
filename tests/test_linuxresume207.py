@@ -80,6 +80,8 @@ class HomeRecovery(unittest.TestCase):
             return (f'ActiveState={mode[0]}\nSubState={mode[1]}\nMainPID=0\nInvocationID={token * 32}\n'
                     f'FragmentPath=/etc/systemd/system/{args[-1]}\nDropInPaths=\nNeedDaemonReload=no')
         if command == '/usr/sbin/ip':
+            if args == ('-j', '-6', 'route', 'show', 'table', 'main', 'default'):
+                return '[]'
             if args[1] == 'addr':
                 lan = args[-1] == 'homewan0'
                 local = '192.168.65.1' if lan else '192.0.2.2'
@@ -88,7 +90,7 @@ class HomeRecovery(unittest.TestCase):
                 row = dict(ifindex=(4 if changed == 'lan' else 3) if lan else 1,
                            address='02:00:00:00:00:0' + ('3' if changed == 'mac' else '1'),
                            ifname=args[-1], link_type='ether', flags=['UP'],
-                           addr_info=[dict(family='inet', local=local, prefixlen=24)])
+                           addr_info=[dict(family='inet', local=local, prefixlen=24, scope='global')])
                 return json.dumps([row])
             if 'get' in args:
                 address = args[-1]

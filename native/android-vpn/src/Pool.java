@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+final class Pool {
+    private static final Pattern LINK = Pattern.compile(
+        "trojan://([A-Za-z0-9_-]{12,128})@([0-9.]{7,15}):([1-9][0-9]{0,4})\\?([a-z0-9.=&-]{5,300})");
+    private static final Pattern DOMAIN = Pattern.compile(
+        "(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}");
+    final List<Node> nodes = new ArrayList<>();
+    final String text;
+
+    /** Advance only on a failed path measurement and only for this approved session. */
+    static final class Selection {
+        final int index;
+        final boolean waitBeforeRetry;
+        private final int size, remaining;
+        private final boolean automatic;
+
+        Selection(int index, int size, boolean consent) {
+            this(index, size, consent, size, false);
+        }
+
+        private Selection(int index, int size, boolean automatic, int remaining, boolean waitBeforeRetry) {
+            require(size >= 1 && size <= 8 && index >= 0 && index < size);
+            this.index = index;
+            this.size = size;
+            this.automatic = automatic && size > 1;
+            this.remaining = remaining;
+            this.waitBeforeRetry = waitBeforeRetry;
+        }
+
+        Selection afterFailure(boolean pathFailed, boolean previouslyHealthy) {
+            // A local process error is not evidence against the current node.
+            if (!automatic || !pathFailed) return new Selection(index, size, automatic, size, true);
+            int left = (previouslyHealthy ? size : remaining) - 1;
+            return new Selection((index + 1) % size, size, true, left == 0 ? size : left, left == 0);
+        }
+    }
+
+    static final class Node {
+        final String ip, sni, password;
+        final int port;
+        Node(Matcher m, String sni) {
+            password = m.group(1);
+            ip = address(m.group(2));
+            port = Integer.parseInt(m.group(3));
+            require(port <= 65535);
+            this.sni = sni;
+        }
+        String label() { return sni + "  ·  " + ip + ":" + port; }
+    }
+
+    private static void require(boolean valid) {
+        if (!valid) throw new IllegalArgumentException("Invalid private pool");
+    }
+
+    static String address(String ip) {
+        String[] parts = ip.split("\\.", -1);
+        require(parts.length == 4);
+        int[] octets = new int[4];
+        for (int i = 0; i < 4; i++) {
+            require(parts[i].matches("0|[1-9][0-9]{0,2}"));
+            octets[i] = Integer.parseInt(parts[i]);
+            require(octets[i] <= 255);
+        }
+        int a = octets[0], b = octets[1], c = octets[2];
+        require(a > 0 && a < 224 && a != 10 && a != 127
+            && !(a == 100 && b >= 64 && b < 128) && !(a == 169 && b == 254)
+            && !(a == 172 && b >= 16 && b < 32)
+            && !(a == 192 && (b == 168 || b == 0 && (c == 0 || c == 2) || b == 88 && c == 99))
+            && !(a == 198 && (b == 18 || b == 19 || b == 51 && c == 100))
+            && !(a == 203 && b == 0 && c == 113) && !ip.equals("168.63.129.16"));
+        return ip;
+    }
+
+    static Pool read(InputStream input) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        byte[] chunk = new byte[1024];
+        for (int count; (count = input.read(chunk)) != -1;) {
+            require(count > 0 && bytes.size() + count <= 4096);
+            bytes.write(chunk, 0, count);
+        }
+        return new Pool(new String(bytes.toByteArray(), StandardCharsets.US_ASCII));
+    }
+
+    Pool(String input) {
+        require(input.length() <= 4096);
+        text = input.replace("\r\n", "\n");
+        String body = text.endsWith("\n") ? text.substring(0, text.length() - 1) : text;
+        String[] lines = body.split("\n", -1);
+        require(lines.length <= 8);
+        Set<String> seen = new HashSet<>();
+        for (String line : lines) {
+            Matcher m = LINK.matcher(line);
+            require(m.matches());
+            String sni = null;
+            Set<String> fields = new HashSet<>();
+            for (String item : m.group(4).split("&", -1)) {
+                if (item.startsWith("sni=")) {
+                    require(sni == null);
+                    sni = item.substring(4);
+                } else {
+                    require((item.equals("type=tcp") || item.equals("security=tls")) && fields.add(item));
+                }
+            }
+            require(sni != null && sni.length() <= 253 && DOMAIN.matcher(sni).matches()
+                && !sni.endsWith(".local") && !sni.endsWith(".onion") && !sni.endsWith(".localhost"));
+            Node node = new Node(m, sni);
+            require(seen.add(node.ip + ":" + node.port));
+            nodes.add(node);
+        }
+    }
+}

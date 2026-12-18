@@ -15,7 +15,7 @@ from .vpn_exits import VpnError
 def _error(exc):
     allowed = {'not_installed', 'binary_mismatch', 'review_changed', 'review_expired', 'invalid_row',
                'invalid_node_list', 'invalid_target', 'private_conf_required', 'disabled', 'lan_enabled',
-               'invalid_request', 'busy', 'cleanup_unconfirmed', 'stale_review', 'listener_unverified',
+               'invalid_request', 'busy', 'invalid_android_selection', 'incompatible_android_pool', 'cleanup_unconfirmed', 'stale_review', 'listener_unverified',
                'profile_changed', 'local_policy', 'invalid_destination', 'route_conflict'}
     code = getattr(exc, 'code', None)
     return dict(ok=False, state='error', code=code if code in allowed else 'unavailable')
@@ -175,15 +175,21 @@ class Panel:
             gateway, generation = self._current(app)
             fields = {'action', 'path', 'target', 'serve', 'seconds'}
             tun = action == 'tun_preview'
-            if ((tun and set(body) == {'action', 'path', 'target', 'row', 'batch', 'route_ip', 'platform'})
+            android = action == 'android_preview'
+            if ((android and set(body) == {'action', 'path', 'target', 'rows', 'batch'})
+                    or (tun and set(body) == {'action', 'path', 'target', 'row', 'batch', 'route_ip', 'platform'})
                     or (action == 'preview' and set(body) == fields)
                     or (action in ('resume', 'from_row') and set(body) == fields | {'batch'})):
                 path, target = body['path'], body['target']
-                row, seconds = (body['row'], None) if tun else (body['serve'], body['seconds'])
+                if android:
+                    numbers = node_port.android_pool.numbers(body['rows'])
+                    row, seconds = 0, None
+                else:
+                    row, seconds = (body['row'], None) if tun else (body['serve'], body['seconds'])
                 if (type(path) is not str or not os.path.isabs(path) or not path.endswith('.conf')
                         or len(path) > 4096 or type(target) is not str or len(target) > 2031
                         or type(row) is not int or not 0 <= row <= 8
-                        or (not tun and (type(seconds) is not int or not 1 <= seconds <= 86400))):
+                        or (not tun and not android and (type(seconds) is not int or not 1 <= seconds <= 86400))):
                     raise VpnError('invalid_request')
                 args = SimpleNamespace(conf=path, target=target, data=str(app.data),
                                        serve=None if tun else row or None,
@@ -191,14 +197,20 @@ class Panel:
                                        confirm_owner=False, password_stdin=False,
                                        route_ip=body.get('route_ip'), platform=body.get('platform'),
                                        tun=row if tun else None, output=None, confirm_route=False, confirm_credentials=False,
-                                       fetch_sha256=None)
+                                       fetch_sha256=None, android_pool=body.get('rows') if android else None,
+                                       confirm_device_pool=False)
                 args.panel_source = None
                 args.resume_after = 0
                 if action != 'preview':
                     batch = self.batch
                     if not batch or body['batch'] != batch.id or not batch.valid(app):
                         raise VpnError('stale_review')
-                    if action == 'resume':
+                    if android:
+                        passed = {item['row'] for item in batch.rows
+                                  if item['protocol'] == 'trojan' and item['result'] == 'passed'}
+                        if not passed.issuperset(numbers):
+                            raise VpnError('stale_review')
+                    elif action == 'resume':
                         if row or not batch.view(app)['resume']:
                             raise VpnError('stale_review')
                         args.resume_after = len(batch.rows)
@@ -212,11 +224,16 @@ class Panel:
                 handle = secrets.token_hex(32)
                 self.review = (handle, args, gateway, generation, time.monotonic() + 60)
                 return dict(ok=True, state='preview', rows=result['rows'], core=result['core'], confirmation=handle,
-                            **(dict(requests=result['requests']) if ',' in target else {}),
+                            **(dict(requests=result['requests']) if android or ',' in target else {}),
+                            **(dict(client='android', destination_rules_included=False) if android else {}),
                             **(dict(route=result['route'], platform=result['platform']) if tun else {}))
-            download = action == 'tun_download'
-            approvals = {'confirm', 'confirm_route', 'confirm_credentials'} if download else {'confirm'}
-            if (action not in ('apply', 'tun_download') or set(body) != {'action', 'confirmation'} | approvals
+            android = action == 'android_download'
+            download = android or action == 'tun_download'
+            approvals = {'confirm'}
+            if download:
+                approvals.update(('confirm_device_pool' if android else 'confirm_route', 'confirm_credentials'))
+            if (action not in ('apply', 'tun_download', 'android_download')
+                    or set(body) != {'action', 'confirmation'} | approvals
                     or any(body[key] is not True for key in approvals)):
                 raise VpnError('invalid_request')
             if (not review or type(body['confirmation']) is not str or not body['confirmation'].isascii()
@@ -224,7 +241,7 @@ class Panel:
                     or generation != review[3] or time.monotonic() >= review[4]):
                 raise VpnError('stale_review')
             args = review[1]
-            if download != (args.tun is not None):
+            if android != (args.android_pool is not None) or (action == 'tun_download') != (args.tun is not None):
                 raise VpnError('invalid_request')
             args.confirm_owner = True
             self.stop.clear()
@@ -234,9 +251,11 @@ class Panel:
                 return self._start(app, args, binding, session)
             if not self.batch or not self.batch.valid(app) or self.batch.source != args.panel_source:
                 raise VpnError('stale_review')
-            args.confirm_route = args.confirm_credentials = True
+            args.confirm_route = not android
+            args.confirm_device_pool = android
+            args.confirm_credentials = True
             previous = self.status
-            self.status = dict(ok=True, state='checking', session=session, total=1, rows=[])
+            self.status = dict(ok=True, state='checking', session=session, total=args.reviewed_total, rows=[])
             self.job = threading.current_thread()
 
         # Reserve the panel, but let Desktop shutdown and stop interrupt the check.
@@ -250,8 +269,9 @@ class Panel:
                 if cancelled():
                     raise VpnError('stale_review')
                 if not isinstance(profile, vpn_core.PrivateConfig):
-                    return dict(ok=False, state='tun_failed')
-                return dict(ok=True, state='exported', profile=profile.to_bytes().decode('utf-8'))
+                    return dict(ok=False, state='android_failed' if android else 'tun_failed')
+                return dict(ok=True, state='android_exported' if android else 'exported',
+                            profile=profile.to_bytes().decode('utf-8'))
         except VpnError as exc:
             if exc.code == 'cleanup_unconfirmed':
                 previous = _error(exc)

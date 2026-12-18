@@ -28,6 +28,8 @@ proxy-workbench
 
 Это способ установки для [задачи №3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). Если команда недоступна после установки, выполните `pipx ensurepath` и откройте новый терминал. В папке с исходниками используйте `Start.bat`, `Start.command` или `./run.sh`.
 
+**Рабочая ветка.** [Отдельный клиент для Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md) использует ваши серверы Trojan/TLS. Тестовая сборка предназначена для ARM64 с Android 10 и новее. Выпуска с подписью издателя нет. Работа VPN на телефоне пока требует проверки.
+
 **Рабочая ветка.** Для [загрузки на другой компьютер](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#fetch-for-another-computer) укажите `--fetch-target` и отдельный кеш. Установка не запускается. Перед выдачей профиля [проверьте, что именно импортировал Hiddify Core](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#check-a-hiddify-core-import).
 
 **Рабочая ветка.** Для [подписанных файлов и ядра](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#mirror-behavior) можно согласовать собственное зеркало HTTPS с публичным DNS-именем. Отдельно сверьте адрес и ключ издателя.
@@ -101,6 +103,8 @@ proxy-workbench
 <a id="check"></a>
 
 ## Первая проверка
+
+**Рабочая ветка.** В «Моих прокси» выберите до 20 строк, нажмите [«Проверить сайт и выход по IPv6»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-a-site-and-a-separate-ipv6-echo) и подтвердите оба адреса. Успешный ответ эхо-сервиса не доказывает доступность сайта. При [ошибке сертификата](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/error-messages.md) проверьте имя, часы и цепочку доверия.
 
 **Рабочая ветка.** Для [поиска по стране в сохранённых результатах](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md#получить-только-готовые-результаты) API и CLI могут использовать дополнительный индекс без изменения результатов. [Отдельная проверка IPv6 через эхо-сервис](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-a-site-and-a-separate-ipv6-echo) отличает семейство адресов выхода от результата запроса к сайту.
 
@@ -253,6 +257,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
 
+**Рабочая ветка.** На Mac команда [app-routes run-mac](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/app-routes.md#запуск-из-командной-строки-на-mac) проверяет профиль с системным curl или nc. В Linux заново создайте и установите комплект служб, чтобы [обнаруживать смену адресов без переподключения](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#address-changes-without-a-new-activation).
+
 **Рабочая ветка.** В разделе «Мои узлы» можно [проверить несколько HTTPS-сервисов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#check-several-services-on-the-same-node). Введите до восьми имён через запятую без пробелов. Порт откроется после успеха всех проверок. Для раздельного TUN укажите IPv4 в том же порядке.
 
 **Рабочая ветка.** На общем порту после переноса выберите [«Перепроверить этот выход»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#разные-клиенты-на-одном-защищённом-порту), чтобы подтвердить исходную страну перед новыми подключениями. В Linux можно [сверить модем с активным портом](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#check-an-active-usb-modem-on-linux) без переподключения.
@@ -404,6 +410,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 При HTTP 403 проверьте права ключа и выбранную коллекцию. Если потерялся ответ на запуск задания, повторите тот же запрос с исходным ключом идемпотентности. [Описание API и примеры](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Рабочая ветка.** Для отбора измерений с проверенным сертификатом сервиса используйте [ProxyBroker --verify-ssl](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#require-verified-service-certificates). Старые записи без такого подтверждения нужно перепроверить. При потере ответа Webshare [сверьте заявку из истории в Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#recover-a-standalone-request-in-desktop), чтобы не отправлять её повторно.
+
 **Рабочая ветка.** При потере ответа Webshare [сверьте уже созданную заявку](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#recover-a-lost-queue-reply) со свежим списком. Не отправляйте запрос замены повторно. В [отчёте HAR](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#record-one-private-har) заголовки ответа, весь объём передачи и тело учитываются отдельно.
 
 **Рабочая ветка.** [Открывайте карточку результата по ID](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#open-a-result-card-while-a-list-is-loading) с правом `read.results.detail`. В [ProxyBroker](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#match-any-verified-protocol-in-an-existing-script) ключ `--verified-types` с `find` или `grab` отбирает строки по проверенным протоколам.
@@ -515,6 +523,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Рабочая ветка.** Для [пула Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md#export-from-workbench) выберите проверенные строки Trojan, сверьте их порядок и подтвердите повторную проверку. В `pool.txt` пароли хранятся открыто, ограничения сайтов из Desktop не переносятся. Передайте файл по защищённому каналу и удалите открытые копии после импорта.
 
 **Рабочая ветка.** На этом компьютере можно [согласовать одну проверенную ревизию DNS для нескольких подписок](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#approve-one-dns-revision-for-several-local-subscriptions). Для выгрузки частного снимка по расписанию на локальном сервере доступны [Gitea Actions](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#schedule-a-private-snapshot-with-local-gitea-actions).
 

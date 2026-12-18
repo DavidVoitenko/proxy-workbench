@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Export a reviewed Trojan/TLS pool for the separate Android client. Recheck every selected node and request explicit approval to transfer credentials for device-wide use. An optional test APK uses an isolated package ID and a disposable signer.
+- Require verified service certificates when reading private ProxyBroker results. Report nested TLS certificate errors separately from connection failures.
+- Check an IPv6 site and a separate echo in Desktop, reconcile an individual Webshare replacement from its saved history and test Mac application routes with system curl or nc.
+- Restore Linux TUN after an address change even when a route omits its preferred source. Ignore temporary IPv6 churn.
 - Check up to eight owned HTTPS names through one personal node. Review each route, require a pass for all services before opening the client port, and export multiple /32 routes with the same checks.
 - Bound saved searches for rare countries with a SQLite index. Separate IPv6 reachability of an approved site from an independent exit measurement and flag repeated interruptions at the same transfer size.
 - Recheck individual accounts on the shared migration port. Recover a single Webshare replacement after a lost reply. Verify the current USB modem path in Linux before trusting a metered port.

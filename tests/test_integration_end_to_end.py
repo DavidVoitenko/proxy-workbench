@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import base64
 import json
-import os
 import pathlib
 import socket
 import sys
@@ -25,7 +24,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-from proxy_workbench import api, apikeys, apiv1, core, proxytool, scheduler, source_catalog
+from proxy_workbench import api, apikeys, apiv1, proxytool, scheduler, source_catalog
 from proxy_workbench import db as store
 from proxy_workbench import pools as pools_module  # noqa: F401
 from proxy_workbench import secrets as secretstore  # noqa: F401
@@ -340,7 +339,6 @@ class IntegrationPass(unittest.TestCase):
 
     # -- 2. the whole measured pipeline -----------------------------------
     def test_04_scan_export_backup_pool_schedule(self):
-        from proxy_workbench import exportsvc
         # The config goes through the product's own validator, so the targets
         # are in the normalized shape the engine documents rather than a
         # hand-written dict that happens to look right.
@@ -435,16 +433,13 @@ class IntegrationPass(unittest.TestCase):
                             'budgets': {'requests': 5, 'reset': 'daily', 'timezone': 'UTC'}})
         self.assertEqual(added.id, 'nightly')
         self.assertEqual(engine.persistence()['lost_on_restart'], [])
-        IntegrationPass.workbench = workbench
         IntegrationPass.profile_id = profile
         IntegrationPass.collection_id = mine
-        IntegrationPass.report_count = report['exported']
 
     # -- 3. the API and the gateway ---------------------------------------
     def test_05_serve_keys_gateway_and_the_one_shot_secret(self):
         from proxy_workbench import gateway
-        workbench = IntegrationPass.workbench
-        report_count = IntegrationPass.report_count
+        workbench = self.enterContext(proxytool.Workbench(self.home))
         manager = workbench.keys()
         admin = manager.bootstrap_admin(local_trusted=True, name='bootstrap',
                                         permissions=sorted(apiv1.PERMISSIONS))

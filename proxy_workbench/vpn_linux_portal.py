@@ -69,7 +69,8 @@ def managed_network():
                 or get(path, device, 'State', 'u') != 100
                 or get(path, device, 'ActiveConnection', 'o') != primary
                 or get(path, device, 'Ip4Connectivity', 'u') != 4
-                or (get(primary, active, 'Default6', 'b') and get(path, device, 'Ip6Connectivity', 'u') != 4)
+                or get(primary, active, 'Default6', 'b') != (wan[4] is not None)
+                or (wan[4] is not None and get(path, device, 'Ip6Connectivity', 'u') != 4)
                 or (ap and get(path, device + '.Wireless', 'ActiveAccessPoint', 'o') != ap)
                 or get(ROOT, NM, 'PrimaryConnection', 'o') != primary or manager() != owner
                 or uplink() != wan):

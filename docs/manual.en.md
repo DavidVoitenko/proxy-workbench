@@ -28,6 +28,8 @@ proxy-workbench
 
 This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/proxy-workbench/issues/3). If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**Source checkout.** The separate [Android client](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md) uses your own Trojan/TLS servers. Test builds are for arm64 devices running Android 10 or later. No release signed by a publisher is included. VPN operation on a phone still requires verification.
+
 **Source checkout.** To [download for another computer](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-mirrors.md#fetch-for-another-computer), use `--fetch-target` with a separate cache. This does not start installation. [Check what Hiddify Core imports](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#check-a-hiddify-core-import) before distributing a profile.
 
 **Source checkout.** For [signed data and core files](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#mirror-behavior), you can approve a private HTTPS mirror with a public DNS address. Verify its URL and publisher key separately.
@@ -101,6 +103,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 <a id="check"></a>
 
 ## First check
+
+**Source checkout.** In **My proxies**, [check a site and an IPv6 exit](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-a-site-and-a-separate-ipv6-echo) for up to 20 selected rows. Confirm both destinations. A successful echo does not prove that the site responded. For [certificate errors](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/error-messages.md), verify the name, clock and trust chain before retrying.
 
 **Source checkout.** For [a saved country search](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md#получить-только-готовые-результаты), the API and CLI can use an optional country index without changing the saved results. A [separate IPv6 echo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-a-site-and-a-separate-ipv6-echo) distinguishes the connection family from a site’s HTTP result.
 
@@ -253,6 +257,8 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**Source checkout.** On Mac, use [app-routes run-mac](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/app-routes.md#запуск-из-командной-строки-на-mac) to test a reviewed profile with system curl or nc. On Linux, regenerate and reinstall the service kit to detect [address changes on an existing connection](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-tun.md#address-changes-without-a-new-activation).
+
 **Source checkout.** In **Personal nodes**, [check several HTTPS services](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#check-several-services-on-the-same-node) by entering up to eight names separated by commas without spaces. The port opens after all of them pass. For split TUN, enter the corresponding IPv4 addresses in the same order.
 
 **Source checkout.** On a shared migration port, select [Recheck this exit](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#разные-клиенты-на-одном-защищённом-порту) to verify the original country before accepting new connections. On Linux, [compare a USB modem with the active metered port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#check-an-active-usb-modem-on-linux) without reconnecting.
@@ -404,6 +410,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
+**Source checkout.** Use [ProxyBroker --verify-ssl](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#require-verified-service-certificates) to require verified HTTPS measurements of the target. Recheck older entries without that evidence. For an unconfirmed Webshare request use [the saved history in Desktop](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#recover-a-standalone-request-in-desktop) to avoid submitting it twice.
+
 **Source checkout.** After losing a Webshare submission reply, [verify the existing job](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-replacement.md#recover-a-lost-queue-reply) against a fresh list. Do not send a second replacement request. [HAR measurements](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#record-one-private-har) report response header, transfer and payload sizes separately.
 
 **Source checkout.** [Open a result by ID](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#open-a-result-card-while-a-list-is-loading) with `read.results.detail`. In [ProxyBroker](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#match-any-verified-protocol-in-an-existing-script) use `--verified-types` with `find` or `grab` to select by measured capabilities.
@@ -515,6 +523,8 @@ To export existing measurements again without a new check, use the same director
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+**Source checkout.** For an [Android pool](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-vpn-android.md#export-from-workbench), choose previously checked Trojan rows, review their order and approve a fresh check. The file `pool.txt` contains plaintext passwords and omits the desktop destination limits. Transfer it privately and delete plaintext copies after import.
 
 **Source checkout.** For devices on this computer you can [approve one measured DNS revision for several subscriptions](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#approve-one-dns-revision-for-several-local-subscriptions). To export a private snapshot on a local schedule, see [Gitea Actions](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#schedule-a-private-snapshot-with-local-gitea-actions).
 

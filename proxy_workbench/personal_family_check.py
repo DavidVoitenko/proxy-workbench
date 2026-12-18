@@ -14,13 +14,15 @@ import time
 
 import httpx
 
-from . import ipv6_pair, personal, personal_check, personal_check_ipv6, personal_history_family, personal_recovery
+from . import ipv6_pair, ipv6_pair_site, personal, personal_check, personal_check_ipv6
+from . import personal_history_family, personal_recovery
 from . import proxytool as engine, secrets as vaults
 from .personal import PersonalError
 
 
 _SELECTION = {'ids', 'expected_accesses'}
-_FIELDS = _SELECTION | {'action', 'target', 'ipv4', 'ipv6'}
+_DUAL = ('target', 'ipv4', 'ipv6')
+_SITE = ('target', 'ipv6', 'echo', 'echo_ipv6')
 
 
 def action(desk, items, name, body):
@@ -32,30 +34,46 @@ def action(desk, items, name, body):
             raise PersonalError('invalid_request')
         return personal_history_family.paired_runs(desk._db, items)
     preview = body.get('action') == 'preview'
+    separate = 'echo' in body
+    names = _SITE if separate else _DUAL
     echo = body.get('target_echo', False)
-    fields = _FIELDS if preview else _FIELDS | {'ticket', 'trust_proxies', 'confirm_owned'}
+    fields = _SELECTION | {'action', *names}
+    if not preview:
+        fields |= {'ticket', 'trust_proxies', 'confirm_owned'}
+    if not separate and 'target_echo' in body:
+        fields.add('target_echo')
     if (not preview and body.get('action') != 'start'
-            or type(echo) is not bool or body.keys() - {'target_echo'} != fields):
+            or type(echo) is not bool or body.keys() != fields):
         raise PersonalError('invalid_request')
     if any(item['status'] in ('expired', 'delete_pending') for item in items):
         raise PersonalError('family_selection')
     if desk.listener and desk.listener.access_id in body['ids']:
         raise PersonalError('disconnect_first')
-    values = [body[k] for k in ('target', 'ipv4', 'ipv6')]
+    values = [body[k] for k in names]
     if not preview and (body['trust_proxies'] is not True or body['confirm_owned'] != values):
         raise PersonalError('family_stale')
-    try:
-        configs = ipv6_pair.configs_for(*values, values if preview else body['confirm_owned'], target_echo=echo)
-    except ValueError:
-        raise PersonalError('family_target') from None
-    personal_recovery.check_delay(desk, items, configs[0])
     rules = engine.load_local_denylist(desk.path.parent)
     if rules.error or rules.invalid:
         raise PersonalError('invalid_denylist')
+    try:
+        if separate:
+            hosts = {vaults.parse_endpoint(row['proxy'], normalizer=engine.normalize_custom).host for row in items}
+            configs = ipv6_pair_site.configs_for(*values, rules, hosts)
+        else:
+            configs = ipv6_pair.configs_for(*values, values, target_echo=echo)
+    except ValueError as exc:
+        if separate and str(exc) == 'target_denied':
+            raise PersonalError('family_denied') from None
+        raise PersonalError('family_site' if separate else 'family_target') from None
+    personal_recovery.check_delay(desk, items, configs[0])
+    if separate:
+        personal_recovery.check_delay(desk, items, configs[1])
     bindings = [(row['storage'], row['id'], row['revision'], row['proxy']) for row in items]
     scope = hashlib.sha256(json.dumps([bindings, values, echo]).encode()).digest()
     v6 = configs[1]['targets'][0]['ipv6_pin']['address']
-    code = hashlib.sha256(json.dumps([*values[:2], v6]).encode()).hexdigest()[:12]
+    identity = ([values[0], v6, values[2], configs[0]['targets'][0]['ipv6_pin']['address']]
+                if separate else [*values[:2], v6])
+    code = hashlib.sha256(json.dumps(identity).encode()).hexdigest()[:12]
     if preview:
         ticket = secrets.token_hex(16)
         desk._family_preview = ticket, scope, time.monotonic() + personal.PREVIEW_SECONDS
@@ -73,6 +91,7 @@ def action(desk, items, name, body):
         desk._require_batch_vault(queue)
     queue.run = secrets.token_hex(16)
     queue.code = code
+    queue.first_side = personal_history_family.ECHO_SIDE if separate else 4
     queue.started = time.time()
     desk.stop.clear()
     desk.progress = dict(checked=0, total=len(items), skipped=0, family_run=queue.run)
@@ -111,7 +130,7 @@ async def _check(desk, items, configs, rules):
                 return
             desk.progress['retry_at'] = when
             for storage in {item['storage'] for item in items}:
-                personal_recovery.record_delay(desk, storage, secrets.token_bytes(16), configs[0], when)
+                personal_recovery.record_delay(desk, storage, secrets.token_bytes(16), limiter.current_config, when)
 
     limiter.on_delay = delay
 
@@ -181,7 +200,7 @@ async def _pair(desk, queue, item, store, access, endpoint, configs, limiter, ru
                 return
             echo = None
             if path:
-                echo = (observed if status == 'passed' else None, path.proof(1 if version == 4 else 2))
+                echo = (observed if status == 'passed' else None, path.proof(2 if version == 6 else 1))
             personal_history_family.save_attempt(store.conn, item, queue.run, queue.started, queue.code,
                                                  version, status, ms, size, echo=echo)
             if item['storage'] == 'file':
@@ -190,23 +209,27 @@ async def _pair(desk, queue, item, store, access, endpoint, configs, limiter, ru
     # Pin a single validated proxy address for both sequential requests.
     # An admission failure never triggers another lookup or another login.
     if rules.match(endpoint.canonical):
-        save(4, 'local_denied')
+        save(queue.first_side, 'local_denied')
         return False
     try:
         async with asyncio.timeout(configs[0]['connect_timeout']):
             address = await personal_check.resolve_address(endpoint)
+        if queue.first_side == personal_history_family.ECHO_SIDE and any(
+                address == config['targets'][0]['ipv6_pin']['address'] for config in configs):
+            raise ValueError('proxy_matches_target')
     except ValueError:
-        save(4, 'local_denied')
+        save(queue.first_side, 'local_denied')
         return False
     except OSError as exc:
         if (local := engine.local_os_error(exc)) is not None:
             personal_check._network_down(limiter, local)
-            save(4, 'network_down')
+            save(queue.first_side, 'network_down')
             return True
-        save(4, 'dns_error')
+        save(queue.first_side, 'dns_error')
         return False
 
-    for version, config in zip((4, 6), configs):
+    for version, config in zip((queue.first_side, 6), configs):
+        limiter.current_config = config
         if desk.stop.is_set() or limiter.backoff or path and path.changed:
             return True
         if item['storage'] == 'file':

@@ -116,13 +116,21 @@ including the extra file below. To remove this permission, stop the tunnel
 and replace the pair with a reviewed version generated without both flags.
 
 - Start manually with a single active IPv4 default route in the main
-  table over an Ethernet-style link with carrier. The service checks that
-  route locally every second. It recognizes changes to the device name,
-  interface index, gateway or preferred IPv4 source address (`prefsrc`).
-  This catches a new DHCP address even on the same link and gateway
-  when the default route reports the source. Renewing the same address
-  or changing only the route metric does not trigger a restart. If the
-  route omits `prefsrc`, an address change alone can go undetected.
+  table over an Ethernet-style link with carrier. If there is an IPv6
+  default in the main table, it must be the only one and use that same
+  interface. Split defaults, a missing address for a routed family or
+  conflicting interface names or indices block startup and pause recovery.
+- The supervisor checks the local routes and interface addresses every
+  second. It tracks the interface name and index, each default gateway
+  and the preferred source address (`prefsrc`) for each routed family.
+  Without a preferred source it compares the set of usable global-scope
+  addresses on that interface. A single address remains the same source
+  when the route stops naming it. The comparison ignores lease timers,
+  route metrics, address order, link-local addresses and the values of
+  temporary IPv6 addresses. If the preferred source is temporary, the
+  supervisor compares the stable IPv6 addresses instead. Tentative,
+  duplicate and deprecated addresses cannot establish a usable source.
+  An interrupted address read also resets the stability check.
   Regenerate, review and install the complete pair to update an older
   supervisor. The supervisor compares the boot and awake clocks to notice
   suspension of at least one second even if the device and gateway stay
@@ -169,6 +177,7 @@ a portal on an unchanged uplink.
 The supervisor reads cached NetworkManager status over the system bus.
 A manual start requires full connectivity globally and on the main IPv4
 device, including IPv6 if the connection carries its default route.
+NetworkManager and the main table must agree on IPv6 default routing.
 A portal, limited access, disabled checks, missing data or a mismatched
 device stops the running core at the first such observation. A failed
 main-route read or NetworkManager timeout also pauses the core and
@@ -181,7 +190,7 @@ With `--pause-on-portal`, roaming to another access point can also
 trigger recovery within a single Wi-Fi network. The supervisor compares
 NetworkManager's active access point before and after reading connectivity.
 It pauses if the association is missing or changes during a reading.
-It does not read the network name or MAC address. A roam that reverses
+The comparison uses neither the network name nor the MAC address. A roam that reverses
 between observations may go undetected. If upgrading an installed pair,
 review and install the newly generated files to update `resume.py`.
 
@@ -273,12 +282,14 @@ separate LAN and uplink subnets and one on-link IPv4 default gateway.
 Use a trusted, fixed network. The checks cannot authenticate a network
 that reuses the same addresses and interface identifiers.
 
-The supervisor watches the main IPv4 default and both TUN routes. On loss
+The supervisor watches both TUN routes and the same main-table defaults
+and addresses as for [host recovery](#recover-after-a-network-change). On loss
 it closes LAN forwarding first, then TUN forwarding and stops the old core.
 The nftables guard stays in place. Recovery requires the original uplink
-name, index, MAC, IPv4 address, prefix and gateway, plus the same LAN
-interface and address. The [attempt and time limits](#recover-after-a-network-change)
-apply. Changing uplinks requires a fresh manual start after local review.
+name, index, MAC, IPv4 address, prefix and gateway, the same IPv6 default
+and stable sources if present, plus the same LAN interface and address.
+The [attempt and time limits](#recover-after-a-network-change) apply.
+Changing uplinks requires a fresh manual start after local review.
 
 The supervisor checks the installed set, live firewall, new TUN routes,
 direct return path for every client and the running home service invocation.
@@ -709,6 +720,28 @@ external portal. Physical radios and public sign-in services were outside
 this test. The [lease tests](../tests/test_handoff217.py) isolate a source
 change without sleep or a new connection, including a change during the
 last check before restart.
+
+### Address changes without a new activation
+
+In a diskless Debian ARM64 guest with no external network, NetworkManager
+1.52.1 reapplied the active Wi-Fi profile on a simulated radio. The
+station switched from DHCP to a static address, dropping `prefsrc` from
+the IPv4 default. It then changed only the IPv4 address and finally only
+the IPv6 address. Both default routes stayed identical across the last
+two changes. The test disabled IPv6 duplicate address detection on the
+isolated station during these changes to separate them from tentative
+address handling.
+
+All three recoveries kept the original activation, access point, supervisor
+and guard. Each replaced Mihomo and the TUN, passed both route checks and
+delivered a fresh IPv4 TCP request through the local HTTPS exit. Adding
+and removing a kernel-generated temporary IPv6 address left the same TUN
+running. The station capture showed no unexpected outgoing IP packets
+or capture loss during IPv4 and IPv6 probes to TCP port 443 and UDP
+ports 53 and 443. This tests blocking on those ports, without establishing
+a QUIC session or using a public service. The [offline tests](../tests/test_vpnguard219.py)
+also exercise interrupted reads, changing interface identity, inconsistent
+IPv6 defaults and a change during the last check before launch.
 
 ### Home recovery after route loss
 

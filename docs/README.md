@@ -10,6 +10,9 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | --- | --- |
 | Install the desktop app and verify a download | [Quick start](guide.md#-quick-start) · [Signatures and checksums](signing.md) |
 | Import your own proxies and connect Webshare, Proxy-Cheap, Proxy-Seller or Decodo Residential | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
+| Check certificates and IPv6 | [Verified HTTPS measurements](proxybroker.md#require-verified-service-certificates) · [Certificate errors](error-messages.md) · [Desktop IPv6 verification](personal-history.md#check-a-site-and-a-separate-ipv6-echo) |
+| Use your private Android pool | [Export from Desktop or CLI](personal-vpn-android.md#export-from-workbench) · [Build for a test device](../native/android-vpn/README.md#build-a-disposable-test-apk) |
+| Recover a connection | [Mac app routes](app-routes.md#запуск-из-командной-строки-на-mac) · [Webshare request history](provider-replacement.md#recover-a-standalone-request-in-desktop) · [Linux address changes](vpn-linux-tun.md#address-changes-without-a-new-activation) |
 | Check several owned services | [One personal node](personal-nodes.md#check-several-services-on-the-same-node) · [IPv6 site and echo](personal-history.md#check-a-site-and-a-separate-ipv6-echo) · [Transfer diagnosis](target-health.md#interpret-failed-transfers) |
 | Keep private access current | [Verify a USB modem](trusted-networks.md#check-an-active-usb-modem-on-linux) · [Recover Webshare](provider-replacement.md#recover-a-lost-queue-reply) · [Проверка страны на общем порту](migration-from-scrapoxy.md#разные-клиенты-на-одном-защищённом-порту) |
 | Manage device profiles | [Verify Hiddify import](device-bundle.md#check-a-hiddify-core-import) · [Approve DNS for several subscriptions](vpn-subscription.md#approve-one-dns-revision-for-several-local-subscriptions) |

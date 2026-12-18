@@ -51,6 +51,8 @@
     invalid_family_pair: 'family.invalid',
     family_selection: 'family.selection',
     family_target: 'family.badCheck',
+    family_site: 'family.siteInvalid',
+    family_denied: 'trial.denied',
     family_stale: 'family.stale',
     invalid_denylist: 'blocklist.failed',
     vault_unavailable: 'personal.passwordStoreUnavailable',
@@ -1965,26 +1967,37 @@
         }
       }, 'danger');
       function familyTable(output, report, positions, ...controls) {
+        const separate = report.site_echo;
         function attempt(probe, version) {
+          const exit = probe.exit_family
+            ? uiLabel('personal.profileExitFamily', {version:probe.exit_family}) : uiLabel('family.noExit');
           const cell = node('td', '', probe.result === 'passed'
-            ? uiLabel('personal.targetFamily', {version}) : uiLabel('family.' + probe.result));
+            ? (version ? uiLabel('personal.targetFamily', {version}) : exit) : uiLabel('family.' + probe.result));
           if (probe.checked_at !== null) cell.append(hint(new Date(probe.checked_at * 1000).toLocaleString(lang)));
           if (Number.isFinite(probe.ms)) cell.append(hint(Math.round(probe.ms) + ' ' + uiLabel('personal.ms')));
           if (probe.status === 'interrupted') cell.append(hint(uiLabel('family.interrupted')));
           else if (Object.hasOwn(statuses, probe.status) && probe.result !== 'passed')
             cell.append(hint(uiLabel(statuses[probe.status])));
-          if (probe.result === 'passed') cell.append(hint(probe.exit_family
-            ? uiLabel('personal.profileExitFamily', {version:probe.exit_family}) : uiLabel('family.noExit')));
+          if (probe.result === 'passed' && !separate) cell.append(hint(exit));
           return cell;
         }
         const totals = node('div', 'imp-counters');
-        for (const [result, count] of Object.entries(report.counts))
-          totals.append(counter(uiLabel('family.' + result), count));
+        if (separate) output.append(hint(uiLabel('family.siteNote')));
+        else {
+          for (const [result, count] of Object.entries(report.counts))
+            totals.append(counter(uiLabel('family.' + result), count));
+        }
         const rows = node('tbody');
         const byPosition = new Map();
         for (const row of report.rows) {
           row.list_row = positions[row.position - 1];
-          const result = node('td', '', uiLabel('family.' + row.verdict));
+          const result = node('td');
+          if (separate) {
+            if (!row.fresh || row.network !== 'same') result.append(hint(uiLabel('family.siteUnverified')));
+            else if (report.matching_positions.both_ipv6.includes(row.position))
+              result.append(uiLabel('family.site_both_ipv6'));
+            else result.append('—');
+          } else result.append(uiLabel('family.' + row.verdict));
           if (row.truncated) result.append(hint(uiLabel('family.truncated')));
           if (row.comparison) {
             if (!row.comparison.fresh || row.comparison.network !== 'same')
@@ -1992,34 +2005,40 @@
             else if (row.comparison.mismatches.length)
               result.append(hint(uiLabel('family.cross')));
           }
-          const tr = node('tr', '', node('td', '', String(row.list_row)), attempt(row.ipv4, 4),
+          const tr = node('tr', '', node('td', '', String(row.list_row)),
+            separate ? attempt(row.echo, null) : attempt(row.ipv4, 4),
             attempt(row.ipv6, 6), result);
           byPosition.set(row.position, tr);
           rows.append(tr);
         }
         const head = node('tr');
-        for (const title of [uiLabel('family.rows'), 'IPv4', 'IPv6', uiLabel('personal.status')])
+        const columns = separate ? [uiLabel('family.siteEcho'), uiLabel('family.siteTarget')] : ['IPv4', 'IPv6'];
+        for (const title of [uiLabel('family.rows'), ...columns, uiLabel('personal.status')])
           head.append(node('th', '', title));
-        output.append(totals, ...controls);
-        if (report.target_echo && report.matching_positions) {
+        if (!separate) output.append(totals, ...controls);
+        if (report.matching_positions) {
           const picker = node('select');
           picker.append(new Option(uiLabel('family.rows') + ' · ' + fmt(report.rows.length), ''));
           const cells = new Map();
-          for (const target of [4, 6]) for (const exit of [4, 6]) {
-            const ids = report.matching_positions['target_ipv' + target]['exit_ipv' + exit];
-            const key = target + '-' + exit;
-            const name = uiLabel('personal.targetFamily', {version:target}) + ' · ' +
-              uiLabel('personal.profileExitFamily', {version:exit}) + ' · ' + fmt(ids.length);
-            const option = new Option(name, key);
+          function optionFor(key, name, ids) {
+            const option = new Option(name + ' · ' + fmt(ids.length), key);
             option.disabled = !ids.length;
             picker.append(option);
             cells.set(key, new Set(ids));
+          }
+          if (separate) {
+            for (const key of ['exit_ipv6', 'target_ipv6', 'both_ipv6', 'exit_ipv4'])
+              optionFor(key, uiLabel('family.site_' + key), report.matching_positions[key]);
+          } else for (const target of [4, 6]) for (const exit of [4, 6]) {
+            const name = uiLabel('personal.targetFamily', {version:target}) + ' · ' +
+              uiLabel('personal.profileExitFamily', {version:exit});
+            optionFor(target + '-' + exit, name, report.matching_positions['target_ipv' + target]['exit_ipv' + exit]);
           }
           picker.addEventListener('change', () => {
             const allowed = cells.get(picker.value);
             for (const [position, tr] of byPosition) tr.hidden = Boolean(allowed && !allowed.has(position));
           });
-          output.append(label(uiLabel('family.compare'), picker));
+          output.append(label(uiLabel(separate ? 'family.siteFilter' : 'family.compare'), picker));
         }
         output.append(node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)));
       }
@@ -2039,16 +2058,21 @@
           return;
         }
         for (const entry of runs)
-          picker.append(new Option(new Date(entry.started * 1000).toLocaleString(lang) + ' · ' + entry.code, entry.run));
+          picker.append(new Option(new Date(entry.started * 1000).toLocaleString(lang) + ' · ' + entry.code +
+            (entry.site_echo ? ' · ' + uiLabel('family.siteCheck') : ''), entry.run));
         function show() {
           output.replaceChildren();
-          familyTable(output, runs.find(entry => entry.run === picker.value), familyPositions(selection));
+          const report = runs.find(entry => entry.run === picker.value);
+          if (!report.site_echo) output.append(hint(uiLabel('family.historyHelp')));
+          familyTable(output, report, familyPositions(selection));
         }
         picker.addEventListener('change', show);
-        edit.replaceChildren(label(uiLabel('family.history'), picker), hint(uiLabel('family.historyHelp')), output);
+        edit.replaceChildren(label(uiLabel('family.history'), picker), output);
         show();
       }
-      const checkFamilies = button(uiLabel('family.check'), () => {
+      const checkFamilies = button(uiLabel('family.check'), () => familyForm(false));
+      const checkSite = button(uiLabel('family.siteCheck'), () => familyForm(true));
+      function familyForm(separate) {
         if (selected.size > 20) {
           edit.replaceChildren(hint(uiLabel('family.selection')));
           return;
@@ -2064,7 +2088,10 @@
         url.maxLength = 2048;
         ipv4.maxLength = 15;
         ipv6.maxLength = 45;
-        const fields = [url, ipv4, ipv6];
+        const echoURL = input('url'), echoIP = input('text');
+        echoURL.maxLength = 2048;
+        echoIP.maxLength = 45;
+        const fields = separate ? [url, ipv6, echoURL, echoIP] : [url, ipv4, ipv6];
         const echo = input('checkbox');
         echo.addEventListener('change', () => review.replaceChildren());
         for (const field of fields) {
@@ -2076,7 +2103,9 @@
           review.replaceChildren();
           if (!fields.every(field => field.reportValidity())) return;
           const values = fields.map(field => field.value);
-          const spec = {...selection, target:values[0], ipv4:values[1], ipv6:values[2]};
+          const spec = separate
+            ? {...selection, target:values[0], ipv6:values[1], echo:values[2], echo_ipv6:values[3]}
+            : {...selection, target:values[0], ipv4:values[1], ipv6:values[2]};
           if (echo.checked) spec.target_echo = true;
           run(() => post('family-check', {...spec, action:'preview'}), plan => {
             if (echo.checked !== Boolean(plan.target_echo) || echo.checked !== Boolean(spec.target_echo)) return;
@@ -2097,18 +2126,27 @@
             }, 'primary');
             start.disabled = true;
             owned.addEventListener('change', () => { start.disabled = !owned.checked; });
-            const summary = node('div', 'mono', ...values.map(value => node('div', '', value)));
+            const names = ['siteURL', 'siteIP', 'echoURL', 'echoIP'];
+            const summary = node('div', 'mono', ...values.map((value, i) =>
+              node('div', '', separate ? uiLabel('family.' + names[i]) + ' · ' + value : value)));
             if (summary.style) summary.style.overflowWrap = 'anywhere';
-            review.replaceChildren(hint(uiLabel('family.review', {count:plan.requests})),
+            review.replaceChildren(hint(uiLabel(separate ? 'family.siteReview' : 'family.review', {count:plan.requests})),
               hint(uiLabel('family.rows') + ' · ' + familyPositions(selection).join(', ') + ' · ' + plan.code),
               summary, ...(spec.target_echo ? [hint(uiLabel('family.echoHint'))] : []),
-              label(uiLabel('family.owned'), owned), start);
+              label(uiLabel(separate ? 'family.siteOwned' : 'family.owned'), owned), start);
           });
         });
+        if (separate) {
+          edit.replaceChildren(hint(uiLabel('family.siteHelp')),
+            node('div', 'field-grid two', label(uiLabel('family.siteURL'), url), label(uiLabel('family.siteIP'), ipv6),
+              label(uiLabel('family.echoURL'), echoURL), label(uiLabel('family.echoIP'), echoIP)),
+            node('div', 'button-row', preview, history), review);
+          return;
+        }
         edit.replaceChildren(hint(uiLabel('family.checkHelp')), label('HTTPS URL', url),
           node('div', 'field-grid two', label('IPv4', ipv4), label('IPv6', ipv6)),
           label(uiLabel('family.echo'), echo), node('div', 'button-row', preview, history), review);
-      });
+      }
       const compareFamilies = button(uiLabel('family.compare'), () => {
         const ipv4 = node('select'), ipv6 = node('select'), period = node('select'), output = node('div');
         // Keep the profile names, which can contain addresses, out of this panel.
@@ -2401,7 +2439,7 @@
           uiLabel('personal.delete');
         all.checked = selected.size === items.length;
         all.indeterminate = !!selected.size && !all.checked;
-        for (const b of [change, remove, download, checkFamilies, compareFamilies, rotate]) b.disabled = !selected.size;
+        for (const b of [change, remove, download, checkFamilies, checkSite, compareFamilies, rotate]) b.disabled = !selected.size;
         syncChecks();
         rotate.disabled ||= items.some(item => selected.has(item.id) && (!item.auth || item.managed || item.status === 'delete_pending'));
         updateMeter();
@@ -2424,7 +2462,7 @@
         chooseReference.disabled = true;
         filters.inert = true;
         for (const control of [all, ...boxes, target, pinIPv6, pinAddress, echo, expected, contains, interval, hardLimit, checkAll,
-          checkChosen, change, rotate, download, checkFamilies, compareFamilies, remove, saver, domains, review, applyList, useCache, origins, metered, grant, connect]) control.disabled = true;
+          checkChosen, change, rotate, download, checkFamilies, checkSite, compareFamilies, remove, saver, domains, review, applyList, useCache, origins, metered, grant, connect]) control.disabled = true;
       }
       if (ids.length !== checkable.length) area.append(hint(uiLabel('personal.checksSkipTheActiveGatewayExpired')));
       if (!data.listener) area.append(hint(uiLabel('personal.forChromePlaywrightOrPacSelect')),
@@ -2432,7 +2470,7 @@
         label(uiLabel('assetCache.enable'), useCache), cacheOptions,
         label(uiLabel('personal.grantLink'), metered), grantBox, connect, udpPanel);
       management.append(node('strong', '', uiLabel('ownDesk.manage')), count,
-        node('div', 'button-row', change, rotate, download, checkFamilies, compareFamilies, remove), bulkHint, edit,
+        node('div', 'button-row', change, rotate, download, checkFamilies, checkSite, compareFamilies, remove), bulkHint, edit,
         hint(warning()), label(uiLabel('personal.siteToCheck'), target),
         label(uiLabel('personal.pinIPv6'), pinIPv6), pinFields, referenceRow, savedNotice, integrityControls, pairControls,
         label(uiLabel('keepCheck.enable'), keep), hint(uiLabel('keepCheck.help')),

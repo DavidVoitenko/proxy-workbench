@@ -352,6 +352,9 @@ def main(argv=None):
     if argv[:1] == ['dns-lab']:
         from . import dns_lab
         return dns_lab.main(argv[1:])
+    if argv[:1] == ['app-routes']:
+        from . import app_routes_cli
+        return app_routes_cli.main(argv[1:])
     if argv[:1] == ['vpn-policy']:
         from . import vpn_policy
         return vpn_policy.main(argv[1:])
