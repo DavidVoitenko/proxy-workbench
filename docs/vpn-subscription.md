@@ -65,9 +65,10 @@ Workbench never starts Mihomo, changes system DNS or installs trust.
 Mihomo uses its own trust store. The CA digest protects the Workbench
 inputs and does not pin the live TLS peer inside Mihomo.
 
-For a newer signed revision from the same publisher and country, repeat
+By default, for a newer signed revision from the same publisher and country, repeat
 the Desktop refresh and step 3 for each bound link, or use the batch request below. A catalog update alone
-grants no consent. Every GET, including a conditional GET, rechecks the
+grants no consent. You can also [follow measured updates](#follow-signed-regional-updates).
+Every GET, including a conditional GET, rechecks the
 current signed file and saved pair. During an update, on expiry or after a
 file change the server returns an empty `503` instead of sending a stale
 or DNS-free profile. Cached files already on the client remain there.
@@ -116,7 +117,8 @@ rejection and site rules stay unchanged.
 
 Check `dns_revision` and `dns_client_version` on the grant in the owner
 status response. Refresh the same URL in your client. For a newer signed
-revision, repeat the measurement and grant approval with the new digests.
+revision, repeat the measurement. Repeat the grant approval with the new
+digests unless you have opted in to [follow measured updates](#follow-signed-regional-updates).
 During the change even a conditional GET returns an empty `503` until
 approval succeeds. A stale approval cannot resume delivery. Revoke the
 grant to stop future downloads. Remove any saved client copies separately.
@@ -346,6 +348,93 @@ in the macOS sandbox, sing-box uses the downloaded file unchanged. Mihomo
 uses the same DNS block with a temporary CA and a local authenticated
 controller added for the test. The test refreshes the URLs explicitly.
 It does not exercise a client's background schedule.
+
+## Follow signed regional updates
+
+Enable VPN preview in Desktop and prepare a separate link for each client.
+
+| Link | What can change | Before you enable updates |
+| --- | --- | --- |
+| Activated HTTPS, full Clash or sing-box profile | Additional rejections in the original site list | [Limit access to specific sites](#limit-a-device-to-approved-sites), use [HTTPS activation](#refresh-an-activated-device) and agree on the [rule positions](region-presets.md#subscription-restrictions). All selected HTTPS links must have identical ordered rules. |
+| Local Clash or sing-box with regional DNS | Measured loopback DoT or DoH service | Complete [DNS measurement and link approval](#approve-one-dns-revision-for-several-local-subscriptions) for the installed revision, including each client's CA decision. |
+
+Use a full profile in a client that retains its rules. A Mihomo provider
+only refreshes exits. Links that have already sent a provider startup file,
+fixed country routes and links pinned to exact profile bytes are excluded.
+Use fresh links for those workflows. Local resolver addresses and CA files
+never go to an HTTPS device.
+
+1. In the scan form open **Signed regional presets**. Enter the country
+   and trusted publisher key or use the configured `region-publisher.pub`.
+   [Install or preview the signed package](region-presets.md#import-a-signed-regional-update-in-desktop).
+   Review its warning, validity, revision, publisher fingerprint and file digest.
+2. Select **Choose subscriptions**. Match names, ID endings, formats and
+   credential decisions. Select 1–32 intended links. Choose **Review selected
+   subscriptions**. Compare the blocked positions against the original site
+   list. For local DNS compare the profile, transport, CA and binding with
+   the Desktop measurement. Changing the selection clears this review.
+3. Choose **Enable signed updates** and confirm the group. Cancel to leave
+   all links unchanged. The owner action checks the entire group before
+   enabling updates. A later invitation or newly issued link needs its own
+   approval. To stop updates, **revoke** the link in VPN setup. Removing
+   a signed restriction cannot reopen a site.
+4. Install newer signed packages with the same country and publisher in
+   the same data directory, for example with the [local watcher](region-presets.md#automatic-local-updates).
+   For DNS, also [measure and apply each revision](dns-lab.md#apply-a-signed-revision-in-desktop).
+   The same unlocked account, local profile name, client version and CA
+   must remain approved. DNS can switch between measured DoT and DoH.
+   The watcher never measures a resolver or changes system DNS.
+5. Refresh each original URL in its client or wait for the next client
+   request. Check the rules or resolver in the imported profile. No
+   telemetry or client import confirmation goes to the publisher.
+   Each client fetches independently. A saved copy can outlive revocation.
+   To see the latest prepared revision for each link in Desktop, preview
+   the country again and select **Choose subscriptions**.
+
+A matching tag returns an empty `304` only after all checks. A new accepted
+release changes the tag even if profile bytes are identical. An expired,
+missing or altered release, key change, missing country, unsupported rule
+change or missing DNS approval produces an empty `503` without a tag.
+Check the installation and approvals before retrying. While the listener
+is running it refuses earlier observed revisions and other bytes at the
+same revision, even if a newer file disappears. HTTPS rules cannot remove
+a block already accepted for the reviewed group. To change the original
+policy or CA, revoke and issue fresh links. The usual [revocation and
+session limits](#when-a-subscription-ends) apply.
+
+### Review from the owner API
+
+Use `/api/personal/vpn-preview` with the authenticated Desktop token.
+Read `delivery.revision` and the full grant IDs from `{"action":"status"}`.
+Use the installed country's revision and whole-file SHA-256. An empty
+`public_key` requires the separately provisioned publisher key.
+
+```json
+{
+  "action": "subscription-region-review",
+  "delivery_revision": null,
+  "country": "DE",
+  "public_key": "",
+  "revision": 7,
+  "digest": "<file SHA-256>",
+  "ids": ["<first grant ID>", "<second grant ID>"]
+}
+```
+
+Check `publisher_sha256` and each entry of `devices`. To approve, repeat
+the request with `action` set to `subscription-region-follow`, add
+`"confirm":true` and copy `preview_sha256` from the review. The proof
+binds the ordered grants, client decisions, revision and file to this
+listener. A stale plan requires a new review. The authenticated status
+includes `grant.region_updates` (`rules` or `dns`), `grant.region_country`
+and `grant.region_revision`. That revision tracks assignment or preparation
+of a newer file. Check [full writes](#check-which-file-was-sent) separately.
+
+Run `python -m unittest -v tests.test_region155` using the optional
+[local client test inputs](#repeat-the-two-client-test). Set
+`PROXY_WORKBENCH_TEST_CHROME=1` for the owner panel. The tests use temporary
+keys, local HTTPS activation and loopback DNS. They exercise explicit
+refreshes, conditional reads and refusal paths without a physical phone.
 
 ## Refresh an activated device
 
@@ -976,7 +1065,8 @@ device responses stay empty.
 ## Conditional requests
 
 The device can send a previous `ETag` in `If-None-Match` on its next GET.
-The opaque tag is specific to the device and profile bytes. Authorization,
+The opaque tag is specific to the device and profile bytes. For links
+following signed updates it also covers the approved release. Authorization,
 eligibility, selection, rendering and the final handoff checks still run.
 A matching request receives a bodyless `304`, otherwise the server writes
 the current profile with `200`. Both include the latest refresh suggestion,
@@ -1221,7 +1311,8 @@ use [device usage](device-usage.md) with the same grant ID.
   or if the grant expired, the server discards the profile and returns an
   empty `404`. It never runs a check, a provider sync or any outbound connection.
 - For a repeated GET, each active grant can reuse one encrypted profile
-  up to 256 KiB. The server derives the encryption key from the token
+  up to 256 KiB. Profiles following signed site restrictions are rendered
+  again on every request. The server derives the encryption key from the token
   presented on that request. It keeps neither the key nor the plaintext
   in this cache. A match requires the same resolved endpoints, credentials
   (including passwords), format and destination rules. The server checks

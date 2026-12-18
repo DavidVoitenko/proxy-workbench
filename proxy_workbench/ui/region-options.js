@@ -7,6 +7,7 @@
   const label = (key, values) => uiLabel('regionOptions.' + key, values);
   const local = (key, values) => uiLabel('presetLocal.' + key, values);
   const mirrors = (key, values) => uiLabel('regionMirrors.' + key, values);
+  const delivery = (key, values) => uiLabel('regionDelivery.' + key, values);
   const language = () => lang === 'ru' ? 'ru' : 'en';
   const read = () => inputs.map(input => input.value);
   const same = (a, b) => a.length === b.length && a.every((value, i) => value === b[i]);
@@ -54,11 +55,15 @@
   const mirrorPanel = node('section');
   mirrorPanel.id = 'region-options-mirrors';
   mirrorPanel.setAttribute('aria-live', 'polite');
+  const subscriptions = node('section');
+  subscriptions.id = 'region-options-subscriptions';
+  subscriptions.setAttribute('aria-live', 'polite');
   const preview = node('div'), message = node('p', 'hint');
   preview.id = 'region-options-preview';
   message.setAttribute('role', 'status');
   panel.append(title, node('div', 'accordion-content', hint, form, available, preview,
-    node('label', '', fileLabel, file), node('div', 'button-row', clear, show, install, apply, undo), message, mirrorPanel));
+    node('label', '', fileLabel, file), node('div', 'button-row', clear, show, install, apply, undo),
+    message, mirrorPanel, subscriptions));
   anchor.after(panel);
 
   let review, previous, busy = false, writing = false, sequence = 0, notice = '';
@@ -83,6 +88,7 @@
       if (change.warning_changed) list.append(node('li', '', local('warningChanged')));
       if (change.dns_lab_changed) list.append(node('li', '', local('dnsChanged')));
       if (change.asset_mirrors_changed) list.append(node('li', '', mirrors('changed')));
+      if (change.subscription_rules_changed) list.append(node('li', '', delivery('changed')));
       details.append(node('strong', '', code), list);
     }
     if (Object.keys(release.changes).length) preview.append(details);
@@ -91,6 +97,123 @@
     const code = node('code');
     for (const part of value.match(/.{1,16}/g)) code.append(part, node('wbr'));
     return code;
+  }
+  const restrictions = rules => delivery('rules', {count:rules.count, positions:rules.block.join(', ') || '—'});
+  const deviceLabel = device => [device.device_name, device.grant.id.slice(-8), device.kind,
+    device.invitation ? 'HTTPS' : 'DNS Lab',
+    uiLabel('deviceRefresh.' + (device.credentials ? 'credentials' : 'pinPublic'))].filter(Boolean).join(' · ');
+  function renderSubscriptions() {
+    subscriptions.replaceChildren();
+    if (!review || review.encoded || !document.getElementById('vpn-preview')) return;
+    const {release, group} = review;
+    if (!release.dns_lab && !release.subscription_rules) return;
+    const button = (action, disabled = false) => {
+      const item = control('button', action, 'button', 'button light');
+      item.textContent = delivery(action);
+      item.disabled = busy || disabled;
+      item.addEventListener('click', () => subscriptionRequest(action));
+      return item;
+    };
+    subscriptions.append(button('list'));
+    if (review.deliveryNotice) subscriptions.append(node('p', 'hint', delivery(review.deliveryNotice)));
+    for (const device of review.following || []) {
+      subscriptions.append(node('p', 'hint', deviceLabel(device), ' · ', device.grant.region_country,
+        ' · ', uiLabel('deviceRefresh.activeRevision', {revision:device.grant.region_revision})));
+    }
+    if (!group) return;
+    const fieldset = node('fieldset', '', node('legend', '', delivery('review')), node('p', 'hint', delivery('scope')));
+    const choose = button('review', !group.selected.size);
+    const details = node('div');
+    for (const device of group.devices) {
+      const input = node('input');
+      const id = device.grant.id;
+      Object.assign(input, {type:'checkbox', autocomplete:'off', checked:group.selected.has(id), disabled:busy});
+      input.addEventListener('change', () => {
+        if (input.checked) group.selected.add(id);
+        else group.selected.delete(id);
+        group.plan = null;
+        choose.disabled = !group.selected.size;
+        details.replaceChildren();
+      });
+      fieldset.append(node('label', 'check-label', input, node('span', '', deviceLabel(device))));
+    }
+    if (group.plan) {
+      for (const row of group.plan.devices) {
+        const name = deviceLabel(group.devices.find(d => d.grant.id === row.id));
+        details.append(node('strong', '', name));
+        if (row.mode === 'rules') details.append(node('p', '', restrictions(row.rules)));
+        else details.append(node('p', '', [row.profile, row.transport.toUpperCase(), row.client_version].filter(Boolean).join(' · ')),
+          node('p', 'hint', uiLabel('dnsGateway.ca'), ' ', fullText(row.ca_sha256)),
+          node('p', 'hint', uiLabel('dnsGateway.pin'), ' ', fullText(row.binding_sha256)));
+      }
+      details.append(button('follow'));
+    }
+    fieldset.append(choose, details);
+    subscriptions.append(fieldset);
+  }
+  async function subscriptionRequest(step) {
+    if (busy || !review || review.encoded) return;
+    const {release, group, before} = review;
+    const matches = () => same(before, read()) && !file.files.length && review.key === key.value.trim() &&
+      release.country === country.value.trim().toUpperCase();
+    if (!matches()) return invalidate('changed');
+    const ids = group ? [...group.selected] : [];
+    let payload = {action:'status'};
+    if (step !== 'list') {
+      if (!ids.length) return;
+      payload = {action:'subscription-region-' + step, country:release.country, public_key:review.key,
+        revision:release.revision, digest:release.digest, delivery_revision:group.delivery, ids};
+      if (step === 'follow') {
+        if (!group.plan || !window.confirm([delivery('confirm', release), delivery('scope'),
+          ...ids.map(id => deviceLabel(group.devices.find(d => d.grant.id === id))), release.digest].join('\n'))) return;
+        payload.confirm = true;
+        payload.preview_sha256 = group.plan.preview_sha256;
+      }
+    }
+    const ticket = ++sequence;
+    busy = true;
+    review.deliveryNotice = null;
+    if (step === 'list') review.group = review.following = null;
+    else group.plan = null;
+    render();
+    try {
+      const result = await api('/api/personal/vpn-preview', payload, {timeoutMs:30000});
+      if (ticket !== sequence) return;
+      if (!matches()) return invalidate('changed');
+      if (step === 'list') {
+        review.following = result.devices.served.filter(d => d.grant.region_updates &&
+          d.grant.region_country === release.country);
+        const devices = result.devices.served.filter(d => !d.grant.region_updates && !d.grant.country_routed &&
+          ['sing-box', 'clash'].includes(d.kind) && (d.invitation ?
+            d.invitation === 'claimed' && d.grant.destination_restricted && release.subscription_rules &&
+              !d.profile_refresh?.pinned && !d.handoff?.files?.startup?.full && !d.handoff?.files?.page_startup?.full :
+            release.dns_lab && d.grant.dns_revision === release.revision));
+        if (devices.length) review.group = {devices, selected:new Set(), delivery:result.delivery.revision};
+        else if (!review.following.length) review.deliveryNotice = 'unavailable';
+      } else if (result.country !== release.country || result.revision !== release.revision) {
+        return invalidate('changed');
+      } else if (step === 'review') {
+        if (result.digest !== release.digest || result.publisher_sha256 !== release.publisher ||
+            !same(ids, result.devices.map(d => d.id)) || !/^[0-9a-f]{64}$/.test(result.preview_sha256) ||
+            !result.devices.every(row => group.devices.some(d => row.id === d.grant.id && row.format === d.kind &&
+              row.credentials === d.credentials && row.mode === (d.invitation ? 'rules' : 'dns')))) return invalidate('changed');
+        group.plan = result;
+      } else {
+        if (!same(ids, result.ids)) return invalidate('changed');
+        review.group = null;
+        review.deliveryNotice = 'done';
+      }
+    } catch {
+      if (ticket === sequence) {
+        review.group = null;
+        review.deliveryNotice = 'unavailable';
+      }
+    } finally {
+      if (ticket === sequence) {
+        busy = false;
+        render();
+      }
+    }
   }
   function renderMirrors() {
     mirrorPanel.replaceChildren();
@@ -135,6 +258,7 @@
       notice.startsWith('presetLocal.') ? uiLabel(notice) : notice ? label(notice) : '';
     preview.replaceChildren();
     renderMirrors();
+    renderSubscriptions();
     if (!review) return;
     const {release, before} = review;
     const expires = new Date(release.expires_at * 1000).toLocaleString(lang);
@@ -153,6 +277,7 @@
     if (review.encoded) changes(release);
     preview.append(node('p', 'text-muted-warn', release.warning[language()]),
       node('div', 'table-wrap', node('table', '', node('thead', '', header), body)));
+    if (release.subscription_rules) preview.append(node('p', 'hint', restrictions(release.subscription_rules)));
   }
 
   async function mirrorRequest(applying) {

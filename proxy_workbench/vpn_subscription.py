@@ -426,10 +426,10 @@ class _RefreshReceipt:
 class _Served:
     __slots__ = ('grant_id', 'kind', 'credentials', 'identities', 'policy_digest', 'country_plan', 'sealed',
                  'refresh', '_client', 'binding', 'last_result', 'last_sent_at', 'last_checked_at',
-                 'last_revision', 'last_members', 'receipt', 'regional_dns')
+                 'last_revision', 'last_members', 'receipt', 'regional_dns', 'region_updates')
 
     def __init__(self, grant, kind, credentials, available, policy, country_plan):
-        self.sealed = self.receipt = self.regional_dns = None
+        self.sealed = self.receipt = self.regional_dns = self.region_updates = None
         self.country_plan = country_plan
         self.policy_digest = _policy_digest(policy)
         self.grant_id = grant['id']
@@ -473,6 +473,9 @@ class _Served:
         return options
 
     def describe_routes(self, grant):
+        if self.region_updates:
+            grant.update(region_updates=self.region_updates.mode, region_country=self.region_updates.country,
+                         region_revision=self.region_updates.revision)
         if self.regional_dns is not None:
             grant['dns_revision'] = self.regional_dns.measured.revision
             if self.regional_dns.sing_box_version is not None:
@@ -536,6 +539,7 @@ class Subscriptions:
         # Only ordered checkpoints and public release metadata. These never
         # enter status(), the grant store or the interruption journal.
         self._dns_receipts = {}
+        self._region_floor = None
         self._approval_key = secrets.token_bytes(32)
         self._failures = deque()
         self._server = None
@@ -598,7 +602,7 @@ class Subscriptions:
             return dict(grant=grant, url=f'http://{HOST}:{port}/sub/{token}')
 
     def _dns_candidate(self, served, measured):
-        if served is None or served.grant_id in self._https_only:
+        if served is None or served.grant_id in self._https_only or served.region_updates:
             raise VpnError('not_active')
         if (served.kind not in ('clash', 'sing-box') or served.country_plan is not None
                 or served.client is not None):
@@ -786,7 +790,7 @@ class Subscriptions:
                 or key not in self._https_only or key not in self._refresh_reports):
             raise VpnError('not_active')
         kind = served.kind
-        if kind not in device_bundle_check.PROGRAMS:
+        if kind not in device_bundle_check.PROGRAMS or served.region_updates:
             raise VpnError('invalid_kind')
         previous = served.client_summary()['minimum']
         if device_bundle_check.approved_minimum(kind, client.minimum) < device_bundle_check.release(previous):
@@ -1265,6 +1269,12 @@ class Subscriptions:
                     return grant, None, None, 'incomparable'
                 raise
             exits, body = self._resolve_profile(served, rows, document)
+            if served.region_updates and served.region_updates.mode == 'rules' and refresh is served.refresh:
+                # The signed restriction is verified under the publication lock
+                # at handoff. Never generate an unrestricted fallback or derive
+                # identities from the redacted wire profile.
+                from .vpn_subscription_region import RestrictedProfile
+                return grant, RestrictedProfile(exits, document), rows, None
         if exits is not None:
             body = self._refresh_profile(token, served, exits, document)
         if client is not None and not _client_profile_ok(served, client, exits, document, body):
@@ -1503,7 +1513,7 @@ class Subscriptions:
                 return handler._reply(404)
             startup = handler.headers.get_all(_MIHOMO_HEADER)
             if startup is not None and (startup != ['1'] or share is None or served.kind != 'clash'
-                                        or served.country_plan is not None):
+                                        or served.country_plan is not None or served.region_updates):
                 self._fail()
                 return handler._reply(404)
             refresh, client = served.refresh, served.client
@@ -1543,8 +1553,9 @@ class Subscriptions:
             grant, body, rows, pending = self._profile(match.group(1), served, refresh, client, receipt is not None)
             if body is not None and startup:
                 body = _mihomo_profile(body, share.settings.origin, match.group(1), refresh.hours)
-            # A local DNS binding is applied under the release lock at handoff.
-            tag = None if body is None or served.regional_dns else _entity_tag(match.group(1), served.kind, body)
+            # Regional settings are applied under the release lock at handoff.
+            tag = None if body is None or served.regional_dns or served.region_updates else _entity_tag(
+                match.group(1), served.kind, body)
             unchanged = tag is not None and _matches(handler.headers, tag)
             traffic = self._device_traffic(grant.grant_id)
         except Exception as error:
@@ -1560,7 +1571,15 @@ class Subscriptions:
                         observe(404, 'access_conflict')
                         return handler._reply(404)
                     share.settings.context()
-                if body is not None and served.regional_dns is not None and refresh is served.refresh:
+                candidate = None
+                if body is not None and served.region_updates and refresh is served.refresh:
+                    from . import vpn_subscription_region
+                    try:
+                        with self._desk.lock:
+                            candidate = vpn_subscription_region.render(self, served, body, publication)
+                    except (OSError, ValueError, RuntimeError):
+                        rows, pending = None, 'selection_conflict'
+                elif body is not None and served.regional_dns is not None and refresh is served.refresh:
                     from . import vpn_subscription_dns
                     if share is not None:
                         raise VpnError('denied')
@@ -1575,6 +1594,19 @@ class Subscriptions:
                         tag = _entity_tag(match.group(1), served.kind, body)
                         unchanged = _matches(handler.headers, tag)
                 metadata = self._validate_delivery(grant, served, refresh, rows)
+                if metadata is not None and candidate is not None:
+                    try:
+                        with self._desk.lock:
+                            body, refresh = vpn_subscription_region.commit(self, served, candidate)
+                    except (OSError, ValueError, RuntimeError):
+                        metadata, pending = None, 'selection_conflict'
+                    else:
+                        scope = served.kind + ':region:' + served.region_updates.digest
+                        tag = _entity_tag(match.group(1), scope, body)
+                        unchanged = _matches(handler.headers, tag)
+                        # The CLI can revoke a grant during the final signature
+                        # or DNS file checks even while we hold the listener lock.
+                        metadata = self._validate_delivery(grant, served, refresh, rows)
             except Exception as error:
                 return self._deny(handler, digest, served, error, observe)
             if not self._permits_delivery():

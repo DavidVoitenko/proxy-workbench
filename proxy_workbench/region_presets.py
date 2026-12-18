@@ -22,7 +22,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from .branding import REQUEST_PROFILES
 from .file_vault import _durable_file, _sync_directory
 from .maintenance import exclusive_lock
-from .route_policy import unique_fields
+from .route_policy import MAX_RULES, unique_fields
 
 
 _MAX_FILE = 256 * 1024
@@ -90,8 +90,17 @@ def _validate(payload):
     if type(countries) is not dict or not countries or countries.keys() - _countries():
         raise PresetError('invalid_country')
     for item in countries.values():
-        if type(item) is not dict or item.keys() - {'dns_lab', 'asset_mirrors'} != {'warning', 'options'}:
+        optional = {'dns_lab', 'asset_mirrors', 'subscription_rules'}
+        if type(item) is not dict or item.keys() - optional != {'warning', 'options'}:
             raise PresetError('invalid_preset')
+        if 'subscription_rules' in item:
+            rules = item['subscription_rules']
+            if (type(rules) is not dict or rules.keys() != {'count', 'block'}
+                    or type(rules['count']) is not int or not 1 <= rules['count'] <= MAX_RULES
+                    or type(rules['block']) is not list or len(rules['block']) > rules['count']
+                    or any(type(n) is not int or not 1 <= n <= rules['count'] for n in rules['block'])
+                    or rules['block'] != sorted(set(rules['block']))):
+                raise PresetError('invalid_subscription_rules')
         if 'asset_mirrors' in item:
             _bucket_sources(item['asset_mirrors'], 'invalid_asset_mirrors')
         if 'dns_lab' in item:
@@ -443,6 +452,8 @@ def _preview_update(data, raw, payload, public_key, required, now, *, strict=Fal
                              dns_lab_changed=old.get('dns_lab') != new.get('dns_lab'))
         if old.get('asset_mirrors') != new.get('asset_mirrors'):
             details[code]['asset_mirrors_changed'] = True
+        if old.get('subscription_rules') != new.get('subscription_rules'):
+            details[code]['subscription_rules_changed'] = True
     review = dict(status='preview', previous_revision=previous and previous['revision'],
                   required_countries=sorted(required), release_sha256=hashlib.sha256(raw).hexdigest(),
                   changes=details, **changes, **_summary(_current(payload, _clock(now))))
@@ -561,7 +572,7 @@ def show(data, country, public_key, *, language='en', now=None, release_sha256=N
     item = payload['countries'][code]
     result = dict(country=code, revision=payload['revision'], expires_at=payload['expires_at'],
                   warning=item['warning'][language], options=item['options'])
-    for field in ('dns_lab', 'asset_mirrors'):
+    for field in ('dns_lab', 'asset_mirrors', 'subscription_rules'):
         if field in item:
             result[field] = item[field]
     return result

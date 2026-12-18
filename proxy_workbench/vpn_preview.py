@@ -486,6 +486,9 @@ class Preview:
 
     def _action(self, body):
         action = body.get('action')
+        if action in ('subscription-region-review', 'subscription-region-follow'):
+            from . import vpn_subscription_region
+            return vpn_subscription_region.action(self, body)
         if action in ('subscription-compat', 'subscription-compat-current'):
             from .vpn_subscription_compat import compare_active
             fields = {'action', 'delivery_revision', 'requirements_revision'}
