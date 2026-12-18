@@ -1,5 +1,6 @@
 """Check owner status and CLI together without issuing links or opening listeners."""
 from contextlib import redirect_stderr, redirect_stdout
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -130,6 +131,69 @@ class SubscriptionCompatibility(unittest.TestCase):
         self.assertIsNone(a.client.version)
         self.assertEqual(b.binding.version, '1.19.35')
         self.assertEqual(c.regional_dns.sing_box_version, '1.14.1')
+
+    def test_local_files_mix_with_manual_entries_and_preserve_every_limit(self):
+        a = self.add('sing-box', client=subs.ClientVersion('1.13.0', '1.14.9'))
+        a.binding = SimpleNamespace(version='1.14.9', pin='secret')
+        b = self.add('sing-box', scope='local')
+        b.regional_dns = SimpleNamespace(measured=SimpleNamespace(revision=3), sing_box_version='1.14.1')
+        c = self.add('clash')
+        self.snapshot()
+        binary = self.home / 'secret-mihomo-1.19.35'
+        binary.write_bytes(b'synthetic unpacked sing-box')
+        digest = hashlib.sha256(binary.read_bytes()).hexdigest()
+        known = {digest: dict(program='sing-box', version='1.13.9', platform='linux-arm64')}
+        self.enterContext(patch.object(compat.device_bundle_panel, '_releases', return_value=known))
+        files = ['--client-file', a.grant_id, str(binary), '--client-file', b.grant_id, str(binary)]
+        manual = ['--client', c.grant_id, 'mihomo', '1.19.35']
+        self.policy['minClientVer']['sing-box'] = '1.14.0'
+        self.save(self.server, self.policy)
+        result = self.cli(*files, *manual)
+        self.assertNotIn(digest, json.dumps(result))
+        x, y, z = result['devices']
+        self.assertEqual((x['proposed_program'], x['proposed_version'], x['proposed_platform']),
+                         ('sing-box', '1.13.9', 'linux-arm64'))
+        self.assertEqual(x['reasons'], ['version_too_old', 'declaration_mismatch', 'pin_mismatch'])
+        self.assertEqual(y['reasons'], ['version_too_old', 'dns_approval_mismatch'])
+        self.assertFalse(z['reasons'])
+        self.assertNotIn('proposed_platform', z)
+        self.assertEqual(self.cli('--client-file', c.grant_id, str(binary))['devices'][2]['reasons'],
+                         ['wrong_program'])
+        for extra in (files[:3], ['--client', a.grant_id, 'sing-box', '1.13.9']):
+            self.assertEqual(self.cli(*files, *extra)['code'], 'invalid_client')
+
+    def test_local_files_reject_unknown_changed_and_unsafe_input(self):
+        item = self.add('sing-box')
+        self.snapshot()
+        binary = self.home / 'secret'
+        raw = b'synthetic unpacked core'
+        digest = hashlib.sha256(raw).hexdigest()
+        known = {digest: dict(program='sing-box', version='1.14.9', platform='darwin-arm64')}
+        self.enterContext(patch.object(compat.device_bundle_panel, '_releases', return_value=known))
+        args = ['--client-file', item.grant_id, str(binary)]
+        for data in (b'', raw + b'!', b'unknown'):
+            binary.write_bytes(data)
+            self.assertEqual(self.cli(*args)['code'], 'invalid_client_file')
+        binary.write_bytes(raw)
+        with patch.object(compat.vpn_core, '_MAX_BINARY', len(raw) - 1):
+            self.assertEqual(self.cli(*args)['code'], 'invalid_client_file')
+        self.assertTrue(self.cli(*args, rc=0)['ok'])
+        if sys.platform != 'win32':
+            link = self.home / 'link'
+            link.symlink_to(binary)
+            self.assertEqual(self.cli(*args[:-1], str(link))['code'], 'invalid_client_file')
+        read = compat._client_file
+        for path in (binary, self.devices, self.server):
+            def replace(*values):
+                release = read(*values)
+                other = self.home / 'replacement'
+                other.touch(mode=0o600)
+                other.write_bytes(path.read_bytes())
+                other.replace(path)
+                return release
+
+            with patch.object(compat, '_client_file', replace):
+                self.assertEqual(self.cli(*args)['code'], 'selection_changed')
 
     def test_invalid_or_incomplete_input_never_echoed(self):
         a = self.add('sing-box')

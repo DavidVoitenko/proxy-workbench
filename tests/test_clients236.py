@@ -1,4 +1,6 @@
 """Owner-only Desktop compatibility, local HTTP and optional real Chrome."""
+from dataclasses import replace
+import hashlib
 import json
 import os
 import time
@@ -6,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from proxy_workbench import vpn_subscription_compat as compat
+from proxy_workbench.sing_box_pins import SING, SING_VERSION
 from tests import test_vpn_preview as fixture
 
 
@@ -89,6 +92,26 @@ class ClientVersions(unittest.TestCase):
             self.assertEqual(error['code'], 'invalid_server_requirements')
             self.assertNotIn('private.invalid', json.dumps(error))
 
+    def test_known_digest_is_the_only_file_field_and_reuses_all_row_checks(self):
+        pin = SING['linux-arm64']
+        proposal = dict(observed_sha256=pin.sha256)
+        request = dict(self.request, clients=[proposal, proposal, self.request['clients'][2]])
+        report = self.owner(request)
+        self.assertNotIn(pin.sha256, json.dumps(report))
+        first, second, third = report['devices']
+        self.assertEqual((first['proposed_program'], first['proposed_version'], first['proposed_platform']),
+                         ('sing-box', SING_VERSION, 'linux-arm64'))
+        self.assertFalse(first['reasons'])
+        self.assertEqual(second['reasons'], ['wrong_program'])
+        self.assertNotIn('proposed_platform', third)
+        for forged in (dict(proposal, program='mihomo'), dict(proposal, version='1.12.0'),
+                       dict(proposal, path='private'), dict(observed_sha256=pin.archive_sha256),
+                       dict(observed_sha256=['x']), dict(observed_sha256='0' * 64)):
+            error = self.owner(dict(request, clients=[forged, None, None]), 400)
+            self.assertEqual(error['code'], 'invalid_client')
+        self.store.revoke(first['id'])
+        self.owner(request, 409)
+
     def test_renew_expire_and_revoke_during_comparison(self):
         key = self.rows[0]['id']
         self.owner(dict(action='renew', id=key, minutes=5, confirm=True,
@@ -112,9 +135,8 @@ class ClientVersions(unittest.TestCase):
         self.owner(request, 409)
         self.assertTrue(self.owner(self.prepare())['ok'])
 
-    @unittest.skipUnless(os.getenv('PROXY_WORKBENCH_TEST_CHROME') == '1', 'optional Chrome')
-    def test_local_browser_rejects_secrets_and_invalidates_open_report(self):
-        from playwright.sync_api import expect, sync_playwright
+    def open_comparison(self):
+        from playwright.sync_api import sync_playwright
 
         browser = self.enterContext(sync_playwright()).chromium.launch(channel='chrome', headless=True, args=[
             '--disable-background-networking', '--disable-sync', '--disable-component-update',
@@ -134,6 +156,68 @@ class ClientVersions(unittest.TestCase):
         header = panel.get_by_text('Compare active client versions', exact=True)
         header.click()
         group = panel.locator('details').filter(has=page.get_by_text('Compare active client versions', exact=True))
+        return page, group, header, requests
+
+    @unittest.skipUnless(os.getenv('PROXY_WORKBENCH_TEST_CHROME') == '1', 'optional Chrome')
+    def test_browser_core_selection_replacement_and_manual_return(self):
+        from playwright.sync_api import expect
+
+        page, group, _, requests = self.open_comparison()
+        raw = b'synthetic-sing-box'
+        digest = hashlib.sha256(raw).hexdigest()
+        self.enterContext(patch.dict(SING, {'linux-arm64': replace(SING['linux-arm64'], sha256=digest)}))
+        chosen = dict(name='private-mihomo.exe', mimeType='application/octet-stream', buffer=raw)
+        all_posts = []
+        page.on('request', lambda q: all_posts.append(q.post_data) if q.method == 'POST' else None)
+        files = group.locator('input[type=file]')
+        expect(files).to_have_count(4)
+        files.first.set_input_files(dict(name='server.json', mimeType='application/json', buffer=SERVER.encode()))
+        check = group.get_by_role('button', name='Check all versions')
+        versions = group.get_by_role('textbox')
+        for i, client in enumerate(self.request['clients']):
+            versions.nth(i).fill(client['version'])
+        files.nth(1).set_input_files(dict(chosen, buffer=b'unknown'))
+        expect(versions.first).to_be_disabled()
+        expect(versions.first).to_have_value('')
+        check.click()
+        expect(group).to_contain_text('Review the subscriptions marked above')
+        self.assertFalse(any(q['action'] == 'subscription-compat' for q in requests))
+        files.nth(1).set_input_files(chosen)
+        files.nth(2).set_input_files(chosen)
+        check.click()
+        expect(group).to_contain_text('The selected core does not match this format')
+        expect(group).to_contain_text('Release identified by SHA-256 · sing-box · ' + SING_VERSION + ' · linux-arm64')
+        group.locator('button').filter(has_text=self.rows[1]['id'][-8:]).click()
+        expect(versions.nth(1)).to_be_enabled()
+        versions.nth(1).fill('1.19.35')
+        check.click()
+        expect(group).to_contain_text('All versions match')
+        submitted = [q for q in requests if q['action'] == 'subscription-compat'][-1]
+        self.assertEqual(submitted['clients'], [dict(observed_sha256=digest), *self.request['clients'][1:]])
+        for marker in ('private-mihomo', raw.decode(), hashlib.sha256(b'unknown').hexdigest()):
+            self.assertNotIn(marker, json.dumps(all_posts))
+
+        # Change the selected bytes between the browser hash and the Desktop response.
+        page.evaluate("""() => {
+          const read = File.prototype.arrayBuffer;
+          let reads = 0;
+          File.prototype.arrayBuffer = async function() {
+            const bytes = await read.call(this);
+            if (this.name === 'private-mihomo.exe' && ++reads === 2) new Uint8Array(bytes)[0] ^= 1;
+            return bytes;
+          };
+        }""")
+        check.click()
+        expect(group).to_contain_text('Selection changed or unreadable')
+        expect(group).not_to_contain_text('All versions match')
+        self.store.revoke(self.rows[0]['id'])
+        expect(group).to_contain_text('Subscriptions have changed', timeout=8000)
+
+    @unittest.skipUnless(os.getenv('PROXY_WORKBENCH_TEST_CHROME') == '1', 'optional Chrome')
+    def test_local_browser_rejects_secrets_and_invalidates_open_report(self):
+        from playwright.sync_api import expect
+
+        _, group, header, requests = self.open_comparison()
         file = group.get_by_label('Server requirements (server.json)', exact=True)
         check = group.get_by_role('button', name='Check all versions')
         for content in ('{"password":"private.invalid"}', SERVER.replace('1,', '"private.invalid", "schema":1,'),

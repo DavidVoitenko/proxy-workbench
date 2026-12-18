@@ -1504,6 +1504,7 @@
       result.setAttribute('role', 'status');
       const form = node('fieldset', '', node('legend', '', label('policy')), file, hint(label('help')));
       file.setAttribute('aria-label', label('policy'));
+      file.addEventListener('cancel', clear);
       const panel = node('details', 'advanced-accordion', node('summary', '', label('title')), form);
       const binding = {delivery_revision:status.delivery.revision, requirements_revision:data.requirements_revision};
       const rows = data.client_requirements.devices.map(item => {
@@ -1514,7 +1515,24 @@
           box.append(hint(label('unversioned_format')));
           return {item, feedback};
         }
-        const program = node('select'), version = node('input');
+        const program = node('select'), version = node('input'), core = node('input');
+        Object.assign(core, {type:'file', autocomplete:'off'});
+        const manual = button(label('manual') + ' · ' + cut, () => {
+          core.value = '';
+          switchInput();
+          version.focus();
+        });
+        manual.hidden = true;
+        function switchInput() {
+          clear();
+          const selected = !!core.files.length;
+          manual.hidden = !selected;
+          program.disabled = version.disabled = selected;
+          version.value = '';
+          program.value = selected ? '' : item.client.program;
+        }
+        core.addEventListener('change', switchInput);
+        core.addEventListener('cancel', clear);
         program.append(new Option('Mihomo', 'mihomo'), new Option('sing-box', 'sing-box'));
         Object.assign(program, {autocomplete:'off', value:item.client.program});
         Object.assign(version, {autocomplete:'off', spellcheck:false, placeholder:'X.Y.Z'});
@@ -1525,8 +1543,9 @@
         if (item.dns_client_version) policy.push('DNS · ' + item.dns_client_version);
         box.append(hint(policy.join(' · ')), node('div', 'button-row',
           node('label', '', label('program') + ' · ' + cut, program),
-          node('label', '', label('version') + ' · ' + cut, version)), feedback);
-        return {item, program, version, feedback};
+          node('label', '', label('version') + ' · ' + cut, version)),
+          node('div', 'button-row', node('label', '', label('coreFile') + ' · ' + cut, core), manual), feedback);
+        return {item, program, version, core, feedback};
       });
       const visible = () => current === generation && panel.open && form.isConnected;
       let edit = 0;
@@ -1557,11 +1576,21 @@
       form.addEventListener('input', clear);
       form.addEventListener('change', clear);
       panel.addEventListener('toggle', () => { if (!panel.open) clear(); });
+      async function identify(core, releases) {
+        if (!core.size || core.size > 256 * 1024 * 1024) return null;
+        const bytes = await core.arrayBuffer();
+        if (bytes.byteLength !== core.size) throw new Error();
+        const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+        const digest = Array.from(hash, b => b.toString(16).padStart(2, '0')).join('');
+        return Object.hasOwn(releases, digest) ? digest : null;
+      }
       const compare = button(label('check'), async () => {
         if (!visible() || form.disabled) return;
         clear();
         const revision = edit;
-        const clients = rows.map(({program, version}) => version?.value.trim() ?
+        const active = () => visible() && revision === edit;
+        const cores = rows.map(row => row.core?.files[0]);
+        const clients = rows.map(({program, version}, i) => !cores[i] && version?.value.trim() ?
           {program:program.value, version:version.value.trim()} : null);
         const invalid = clients.findIndex(client => client && !release(client.version));
         if (invalid >= 0) {
@@ -1570,27 +1599,63 @@
           return;
         }
         form.disabled = true;
-        let server_json;
+        let server_json, releases;
+        // Bound memory to one core at a time. Only public, recognized digests can leave the browser.
+        async function verifyCores(report) {
+          for (const [i, core] of cores.entries()) {
+            if (!core) continue;
+            if (!active()) return false;
+            const digest = await identify(core, releases).catch(() => undefined);
+            if (!active()) return false;
+            const row = rows[i], known = releases[digest], device = report?.devices[i];
+            if (row.core.files[0] !== core || !digest || (report && (
+                clients[i].observed_sha256 !== digest || device.proposed_program !== known.program ||
+                device.proposed_version !== known.version || device.proposed_platform !== known.platform))) {
+              row.feedback.textContent = digest === null && !report ? label('unknownFile') :
+                uiLabel('deviceBundle.changed');
+              result.textContent = label('review_required');
+              return false;
+            }
+            if (!report) clients[i] = {observed_sha256:digest};
+          }
+          return active();
+        }
         try {
           server_json = await serverPolicy(file.files[0]);
-          if (!visible() || revision !== edit) return;
+          if (!active()) return;
+          if (cores.some(Boolean)) {
+            result.textContent = uiLabel('personal.working');
+            ({releases} = await api('/api/device-bundle-review', {action:'client_releases'}));
+            if (!await verifyCores()) return;
+          }
           const report = await post({action:'subscription-compat', ...binding, server_json, clients});
-          if (!visible() || revision !== edit) return;
+          if (!active()) return;
           if (report.devices.length !== rows.length ||
               report.devices.some((device, i) => device.id !== rows[i].item.id)) return stale();
+          if (releases) {
+            if (!await verifyCores(report)) return;
+            const policy = await serverPolicy(file.files[0]).catch(() => null);
+            if (!active()) return;
+            if (policy !== server_json) {
+              result.textContent = uiLabel('deviceBundle.changed');
+              return;
+            }
+          }
           // The response may have waited in transit while another owner revoked a link.
           await post({action:'subscription-compat-current', ...binding});
-          if (!visible() || revision !== edit) return;
+          if (!active()) return;
           report.devices.forEach((device, i) => {
             if (!device.client) return;
             const reasons = device.reasons.length ? device.reasons.map(label) : [label('match')];
-            rows[i].feedback.textContent = [label('minimum') + ' ' + (device.minimum_version || '—'),
+            const identity = cores[i] ? [uiLabel('deviceBundle.recognized'), device.proposed_program,
+              device.proposed_version, device.proposed_platform] : [];
+            rows[i].feedback.textContent = [...identity, label('minimum') + ' ' + (device.minimum_version || '—'),
               ...reasons].join(' · ');
           });
           result.textContent = [label('server') + ' ' + report.server_version, label(report.code),
             label('scope')].join(' · ');
         } catch (error) {
-          if (!visible() || revision !== edit) return;
+          if (!active()) return;
           if (error.code === 'preview_expired') return stale();
           result.textContent = label(!server_json || error.code === 'invalid_server_requirements' ?
             'invalidPolicy' : 'retry');
