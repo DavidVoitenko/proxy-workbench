@@ -16,7 +16,7 @@ from .vpn_exits import VpnError
 # Only the consecutive prefix of non-refused measurements can be represented.
 _RESULT = r'(?:t|u|2[0-9]{2}-[0-9]{1,10})'
 _ROW = rf'{_RESULT}(?:;{_RESULT}){{0,7}}'
-_RECEIPT = re.compile(rf'n[rc]1\.([0-9]{{10}})\.([0-9a-f]{{32}})\.({_ROW}(?:,{_ROW}){{0,7}})\.([0-9a-f]{{64}})')
+_RECEIPT = re.compile(rf'(?:n[rc]1|nr2)\.([0-9]{{10}})\.([0-9a-f]{{32}})\.({_ROW}(?:,{_ROW}){{0,7}})\.([0-9a-f]{{64}})')
 
 
 def summarize(checks):
@@ -55,7 +55,10 @@ class Continuation:
 
     def __init__(self, args, raw, source, nodes=None):
         self.services = len(vpn_nodes.hostnames(args.target))
-        self.network = local_network.route_addresses()
+        # The local Desktop owner serializes approvals and tracks gateway
+        # identity and network changes, including sleep, in memory.
+        self.epoch = getattr(args, 'panel_epoch', None)
+        self.network = self._network()
         if not self.network:
             raise VpnError('network_unavailable')
         self.folder = corporate_bundle.local_path(Path(args.data) / '.pwb-node').parent
@@ -65,16 +68,26 @@ class Continuation:
         self.key = hashlib.sha256(raw).digest()
         self.results = []
         self.previous = []
+        self.prefix = []
+        self.partial = None
         self.selected_check = None
         selection = getattr(args, 'from_check', None)
         self.receipt = selection if selection is not None else args.resume
         if self.receipt is not None:
             match = _RECEIPT.fullmatch(self.receipt)
-            if (not match or selection is None and not self.receipt.startswith('nr1.')
+            if (not match or selection is None and self.receipt.startswith('nc1.')
                     or not hmac.compare_digest(self._sign(self.receipt.rsplit('.', 1)[0]), match[4])):
                 raise VpnError('resume_changed')
             self.issued, self.nonce = int(match[1]), match[2]
             self.results = match[3].split(',')
+            if self.receipt.startswith('nr2.'):
+                # Only nr2 reserves its last entry for a strict prefix of
+                # successes. It can never count as a completed or selectable row.
+                prefix = [_decode(value) for value in self.results.pop().split(';')]
+                if len(prefix) >= self.services or any(c['result'] != 'passed' for c in prefix):
+                    raise VpnError('resume_changed')
+                if selection is None:
+                    self.prefix = prefix
             if selection is not None:
                 # Reject unmeasured or unsuccessful choices before a subscription GET.
                 row = args.serve
@@ -102,6 +115,15 @@ class Continuation:
         self.previous = [dict(row=i, protocol=nodes[i - 1].kind, **_decode(value, self.services))
                          for i, value in enumerate(self.results, 1)]
 
+        if self.prefix:
+            self.save_prefix(len(self.previous) + 1, self.prefix)
+
+    def save_prefix(self, row, checks):
+        self.partial = dict(row=row, checks=list(checks), next_service=len(checks) + 1)
+
+    def preview(self):
+        return dict(partial=self.partial) if self.partial else {}
+
     def _sign(self, payload):
         binding = json.dumps([self.scope, payload]).encode()
         return hmac.digest(self.key, binding, 'sha256').hex()
@@ -111,6 +133,8 @@ class Continuation:
             _, issued, self.nonce, _ = approval.split('.')
             self.issued = int(issued)
         self.check()
+        if self.epoch is not None:
+            return
         # Concurrent approvals of the same receipt share a single marker.
         # A new preview must never revive a refused or completed tail.
         self.marker = self._marker(self.receipt or approval)
@@ -122,14 +146,19 @@ class Continuation:
             raise VpnError('review_expired')
         self.check_network()
 
+    def _network(self):
+        return ['desktop', self.epoch] if self.epoch is not None else local_network.route_addresses()
+
     def check_network(self):
-        if local_network.route_addresses() != self.network:
+        if self._network() != self.network:
             raise VpnError('network_changed')
 
     def _marker(self, value):
         return self.folder / ('.pwb-node-used-' + hashlib.sha256(value.encode()).hexdigest())
 
     def claim(self, *, fetch_review=None):
+        if self.epoch is not None:
+            return
         # Reviewing the pinned list consumes only its GET approval. All
         # competing approvals to execute a tail still share the receipt.
         marker = self._marker(fetch_review) if fetch_review else self.marker
@@ -139,18 +168,25 @@ class Continuation:
             raise VpnError('confirmation_used') from None
 
     def report(self, rows):
-        if (len(rows) <= len(self.results) or any(row['result'] == 'target_refused' for row in rows)
+        partial = self.partial
+        advanced = (len(rows) > len(self.results) or
+                    len(rows) == len(self.results) and partial and len(partial['checks']) > len(self.prefix))
+        if (not advanced or any(row['result'] == 'target_refused' for row in rows)
                 or not 0 <= int(time.time()) - self.issued < 300
-                or local_network.route_addresses() != self.network):
+                or self._network() != self.network):
             return {}
-        values = ','.join(map(_encode, rows))
-        partial = len(rows) < self.total
-        prefix = 'nr1' if partial else 'nc1'
-        payload = f'{prefix}.{self.issued}.{self.nonce}.{values}'
+        values = list(map(_encode, rows))
+        unfinished = len(rows) < self.total
+        if partial:
+            values.append(_encode(partial))
+        prefix = 'nr2' if partial else 'nr1' if unfinished else 'nc1'
+        payload = f"{prefix}.{self.issued}.{self.nonce}.{','.join(values)}"
         receipt = payload + '.' + self._sign(payload)
         # Either action consumes the same marker, including across competing
         # approvals. A refusal on a resumed check retires the old selection.
-        report = dict(resume=receipt) if partial else {}
+        report = dict(resume=receipt) if unfinished else {}
+        if partial:
+            report.update(partial=partial)
         available = [row['row'] for row in rows if row['result'] == 'passed']
         if available:
             report.update(available_rows=available, checked_receipt=receipt)

@@ -39,6 +39,7 @@ abstract class Recovery<N> {
     abstract void remove(Runnable task);
     abstract void cancelWorker();
     abstract boolean current(N network);
+    abstract void checkApps() throws Exception;
     abstract void probe(Pool.Selection attempt, N network);
     abstract void status(int index, String message);
 
@@ -63,6 +64,29 @@ abstract class Recovery<N> {
         verified = false;
         manual = Manual.CHECKING;
         cancel();
+        return startProbe();
+    }
+
+    // Stop all transfers and retries while retaining the original Android interface.
+    final void invalidateApps() {
+        if (stopped) return;
+        stop();
+        status(choice.index, "Выбор приложений устарел. Туннель приостановлен. Отключите VPN и повторите выбор");
+    }
+
+    final boolean appsCurrent() {
+        if (stopped) return false;
+        try {
+            checkApps();
+            return true;
+        } catch (Exception unavailable) {
+            invalidateApps();
+            return false;
+        }
+    }
+
+    private boolean startProbe() {
+        if (!appsCurrent()) return false;
         probe(choice, network);
         return true;
     }
@@ -131,7 +155,7 @@ abstract class Recovery<N> {
             status(choice.index, "Сеть доступна. Трафик заблокирован до ручного подключения");
         } else if (immediateStart) {
             // Initial connection, including a request made while offline.
-            probe(choice, network);
+            startProbe();
             immediateStart = false;
         } else {
             later(Math.max(SETTLE_MS, nextResume - now()), true);
@@ -176,7 +200,7 @@ abstract class Recovery<N> {
                 pending = null;
                 if (resumed) nextResume = now() + RESUME_LIMIT_MS;
                 choice = choice.restart();
-                probe(choice, network);
+                startProbe();
             }
         };
         schedule(pending, delay);
@@ -185,6 +209,7 @@ abstract class Recovery<N> {
     // Each attempt has a distinct Selection object, even on the same server.
     final void checked(Pool.Selection attempt) {
         if (stopped || choice != attempt || manual == Manual.HELD) return;
+        if (!appsCurrent()) return;
         if (!current(network)) {
             cancelWorker();
             failed(attempt, false);
@@ -207,7 +232,7 @@ abstract class Recovery<N> {
             later(RETRY_MS, false);
             status(choice.index, "Соединение не подтверждено. Трафик заблокирован, повтор через 15 мин");
         } else {
-            probe(choice, network);
+            startProbe();
         }
     }
 }

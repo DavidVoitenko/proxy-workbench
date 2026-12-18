@@ -62,8 +62,11 @@ rejects the entire export. You can also prepare this local file yourself.
    To allow trying the rest of the approved list after
    a failed DNS check, select **Если проверка DNS не пройдёт…** before
    connecting. For a [pause on every Wi-Fi network](#pause-on-wi-fi),
-   also select **Только на мобильной сети…**. Tap **Подключить**.
-   Approve Android's VPN prompt.
+   also select **Только на мобильной сети…**. By default the VPN covers
+   other apps on the phone. To [choose specific apps](#choose-apps-for-one-session),
+   select **Только выбранные приложения на этот сеанс** before tapping
+   **Подключить**. Review the selection if enabled. Approve Android's
+   VPN prompt if it appears.
    The phone checks a DNS answer through that server at startup and every
    15 minutes. No public checking service or proxy listener is required.
 3. To [switch servers without disconnecting](#switch-servers-without-disconnecting),
@@ -83,11 +86,42 @@ rejects the entire export. You can also prepare this local file yourself.
    return to ordinary networking. Restoring the network will leave the
    VPN off. To forget the encrypted pool and its key tap **Удалить пул**.
 
-The app routes both IP families through Android's
+The app routes both IP families for covered apps through Android's
 [VpnService](https://developer.android.com/develop/connectivity/vpn) and
 excludes its own UID for the encrypted transport. Ordinary DNS can be
 visible between your server and resolver. There is no always-on mode.
 Revocation or termination of the app can restore ordinary networking.
+
+### Choose apps for one session
+
+While disconnected, select **Только выбранные приложения на этот сеанс**.
+Enter one to eight exact Android package names, separated by commas,
+for example `org.example.reader, org.example.browser`. Replace these
+examples with installed apps in your Android profile. Use their package
+identifiers from the publisher or store listing, including the original
+capitalization. Android must make each app visible to Workbench.
+
+Tap **Подключить**. Check the names, server number, DNS, network and
+backup settings. **Only those apps use the VPN. All other traffic uses
+ordinary networking**, including during Wi-Fi pauses and DNS checks.
+An app can open a link in a different app outside the list. Tap
+**Подключить выбранные** to approve this session even if Android already
+remembers VPN permission. **Отмена** or leaving the preview cancels it.
+The preview expires after five minutes, including time in Android's prompt.
+
+An empty list, a duplicate, Workbench itself, a shared UID or an unavailable
+app prevents startup. A changed list, pool or installation requires a new
+review. A failed setup never switches to full routing. Until the VPN starts,
+apps continue to use ordinary networking.
+
+The app shows the active names. Switching servers, retries, mobile-only
+pauses and network recovery keep the original selection. If Workbench
+detects removal, replacement or loss of access to a selected package, it
+stops forwarding and cancels retries while retaining the VPN interface.
+Disconnect before changing or reinstalling selected apps. A new installation
+may have a different UID outside the old VPN. Tap **Отключить** to end
+the session. The list is kept only in memory. The next connection defaults
+to all other apps unless you choose a list again.
 
 ### Switch servers without disconnecting
 
@@ -127,7 +161,7 @@ in the list. For pools with at least two entries, choose one action.
 Review the affected server, new order and unchanged DNS address. Tap
 **Сохранить** to replace the encrypted pool. **Отмена** or leaving the
 app discards the preview. Each save selects the first row and clears
-both the backup and mobile-only choices. Recheck those options as needed
+the app list, backup and mobile-only choices. Recheck those options as needed
 and tap **Подключить** separately. Editing sends no requests and starts
 no VPN. Android may remember an earlier system VPN permission.
 
@@ -338,6 +372,11 @@ cancellation, expiration and the first successful selection. Local Go
 tests exercised the descriptor-free request, configuration without TUN
 and encrypted DNS on loopback. The panel and Android network binding
 still require device testing.
+
+JVM tests covered app selection, both routing modes, stale approval,
+partial setup failures, removal during recovery and retention through a
+network change and server switch. Android package visibility, package
+broadcast delivery and per-app routing still require device testing.
 
 The JVM recovery test simulated a return to the same network, a change
 during the retry wait, repeated network changes, stale worker results,

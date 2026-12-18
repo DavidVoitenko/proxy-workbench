@@ -16,6 +16,10 @@ The [offline release verifier](signing.md) reads `https://slsa.dev/provenance/v1
 
 [Scheduled private GitHub export](export-events.md) is optional. Its local preview and workflow generator send nothing. A separately installed job sends selected, checked HTTP and SOCKS5 addresses, ports and measurement times to `api.github.com` with the job token. Anyone with repository read access can copy them. Expiration and revocation stop new uploads. History and copies remain. Never put `approval.json`, the selection file or Workbench data in the repository.
 
+In [Android app selection](personal-vpn-android.md), the names you
+enter stay in memory for one session. Workbench resolves only these
+installed packages. Other applications continue to use ordinary networking.
+
 When [resuming a provider list](provider-adapters.md), the encrypted
 file can contain downloaded account data, a URL digest and the server's
 validator. Only the same provider request can reuse that progress.
@@ -436,6 +440,7 @@ link is revoked. No replacement is issued automatically.
 | [Browser launcher](launch-local.md) | The launcher checks one local port before starting a supported browser with a separate temporary profile. The browser may make background requests or ignore its proxy flag. |
 | Developer tools | `dev-clients` uses `workbench.invalid` only to query Git’s local proxy configuration. It does not resolve that example name. With an explicit `check --url`, curl, Git or npm can contact your selected destination via the local gateway. Use a URL without credentials. |
 | Private router subscription | `router-profile --serve-https` opens a temporary HTTPS listener at your selected private address. One specified router IP with the link may read a password-free personal profile, including endpoint addresses and any exported rules. Keep `subscription.txt` private. Stop the foreground command or revoke refresh to stop delivery. Downloaded copies remain on the router. |
+| IPRoyal Residential | On preview or refresh, the API token goes to `resi-api.iproyal.com` over HTTPS. Returned sub-user credentials are stored after approval. Subsequent HTTP or SOCKS5 connections to `geo.iproyal.com` can expose the proxy credentials on the network. No top-ups or account changes are made at the provider. |
 | IPRoyal Datacenter | The optional adapter reads the selected private file in `private-imports`. The source contains plaintext credentials even with an encrypted destination. Disabling scheduled refresh stops automatic reads. Disconnecting leaves the export and imported entries in place. No dashboard request is made. |
 | Compose converters | With `change-monitor --compose-worker`, Workbench uses the local Docker socket and sends the checked HTML to the approved image. The worker runs with networking and container logging disabled. The host Docker daemon is trusted. Stop the foreground command to stop the check. |
 | Decodo Residential | Preview, manual refresh and optional scheduled refresh send the API key only to `api.decodo.com` for the active account list. A second request to that host checks the public gateway without the key or cookies. The encrypted file can store a byte offset, size, ETag, numeric IDs, keyed username digests and selected usage for a [resumable read](provider-adapters.md). The next request can include the offset and ETag. Selection uses the username locally. The proxy password stays local during sync. Only a separate proxy connection sends proxy credentials to `gate.decodo.com` over TLS. The private index records the last reported usage and limit. Disconnect to stop refreshes and remove the API credential. Previously imported proxy credentials remain until you delete the personal entry. |

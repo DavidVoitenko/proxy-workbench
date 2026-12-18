@@ -6,7 +6,7 @@
   const root = node('section', 'card');
   root.id = 'asset-review';
   gallery.after(root);
-  let revision = 0, expiry;
+  let revision = 0, expiry, abandon;
 
   function node(tag, name = '', ...items) {
     const element = document.createElement(tag);
@@ -33,9 +33,13 @@
   function close() {
     ++revision;
     clearTimeout(expiry);
-    root.replaceChildren(header(node('div', 'button-row',
+    abandon?.();
+    abandon = undefined;
+    const controls = node('div', 'button-row', button(text('prepareOpen'), openPreparation),
       button(text('open'), open), button(text('geoOpen'), openGeo),
-      button(text('setOpen'), () => openMirrors('set')), button(text('coreOpen'), () => openMirrors('core')))));
+      button(text('setOpen'), () => openMirrors('set')), button(text('coreOpen'), () => openMirrors('core')));
+    controls.style.flexWrap = 'wrap';
+    root.replaceChildren(header(controls));
   }
 
   function digest(label, hex) {
@@ -99,6 +103,187 @@
     if (data.previous_sha256) output.append(digest(text('geoPrevious'), data.previous_sha256));
     if (data.set_sha256) {
       output.append(digest('set_sha256', data.set_sha256), hint(text(data.resume ? 'setKeep' : 'setSave')));
+    }
+  }
+
+  function preparationReport(output, data) {
+    const {desktop, assets, core, data_set:items, parallel} = data.plan;
+    const verified = data.verified;
+    function line(value) {
+      const row = hint(value);
+      row.style.overflowWrap = 'anywhere';
+      output.append(row);
+    }
+    function release(plan, title, file, key) {
+      output.append(node('strong', '', title + ' · ' + text('prepareVersion', plan)),
+        digest(text('publisher'), key), digest(file, plan.catalog_sha256));
+      plan.mirrors.forEach((source, index) => line((index + 1) + '. ' + source));
+    }
+    if (!verified) {
+      output.append(digest('download_sha256', data.download_sha256));
+      line(text(parallel ? 'prepareParallel' : 'prepareSerial'));
+    }
+    if (assets) {
+      release(assets, 'asset-mirrors.json', 'catalog.json', assets.publisher);
+      if (!verified) line(text('prepareAllFiles'));
+      if (items) {
+        line(items.join(' · '));
+        if (verified) for (const kind of items) {
+          const pin = verified.data_set.assets[kind];
+          output.append(digest(kind + ' · ' + text('bytes', pin), pin.sha256));
+        }
+      }
+      if (core) {
+        line('Mihomo · ' + core.version + ' · ' + core.target);
+        output.append(digest(core.archive + ' · ' + text('bytes', {size:core.archive_size}), core.archive_sha256),
+          digest((core.member || 'Mihomo') + ' · ' + text('bytes', core), core.sha256));
+      }
+      if (verified) {
+        const expiry = (verified.data_set || verified.core).expires_at;
+        line(text('prepareExpiry', {expiry:new Date(expiry * 1000).toISOString()}));
+      }
+    }
+    if (desktop) {
+      release(desktop, text('prepareDesktop'), 'updates.json', desktop.key_id);
+      line(desktop.artifact);
+      if (verified) output.append(digest(text('bytes', verified.desktop), verified.desktop.sha256));
+    }
+  }
+
+  async function openPreparation() {
+    const opening = ++revision;
+    const status = hint(uiLabel('personal.working')), output = node('div');
+    status.setAttribute('role', 'status');
+    root.replaceChildren(header(button(uiLabel('personal.close'), close)),
+      node('h3', '', text('prepareOpen')), hint(text('prepareScope')), status);
+    const call = payload => api('/api/asset-review', payload, {timeoutMs:480000});
+    let options;
+    try {
+      options = await call({action:'prepare-options'});
+      if (!options?.ok || options.code !== 'preparation_options') fail();
+    } catch {
+      if (revision === opening) status.textContent = text('prepareFailed');
+      return;
+    }
+    if (revision !== opening) return;
+    const inputs = {};
+    function choice(key, label) {
+      const box = inputs[key] = input('checkbox');
+      box.addEventListener('change', reset);
+      status.before(node('div', '', node('label', 'check-label', box, text(label))));
+    }
+    if (options.desktop) choice('desktop', 'prepareDesktop');
+    else status.before(hint(text('prepareNoDesktop')));
+    if (options.core) choice('core', 'prepareCore');
+    else status.before(hint(text('prepareNoCore')));
+    choice('data_set', 'prepareSet');
+    choice('with_filter', 'prepareFilter');
+    if (options.desktop) choice('parallel', 'prepareParallel');
+    const review = button(text('preparePlan'), () => run('plan'));
+    const cache = button(text('prepareCache'), () => run('cache'));
+    status.before(node('div', 'button-row', review, cache));
+    root.append(output);
+    reset();
+
+    function controls(busy) {
+      const assets = inputs.data_set.checked || inputs.core?.checked;
+      const desktop = inputs.desktop?.checked;
+      for (const box of Object.values(inputs)) box.disabled = busy;
+      if (!inputs.data_set.checked) {
+        inputs.with_filter.checked = false;
+        inputs.with_filter.disabled = true;
+      }
+      if (inputs.parallel && !(desktop && assets)) {
+        inputs.parallel.checked = false;
+        inputs.parallel.disabled = true;
+      }
+      review.disabled = cache.disabled = busy || !(desktop || assets);
+    }
+
+    function reset() {
+      ++revision;
+      clearTimeout(expiry);
+      abandon?.();
+      abandon = undefined;
+      status.textContent = '';
+      output.replaceChildren();
+      controls(false);
+    }
+
+    async function run(operation, approved) {
+      const request = ++revision;
+      clearTimeout(expiry);
+      controls(true);
+      status.textContent = uiLabel('personal.working');
+      output.replaceChildren();
+      const payload = {action:'prepare-' + operation};
+      if (approved) {
+        Object.assign(payload, {ticket:approved.ticket, download_sha256:approved.download_sha256, confirm:true});
+        const stop = button(text('prepareStop'), async () => {
+          stop.disabled = true;
+          status.textContent = text('prepareStopping');
+          try {
+            if (!(await call({action:'prepare-cancel', ticket:approved.ticket})).ok) fail();
+          } catch {
+            if (revision === request) {
+              status.textContent = text('prepareStopFailed');
+              stop.disabled = false;
+            }
+          }
+        });
+        output.append(stop);
+      } else {
+        abandon?.();
+        abandon = undefined;
+        for (const key of ['desktop', 'core', 'data_set', 'with_filter', 'parallel']) {
+          payload[key] = Boolean(inputs[key]?.checked);
+        }
+      }
+      try {
+        const data = await call(payload);
+        if (request !== revision) return;
+        abandon = undefined;
+        output.replaceChildren();
+        if (!data?.ok || data.applied !== false) {
+          throw Object.assign(new Error(), {code:data?.code, component:data?.component});
+        }
+        if (operation !== 'plan') {
+          if (data.code !== 'updates_cached' || !data.verified) fail();
+          preparationReport(output, data);
+          status.textContent = text('prepareReady');
+          return;
+        }
+        if (data.code !== 'preparation_planned' || !data.ticket || !data.download_sha256) fail();
+        preparationReport(output, data);
+        status.textContent = text('prepareExpected');
+        abandon = () => call({action:'prepare-cancel', ticket:data.ticket}).catch(() => {});
+        const message = [text('prepareAsk'), output.innerText].join('\n');
+        output.append(button(text('coreFetch'), () => {
+          if (revision === request && confirm(message)) run('download', data);
+        }));
+        expiry = setTimeout(() => {
+          if (revision !== request) return;
+          reset();
+          status.textContent = text('setStale');
+        }, data.valid_seconds * 1000);
+      } catch (error) {
+        if (request !== revision) return;
+        abandon?.();
+        abandon = undefined;
+        output.replaceChildren();
+        const issues = {
+          download_plan_mismatch:'setStale', changed_file:'setStale', download_cancelled:'prepareStopped',
+          desktop_mirror_unavailable:'prepareNoDesktop', prepare_busy:'coreBusy',
+          publisher_changed:'prepareKey', publisher_key_mismatch:'prepareKey',
+          download_refused:'coreRefused', download_failed:'coreInterrupted', download_timeout:'coreInterrupted',
+        };
+        const fallback = operation === 'cache' ? 'prepareCacheFailed' : 'prepareFailed';
+        const components = {desktop:'prepareDesktop', core:'prepareCore', data_set:'prepareSet'};
+        const prefix = Object.hasOwn(components, error?.component) ? text(components[error.component]) + ' · ' : '';
+        status.textContent = prefix + text(Object.hasOwn(issues, error?.code) ? issues[error.code] : fallback);
+      } finally {
+        if (request === revision) controls(false);
+      }
     }
   }
 

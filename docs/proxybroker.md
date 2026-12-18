@@ -40,10 +40,11 @@ your own. The port commands require [an approved account](#start-a-personal-port
 | `run --file fresh.json --confirm-owner script.py` | The trusted script can use `Broker(queue, providers=['west.txt', 'east.list'])`. |
 
 Use [`--judge`](#select-a-saved-judge) with a private collection to select
-a saved echo from your own judge. Public providers, live judge requests,
-anonymity filters, DNS blocklist lookups and POST checks remain unsupported.
+a saved echo from your own judge. Add [`--lvl`](#filter-by-saved-http-level) to
+select a measured HTTP level. Public providers, live judge requests,
+DNS blocklist lookups and POST checks remain unsupported.
 Use [`find --dnsbl`](#filter-by-saved-dnsbl-answers) to require previously
-recorded clear answers. The adapter rejects `--lvl` and `--post`.
+recorded clear answers. The adapter rejects `--post`.
 Use [`--verify-ssl`](#require-verified-service-certificates)
 with a private collection to select saved HTTPS checks. For `serve`, see
 [TCP settings](#choose-the-tcp-queue-and-http-request-mode).
@@ -70,7 +71,8 @@ python -m proxy_workbench proxybroker run --file fresh.json --confirm-owner --le
 - JSON and `proxy.as_json()` include `host`, `port`, `geo`, `types`,
   `avg_resp_time` in seconds and `error_rate`. Region code and name,
   city and missing measurements are `null`. Each type has a `type` name
-  and an empty `level`. On the Python object, `proxy.types` remains a
+  and an empty `level` unless you request [saved HTTP levels](#filter-by-saved-http-level).
+  On the Python object, `proxy.types` remains a
   dictionary. Use [verified types](#match-any-verified-protocol-in-an-existing-script)
   when a URI scheme alone is insufficient.
 - With `-f json`, the unpaged array follows the 0.3.2 queue writer. It puts
@@ -96,8 +98,8 @@ are separate. The following results apply to the temporary import on Python 3.14
 | `proxy_smtp_port.py` | Requires SMTP, CONNECT:25 and DNS blocklist checks. Unsupported. |
 
 The upstream README's `grab` flags work with a local source and a new
-output file. Its `find` and `serve` examples request `--lvl High`, which
-saved results cannot establish. Use [local logs](#inspect-a-local-selection)
+output file. Its `find --lvl High` example needs your private collection
+and exact saved HTTP judge URL. The `serve` example cannot use `--lvl`. Use [local logs](#inspect-a-local-selection)
 for `find` and `grab`. On `serve`, `--data` selects the Workbench directory.
 The `serve` command does not offer strict multi-protocol checking. One account handles the traffic.
 
@@ -106,7 +108,7 @@ To repeat the release tests from this repository, set
 `examples` directory and run the following command.
 
 ```sh
-python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231 tests.test_localbroker233 tests.test_broker239
+python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231 tests.test_localbroker233 tests.test_broker239 tests.test_broker241
 ```
 
 The tests check SHA-256 before running each example in temporary storage.
@@ -236,9 +238,58 @@ service check. The judge record does not authenticate the responder.
 A different URL, missing observation, challenge or conflicting verdict
 yields no match. Fresh JSON and personal ports cannot supply this evidence.
 
-The adapter starts no check and prints no judge URL, exit address or
-anonymity level. The output still includes the selected proxy addresses.
-Keep the results and trusted scripts private.
+The adapter starts no check and prints no judge URL or exit address.
+Using `--judge` alone leaves the level empty. The output still includes
+the selected proxy addresses. Keep the results and trusted scripts private.
+
+## Filter by saved HTTP level
+
+Reuse the [private collection arguments](#read-a-private-collection-directly)
+and the exact URL of your own **plain HTTP** judge from a tracked Workbench
+`scan`. Include `HTTP` in `--types`. ProxyBroker 0.3.2 calls this option
+`--lvl`. Workbench also accepts `--level`. Names are case-insensitive.
+
+```sh
+python -m proxy_workbench proxybroker find "$@" --judge "$JUDGE_URL" --types HTTP --lvl Transparent Anonymous --legacy-output -f json
+python -m proxy_workbench proxybroker find "$@" --judge "$JUDGE_URL" --types HTTP --level High --legacy-output
+```
+
+In a script using the temporary import, pass the same judge in the
+constructor or pin it on `run`. The native Workbench constructor also
+needs `source=source, confirm_owner=True`.
+
+```python
+broker = Broker(queue, judges=[judge_url])
+await broker.find(types=[("HTTP", ("High", "Anonymous"))])
+```
+
+A mapping such as `{"HTTP": "High Anonymous"}` works too. The requested
+levels are exact alternatives. A matching HTTP result is required even
+when other protocols are listed. With `--strict`, every listed protocol
+must also have passed in the same measurement.
+
+| Workbench echo | HTTP level | What the judge recorded |
+|---|---|---|
+| `transparent` | `Transparent` | The echo contained a direct baseline address. |
+| `anonymous` | `Anonymous` | The echo showed proxy headers without a baseline address. |
+| `elite` | `High` | The echo showed an address without either signal. |
+
+The level describes just that echo at measurement time. It cannot guarantee
+privacy or authenticate the responder. Workbench requires the original
+scan profile whose ID matches its configuration, a verified HTTP transfer,
+a direct baseline and a successful, nonempty echo with an address. The
+current result and its linked history record must agree. A missing, stale,
+superseded or inconsistent observation produces no match. An HTTPS judge
+uses a tunnel and cannot establish this plain HTTP level.
+
+For example, `proxy.types` can be `{"HTTP": "High", "HTTPS": None}`.
+Legacy text displays `[HTTP: High, HTTPS]` and legacy JSON sets the HTTP
+entry's `level` to `"High"`. To reuse these addresses, save
+[legacy JSON](#reuse-a-saved-json-report) or `-f text`. Display lines
+containing levels are rejected as input. A saved report never supplies
+the level. Keep the same levels and judge choices when resuming a page.
+Fresh files and personal ports lack this evidence. The CLI accepts
+`--lvl` only on `find`.
 
 ## Filter by saved DNSBL answers
 
@@ -358,7 +409,7 @@ different URIs or profile revisions cannot be combined. Older results
 may lack the necessary attempt details. An empty queue is valid.
 Fresh JSON lacks these details entirely, so strict mode requires a
 private collection and explicit types. It rejects `SOCKS5H`, SOCKS4,
-CONNECT port filters, anonymity levels and requests for additional checks.
+CONNECT port filters and requests for additional checks.
 No new checks start. Keep the same strict setting when resuming a page.
 
 ### Match any verified protocol in an existing script
@@ -448,8 +499,8 @@ waits leaves no background reader. Supply a fresh list after interruption.
 
 In `types=`, pairs such as `("HTTP", None)` in a list and mappings such
 as `{"HTTP": None, "HTTPS": None}` mean the same as plain type names.
-Only `None` is supported for the level. An anonymity requirement rejects
-the whole request, even if other types are valid.
+An HTTP pair can also select [saved levels](#filter-by-saved-http-level)
+with a private collection and an explicit judge. Other types require `None`.
 
 For the CLI, put one entry per line in a private local ASCII file.
 Use `--input-file` (`-i`) alongside the collection arguments above or
@@ -698,8 +749,9 @@ For a file or collection, use the following queue operations.
   just before use.
 - Disabled defaults such as `data=None`, `post=False`, `strict=False` and
   `dnsbl=None` are accepted. With a private collection, `find` also accepts
-  [saved DNSBL zones](#filter-by-saved-dnsbl-answers). Network providers, extra checks,
-  anonymity tuples, network tuning and `serve` are refused in these sessions.
+  [saved DNSBL zones](#filter-by-saved-dnsbl-answers) and
+  [HTTP level tuples](#filter-by-saved-http-level). Network providers, extra
+  checks, network tuning and `serve` are refused in these sessions.
   For paging use the direct Workbench import below. For `serve`, the Python
   host must [select a running personal listener](#serve-an-existing-personal-port).
 
@@ -784,7 +836,11 @@ async def main():
                     verify_ssl=args.verify_ssl)
     filters = dict(countries=args.countries, limit=args.limit)
     if args.command == 'find':
-        await broker.find(types=args.types, data=args.data, strict=args.strict,
+        types = list(args.types)
+        if args.anon_lvl:
+            types.remove("HTTP")
+            types.append(("HTTP", args.anon_lvl))
+        await broker.find(types=types, data=args.data, strict=args.strict,
                           dnsbl=args.dnsbl, **filters)
     else:
         await broker.grab(**filters)
@@ -1174,7 +1230,7 @@ from the observation. Missing or zero reliability, future observations
 and expired measurements yield no queue item.
 
 This is a migration subset. Third-party sources, public directory lookup,
-network probes, anonymity-level filters, replay of client requests and
+network probes, replay of client requests and
 unrecognized options are unavailable. The adapter does not replace an
 empty personal selection with a public collection.
 

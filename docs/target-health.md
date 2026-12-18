@@ -156,7 +156,9 @@ python -m proxy_workbench service-evidence --data ./data --batch --job-id job-01
 Point `--data` at the directory containing `proxies.sqlite3`. Omit `--item`,
 `--recovery` and external control options. The command reads the queues
 and their own saved direct checks in one SQLite snapshot. It sends no
-requests and changes no results or selections.
+requests and changes no results or selections. You can also
+[compare a job with saved DNS replies](#compare-a-job-with-saved-dns-replies)
+for one HTTPS service you operate.
 
 #### Read a service pause with unfinished checks
 
@@ -1536,6 +1538,54 @@ physical network changes, ownership or the source of the files.
   A subsequent match gives `returned_to_match`. An unknown result or
   network change resets the comparison for that family. All findings
   describe the recorded time and say nothing about current cache contents.
+
+### Compare a job with saved DNS replies
+
+To see whether the approved DNS answers and a service failure were
+observed together, supply both local files with the saved batch.
+
+```sh
+python -m proxy_workbench service-evidence --data ./data --batch --job-id job-0123456789abcdef --dns-history history.json --dns-approved owner.json > combined.json
+```
+
+Use the [two file formats above](#compare-saved-dns-answers). In each
+history entry retain the original `"job_id": "job-0123456789abcdef"`
+alongside `checked_at` and `network_id`. Use the actual job ID from your
+records. The DNS entry and the corresponding key in `owner.json` must
+use the same `network_id` as the saved observations. Workbench uses the
+request profile digest as this identifier. It cannot verify the physical
+network or authenticate the files. If a link was never recorded, leave it
+unconfirmed. A DNS history without job IDs still works for separate review.
+
+Read `combined_diagnosis.summary` first. For example, if the approved A
+and AAAA replies match and HTTP 500 occurred directly and through every
+proxy while the other services passed, `finding` is `shared`. Check the
+service and gateway logs for that interval. A certificate failure isolated
+to one proxy path gives `path` and its queue position in `failed_item`.
+Keep certificate verification enabled.
+
+The combined finding requires all of the following.
+
+- The approved name identifies exactly one HTTPS service in the saved
+  profile. Its own direct check and the repeated proxy attempts give a
+  consistent [HTTPS comparison](#compare-https-paths-for-each-service).
+- Each DNS entry for that job falls between the first saved measurement
+  and the end of its direct check, inclusive. Another job or an unlabelled
+  entry in that interval makes the association uncertain.
+- Both complete positive answer sets match the approved records on that
+  network. Include the ordered `cnames` list if the replies contain aliases.
+- At review time the service checks are still fresh within 60 seconds,
+  both reply TTLs are still running and the approval has covered the
+  entire interval since the first service measurement.
+
+A missing reply, different answer, time gap, conflict or expiry gives
+`unknown` with `reasons` and no combined recommendation. Use `dns_rows`
+(one-based) to locate observations in `dns_review.history` and `target`
+(zero-based) to locate the service in `https_comparisons`. The ordinary
+batch and DNS findings keep their separate scopes. They cannot establish
+which IP a connection used or why a DNS answer differed. The command
+accepts original DNS history only for this comparison. It sends no
+request and cannot be combined with direct-check options.
 
 ### Import a DNS Lab comparison
 

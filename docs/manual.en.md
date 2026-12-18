@@ -15,6 +15,8 @@ The installers below are for **3.1.0**. Features marked **source checkout** requ
 
 ## Install Proxy Workbench
 
+**Source changes after 3.2.0b7.** Review [Desktop, core and data downloads](asset-catalog.md#prepare-updates-in-desktop) together in **Signed data releases**. The review does not start a download. [Compare regional mirror lists](region-presets.md#compare-and-replace-mirrors-in-desktop) before approving a new order.
+
 **3.2.0b7 preview.** Download the wheel and `SHA256SUMS` from the [preview release](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0b7). Check the wheel digest and activate a separate Python 3.11+ virtual environment. Use a new data folder. Keep an independent backup of your regular workspace.
 
 ```sh
@@ -144,6 +146,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 <a id="check"></a>
 
 ## First check
+
+**Source changes after 3.2.0b7.** In **Providers**, [connect IPRoyal Residential](iproyal.md#connect-iproyal-residential-by-api) by API token. The Datacenter adapter still uses your local export. For a saved job, [compare DNS and HTTPS](target-health.md#compare-a-job-with-saved-dns-replies) with `service-evidence --batch` and your two local evidence files.
 
 **3.2.0b7.** [Proxy-Cheap and Proxy-Seller](provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) can resume an interrupted list when the account is saved in the unlocked encrypted file and the response supports byte ranges. In **Results**, [inspect two saved exchanges](owner-fetch.md#inspect-saved-exchanges-in-desktop) without repeating a request.
 
@@ -344,6 +348,8 @@ For regular checks, [save the pair in a personal profile](integrity.md#check-a-s
 
 ## Connect an application
 
+**Source changes after 3.2.0b7.** [Continue a node check](personal-nodes.md#resume-at-the-next-service) at the next unconfirmed service. The port still needs a fresh check. In the separate Android app, [choose the apps covered for this session](personal-vpn-android.md#choose-apps-for-one-session). Other apps use normal networking.
+
 **3.2.0b7.** Import [a sing-box outbound list](personal-nodes.md#import-a-sing-box-json-list) in Personal nodes. On [Android](personal-vpn-android.md#switch-servers-without-disconnecting), select a server and confirm the switch. If its check fails, traffic stays blocked until manual recovery or disconnection.
 
 **Source checkout.** On Android, [move a server to the front or remove it](personal-vpn-android.md#edit-the-saved-pool) while disconnected. On Mac, [save named IKEv2 connections](personal-vpn-macos.md#switching-connections), then apply the chosen one to macOS before connecting.
@@ -530,6 +536,8 @@ In the [browser extension](browser-extension.md#optional-manual-ip-measurement),
 
 ## Read the local API
 
+**Source changes after 3.2.0b7.** [Filter saved HTTP judge measurements](proxybroker.md#filter-by-saved-http-level) in ProxyBroker. The level describes a previous check of your own echo endpoint.
+
 **3.2.0b7.** To [review a country's asset mirrors](region-presets.md#choose-asset-mirrors-by-country), use `region-presets asset-mirrors`. The signed recommendation needs a separate confirmation. Review the new download plan afterwards.
 
 **Source checkout.** [ProxyBroker JSON reports](proxybroker.md#reuse-a-saved-json-report) can filter local results in `find` and `grab`. Only the addresses and ports are reused. Current measurements come from Workbench.
@@ -670,6 +678,8 @@ To read fresh results without starting another check, use [the saved matches end
 <a id="export"></a>
 
 ## Export results
+
+**Source changes after 3.2.0b7.** In **Paired check history**, [filter the latest two IPv6 runs](personal-history.md#download-rows-confirmed-in-the-last-two-runs) for each login. The comparison needs matching measurements in this session.
 
 **3.2.0b7.** Add [your checked MTProto entries to a SOCKS5 page](telegram-profile.md#add-mtproto-to-the-desktop-page). Protect the downloaded HTML like a password file. When [reissuing device bundles](device-bundle.md#reissue-different-selections-after-an-update), approve new omissions separately for each recipient.
 

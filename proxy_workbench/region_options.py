@@ -1,9 +1,10 @@
-"""Desktop review, local package installation and selection. No settings writes."""
+"""Desktop review, local package installation, selection and separate mirror approval."""
 from __future__ import annotations
 
 import hashlib
 from pathlib import Path
 import re
+from types import SimpleNamespace
 
 from . import region_presets
 from .region_presets import PresetError
@@ -39,29 +40,44 @@ def _publisher(data, supplied):
 
 def action(app, payload):
     """Never accept a filesystem path from the desktop form."""
-    if type(payload) is not dict or payload.get('action') not in ('show', 'apply', 'preview', 'install'):
+    if type(payload) is not dict or payload.get('action') not in (
+            'show', 'apply', 'preview', 'install', 'preview_mirrors', 'apply_mirrors'):
         raise PresetError('invalid_request')
     fields = {'action', 'country', 'public_key'}
-    upload = payload['action'] in ('preview', 'install')
+    operation = payload['action']
+    upload = operation in ('preview', 'install')
+    mirrors = operation in ('preview_mirrors', 'apply_mirrors')
     if upload:
         fields.add('package')
-    if payload['action'] in ('install', 'apply'):
+    if mirrors:
+        fields.add('language')
+        if payload.get('language') not in ('en', 'ru'):
+            raise PresetError('invalid_language')
+    if operation in ('install', 'apply', 'apply_mirrors'):
         if payload.get('confirm') is not True:
             raise PresetError('confirmation_required')
-        fields.update(('revision', 'confirm'))
+        fields.add('confirm')
+    if mirrors or operation in ('install', 'apply'):
+        fields.add('revision')
         revision = payload.get('revision')
         if type(revision) is not int or not 1 <= revision <= 2**53 - 1:
             raise PresetError('invalid_request')
         # Existing callers can still apply an installed revision by number.
-        if upload or 'digest' in payload:
+        if mirrors or upload or 'digest' in payload:
             fields.add('digest')
-        if upload:
+        if operation in ('install', 'apply_mirrors'):
             fields.add('preview_sha256')
         for field in fields & {'digest', 'preview_sha256'}:
             if type(payload.get(field)) is not str or not re.fullmatch('[0-9a-f]{64}', payload[field]):
                 raise PresetError('invalid_request')
     if payload.keys() != fields:
         raise PresetError('invalid_request')
+    if mirrors:
+        from . import region_mirrors
+        args = SimpleNamespace(data=app.data, country=payload['country'], public_key=payload['public_key'],
+                               language=payload['language'], confirm_mirrors=(
+                                   [payload['preview_sha256']] if operation == 'apply_mirrors' else None))
+        return region_mirrors.run(args, reviewed=(revision, payload['digest']))
     key = _publisher(app.data, payload['public_key'])
     if upload:
         result = region_presets.desktop_package(

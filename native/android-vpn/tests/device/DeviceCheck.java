@@ -229,6 +229,23 @@ public final class DeviceCheck extends Instrumentation {
             && find("Исключить сервер") == null && find(backup) == null);
         verifySaved(file, key, link + "\n");
 
+        stage = "app-selection";
+        String split = "Только выбранные приложения на этот сеанс";
+        click(split);
+        onMain(() -> find(null) != null);
+        for (String invalid : new String[]{"", APP, "org.example.missing,"}) {
+            runOnMainSync(() -> {
+                find(null).setError(null);
+                find(null).setText(invalid);
+            });
+            click("Подключить");
+            onMain(() -> find(null).getError() != null && find("Подключить выбранные") == null);
+            check(VpnService.prepare(app) != null);
+        }
+        click(split);
+        onMain(() -> find(null) == null && !((CompoundButton) find(split)).isChecked());
+        check(Arrays.equals(sealed, Files.readAllBytes(file.toPath())));
+
         stage = "vpn-consent";
         Intent consent = VpnService.prepare(app);
         check(consent != null && consent.getComponent() != null);

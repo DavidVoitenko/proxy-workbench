@@ -18,7 +18,7 @@
     preview_expired: 'provider.theListChangedOrThePreview',
   };
   const names = {webshare:'Webshare', proxycheap:'Proxy-Cheap', proxyseller:'Proxy-Seller', decodo:'Decodo',
-    iproyal:'IPRoyal Datacenter'};
+    iproyal:'IPRoyal Datacenter', iproyalresi:'IPRoyal Residential'};
   const providerText = (key, source) => uiLabel(key).replace('Webshare', names[source]);
   const validDeadline = at => Number.isFinite(at) && at > 0 && at <= 253402300799;
   function errorText(code, source, retryAt) {
@@ -27,7 +27,8 @@
       if (code === 'provider_format') return uiLabel('provider.iproyalFormat');
       if (code === 'provider_reduced') return uiLabel('provider.iproyalReview');
     }
-    if (code === 'provider_reduced' && (source === 'proxyseller' || source === 'decodo')) {
+    if (source === 'iproyalresi' && code === 'provider_empty') return uiLabel('provider.iproyalResiEmpty');
+    if (code === 'provider_reduced' && ['proxyseller','decodo','iproyalresi'].includes(source)) {
       return uiLabel('provider.reviewChanges');
     }
     if (code === 'provider_rate' && validDeadline(retryAt)) {
@@ -1540,6 +1541,7 @@
     if (source === 'webshare') bar.append(button(uiLabel('bindIP.title'), homeIP));
     root.replaceChildren(bar, status, progressArea, area);
     select.addEventListener('change', () => { storage = select.value; open(); });
+    const residential = source === 'iproyalresi';
     const local = source === 'iproyal';
     const guard = uiLabel(local ? 'provider.iproyalGuard' : 'provider.syncReplacesOrRemovesProviderManaged');
     const exportFile = protocol => 'private-imports/iproyal-' + protocol + '.txt';
@@ -1639,6 +1641,10 @@
         if (local && ['http', 'socks5'].includes(data.protocol)) {
           area.append(el('code', exportFile(data.protocol)));
         }
+        if (residential && data.gateway) {
+          area.append(hint(uiLabel('provider.iproyalResiStatus', {gateway:data.gateway})),
+            hint(uiLabel('provider.iproyalResiUse')));
+        }
         if (source === 'decodo' && data.usage_gb) {
           const {used, limit} = data.usage_gb;
           if (Number.isFinite(used) && (limit === null || Number.isFinite(limit))) {
@@ -1701,13 +1707,23 @@
         input.maxLength = 1024;
         input.spellcheck = false;
       }
-      const title = el('label', local ? uiLabel('provider.iproyalProtocol') : providerText('provider.webshareApiKey', source));
+      const title = el('label', local ? uiLabel('provider.iproyalProtocol') :
+        residential ? uiLabel('provider.iproyalResiKey') : providerText('provider.webshareApiKey', source));
       title.append(input);
       const login = source === 'decodo' ? input.cloneNode() : null;
       const secret = (source === 'proxycheap' || login) ? input.cloneNode() : null;
       const notice = {proxycheap:'provider.cheapHint', proxyseller:'provider.sellerHint',
-        decodo:'provider.decodoHint', iproyal:'provider.iproyalHint', webshare:'provider.readTheDirectProxyListFrom'};
+        decodo:'provider.decodoHint', iproyal:'provider.iproyalHint', iproyalresi:'provider.iproyalResiHint',
+        webshare:'provider.readTheDirectProxyListFrom'};
       area.append(hint(uiLabel(notice[source])), title);
+      const protocol = residential ? el('select') : null;
+      if (protocol) {
+        protocol.required = true;
+        protocol.append(new Option(uiLabel('provider.iproyalResiSelect'), ''),
+          new Option('HTTP · geo.iproyal.com:12321', 'http'), new Option('SOCKS5 · geo.iproyal.com:32325', 'socks5'));
+        protocol.addEventListener('change', invalidate);
+        area.append(label(uiLabel('provider.iproyalResiProtocol'), protocol), hint(uiLabel('provider.iproyalResiUse')));
+      }
       if (login) {
         login.maxLength = 255;
         const loginLabel = el('label', uiLabel('provider.decodoUser'));
@@ -1728,9 +1744,10 @@
       login?.addEventListener('input', invalidate);
       secret?.addEventListener('input', invalidate);
       area.append(button(uiLabel('provider.previewList'), () => {
-          if (!input.reportValidity() || (login && !login.reportValidity()) ||
+          if (!input.reportValidity() || (protocol && !protocol.reportValidity()) || (login && !login.reportValidity()) ||
               (secret && !secret.reportValidity())) return;
           const fields = local ? {protocol:input.value} : {key:input.value.trim()};
+          if (protocol) fields.protocol = protocol.value;
           if (login) {
             fields.username = login.value.trim();
             login.value = '';
@@ -1743,6 +1760,7 @@
           invalidate();
           run('preview', fields, result => {
             pending = {ticket:result.ticket, storage, source};
+            if (result.residential) preview.append(hint(uiLabel('provider.iproyalResiPlan', result.residential)));
             preview.append(hint(counts(result)), hint(guard), schedule,
               button(uiLabel('provider.connectAndImport'), () => {
                 if (!interval.reportValidity() || (auto.checked && !confirmSchedule())) return;

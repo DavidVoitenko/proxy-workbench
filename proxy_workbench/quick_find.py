@@ -256,7 +256,7 @@ _KEEP_POSSIBLY_PASSING = """
              ELSE 1 END"""
 
 
-def _cached_rows(conn, identity, window, fields, *, valid_after=None, skip_failed=False):
+def _cached_rows(conn, identity, window, fields, *, valid_after=None, skip_failed=False, ceiling=None):
     """Use the same result scope for deadline hints and full measurements."""
     # Only a bounded table whose entire matching key range was verified
     # in this transaction can be read in storage order.
@@ -276,14 +276,21 @@ def _cached_rows(conn, identity, window, fields, *, valid_after=None, skip_faile
     # Polls still need the time state of future observations on rejected rows.
     if skip_failed:
         sql += _KEEP_POSSIBLY_PASSING
+    if ceiling is not None:
+        # The job reader uses this same conservative check on the payload,
+        # including the observation time needed for conditional requests.
+        from .private_matches import _KEEP_POSSIBLY_FAST
+        sql += _KEEP_POSSIBLY_FAST
+        params += ceiling
     rows = conn.execute(sql, params)
     rows.row_factory = None
     return rows
 
 
-def _hint_rows(conn, identity, members, started, timeout, fields, *, skip_failed):
+def _hint_rows(conn, identity, members, started, timeout, fields, *, skip_failed, ceiling=None):
     page_size = 400
     ids = list(members)
+    full_scan = False
     if len(ids) >= 2 * page_size:
         if time.monotonic() - started >= timeout:
             raise Refusal('deadline')
@@ -302,22 +309,42 @@ def _hint_rows(conn, identity, members, started, timeout, fields, *, skip_failed
         if len(measured) <= page_size:
             ids = [endpoint for endpoint in measured if endpoint in members]
         elif bounded and all(endpoint in members for endpoint in measured):
-            # No extra key can contribute a hint, even beyond --max-items.
-            # Keep one cursor for all pages instead of rebuilding IN lists.
-            if time.monotonic() - started >= timeout:
+            full_scan = True
+    if ceiling is not None:
+        # Reserve five scope parameters and two bounds. A full scan can
+        # still work on connections that cannot bind a 32-address probe.
+        available = conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - 7
+        if len(ids) < page_size or available < 32:
+            ceiling = None
+    if ceiling is not None:
+        if time.monotonic() - started >= timeout:
+            raise Refusal('deadline')
+        # A permissive ceiling would just add JSON work to every row. Sample
+        # across the approved prefix, even when the fastest rows cluster at
+        # one end. This only chooses a query plan, never a set of winners.
+        sample = ids[::len(ids) // 32][:32]
+        probe = (','.join('?' * len(sample)), sample)
+        survivors = _cached_rows(conn, identity, probe, '1', ceiling=ceiling).fetchmany(9)
+        if len(survivors) > 8:
+            ceiling = None
+        page_size = min(page_size, available)
+    if full_scan:
+        # No extra key can contribute a hint, even beyond --max-items.
+        # Keep one cursor for all pages instead of rebuilding IN lists.
+        if time.monotonic() - started >= timeout:
+            raise Refusal('deadline')
+        rows = _cached_rows(conn, identity, None, fields, skip_failed=skip_failed, ceiling=ceiling)
+        for count, row in enumerate(rows, 1):
+            if count % page_size == 0 and time.monotonic() - started >= timeout:
                 raise Refusal('deadline')
-            rows = _cached_rows(conn, identity, None, fields, skip_failed=skip_failed)
-            for count, row in enumerate(rows, 1):
-                if count % page_size == 0 and time.monotonic() - started >= timeout:
-                    raise Refusal('deadline')
-                yield row
-            return
+            yield row
+        return
     for start in range(0, len(ids), page_size):
         if time.monotonic() - started >= timeout:
             raise Refusal('deadline')
         page = ids[start:start + page_size]
         window = (','.join('?' * len(page)), page)
-        yield from _cached_rows(conn, identity, window, fields, skip_failed=skip_failed)
+        yield from _cached_rows(conn, identity, window, fields, skip_failed=skip_failed, ceiling=ceiling)
 
 
 def _time_hint(token, raw=None, key=None):
@@ -417,8 +444,13 @@ def _latency_bound(token, timing, observed, valid_after, poll_at, max_latency_ms
 def _latency_order(conn, identity, members, valid_after, started, timeout, *, poll_at, max_latency_ms, fastest):
     """Bound every possible latency winner, including expiry and address ties."""
     ranked = []
+    ceiling = None
+    if max_latency_ms is not None:
+        # During a poll, use the observation clock, never the stricter
+        # minimum-validity cutoff. A future check could invalidate the tag.
+        ceiling = max_latency_ms, int(valid_after if poll_at is None else poll_at) - 1
     rows = _hint_rows(conn, identity, members, started, timeout, _latency_fields(poll_at),
-                      skip_failed=poll_at is None)
+                      skip_failed=poll_at is None, ceiling=ceiling)
     for endpoint, token, timing, observed in rows:
         bound = _latency_bound(token, timing, observed, valid_after, poll_at, max_latency_ms)
         if bound is not None:

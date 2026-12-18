@@ -1,6 +1,6 @@
 # Provider adapter contract
 
-Under **Sources → Providers**, pick a provider and storage mode first. Each storage mode can hold one account each for Webshare, Proxy-Cheap, Proxy-Seller and Decodo Residential. A single import or refresh runs at a time. Activating a second provider leaves the first provider’s key, rows and schedule in place.
+Under **Sources → Providers**, pick a provider and storage mode first. Each storage mode can hold one account each for Webshare, Proxy-Cheap, Proxy-Seller, Decodo Residential and IPRoyal Residential. A single import or refresh runs at a time. Activating a second provider leaves the first provider’s key, rows and schedule in place.
 
 The [IPRoyal Datacenter adapter](iproyal.md#connect-a-local-export) reads a
 private file you maintain. It has its own schedule and confirmation. It
@@ -10,12 +10,13 @@ does not send an API key, contact the dashboard or count as a remote sync.
 | --- | --- | --- |
 | [Webshare](https://apidocs.webshare.io/proxy-list/list) | API key | Direct list on the default plan. Every page must arrive with a consistent count. |
 | [Proxy-Cheap](https://docs.proxy-cheap.com/) | API key and API secret | Active list with username and password. Supported types are HTTP, HTTPS and SOCKS5 with a matching port and connect address. |
+| [IPRoyal Residential](iproyal.md#connect-iproyal-residential-by-api) | API token and protocol | Residential sub-users with traffic remaining. Choose HTTP or SOCKS5 for this connection. |
 | [Decodo Residential](#decodo-residential) | API key, exact proxy username and proxy password | One selected active sub-user, the default HTTPS gateway and reported traffic. |
 | [Proxy-Seller](https://docs.proxy-seller.com/api-v2/actions-with-proxies-2/retrieve-active-proxy) | API key or [local JSON](personal-import.md) | Active v2 entries with an HTTP port, login and password. A local file requires no key. |
 
 **Preview list** is a read operation initiated by the user. The app supplies credentials only to the selected provider host, never to a location supplied by an earlier page. A sync never orders proxies or buys bandwidth. Responses are bounded to 1,000 records, 4 MiB and a 30-second budget. Duplicate records, empty usable lists, unrecognized data and failed pages leave saved accounts in place. Workbench rejects unsolicited ranges, including a `Content-Range` header on HTTP 200. HTTP 206 can complete a requested download for [Proxy-Cheap or Proxy-Seller](#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) or [Decodo](#resume-an-interrupted-decodo-user-list). Pending and expired Proxy-Cheap rows are excluded. Automatic refresh waits for any open review in the same storage mode to finish.
 
-All four providers can ask Workbench to pause manual and automatic refreshes.
+All five remote providers can ask Workbench to pause manual and automatic refreshes.
 
 - HTTP 429 imposes a minimum wait of one hour. A longer `Retry-After` extends the wait.
 - HTTP 503 with a future `Retry-After` pauses manual refresh until that deadline. Automatic refresh also waits for the configured interval. Without a valid future deadline, a 503 leaves manual retry available.
@@ -30,7 +31,7 @@ Webshare shows **Earliest retry** in local time. If a refresh error omits the de
 
 A preview holds a one-time ticket for two minutes. Its source, storage, operation and database revision must match at confirmation. Automatic refresh is optional. When an update would reduce the number of managed entries, the app leaves the previous list in place until you review the difference and choose **Apply changes**. Proxy-Cheap and Proxy-Seller require approval for any missing managed ID, even when a new ID would offset the loss. For Webshare, only a single-page refresh outside a batch can replace missing IDs without prompting, and only if the list has at least as many entries and no earlier review is pending. Disconnect keeps existing proxies as manual entries and removes only the selected account's API credential.
 
-For all four providers, Workbench compares the complete response with saved entries in batches. It checks every entry linked to the selected account, including addresses that moved or disappeared. For manual entries and entries from other providers, it checks logins only at matching addresses. If one of those entries also has the same username, Workbench skips the incoming entry. An edit saved by another window during comparison invalidates the update.
+For all five remote providers, Workbench compares the complete response with saved entries in batches. It checks every entry linked to the selected account, including addresses that moved or disappeared. For manual entries and entries from other providers, it checks logins only at matching addresses. If one of those entries also has the same username, Workbench skips the incoming entry. An edit saved by another window during comparison invalidates the update.
 
 Changing a provider password for the same provider ID invalidates old results, keeps the note and limit and carries forward measured gateway usage and unconfirmed reservations. The current gateway must be stopped before replacing its login. Prices, provider-side IP allowlists and usage shown on the provider's bill are not synchronized.
 

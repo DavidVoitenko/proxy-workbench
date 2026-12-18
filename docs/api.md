@@ -779,8 +779,11 @@ workbench_api "$base/jobs/progress?ids=${first_id:?},${second_id:?}&matches=true
   inside `union` and no addresses. `union.found` counts distinct
   candidates up to N and `union.missing` is N minus that count.
   If two jobs can only contribute the same address, a minimum can
-  fail even when `missing` is zero. `union.reused` counts reused
-  measurements in the delivered list.
+  fail even when `missing` is zero. The server counts the eligible
+  addresses after applying each job's limit and checking expiry. It
+  skips group ranking if the distinct count falls short of N or a job
+  has fewer than M candidates. `union.reused` counts reused measurements
+  in the delivered list.
 - The initial GET returns the current snapshot immediately. To wait
   for a change, send its ETag with the same IDs, goal, minimum and
   filters and add `wait_s`. HTTP 304 retains the previous snapshot.

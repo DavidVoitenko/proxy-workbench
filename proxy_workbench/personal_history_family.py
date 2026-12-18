@@ -191,7 +191,8 @@ def report(connections, items, body):
                 counts=dict(Counter(row['verdict'] for row in rows)), rows=rows)
 
 
-def save_attempt(conn, item, run, started, code, version, status, ms, size, *, echo=None, binding=None, recheck=False):
+def save_attempt(conn, item, run, started, code, version, status, ms, size, *, echo=None, binding=None,
+                 recheck=False, targets=None, socket_path=None):
     """Keep the two sides together, even across cancellation or a later partial run.
 
     These are paired diagnostics, not two independent votes on access stability.
@@ -228,11 +229,89 @@ def save_attempt(conn, item, run, started, code, version, status, ms, size, *, e
                 FOREIGN KEY(id,run,version) REFERENCES private_family_checks(id,run,version)
                 ON DELETE CASCADE)""")
             conn.execute('INSERT OR REPLACE INTO private_family_echo VALUES(?,?,?,?,?)', (item['id'], run, version, *echo))
+            if binding and targets and socket_path and echo[1]:
+                _link_previous(conn, item, run, started, targets, socket_path)
         conn.execute("""DELETE FROM private_family_checks WHERE id=? AND
                         (revision!=? OR started<? OR run IN
                          (SELECT DISTINCT run FROM private_family_checks WHERE id=?
                           ORDER BY started DESC,run LIMIT -1 OFFSET 8))""",
                      (item['id'], item['revision'], started - history.WEEK, item['id']))
+
+
+def _link_tag(conn, item, current, previous, *, targets=None, socket_path=None):
+    """Bind the two private records without storing a reusable network fingerprint."""
+    from .personal_pair_recheck import Binding
+    fields = []
+    for run in (current, previous):
+        row = conn.execute("""SELECT targets,route,address,path,last_side,stamp
+                              FROM private_family_binding WHERE id=? AND run=?""",
+                           (item['id'], run)).fetchone()
+        if not row or not all(type(tag) is bytes and len(tag) == 32 for tag in row[:4]):
+            return None
+        if targets is not None:
+            # Both run-specific tags must match the actual current destinations and tunnel.
+            if (row[0] != Binding.create(run, targets, item, row[1]).targets
+                    or row[2] != personal_check_ipv6.route_tag(run, ('address', socket_path[1][0]))
+                    or row[3] != personal_check_ipv6.route_tag(run, ('path', socket_path))):
+                return None
+        sides = conn.execute("""SELECT c.version,c.started,c.stamp,c.code,c.status,e.family,e.route
+                                FROM private_family_checks c LEFT JOIN private_family_echo e
+                                USING(id,run,version) WHERE c.id=? AND c.run=? ORDER BY c.version""",
+                             (item['id'], run)).fetchall()
+        if not sides or any(side[6] != row[1] for side in sides):
+            return None
+        fields.append((tuple(row), list(map(tuple, sides))))
+    scope = ('previous', previous, item['storage'], item['id'], item['revision'], item['proxy'], item['auth'], fields)
+    return personal_check_ipv6.route_tag(current, scope)
+
+
+def _link_previous(conn, item, run, started, targets, socket_path):
+    """Compare while this run's exact URLs, pins and socket path are still in memory."""
+    prior = conn.execute("""SELECT run FROM private_family_checks
+                            WHERE id=? AND revision=? AND version=? AND started<?
+                            ORDER BY started DESC LIMIT 1""",
+                         (item['id'], item['revision'], ECHO_SIDE, started)).fetchone()
+    if not prior:
+        return
+    proof = _link_tag(conn, item, run, prior[0], targets=targets, socket_path=socket_path)
+    if proof:
+        conn.execute("""CREATE TABLE IF NOT EXISTS private_family_links(
+            id TEXT NOT NULL, run TEXT NOT NULL, first INTEGER NOT NULL CHECK(first=0),
+            proof BLOB NOT NULL, PRIMARY KEY(id,run),
+            FOREIGN KEY(id,run,first) REFERENCES private_family_checks(id,run,version)
+            ON DELETE CASCADE)""")
+        conn.execute('INSERT OR REPLACE INTO private_family_links VALUES(?,?,0,?)',
+                     (item['id'], run, proof))
+
+
+def consecutive(connections, items, runs):
+    """Yield only the latest two site + echo runs per access, even in a subset view."""
+    by_id = {run['run']: run for run in runs if run.get('site_echo')}
+    if len(by_id) < 2:
+        return
+    for index, item in enumerate(items):
+        conn = connections[item['storage']]
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='private_family_links'").fetchone():
+            continue
+        # Include failed, partial and future-dated runs. Never look past a gap or a tie.
+        recent = conn.execute("""SELECT run,started FROM private_family_checks
+                                 WHERE id=? AND revision=? AND version=?
+                                 ORDER BY started DESC LIMIT 3""",
+                              (item['id'], item['revision'], ECHO_SIDE)).fetchall()
+        if len(recent) < 2 or len(recent) == 3 and recent[1][1] == recent[2][1]:
+            continue
+        current, previous = (by_id.get(row[0]) for row in recent[:2])
+        if not current or not previous or current['code'] != previous['code']:
+            continue
+        older = previous['rows'][index]
+        if (previous['started'] >= current['started'] or any(
+                side['checked_at'] is not None and side['checked_at'] >= current['started']
+                for side in (older['echo'], older['ipv6']))):
+            continue
+        link = conn.execute('SELECT proof FROM private_family_links WHERE id=? AND run=?',
+                            (item['id'], current['run'])).fetchone()
+        if link and link[0] == _link_tag(conn, item, current['run'], previous['run']):
+            yield index, current, previous
 
 
 def paired_runs(connections, items, *, evidence=None):

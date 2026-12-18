@@ -35,28 +35,37 @@ def _check_pins(data, owner):
     _require(version != highest or digest == _sha(_json(record)), 'catalog_mismatch')
 
 
-def _review(args, data, path):
-    publishers = (data / region_options.PUBLIC_KEY, data / 'asset-publisher.pub')
-    keys = [_stamp(path) for path in publishers]
+def _review(args, data, path, reviewed):
+    revision, expected = reviewed or (None, None)
+    tracked = [data / region_options.PUBLIC_KEY, data / 'asset-publisher.pub']
+    if reviewed:
+        # Invalidate Desktop approval even on a byte-identical file replacement.
+        tracked.append(presets._directory(data) / presets._release_name(revision, expected))
+    stamps = [_stamp(p) for p in tracked]
     key = region_options._publisher(data, args.public_key)
-    code, release, digest = presets._installed_country(data, args.country, key, None, None)
+    code, release, digest = presets._installed_country(data, args.country, key, None, expected)
+    if reviewed:
+        _require(release['revision'] == revision, 'revision_changed')
     item = release['countries'][code]
     _require('asset_mirrors' in item, 'asset_mirrors_unavailable')
     stamp = _stamp(path)
     owner, identity = panel._mirror_source(data)
     _check_pins(data, owner)
     raw = _read_bounded(path, 2048, 'invalid_mirror_plan')
-    _require(stamp and stamp == _stamp(path) and keys == [_stamp(p) for p in publishers], 'changed_file')
+    _require(stamp and stamp == _stamp(path) and stamps == [_stamp(p) for p in tracked], 'changed_file')
     new = dict(version=owner['version'], catalog_sha256=owner['catalog_sha256'], mirrors=item['asset_mirrors'])
     result = dict(country=code, revision=release['revision'], release_sha256=digest,
                   publisher_sha256=_sha(bytes.fromhex(key)), expires_at=release['expires_at'],
                   warning=item['warning'][args.language], asset_publisher_sha256=owner['publisher'],
                   previous_sha256=_sha(raw), plan=new, changed=owner['mirrors'] != new['mirrors'])
-    approval = _sha(_json(['region-asset-mirrors-v1', str(data), identity, stamp, keys, args.language, result]))
+    if reviewed:
+        # Only the Desktop owner dialog needs the full current destinations.
+        result['previous_mirrors'] = owner['mirrors']
+    approval = _sha(_json(['region-asset-mirrors-v1', str(data), identity, stamp, stamps, args.language, result]))
     return result, approval, identity, stamp
 
 
-def run(args):
+def run(args, *, reviewed=None):
     """The regional install lock also serializes reviewed mirror changes."""
     try:
         data = dist._local(files.local_path(args.data))
@@ -64,12 +73,12 @@ def run(args):
         _require(_stamp(data, folder=True), 'data_required')
         folder = dist._local(presets._directory(data))
         if args.confirm_mirrors is None:
-            result, approval, _, _ = _review(args, data, path)
+            result, approval, _, _ = _review(args, data, path, reviewed)
             return dict(result, status='preview', preview_sha256=approval)
 
         _require(len(args.confirm_mirrors) == 1, 'invalid_arguments')
         with presets._install_lock(folder, blocking=False), files._directory(data) as fd:
-            result, approval, identity, stamp = _review(args, data, path)
+            result, approval, identity, stamp = _review(args, data, path, reviewed)
             _require(args.confirm_mirrors[0].lower() == approval, 'plan_changed')
             if not result['changed']:
                 return dict(result, status='unchanged')
@@ -78,7 +87,7 @@ def run(args):
                 _require(identity == (info.st_dev, info.st_ino), 'changed_file')
 
             def recheck():
-                _require(_review(args, data, path)[1] == approval, 'plan_changed')
+                _require(_review(args, data, path, reviewed)[1] == approval, 'plan_changed')
 
             geoip._replace((fd, identity), path, _json(result['plan']), stamp, recheck)
             try:

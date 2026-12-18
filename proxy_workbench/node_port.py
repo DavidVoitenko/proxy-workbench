@@ -50,7 +50,7 @@ def _parser():
         help='Append a private local .conf for checks, --serve or exports. Repeat for up to eight input rows total')
     add('--target', required=True, action=once, help='One to eight comma-separated HTTPS hostnames you operate, port 443')
     add('--resumable', action='store_true', help='Issue a receipt to continue a check or select one passed row')
-    add('--resume', action=once, metavar='RECEIPT', help='Review only unfinished rows of an interrupted check')
+    add('--resume', action=once, metavar='RECEIPT', help='Review only unfinished services and rows of an interrupted check')
     add('--from-check', action=once, metavar='RECEIPT',
         help='Use a fresh checked_receipt with --serve N or a mixed-source --android-pool')
     add('--serve', metavar='ROWS', action=once,
@@ -129,7 +129,7 @@ def _with_origins(args, emit):
         for name in ('rows', 'completed'):
             if name in event:
                 event[name] = [located(row) for row in event[name]]
-        for name in ('selected_check', 'measurement'):
+        for name in ('selected_check', 'measurement', 'partial'):
             if name in event:
                 event[name] = located(event[name])
         emit(**event)
@@ -463,7 +463,8 @@ def _subscription(args, sources, emit, cancelled):
         # Keep the first preview's clock. A GET approval must never start a node.
         _, issued, nonce, _ = token.split('.')
         confirm = _token(raw, ['check', scope], int(issued), nonce)
-        emit(ok=True, state='preview', requests=len(names) if serving else len(pending) * len(names),
+        requests = len(names) if serving else len(pending) * len(names) - len(series.prefix)
+        emit(ok=True, state='preview', requests=requests, **series.preview(),
              direct_gets=len(locations),
              completed=series.previous, rows=[dict(row=i, protocol=n.kind) for i, n in pending],
              confirm=confirm, **details)
@@ -664,19 +665,21 @@ def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None
             try:
                 return _run(args, runtime, emit, cancelled, password, rows, sources)
             except VpnError as exc:
-                if (rows and not args.serve and has_lists and getattr(args, 'android_pool', None) is None
+                series = getattr(args, 'series', None)
+                if (series and (rows or series.partial) and not args.serve and getattr(args, 'android_pool', None) is None
                         and exc.code in ('interrupted', 'core_stopped', 'core_start_failed', 'core_timeout')):
-                    emit(state='interrupted', **args.series.report(rows))
+                    emit(state='interrupted', **series.report(rows))
                 raise
         with wireguard_port._signals() as stop:
             rows = []
             try:
                 return _run(args, runtime, emit, lambda: bool(stop), None, rows, sources)
             except VpnError as exc:
-                if (not rows or args.serve or args.tun or args.export_port or args.android_pool or exc.code not in
+                series = getattr(args, 'series', None)
+                if (not (rows or series and series.partial) or args.serve or args.tun or args.export_port
+                        or args.android_pool or exc.code not in
                         ('interrupted', 'core_stopped', 'core_start_failed', 'core_timeout')):
                     raise
-                series = getattr(args, 'series', None)
                 emit(ok=False, state='interrupted', code=exc.code, rows=rows,
                      **(series.report(rows) if series else {}))
                 return 2
@@ -709,7 +712,9 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
     if args.confirm is None:
         if args.password_stdin:
             raise VpnError('review_required')
-        emit(ok=True, state='preview', core=pin[2], target=args.target, requests=1 if ordered else len(selected) * len(names),
+        requests = 1 if ordered else len(selected) * len(names) - (len(series.prefix) if series else 0)
+        emit(ok=True, state='preview', core=pin[2], target=args.target, requests=requests,
+             **(series.preview() if series else {}),
              rows=[dict(row=i, protocol=n.kind) for i, n in selected],
              port=args.port or 0, seconds=seconds, confirm=token, **port_info,
              **(dict(host=_LOCAL, max_tcp_checks=sum(n.kind not in _QUIC for _, n in selected))
@@ -786,8 +791,15 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
                         series.claim()
                         if hasattr(args, 'panel_source'):
                             emit(state='claimed')
+                # A verified prefix belongs only to the first pending row.
+                # Port and export actions always start with an empty prefix.
                 checks = []
-                for name, address in zip(names, addresses, strict=True):
+                if series and series.partial:
+                    if series.partial['row'] != index or secret or android is not None:
+                        raise VpnError('resume_changed')
+                    checks.extend(series.prefix)
+                offset = len(checks)
+                for name, address in zip(names[offset:], addresses[offset:], strict=True):
                     if checks:
                         current()
                         if child.poll() is not None:
@@ -795,6 +807,10 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
                     checks.append(_probe(name, port, password, tls_context, address))
                     if checks[-1]['result'] != 'passed':
                         break
+                    if series and not secret and android is None and len(checks) < len(names):
+                        series.save_prefix(index, checks)
+                if series:
+                    series.partial = None
                 if len(names) == 1:
                     measurement = checks[0]
                 else:
@@ -822,6 +838,9 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
                 with _listener(runtime, core, node, args.target, number, secret, None) as (child, port):
                     current()
                     hold(child, port)
+    if series and not args.serve and android is None:
+        # Listener shutdown can outlast the remaining approval window.
+        current()
     total = series.total if series and not args.serve and android is None else len(selected)
     success = (rows[-1]['result'] == 'passed' if ordered else
                len(rows) == total and all(row['result'] == 'passed' for row in rows))

@@ -222,9 +222,18 @@ def _union_page(page, query):
         raise apiv1.field_error('until_unique', 'exceeds the combined job limits')
     if min(caps) < minimum:
         raise apiv1.field_error('min_per_job', 'exceeds an individual job limit')
-    union = unique_matches(selections, target, query.get('sort'), minimum)
+    # Count only the admitted, capped lists after the final expiry pass.
+    # A full count can still hide a quota conflict between overlapping jobs.
+    addresses = set()
+    for item in selections:
+        addresses.update(row['proxy'] for row in item['items'])
+        if len(addresses) >= target:
+            break
+    found = min(target, len(addresses))
+    union = None
+    if found == target and all(item['found'] >= minimum for item in selections):
+        union = unique_matches(selections, target, query.get('sort'), minimum)
     if union is None:
-        found = min(target, len({row['proxy'] for item in selections for row in item['items']}))
         union = dict(type='matches.union', ready=False, as_of=selections[0]['as_of'],
                      found=found, missing=target - found, reused=0, items=[])
     else:

@@ -1,4 +1,60 @@
-# IPRoyal Datacenter
+# IPRoyal providers
+
+## Connect IPRoyal Residential by API
+
+**Source checkout after 3.2.0b7.** Use this option for your own IPRoyal
+Residential sub-users. For Datacenter orders, follow the [local export
+instructions](#connect-a-local-export) below. Both connections can coexist.
+
+1. Open **Sources → Providers → IPRoyal Residential**. Choose the store
+   that will hold your API token and the imported sub-user logins. Use
+   **This session** for temporary access. Unlock the encrypted file first
+   if you want automatic refreshes to continue after a restart.
+2. Enter your [Residential API token](https://docs.iproyal.com/proxies/residential/api)
+   and choose one of the [documented proxy endpoints](https://docs.iproyal.com/proxies/residential/proxy/making-requests).
+   Workbench uses `geo.iproyal.com` with HTTP on port 12321 or SOCKS5
+   on 32325. The choice applies to every login in this connection. Proxy
+   credentials on either transport can travel unencrypted to the gateway.
+   Use a trusted network.
+3. Choose **Preview list**. This sends only read requests to the
+   [sub-user API](https://docs.iproyal.com/proxies/residential/api/sub-users).
+   Check the counts for sub-users with remaining traffic and the number
+   excluded. There is no gateway test, purchase or top-up. A positive
+   allowance is not proof of reachability. Manual matches are skipped.
+4. Select **Connect and import** within two minutes. In **My proxies**
+   check the imported accounts against a service you operate. Those
+   separate checks can consume provider traffic.
+5. Choose **Refresh IPRoyal Residential** or approve an optional refresh
+   interval. Review password changes, renamed logins or removals before
+   applying them. An empty, truncated or inconsistent list leaves the
+   saved accounts unchanged. If every sub-user has zero traffic, check
+   the balances in the provider dashboard before using old logins.
+   A disconnect removes the provider connection and leaves the imported
+   proxies as manual entries.
+
+### What the adapter reads
+
+The authenticated Desktop request to `/api/personal/provider-preview`
+takes `source` set to `iproyalresi`, `storage`, `key` and `protocol` set
+to `http` or `socks5`. Keep the key out of command arguments and logs.
+Only a GET to `https://resi-api.iproyal.com/v1/residential-subusers`
+carries the Bearer token. Workbench constructs each page URL itself,
+requests 20 rows per page and discards any returned cookies. It never
+uses a reply to choose an API or proxy destination.
+
+Limits per read are 1,000 rows including exhausted accounts, 50 pages,
+4 MiB and a 30-second budget. Workbench verifies page bounds, totals,
+unique sub-user hashes, usernames and nonnegative traffic readings. It
+uses the provider's sub-user hash as the identity, independently of the
+legacy numeric ID. Only a digest of that identity is kept in the index.
+A provider pause covers both protocol choices for the same token in
+this app session. See [delays and the calendar](provider-adapters.md#provider-refresh-calendar).
+
+The [integration checks](../tests/test_royal241.py) use synthetic accounts.
+A [loopback HTTPS test](../tests/test_royal_tls241.py) exercises two pages,
+a cookie and an interrupted response. Live service access was not tested.
+
+## IPRoyal Datacenter
 
 Desktop can keep saved logins in sync with a private **Formatted Proxy
 List** on this computer. You supply an updated export. Refresh reads it
@@ -83,7 +139,7 @@ proxies**. Paste or select the list, include the scheme for SOCKS5, review
 the counts and confirm. These entries stay manual. Change an existing
 password in **My proxies → Change password**.
 
-## Why the sync uses an export
+## Why Datacenter sync uses an export
 
 The [Datacenter API](https://docs.iproyal.com/proxies/datacenter/api)
 documents authentication. The [Get Orders and Get Order examples](https://docs.iproyal.com/proxies/datacenter/api/orders)

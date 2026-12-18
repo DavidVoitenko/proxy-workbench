@@ -79,6 +79,31 @@ hash and current mirror list. Keep the
 regional publisher key separate. If the workspace has `region-publisher.pub`,
 the supplied regional key must match it.
 
+### Compare and replace mirrors in Desktop
+
+1. Open **Signed regional presets** under the scan parameters. Enter your
+   country and regional public key, or leave the key blank to use
+   `region-publisher.pub`. Leave the file empty and choose **Preview preset**.
+   You can also start just after [installing a signed file](#import-a-signed-regional-update-in-desktop).
+   A file under review shows its recommendation but cannot change mirrors.
+2. If the installed country recommends mirrors, choose **Compare mirrors**.
+   Check both lists in order, including any custom HTTPS or CDN destinations
+   that would disappear. Verify the asset publisher fingerprint, catalog
+   version, catalog SHA-256 and current plan SHA-256. If the lists already
+   match, the app leaves the file untouched.
+3. Choose **Replace mirror list** and confirm the entire replacement.
+   Cancel to keep the current plan. Desktop rechecks the signed package,
+   country, keys and local plan before writing `asset-mirrors.json`.
+   If a file or selection changes, repeat the review. Both publisher keys,
+   the approved version and catalog hash, and current and previous catalogs
+   stay intact. No download or scan starts.
+
+**Apply to form** works independently, including when the recommendation
+or local asset plan is missing. **Undo changes** affects only the form.
+To restore a previous mirror order, keep a copy of your approved plan.
+
+### Compare and replace mirrors on the command line
+
 ```sh
 proxy-workbench region-presets asset-mirrors --data ./data --public-key "$PUBLIC_KEY" \
   --country DE --language en
@@ -353,8 +378,9 @@ needed. Desktop never starts a check during import.
    leave the file selection empty and choose **Preview preset**.
 4. Check the installed and incoming revisions, expiry, and the added,
    removed and changed countries. Open **Compare settings by country**
-   for differences from the installed catalog. Changes to warnings and
-   DNS Lab references are flagged. DNS approval remains separate.
+   for differences from the installed catalog. The comparison flags changes
+   to warnings, DNS Lab references and recommended asset mirrors. DNS approval
+   and [mirror replacement](#compare-and-replace-mirrors-in-desktop) remain separate.
    Read the selected country's warning and compare the proposed timeout,
    request rate, worker count, response byte limit and request profile with
    the current form. The warning appears in Russian for the Russian

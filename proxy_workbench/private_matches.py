@@ -321,7 +321,13 @@ def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum, 
         # the sample, leaving the remaining payloads to the admission step.
         sample = conn.execute(f"SELECT {fields},{network} {source} LIMIT 32",
                               (identity.network_id, *values)).fetchall()
-        if len(sample) == 32 and not any(row[-1] for row in sample):
+        if len(sample) < 32:
+            # The probe exhausted the join. As in _filtered_hints, this
+            # prefix cannot reach compaction. Leave all ties to admission.
+            hints = (('', None, endpoint, token, timing, observed, False, same)
+                     for endpoint, token, timing, observed, same in sample)
+            return _rank_hints(hints, dense, valid_after, poll_at, maximum, limit)
+        if not any(row[-1] for row in sample):
             return None
         latencies = [quick_find._latency_hint(timing)
                      for _, token, timing, _, same in sample if token and same]

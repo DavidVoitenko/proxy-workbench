@@ -16,6 +16,7 @@ from .reference_store import ReferenceError
 
 
 _MATCHES = {'both': 'both_ipv6', 'exit': 'exit_ipv6', 'site': 'target_ipv6'}
+_TWO_RUNS = {'two_' + mode for mode in _MATCHES}
 
 
 def _parser():
@@ -200,6 +201,7 @@ def _export_site(args, path, transfer, output):
 
 def desktop_tokens(desk, items, runs):
     """Attach mode-specific choices to the existing private history, without resolving credentials."""
+    from .personal_history_family import consecutive
     if not any(run.get('site_echo') for run in runs):
         return
     try:
@@ -209,6 +211,7 @@ def desktop_tokens(desk, items, runs):
         return
     bindings = [[item['storage'], item['id'], item['revision'], item['proxy'], item['auth']] for item in items]
     scope = reference_store._digest(json.dumps([bindings, rules.digest]))
+    revisions = {}
     for run in runs:
         if not run.get('site_echo'):
             continue
@@ -216,6 +219,8 @@ def desktop_tokens(desk, items, runs):
         # the visible snapshot before exporting, even for an untouched row.
         snapshot = [(row['echo'], row['ipv6']) for row in run['rows']]
         revision = reference_store._digest(json.dumps([scope, run['run'], run['code'], run['started'], snapshot]))
+        revisions[run['run']] = revision
+        run['repeated_positions'] = {key: [] for key in _MATCHES.values()}
         for item, row in zip(items, run['rows'], strict=True):
             if (item['status'] in ('expired', 'delete_pending', 'unavailable') or item['over_limit']
                     or rules.match(item['proxy'])):
@@ -227,6 +232,19 @@ def desktop_tokens(desk, items, runs):
                 for mode, key in _MATCHES.items() if row['position'] in run['matching_positions'][key]
             }
 
+    # One independent match for the same requirement in each of the last two runs.
+    # Bind both snapshots so that even a successful recheck needs a new preview.
+    for index, latest, prior in consecutive(desk._db, items, runs):
+        row = latest['rows'][index]
+        position = row['position']
+        for mode, key in _MATCHES.items():
+            if all(position in run['matching_positions'][key] for run in (latest, prior)):
+                latest['repeated_positions'][key].append(position)
+                row['previous_started'] = prior['started']
+                if mode in row.get('export_tokens', {}):
+                    proof = [revisions[latest['run']], revisions[prior['run']], position, 'two_' + mode]
+                    row['export_tokens']['two_' + mode] = reference_store._digest(json.dumps(proof))[:32]
+
 
 def desktop_export(desk, items, body):
     """Release exactly the reviewed rows from one site + echo run, under the desk lock."""
@@ -234,7 +252,8 @@ def desktop_export(desk, items, body):
     mode, tokens = body.get('require'), body.get('select')
     confirm = body.get('confirm_credentials', False)
     if (body.keys() - {'confirm_credentials'} != {'ids', 'expected_accesses', 'run', 'require', 'select'}
-            or len(items) > MAX_ROWS or type(mode) is not str or mode not in _MATCHES
+            or len(items) > MAX_ROWS or type(mode) is not str
+            or mode not in _MATCHES and mode not in _TWO_RUNS
             or type(confirm) is not bool or type(tokens) is not list or not 1 <= len(tokens) <= len(items)
             or any(type(token) is not str for token in tokens) or len(set(tokens)) != len(tokens)):
         raise personal.PersonalError('invalid_selection')
@@ -244,18 +263,22 @@ def desktop_export(desk, items, body):
         run = next((r for r in runs if r['run'] == body['run'] and r.get('site_echo')), None)
         if not run:
             raise personal.PersonalError('family_export_changed')
-        desktop_tokens(desk, current, [run])
-        choices = {row['export_tokens'][mode]: item for item, row in zip(current, run['rows'], strict=True)
+        desktop_tokens(desk, current, runs if mode in _TWO_RUNS else [run])
+        choices = {row['export_tokens'][mode]: (item, row) for item, row in zip(current, run['rows'], strict=True)
                    if mode in row.get('export_tokens', {})}
         if not choices.keys() >= set(tokens):
             raise personal.PersonalError('family_export_changed')
-        chosen = [choices[token] for token in tokens]
+        chosen = [choices[token][0] for token in tokens]
         if any(item['storage'] == 'file' for item in chosen):
             try:
                 desk._file.require_current(desk._file.unlock_id)
             except (OSError, file_vault.VaultError):
                 raise personal.PersonalError('vault_changed') from None
-        if not 0 <= time.time() - run['started'] <= personal_history_family._MAX_GAP:
+        starts = [run['started']]
+        if mode in _TWO_RUNS:
+            starts.extend(choices[token][1]['previous_started'] for token in tokens)
+        now = time.time()
+        if not all(0 <= now - started <= personal_history_family._MAX_GAP for started in starts):
             raise personal.PersonalError('family_export_changed')
         return chosen
 

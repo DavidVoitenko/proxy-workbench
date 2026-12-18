@@ -120,7 +120,7 @@ def _parallel_desktop(data, plan, guard):
             raise
 
 
-def run(args):
+def run(args, *, active=None):
     """A failed preparation never releases a partial set of installation approvals."""
     phase = 'plan'
     kind = None
@@ -133,6 +133,8 @@ def run(args):
 
         def guard():
             _require(_plan(args)[1] == digest, 'download_plan_mismatch')
+            if active is not None:
+                active()
 
         def asset_guard():
             nonlocal kind

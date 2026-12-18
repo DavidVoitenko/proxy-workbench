@@ -15,6 +15,8 @@ description: Установка, первая проверка личного с
 
 ## Установка Proxy Workbench
 
+**После 3.2.0b7 в исходниках.** В «Подписанных пакетах данных» можно [вместе подготовить Desktop, ядро и данные](asset-catalog.md#prepare-updates-in-desktop). Предпросмотр не начинает загрузку. Перед сменой зеркал [сравните списки для своей страны](region-presets.md#compare-and-replace-mirrors-in-desktop).
+
 **Предварительная версия 3.2.0b7.** Скачайте wheel и `SHA256SUMS` со [страницы предрелиза](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0b7). Сверьте контрольную сумму wheel и активируйте отдельное виртуальное окружение Python 3.11+. Используйте новую папку данных. Сохраните независимую копию обычной рабочей папки.
 
 ```sh
@@ -144,6 +146,8 @@ proxy-workbench
 <a id="check"></a>
 
 ## Первая проверка
+
+**После 3.2.0b7 в исходниках.** В «Провайдерах» [подключите IPRoyal Residential](personal.ru.md#подключение-провайдера) по API-токену. Для Datacenter по-прежнему нужен локальный файл. Для сохранённого задания [сравните DNS и HTTPS](target-health.md#compare-a-job-with-saved-dns-replies) командой `service-evidence --batch` с двумя локальными файлами измерений.
 
 **3.2.0b7.** [Proxy-Cheap и Proxy-Seller](provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) могут продолжить загрузку списка после обрыва, если открыт зашифрованный файл с аккаунтом и сервер поддерживает диапазоны байтов. В «Результатах» можно [сравнить два сохранённых обмена](owner-fetch.md#inspect-saved-exchanges-in-desktop) без повторных запросов.
 
@@ -344,6 +348,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Подключить приложение к шлюзу
 
+**После 3.2.0b7 в исходниках.** При [продолжении проверки узла](personal-nodes.md#resume-at-the-next-service) работа начинается с первого неподтверждённого сервиса. Перед открытием порта все цели проверяются заново. В отдельном Android-клиенте можно [выбрать приложения на один сеанс](personal-vpn-android.md#choose-apps-for-one-session). Остальные приложения используют обычную сеть.
+
 **3.2.0b7.** В «Личных узлах» доступен импорт [списка выходов sing-box](personal-nodes.md#import-a-sing-box-json-list). На [Android](personal-vpn-android.md#switch-servers-without-disconnecting) выберите сервер и подтвердите переход. При неудачной проверке трафик блокируется до ручного повтора или отключения.
 
 **Рабочая ветка.** На Android после отключения можно [сделать сервер первым или исключить его](personal-vpn-android.md#edit-the-saved-pool). На Mac [сохраните подключения IKEv2 под разными именами](personal-vpn-macos.md#switching-connections) и примените выбранное в macOS перед подключением.
@@ -528,6 +534,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Получить результаты через локальный API
 
+**После 3.2.0b7 в исходниках.** В ProxyBroker добавлен [фильтр сохранённых HTTP-измерений](proxybroker.md#filter-by-saved-http-level). Уровень относится к предыдущей проверке на вашем эхо-сервисе.
+
 **3.2.0b7.** Команда `region-presets asset-mirrors` показывает [зеркала для выбранной страны](region-presets.md#choose-asset-mirrors-by-country). Применение подписанной рекомендации нужно подтвердить отдельно. Затем сверьте новый план загрузки.
 
 **Рабочая ветка.** В `find` и `grab` можно отбирать локальные результаты по [JSON-отчёту ProxyBroker](proxybroker.md#reuse-a-saved-json-report). Отчёт задаёт адреса и порты, актуальные замеры берутся из Workbench.
@@ -668,6 +676,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 <a id="export"></a>
 
 ## Выгрузить результаты
+
+**После 3.2.0b7 в исходниках.** В истории парных проверок можно [выбрать доступы с двумя подтверждениями IPv6](personal-history.md#download-rows-confirmed-in-the-last-two-runs). Нужны сопоставимые результаты текущего сеанса.
 
 **3.2.0b7.** Добавьте [проверенные записи MTProto на страницу SOCKS5](telegram-profile.md#add-mtproto-to-the-desktop-page). В загруженном HTML есть открытые пароли. При [переиздании комплектов](device-bundle.md#reissue-different-selections-after-an-update) подтверждайте новые пропуски отдельно для каждого получателя.
 

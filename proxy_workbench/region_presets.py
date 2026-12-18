@@ -209,8 +209,12 @@ def _latest(folder):
     return folder / max(names)
 
 
+def _release_name(revision, digest):
+    return f"{revision:016d}-{digest}.json"
+
+
 def _filename(payload, raw):
-    return f"{payload['revision']:016d}-{hashlib.sha256(raw).hexdigest()}.json"
+    return _release_name(payload['revision'], hashlib.sha256(raw).hexdigest())
 
 
 def _stored_release(path, public_key):

@@ -49,7 +49,7 @@ class _Batch:
         self.total = total
         self.subscription = subscription
         self.mixed = mixed
-        self.receipt = self.expires = None
+        self.receipt = self.expires = self.partial = None
         self.rows = []
         self.interrupted = False
         self.stale = False
@@ -67,12 +67,15 @@ class _Batch:
 
     def view(self, app):
         valid = self.valid(app)
+        can_select = valid and bool(self.receipt) and any(r['result'] == 'passed' for r in self.rows)
         return dict(batch=self.id, total=self.total, rows=list(self.rows), stale=not valid,
-                    **({'subscription': True, 'can_select': valid and bool(self.receipt)} if self.subscription else {}),
+                    **({'subscription': True} if self.subscription else {}),
+                    **(dict(can_select=can_select) if self.subscription or self.expires is not None else {}),
                     **({'mixed': True} if self.mixed else {}),
+                    **(dict(partial=self.partial, expires_at=self.expires) if valid and self.partial else {}),
                     **({'files': len(self.add_conf) + 1} if self.add_conf else {}),
                     interrupted=self.interrupted, resume=valid and self.interrupted
-                    and (not self.subscription or self.receipt is not None)
+                    and (self.receipt is not None or not self.subscription and self.expires is None)
                     and len(self.rows) < self.total and not any(
                         r['result'] == 'target_refused' for r in self.rows))
 
@@ -120,6 +123,8 @@ class Panel:
         handle = secrets.token_hex(32)
         self.review = (handle, args, *binding, time.monotonic() + 60)
         extra = {}
+        if 'partial' in result:
+            extra.update(partial=result['partial'], expires_at=result['expires_at'])
         if args.direct_gets:
             extra.update(subscription=True, fetch_only=result['state'] == 'subscription_preview',
                          direct_gets=args.direct_gets, check_only=args.serve is None and args.android_pool is None,
@@ -164,13 +169,17 @@ class Panel:
                     if self.batch is not None and not ordered:
                         record = dict(row['measurement'], checked_at=int(time.time()))
                         self.batch.rows.append(record)
+                        self.batch.partial = None
+                        self.batch.receipt = None
                         if not cancelled():
                             self.status.update(rows=list(self.batch.rows), total=self.batch.total)
                     return
-                if (self.batch is not None and args.direct_gets and not args.serve
+                if (self.batch is not None and (args.direct_gets or args.resumable) and not args.serve
                         and row['state'] in ('checked', 'interrupted')):
-                    self.batch.receipt = row.get('checked_receipt') or row.get('resume')
-                    self.batch.expires = row.get('expires_at')
+                    if row.get('expires_at'):
+                        self.batch.receipt = row.get('checked_receipt') or row.get('resume')
+                        self.batch.expires = row['expires_at']
+                        self.batch.partial = row.get('partial')
                     if row['state'] == 'interrupted':
                         return
                 if cancelled():
@@ -181,12 +190,13 @@ class Panel:
                     selection = dict(selection='first_reachable', skipped=row['skipped'],
                                      untried=args.candidates[len(row['rows']):])
                 if row['state'] == 'checked':
-                    if args.direct_gets:
+                    if args.direct_gets or args.resumable:
                         # Only the owner process keeps the CLI's one-use receipts.
                         row = dict(state='checked', ok=row['ok'], skipped=row['skipped'])
                     row.update(rows=list(self.batch.rows), total=self.batch.total, **selection)
                     if not ordered:
-                        row['ok'] = all(r['result'] == 'passed' for r in self.batch.rows)
+                        row['ok'] = (row['ok'] and len(self.batch.rows) == self.batch.total
+                                     and all(r['result'] == 'passed' for r in self.batch.rows))
                 if row['state'] == 'listening':
                     if ordered:
                         selection.update(active_row=row['active_row'], protocols=row['protocols'], seconds=row['seconds'])
@@ -383,6 +393,9 @@ class Panel:
                 args.panel_source = None
                 args.panel_paths = extra_paths
                 args.resume_after = 0
+                if not subscription and action in ('preview', 'resume') and not row and ',' in target:
+                    args.panel_epoch = generation
+                    args.resumable = True
                 if action not in ('preview', 'subscription_preview'):
                     batch = self.batch
                     if (not batch or batch.subscription != subscription or batch.mixed != mixed
@@ -403,14 +416,19 @@ class Panel:
                             args.from_check = batch.receipt
                         else:
                             raise VpnError('invalid_row')
-                    elif batch.add_conf != add_conf:
+                    elif batch.add_conf != add_conf or batch.expires is not None and not batch.receipt:
                         raise VpnError('stale_review')
                     elif action == 'resume':
                         if row or not batch.view(app)['resume']:
                             raise VpnError('stale_review')
                         args.resume_after = len(batch.rows)
+                        if args.resumable:
+                            args.resume = batch.receipt
                     elif not android and not any(r['row'] == row and r['result'] == 'passed' for r in batch.rows):
                         raise VpnError('stale_review')
+                    elif action == 'from_row' and batch.receipt:
+                        args.panel_epoch = generation
+                        args.from_check = batch.receipt
                     args.panel_source = batch.source
                 result = {}
                 node_port._execute(args, emit=result.update, cancelled=lambda: False)
@@ -496,12 +514,15 @@ class Panel:
                 self.job = None
 
     def _begin_batch(self, args):
-        if args.resume_after:
+        if args.resume_after or args.resume:
             self.batch.interrupted = False
-            self.batch.receipt = None
+            if args.direct_gets:
+                self.batch.receipt = self.batch.partial = None
         else:
             self.batch = _Batch(args.panel_source, self.binding, args.reviewed_total,
                                 subscription=bool(args.direct_gets), mixed=args.mixed, add_conf=args.panel_paths)
+            if args.resumable and not args.direct_gets:
+                self.batch.expires = args.series.issued + 300
 
     def _start(self, app, args, binding, session, fetching):
         self.password = secrets.token_urlsafe(32) if args.serve and not fetching else None

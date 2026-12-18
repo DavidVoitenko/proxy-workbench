@@ -203,7 +203,7 @@
     table.querySelector('thead').after(privateRows);
   }
   let latest = null;
-  const canExport = () => !latest?.subscription && (latest?.files || 1) === 1 + (additional().add_conf?.length || 0);
+  const canExport = () => !latest?.subscription && latest?.can_select !== false && (latest?.files || 1) === 1 + (additional().add_conf?.length || 0);
   const canAndroid = () => latest?.mixed ? mixed() && latest.can_select : !subscription() && canExport();
   include.addEventListener('change', () => {
     renderResultsRows();
@@ -224,12 +224,17 @@
     if (!running()) current = {};
     render();
   }
+  function nextService(review) {
+    return text('nextService', {row:review.partial.row, index:review.partial.next_service,
+      time:new Date(review.expires_at * 1000).toLocaleTimeString(lang)});
+  }
   function message() {
     if (current.state === 'android_exported') return text('androidDone');
     if (current.state === 'android_failed') return text('androidFailed');
     if (current.state === 'exported') return text('tunDone');
     if (current.state === 'tun_failed') return text('tunFailed');
     if (current.state === 'error') {
+      if (current.code === 'resume_changed' && !subscription()) return shared('changed');
       if (['subscription_changed', 'resume_changed'].includes(current.code) ||
           subscription() && ['review_changed', 'profile_changed'].includes(current.code)) return text('listsChanged');
       if (['confirmation_used', 'row_not_passed'].includes(current.code)) return text('outdated');
@@ -259,7 +264,8 @@
     if (current.state === 'stopping' || busy) return shared('busy');
     if (!token && latest?.stale) return text('outdated');
     if (!token && latest?.interrupted)
-      return text('interrupted', {done:latest.rows.length, total:latest.total});
+      return text('interrupted', {done:latest.rows.length, total:latest.total}) +
+        (latest.partial ? ' · ' + nextService(latest) : '');
     if (current.state === 'closed') return text('closed');
     if (current.rows?.some(row => row.result === 'target_refused')) return text('refused');
     if (current.state === 'checked' && current.selection === 'first_reachable') return text('orderFailed');
@@ -320,7 +326,7 @@
         if (name === 'col-latency' && Number.isFinite(row.elapsed_ms))
           td.textContent = fmt(row.elapsed_ms) + ' ' + uiLabel('personal.ms');
         if (name === 'col-age') td.textContent = new Date(row.checked_at * 1000).toLocaleTimeString(lang);
-        if (name === 'col-actions' && row.result === 'passed' && !latest.stale && (!latest.subscription || latest.can_select)) {
+        if (name === 'col-actions' && row.result === 'passed' && !latest.stale && latest.can_select !== false) {
           const open = button(() => reviewSaved(row.row));
           open.classList.add('chip');
           open.textContent = text('openReview');
@@ -596,7 +602,8 @@
         summary.textContent = [...services, 'Mihomo ' + result.core].join(' · ');
         if (result.route) summary.textContent += ' · TCP 443 · ' + result.platform;
         if (result.requests && result.selection !== 'first_reachable') summary.textContent += ' · ' + text('requests', {count:result.requests});
-        expired = setTimeout(reset, 60000);
+        if (result.partial) summary.textContent += ' · ' + nextService(result);
+        expired = setTimeout(reset, result.partial ? Math.min(60000, result.expires_at * 1000 - Date.now()) : 60000);
       } else {
         summary.textContent = '';
         if (result.state !== 'fetching') chosen = '';

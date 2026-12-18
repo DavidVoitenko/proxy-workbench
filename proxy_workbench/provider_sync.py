@@ -12,12 +12,13 @@ import threading
 import time
 
 from . import db, personal, provider_decodo, provider_iproyal, provider_lists, provider_sync_pages, providers
+from . import provider_iproyal_residential as royal
 from . import secrets as vaults
 
 
 SOURCE = 'webshare'
 LABELS = {'webshare': 'Webshare', 'proxycheap': 'Proxy-Cheap', 'proxyseller': 'Proxy-Seller',
-          'decodo': 'Decodo', 'iproyal': 'IPRoyal Datacenter'}
+          'decodo': 'Decodo', 'iproyal': 'IPRoyal Datacenter', royal.SOURCE: 'IPRoyal Residential'}
 INTERVAL = 3600
 DEFAULT_MINUTES = INTERVAL // 60
 MIN_MINUTES = 15
@@ -663,6 +664,10 @@ class Sync:
                     status['error'] = ''
                 else:
                     status['rate_limited_until'] = until
+            if source == royal.SOURCE:
+                protocol = next(iter(links), '').partition('.')[0]
+                if protocol in royal.PORTS:
+                    status['gateway'] = f'{protocol}://{royal.GATEWAY}:{royal.PORTS[protocol]}'
             if source == 'decodo' and conn.execute(
                     "SELECT 1 FROM sqlite_master WHERE type='table' AND name='provider_usage_snapshot'").fetchone():
                 usage = conn.execute('SELECT used_gb,limit_gb FROM provider_usage_snapshot WHERE source=?',
@@ -945,7 +950,7 @@ class Sync:
                             raise personal.PersonalError('provider_conflict')
                         list_proof, resuming_list, list_prefix = provider_sync_pages.begin_list(store, account, payload)
                 # Share the hold across proxy logins using the same API key.
-                api_key = key.partition('\n')[0] if source in ('proxycheap', 'decodo') else key
+                api_key = key.partition('\n')[0] if source in ('proxycheap', 'decodo', royal.SOURCE) else key
                 pause_key = source, hmac.digest(self._pause_secret, api_key.encode('utf-8', 'surrogatepass'), 'sha256')
                 now = time.time()
                 self._pauses = {k: pause for k, pause in self._pauses.items() if pause[0] > now}
@@ -982,7 +987,7 @@ class Sync:
             # Do not keep the GUI lock while waiting for an external service.
             options = {'data': self.desk.path.parent} if source == 'iproyal' else {'transport': self.transport}
             if adapter in (providers.webshare, provider_lists.proxycheap, provider_lists.proxyseller,
-                           provider_decodo.decodo, provider_iproyal.iproyal):
+                           provider_decodo.decodo, provider_iproyal.iproyal, royal.residential):
                 options['cancelled'] = lambda: (self.desk.closed or (batch is not None and batch.cancel.is_set())
                                                 or (pages is not None and pages.cancel.is_set()))
             if decodo_retry or (list_proof is not None and adapter in (
@@ -1050,6 +1055,10 @@ class Sync:
                 require_current = None
                 if source == 'iproyal':
                     rows, require_current = rows
+                residential = None
+                if source == royal.SOURCE:
+                    residential = dict(count=len(rows.rows), empty=rows.exhausted)
+                    rows = rows.rows
                 plan = _plan(store, rows, source)
                 plan.require_current = require_current
                 self._ready(plan)
@@ -1071,11 +1080,11 @@ class Sync:
                 review = account and summary['removed'] > 0 and (
                     batch is not None or _awaiting_review(conn, account)
                     or (pages and pages.public()['pages'] > 1)
-                    or source in ('proxycheap', 'proxyseller', 'iproyal') or summary['removed'] > summary['added'])
+                    or source in ('proxycheap', 'proxyseller', 'iproyal', royal.SOURCE) or summary['removed'] > summary['added'])
                 # A reused ID can point to a new endpoint or login. Those
                 # changes replace local accesses even with zero missing IDs.
                 if account and summary['changed'] and (
-                        source in ('proxyseller', 'decodo')
+                        source in ('proxyseller', 'decodo', royal.SOURCE)
                         or (source == 'proxycheap' and storage == 'file'
                             and (resuming_list or account['failure'] == 'provider_rate' or _awaiting_review(conn, account)))):
                     review = True
@@ -1105,6 +1114,8 @@ class Sync:
                 self.expiry.start()
                 if review:
                     summary['review_counts'] = plan.review_counts(summary)
+                if residential is not None:
+                    summary['residential'] = residential
                 return dict(ticket=ticket, review=bool(review), **summary)
         except Exception as exc:
             code = _failure(exc)
@@ -1268,7 +1279,11 @@ class Sync:
             if not isinstance(body.get('key'), str):
                 raise personal.PersonalError('provider_key')
             key = body['key']
-            if source == 'decodo':
+            if source == royal.SOURCE:
+                if set(body) != {'storage', 'source', 'key', 'protocol'}:
+                    raise personal.PersonalError('invalid_request')
+                key = royal.credentials(key, body['protocol'])
+            elif source == 'decodo':
                 if set(body) != {'storage', 'source', 'key', 'username', 'secret'}:
                     raise personal.PersonalError('invalid_request')
                 key = provider_decodo.credentials(key, body['username'], body['secret'])
@@ -1280,7 +1295,7 @@ class Sync:
                 raise personal.PersonalError('invalid_request')
             return self._fetch(storage, key, source=source)
         if ('key' in body or 'secret' in body or 'username' in body or 'protocol' in body
-                or (source == 'iproyal' and set(body) - {
+                or (source in ('iproyal', royal.SOURCE) and set(body) - {
                     'source', 'storage', 'confirm', 'ticket', 'automatic', 'interval_minutes'})):
             # Confirmation consumes exactly the key bound to its ticket.
             if action in ('provider-connect', 'provider-apply'):

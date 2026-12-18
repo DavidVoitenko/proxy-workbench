@@ -502,6 +502,33 @@ uncompressed HTTP 200.
    exit** → **Paired check history**. Choose the run by time and short
    code. Reading, filtering and exporting send no probes.
 
+##### Download rows confirmed in the last two runs
+
+In **Paired check history**, open the most recent site and echo run for
+the rows you want. In **Filter results**, choose one of these filters.
+
+| Filter | What must have succeeded in each run |
+| --- | --- |
+| **Last two runs · Echo saw IPv6** | The echo reported an IPv6 peer. |
+| **Last two runs · Site passed over IPv6** | The pinned HTTPS page passed, even if the echo saw IPv4. |
+| **Last two runs · Both IPv6 checks passed** | Both observations succeeded for that row in each run. |
+
+Check the previous start time beside each match. Mark the rows to include
+and choose **Download selected IPv6 matches (.txt)**. The same plaintext
+credential warning applies. Desktop checks both saved results again before
+releasing the file. Viewing and downloading make no new requests.
+
+Desktop compares the latest two recorded site and echo runs for each
+access revision. Both must have started within the past hour in this
+Desktop session, with the same URLs, pinned addresses, verified network
+and proxy connection path. The earlier observations must precede the
+second start. A recheck updates its own run and never supplies a second
+confirmation. A newer missing or failed required result blocks the row
+even if two older runs passed. Records without a verified link between runs
+remain available in the single-run view.
+
+##### Recheck individual measurements
+
 To repeat a failed or uncertain check, open the results or **Paired check
 history** within one hour of starting the run, in the same Desktop session.
 

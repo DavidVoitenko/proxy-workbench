@@ -687,7 +687,7 @@ def _service_pause(conn, scope, config, now):
                         f'Pending checks ({pending}) have no verdict. This stop provides no direct comparison.')
 
 
-def review(conn, scope, config, now, *, keys=None, desktop=False):
+def review(conn, scope, config, now, *, keys=None, desktop=False, dns=None):
     """Keep the original queue report. Optionally compare earlier complete jobs."""
     follow_up = _FollowUp(config['targets'])
     report, selected = _job(conn, scope, config, now, follow_up=follow_up)
@@ -698,8 +698,15 @@ def review(conn, scope, config, now, *, keys=None, desktop=False):
         for service in report['https_comparisons']:
             service['review'] = target_health_https.inconclusive('incomplete_interval')
         report['service_review'] = dict(report['diagnosis'], windows=[])
-        report['follow_up'] = follow_up.result(report)
-        return report
+    else:
+        _compare_jobs(conn, scope, config, now, keys, desktop, report, selected)
+    report['follow_up'] = follow_up.result(report)
+    if dns is not None:
+        dns.attach(report, selected, scope, config)
+    return report
+
+
+def _compare_jobs(conn, scope, config, now, keys, desktop, report, selected):
     # A family split needs only this queue. Recovery needs the preceding one.
     records = [selected]
     cutoff = selected['direct'] or selected['end']
@@ -747,8 +754,6 @@ def review(conn, scope, config, now, *, keys=None, desktop=False):
                 scoped['stopped_at'] = stopped
             scoped['diagnosis'] = target_health_diagnosis.with_connectivity(samples[-1]['diagnosis'], scoped)
             report['control_history'] = scoped
-    report['follow_up'] = follow_up.result(report)
-    return report
 
 
 def _peers(conn, scope, config, now, row, at, direct):

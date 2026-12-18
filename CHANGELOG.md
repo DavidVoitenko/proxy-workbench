@@ -4,6 +4,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- Read IPRoyal Residential sub-users by API token, including pagination, traffic eligibility and separate approval for changed access. Datacenter file import remains available.
+- Resume a private node check at the next unconfirmed service. Compare saved DNS and HTTPS evidence and export IPv6 results confirmed across two runs.
+- Reduce work for latency-filtered collection reads and group queries with a shortfall. Support filtering by a previously measured HTTP judge level.
+- Compare regional mirror plans and prepare signed components together in Desktop. Choose applications for one Android VPN session.
+
 ## [3.2.0b7] Preview
 
 Install the preview in a separate Python 3.11+ environment with a new data directory. This preview includes a wheel and a portable source ZIP. Native VPN clients are separate source projects.

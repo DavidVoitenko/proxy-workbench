@@ -6,8 +6,10 @@
   if (!anchor || inputs.some(input => !input)) return;
   const label = (key, values) => uiLabel('regionOptions.' + key, values);
   const local = (key, values) => uiLabel('presetLocal.' + key, values);
+  const mirrors = (key, values) => uiLabel('regionMirrors.' + key, values);
+  const language = () => lang === 'ru' ? 'ru' : 'en';
   const read = () => inputs.map(input => input.value);
-  const same = (a, b) => a.every((value, i) => value === b[i]);
+  const same = (a, b) => a.length === b.length && a.every((value, i) => value === b[i]);
 
   function node(tag, name, ...children) {
     const item = document.createElement(tag);
@@ -47,11 +49,16 @@
   const clear = control('button', 'clear', 'button', 'button light');
   const apply = control('button', 'apply', 'button', 'button primary');
   const undo = control('button', 'undo', 'button', 'button light');
+  const compare = control('button', 'preview-mirrors', 'button', 'button light');
+  const replace = control('button', 'apply-mirrors', 'button', 'button primary');
+  const mirrorPanel = node('section');
+  mirrorPanel.id = 'region-options-mirrors';
+  mirrorPanel.setAttribute('aria-live', 'polite');
   const preview = node('div'), message = node('p', 'hint');
   preview.id = 'region-options-preview';
   message.setAttribute('role', 'status');
   panel.append(title, node('div', 'accordion-content', hint, form, available, preview,
-    node('label', '', fileLabel, file), node('div', 'button-row', clear, show, install, apply, undo), message));
+    node('label', '', fileLabel, file), node('div', 'button-row', clear, show, install, apply, undo), message, mirrorPanel));
   anchor.after(panel);
 
   let review, previous, busy = false, writing = false, sequence = 0, notice = '';
@@ -75,9 +82,37 @@
       }
       if (change.warning_changed) list.append(node('li', '', local('warningChanged')));
       if (change.dns_lab_changed) list.append(node('li', '', local('dnsChanged')));
+      if (change.asset_mirrors_changed) list.append(node('li', '', mirrors('changed')));
       details.append(node('strong', '', code), list);
     }
     if (Object.keys(release.changes).length) preview.append(details);
+  }
+  function fullText(value) {
+    const code = node('code');
+    for (const part of value.match(/.{1,16}/g)) code.append(part, node('wbr'));
+    return code;
+  }
+  function renderMirrors() {
+    mirrorPanel.replaceChildren();
+    if (!review?.release.asset_mirrors) return;
+    const {release, comparison, encoded, mirrorNotice} = review;
+    const list = values => node('ol', '', ...values.map(value => node('li', '', fullText(value))));
+    mirrorPanel.append(node('h3', '', mirrors('title')), node('p', 'hint', mirrors(encoded ? 'install' : 'hint')));
+    if (comparison) {
+      mirrorPanel.append(node('p', '', mirrors('version', comparison.plan)),
+        node('p', 'hint', mirrors('publisher'), ' ', fullText(comparison.asset_publisher_sha256)),
+        node('p', 'hint', 'catalog.json · SHA-256 ', fullText(comparison.plan.catalog_sha256)),
+        node('p', 'hint', 'asset-mirrors.json · SHA-256 ', fullText(comparison.previous_sha256)),
+        node('strong', '', mirrors('current')), list(comparison.previous_mirrors));
+    }
+    mirrorPanel.append(node('strong', '', mirrors('proposed')), list(release.asset_mirrors));
+    if (encoded) return;
+    compare.textContent = mirrors('preview');
+    replace.textContent = mirrors('apply');
+    compare.disabled = replace.disabled = busy;
+    replace.hidden = !comparison?.changed;
+    mirrorPanel.append(node('div', 'button-row', compare, replace));
+    if (mirrorNotice) mirrorPanel.append(node('p', 'hint', mirrors(mirrorNotice)));
   }
   function render() {
     title.textContent = label('title');
@@ -99,6 +134,7 @@
     message.textContent = busy ? uiLabel('personal.working') :
       notice.startsWith('presetLocal.') ? uiLabel(notice) : notice ? label(notice) : '';
     preview.replaceChildren();
+    renderMirrors();
     if (!review) return;
     const {release, before} = review;
     const expires = new Date(release.expires_at * 1000).toLocaleString(lang);
@@ -115,8 +151,68 @@
       node('p', 'hint', local('digest'), ' ', node('code', '', release.digest.match(/.{1,8}/g).join(' '))),
       node('p', 'hint', local('countries'), ' ', release.countries.join(', ')));
     if (review.encoded) changes(release);
-    preview.append(node('p', 'text-muted-warn', release.warning[lang === 'ru' ? 'ru' : 'en']),
+    preview.append(node('p', 'text-muted-warn', release.warning[language()]),
       node('div', 'table-wrap', node('table', '', node('thead', '', header), body)));
+  }
+
+  async function mirrorRequest(applying) {
+    if (busy || !review?.release.asset_mirrors || review.encoded) return;
+    const {release, comparison, before} = review;
+    const matches = () => same(before, read()) && !file.files.length && review.key === key.value.trim() &&
+      release.country === country.value.trim().toUpperCase();
+    if (!matches()) return invalidate('changed');
+    const payload = {action:applying ? 'apply_mirrors' : 'preview_mirrors', country:release.country,
+      public_key:review.key, language:language(), revision:release.revision, digest:release.digest};
+    if (applying) {
+      if (!comparison?.changed) return;
+      const prompt = [mirrors('confirm', release), mirrors('version', comparison.plan),
+        'catalog.json · SHA-256 ' + comparison.plan.catalog_sha256, mirrors('current'),
+        ...comparison.previous_mirrors, mirrors('proposed'), ...comparison.plan.mirrors];
+      if (!window.confirm(prompt.join('\n'))) return;
+      payload.confirm = true;
+      payload.preview_sha256 = comparison.preview_sha256;
+    }
+    const ticket = ++sequence;
+    busy = true;
+    review.comparison = review.mirrorNotice = null;
+    render();
+    try {
+      const result = await api('/api/region-options', payload);
+      if (ticket !== sequence) return;
+      if (!matches() || payload.language !== language() || result.country !== release.country ||
+          result.revision !== release.revision || result.release_sha256 !== release.digest ||
+          result.publisher_sha256 !== release.publisher || result.expires_at !== release.expires_at ||
+          result.warning !== release.warning[payload.language]) return invalidate('changed');
+      if (applying) {
+        if (result.status !== 'applied' || result.previous_sha256 !== comparison.previous_sha256 ||
+            result.asset_publisher_sha256 !== comparison.asset_publisher_sha256 ||
+            result.plan.version !== comparison.plan.version || result.plan.catalog_sha256 !== comparison.plan.catalog_sha256 ||
+            !same(result.plan.mirrors, comparison.plan.mirrors)) return invalidate('changed');
+        review.mirrorNotice = result.storage_warning ? 'durability' : 'saved';
+        return;
+      }
+      const hash = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
+      const prior = result.previous_mirrors, proposed = result.plan?.mirrors;
+      if (result.status !== 'preview' || ![result.preview_sha256, result.previous_sha256,
+          result.asset_publisher_sha256, result.plan?.catalog_sha256].every(hash) ||
+          !Number.isSafeInteger(result.plan.version) || result.plan.version < 1 ||
+          !Array.isArray(prior) || prior.length < 1 || prior.length > 3 ||
+          !prior.every(value => typeof value === 'string' && /^[!-~]{1,512}$/.test(value)) ||
+          !Array.isArray(proposed) || !same(proposed, release.asset_mirrors) ||
+          result.changed !== !same(prior, proposed)) return invalidate('changed');
+      review.comparison = result;
+      if (!result.changed) review.mirrorNotice = 'unchanged';
+    } catch (error) {
+      if (ticket !== sequence) return;
+      if (['revision_changed', 'release_digest_mismatch', 'invalid_signature', 'not_installed',
+          'invalid_store', 'expired', 'not_yet_valid'].includes(error?.code)) return invalidate('changed');
+      review.mirrorNotice = ['plan_changed', 'changed_file'].includes(error?.code) ? 'stale' : 'unavailable';
+    } finally {
+      if (ticket === sequence) {
+        busy = false;
+        render();
+      }
+    }
   }
 
   function invalidate(reason = '') {
@@ -184,7 +280,10 @@
       if (!same(before, read()) || selected !== country.value.trim().toUpperCase() ||
           publicKey !== key.value.trim()) return invalidate('changed');
       const options = release?.options;
+      const roots = release?.asset_mirrors;
       if (!options || release.country !== selected || !Number.isSafeInteger(release.revision) ||
+          (roots !== undefined && (!Array.isArray(roots) || roots.length < 1 || roots.length > 3 ||
+            !roots.every(value => typeof value === 'string' && /^(gcs|s3):[a-z0-9-]{3,63}$/.test(value)))) ||
           !/^[0-9a-f]{64}$/.test(release.publisher) || !/^[0-9a-f]{64}$/.test(release.digest) ||
           !Array.isArray(release.countries) || !release.countries.includes(selected) ||
           (action === 'preview' && !/^[0-9a-f]{64}$/.test(release.preview_sha256)) ||
@@ -240,6 +339,8 @@
   clear.addEventListener('click', () => { file.value = ''; invalidate(); });
   show.addEventListener('click', () => submit(file.files.length ? 'preview' : 'show'));
   install.addEventListener('click', () => submit('install'));
+  compare.addEventListener('click', () => mirrorRequest(false));
+  replace.addEventListener('click', () => mirrorRequest(true));
   apply.addEventListener('click', () => submit('apply'));
   undo.addEventListener('click', () => {
     if (busy || !previous) return;
@@ -267,7 +368,10 @@
     invalidate();
   }
   panel.addEventListener('toggle', () => { if (!panel.open) closePreview(); });
-  document.addEventListener('pwb:language', render);
+  document.addEventListener('pwb:language', () => {
+    if (review?.comparison) review.comparison = review.mirrorNotice = null;
+    render();
+  });
   document.addEventListener('pwb:tab', () => { if (currentTab !== 'scan') closePreview(); });
   window.addEventListener('pagehide', closePreview);
   render();

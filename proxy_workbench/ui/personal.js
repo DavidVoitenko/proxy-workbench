@@ -1992,7 +1992,8 @@
           return {box, row, item:byId.get(selection.ids[row.position - 1])};
         });
         function filter() {
-          const require = {exit_ipv6:'exit', target_ipv6:'site', both_ipv6:'both'}[picker.value];
+          const require = {exit_ipv6:'exit', target_ipv6:'site', both_ipv6:'both',
+            two_exit_ipv6:'two_exit', two_target_ipv6:'two_site', two_both_ipv6:'two_both'}[picker.value];
           const eligible = [];
           for (const choice of choices) {
             const {box, row} = choice;
@@ -2034,7 +2035,9 @@
           };
           for (const {box} of eligible) box.onchange = update;
           panel.replaceChildren(node('div', 'button-row', label(uiLabel('family.exportAll'), all), count, download));
-          if (eligible.length < report.matching_positions[picker.value].length)
+          const matches = picker.value.startsWith('two_')
+            ? report.repeated_positions[picker.value.slice(4)] : report.matching_positions[picker.value];
+          if (eligible.length < matches.length)
             panel.append(hint(uiLabel('family.exportBlocked')));
           update();
         }
@@ -2142,6 +2145,23 @@
           if (separate) {
             for (const key of ['exit_ipv6', 'target_ipv6', 'both_ipv6', 'exit_ipv4'])
               optionFor(key, uiLabel('family.site_' + key), report.matching_positions[key]);
+            if (report.repeated_positions) {
+              for (const key of ['exit_ipv6', 'target_ipv6', 'both_ipv6'])
+                optionFor('two_' + key, uiLabel('family.site_two_' + key), report.repeated_positions[key]);
+              const previous = [];
+              for (const row of report.rows) {
+                if (!row.previous_started) continue;
+                const note = hint(uiLabel('family.previousRun',
+                  {time:new Date(row.previous_started * 1000).toLocaleString(lang)}));
+                note.hidden = true;
+                byPosition.get(row.position).cells[3].append(note);
+                previous.push(note);
+              }
+              picker.addEventListener('change', () => {
+                for (const note of previous) note.hidden = !picker.value.startsWith('two_');
+              });
+              output.append(hint(uiLabel('family.twoHelp')));
+            }
           } else for (const target of [4, 6]) for (const exit of [4, 6]) {
             const name = uiLabel('personal.targetFamily', {version:target}) + ' · ' +
               uiLabel('personal.profileExitFamily', {version:exit});

@@ -339,8 +339,8 @@ whole batch. The CLI reports a `checks` array in input order for each
 multi-service row. The row verdict covers every required check. The
 top-level status belongs to the last attempted service. For a passing
 row, elapsed time is the sum of its checks. The same service numbers
-appear in Desktop. A continuation skips completed rows. An interrupted
-row is checked again from its first service.
+appear in Desktop. If the check stops between services, you can
+[resume at the next service](#resume-at-the-next-service).
 
 **Port mode.** The checks use a separate temporary listener and password.
 Only after all checks pass does Workbench open the approved application
@@ -356,10 +356,37 @@ one /32 route per address. The node address itself is forbidden.
 Another service at one of these IPs may also use port 443, so keep
 certificate verification enabled in each application.
 
+### Resume at the next service
+
+For example, check one node against three HTTPS services you operate.
+If you cancel after service 1 returns HTTP 204, the next review starts
+at service 2 with up to two requests. If service 2 also passes before
+another interruption, only service 3 remains. A request already sent
+may finish while cancellation is in progress.
+
+- In **Gateway → Personal nodes**, choose **Review unfinished rows**.
+  Check the row, next service number, deadline and remaining request
+  count. Confirm ownership again. Desktop keeps progress in memory
+  until you clear the results, replace the batch or quit.
+- In the CLI, start the full check with [`--resumable`](#continue-a-cli-check).
+  The interrupted report can have an empty `rows` array. Look for
+  `partial.row`, `partial.checks` and `partial.next_service` (numbered
+  from 1). Review the latest `resume` receipt with `--resume` and use
+  the new approval. `requests` counts only remaining probes.
+- For pinned subscriptions, approve both direct downloads again. The
+  second preview shows the next service after verifying the lists.
+
+Keep all sources, service names and their order, the network, core and
+local policy unchanged. Finish within five minutes of the first review.
+A timeout or an unconfirmed path ends that row as unsuccessful. A refusal
+stops the entire batch. Only a row that passed every service becomes
+available for selection. Opening a port or exporting a profile always
+requires fresh checks of every service on the chosen node.
+
 ## See live results and continue a stopped check
 
 During a batch, **Gateway → Personal nodes** shows each completed
-response. Choose **Cancel** to stop starting new requests. A previously
+row. Choose **Cancel** to stop starting new requests. A previously
 sent request may finish. Its result counts toward progress. To continue,
 leave the original paths and hostnames in place and choose **Review
 unfinished rows**. Review the remaining row numbers and confirm again.
@@ -711,7 +738,7 @@ your own nodes and HTTPS services you operate.
    response, changed digest or denied node stops the operation.
 
 Choose **Cancel** to stop after an in-flight operation. If at least one
-row finished and more remain, **Review unfinished rows** repeats both
+service check finished and more remain, **Review unfinished rows** repeats both
 approvals for the remaining checks. To use a passed row instead, set the
 port lifetime in seconds and choose **Review this node in Gateway** beside
 that row. Review the combined number, approve the direct downloads, then
@@ -910,7 +937,9 @@ The same eight-node limit, encryption rules and public destination checks apply.
 If interrupted with a `resume` receipt, keep the same selection and repeat
 all three commands with `--resume "${RECEIPT:?}"` in place of `--resumable`.
 Obtain both approvals again. Check `completed` and the remaining `rows`
-after the first GET. Only the unfinished rows run after the second GET.
+after the first GET. If `partial` is present, verify the
+[next service](#resume-at-the-next-service) before continuing. Only
+unfinished checks run after the second GET.
 
 The five-minute deadline starts at the first offline preview. Keep the
 same private source file, SHA-256, network, target, data directory, core
@@ -1242,6 +1271,11 @@ The [mixed Desktop tests](../tests/test_mixpanel236.py) cover both source
 orders, separate approvals, changes between downloads, interrupted
 continuation and opening a passed row from Results in loopback Chrome.
 Publishers, probes and the core are simulated.
+
+The [service continuation tests](../tests/test_node241.py) interrupt a
+loopback TLS check twice, verify one HEAD per service and exercise the
+Desktop workflow in Chrome with a simulated core. They also cover pinned
+lists, expired receipts, refusals and fresh checks before port opening.
 
 The [mixed CLI tests](../tests/test_mix235.py) use simulated publishers,
 core and probes. They cover interleaved sources, duplicate locations,

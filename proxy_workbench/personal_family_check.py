@@ -235,7 +235,8 @@ async def _pair(desk, queue, item, store, access, endpoint, configs, limiter, ru
                 echo = (observed if status == 'passed' else None, proof)
             personal_history_family.save_attempt(store.conn, item, queue.run, queue.started, queue.code,
                                                  version, status, ms, size, echo=echo, binding=binding,
-                                                 recheck=bool(queue.jobs))
+                                                 recheck=bool(queue.jobs), targets=queue.targets,
+                                                 socket_path=path.path if binding else None)
             if item['storage'] == 'file':
                 desk._save_file()
 

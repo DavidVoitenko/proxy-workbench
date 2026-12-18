@@ -64,6 +64,44 @@ offline review below before approving a download.
 
 ## Prepare Desktop, Mihomo and data in one run
 
+### Prepare updates in Desktop
+
+1. Save the [asset plan and publisher key](#install-mihomo-in-desktop)
+   for Mihomo or the data set. For the installer, follow the separate
+   [Desktop mirror setup](update-mirrors.md#download-in-desktop).
+   Keep both mirror plans even if your build includes the corresponding
+   public keys. A conflicting key file blocks preparation.
+2. Wait for checks to finish. In the owner window open **Sources and your
+   own lists → Signed data releases → Prepare updates**. Select any
+   available combination of **Desktop installer**, **Mihomo archive**
+   and **Sources, checks and GeoIP**. Add the domain filter if needed.
+   The installer requires installed Desktop on a supported Mac or Windows
+   host with daily GitHub catalog checks turned off. On Linux you can
+   prepare the data set and a supported core.
+3. To fetch the installer alongside the assets, select **Download the
+   installer in parallel with signed assets** before review. Data and
+   Mihomo share one release and always run in sequence. The cache holds
+   the whole signed asset release, including any unselected files in it.
+4. Choose **Review download plan**. This step works offline. Independently
+   check the versions, publisher key fingerprints, catalog SHA-256 values,
+   mirror order, target files, Mihomo hashes and selected components.
+   Check the download mode and the plan digest. Changes require a new review.
+5. Choose **Download or resume and verify** and confirm the exact plan
+   within two minutes. Dismissing the prompt sends no mirror requests.
+   Confirmation covers one attempt. Each provider can see your IP and
+   the requested paths. **Cancel download** stops further requests after
+   those in progress finish. Review again to resume. Workbench reuses
+   verified files and checks the selected components together offline.
+6. Use **Verify selected caches offline** at any time to repeat the checks
+   without downloading missing files. Compare the reported hashes with
+   trusted values. Preparation never changes active data or starts a program.
+
+For a separate installation review, use the [Desktop cache check](update-mirrors.md#check-the-cache-in-desktop),
+[core panel](#install-mihomo-in-desktop) or [four-part data panel](#apply-a-signed-data-set-in-desktop).
+For a set without a domain filter, use the [three-part CLI workflow](#update-sources-checks-and-geoip-together).
+
+### Prepare updates from the CLI
+
 **Source checkout.** Use `asset-catalog prepare` to fetch a Desktop
 installer, a pinned Mihomo archive and a signed data set before a
 maintenance window. Choose the components you need. The command only

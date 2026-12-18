@@ -1,4 +1,6 @@
 """Offline comparison of an owner's DNS observations. Never resolve a name here."""
+import re
+
 from . import dns_lab as lab, route_policy
 
 
@@ -156,7 +158,9 @@ def _history(document, approved, now):
     rows, differences = [], {}
     previous_network = previous_at = None
     for index, entry in enumerate(document['history'], 1):
-        if type(entry) is not dict or entry.keys() - {'checked_at', 'network_id', 'A', 'AAAA'}:
+        if (type(entry) is not dict or entry.keys() - {'checked_at', 'network_id', 'job_id', 'A', 'AAAA'}
+                or 'job_id' in entry and (type(entry['job_id']) is not str
+                                          or not re.fullmatch('job-[0-9a-f]{16}', entry['job_id']))):
             raise ValueError
         at = _time(entry.get('checked_at'))
         if at > now or previous_at is not None and at <= previous_at:
