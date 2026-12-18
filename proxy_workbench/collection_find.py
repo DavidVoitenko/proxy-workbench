@@ -58,8 +58,11 @@ def _search_args(payload):
         protocol=protocol, countries=countries, want=want, max_items=cap)
 
 
-def _settings(payload):
-    if set(payload) - _START_FIELDS or payload.get('confirm') is not True:
+def _settings(payload, *, preview=False):
+    if preview:
+        if set(payload) - (_START_FIELDS - {'confirm'}):
+            raise Refusal('invalid')
+    elif set(payload) - _START_FIELDS or payload.get('confirm') is not True:
         raise Refusal('permission')
     return SimpleNamespace(
         **vars(_search_args(payload)),
@@ -150,7 +153,9 @@ def _recent(conn):
 
 
 def _options(app):
-    choices = dict(collections=[], profiles=[], worker=app._job_runner is not None,
+    from . import quick_find_region
+    choices = dict(collections=[], profiles=[], region=quick_find_region.desktop_catalog(app.data),
+                   worker=app._job_runner is not None,
                    current=getattr(app, '_collection_find_job', None))
     conn = app.read_connection()
     if conn is None:
@@ -229,7 +234,115 @@ def _ensure_wizard_profile(conn, profile):
                  (key, name, json.dumps(config, sort_keys=True), digest, time.time()))
 
 
+def _regional_review(wb, args, selection):
+    from . import outage_retry, quick_find_region
+
+    if type(selection) is not dict or set(selection) != {'country', 'revision'}:
+        raise Refusal('invalid')
+    if args.max_items > jobs.PROTECTED_QUEUE_LIMIT:
+        raise Refusal('protected_queue_size')
+    revision = _integer(selection['revision'], 2**53 - 1)
+    approved = quick_find_region.desktop_selection(wb.data, selection['country'], revision)
+    _, raw, config, named, minimum = quick_find._search_profile(wb, args)
+    if named or not outage_retry.permitted_targets(config, protected=True):
+        raise Refusal('region_incompatible_profile')
+    limits = quick_find._search_limits(args, args.max_items, region=approved[0])
+    # Compile the actual response rules before asking for approval.
+    from .workbench import WorkbenchError
+    try:
+        proxytool._CheckRun(limits['rate'], quick_find_region.restricted(config, approved[0]), min_success=minimum)
+    except WorkbenchError:
+        raise Refusal('region_incompatible_profile') from None
+    view = quick_find_region.describe(approved, limits, config)
+    identity = wb.conn.execute('SELECT created_at,revision FROM collections WHERE id=?', (args.collection,)).fetchone()
+    digest = plan._digest([approved[0], jobrunner._sample_profile_digest(raw), tuple(identity),
+                           args.collection, args.profile, args.profile_revision, args.protocol,
+                           sorted(args.countries), args.want, limits, args.workers, args.rate])
+    return approved[0], dict(region=view, review=digest)
+
+
+def _preview(app, payload):
+    fields = dict(payload)
+    selection = fields.pop('region', None)
+    args = _settings(fields, preview=True)
+    conn = app.read_connection()
+    if conn is None:
+        raise Refusal('changed')
+    with closing(conn):
+        return _regional_review(proxytool.Workbench(app.data, conn=conn), args, selection)[1]
+
+
+def _regional_pass(wb, job):
+    """The CLI and Desktop share the same sealed balance and crash reservations."""
+    from . import quick_find_region
+
+    store = wb.jobs()
+    pin = job.scope.filters['region']
+    quick_find_region.require_current(wb.data, pin)
+    if (job.idempotency_key or job.scope.budgets['max_items'] > jobs.PROTECTED_QUEUE_LIMIT
+            or any(job.scope.budgets[field] > pin['options'][field] for field in ('workers', 'rate'))):
+        raise Refusal('changed')
+    current = _validate(wb, [job])
+    record = store.checkpoint(job.id, 'execution')
+    if not record:
+        raise Refusal('changed')
+    protection = plan._protection(wb, job, current, record['state'], None)
+    saved = plan._settle_crash(store, job, current[3], record)
+    review = plan._review(wb, job, current, saved)
+    if review['status'] == 'wait':
+        raise Refusal('cooldown')
+    if review['status'] == 'rate' or saved.get('interruption', {}).get('limited'):
+        raise Refusal('changed')
+    return current, protection, saved
+
+
+def dispatch_regional(runner, wb, job):
+    """Accept only the queued revision explicitly confirmed in the search panel."""
+    store = wb.jobs()
+    started = time.monotonic()
+    try:
+        with store._write():
+            if (runner.scan is not None or job.kind != 'run' or not job.private_search
+                    or _marker(store, job).get('approved_seq') != store.last_seq(job.id)):
+                raise Refusal('changed')
+            current, protection, saved = _regional_pass(wb, job)
+            version = wb.conn.execute('PRAGMA data_version').fetchone()[0]
+            limits, left = plan._budgets(job, current[3], saved)
+            pending = store.unfinished(job.id)
+            preparation = time.monotonic() - started
+            left['seconds'] = max(0, left['seconds'] - preparation)
+            saved = dict(saved, seconds=saved['seconds'] + preparation)
+            dispatch = pending and saved['found'] < job.scope.filters['want'] and min(left.values()) > 0
+            if not dispatch:
+                reason = 'want_reached' if pending else None
+                if min(left.values()) <= 0:
+                    reason = 'DEADLINE_EXCEEDED' if not left['seconds'] else 'E_LIMIT_BUDGET'
+                    saved.update(seconds=min(saved['seconds'], limits['max_seconds']), budget_remaining=left,
+                                 stop_reason=reason)
+                    plan._save_execution(store, job, saved)
+                plan._finish_without_dispatch(store, job, pending, reason)
+        if dispatch:
+            plan._Pass(wb, job, current, saved, left, version, protection).execute(
+                job.scope.filters['want'], runner=runner)
+    except jobs.Busy:
+        raise
+    except Exception:
+        # Keep the original receipt intact on policy, profile or checkpoint failures.
+        wb.conn.rollback()
+        if store.job(job.id).state in ('queued', 'running'):
+            store.pause(job.id, reason_code='E_CONFLICT_REVISION')
+    return dict(job_id=job.id, state=store.job(job.id).state)
+
+
 def _start(app, payload):
+    regional = 'region' in payload and payload.get('action') == 'start'
+    if regional:
+        payload = dict(payload)
+        selection = payload.pop('region')
+        review = payload.pop('review', None)
+        if payload.pop('confirm_region', None) is not True:
+            raise Refusal('permission')
+
     if payload.get('action') == 'wizard':
         args, wizard = _wizard_settings(app, payload)
     else:
@@ -257,10 +370,21 @@ def _start(app, payload):
                     raise Refusal('cooldown')
             if wizard:
                 _ensure_wizard_profile(conn, wizard)
-            job, selected, _, _ = quick_find._queue(wb, args, args.countries, geo, started, desktop=True)
+            pin = None
+            if regional:
+                pin, view = _regional_review(wb, args, selection)
+                if view['review'] != review:
+                    raise Refusal('region_changed')
+            job, selected, _, _ = quick_find._queue(wb, args, args.countries, geo, started, desktop=True, region=pin)
             pointer = plan._policy(wb, job, desktop=True)[0]
-            store.save_checkpoint(job.id, 'quick_plan', dict(
-                digest=plan._digest(pointer), collection_revision=plan._collection_revision(wb, job)), emit=False)
+            marker = dict(digest=plan._digest(pointer), collection_revision=plan._collection_revision(wb, job))
+            if regional:
+                marker['approved_seq'] = store.last_seq(job.id)
+            store.save_checkpoint(job.id, 'quick_plan', marker, emit=False)
+            if regional:
+                plan._save_execution(store, job, dict(requests=0, bytes=0, seconds=time.monotonic() - started,
+                                                       checked=0, pending=len(selected), found=0))
+                _regional_pass(wb, job)
         app._collection_find_job = job.id
     jobrunner.notify_queued(app.data / db.DB_FILENAME, job)
     return dict(job_id=job.id, state=job.state, requested=args.want, eligible=len(selected),
@@ -344,7 +468,7 @@ def dispatch_goal(wb, job):
 def _next_queue(wb, chain, state, *, preview):
     store = wb.jobs()
     job = chain[-1]
-    if (job.scope.filters.get('desktop_queue') is not True or job.state != 'succeeded'
+    if ('region' in job.scope.filters or job.scope.filters.get('desktop_queue') is not True or job.state != 'succeeded'
             or _marker(store, job).get('next') or store.unfinished(job.id)):
         raise Refusal('changed')
     if service_stop(state, now=time.time(), started=job.created_at).get('next_attempt_at') is not None:
@@ -355,7 +479,7 @@ def _next_queue(wb, chain, state, *, preview):
     return members, left
 
 
-def _resume(app, key, seq, *, advance=False):
+def _resume(app, key, seq, *, advance=False, review=None):
     if app._job_runner is None:
         raise Refusal('worker')
     if type(seq) is not int or seq < 0:
@@ -373,7 +497,16 @@ def _resume(app, key, seq, *, advance=False):
             state = (store.checkpoint(key, 'execution') or {}).get('state') or {}
             if (state.get('next_attempt_at') or 0) > time.time():
                 raise Refusal('cooldown')
-            if advance:
+            if 'region' in job.scope.filters:
+                if advance or review != plan._digest([job.id, job.input_digest, seq]):
+                    raise Refusal('permission')
+                _regional_pass(wb, job)
+                queued = store.resume(key, expected_seq=seq)
+                marker = dict(_marker(store, job), approved_seq=store.last_seq(key))
+                store.save_checkpoint(key, 'quick_plan', marker, emit=False)
+            elif review is not None:
+                raise Refusal('changed')
+            elif advance:
                 if key != getattr(app, '_collection_find_job', None) and not any(row['id'] == key for row in recent):
                     raise Refusal('changed')
                 chain = _chain(store, job)
@@ -522,6 +655,22 @@ def _read(app, key, *, result):
             value = execution.get(field)
             if type(value) in (float, int) and 0 <= value <= 2**53 and math.isfinite(value):
                 report[field] = value
+        if 'region' in flags:
+            from . import quick_find_region
+            pin = flags['region']
+            try:
+                approved = quick_find_region.require_current(app.data, pin)
+                _, _, config = jobrunner.resolve_profile(proxytool.Workbench(app.data, conn=conn),
+                                                         job.profile_id, job.profile_revision, active=True)
+                if jobrunner._sample_profile_digest(config) != job.scope.profile_digest:
+                    raise Refusal('changed')
+                report.update(quick_find_region.summary(approved, job, config))
+                if execution and 'inflight_hold' not in execution:
+                    report['remaining'] = plan._budgets(job, None, execution)[1]
+                if job.state == 'paused':
+                    report['review'] = plan._digest([job.id, job.input_digest, progress['last_seq']])
+            except Refusal:
+                report['region'] = dict(country=pin['country'], revision=pin['revision'], unavailable=True)
         if result:
             if not job.terminal and job.state != 'paused':
                 raise Refusal('busy')
@@ -570,6 +719,14 @@ def handler(app, payload):
             value = _saved(app, payload)
         elif action == 'saved_batch':
             value = _saved_batch(app, payload)
+        elif action == 'region_preview':
+            value = _preview(app, payload)
+        elif action == 'resume' and set(payload) == {
+                'action', 'job_id', 'last_seq', 'confirm', 'confirm_region', 'review'}:
+            if (payload['confirm'] is not True or payload['confirm_region'] is not True
+                    or type(payload['review']) is not str):
+                raise Refusal('permission')
+            value = _resume(app, _identity(payload['job_id']), payload['last_seq'], review=payload['review'])
         elif action in ('start', 'wizard'):
             value = _start(app, payload)
         elif action in ('resume', 'advance') and set(payload) == {'action', 'job_id', 'last_seq', 'confirm'}:

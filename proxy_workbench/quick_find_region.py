@@ -1,4 +1,4 @@
-"""Explicit signed ceilings for a single protected CLI search."""
+"""Explicit signed ceilings for a single protected search."""
 from __future__ import annotations
 
 import hashlib
@@ -28,6 +28,11 @@ def approval(args, data):
     country, revision, supplied = (field[0] for field in fields)
     if not supplied:
         raise Refusal('invalid_public_key')
+    pin, warning = _selection(data, country, revision, supplied)
+    return pin, warning[i18n.LANG]
+
+
+def _selection(data, country, revision, supplied):
     try:
         key = region_options._publisher(data, supplied)
         item = region_presets.desktop_selection(data, country, key, revision=revision)
@@ -38,7 +43,39 @@ def approval(args, data):
         'publisher_sha256': hashlib.sha256(bytes.fromhex(key)).hexdigest(),
         'expires_at': item['expires_at'], 'options': item['options'],
     }
-    return pin, item['warning'][i18n.LANG]
+    return pin, item['warning']
+
+
+def desktop_catalog(data):
+    """Only offer the currently verifiable release. Never expose the publisher key."""
+    try:
+        path = region_presets._installed_path(data)
+        if path is None:
+            return {}
+        key = region_options._publisher(data, '')
+        payload = region_presets._stored(path, key)
+        region_presets._current(payload, region_presets._clock(None))
+        if path == region_presets._installed_path(data):
+            return region_presets._summary(payload)
+    except (OSError, region_presets.PresetError):
+        pass
+    return {'unavailable': True}
+
+
+def desktop_selection(data, country, revision):
+    # A worker may run in a different process or after a restart. Always
+    # require the independently provisioned key, including on every request.
+    try:
+        return _selection(data, country, revision, '')
+    except Refusal:
+        raise Refusal('region_changed') from None
+
+
+def require_current(data, pin):
+    current = desktop_selection(data, pin['country'], pin['revision'])
+    if current[0] != pin:
+        raise Refusal('region_changed')
+    return current
 
 
 def restricted(config, pin):
@@ -59,14 +96,17 @@ def restricted(config, pin):
 
 
 def summary(approved, job, config):
+    return {'region': describe(approved, job.scope.budgets, config)}
+
+
+def describe(approved, limits, config):
     pin, warning = approved
     config = restricted(config, pin)
-    limits = job.scope.budgets
     effective = {
         'workers': limits['workers'], 'rate': limits['rate'], 'timeout': config['timeout'],
         'max_bytes': config['max_bytes'], 'request_profile': config['request_profile'],
     }
-    return {'region': dict(pin, warning=warning, effective=effective)}
+    return dict(pin, warning=warning, effective=effective)
 
 
 class RegionalRun(target_health_pause.RecoveryRun):
@@ -84,7 +124,9 @@ class RegionalRun(target_health_pause.RecoveryRun):
     async def _wait_until_ready(self, budget):
         await super()._wait_until_ready(budget)
         try:
-            if approval(self.args, self.data)[0] != self.pin:
+            if self.args is None:
+                require_current(self.data, self.pin)
+            elif approval(self.args, self.data)[0] != self.pin:
                 raise Refusal('region_policy_changed')
         except Refusal as exc:
             self.refusal = exc

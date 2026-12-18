@@ -3,6 +3,8 @@
   const page = document.getElementById('page-scan');
   if (!page || document.getElementById('collection-find')) return;
   function label(key, vars) {
+    if (key === 'regionTitle') return uiLabel('regionOptions.title');
+    if (key === 'regionPreview') return uiLabel('regionOptions.show');
     if (key === 'maxLatency') return t('filter.maxLatency');
     if (key === 'stableOnly') return t('workspace.personal.stableOnly');
     return uiLabel('findDesk.' + key, vars);
@@ -94,6 +96,108 @@
   const confirm = node('input');
   Object.assign(confirm, {type:'checkbox', required:true, autocomplete:'off', id:'find-desk-permission'});
   confirm.addEventListener('change', render);
+  const regional = node('input');
+  Object.assign(regional, {type:'checkbox', autocomplete:'off', id:'find-desk-regional'});
+  const region = node('select');
+  region.id = 'find-desk-region';
+  region.autocomplete = 'off';
+  const review = button('regionPreview','light', previewRegion);
+  const reviewBox = node('div');
+  reviewBox.id = 'find-desk-review';
+  reviewBox.setAttribute('aria-live', 'polite');
+  const approve = node('input');
+  Object.assign(approve, {type:'checkbox', autocomplete:'off', id:'find-desk-approve'});
+  const regionHint = node('p','hint');
+  const regionOptions = node('div','',regionHint,
+    node('label','',text('span','regionTitle'),region),node('div','button-row',review),reviewBox,
+    node('label','check-label',approve,text('span','regionConsent')));
+  const regionPanel = node('div','',node('label','check-label',regional,text('span','regional')),regionOptions);
+  const activeRegion = node('div');
+  activeRegion.id = 'find-desk-current-region';
+  let reviewed = null;
+  function resetReview() {
+    reviewed = null;
+    approve.checked = confirm.checked = false;
+  }
+  function releaseLabel(item) {
+    return uiLabel('regionOptions.release', {...item, expires:new Date(item.expires_at * 1000).toLocaleString(lang)});
+  }
+  function showRegion(box, item, limits) {
+    box.replaceChildren();
+    if (!item) return;
+    if (item.unavailable) {
+      box.append(node('p','text-muted-warn',item.country + ' · r' + item.revision + ' · ' + label('regionChanged')));
+      return;
+    }
+    const rows = node('tbody');
+    for (const field of ['workers','rate','timeout','max_bytes','request_profile']) {
+      const value = source => settingsImportValue(field, 'value', source[field]);
+      rows.append(node('tr','',node('th','',settingsImportField(field)),
+        node('td','',value(item.options)),node('td','',value(item.effective))));
+    }
+    const header = node('tr','',node('th'),node('th','',uiLabel('regionOptions.proposed')),
+      node('th','',uiLabel('provider.limitEffective')));
+    box.append(node('strong','',releaseLabel(item)),
+      node('p','text-muted-warn',item.warning[lang === 'ru' ? 'ru' : 'en']),
+      node('div','table-wrap',node('table','',node('thead','',header),rows)),
+      node('p','hint',[label('requests') + ' · ' + limits.max_requests, label('mib') + ' · ' + limits.max_bytes / 1048576,
+        label('deadline') + ' · ' + (limits.max_seconds ?? limits.deadline)].join(' / ')),
+      node('p','hint',uiLabel('presetLocal.publisher'), ' ', node('code','',item.publisher_sha256.match(/.{1,8}/g).join(' '))),
+      node('p','hint',uiLabel('presetLocal.digest'), ' ', node('code','',item.release_sha256.match(/.{1,8}/g).join(' '))));
+  }
+  function liveFields() {
+    return {protocol:protocol.value,countries:countries.value.trim(),want:want.valueAsNumber,max_items:maxItems.valueAsNumber,
+      max_requests:requests.valueAsNumber,max_bytes:mib.valueAsNumber*1048576,workers:workers.valueAsNumber,
+      rate:rate.valueAsNumber,deadline:deadline.valueAsNumber};
+  }
+  async function previewRegion() {
+    if (busy || running || !regional.checked || savedOnly.checked || !region.value || !profile.value) return;
+    const chosen = catalog.profiles[Number(profile.value)];
+    if (!chosen || !form.reportValidity()) return;
+    clearTimeout(timer);
+    ++ticket;
+    resetReview();
+    const body = {action:'region_preview',collection_id:collection.value,profile_id:chosen.id,
+      profile_revision:chosen.revision,...liveFields(),region:JSON.parse(region.value)};
+    busy = true;
+    toast = 'preparing';
+    render();
+    try {
+      const reply = await send(body);
+      if (visible()) reviewed = {...reply, body};
+      toast = '';
+    } catch (e) {
+      toast = explain(e);
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+  function showRegionControls(saved, ready) {
+    const enabled = !saved && regional.checked;
+    const locked = busy || running;
+    regionPanel.hidden = saved;
+    regional.disabled = saved || locked;
+    regionOptions.hidden = !enabled;
+    region.disabled = review.disabled = !enabled || locked || !catalog?.region?.countries;
+    review.disabled ||= !region.value || !ready || profile.value === 'wizard';
+    region.required = enabled;
+    regionHint.textContent = !catalog?.region?.countries ? label('regionChanged') :
+      profile.value === 'wizard' ? label('regionProfile') : label('regionHint');
+    maxItems.max = enabled ? 500 : 5000;
+    maxItems.parentElement.querySelector('span').textContent = enabled ? label('regionSize') : label('maxItems');
+    approve.parentElement.hidden = !enabled || !reviewed;
+    approve.disabled = !enabled || !reviewed || locked;
+    showRegion(reviewBox, reviewed?.region, reviewed?.body);
+    showRegion(activeRegion, last?.region, last?.limits);
+    return !enabled || Boolean(reviewed && approve.checked && region.value && profile.value !== 'wizard');
+  }
+  regional.addEventListener('change', () => {
+    if (regional.checked && maxItems.valueAsNumber > 500) maxItems.value = 500;
+    editField();
+  });
+  region.addEventListener('change', editField);
+  approve.addEventListener('change', () => { confirm.checked = false; render(); });
   const recent = node('select');
   const recentBox = node('label', '', text('span','history'), recent);
   recentBox.hidden = true;
@@ -116,7 +220,7 @@
   run.id = 'find-desk-start';
   const stop = button('stop', 'danger', cancel);
   const form = node('form','',text('p','scopeNote','hint'),
-    node('label','check-label',savedOnly,text('span','savedOnly')),savedNote,firstHeading,main,comparison,criteria,advanced,
+    node('label','check-label',savedOnly,text('span','savedOnly')),savedNote,firstHeading,main,comparison,criteria,advanced,regionPanel,
     node('label','check-label',confirm,text('span','permission')),node('div','button-row',run,stop,refresh));
   const notice = node('p','hint');
   notice.setAttribute('role','status');
@@ -143,7 +247,7 @@
     target?.focus();
     target?.scrollIntoView({block:'center'});
   });
-  const report = node('div','',scope,progress,summary,metrics,message,node('div','button-row',resume,advance,adjust,widen));
+  const report = node('div','',scope,progress,summary,metrics,message,activeRegion,node('div','button-row',resume,advance,adjust,widen));
   const list = node('textarea','mono-textarea');
   Object.assign(list, {readOnly:true, rows:6, spellcheck:false, autocomplete:'off'});
   const txt = button('saveText','light', () => save('txt'));
@@ -299,7 +403,7 @@
       }
     }
     if (!running) {
-      savedOnly.checked = false;
+      savedOnly.checked = regional.checked = false;
       resetFilters();
       savedRequest = null;
       wizard = {purpose, url:address};
@@ -325,6 +429,11 @@
     return reply;
   }
   function explain(error) {
+    if (error?.code === 'region_changed') return 'regionChanged';
+    if (error?.code === 'protected_queue_size') return 'regionSize';
+    if (['region_request_profile_mismatch','region_incompatible_profile','protected_profile_required'].includes(error?.code)) {
+      return 'regionProfile';
+    }
     return errors.has(error?.code) ? 'error_' + error.code : 'error_unavailable';
   }
   function choices(select, options, chosen) {
@@ -334,6 +443,11 @@
   }
   function fill() {
     if (!catalog) return;
+    const release = catalog.region;
+    const selected = region.value;
+    choices(region, (release?.countries || []).map(country => new Option(releaseLabel({...release, country}),
+      JSON.stringify({country, revision:release.revision}))), selected);
+    if (selected !== region.value) resetReview();
     const history = catalog.recent || [];
     recentBox.hidden = savedOnly.checked || !history.length;
     choices(recent, history.map(r => new Option(label('historyItem', {
@@ -404,14 +518,15 @@
       protocol.disabled = true;
     }
     privateStart.disabled = busy;
-    confirm.disabled = saved || busy || running || !ready;
+    const approved = showRegionControls(saved, ready);
+    confirm.disabled = saved || busy || running || !ready || !approved;
     run.textContent = label(saved ? 'showSaved' : 'start');
-    run.disabled = busy || running || !ready || (!saved && !confirm.checked);
+    run.disabled = busy || running || !ready || !approved || (!saved && !confirm.checked);
     stop.hidden = !running;
     stop.disabled = busy || !job;
     refresh.disabled = busy;
     recent.disabled = busy;
-    resume.hidden = last?.state !== 'paused' || !catalog?.worker;
+    resume.hidden = last?.state !== 'paused' || !catalog?.worker || Boolean(last?.region && !last.review);
     advance.hidden = !last?.can_advance || !catalog?.worker;
     advance.disabled = resume.disabled = busy || running;
     for (const control of [txt,json,copy,clash,telegram,adjust,widen,sources]) control.disabled = busy || running;
@@ -465,11 +580,15 @@
       requests:last.requests ?? unavailable, limit:last.limits.max_requests,
       seconds:last.seconds == null ? unavailable : Math.floor(last.seconds), deadline:last.limits.max_seconds
     });
+    if (last.region && last.remaining) metrics.textContent += ' · ' + uiLabel('outage.balance', {
+      ...last.remaining, seconds:Math.floor(last.remaining.seconds)
+    });
     if (running && last.eta_s != null) metrics.textContent += ' · ' + label('eta', {seconds:Math.ceil(last.eta_s)});
     message.textContent = '';
     if (!running && last.missing) {
       const reason = !advance.hidden ? 'advance' : ['cancelled','paused','timed_out','failed'].includes(state) ? state : last.reason;
       message.textContent = label('missing', {count:last.missing}) + ' ' + label('hint_' + reason, {count:last.limits.max_items});
+      if (last.region && state === 'paused') message.textContent = label('missing', {count:last.missing});
       if (last.next_attempt_at) message.textContent += ' ' + label('retry', {
         when:new Date(last.next_attempt_at * 1000).toLocaleString()
       });
@@ -484,6 +603,7 @@
     }
   }
   function translate() {
+    if (reviewed) approve.checked = confirm.checked = false;
     for (const n of [openButton,privateStart,...panel.querySelectorAll('[data-find-label]')]) {
       n.textContent = label(n.dataset.findLabel);
     }
@@ -536,7 +656,7 @@
       resetFilters();
     }
     toast = 'loading';
-    confirm.checked = false;
+    resetReview();
     render();
     try {
       const data = await send({action:'options'});
@@ -621,10 +741,12 @@
       else Object.assign(body, filterValues(filters[0]));
       savedRequest = body;
     } else {
-      Object.assign(body, {protocol:protocol.value,countries:countries.value.trim(),
-        want:want.valueAsNumber,max_items:maxItems.valueAsNumber,
-        confirm:true,max_requests:requests.valueAsNumber,max_bytes:mib.valueAsNumber*1048576,
-        workers:workers.valueAsNumber,rate:rate.valueAsNumber,deadline:deadline.valueAsNumber});
+      Object.assign(body, liveFields(), {confirm:true});
+      if (regional.checked) {
+        if (!reviewed || !approve.checked || !region.value || !chosen) return;
+        Object.assign(body, {region:JSON.parse(region.value),review:reviewed.review,confirm_region:true});
+      }
+      resetReview();
     }
     clearTimeout(timer);
     ++ticket;
@@ -663,7 +785,10 @@
     if (busy || running || !job || last?.job_id !== job ||
         (forward ? !last.can_advance : last.state !== 'paused')) return;
     const name = catalog.collections.find(c => c.id === last.collection_id)?.name || last.collection_id;
-    if (!window.confirm(label(forward ? 'advancePrompt' : 'resumePrompt', {
+    if (last.region && (forward || !last.review)) return;
+    const warning = last.region ? [releaseLabel(last.region),last.region.warning[lang === 'ru' ? 'ru' : 'en'],
+      label('regionConsent'),''].join('\n') : '';
+    if (!window.confirm(warning + label(forward ? 'advancePrompt' : 'resumePrompt', {
       name, count:last.limits.max_items, profile:last.profile_id, revision:last.profile_revision
     }))) return;
     ++ticket;
@@ -672,7 +797,8 @@
     toast = 'resuming';
     render();
     try {
-      const reply = await send({action:forward ? 'advance' : 'resume',job_id:job,last_seq:last.last_seq,confirm:true});
+      const reply = await send({action:forward ? 'advance' : 'resume',job_id:job,last_seq:last.last_seq,confirm:true,
+        ...(last.region ? {review:last.review,confirm_region:true} : {})});
       if (forward) {
         job = catalog.current = reply.job_id;
         catalog.recent = [{id:job, name, created_at:Date.now()/1000, state:reply.state},
@@ -726,7 +852,9 @@
     requests.value = last.limits.max_requests;
     mib.value = last.limits.max_bytes / 1048576;
     rate.value = last.limits.rate;
-    confirm.checked = false;
+    resetReview();
+    regional.checked = Boolean(last.region);
+    region.value = last.region ? JSON.stringify({country:last.region.country, revision:last.region.revision}) : '';
     advanced.open = !anyCountry;
     toast = '';
     render();
@@ -814,7 +942,7 @@
   savedOnly.addEventListener('change', () => {
     ++ticket;
     resetFilters();
-    confirm.checked = false;
+    resetReview();
     savedRequest = last = job = wizard = null;
     toast = '';
     fill();
@@ -822,11 +950,11 @@
     else load();
   });
   function editField(event) {
-    confirm.checked = false;
+    resetReview();
+    toast = '';
     if (savedOnly.checked) {
       if (event?.target === collection || event?.target === profile) resetFilters();
       last = savedRequest = null;
-      toast = '';
     }
     render();
   }

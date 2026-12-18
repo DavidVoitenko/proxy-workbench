@@ -76,7 +76,13 @@ def _permitted(job, cfg, *, stored_run=False):
     if ((job.kind not in ('check', 'recheck') and not stored_run)
             or job.cli_owned and not (stored_run and job.protected_cli_search)
             or any(key in job.scope.filters for key in ('schedule_id', 'interactive_recheck', 'outage_parent'))
-            or any(cfg.get(k) for k in ('anonymity', 'speedtest', 'capabilities', 'confirm_passed'))
+            or not permitted_targets(cfg, protected=job.protected_cli_search or 'region' in job.scope.filters)):
+        return False
+    return True
+
+
+def permitted_targets(cfg, *, protected):
+    if (any(cfg.get(k) for k in ('anonymity', 'speedtest', 'capabilities', 'confirm_passed'))
             or (cfg.get('reputation') or {}).get('dnsbl_enabled')):
         return False
     for rule in cfg['targets']:
@@ -88,7 +94,7 @@ def _permitted(job, cfg, *, stored_run=False):
                 or proxytool._is_blocked_source_hostname(host)
                 or ip is not None and proxytool._is_blocked_source_ip(ip)
                 or not isinstance(rule.get('statuses'), list) or not rule['statuses']
-                or job.protected_cli_search and 429 in rule['statuses']
+                or protected and 429 in rule['statuses']
                 or any(type(n) is not int or not 100 <= n <= 599 for n in rule['statuses'])):
             return False
     return True
@@ -293,9 +299,9 @@ def _continuation(conn, job, execution, rules, data, *, observation_only=False, 
         cap = job.scope.budgets.get('max_' + field)
         if field == 'seconds':
             cap = jobrunner._minimum(cap, job.scope.budgets.get('timeout_s'), job.scope.budgets.get('deadline_s'))
-            if job.kind == 'run' and not job.cli_owned and cap is not None:
+            if job.kind == 'run' and not job.cli_owned and 'region' not in job.scope.filters and cap is not None:
                 # The check clock starts after membership selection. The
-                # original deadline also paid for that single handoff. CLI
+                # original deadline also paid for that single handoff. Protected
                 # plans count preparation directly in the execution ledger.
                 cap = max(0, cap - _stored_run(conn, job)['seconds'])
         if cap is not None:
@@ -348,7 +354,8 @@ def resume_ready(workbench, job, previous):
 
 def recovery_summary(service, store, job, *, at=None, snapshot=None):
     """Project only validated, per-service observations for this scoped job."""
-    if (job.protected_cli_search or job.state not in ('paused', 'succeeded', 'partial')
+    if (job.protected_cli_search or 'region' in job.scope.filters
+            or job.state not in ('paused', 'succeeded', 'partial')
             or job.kind not in ('run', 'check', 'recheck')):
         return {'status': 'not_recorded'}
     try:
@@ -478,7 +485,8 @@ def _limits(job, count, requests):
 def _plan(app, conn, job_id, expires, denylist):
     store = jobs.JobStore(conn)
     parent = store.job(job_id)
-    if parent.protected_cli_search:
+    if parent.protected_cli_search or 'region' in parent.scope.filters:
+        # Protected plans require renewed approval in their original client.
         return None
     execution = _execution(conn, job_id)
     if 'interruption' in execution:

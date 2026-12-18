@@ -134,6 +134,9 @@ def _verify_queue(job, rows, geo, prefix, deny_digest):
         raise Refusal('plan_queue_changed')
     binding = _digest([*prefix, membership.hexdigest(), deny_digest])
     pointer = dict(schema='quick-find/1', job=job.id, digest=digest, binding=binding)
+    if flags.get('desktop_find') and 'region' in flags:
+        # Older Desktop workers must reject the marker before dispatch.
+        pointer.update(schema='desktop-find/region-1')
     if job.protected_cli_search:
         # An older CLI must refuse this plan rather than silently drop the guard.
         pointer.update(schema='quick-find/3' if 'region' in flags else 'quick-find/2', pause_on_interruption=True)
@@ -279,7 +282,7 @@ def _successor(wb, job, members, state, left, *, desktop=False):
 
 
 def _save_execution(store, job, state):
-    if not job.protected_cli_search:
+    if not job.protected_cli_search and 'region' not in job.scope.filters:
         store.save_checkpoint(job.id, 'execution', state, emit=False)
         return
     from . import outage_retry
@@ -529,7 +532,7 @@ class _Pass:
         finally:
             self.active -= 1
 
-    def execute(self, want):
+    def execute(self, want, *, runner=None):
         job, store = self.job, self.store
         state = {}
         limits = job.scope.budgets
@@ -551,7 +554,7 @@ class _Pass:
                 deadline_s=self.remaining['seconds'], max_requests=self.remaining['requests'],
                 max_bytes=self.remaining['bytes'], on_checkpoint=self.save, _batches=self.batches,
                 _recovery_run=self.recovery)
-            runner = jobrunner.JobRunner(self.wb.data)
+            runner = runner or jobrunner.JobRunner(self.wb.data)
             asyncio.run(runner._controlled(self.wb, job, task))
             if self.failed:
                 raise Refusal('plan_cost_write_failed')
