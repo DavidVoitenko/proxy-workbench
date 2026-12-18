@@ -205,6 +205,42 @@ This comparison covers simultaneous reads of one unchanged snapshot.
 Different grants, changed data or expiration can prevent reuse. The
 [concurrency tests](../tests/test_parallel_batch155.py) cover those cases.
 
+## Polling recovery for several jobs
+
+`GET /v1/jobs/progress?recovery=true&ids=…` uses each visible queue's progress
+counters for the recovery report in the same read transaction. Consecutive
+jobs with the same profile revision can reuse its parsed configuration.
+Each job still has to match that revision and its own saved profile digest.
+
+A later job can extend several earlier jobs' waiting periods. The server
+keeps only the delay value from each such lookup for the current request.
+Every job still checks which later checkpoints count, including the limit of
+100. A delay from another collection can cause a wait without exposing that
+collection's deadline. The server checks the clock, local rules and current
+queue evidence again on conditional requests, even without a database write.
+
+The table shows median wall time in milliseconds until **all** clients
+received HTTP 304. Seven paired runs alternated the original handler
+(`47ddfad5`) and the revised handler on the same local HTTP server on
+macOS ARM64 with CPython 3.14.10. A barrier started the clients together.
+Each batch used one private collection, one profile and synthetic queues
+with recorded service interruptions. Paused jobs had overlapping waits.
+Terminal jobs had state `partial`. The initial HTTP 200 bodies and ETags
+matched byte for byte. Timings depend on system load and queue contents.
+
+| Clients | Jobs × items | Paused | Terminal | Before (ms) | After (ms) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 4 | 10 × 100 | 10 | 0 | 100.6 | 76.5 |
+| 4 | 50 × 100 | 50 | 0 | 492.5 | 319.9 |
+| 4 | 50 × 500 | 50 | 0 | 991.5 | 773.9 |
+| 4 | 50 × 500 | 25 | 25 | 619.0 | 417.9 |
+| 4 | 50 × 500 | 0 | 50 | 113.2 | 73.2 |
+| 1 | 50 × 500 | 50 | 0 | 153.4 | 135.7 |
+
+Run `python -B -m unittest tests.test_recovery_snapshot167 tests.test_watch_recovery166`
+to check the number of reads, response equality, scope, changed rules, time
+boundaries and key revocation over loopback HTTP.
+
 ## Reproduce the local timing
 
 The table shows median CPU milliseconds per call to the list handler on

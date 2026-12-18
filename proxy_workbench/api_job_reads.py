@@ -240,15 +240,34 @@ def progress_summary(ids, visible):
     return dict(requested=len(ids), visible=len(visible), totals=totals, items=items)
 
 
+class _RecoverySnapshot:
+    """Scratch space owned by one scoped batch and its read transaction."""
+
+    def __init__(self, visible):
+        self.visible = visible
+        self.profile = None
+        self.delays = {}
+
+    def remember_delay(self, job_id, execution):
+        # A later job can postpone many earlier ones, even outside the
+        # requested collection. Never retain its checkpoint or render its
+        # delay. Each job still applies the time filter and the 100-row cap.
+        end = execution.get('next_attempt_at')
+        if end is None or type(end) in (int, float):
+            self.delays[job_id] = end
+        return end
+
+
 def add_recovery(service, call, store, visible):
     """Read only scoped jobs inside the batch transaction, at one common time."""
     from . import outage_retry
 
     deadline = time.monotonic() + call.deadline_s if call.deadline_s else None
+    snapshot = _RecoverySnapshot(visible)
     at = time.time()
     for key, row in visible.items():
         job = service._read_job(store, call, key)
-        row['recovery'] = outage_retry.recovery_summary(service, store, job, at=at)
+        row['recovery'] = outage_retry.recovery_summary(service, store, job, at=at, snapshot=snapshot)
         if job.state == 'paused' and (reason := store.pause_reason(job)):
             row['pause_reason'] = reason
         if deadline is not None and time.monotonic() >= deadline:

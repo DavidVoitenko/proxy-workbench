@@ -43,7 +43,7 @@ def _recent(conn):
     """, (db.PUBLIC_COLLECTION_ID, db.LEGACY_COLLECTION_ID)) if type(key) is str and _JOB.fullmatch(key)]
 
 
-def _profile(conn, job):
+def _profile(conn, job, *, snapshot=None):
     scope = job.scope
     if (scope.collection_id != job.collection_id or scope.profile_id != job.profile_id
             or scope.profile_revision != job.profile_revision or job.profile_id == 'unprofiled'
@@ -51,12 +51,17 @@ def _profile(conn, job):
             or backup_guard.contains_credential(job.profile_id)):
         raise RetryError('profile')
     version = f'{job.profile_id}@{job.profile_revision}'
-    saved = conn.execute('SELECT config,revision,archived_at FROM profiles WHERE id IN (?,?) '
-                         'ORDER BY id=? DESC LIMIT 1', (version, job.profile_id, version)).fetchone()
-    if not saved or saved[1] != job.profile_revision or saved[2] is not None or len(saved[0]) > 262144:
-        raise RetryError('profile')
-    cfg = json.loads(saved[0], object_pairs_hook=unique_fields)
-    digest = jobrunner._sample_profile_digest(cfg)
+    if snapshot is not None and snapshot.profile is not None and snapshot.profile[0] == version:
+        _, cfg, digest = snapshot.profile
+    else:
+        saved = conn.execute('SELECT config,revision,archived_at FROM profiles WHERE id IN (?,?) '
+                             'ORDER BY id=? DESC LIMIT 1', (version, job.profile_id, version)).fetchone()
+        if not saved or saved[1] != job.profile_revision or saved[2] is not None or len(saved[0]) > 262144:
+            raise RetryError('profile')
+        cfg = json.loads(saved[0], object_pairs_hook=unique_fields)
+        digest = jobrunner._sample_profile_digest(cfg)
+        if snapshot is not None:
+            snapshot.profile = version, cfg, digest
     if (scope.profile_digest not in (digest, job.profile_id)
             or type(cfg.get('attempts')) is not int or not 1 <= cfg['attempts'] <= 100
             or not target_health.checks_transfer(cfg) or type(cfg.get('targets')) is not list
@@ -101,7 +106,7 @@ def _execution(conn, job_id):
     return saved
 
 
-def _later_delay(conn, job, since, until):
+def _later_delay(conn, job, since, until, *, snapshot=None):
     # A later interrupted check can leave all older observations current.
     later = conn.execute("""
         SELECT j.id FROM job j JOIN checkpoint c ON c.job_id=j.id AND c.name='execution'
@@ -111,7 +116,12 @@ def _later_delay(conn, job, since, until):
     for index, (other,) in enumerate(later):
         if index >= 100:
             raise RetryError('limit')
-        end = _execution(conn, other).get('next_attempt_at')
+        if snapshot is None:
+            end = _execution(conn, other).get('next_attempt_at')
+        elif other in snapshot.delays:
+            end = snapshot.delays[other]
+        else:
+            end = snapshot.remember_delay(other, _execution(conn, other))
         if end is None:
             continue
         if type(end) not in (int, float) or not 0 < end <= 253402300799:
@@ -245,11 +255,11 @@ def protected_run(workbench, job, cfg, options, previous):
                                           previous=windows, created=job.created_at, queue=queue)
 
 
-def _continuation(conn, job, execution, rules, data, *, observation_only=False, at=None):
-    cfg, digest = _profile(conn, job)
+def _continuation(conn, job, execution, rules, data, *, observation_only=False, at=None, snapshot=None):
+    cfg, digest = _profile(conn, job, snapshot=snapshot)
     windows = target_health_pause.history(execution, digest, len(cfg['targets']))
     store = jobs.JobStore(conn)
-    progress = store.queue_progress(job)
+    progress = snapshot.visible[job.id]['progress'] if snapshot is not None else store.queue_progress(job)
     search = job.private_search or job.protected_cli_search
     goal_met = False
     if search:
@@ -300,7 +310,7 @@ def _continuation(conn, job, execution, rules, data, *, observation_only=False, 
     # Only a dispatch decision needs the shared cooldown. A saved-job
     # explanation must never disclose timing from another collection.
     if not observation_only:
-        until = _later_delay(conn, job, job.created_at, until)
+        until = _later_delay(conn, job, job.created_at, until, snapshot=snapshot)
     if execution['interruption']['limited'] or execution.get('stop_reason') == 'RATE_LIMITED':
         report['reason'] = 'rate'
     elif (goal_met or progress['unfinished'] != latest['pending'] or progress['finished'] != latest['checked']
@@ -325,19 +335,22 @@ def resume_ready(workbench, job, previous):
         return False
 
 
-def recovery_summary(service, store, job, *, at=None):
+def recovery_summary(service, store, job, *, at=None, snapshot=None):
     """Project only validated, per-service observations for this scoped job."""
     if (job.protected_cli_search or job.state not in ('paused', 'succeeded', 'partial')
             or job.kind not in ('run', 'check', 'recheck')):
         return {'status': 'not_recorded'}
     try:
         execution = _execution(store._conn, job.id)
+        if snapshot is not None:
+            snapshot.remember_delay(job.id, execution)
         if 'interruption' not in execution:
             if job.kind == 'run' and store.has_search_pause(job.id):
                 return {'status': 'changed'}
             return {'status': 'not_recorded'}
         at = time.time() if at is None else at
-        report = _continuation(store._conn, job, execution, _rules(service), service.data, at=at)
+        report = _continuation(store._conn, job, execution, _rules(service), service.data, at=at,
+                               snapshot=snapshot)
     except (jobs.JobError, ValueError, TypeError, KeyError, AttributeError, IndexError, sqlite3.Error,
             OSError, RuntimeError, OverflowError, RecursionError):
         return {'status': 'changed'}
