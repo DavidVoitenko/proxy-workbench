@@ -32,6 +32,19 @@ For a signed Windows release, [require the expected publisher](#sign-a-windows-r
 
 For the source and wheel on Linux, run `sha256sum -c *.tar.gz.sha256 *.whl.sha256` with both downloads present. A checksum detects differences from the listed bytes. Someone who can replace both an artifact and its checksum can also make them agree. The [offline download check](download-warnings.md) explains how to respond to a warning.
 
+## Check downloads offline in Desktop
+
+Use Desktop from an independently trusted copy of this checkout. The published 3.2.0 and 3.1.0 applications do not include this control. Keep the downloaded files unopened.
+
+1. Open **How it works → Version notifications → Check downloads offline**. You can leave both daily checks off.
+2. Select **3.2.0** or **3.1.0**. For one or several files, leave **Entire release** off. To check for missing files, turn it on. The list shows all 12 attachments for 3.2.0 or all 20 for 3.1.0.
+3. Choose the files together, including the original checksum files if checking the entire release. Omit GitHub’s two automatic source archives. Desktop checks the selection immediately. It cannot see unselected files in the folder.
+4. Read the result for each name. Expand **SHA-256** to compare the file with the recorded value. An exact name, including case, and the matching bytes are both required. Renamed files fail even when their bytes match. Unknown, duplicate, unreadable or altered files also fail the selection. On failure, stop and check the version and source. Do not bypass an operating system warning.
+
+The browser reads one file at a time, up to 512 MiB each and 64 per selection. It uses the [3.2.0 list](checksums-v3.2.0.txt) or [3.1.0 list](checksums-v3.1.0.txt) bundled with Desktop. Even a selected `SHA256SUMS` is checked as a download. No filenames, file data or computed hashes are sent to the server. Nothing is run, extracted or installed. Close the dialog to discard the results. Select the files again after any changes.
+
+A match only confirms the original names and recorded SHA-256 values. This check does not verify a publisher signature, attest the build origin or scan for malware.
+
 ## Release 3.2.0
 
 The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0) has no GitHub build attestation for the complete release. The attached `SHA256SUMS` covers 11 files. The [separate checksum list](checksums-v3.2.0.txt) also covers `SHA256SUMS` itself. All 12 file sizes and SHA-256 digests matched the [GitHub release metadata](https://api.github.com/repos/DavidVoitenko/proxy-workbench/releases/tags/v3.2.0) saved on 18 December 2026.
