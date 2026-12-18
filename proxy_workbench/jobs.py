@@ -476,6 +476,13 @@ class Job:
         flags = self.scope.filters
         return self.kind == 'run' and (flags.get('desktop_find') is True or bool(flags.get('find_request')))
 
+    @property
+    def protected_cli_search(self) -> bool:
+        """Only the CLI can dispatch this single, explicitly protected queue."""
+        flags = self.scope.filters
+        return (self.kind == 'run' and flags.get('cli_run') == 'quick-find-v2'
+                and flags.get('quick_find_plan') == 2 and flags.get('pause_on_interruption') is True)
+
     def to_json(self) -> dict:
         scope = json.loads(self.scope.to_json())
         filters = scope['filters']
@@ -1481,7 +1488,7 @@ class JobStore:
                         raise RetryDeferred(stop['next_attempt_at'], now, stop.get('target_status'))
                 # Retry would give an interrupted private search another
                 # allowance and discard its goal progress and service stop.
-                if job.kind == 'run' and (self.has_search_pause(job_id)
+                if job.kind == 'run' and (job.protected_cli_search or self.has_search_pause(job_id)
                         or job.private_search and execution and 'interruption' in execution['state']):
                     raise Conflict('an interrupted private search can only continue in the same job')
             excluded = 0

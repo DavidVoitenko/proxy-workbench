@@ -154,12 +154,12 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         verdict_blocks,
     )
 
-    limiter = _batches.limiter if _batches is not None else _recovery_run
+    limiter = _recovery_run or (_batches.limiter if _batches is not None else None)
     if limiter is None:
         limiter = _CheckRun(rate, config, prepare_plan=probe is _HTTP_CHECKER or service_limits is not None,
                             min_success=min_success, service_limits=service_limits)
-        if _batches is not None:
-            _batches.limiter = limiter
+    if _batches is not None:
+        _batches.limiter = limiter
     limiter.max_latency = max_latency
     limiter.site_guard = site_guard
     denylist = denylist or Denylist.empty()
@@ -426,6 +426,11 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         only = set(previous)
     if _batches is not None and _batches.collect_cost is not None:
         _batches.collect_cost()
+    if (_recovery_run is not None and _batches is not None and on_checkpoint
+            and frozen_candidates is not None and len(done) > len(finished_candidates)):
+        # Reused verdicts also change the saved progress of a protected CLI plan.
+        on_checkpoint({'checked': len(done), 'pending': len(frozen_candidates) - len(done),
+                       'requests': 0, 'bytes': 0, 'found': seeded})
     db.commit()
 
     # The scope, counted without materialising it: the progress of a sweep of a
@@ -999,7 +1004,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         return outcome
 
     planned_requests = 1
-    if probe is _HTTP_CHECKER or service_limits is not None or expensive_probe is not None:
+    if (probe is _HTTP_CHECKER or _recovery_run is not None
+            or service_limits is not None or expensive_probe is not None):
         planned_requests = _requests_per_item(
             config, pending_count, max_requests, judge=expensive_probe is not None and bool(config.get('anonymity')))
     def found_goal():
@@ -1229,7 +1235,10 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             group.create_task(consume())
     finally:
         try:
-            if _batches is not None and job_store is not None and job_id:
+            # A protected CLI plan uses batch hooks for its cost journal,
+            # but has only one fixed queue. Settle silence and HTTP evidence
+            # together here, before committing its last observations.
+            if _recovery_run is None and _batches is not None and job_store is not None and job_id:
                 _batches.hold(limiter, job_store, job_id, prepare_measurement, write_measurement)
             else:
                 limiter.settle_failures(persist)
