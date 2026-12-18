@@ -1,7 +1,9 @@
 """Preview or export private accesses using saved IPv6 checks. No network checks."""
 from __future__ import annotations
 
+from argparse import Namespace
 from contextlib import ExitStack, closing
+from functools import partial
 import json
 import re
 import sqlite3
@@ -9,13 +11,16 @@ import sys
 import time
 
 from . import file_vault, group_plan, integrity, integrity_pair, personal, personal_check_ipv6, personal_history
-from . import personal_profiles, proxytool, reference_store, secrets
+from . import personal_history_family, personal_profiles, proxytool, reference_store, secrets
 from .ipv6_pair import MAX_ROWS
 from .maintenance import exclusive_lock
 from .reference_store import ReferenceError
 
 
 _MATCHES = {'both': 'both_ipv6', 'exit': 'exit_ipv6', 'site': 'target_ipv6'}
+_TWO_RUNS = {'two_' + mode for mode in _MATCHES} | {'two_dual'}
+_EXPORT_ERRORS = (ValueError, OSError, sqlite3.Error, RuntimeError, secrets.SecretError, proxytool.WorkbenchError,
+                  TypeError, KeyError, IndexError, OverflowError)
 
 
 def _parser():
@@ -24,7 +29,10 @@ def _parser():
     parser.add_argument('--data', required=True, help='Directory containing personal.pwv or the site checkpoint')
     parser.add_argument('--target', required=True, help='Exact saved HTTPS domain URL without a query')
     parser.add_argument('--ipv6', required=True, help='Public IPv6 address pinned for the site')
-    parser.add_argument('--window', choices=('last_24h', 'two_24h', 'last_7d', 'two_7d'), help='Vault only (default last_24h)')
+    parser.add_argument('--ipv4', help='Use the last two Desktop dual-family runs in the vault (no echo). '
+                                      'Both destinations must have passed twice within the last hour')
+    parser.add_argument('--window', choices=('last_24h', 'two_24h', 'last_7d', 'two_7d'),
+                        help='Saved profile only (default last_24h)')
     parser.add_argument('--passphrase-stdin', action='store_true', help='Read the vault password from a pipe')
     site = parser.add_argument_group('Saved site and echo run (first four options required)')
     site.add_argument('--checkpoint', metavar='NAME', help='Read without resuming, within one hour of start')
@@ -35,7 +43,7 @@ def _parser():
                       help='Require an IPv6 exit, a successful pinned site check or both (default). '
                            'Repeat the same choice when exporting preview tokens.')
     parser.add_argument('--select', nargs='+', action='extend', default=[], metavar='TOKEN',
-                        help=f'Choose 1–{MAX_ROWS} preview tokens from one profile or checkpoint, in output order')
+                        help=f'Choose 1–{MAX_ROWS} tokens from one profile, dual run or checkpoint, in output order')
     parser.add_argument('--output', help='New local .txt file outside the data folder. Provide only with --select')
     parser.add_argument('--confirm-credentials', action='store_true', help='Allow plaintext logins in the new file')
     return parser
@@ -67,9 +75,8 @@ def _candidates(desk, args, profiles, *, ids=None):
     rows = {}
     for position, item in enumerate(desk._items(access_ids=ids), 1):
         history = item.get('history') or {}
-        if (item['status'] in ('expired', 'delete_pending', 'unavailable') or item['over_limit']
-                or history.get('revision') != item['revision'] or history.get('failure_streak')
-                or history.get('quarantined') or rules.match(item['proxy'])):
+        if (history.get('revision') != item['revision'] or history.get('failure_streak')
+                or history.get('quarantined') or not _eligible(item, rules)):
             continue
         for site in history['sites']:
             key = site['profile_id']
@@ -88,34 +95,73 @@ def _candidates(desk, args, profiles, *, ids=None):
     return rows
 
 
+def _eligible(item, rules):
+    return (item['status'] not in ('expired', 'delete_pending', 'unavailable')
+            and not item['over_limit'] and not rules.match(item['proxy']))
+
+
+def _dual_candidates(desk, fingerprint, *, ids=None):
+    rules = _rules(desk.path.parent)
+    rows = {}
+    for position, item in enumerate(desk._items(access_ids=ids), 1):
+        if not _eligible(item, rules):
+            continue
+        # A vault can contain many independent selections. Avoid constructing
+        # a rectangular history of every run against every unrelated access.
+        runs = personal_history_family.paired_runs(desk._db, [item], destinations_only=True)['runs']
+        for _, latest, prior, actual in personal_history_family.consecutive_dual(desk._db, [item], runs):
+            if actual != fingerprint:
+                continue
+            binding = ['two_dual', desk._file.stamp, item['id'], item['revision'], rules.digest,
+                       fingerprint, latest, prior]
+            token = reference_store._digest(json.dumps(binding))[:32]
+            rows[token] = (item, dict(token=token, file_row=position, auth=item['auth'], run=latest['run'],
+                                      started=latest['started'], previous_started=prior['started']))
+    desk._file.require_current(desk._file.unlock_id)
+    # Earlier rows may have expired while reviewing the rest of a large file.
+    now = time.time()
+    return {token: pair for token, pair in rows.items()
+            if now - personal_history_family._MAX_GAP <= pair[1]['previous_started'] < pair[1]['started'] <= now}
+
+
 def _export(desk, args, transfer, output):
-    profiles = _profiles(desk, args)
-    candidates = _candidates(desk, args, profiles)
+    dual = args.ipv4 is not None
+    if dual:
+        # Match the complete Desktop identity including the normalized IPv6 pin.
+        fingerprint = reference_store._digest(json.dumps([args.target, args.ipv4, args.ipv6]))
+        candidates_for = partial(_dual_candidates, desk, fingerprint)
+        summary = dict(require='two_dual')
+    else:
+        candidates_for = partial(_candidates, desk, args, _profiles(desk, args))
+        summary = dict(window=args.window)
+    candidates = candidates_for()
     if not args.select:
-        return dict(window=args.window, rows=[row for _, row in candidates.values()])
+        return dict(summary, rows=[row for _, row in candidates.values()])
     if not candidates.keys() >= set(args.select):
         raise ReferenceError('selection_changed')
     selected = [candidates[token] for token in args.select]
-    if len({row['profile_id'] for _, row in selected}) != 1:
-        raise ReferenceError('mixed_profiles')
+    if len({(row['run'], row['started']) if dual else row['profile_id'] for _, row in selected}) != 1:
+        raise ReferenceError('mixed_runs' if dual else 'mixed_profiles')
     if not args.confirm_credentials and any(item['auth'] for item, _ in selected):
         raise ReferenceError('confirmation_required')
     ids = [item['id'] for item, _ in selected]
     body = dict(ids=ids, expected_accesses=[['file', item['revision']] for item, _ in selected],
-                profile_id=selected[0][1]['profile_id'], profile_exit_family=6, target_family=6,
-                ipv6_window=args.window, include_credentials=args.confirm_credentials, confirm=args.confirm_credentials)
+                include_credentials=args.confirm_credentials, confirm=args.confirm_credentials)
+    if not dual:
+        body.update(profile_id=selected[0][1]['profile_id'], profile_exit_family=6, target_family=6,
+                    ipv6_window=args.window)
     result = desk.handle('export', body)
     if result['skipped']:
         raise ReferenceError('selection_changed')
 
     def recheck():
         # The window or local policy can change during credential resolution or fsync.
-        current = _candidates(desk, args, profiles, ids=ids)
+        current = candidates_for(ids=ids)
         if not current.keys() >= set(args.select):
             raise ReferenceError('selection_changed')
 
     transfer._publish_file(output, result['content'].encode(), output.parent.lstat(), recheck)
-    return dict(exported=len(ids), window=args.window)
+    return dict(summary, exported=len(ids))
 
 
 def _side_evidence(key, side):
@@ -200,8 +246,6 @@ def _export_site(args, path, transfer, output):
 
 def desktop_tokens(desk, items, runs):
     """Attach mode-specific choices to the existing private history, without resolving credentials."""
-    if not any(run.get('site_echo') for run in runs):
-        return
     try:
         rules = _rules(desk.path.parent)
     except (OSError, ValueError):
@@ -209,16 +253,20 @@ def desktop_tokens(desk, items, runs):
         return
     bindings = [[item['storage'], item['id'], item['revision'], item['proxy'], item['auth']] for item in items]
     scope = reference_store._digest(json.dumps([bindings, rules.digest]))
+    revisions = {}
     for run in runs:
-        if not run.get('site_echo'):
-            continue
+        separate = run.get('site_echo')
         # A selective recheck can replace a side in this same run. Re-review
         # the visible snapshot before exporting, even for an untouched row.
-        snapshot = [(row['echo'], row['ipv6']) for row in run['rows']]
+        snapshot = [(row['echo' if separate else 'ipv4'], row['ipv6']) for row in run['rows']]
         revision = reference_store._digest(json.dumps([scope, run['run'], run['code'], run['started'], snapshot]))
+        revisions[run['run']] = revision
+        run['repeated_positions'] = {key: [] for key in _MATCHES.values()} if separate else {'dual': []}
         for item, row in zip(items, run['rows'], strict=True):
-            if (item['status'] in ('expired', 'delete_pending', 'unavailable') or item['over_limit']
-                    or rules.match(item['proxy'])):
+            if not _eligible(item, rules):
+                continue
+            if not separate:
+                row['export_tokens'] = {}
                 continue
             # A short destination code alone cannot identify a run or an access.
             proof = [revision, row['position']]
@@ -227,35 +275,61 @@ def desktop_tokens(desk, items, runs):
                 for mode, key in _MATCHES.items() if row['position'] in run['matching_positions'][key]
             }
 
+    # One independent match for the same requirement in each of the last two runs.
+    # Bind both snapshots so that even a successful recheck needs a new preview.
+    for index, latest, prior in personal_history_family.consecutive(desk._db, items, runs):
+        row = latest['rows'][index]
+        position = row['position']
+        for mode, key in _MATCHES.items():
+            if all(position in run['matching_positions'][key] for run in (latest, prior)):
+                latest['repeated_positions'][key].append(position)
+                row['previous_started'] = prior['started']
+                if mode in row.get('export_tokens', {}):
+                    proof = [revisions[latest['run']], revisions[prior['run']], position, 'two_' + mode]
+                    row['export_tokens']['two_' + mode] = reference_store._digest(json.dumps(proof))[:32]
+
+    for index, latest, prior, fingerprint in personal_history_family.consecutive_dual(desk._db, items, runs):
+        row = latest['rows'][index]
+        latest['repeated_positions']['dual'].append(row['position'])
+        row['previous_started'] = prior['started']
+        if 'export_tokens' in row:
+            proof = [revisions[latest['run']], revisions[prior['run']], row['position'], 'two_dual', fingerprint]
+            row['export_tokens']['two_dual'] = reference_store._digest(json.dumps(proof))[:32]
+
 
 def desktop_export(desk, items, body):
-    """Release exactly the reviewed rows from one site + echo run, under the desk lock."""
-    from . import personal_history_family
+    """Release exactly the reviewed rows from one paired run, under the desk lock."""
     mode, tokens = body.get('require'), body.get('select')
     confirm = body.get('confirm_credentials', False)
     if (body.keys() - {'confirm_credentials'} != {'ids', 'expected_accesses', 'run', 'require', 'select'}
-            or len(items) > MAX_ROWS or type(mode) is not str or mode not in _MATCHES
+            or len(items) > MAX_ROWS or type(mode) is not str
+            or mode not in _MATCHES and mode not in _TWO_RUNS
             or type(confirm) is not bool or type(tokens) is not list or not 1 <= len(tokens) <= len(items)
             or any(type(token) is not str for token in tokens) or len(set(tokens)) != len(tokens)):
         raise personal.PersonalError('invalid_selection')
 
     def selected(current):
         runs = personal_history_family.paired_runs(desk._db, current)['runs']
-        run = next((r for r in runs if r['run'] == body['run'] and r.get('site_echo')), None)
+        separate = mode != 'two_dual'
+        run = next((r for r in runs if r['run'] == body['run'] and bool(r.get('site_echo')) == separate), None)
         if not run:
             raise personal.PersonalError('family_export_changed')
-        desktop_tokens(desk, current, [run])
-        choices = {row['export_tokens'][mode]: item for item, row in zip(current, run['rows'], strict=True)
+        desktop_tokens(desk, current, runs if mode in _TWO_RUNS else [run])
+        choices = {row['export_tokens'][mode]: (item, row) for item, row in zip(current, run['rows'], strict=True)
                    if mode in row.get('export_tokens', {})}
         if not choices.keys() >= set(tokens):
             raise personal.PersonalError('family_export_changed')
-        chosen = [choices[token] for token in tokens]
+        chosen = [choices[token][0] for token in tokens]
         if any(item['storage'] == 'file' for item in chosen):
             try:
                 desk._file.require_current(desk._file.unlock_id)
             except (OSError, file_vault.VaultError):
                 raise personal.PersonalError('vault_changed') from None
-        if not 0 <= time.time() - run['started'] <= personal_history_family._MAX_GAP:
+        starts = [run['started']]
+        if mode in _TWO_RUNS:
+            starts.extend(choices[token][1]['previous_started'] for token in tokens)
+        now = time.time()
+        if not all(0 <= now - started <= personal_history_family._MAX_GAP for started in starts):
             raise personal.PersonalError('family_export_changed')
         return chosen
 
@@ -267,12 +341,14 @@ def desktop_export(desk, items, body):
         raise personal.PersonalError('family_export_changed')
     # Unlocking the keychain can take time. Re-read the selection, route, policy and evidence.
     selected(desk._selected(body))
-    result['filename'] = f'my-proxies-ipv6-{mode}.txt'
+    result['filename'] = 'my-proxies-ipv4-ipv6.txt' if mode == 'two_dual' else f'my-proxies-ipv6-{mode}.txt'
     return result
 
 
 def _validate_source(args):
     site_options = (args.input, args.echo, args.echo_ipv6)
+    if args.ipv4 is not None and (args.checkpoint is not None or args.window is not None):
+        raise ReferenceError('invalid_arguments')
     if args.checkpoint is not None:
         if not all(site_options) or args.window is not None or args.passphrase_stdin or len(args.require or []) > 1:
             raise ReferenceError('invalid_arguments')
@@ -280,8 +356,11 @@ def _validate_source(args):
         return
     if args.require is not None or any(value is not None for value in site_options):
         raise ReferenceError('invalid_arguments')
-    args.window = args.window or 'last_24h'
     try:
+        if args.ipv4 is None:
+            args.window = args.window or 'last_24h'
+        else:
+            args.ipv4 = personal_check_ipv6.public_address(args.ipv4, 4)
         if '?' in args.target:
             raise ValueError
         pin = dict(address=args.ipv6, confirm_owned=dict(target=args.target, address=args.ipv6))
@@ -292,7 +371,7 @@ def _validate_source(args):
         raise ReferenceError('vault_unsupported')
 
 
-def _run(args):
+def _run(args, *, password=None):
     if (bool(args.select) != (args.output is not None) or args.confirm_credentials and not args.select
             or len(args.select) > MAX_ROWS or len(set(args.select)) != len(args.select)
             or any(not re.fullmatch('[a-f0-9]{32}', token) for token in args.select)):
@@ -322,7 +401,10 @@ def _run(args):
             except RuntimeError:
                 raise ReferenceError('gui_or_manager_busy') from None
             desk = stack.enter_context(closing(personal.PersonalDesk(data, file_only=True)))
-            vault_cli._unlock(desk, args.passphrase_stdin)
+            if password is None:
+                vault_cli._unlock(desk, args.passphrase_stdin)
+            else:
+                desk.handle('vault-unlock', dict(password=password))
             return _export(desk, args, transfer, output)
     except (group_plan.PlanError, transfer.WorkspaceTransferError) as exc:
         raise ReferenceError(exc.code) from None
@@ -332,11 +414,31 @@ def _run(args):
         raise ReferenceError(exc.code) from None
 
 
+def export_dual(data, *, password: str, target: str, ipv4: str, ipv6: str,
+                select=(), output=None, confirm_credentials: bool = False) -> dict:
+    """Preview saved dual destinations or write reviewed tokens to a new private text file.
+
+    The return value contains no proxy URLs or credentials. Failures raise ReferenceError.
+    """
+    if (any(type(value) is not str for value in (password, target, ipv4, ipv6))
+            or type(confirm_credentials) is not bool or type(select) not in (tuple, list)
+            or any(type(token) is not str for token in select)):
+        raise ReferenceError('invalid_arguments')
+    args = Namespace(data=data, target=target, ipv4=ipv4, ipv6=ipv6, select=list(select), output=output,
+                     confirm_credentials=confirm_credentials, checkpoint=None, input=None, echo=None,
+                     echo_ipv6=None, window=None, require=None)
+    try:
+        return _run(args, password=password)
+    except ReferenceError:
+        raise
+    except _EXPORT_ERRORS:
+        raise ReferenceError('unavailable') from None
+
+
 def main(argv):
     try:
         report = _run(_parser().parse_args(argv))
-    except (ValueError, OSError, sqlite3.Error, RuntimeError, secrets.SecretError, proxytool.WorkbenchError,
-            TypeError, KeyError, IndexError, OverflowError) as exc:
+    except _EXPORT_ERRORS as exc:
         code = str(exc) if isinstance(exc, ReferenceError) else 'unavailable'
         print(json.dumps(dict(error=code)), file=sys.stderr)
         return integrity.EXIT_ERROR

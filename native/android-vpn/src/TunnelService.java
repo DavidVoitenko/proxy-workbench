@@ -5,15 +5,19 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.net.VpnService;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
+import android.os.PatternMatcher;
 import android.os.SystemClock;
 
 import java.io.IOException;
@@ -24,10 +28,6 @@ public final class TunnelService extends VpnService {
     private static final String CHANNEL = "tunnel";
     static final String CONNECT = "vpn.connect";
     static final String STOP = "vpn.stop";
-    static final String INDEX = "server";
-    static final String IDENTITY = "approvedPool";
-    static final String BACKUP = "allowBackup";
-    static final String CELLULAR_ONLY = "cellularOnly";
     static final String IDLE = "VPN выключен";
     // Read and published only on the main thread in this app process.
     static Runnable changed;
@@ -42,15 +42,19 @@ public final class TunnelService extends VpnService {
             live.account.identity(), reviewed.identity()) ? live : null;
     }
     // Cover the gap between the permission result and onStartCommand, including recreation.
-    private static String queued;
+    private static VpnRequest queued;
+    static String appDetails() {
+        return live != null && live.request.split
+            ? "\nОстальной трафик идёт как обычно. Под VPN только эти приложения\n" + live.request.names() : "";
+    }
     static boolean starting() { return queued != null; }
 
-    static void enqueue(Context context, Intent command) {
+    static void enqueue(Context context, VpnRequest request) {
         if (starting() || active >= 0) throw new IllegalStateException();
-        String ticket = java.util.UUID.randomUUID().toString();
-        if (context.startForegroundService(command.putExtra("ticket", ticket)) == null)
-            throw new IllegalStateException();
-        queued = ticket;
+        Intent command = new Intent(context, TunnelService.class).setAction(CONNECT)
+            .putExtra("ticket", request.ticket);
+        if (context.startForegroundService(command) == null) throw new IllegalStateException();
+        queued = request;
     }
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -85,10 +89,11 @@ public final class TunnelService extends VpnService {
             stopSelf();
             return START_NOT_STICKY;
         }
-        if (queued == null || !queued.equals(intent.getStringExtra("ticket"))) {
+        if (queued == null || !queued.ticket.equals(intent.getStringExtra("ticket"))) {
             if (connection == null) stopSelf(startId);
             return START_NOT_STICKY;
         }
+        VpnRequest request = queued;
         queued = null;
         if (connection != null || active >= 0) return START_NOT_STICKY;
         try {
@@ -96,36 +101,35 @@ public final class TunnelService extends VpnService {
             getSystemService(NotificationManager.class).createNotificationChannel(
                 new NotificationChannel(CHANNEL, "VPN", NotificationManager.IMPORTANCE_LOW));
             startForeground(1, notification("Подключение"));
-            int index = intent.getIntExtra(INDEX, -1);
             Vault account = Vault.load(this);
-            if (account == null || !java.security.MessageDigest.isEqual(
-                    account.identity(), intent.getByteArrayExtra(IDENTITY))) throw new IllegalStateException();
-            boolean useBackup = intent.getBooleanExtra(BACKUP, false) && account.pool.nodes.size() > 1;
-            Pool.Selection selection = new Pool.Selection(index, account.pool.nodes.size(), useBackup);
-            // Android swaps the active network on successful establish().
-            // The core shares our UID, so only this application is excluded.
+            if (account == null) throw new IllegalStateException();
+            boolean useBackup = request.backup && account.pool.nodes.size() > 1;
+            Pool.Selection selection = new Pool.Selection(request.index, account.pool.nodes.size(), useBackup);
+            // The child shares our UID. A split list never includes it.
             Builder builder = new Builder().setSession("Workbench VPN")
                 .setMtu(1280).addAddress("198.18.0.1", 30).addAddress("fdfe:dcba:9876::1", 126)
-                .addRoute("0.0.0.0", 0).addRoute("::", 0).addDnsServer(account.dns)
-                .addDisallowedApplication(getPackageName());
-            Connection next = new Connection(account, selection, intent.getBooleanExtra(CELLULAR_ONLY, false));
-            // Callback delivery is queued on main, after initial setup.
-            next.watch();
-            ParcelFileDescriptor descriptor;
+                .addRoute("0.0.0.0", 0).addRoute("::", 0).addDnsServer(account.dns);
+            Connection next = new Connection(account, selection, request);
+            // Subscribe before the final check. Callbacks are delivered on main.
             try {
-                descriptor = builder.establish();
-                if (descriptor == null) throw new IllegalStateException();
+                next.watch();
+                request.configure(account.identity(), SystemClock.elapsedRealtime(), next.apps,
+                    builder::addAllowedApplication, builder::addDisallowedApplication);
+                tun = builder.establish();
+                if (tun == null || revoked) throw new IllegalStateException();
+                request.checkApps(next.apps);
             } catch (Exception error) {
                 next.close();
                 throw error;
             }
-            tun = descriptor;
             live = connection = next;
             usesBackup = useBackup;
             usesCellularOnly = next.cellularOnly;
             next.waiting();
         } catch (Exception ex) {
-            stopped = "VPN не запущен. Проверьте разрешение и локальный пул";
+            stopped = request.split
+                ? "VPN не запущен. Проверьте приложения, пул и разрешение. Трафик идёт как обычно"
+                : "VPN не запущен. Проверьте разрешение и локальный пул";
             closeTunnel();
             stopSelf();
         }
@@ -179,33 +183,93 @@ public final class TunnelService extends VpnService {
 
     private final class Connection extends Recovery<Network> {
         final Vault account;
+        final VpnRequest request;
+        final AndroidApps apps = new AndroidApps(TunnelService.this);
+        private boolean watchingApps;
+        private final BroadcastReceiver changedApp = new BroadcastReceiver() {
+            @Override public void onReceive(Context context, Intent intent) {
+                if (live != Connection.this || intent.getData() == null
+                        || !request.includes(intent.getData().getSchemeSpecificPart())) return;
+                if (Intent.ACTION_PACKAGE_REMOVED.equals(intent.getAction())) invalidateApps();
+                else appsCurrent();
+            }
+        };
         private CoreSession session;
         private final ConnectivityManager networks = getSystemService(ConnectivityManager.class);
-        private final ConnectivityManager.NetworkCallback callback = new ConnectivityManager.NetworkCallback() {
-            @Override public void onAvailable(Network network) { available(network); }
-            @Override public void onLost(Network network) { lost(network); }
+        // A default notification is a wakeup, not an instruction to
+        // bind the core to that network. Resolve the UID's actual default
+        // outside the callback after Android's ordered events have run.
+        private final Runnable reconcile = () -> {
+            if (live != Connection.this || revoked) return;
+            Network active;
+            try { active = networks.getActiveNetwork(); }
+            catch (RuntimeException unavailable) { active = null; }
+            selectLink(active);
+        };
+
+        private void reconsider() {
+            main.removeCallbacks(reconcile);
+            main.post(reconcile);
+        }
+
+        private final ConnectivityManager.NetworkCallback defaults = new ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(Network network) { reconsider(); }
+            @Override public void onLost(Network network) { reconsider(); }
+            @Override public void onBlockedStatusChanged(Network network, boolean value) { reconsider(); }
+            @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) { reconsider(); }
+        };
+
+        private final ConnectivityManager.NetworkCallback links = new ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(Network network) { foundLink(network); reconsider(); }
+            @Override public void onLost(Network network) { removedLink(network); reconsider(); }
             @Override public void onBlockedStatusChanged(Network network, boolean value) {
-                blocked(network, value);
+                blockLink(network, value);
+                reconsider();
             }
             @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) {
-                capabilities(network, usable(caps),
+                changedLink(network, usable(caps),
                     caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED), cellularOnly && cellular(caps));
+                reconsider();
             }
         };
 
-        Connection(Vault account, Pool.Selection selection, boolean cellularOnly) {
-            super(selection, cellularOnly);
+        Connection(Vault account, Pool.Selection selection, VpnRequest request) {
+            super(selection, request.cellularOnly);
             this.account = account;
+            this.request = request;
         }
 
         void watch() {
-            // Our UID is excluded, so follow its actual default transport.
-            networks.registerDefaultNetworkCallback(callback, main);
+            if (request.split) {
+                IntentFilter filter = new IntentFilter(Intent.ACTION_PACKAGE_REMOVED);
+                filter.addAction(Intent.ACTION_PACKAGE_REPLACED);
+                filter.addAction(Intent.ACTION_PACKAGE_CHANGED);
+                filter.addDataScheme("package");
+                for (String name : request.packageNames())
+                    filter.addDataSchemeSpecificPart(name, PatternMatcher.PATTERN_LITERAL);
+                registerReceiver(changedApp, filter);
+                watchingApps = true;
+            }
+            NetworkRequest physical = new NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build();
+            networks.registerNetworkCallback(physical, links, main);
+            networks.registerDefaultNetworkCallback(defaults, main);
         }
+
+        @Override void checkApps() throws Exception { request.checkApps(apps); }
 
         void close() {
             stop();
-            try { networks.unregisterNetworkCallback(callback); }
+            if (watchingApps) {
+                watchingApps = false;
+                try { unregisterReceiver(changedApp); }
+                catch (RuntimeException ignored) { }
+            }
+            main.removeCallbacks(reconcile);
+            try { networks.unregisterNetworkCallback(links); }
+            catch (RuntimeException ignored) { }
+            try { networks.unregisterNetworkCallback(defaults); }
             catch (RuntimeException ignored) { }
         }
 
@@ -214,7 +278,7 @@ public final class TunnelService extends VpnService {
         @Override void remove(Runnable task) { main.removeCallbacks(task); }
 
         @Override void status(int index, String message) {
-            publish(index, message);
+            publish(index, request.split ? "Только выбранные приложения (" + request.count() + ") · " + message : message);
             getSystemService(NotificationManager.class).notify(1, notification(TunnelService.status));
         }
 

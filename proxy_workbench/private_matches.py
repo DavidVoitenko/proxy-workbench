@@ -4,6 +4,7 @@ from __future__ import annotations
 import heapq
 import math
 import sqlite3
+from dataclasses import replace
 from itertools import islice
 from os.path import commonprefix
 
@@ -24,16 +25,20 @@ _KEEP_POSSIBLY_REUSED = r"""
              ELSE 1 END"""
 
 
+def _country_filter(countries, geo):
+    # Legacy values need Python strip/upper and possibly a GeoIP lookup.
+    marks = ','.join('?' * len(countries))
+    fallback = ' OR c.country IS NULL' if geo else ''
+    return f"(c.country NOT GLOB '[A-Z][A-Z]' OR c.country IN ({marks}){fallback})"
+
+
 def _member_query(conn, job, geo):
     flags = job.scope.filters
     conditions = [quick_find._owned_member_sql(conn)]
     params = [job.collection_id]
     countries = flags['countries']
     if countries:
-        # Legacy values need Python strip/upper and possibly a GeoIP lookup.
-        marks = ','.join('?' * len(countries))
-        fallback = ' OR c.country IS NULL' if geo else ''
-        conditions.append(f"(c.country NOT GLOB '[A-Z][A-Z]' OR c.country IN ({marks}){fallback})")
+        conditions.append(_country_filter(countries, geo))
         params.extend(countries)
     protocol = flags['protocol']
     if protocol not in (None, 'all'):
@@ -41,6 +46,70 @@ def _member_query(conn, job, geo):
         conditions.append('(' + ' OR '.join('e.canonical GLOB ?' for _ in schemes) + ')')
         params.extend(scheme + '://*' for scheme in schemes)
     return ' AND '.join(conditions), params
+
+
+def _geo_range(conn, queue, countries):
+    # The country index omits every address without a declaration. When
+    # the job covers much of the workspace, scan the canonical index
+    # first and keep every possible GeoIP match, including gaps. Rowids
+    # identify addresses only inside this read transaction.
+    if not conn.execute('SELECT 1 FROM candidate_meta LIMIT 1 OFFSET 255').fetchone():
+        return None
+    total, = conn.execute('SELECT count(*) FROM (SELECT 1 FROM endpoints LIMIT 16385)').fetchone()
+    if total > 16384 or not conn.execute(
+            "SELECT 1 FROM job_item WHERE job_id=? AND state IN ('done','partial') LIMIT 1 OFFSET ?",
+            (queue.id, max(255, total // 2 - 1))).fetchone():
+        return None
+    rows = conn.execute(f"""SELECT e.rowid FROM endpoints e LEFT JOIN candidate_meta c ON c.proxy=e.canonical
+                            WHERE {_country_filter(countries, True)} LIMIT 257""", countries)
+    ids = tuple(row[0] for row in rows)
+    if len(ids) > 256:
+        return None
+    where = f"e.rowid IN ({','.join('?' * len(ids))})" if ids else '0'
+    return f'endpoints e {_MEMBER_JOINS}', where, ids
+
+
+def _rare_members(conn, queue, countries, condition, params, geo, *, keyed=False):
+    """Reject unrelated job items before visiting addresses and measurements."""
+    # The ranked query binds seven extra values (two job IDs, network,
+    # measurement key and deadline) in addition to the range and filters.
+    available = conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - len(params) - 7
+    if len(countries) > available:
+        return None
+    # A missing index or a wide bucket needs no further queue probe.
+    rare = quick_find._rare_country_range(conn, countries, 'c.proxy IS NOT NULL', (), 64)
+    if rare is None:
+        return None
+    source, _, where, values = rare
+    if geo:
+        # The index is only a cost estimate here, never an exclusion.
+        possible = _geo_range(conn, queue, countries)
+        if possible is None:
+            return None
+        source, where, values = possible
+        if len(values) > available:
+            return None
+    elif not keyed and not conn.execute(
+            "SELECT 1 FROM job_item WHERE job_id=? AND state IN ('done','partial') LIMIT 1 OFFSET 255",
+            (queue.id,)).fetchone():
+        return None
+    # An empty collection range cannot match even a legacy item. Avoid
+    # walking the job for an empty IN list. Otherwise point lookups need
+    # the item-key check already made for the canonical prefix.
+    bindings = (queue.id, *values, *params)
+    scope = f"{where} AND m.collection_id=?"
+    if keyed or not conn.execute(f"SELECT 1 FROM {source} WHERE {scope} LIMIT 1", (*values, params[0])).fetchone():
+        tables = f'{source} CROSS JOIN job_item j ON j.item_id=e.id AND j.endpoint_id=e.id'
+        filters = f"j.job_id=? AND j.state IN ('done','partial') AND {scope} AND {condition}"
+        return tables, filters, bindings
+    # Legacy queues can have several item IDs for one endpoint. Filter on
+    # endpoint_id and keep every original item for observation checks.
+    join = 'LEFT' if geo else 'CROSS'
+    tables = f"""job_item j CROSS JOIN endpoints e ON e.id=j.endpoint_id
+                 {join} JOIN candidate_meta c ON c.proxy=e.canonical"""
+    filters = f"""j.job_id=? AND j.state IN ('done','partial') AND j.endpoint_id IN (
+                   SELECT e.id FROM {source} WHERE {scope} AND {condition})"""
+    return tables, filters, bindings
 
 
 def _shortlist(conn, queue, bindings, valid_after, poll_at, maximum):
@@ -85,7 +154,7 @@ def _shortlist(conn, queue, bindings, valid_after, poll_at, maximum):
     return '', tail, bindings + selected
 
 
-def _member_rows(conn, queue, condition, params, limit, filled, prefilter=None):
+def _member_rows(conn, queue, condition, params, limit, filled, prefilter=None, countries=(), geo=None):
     """Walk a short canonical prefix first on large, endpoint-keyed queues."""
     columns = 'j.endpoint_id,e.canonical,c.country,j.observation_id'
     filters = f"""
@@ -97,6 +166,7 @@ def _member_rows(conn, queue, condition, params, limit, filled, prefilter=None):
     bindings = (queue.id, *params)
     tail = ''
     result_join = ''
+    edge = None
     large = ((limit <= 64 or prefilter)
              and conn.execute("SELECT 1 FROM job_item WHERE job_id=? AND state IN ('done','partial') "
                               "LIMIT 1 OFFSET 255", (queue.id,)).fetchone())
@@ -121,6 +191,16 @@ def _member_rows(conn, queue, condition, params, limit, filled, prefilter=None):
             # Non-matching schemes below prefix were excluded by condition.
             tail = ' AND e.canonical>?'
             bindings += (edge[0],)
+    # Keep the early exit for a reused prefix. Only probe the country
+    # index if more addresses are needed and no result shortlist won.
+    if countries and plan is None and (large or limit > 64):
+        rare = _rare_members(conn, queue, countries, condition, params, geo, keyed=bool(edge))
+        if rare is not None:
+            tables, predicate, values = rare
+            if edge:
+                values += (edge[0],)
+            yield from conn.execute(f'SELECT {columns} FROM {tables} WHERE {predicate}{tail}{order}', values)
+            return
     # A sparse queue, a legacy database or a shortfall uses job order for
     # the remaining lookups. Sort only identities and codes, never payloads.
     if tail and filled():
@@ -286,7 +366,7 @@ def _filtered_hints(conn, source, values, key, queue_id, maximum, now, poll_at, 
         page = tuple(islice(ids, size))
 
 
-def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum, valid_after, limit):
+def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum, valid_after, limit, rare=None):
     """Keep a bounded prefix of likely winners and a lower bound on the rest."""
     poll_at = now if poll is not None else None
     # Compare the payload, as in _matches. An absent job_id means reused.
@@ -296,32 +376,44 @@ def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum, 
     endpoints_sql = 'CROSS JOIN endpoints e ON e.id=j.endpoint_id'
     members_sql = f'{endpoints_sql} {_MEMBER_JOINS}'
     results_sql = 'CROSS JOIN results r ON r.endpoint_id=j.endpoint_id'
-    dense = conn.execute(f"""SELECT 1 FROM (SELECT endpoint_id FROM job_item
-                             WHERE job_id=? AND state IN ('done','partial') LIMIT 16) j
-                             {members_sql} WHERE m.collection_id=? AND {condition}
-                             LIMIT 1 OFFSET 11""", (queue.id, *params)).fetchone()
-    # Dense queues can defer even the endpoint lookup. The full reader
-    # requires r.proxy=e.canonical, so a mismatched hint can never win.
-    if dense:
-        joins, address_fields = results_sql, 'CAST(r.proxy AS BLOB),NULL'
-        restriction, bindings = '', ()
+    if rare is not None:
+        dense = False
+        tables, filters, bindings = rare
     else:
-        joins, address_fields = f'{members_sql} {results_sql}', 'e.canonical,c.country'
-        restriction, bindings = f'AND m.collection_id=? AND {condition}', params
-    source = f"""FROM job_item j {joins}
-        WHERE j.job_id=? AND j.state IN ('done','partial') {restriction}
+        # Dense queues can defer even the endpoint lookup. The full reader
+        # requires r.proxy=e.canonical, so a mismatched hint can never win.
+        dense = conn.execute(f"""SELECT 1 FROM (SELECT endpoint_id FROM job_item
+                                 WHERE job_id=? AND state IN ('done','partial') LIMIT 16) j
+                                 {members_sql} WHERE m.collection_id=? AND {condition}
+                                 LIMIT 1 OFFSET 11""", (queue.id, *params)).fetchone()
+        tables = 'job_item j'
+        filters = "j.job_id=? AND j.state IN ('done','partial')"
+        bindings = (queue.id,)
+        if not dense:
+            tables += f' {members_sql}'
+            filters += f' AND m.collection_id=? AND {condition}'
+            bindings += tuple(params)
+    address_fields = 'CAST(r.proxy AS BLOB),NULL' if dense else 'e.canonical,c.country'
+    source = f"""FROM {tables} {results_sql}
+        WHERE {filters}
           AND r.profile_id=? AND r.profile_revision=? AND r.access_id=? AND r.access_revision=1
           AND r.observation_id IS j.observation_id
           {engine._KEEP_POSSIBLY_FRESH} {quick_find._KEEP_POSSIBLY_PASSING}"""
     key = (identity.profile_id, identity.profile_revision, engine.PUBLIC_ACCESS_ID)
-    values = (queue.id, *bindings, *key, valid_after - 1)
+    values = (*bindings, *key, valid_after - 1)
     network = "CASE WHEN json_valid(r.payload) THEN json_extract(r.payload,'$.network_id') IS ? END"
     if dense:
         # Network agreement only guides the choice of reader. Check it on
         # the sample, leaving the remaining payloads to the admission step.
         sample = conn.execute(f"SELECT {fields},{network} {source} LIMIT 32",
                               (identity.network_id, *values)).fetchall()
-        if len(sample) == 32 and not any(row[-1] for row in sample):
+        if len(sample) < 32:
+            # The probe exhausted the join. As in _filtered_hints, this
+            # prefix cannot reach compaction. Leave all ties to admission.
+            hints = (('', None, endpoint, token, timing, observed, False, same)
+                     for endpoint, token, timing, observed, same in sample)
+            return _rank_hints(hints, dense, valid_after, poll_at, maximum, limit)
+        if not any(row[-1] for row in sample):
             return None
         latencies = [quick_find._latency_hint(timing)
                      for _, token, timing, _, same in sample if token and same]
@@ -424,15 +516,25 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sor
                                            current=current):
         return None
     condition, params = _member_query(wb.conn, job, geo)
+    countries = job.scope.filters['countries']
     # The cutoff affects only expiry. Future observations and access policy
     # are evaluated against the actual snapshot time, not the requested TTL.
     valid_after = now + min_valid_seconds
     fastest = sort == 'latency'
     timing = fastest or max_latency_ms is not None
 
+    admissions = getattr(poll, 'admissions', None) if current else None
+    if admissions is not None and denylist is not None:
+        # Only the built-in empty list has a provably inert callback. A
+        # local rule file can change between jobs without a database commit.
+        if type(denylist) is engine.Denylist and not denylist.rules and policy.deny_match == denylist.match:
+            policy = replace(policy, deny_match=None)
+        else:
+            admissions = None
+
     def matches(queue, selected, window):
         for row in quick_find._matches(wb, identity, selected, policy, denylist, minimum, now, window, queue.id,
-                                       poll=poll, include_latency=timing):
+                                       poll=poll, include_latency=timing, admissions=admissions):
             if row['valid_until'] <= valid_after:
                 continue
             if max_latency_ms is None or row.get('latency_ms', math.inf) <= max_latency_ms:
@@ -469,7 +571,7 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sor
         prefilter = None
         if current and min_valid_seconds and not fastest and sqlite3.sqlite_version_info >= (3, 38):
             prefilter = (valid_after, now if poll is not None else None, max_latency_ms)
-        rows = _member_rows(wb.conn, queue, condition, params, limit, filled, prefilter)
+        rows = _member_rows(wb.conn, queue, condition, params, limit, filled, prefilter, countries, geo)
         for selected, window in _windows(wb.conn, queue, geo, valid_after, filled, rows, current,
                                          first=limit if current and not fastest else 64,
                                          maximum=None if fastest else max_latency_ms,
@@ -492,8 +594,9 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sor
                     and wb.conn.execute("SELECT 1 FROM job_item WHERE job_id=? AND state IN ('done','partial') "
                                         "LIMIT 1 OFFSET ?", (queue.id, max(32, 2 * limit) - 1)).fetchone()):
                 target = min(want, limit)
+                rare = _rare_members(wb.conn, queue, countries, condition, params, geo) if countries else None
                 hints = _ranked_queue(wb.conn, queue, condition, params, identity, now, poll, max_latency_ms,
-                                      valid_after, target)
+                                      valid_after, target, rare)
                 if hints is not None:
                     members, ranked, cutoff = hints
                     page = list(ranked_matches(queue, target, members, ranked))

@@ -4,6 +4,49 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+## [3.2.0] — 2026-12-18
+
+### Proxy Workbench 3.2.0
+
+- Результаты поступают во время сбора. После паузы можно продолжить проверку личного списка, а API отбирает стабильные адреса по сохранённой истории.
+- Добавлены импорт и обновление личных списков провайдеров, группы, бюджеты и диагностика отказов с сопоставлением DNS и HTTPS.
+- В [реестре выпуска](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.2.0/docs/confirmed-3.2.0.ru.md) перечислены все 122 подтверждённых требования. Для каждого указаны условия проверки. Отдельный VPN-клиент Android собирается из `native/android-vpn` в архиве исходников.
+- Установщики для Windows и macOS без подписи издателя. Сверьте SHA-256 перед запуском. [Руководство](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.2.0/docs/manual.ru.md) · [Проверка загрузки](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.2.0/docs/download-warnings.md).
+
+### Release highlights
+
+The [release inventory](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.2.0/docs/confirmed-3.2.0.ru.md) lists all 122 accepted items across the three project roadmaps. Native VPN applications require separate builds from the source archive. Windows and macOS installers have no publisher signature. Check SHA-256 before opening a file. [User guide](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.2.0/docs/manual.en.md) · [Build verification](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.2.0/docs/signing.md).
+
+- Read IPRoyal Residential sub-users by API token, including pagination, traffic eligibility and separate approval for changed access. Datacenter file import remains available.
+- Resume a private node check at the next unconfirmed service. Compare saved DNS and HTTPS evidence and export IPv6 results confirmed across two runs.
+- Reduce work for latency-filtered collection reads and group queries with a shortfall. Support filtering by a previously measured HTTP judge level.
+- Compare regional mirror plans and prepare signed components together in Desktop. Choose applications for one Android VPN session.
+- Resume a streaming check without fetching fully saved feeds again after an interrupted close. Preview check schedules without creating jobs and read combined search results directly in Python.
+- Check up to eight owned services with a mix of personal node files and subscriptions. Open one approved SSH profile from a finished group.
+- Compare stored DNS and HTTPS results in Desktop and replay an approved HAR response offline in the CLI.
+- Recheck signed instructions before printing an invitation. Repeat the IPv4 check on one phone link and save the results locally.
+- Fix Android VPN startup when the default network callback reports Workbench's own tunnel. The service follows the physical network selected for the excluded app and keeps traffic paused without an eligible link.
+- Reuse checked collection entries during streaming intake. Speed up rare-country searches and repeated pages of historical results.
+- Save progress across CLI restarts for private node checks. Watch combined matches asynchronously and read annotated ProxyBroker reports.
+- Reuse verified assets after interrupted downloads. Check different client upgrades for individual recipients.
+- Download an approved HAR response from Desktop and filter private proxies using two completed IPv4 and IPv6 checks of the same site.
+- Show the first results earlier during streamed intake and reduce repeated cursor reads. Speed up overlapping search quotas and rare-country lookups with local GeoIP.
+- Recover a dropped IPRoyal Residential page when the server proves the earlier pages match. Retry selected SSH connection timeouts before GET.
+- Check all original services before exporting a private Android pool. Compare interrupted transfers with stored DNS evidence and replay one approved entry in an offline HAR series.
+- Review a signed region, local DNS binding and mirrors together before changing a mirror list.
+- Filter published results by confirmed history with `stable_only=true`. Reduce unnecessary decoding in collection searches and speed up the first read after a long gap in a running job.
+- Read due provider lists in parallel. Compare two cumulative traffic readings for each personal login. Reuse the latest ProxyBroker results by address.
+- Resume named node checks in Desktop. Review the original exits of a device subscription and see when their oldest check expires.
+- Read a CSV header from a local client. Preserve Mac architecture coverage across cask upgrades. Allow a reviewed Linux modem port to pause briefly and resume only on the original connection.
+- Parse large line-oriented HTTP feeds in linear time and roll back failed database writes. Stream stable selections through the top and random endpoints. Share verified work across overlapping searches.
+- Import an owner-selected Oxylabs Enterprise list and recover your own Telegram exports locally. Check which service and proxy pairs still lack results after an outage.
+- Review recovery before restoring system proxy settings and restart an interrupted Windows service without disabling the network guard.
+- Add an Android handoff for Hiddify and verify manual updates in Hiddify and FlClash.
+- Stage credential-free lists for a streamed local API run on POSIX. Resume a typed union watch after restarting the Python client. Reduce first-page cost for stable results.
+- Save unfinished private checks after losing the connection. Export two matching IPv4 and IPv6 runs from an encrypted file. Recheck a saved batch trust decision.
+- Distinguish activation from browser verification and subsequent client requests. Clean up Android USB forwards after a client crash. Check local macOS app routing before using it.
+- Recheck a complete installer left by an interrupted mirror download and validate current settings before copying.
+
 ## [3.2.0b7] Preview
 
 Install the preview in a separate Python 3.11+ environment with a new data directory. This preview includes a wheel and a portable source ZIP. Native VPN clients are separate source projects.

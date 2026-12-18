@@ -427,7 +427,7 @@ with code 3. Wait for a single JSON line with `state: listening`,
 shows the original `slot`, assigned `port`, `seconds` and `max_bytes`
 in request order. Use the password you supplied for that slot.
 
-After startup, one port reaching its limit or losing its modem closes
+By default, one port reaching its limit or losing its modem closes
 only that port and its connections. A `stopped` line gives the original
 slot as `selected`, plus `used_bytes` and `reason`. Other verified ports
 keep running even if their positions change. If the system can no longer
@@ -436,6 +436,31 @@ when the last port closes, with code 0 for normal expiry or exhaustion
 and 3 for a lost path or other port failure. Ctrl+C or SIGTERM stops all
 remaining ports with reason `signal` and exits with code 130 or 143,
 respectively.
+
+#### Resume a reviewed port after a brief interruption
+
+For `--start-ports` only, add `"resume_seconds": 15` to the individual
+row under `ports` to allow automatic return for that slot. Choose an integer
+from 1 through that row's `seconds`. Omit the field to keep the default
+stop on loss. The `listening` row echoes the window only when enabled.
+
+If a route check loses the approved path or cannot confirm it, Workbench
+aborts that port's tunnels and reports `paused` with the original
+`selected` slot, `port`, `reason`, `resume_seconds` and `used_bytes`.
+The loopback port stays reserved and rejects new clients. Other verified
+ports continue. Workbench checks again locally without dialing the service.
+
+Return requires the same USB device, activation, profile, carrier, interface,
+source address, route and manager identities as at startup, plus a fresh
+successful socket binding. A new activation needs a new preflight and
+start. On `resumed`, reconnect with the same port and credentials. Old
+tunnels stay closed. Each interruption has its own window. The original
+lifetime keeps running and all forwarded bytes still count.
+
+If the window runs out, the port reports `stopped` with
+`mobile_resume_timeout`. A failed binding stops it immediately with
+`mobile_bind_unavailable`. Both count as failures for the group exit code.
+Expiry, exhaustion and signals still stop a port during the wait.
 
 #### Start a single port by position
 
@@ -479,9 +504,11 @@ the original USB device and activation, even if another slot disappears.
 It checks for changes before and after dialing, during forwarding and
 periodically while idle. Checks pause forwarding. This is polling, so
 changes can take time to detect. Loss of evidence or a changed activation,
-operator, interface, address, route or daemon stops the port and existing
-connections. Review the active list before restarting manually. Workbench
-reports `listening`, then `stopped` on expiry or exhaustion.
+operator, interface, address, route or daemon ends existing connections.
+Unless [automatic return](#resume-a-reviewed-port-after-a-brief-interruption)
+is enabled for that group slot, it also stops the port. Review the active
+list before restarting manually. Workbench reports `stopped` on expiry
+or exhaustion.
 A refused start or lost binding returns exit code 3 and a fixed reason.
 `applied: false` indicates that no system setting was changed.
 

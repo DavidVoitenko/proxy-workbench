@@ -9,6 +9,7 @@ import android.net.Uri;
 import android.net.VpnService;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.text.InputType;
 import android.view.View;
 import android.view.WindowManager;
@@ -34,10 +35,10 @@ public final class MainActivity extends Activity {
     private UsbPanel mobile;
     private RadioGroup options;
     private Vault vault;
-    private int pending = -1, lastActive = -1;
-    private boolean pendingBackup, pendingCellular;
-    private byte[] reviewed;
-    private CheckBox backup, cellularOnly;
+    private int lastActive = -1;
+    private VpnRequest pending;
+    private CheckBox backup, cellularOnly, split;
+    private EditText packages;
 
     private void notice(String message) {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
@@ -79,8 +80,8 @@ public final class MainActivity extends Activity {
         setContentView(scroll);
         label("Личные серверы", 26);
         status = label("", 17);
-        label("Через выбранный сервер пойдёт IPv4 и IPv6 трафик других приложений. "
-            + "Если остановить службу, Android вернётся к обычной сети.", 15);
+        label("По умолчанию через VPN идут IPv4 и IPv6 всех других приложений. "
+            + "После отключения трафик идёт как обычно.", 15);
         options = new RadioGroup(this);
         options.setSaveFromParentEnabled(false);
         options.setOnCheckedChangeListener((group, id) -> refresh());
@@ -97,6 +98,26 @@ public final class MainActivity extends Activity {
             + "трафик приложений под VPN блокируется без выхода напрямую. Когда мобильный интернет станет основным, "
             + "VPN автоматически проверит DNS и продолжит работу. Возможна плата за трафик.");
         page.addView(cellularOnly);
+        split = new CheckBox(this);
+        split.setSaveEnabled(false);
+        split.setFilterTouchesWhenObscured(true);
+        split.setText("Только выбранные приложения на этот сеанс");
+        page.addView(split);
+        packages = new EditText(this);
+        packages.setHint("1–8 имён пакетов через запятую, например org.example.app");
+        packages.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            | InputType.TYPE_TEXT_VARIATION_URI);
+        packages.setSaveEnabled(false);
+        packages.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        packages.setFilterTouchesWhenObscured(true);
+        page.addView(packages);
+        split.setOnCheckedChangeListener((box, selected) -> {
+            if (!selected) {
+                packages.setError(null);
+                packages.setText("");
+            }
+            packages.setVisibility(selected ? View.VISIBLE : View.GONE);
+        });
         checks = new CheckPanel(this);
         check = button("Проверить пул без VPN", () -> {
             if (vault != null && idle() && preview == null)
@@ -164,6 +185,7 @@ public final class MainActivity extends Activity {
         vault = null;
         backup.setChecked(false);
         cellularOnly.setChecked(false);
+        split.setChecked(false);
         options.clearCheck();
         options.removeAllViews();
         try { vault = Vault.load(this); }
@@ -182,7 +204,7 @@ public final class MainActivity extends Activity {
     }
 
     private boolean idle() {
-        return TunnelService.active < 0 && pending < 0 && !TunnelService.starting()
+        return TunnelService.active < 0 && pending == null && !TunnelService.starting()
             && !checks.isOpen() && !mobile.isOpen();
     }
 
@@ -204,7 +226,7 @@ public final class MainActivity extends Activity {
         AlertDialog window = new AlertDialog.Builder(this).setTitle("Проверка сервера без отключения VPN")
             .setMessage("Сейчас №" + (from + 1) + "  " + vault.pool.nodes.get(from).label()
                 + "\nВыбран №" + (index + 1) + "  " + vault.pool.nodes.get(index).label()
-                + "\nDNS  " + vault.dns
+                + "\nDNS  " + vault.dns + TunnelService.appDetails()
                 + "\n\nТекущие соединения закроются. Трафик останется заблокирован до успешной проверки DNS. "
                 + "При ошибке или отмене после запуска нужен ручной выбор. Автоповтора не будет."
                 + (controls.cellularOnly ? "\nТолько мобильная сеть." : "\nОсновная сеть телефона.")
@@ -242,7 +264,7 @@ public final class MainActivity extends Activity {
         catch (IllegalArgumentException invalid) { return; }
         AlertDialog window = new AlertDialog.Builder(this).setTitle("Изменение пула")
             .setMessage(change.preview + "\nDNS  " + original.dns
-                + "\n\nVPN останется выключен. Резерв и режим мобильной сети нужно будет выбрать заново.")
+                + "\n\nVPN останется выключен. Резерв, режим сети и приложения нужно будет выбрать заново.")
             .setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null).create();
         preview = window;
         window.setOnDismissListener(d -> { if (preview == window) preview = null; });
@@ -265,7 +287,7 @@ public final class MainActivity extends Activity {
 
     private void refresh() {
         boolean up = TunnelService.active >= 0;
-        boolean busy = pending >= 0 || TunnelService.starting();
+        boolean busy = pending != null || TunnelService.starting();
         Recovery<?> controls = TunnelService.controls(vault);
         boolean staleSwitch = switching != null && (controls == null || !controls.valid(switching));
         if (busy || staleSwitch || up && switching == null) dismissPreview();
@@ -280,6 +302,12 @@ public final class MainActivity extends Activity {
         cellularOnly.setVisibility(vault != null ? View.VISIBLE : View.GONE);
         cellularOnly.setEnabled(!up && !busy);
         if (up) cellularOnly.setChecked(TunnelService.usesCellularOnly);
+        if (up) split.setChecked(false);
+        split.setVisibility(!up && vault != null ? View.VISIBLE : View.GONE);
+        split.setEnabled(!busy);
+        packages.setVisibility(split.isChecked() && !up ? View.VISIBLE : View.GONE);
+        packages.setEnabled(!busy);
+        for (int i = 0; i < options.getChildCount(); i++) options.getChildAt(i).setEnabled(!busy);
         if (lastActive != TunnelService.active) {
             lastActive = TunnelService.active;
             if (up) options.check(lastActive + 1);
@@ -289,7 +317,7 @@ public final class MainActivity extends Activity {
             }
         }
         int choice = options.getCheckedRadioButtonId() - 1;
-        status.setText(TunnelService.status + (vault == null ? "" : "\nDNS  " + vault.dns));
+        status.setText(TunnelService.status + (vault == null ? "" : "\nDNS  " + vault.dns) + TunnelService.appDetails());
         connect.setText(!up ? "Подключить" :
             choice == TunnelService.active ? "Переподключить и проверить" : "Переключить сервер");
         connect.setEnabled(choice >= 0 && vault != null && !busy && (!up || controls != null && controls.canSelect()));
@@ -306,50 +334,92 @@ public final class MainActivity extends Activity {
     }
 
     private void request() {
-        if (vault == null || pending >= 0 || TunnelService.starting() || preview != null) return;
+        if (vault == null || pending != null || TunnelService.starting() || preview != null) return;
         int index = options.getCheckedRadioButtonId() - 1;
         if (index < 0 || index >= vault.pool.nodes.size()) return;
         if (TunnelService.active >= 0) {
             reviewSwitch(index);
             return;
         }
-        pending = index;
-        reviewed = vault.identity();
-        pendingBackup = backup.isChecked() && vault.pool.nodes.size() > 1;
-        pendingCellular = cellularOnly.isChecked();
+        if (!idle()) return;
+        VpnRequest request;
+        try {
+            request = new VpnRequest(vault.identity(), index, backup.isChecked(), cellularOnly.isChecked(),
+                split.isChecked(), packages.getText().toString(), getPackageName(), android.os.Process.myUid(),
+                new AndroidApps(this), SystemClock.elapsedRealtime());
+        } catch (Exception invalid) {
+            packages.setError("Введите 1–8 разных имён доступных приложений через запятую. "
+                + "Сам VPN и приложения с общим UID выбрать нельзя");
+            packages.requestFocus();
+            return;
+        }
+        packages.setError(null);
+        if (!request.split) {
+            prepare(request);
+            return;
+        }
+        AlertDialog window = new AlertDialog.Builder(this).setTitle("VPN на один сеанс")
+            .setMessage("Через VPN пойдут только эти приложения. Остальной трафик идёт как обычно, "
+                + "без защиты и блокировки этим VPN. Подтверждение действует 5 минут.\n\n" + request.names()
+                + "\n\nСервер №" + (index + 1) + "  " + vault.pool.nodes.get(index).label()
+                + "\nDNS  " + vault.dns
+                + (request.cellularOnly ? "\nТолько мобильная сеть." : "\nОсновная сеть телефона.")
+                + (request.backup ? " Резерв разрешён." : " Резерв выключен."))
+            .setNegativeButton("Отмена", null).setPositiveButton("Подключить выбранные", null).create();
+        preview = window;
+        window.setOnDismissListener(d -> { if (preview == window) preview = null; });
+        window.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        window.show();
+        Button approve = window.getButton(AlertDialog.BUTTON_POSITIVE);
+        approve.setFilterTouchesWhenObscured(true);
+        approve.setOnClickListener(v -> {
+            if (preview != window || !window.isShowing()) return;
+            dismissPreview();
+            prepare(request);
+        });
+    }
+
+    private void prepare(VpnRequest request) {
+        if (!idle() || vault == null) return;
+        try {
+            request.confirm(vault.identity(), options.getCheckedRadioButtonId() - 1, backup.isChecked(),
+                cellularOnly.isChecked(), split.isChecked(), packages.getText().toString(),
+                SystemClock.elapsedRealtime(), new AndroidApps(this));
+        } catch (Exception stale) {
+            notice("Выбор устарел. Проверьте сервер и приложения заново");
+            return;
+        }
+        pending = request;
         refresh();
         try {
             Intent permission = VpnService.prepare(this);
             if (permission != null) startActivityForResult(permission, PREPARE);
             else begin();
         } catch (Exception ex) {
-            pending = -1;
+            pending = null;
             refresh();
             notice("Невозможно запросить VPN");
         }
     }
 
     private void begin() {
-        if (pending < 0) return;
+        if (pending == null) return;
         try {
-            TunnelService.enqueue(this, new Intent(this, TunnelService.class)
-                .setAction(TunnelService.CONNECT).putExtra(TunnelService.INDEX, pending)
-                .putExtra(TunnelService.IDENTITY, reviewed).putExtra(TunnelService.BACKUP, pendingBackup)
-                .putExtra(TunnelService.CELLULAR_ONLY, pendingCellular));
+            TunnelService.enqueue(this, pending);
             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
                     != PackageManager.PERMISSION_GRANTED)
                 requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 3);
         } catch (Exception ex) { notice("Не удалось запустить VPN"); }
-        pending = -1;
+        pending = null;
         refresh();
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request == PREPARE) {
-            if (result == RESULT_OK && pending >= 0) begin();
+            if (result == RESULT_OK && pending != null) begin();
             else {
-                pending = -1;
+                pending = null;
                 notice("Для подключения снова нажмите кнопку и подтвердите VPN в Android");
                 refresh();
             }

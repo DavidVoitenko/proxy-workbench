@@ -35,7 +35,9 @@ key or debug keystore in this project.
   Their URLs and SHA-256 values are in `build.sh`. No Android Studio, SDK
   manager, Gradle daemon or NDK is needed.
 
-The script runs the input validator, pool edit and network recovery tests on the JVM.
+The script runs the input validator, pool edit, app selection and network
+recovery tests on the JVM. Simulated app lookups and builder calls cover
+stale consent, mixed modes, UID collisions and partial list failures.
 A simulated clock, network and worker exercise loss and return, changes
 during cooldown, repeated callbacks, stale results, mobile-only pauses,
 manual switches, cancellation and explicit stop. A loopback test checks that Mihomo hands off an
@@ -119,16 +121,24 @@ the following checks inside the test app's process.
 4. Cancel an exclusion and compare the encrypted bytes. Promote the second
    row, verify that backup consent cleared, then remove the promoted row.
    Decrypt each saved pool to check the order, retained credentials and DNS.
-5. Open the real Android VPN consent screen and press Back. Require consent
-   to remain pending and the VPN service to be stopped. Never grant consent.
-6. Confirm **Удалить пул** and verify that both the file and key are gone.
+5. Enable app selection. Reject empty, self and malformed entries. Clear
+   the option and verify the saved pool is unchanged.
+6. Open the real Android VPN consent screen and choose the system **Cancel**
+   button. Check its package, negative button ID and localized label before
+   the click. If any of these cannot be verified, stop the test. Require
+   consent to remain pending and the VPN service to be stopped. Never grant
+   consent during this test.
+7. Confirm **Удалить пул** and verify that both the file and key are gone.
 
 The runner deletes its documents and the host uninstalls only packages it
 successfully installed. After a disconnect or interruption, check for these
 two test packages and pending `acceptance-*.txt` fixtures before retrying.
 The command fails if the OS hides the rejection toast or consent window
 from UI automation. Only a successful device run confirms this stage.
-The separate network checks below still require controlled endpoints.
+The separate network checks require controlled endpoints. For an isolated
+Android 13 guest, use the [network acceptance procedure](tests/guest/README.md).
+It checks both IP families, DNS, app selection, failure, a new physical
+network and recovery. The scripts belong in a disposable guest only.
 
 ## Import and connect
 
@@ -160,10 +170,11 @@ The separate network checks below still require controlled endpoints.
    **Если проверка DNS не пройдёт…** before connecting. All listed servers
    are eligible, starting with the selected entry. To change this permission
    disconnect first. For a [pause on all Wi-Fi](#mobile-only-session),
-   also select **Только на мобильной сети…**. Tap **Подключить** and
-   accept the Android VPN prompt.
+   also select **Только на мобильной сети…**. Optionally
+   [choose specific apps](../../docs/personal-vpn-android.md#choose-apps-for-one-session).
+   Tap **Подключить** and confirm any app selection and Android VPN prompt.
    Allow notifications to see status and the stop action. The service routes
-   IPv4 and IPv6 traffic of other apps via this server. It excludes its own
+   covered IPv4 and IPv6 traffic via this server. It excludes its own
    UID to let the core reach the server. Devices or policies may have
    additional system exemptions. Use only a server you trust with this traffic.
 4. To [switch without disconnecting](../../docs/personal-vpn-android.md#switch-servers-without-disconnecting)
@@ -223,6 +234,26 @@ Stopping the VPN cancels all retries and unregisters the network callback.
 Stopping the service, losing permission or killing the app can restore ordinary networking.
 Always-on VPN and a device-wide kill switch are unsupported.
 
+### App selection
+
+The default builder uses `addDisallowedApplication` only for this app.
+**Только выбранные приложения на этот сеанс** instead uses
+`addAllowedApplication` once per reviewed package. The manifest declares
+a MAIN/LAUNCHER visibility query for Android 11+. Workbench looks up typed
+names individually and requests no additional permissions. It rejects its
+own UID, shared UIDs, unavailable packages and duplicate names.
+
+Only a random ticket crosses the service start boundary. The in-memory
+request binds the pool revision, server, network and backup settings to
+the reviewed packages, UIDs and installation and update times. Split
+approval expires five minutes after preview and permits one setup attempt.
+The service checks the selection around interface establishment and again
+during recovery. A partial failure discards the builder. Selected package
+removal or a detected identity change stops the worker and retries while
+the original TUN stays open until disconnect. Unselected apps continue
+to use the ordinary network. Package changes and Android routing updates
+are asynchronous, so disconnect before replacing a selected app.
+
 ### Mobile-only session
 
 **Только на мобильной сети…** is off by default. Select it before connecting
@@ -243,6 +274,19 @@ existing control channel. The service checks the session's network against
 the current default before and after Android's `Network.bindSocket`.
 The core waits for acknowledgment before connecting. A failed bind closes
 the channel. This also covers new dials while a change callback is queued.
+
+### Selecting the network below the tunnel
+
+On Android 13 a default network callback can report the newly established
+VPN even though its own app is excluded. Binding the next socket to that
+interface would be incorrect. Workbench listens separately for internet
+networks with `NET_CAPABILITY_NOT_VPN`. It tracks capabilities and blocked
+status for each network and waits for both before starting a check.
+Default network events prompt a lookup of the excluded UID's active
+network on the main queue after the callback. A secondary connection
+does not become eligible just because it is available. Losing the selected
+link or receiving a block pauses the session. The service checks the UID's
+network again around each socket bind.
 
 ## Mobile proxy over USB
 
@@ -301,6 +345,13 @@ interface remains and the source changes only after a successful DNS check.
 With backup allowed, try an unreachable server. Verify no direct app traffic
 or extra probes after 15 minutes or network recovery. Repeat with cancellation
 during the check and with network loss. Confirm a manual retry to resume.
+Test app selection with two controlled apps. Cancel the preview first.
+Approve just one app. Compare IPv4, IPv6 and DNS at your own endpoints
+for both apps during use, Wi-Fi pause, network return and server changes.
+The unselected app should retain ordinary connectivity. Remove a selected
+test app during review and then during an active test session. Verify
+startup refusal or a halted tunnel respectively. Check that network return
+cannot resume an invalid selection. Disconnect and verify the list clears.
 Verify stopping from the notification, revocation from Android Settings,
 reopening the encrypted pool, and deleting it. Keep credentials out of
 screenshots and logs. These device checks remain outstanding.

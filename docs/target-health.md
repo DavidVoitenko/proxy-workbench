@@ -156,7 +156,9 @@ python -m proxy_workbench service-evidence --data ./data --batch --job-id job-01
 Point `--data` at the directory containing `proxies.sqlite3`. Omit `--item`,
 `--recovery` and external control options. The command reads the queues
 and their own saved direct checks in one SQLite snapshot. It sends no
-requests and changes no results or selections.
+requests and changes no results or selections. You can also
+[compare a job with saved DNS replies](#compare-a-job-with-saved-dns-replies)
+for one HTTPS service you operate.
 
 #### Read a service pause with unfinished checks
 
@@ -230,6 +232,63 @@ Read `next_step` together with `retry`. A verified pause takes priority.
 Outside a verified wait, failures alone give no safe retry time. A retry
 value of `unknown` supplies no deadline. No value authorizes a request,
 schedules a retry or confirms current availability.
+
+#### Find checks still missing after recovery
+
+In **Results → Local check failures**, select a job, choose **Compare
+the whole job** and expand **Checks after recovery**. The selected
+queue shows original positions for each service. Choose **Compare
+connectivity across saved jobs** to include earlier checks. The list
+opens automatically if the comparison finds checks to review.
+
+For the same comparison in the CLI, run
+`python -m proxy_workbench service-evidence --data ./data --batch` and
+read `recheck_plan`. This is a snapshot. Opening it never contacts an
+address, schedules work or authorizes a retry. Respect service limits
+and permissions. Do not retry a 403 or 429 or bypass a pause.
+
+- `selected` groups original one-based queue `items` and zero-based
+  `targets` by reason. Each listed position applies to every service in
+  its group. Desktop numbers services from 1. A `valid` pass is still
+  within the saved validity period. An `expired` pass is historical.
+  Even a complete single attempt can be in date, although it cannot
+  establish a recovery.
+- `pending` identifies unfinished positions at a verified service pause.
+  Check `service_pause` for the service that requested it. `budget` marks
+  unfinished positions at a verified budget or deadline stop. Neither
+  group has a verdict. Other reasons such as `untimed`, `unavailable`
+  or `duplicate_endpoint` require review. An HTTP refusal or a single
+  failing path stays in this queue report.
+- `recheck` lists earlier failures without a later pass through the same
+  address for the same service. `checks` counts these distinct pairs
+  across all confirmed episodes. Each group gives the original positions
+  in `job`, numbered as in `connectivity.windows[].rows`. Use `recent`
+  to find that job in the original list of recent jobs, counting from 1
+  with the newest first. Refresh the comparison if that list changes.
+
+For example, two jobs lost connectivity through the same three addresses.
+A later check passed through two of them and a different third address.
+If the missing address was at position 3 in the first job and position 2
+in the second, only position 2 of the second job appears in `recheck`.
+With three services, this adds three checks. A directly confirmed gateway
+error on one service adds only that service for each uncovered address.
+
+A list requires a fresh passing whole-job window with its direct control
+after confirmed connection loss, DNS failure or a directly confirmed
+gateway response. The comparison uses the same profile revision and
+matches saved endpoint identities even across reordered queues. It
+requires a passing window between different causes. Partial controls,
+unmatched gateway errors, a path failure, gaps and conflicting windows
+cannot support this list. The separate HTTPS comparisons retain their
+own [same-path recovery rules](#did-the-service-recover-or-did-one-proxy-path-fail).
+
+Read `recovery` even when `checks` is zero. `uncovered` means the list has
+entries. `covered` means all confirmed failures had later passing results.
+`no_failure` means all compared windows passed. `not_compared`, `stale`,
+`unconfirmed` and `ambiguous` withhold a list. The selected display covers
+the first 4,096 positions and reports `omitted_items`. The comparison
+withholds a partial list when more than 4,096 distinct addresses would
+need matching. The existing `follow_up` counts still cover the full queue.
 
 #### Locate an HTTPS failure in a saved job
 
@@ -1536,6 +1595,110 @@ physical network changes, ownership or the source of the files.
   A subsequent match gives `returned_to_match`. An unknown result or
   network change resets the comparison for that family. All findings
   describe the recorded time and say nothing about current cache contents.
+
+### Compare a job with saved DNS replies
+
+In Desktop, open **Results → Local check failures**, select the saved
+job and choose **Compare DNS and HTTPS**. Use **Choose DNS history**
+for the original history and **Choose approved records** for the
+service owner's approval. Both files must be UTF-8 JSON, up to 2 MiB
+each. Select **Compare saved data**. Desktop reads the two files in
+memory on this device. It makes no new DNS or HTTPS checks. Changing
+either file clears the result. Switching jobs clears both file choices.
+
+A matching comparison shows the service number, DNS history rows and
+the outcome of direct and proxy checks. A single failing path is
+identified by its original queue position. A shared HTTP error for one
+service while others passed points to the service or its gateway.
+With incomplete evidence the panel lists the gaps and withholds advice.
+If independent saved checks also show a recent connection loss or DNS
+failure across all paths, the panel reports that separately. This
+network observation comes from the saved jobs alone. When only one proxy
+failed to connect to every service and all peers and the direct check
+passed, its original queue number appears separately.
+
+The authenticated Desktop endpoint is `POST /api/results/service-evidence`.
+Send the complete `job_id` from the local job list, `dns_history` and
+`dns_approved`. The latter two fields are the original JSON texts.
+The endpoint accepts no file paths or URLs. Its response contains
+`combined_diagnosis` with codes and numeric details and, when available,
+a separate `network_finding` or `connection_failed_item`. In the CLI, read
+`diagnosis.finding` and, for a single connection failure, `diagnosis.failed_item`.
+The interface supplies the localized
+explanation. The response omits identifiers, names, addresses, absolute
+times and raw records.
+
+For the same comparison in the CLI, supply both files with the saved batch.
+
+```sh
+python -m proxy_workbench service-evidence --data ./data --batch --job-id job-0123456789abcdef --dns-history history.json --dns-approved owner.json > combined.json
+```
+
+Use the [two file formats above](#compare-saved-dns-answers). In each
+history entry retain the original `"job_id": "job-0123456789abcdef"`
+alongside `checked_at` and `network_id`. Use the actual job ID from your
+records. The DNS entry and the corresponding key in `owner.json` must
+use the same `network_id` as the saved observations. Workbench uses the
+request profile digest as this identifier. It cannot verify the physical
+network or authenticate the files. If a link was never recorded, leave it
+unconfirmed. A DNS history without job IDs still works for separate review.
+
+Read `combined_diagnosis.summary` first. For example, if the approved A
+and AAAA replies match and HTTP 500 occurred directly and through every
+proxy while the other services passed, `finding` is `shared`. Check the
+service and gateway logs for that interval. A certificate failure isolated
+to one proxy path gives `path` and its queue position in `failed_item`.
+Keep certificate verification enabled.
+
+The combined finding requires all of the following.
+
+- The approved name identifies exactly one HTTPS service in the saved
+  profile. Its own direct check and the repeated proxy attempts give a
+  consistent [HTTPS comparison](#compare-https-paths-for-each-service)
+  or meet the [transfer criteria](#compare-saved-transfers-with-dns) below.
+- Each DNS entry for that job falls between the first saved measurement
+  and the end of its direct check, inclusive. Another job or an unlabelled
+  entry in that interval makes the association uncertain.
+- Both complete positive answer sets match the approved records on that
+  network. Include the ordered `cnames` list if the replies contain aliases.
+- At review time the service checks are still fresh within 60 seconds,
+  both reply TTLs are still running and the approval has covered the
+  entire interval since the first service measurement.
+
+A missing reply, different answer, time gap, conflict or expiry gives
+`unknown` with `reasons` and no combined recommendation. Use `dns_rows`
+(one-based) to locate observations in `dns_review.history` and `target`
+(zero-based) to locate the service in `https_comparisons`. The ordinary
+batch and DNS findings keep their separate scopes. They cannot establish
+which IP a connection used or why a DNS answer differed. The command
+accepts original DNS history only for this comparison. It sends no
+request and cannot be combined with direct-check options.
+
+#### Compare saved transfers with DNS
+
+Use the same files and command for an interrupted HTTPS download from
+your own first service. Desktop shows the byte range and the number of
+checks. In the CLI, look for `combined_diagnosis.stage` equal to `transfer`.
+A `proxy_paths` finding means all proxy paths repeatedly stopped within
+the same range. For `path`, only the path at `failed_item` in the selected
+queue stopped repeatedly. All other paths completed longer responses.
+
+The DNS comparison covers the selected job only. The read history uses
+the existing [repeat criteria](#did-the-same-download-stop-at-the-same-byte-count-again)
+across the entire sequence. It requires the same set of at least three
+distinct proxy hosts, two or more attempts per service, other services
+passing and at least two distinct direct check times. Every job must
+also have a saved [direct body check](#measure-a-direct-response-body-once)
+that completed with HTTP 200 beyond the **largest** interrupted read in
+the sequence. The latest window must still be fresh.
+
+For example, for twelve reads stopping at 500–505 bytes across two jobs,
+a complete 700-byte direct response in each job supports the comparison.
+One direct body of 505 bytes or a status alone leaves the finding
+`unknown`. Read `transfer.min_bytes`, `max_bytes`, `tolerance_bytes`,
+`limit_bytes` and, when available, `min_direct_bytes`. These counts may
+still appear when DNS records disagree or the spread exceeds the tolerance.
+They describe observed reads and cannot establish why a transfer stopped.
 
 ### Import a DNS Lab comparison
 

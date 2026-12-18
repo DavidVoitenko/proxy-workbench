@@ -6,7 +6,7 @@ import time
 from urllib.parse import urlsplit
 
 from . import db, http_outcomes, local_failures, quality
-from . import target_health as health, target_health_history as history
+from . import target_health as health, target_health_history as history, target_health_plan
 from . import target_health_connectivity as connectivity, target_health_diagnosis, target_health_https
 from .proxytool import TARGET_OUTAGE_HOSTS, TARGET_OUTAGE_WINDOW_S, normalize_custom, row_fresh, snapshot_network
 
@@ -17,7 +17,7 @@ _MAX_HOSTS = 4096
 _MAX_WINDOWS = 20
 
 
-def desktop(conn, body):
+def desktop(conn, body, *, dns=None):
     """Read the selected public queue and optionally its earlier checks in the same snapshot."""
     if (type(body) is not dict or set(body) - {'connectivity'} != {'job_id', 'batch'}
             or body.get('connectivity', True) is not True or body['batch'] is not True
@@ -32,6 +32,9 @@ def desktop(conn, body):
     try:
         scope, raw = history._profile(conn, key)
         config = health._decode(raw)
+        if dns is not None:
+            # Match CLI history coverage, without Desktop's live recovery offers.
+            return review(conn, scope, config, dns.now, keys=keys, dns=dns)
         return review(conn, scope, config, time.time(), keys=keys if body.get('connectivity') else None,
                       desktop=True)
     except (ValueError, KeyError, TypeError, RecursionError, OverflowError, AttributeError, IndexError):
@@ -42,27 +45,30 @@ def _ordered(conn, key, now, *, detect_duplicates=False):
     # A worker may finish out of order. Sort only queue numbers, rowids and
     # times in SQLite. Fetch each bounded verdict separately by primary key.
     duplicate = 'q.seq != min(q.seq) OVER (PARTITION BY o.rowid)' if detect_duplicates else '0'
+    repeated = 'count(*) OVER (PARTITION BY endpoint_id) > 1' if detect_duplicates else '0'
     queue = conn.execute(f"""
         WITH queue AS (
-            SELECT rowid AS seq, row_number() OVER (ORDER BY rowid) AS position
+            SELECT rowid AS seq, row_number() OVER (ORDER BY rowid) AS position, {repeated} AS repeated
             FROM job_item WHERE job_id=?)
         SELECT q.position, q.seq,
             CASE WHEN typeof(o.started_at) IN ('integer','real') AND o.started_at>0 AND o.started_at<=?
-                 THEN o.started_at END AS measured, {duplicate}
+                 THEN o.started_at END AS measured, {duplicate}, q.repeated,
+            i.state='pending' AND i.observation_id IS NULL AND i.error_code IS NULL
         FROM queue q JOIN job_item i ON i.rowid=q.seq
         LEFT JOIN observations o ON o.id=i.observation_id AND o.job_id=i.job_id
             AND o.endpoint_id=i.endpoint_id
         ORDER BY measured, q.position""", (key, now))
     start = None
-    for position, seq, at, duplicate in queue:
+    for position, seq, at, duplicate, repeated, pending in queue:
         if start is None or at - start > TARGET_OUTAGE_WINDOW_S:
             start = at
-        yield position, seq, at, start, duplicate
+        yield position, seq, at, start, duplicate, repeated, pending
 
 
 class _FollowUp:
     """One slot per queue position and service, independent of overlapping comparisons."""
-    def __init__(self, targets):
+    def __init__(self, targets, now):
+        self.plan = target_health_plan.Queue(targets, now)
         self.width = len(targets)
         self.groups = {}
         self.items = 0
@@ -257,7 +263,7 @@ class _Window:
         self.blocker = None
         self.direct_at = None
         self.control = None
-        self.endpoints = set()
+        self.endpoints = {}
         self.shortest = None
         self.cut_path = None
         self.body_limit = None
@@ -275,7 +281,7 @@ class _Window:
         self.failed_host = None
 
     def measure(self, conn, position, seq, at, scope, config, now, *, overlap=None, https=None,
-                started=None, follow_up=None):
+                started=None, follow_up=None, repeated=False):
         record = history._records(conn, scope, 1, seq=seq).fetchone()
         windows = (self, overlap) if overlap else (self,)
         for window in windows:
@@ -308,12 +314,17 @@ class _Window:
                     counts['unavailable'] += 1
             if follow_up is not None:
                 follow_up.add(['unavailable'] * len(self.counts))
+                follow_up.plan.gap(position, 'unavailable')
         else:
             if follow_up is not None:
                 # A complete one-attempt plan lacks repetition, not an attempt.
-                follow_up.add('insufficient_attempts' if reason == 'incomplete' and report['complete']
-                              and report['planned'] == 1 else reason
-                              for reason, report in zip(signals, reports))
+                reasons = ['insufficient_attempts' if reason == 'incomplete' and report['complete']
+                           and report['planned'] == 1 else reason for reason, report in zip(signals, reports)]
+                follow_up.add(reasons)
+                if repeated:
+                    follow_up.plan.gap(position, 'duplicate_endpoint')
+                else:
+                    follow_up.plan.add(position, row, reasons, reports)
         return record[0]
 
     def add(self, position, record, config, row, reports, pair, host, signals, paired):
@@ -332,7 +343,7 @@ class _Window:
                               or not self.families.add(host, row, signals, paired)):
             self.families = None
         if not self.peers and len(self.endpoints) < _MAX_HOSTS:
-            self.endpoints.add(record[0])
+            self.endpoints[record[0]] = position
         if signals[0] == 'repeated_interruption':
             self.cut_path = (position, record[0])
         if signals[0] == 'client_limit' and reports[0]['transfer']['reason'] == 'body_limit':
@@ -514,9 +525,11 @@ def _job(conn, scope, config, now, *, follow_up=None):
         windows.append(summary)
 
     queue = _ordered(conn, scope['job_id'], now, detect_duplicates=follow_up is not None)
-    for position, seq, at, start, duplicate in queue:
+    for position, seq, at, start, duplicate, repeated, pending in queue:
         total += 1
         if at is None:  # SQLite sorts all gaps first, before any window is assessed.
+            if follow_up is not None:
+                follow_up.plan.gap(position, 'pending' if pending else 'untimed')
             untimed += 1
             unavailable += 1
             continue
@@ -541,8 +554,9 @@ def _job(conn, scope, config, now, *, follow_up=None):
                 overlap = observed
         if duplicate:
             follow_up.add(['duplicate_observation'] * len(targets))
+            follow_up.plan.gap(position, 'duplicate_observation')
         window.measure(conn, position, seq, at, scope, config, now, overlap=overlap,
-                       https=https, started=started, follow_up=None if duplicate else follow_up)
+                       https=https, started=started, repeated=repeated, follow_up=None if duplicate else follow_up)
     if window:
         finish()
     report = dict(version=1, total=total, unavailable=unavailable, untimed=untimed,
@@ -571,7 +585,7 @@ def _job(conn, scope, config, now, *, follow_up=None):
                 transfer_pair or any(window.pairs[k] == total for k in
                                      ('device_network', 'http_200', 'http_429', 'http_502', 'http_503', 'http_504')))):
             evidence.update(control=window.control, control_at=window.direct_at, shortest=window.shortest,
-                            endpoints=window.endpoints if len(window.endpoints) == total else None)
+                            endpoints=window.endpoints.keys() if len(window.endpoints) == total else None)
         if (window.families and window.rows == total == len(window.hosts)
                 and len(hosts) == len(targets) >= 2 and None not in hosts
                 and config['attempts'] >= 2 and window.direct_at):
@@ -596,9 +610,12 @@ def _job(conn, scope, config, now, *, follow_up=None):
     report['https_comparison'], services = https.result(report)
     report['https_comparisons'] = services
     if evidence:
+        if 'interruption' in evidence:
+            evidence['verified_read'] = https.supports_transfer(report)
         evidence.update(https=services, https_end=max(window.end, https.latest or 0), https_expires=https.expires,
                         https_control_end=control_end, https_index=control_target,
-                        https_paths=window.endpoints if window.rows == total == len(window.endpoints) else None,
+                        positions=window.endpoints if window.rows == total == len(window.endpoints) else None,
+                        https_paths=window.endpoints.keys() if window.rows == total == len(window.endpoints) else None,
                         https_failed=tuple(path.endpoint for path in https.paths))
     return report, evidence
 
@@ -623,7 +640,7 @@ def _offer_recovery(conn, scope, keys, records, service, now):
         service['recovery_ms'] = int((until - now) * 1000)
 
 
-def _service_pause(conn, scope, config, now):
+def _queue_stop(conn, scope, config, now, total):
     """Explain a terminal stop without turning an execution checkpoint into samples."""
     key = scope['job_id']
     row = conn.execute("""
@@ -633,7 +650,7 @@ def _service_pause(conn, scope, config, now):
             SELECT max(seq) FROM job_event WHERE job_id=j.id AND type='job.state')
         WHERE j.id=? AND j.state='partial' AND j.created_at<=j.started_at
           AND j.started_at<=j.finished_at AND e.at=j.finished_at AND j.finished_at<=c.at AND c.at<=?
-          AND e.code IN ('RATE_LIMITED','TARGET_UNAVAILABLE')
+          AND e.code IN ('RATE_LIMITED','TARGET_UNAVAILABLE','E_LIMIT_BUDGET','DEADLINE_EXCEEDED')
           AND length(CAST(c.state_json AS BLOB))<=? AND length(CAST(j.scope_json AS BLOB))<=?
         """, (key, now, quality.VERDICT_LIMIT, quality.VERDICT_LIMIT)).fetchone()
     if not row:
@@ -648,21 +665,27 @@ def _service_pause(conn, scope, config, now):
             or any(pinned.get(k) != scope[k] for k in ('profile_id', 'profile_revision', 'collection_id'))):
         return
     if (type(saved) is not dict or saved.get('state') != 'partial' or saved.get('stop_reason') != reason
-            or saved.get('profile') != scope['profile_id'] or 'next_attempt_at' not in saved):
+            or saved.get('profile') != scope['profile_id']):
         return
     status, index, pending = (saved.get(k) for k in ('target_status', 'target_index', 'pending'))
+    count, = conn.execute("""SELECT count(*) FROM job_item WHERE job_id=? AND state='pending'
+                             AND observation_id IS NULL AND error_code IS NULL""", (key,)).fetchone()
+    if (type(pending) is not int or pending < 1 or count != pending
+            or type(saved.get('checked')) is not int or saved['checked'] < 0
+            or type(saved.get('scope_candidates')) is not int or saved['scope_candidates'] != pending + saved['checked']
+            or saved['scope_candidates'] != total):
+        return
+    if reason in ('E_LIMIT_BUDGET', 'DEADLINE_EXCEEDED'):
+        return dict(stop_reason=reason)
+    if 'next_attempt_at' not in saved:
+        return
     expected = (429,) if reason == 'RATE_LIMITED' else http_outcomes.TRANSIENT_TARGET_STATUSES
-    if (type(status) is not int or status not in expected or type(pending) is not int or pending < 1
+    if (type(status) is not int or status not in expected
             or type(index) is not int or not 0 <= index < len(config['targets'])):
         return
     accepted = config['targets'][index].get('statuses')
     if (type(accepted) is not list or not accepted or status in accepted
             or any(type(s) is not int or not 100 <= s <= 599 for s in accepted)):
-        return
-    count, = conn.execute("""SELECT count(*) FROM job_item WHERE job_id=? AND state='pending'
-                             AND observation_id IS NULL AND error_code IS NULL""", (key,)).fetchone()
-    if (count != pending or type(saved.get('checked')) is not int or saved['checked'] < 0
-            or type(saved.get('scope_candidates')) is not int or saved['scope_candidates'] != pending + saved['checked']):
         return
     until = saved['next_attempt_at']
     result = dict(target=index, http_status=status, pending=pending, stop_reason=reason)
@@ -687,19 +710,29 @@ def _service_pause(conn, scope, config, now):
                         f'Pending checks ({pending}) have no verdict. This stop provides no direct comparison.')
 
 
-def review(conn, scope, config, now, *, keys=None, desktop=False):
+def review(conn, scope, config, now, *, keys=None, desktop=False, dns=None):
     """Keep the original queue report. Optionally compare earlier complete jobs."""
-    follow_up = _FollowUp(config['targets'])
+    follow_up = _FollowUp(config['targets'], now)
     report, selected = _job(conn, scope, config, now, follow_up=follow_up)
+    records = []
+    stop = None
     if not selected:
-        pause = _service_pause(conn, scope, config, now)
-        if pause:
-            report['service_pause'] = pause
+        stop = _queue_stop(conn, scope, config, now, report['total'])
+        if stop and 'http_status' in stop:
+            report['service_pause'] = stop
         for service in report['https_comparisons']:
             service['review'] = target_health_https.inconclusive('incomplete_interval')
         report['service_review'] = dict(report['diagnosis'], windows=[])
-        report['follow_up'] = follow_up.result(report)
-        return report
+    else:
+        records = _compare_jobs(conn, scope, config, now, keys, desktop, report, selected)
+    report['follow_up'] = follow_up.result(report)
+    report['recheck_plan'] = follow_up.plan.result(report, records, stop and stop['stop_reason'])
+    if dns is not None:
+        dns.attach(report, records, scope, config)
+    return report
+
+
+def _compare_jobs(conn, scope, config, now, keys, desktop, report, selected):
     # A family split needs only this queue. Recovery needs the preceding one.
     records = [selected]
     cutoff = selected['direct'] or selected['end']
@@ -715,6 +748,7 @@ def review(conn, scope, config, now, *, keys=None, desktop=False):
         if not evidence or (evidence['direct'] or evidence['end']) > cutoff:
             stopped = 'untimed_items' if not evidence else 'later_observation'
             break
+        evidence['recent'] = keys.index(key) + 1
         records.append(evidence)
     families = _family_report(records)
     if families:
@@ -747,15 +781,14 @@ def review(conn, scope, config, now, *, keys=None, desktop=False):
                 scoped['stopped_at'] = stopped
             scoped['diagnosis'] = target_health_diagnosis.with_connectivity(samples[-1]['diagnosis'], scoped)
             report['control_history'] = scoped
-    report['follow_up'] = follow_up.result(report)
-    return report
+    return records
 
 
 def _peers(conn, scope, config, now, row, at, direct):
     """Use exactly the batch window containing the anchor, even outside the last 20."""
     window = selected = None
     untimed = 0
-    for position, seq, measured, start, _ in _ordered(conn, scope['job_id'], now):
+    for position, seq, measured, start, *_ in _ordered(conn, scope['job_id'], now):
         if measured is None:
             untimed += 1
         elif start > at:

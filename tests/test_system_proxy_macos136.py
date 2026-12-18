@@ -249,11 +249,14 @@ class MacOSOperationsTests(unittest.TestCase):
         self.assertTrue(self.switch.journal.is_file())
 
     def test_failed_restore_is_recoverable_only_after_explicit_confirmation(self):
-        with self.assertRaisesRegex(sp.ProxyError, 'write_failed'):
+        with self.assertRaisesRegex(sp.ProxyError, 'read_failed'):
             self.run_switch(lambda: setattr(self.api, 'apply_failures', 1))
         self.assertTrue(self.switch.journal.is_file())
-        self.assertEqual(self.backend.read().fields, TARGET)
+        self.assertEqual(self.api.disk, ORIGINAL)
+        self.assertEqual(mac._manual(self.api.live), TARGET)
+        self.assertEqual(self.switch.inspect_recovery().action, 'refresh')
         self.switch.recover(confirmed=True)
+        self.assertEqual(len(self.api.writes), 2)
         self.assertEqual(self.api.disk, ORIGINAL)
         self.assertEqual(self.api.live, ORIGINAL)
         self.assertFalse(self.switch.journal.exists())

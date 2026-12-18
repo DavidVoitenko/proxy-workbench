@@ -554,6 +554,11 @@ def main(argv=None):
                            help='Saved observations on one network')
     admission.add_argument('--history', type=Path, action='append',
                            help='Earlier, disjoint observations for the same exits and network (up to 8 files)')
+    reviews = admission.add_mutually_exclusive_group()
+    reviews.add_argument('--save-review', type=Path, action='append', metavar='FILE',
+                         help='Save the whole batch decision in a new private file. Requires --reference-sha256')
+    reviews.add_argument('--check-review', type=Path, action='append', metavar='FILE',
+                         help='Reproduce a decision from the original files and check it again now. Requires --reference-sha256')
     preview = commands.add_parser('dry-run', allow_abbrev=False)
     preview.add_argument('target', help='Host or IP, never include credentials')
     preview.add_argument('--file', type=Path, required=True, help='Local JSON file or - for stdin')
@@ -589,12 +594,16 @@ def main(argv=None):
             return 0
         if args.blocklist and len(args.blocklist) != 1:
             raise VpnError('invalid_arguments')
-        blocklist = domain_blocklist.read_document(args.blocklist[0]) if args.blocklist else None
         if args.command == 'admission':
             if any(len(values) != 1 for values in (args.file, args.app, args.reference, args.measurements,
                                                     args.transport or ['tcp'], args.reference_sha256 or [None])):
                 raise VpnError('invalid_arguments')
             args.file = args.file[0]
+            if args.save_review or args.check_review:
+                from . import vpn_policy_review
+                print(json.dumps(vpn_policy_review.run_cli(args)))
+                return 0
+        blocklist = domain_blocklist.read_document(args.blocklist[0]) if args.blocklist else None
         policy = _read(args.file, blocklist=blocklist)
         if args.command == 'validate':
             result = policy.summary()

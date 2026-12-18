@@ -4,6 +4,8 @@
 
 **Proxy Workbench sends no usage analytics or automatic crash reports to the project.** You do not need a project account. Network checks still contact other people’s servers. Their operators may keep logs.
 
+[Comparing stored DNS and HTTPS](target-health.md) sends the two selected files to the local Desktop process for an in-memory comparison. This action makes no external requests. [Offline HAR replay](owner-fetch.md) reads a verified response without contacting the service or a proxy. The in-memory transport accepts only `replay.invalid` and never resolves this name. The output can still contain private content. Keep the file in a private directory. In Desktop the selected HAR and its pins go to the local process. The browser controls the download name, permissions and conflict handling.
+
 The separate [macOS Personal VPN app](personal-vpn-macos.md) asks macOS to store the server name and EAP username. With your consent, the app passes the password to Apple’s VPN framework when you connect. If you allow one retry, it also keeps the password in memory and may use it once after waking or reconnecting, possibly on a different network. Cancel the retry to release it. The service and resolver can observe the connection. Closing the window does not disconnect. Disconnect and remove the saved configuration separately. Signing and Gatekeeper checks can contact Apple.
 
 [Source suggestions](source-proposal.md) use GitHub by default. If you enter another repository, opening a filled form sends the reviewed title, public list URL and counters to that host in the URL, which may remain in history. Workbench never sends the final submission. The repository field is cleared when you close the draft.
@@ -15,6 +17,25 @@ When you opt in to [resuming Webshare checks](provider-allowlist.md), a private 
 The [offline release verifier](signing.md) reads `https://slsa.dev/provenance/v1` as a type identifier in the attestation. It makes no request to `slsa.dev`.
 
 [Scheduled private GitHub export](export-events.md) is optional. Its local preview and workflow generator send nothing. A separately installed job sends selected, checked HTTP and SOCKS5 addresses, ports and measurement times to `api.github.com` with the job token. Anyone with repository read access can copy them. Expiration and revocation stop new uploads. History and copies remain. Never put `approval.json`, the selection file or Workbench data in the repository.
+
+In [Android app selection](personal-vpn-android.md), the names you
+enter stay in memory for one session. Workbench resolves only these
+installed packages. Other applications continue to use ordinary networking.
+
+[Local API staging](api.md) stores canonical credential-free addresses under
+`run-inputs/` for resuming and reusing a list. A preview is read-only.
+Treat this directory as private. It is not automatically cleaned up.
+
+[Importing your Telegram HTML](telegram-profile.md) sends the selected
+document to your local Desktop process for validation. No embedded script
+is executed. Treat the HTML and any downloaded MTProto JSON as secrets.
+
+[Oxylabs Enterprise](oxylabs.md) sends API login credentials over HTTPS
+to `api.oxylabs.io`. Workbench retrieves the account’s list index and
+the specified list by UUID. Separate HTTP proxy credentials are imported
+only after approval. During a proxy check or use, those credentials can
+travel unencrypted to the proxy. Use a network you trust. Disconnecting
+the list leaves its existing entries available as manual proxies.
 
 When [resuming a provider list](provider-adapters.md), the encrypted
 file can contain downloaded account data, a URL digest and the server's
@@ -436,6 +457,7 @@ link is revoked. No replacement is issued automatically.
 | [Browser launcher](launch-local.md) | The launcher checks one local port before starting a supported browser with a separate temporary profile. The browser may make background requests or ignore its proxy flag. |
 | Developer tools | `dev-clients` uses `workbench.invalid` only to query Git’s local proxy configuration. It does not resolve that example name. With an explicit `check --url`, curl, Git or npm can contact your selected destination via the local gateway. Use a URL without credentials. |
 | Private router subscription | `router-profile --serve-https` opens a temporary HTTPS listener at your selected private address. One specified router IP with the link may read a password-free personal profile, including endpoint addresses and any exported rules. Keep `subscription.txt` private. Stop the foreground command or revoke refresh to stop delivery. Downloaded copies remain on the router. |
+| IPRoyal Residential | On preview or refresh, the API token goes to `resi-api.iproyal.com` over HTTPS. Returned sub-user credentials are stored after approval. Subsequent HTTP or SOCKS5 connections to `geo.iproyal.com` can expose the proxy credentials on the network. No top-ups or account changes are made at the provider. |
 | IPRoyal Datacenter | The optional adapter reads the selected private file in `private-imports`. The source contains plaintext credentials even with an encrypted destination. Disabling scheduled refresh stops automatic reads. Disconnecting leaves the export and imported entries in place. No dashboard request is made. |
 | Compose converters | With `change-monitor --compose-worker`, Workbench uses the local Docker socket and sends the checked HTML to the approved image. The worker runs with networking and container logging disabled. The host Docker daemon is trusted. Stop the foreground command to stop the check. |
 | Decodo Residential | Preview, manual refresh and optional scheduled refresh send the API key only to `api.decodo.com` for the active account list. A second request to that host checks the public gateway without the key or cookies. The encrypted file can store a byte offset, size, ETag, numeric IDs, keyed username digests and selected usage for a [resumable read](provider-adapters.md). The next request can include the offset and ETag. Selection uses the username locally. The proxy password stays local during sync. Only a separate proxy connection sends proxy credentials to `gate.decodo.com` over TLS. The private index records the last reported usage and limit. Disconnect to stop refreshes and remove the API credential. Previously imported proxy credentials remain until you delete the personal entry. |

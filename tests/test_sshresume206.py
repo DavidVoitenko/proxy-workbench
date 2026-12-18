@@ -16,7 +16,9 @@ from tests.offline_guard import offline_network
 
 
 def _command(home, *args):
-    return [sys.executable, '-B', '-m', 'tests.test_sshresume206', str(home), *args]
+    bootstrap = ("import runpy, sys; sys.path.insert(0, sys.argv.pop(1)); "
+                 "runpy.run_module('tests.test_sshresume206', run_name='__main__')")
+    return [sys.executable, '-B', '-c', bootstrap, str(Path(__file__).resolve().parents[1]), str(home), *args]
 
 
 def _worker(home, argv):

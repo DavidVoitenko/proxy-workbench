@@ -86,7 +86,7 @@ class PackagedHelperTests(unittest.TestCase):
                 if r.url == base + 'api/results/local-explanation' else None)
         page.goto(base + '#results')
         page.locator('#open-local-failures').click()
-        page.locator('[aria-controls="local-attempt-detail"]:not([data-recovery])').click()
+        page.locator('tbody button[aria-controls="local-attempt-detail"]:not([data-recovery])').click()
         detail = page.locator('#local-attempt-detail')
         ask = detail.get_by_role('button', name='Why did this check fail?', exact=True)
         expect(ask).to_be_visible()

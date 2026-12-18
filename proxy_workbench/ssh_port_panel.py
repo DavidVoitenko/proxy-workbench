@@ -256,25 +256,36 @@ class _Child(wireguard_port_panel._Child):
 @dataclass(frozen=True, repr=False)
 class _Review(wireguard_port_panel._Review):
     check_https: bool
+    receipt: str | None = None
 
 
 class _Batch(threading.Thread):
     """Report only closed checks. Keep tickets and worker arguments off the status path."""
 
-    def __init__(self, reviews, bookmarks, deadline, check_owner, checkpoint, lease):
-        super().__init__(target=self._check, args=(reviews, bookmarks, deadline, check_owner, checkpoint, lease),
+    def __init__(self, reviews, bookmarks, pending, check_owner, lease):
+        _, deadline, checkpoint, estimates, retry = pending.selection
+        super().__init__(target=self._check, args=(reviews, bookmarks, check_owner, checkpoint, lease, retry),
                          daemon=True)
         self.progress = {checkpoint.mode: checkpoint.name} if checkpoint else {}
+        self.revision = None
+        self.deadline = deadline
+        self.retried = retry.selected if retry else ()
         self.session = secrets.token_hex(16)
         self.cancel = threading.Event()
         self.lock = threading.Lock()
-        self.results = dict.fromkeys(review.selection[0] for review in reviews)
+        self.gateway, self.generation = pending.gateway, pending.generation
+        # Only the reviewed bindings and a short estimate survive the workers.
+        # Never reuse a worker ticket or expose pricing in passive status.
+        self.pins = {r.selection[0]: r.binding for r in reviews}
+        self.estimates = estimates
+        self.results = dict.fromkeys(self.pins)
+        self.completed = False
 
     def _record(self, row):
         with self.lock:
             self.results[row['profile']] = row
 
-    def _check(self, reviews, bookmarks, deadline, check_owner, checkpoint, lease):
+    def _check(self, reviews, bookmarks, check_owner, checkpoint, lease, retry):
         from .ssh_port_batch import measure_all
 
         def guard():
@@ -283,18 +294,33 @@ class _Batch(threading.Thread):
             check_owner()
 
         def measure(pending, check, report):
-            return measure_all(pending, bookmarks, deadline, check, report)
+            carried = []
+            if retry:
+                # Checkpoints have already accounted for previous passes.
+                # Keep unselected failures in the report without launching them.
+                for review in pending:
+                    name = review.selection[0]
+                    if name not in retry.selected:
+                        row = retry.previous[name]
+                        if row['result'] == 'passed':
+                            row = {'profile': name, 'result': 'previously_passed', 'checked_at': row['checked_at']}
+                        report(row)
+                        carried.append(row)
+                pending = [r for r in pending if r.selection[0] in retry.selected]
+            return carried + measure_all(pending, bookmarks, self.deadline, check, report)
 
         try:
             with lease:
                 if checkpoint:
                     summary = checkpoint.execute(reviews, measure, guard, report=self._record)
                     with self.lock:
+                        self.revision = checkpoint.revision
                         self.progress['resumable'] = summary['resumable']
                         if 'code' in summary:
                             self.progress['code'] = summary['code']
                 else:
                     measure(reviews, guard, self._record)
+            self.completed = True
         except Exception as exc:  # noqa: BLE001 - never publish local worker diagnostics
             # A failed initial dirty write prevents every launch. Unexpected
             # interruptions after that point leave cleanup unconfirmed.
@@ -306,11 +332,55 @@ class _Batch(threading.Thread):
                     if result is None:
                         self.results[name] = {'profile': name, 'result': 'not_started' if storage else 'cleanup_unconfirmed'}
 
+    def _closed(self):
+        return (not self.is_alive() and self.completed and not self.cancel.is_set()
+                and not self.progress.get('code')
+                and all(r and r['result'] not in ('cancelled', 'deadline', 'not_started', 'cleanup_unconfirmed',
+                                                  'ssh_storage', 'review_changed') for r in self.results.values()))
+
+    def _retryable(self):
+        if not self._closed():
+            return []
+        return [name for name, row in self.results.items() if row['result'] == 'connect_timeout']
+
+    def retry(self, session, profiles):
+        from .ssh_port_batch import Retry
+
+        if (session != self.session or type(profiles) is not list or not 1 <= len(profiles) <= len(self.pins)
+                or profiles != [name for name in self._retryable() if name in profiles]):
+            raise VpnError('stale_review')
+        return Retry(self.session, tuple(profiles), self.pins, self.results, self.revision)
+
+    def _ready(self, name):
+        # A named batch can still have unrelated failures after a selective
+        # retry. In that case only a new pass can authorize a port review.
+        return (self._closed() and (not self.progress.get('resumable') or name in self.retried)
+                and self.results[name]['result'] in ('passed', 'previously_passed'))
+
+    def receipt(self, selection, pin, plan):
+        name = selection[0]
+        row = self.results[name]
+        if not self._ready(name):
+            raise VpnError('stale_review')
+        binding = ssh_port_saved.digest([selection, pin, plan['checkpoint_binding']])
+        if not secrets.compare_digest(self.pins[name], binding):
+            raise VpnError('review_changed')
+        info = {'result': row['result'], 'checked_at': row['checked_at'],
+                'name': self.progress.get('resume') or self.progress.get('checkpoint')}
+        if self.estimates:
+            info['estimate'] = self.estimates[name]
+        return info, ssh_port_saved.digest([self.session, binding, info])
+
     def status(self):
         with self.lock:
             state = 'stopping' if self.cancel.is_set() else 'running'
-            return {'state': state if self.is_alive() else 'finished', 'session': self.session,
-                    'total': len(self.results), 'results': [r for r in self.results.values() if r], **self.progress}
+            live = self.is_alive()
+            connect = [] if live else [name for name in self.results if self._ready(name)]
+            return {'state': state if live else 'finished', 'session': self.session,
+                    'can_connect': bool(connect), 'connectable': connect,
+                    'retryable': [] if live else self._retryable(),
+                    'retried': list(self.retried), 'total': len(self.results),
+                    'results': [r for r in self.results.values() if r], **self.progress}
 
 
 def _batch_quote(payload):
@@ -366,7 +436,22 @@ class Panel(wireguard_port_panel.Panel):
         from . import ssh_port_batch
 
         bookmarks = self.bookmarks
-        if payload['action'] == 'batch-preview':
+        retry = None
+        if payload['action'] == 'batch-retry-preview':
+            if set(payload) != {'action', 'session', 'profiles'} or not self.batch:
+                raise VpnError('stale_review')
+            self._owner(app, self.batch)
+            retry = self.batch.retry(payload['session'], payload['profiles'])
+            names, deadline = list(retry.pins), self.batch.deadline
+            estimates = self.batch.estimates
+            checkpoint = None
+            if retry.revision:
+                from .ssh_port_checkpoint import Checkpoint
+
+                progress = self.batch.progress
+                name = progress.get('resume') or progress['checkpoint']
+                checkpoint = Checkpoint(bookmarks.path.parent, name, True, names)
+        elif payload['action'] == 'batch-preview':
             fields = {'action', 'profiles', 'deadline'}
             extra = set(payload) - fields - {'quote_base64'}
             if (not fields <= payload.keys() or extra not in (set(), {'checkpoint'}, {'resume'})
@@ -381,13 +466,23 @@ class Panel(wireguard_port_panel.Panel):
                 if type(name) is not str or not _NAME.fullmatch(name):
                     raise VpnError('invalid_request')
                 checkpoint = Checkpoint(bookmarks.path.parent, name, 'resume' in payload, names)
-            row = ssh_port_batch.review(names, deadline, bookmarks, checkpoint=checkpoint,
-                                        quote=_batch_quote(payload))
             self.batch = None
+            estimates = {}
+        if payload['action'] != 'batch-apply':
+            row = ssh_port_batch.review(names, deadline, bookmarks, checkpoint=checkpoint,
+                                        quote=_batch_quote(payload), retry=retry)
             if row['state'] == 'refused':
                 return _refusal(row)
+            if retry:
+                row['retry_session'] = retry.session
+                if estimates:
+                    for profile in row['profiles']:
+                        profile['estimate'] = estimates[profile['profile']]
+            for item in row.get('monthly_cost', {}).get('items', []):
+                estimate = {k: item[k] for k in ('provider', 'currency', 'count', 'monthly_total')}
+                estimates.update(dict.fromkeys(item['profiles'], estimate))
             pending = wireguard_port_panel._Review(
-                (names, deadline, checkpoint), row.pop('confirm'), secrets.token_urlsafe(32),
+                (names, deadline, checkpoint, estimates, retry), row.pop('confirm'), secrets.token_urlsafe(32),
                 time.monotonic() + 60, gateway, generation)
             self._owner(app, pending)
             self.batch_review = pending
@@ -400,7 +495,11 @@ class Panel(wireguard_port_panel.Panel):
                 or not secrets.compare_digest(pending.handle, handle) or time.monotonic() >= pending.expires):
             raise VpnError('stale_review')
         self._owner(app, pending)
-        names, deadline, checkpoint = pending.selection
+        names, deadline, checkpoint, _, retry = pending.selection
+        if retry:
+            if not self.batch or 'quote_base64' in payload:
+                raise VpnError('stale_review')
+            self.batch.retry(retry.session, list(retry.selected))
         # Hand the file lock to the worker only after a successful start.
         # Refusals and startup failures release it here.
         with ExitStack() as cleanup:
@@ -409,11 +508,11 @@ class Panel(wireguard_port_panel.Panel):
             if checkpoint:
                 lease.enter_context(checkpoint.exclusive())
             reviews = ssh_port_batch.review(names, deadline, bookmarks, pending.token, checkpoint=checkpoint,
-                                            quote=_batch_quote(payload))
+                                            quote=_batch_quote(payload), retry=retry)
             if isinstance(reviews, dict):
                 return _refusal(reviews)
             self._owner(app, pending)
-            batch = _Batch(reviews, bookmarks, deadline, lambda: self._owner(app, pending), checkpoint, lease)
+            batch = _Batch(reviews, bookmarks, pending, lambda: self._owner(app, pending), lease)
             batch.start()
             cleanup.pop_all()
             self.batch = batch
@@ -478,7 +577,7 @@ class Panel(wireguard_port_panel.Panel):
         if self.child:
             raise VpnError('busy')
         gateway, generation = self._owner(app)
-        if action in ('batch-preview', 'batch-apply'):
+        if action in ('batch-preview', 'batch-retry-preview', 'batch-apply'):
             return self._batch_request(app, payload, pending, gateway, generation)
         if payload == {'action': 'list'}:
             return {'ok': True, 'profiles': _profiles()}
@@ -490,28 +589,43 @@ class Panel(wireguard_port_panel.Panel):
         if type(check_https) is not bool:
             raise VpnError('invalid_request')
         fields = set(payload) - {'check_https'}
-        if action in ('preview', 'save-preview') and fields == {'action', 'profile'}:
+        from_batch = action == 'batch-connect-preview'
+        if from_batch and fields != {'action', 'profile', 'session'}:
+            raise VpnError('invalid_request')
+        if from_batch or (action in ('preview', 'save-preview') and fields == {'action', 'profile'}):
             name = payload['profile']
+            if from_batch:
+                if (not self.batch or payload['session'] != self.batch.session or type(name) is not str
+                        or name not in self.batch.results):
+                    raise VpnError('stale_review')
+                self._owner(app, self.batch)
             with _session() as windows:
                 args, plan = _read(name, windows=windows)
             selection = (name, [list(stamp) for _, stamp in plan['stamps']], args.seconds)
-            pending = _Review(
-                selection, plan['review'], secrets.token_urlsafe(32), time.monotonic() + 60,
-                gateway, generation, check_https)
-            self._owner(app, pending)
             changed = False
-            if action == 'save-preview':
+            receipt = proof = None
+            if from_batch or action == 'save-preview':
                 current = self.bookmarks.read().get(name)
                 pin = ssh_port_saved.binding(args, plan)
                 changed = bool(current and current != dict(pin, https=current['https']))
+                if from_batch:
+                    if not current or changed:
+                        raise VpnError('review_changed')
+                    receipt, proof = self.batch.receipt(selection, pin, plan)
                 self.save_review = pin
-            self.batch = None
+            if not from_batch:
+                self.batch = None
+            pending = _Review(
+                selection, plan['review'], secrets.token_urlsafe(32), time.monotonic() + 60,
+                gateway, generation, check_https, proof)
+            self._owner(app, pending)
             self.review = pending
             return {
                 'ok': True, 'state': 'preview', 'profile': name, 'server': args.server, 'ssh_port': args.ssh_port,
                 'user': args.user, 'allow': args.allow, 'seconds': args.seconds, 'fingerprint': plan['fingerprint'],
                 'confirmation': self.review.handle, 'expires_in': 60,
                 'saving': self.save_review is not None, 'changed': changed, 'check_https': check_https,
+                **({'receipt': receipt} if receipt else {}),
             }
         if action != 'apply' or fields != {'action', 'confirmation', 'confirm'}:
             raise VpnError('invalid_request')
@@ -528,6 +642,21 @@ class Panel(wireguard_port_panel.Panel):
             raise VpnError('review_changed')
         if [list(stamp) for _, stamp in plan['stamps']] != stamps:
             raise VpnError('review_changed')
+
+        def verify_bookmark():
+            current = self.bookmarks.read().get(name)
+            if not current or current != dict(save_review, https=current['https']):
+                raise VpnError('review_changed')
+
+        if review.receipt:
+            if not self.batch:
+                raise VpnError('stale_review')
+            self._owner(app, self.batch)
+            _, proof = self.batch.receipt(review.selection, save_review, plan)
+            if not secrets.compare_digest(proof, review.receipt):
+                raise VpnError('review_changed')
+            verify_bookmark()
+            self.batch = None
 
         def check_owner():
             self._owner(app, review)
@@ -548,7 +677,10 @@ class Panel(wireguard_port_panel.Panel):
             port = child.launch(review, password, check_owner)
             if save_review:
                 check_owner()
-                self.bookmarks.save(name, save_review)
+                if review.receipt:
+                    verify_bookmark()
+                else:
+                    self.bookmarks.save(name, save_review)
                 bookmarks = self.bookmarks
                 child.record = lambda result: bookmarks.save(name, save_review, result)
             with app.mutex:

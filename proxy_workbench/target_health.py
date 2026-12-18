@@ -1138,8 +1138,10 @@ def _parser():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--file', action=_Once, metavar='PATH',
                         help='one local JSON file (version 2 includes connectivity history)')
+    parser.add_argument('--dns-history', action=_Once, metavar='PATH',
+                        help='join saved DNS replies to --batch for your HTTPS service (requires --dns-approved)')
     parser.add_argument('--dns-approved', action=_Once, metavar='PATH',
-                        help='compare --file DNS history or DNS Lab compare output with owner approvals')
+                        help='separate owner approvals for --dns-history or a DNS --file')
     source.add_argument('--data', action=_Once, metavar='DIR', help='read local job history')
     parser.add_argument('--job-id', action=_Once, help='one recent finished public job (default: latest)')
     parser.add_argument('--item', action=_Once, type=int, help='one queue position, starting at 1')
@@ -1204,14 +1206,14 @@ def _saved_observation(record, scope, config, pair, now):
     return None, [], pair
 
 
-def _local_signals(entry, profile, report):
+def _local_signals(entry, profile, report, *, minimum=2):
     """Keep local test outcomes distinct from corroborated service incidents."""
     row = entry['row']
     index = report['target']
     summary = row['probe_targets'][index]
     samples = [s for s in row['samples'] if s['target'] == index]
     count = len(samples)
-    if (not report['complete'] or count < 2 or row.get('aborted', False) is not False
+    if (not report['complete'] or count < minimum or row.get('aborted', False) is not False
             or type(row.get('requests')) is not int or row['requests'] != len(row['samples'])
             or row.get('valid_until') is not None and row['valid_until'] <= row['checked_at']):
         return 'incomplete', 'incomplete'
@@ -1349,14 +1351,14 @@ def _recovery(records, scope, config, controls, now, *, include_later=False, pee
     return result
 
 
-def _saved_job(args, controls, now):
+def _saved_job(args, controls, now, *, dns=None):
     from . import target_health_history
 
     with target_health_history.snapshot(_local_path(args.data), args.job_id) as (conn, scope, profile, keys):
         config = _decode(profile)
         if args.batch:
             from . import target_health_batch
-            return target_health_batch.review(conn, scope, config, now, keys=keys)
+            return target_health_batch.review(conn, scope, config, now, keys=keys, dns=dns)
         _check_profile(config)
         if controls and any('***' in p['url'] for p in config['targets']):
             raise ValueError
@@ -1392,7 +1394,8 @@ def main(argv=None):
     try:
         args = _parser().parse_args(argv)
         if (args.file is not None and any(v is not None for v in (args.job_id, args.item, args.control))
-                or args.dns_approved is not None and args.file is None
+                or args.dns_history is not None and (not args.batch or args.dns_approved is None)
+                or args.dns_approved is not None and args.file is None and args.dns_history is None
                 or args.batch and (args.data is None or args.item is not None)
                 or args.recovery and args.item is None
                 or args.peers and (not args.recovery or args.control is not None or args.controls is not None)
@@ -1432,13 +1435,23 @@ def main(argv=None):
                 error = 'invalid_evidence'
                 report = service_evidence(_decode(raw), now=time.time())
         else:
-            path = args.controls if args.controls is not None else args.control
-            raw = read_export(_local_path(path)) if path is not None else None
-            error = 'invalid_evidence'
-            now = time.time()
-            controls = _controls(raw, args, now)
+            dns = None
+            if args.dns_history is not None:
+                from .target_health_combined import BatchEvidence
+                history = read_export(_local_path(args.dns_history))
+                approved = read_export(_local_path(args.dns_approved))
+                error = 'invalid_evidence'
+                now = time.time()
+                dns = BatchEvidence(_decode(history), _decode(approved), now)
+                controls = {}
+            else:
+                path = args.controls if args.controls is not None else args.control
+                raw = read_export(_local_path(path)) if path is not None else None
+                error = 'invalid_evidence'
+                now = time.time()
+                controls = _controls(raw, args, now)
             error = 'history_unavailable'
-            report = _saved_job(args, controls, now)
+            report = _saved_job(args, controls, now, dns=dns)
     except (ValueError, TypeError, RecursionError, OverflowError, OSError):
         print(json.dumps(dict(error=error)), file=sys.stderr)
         return 2

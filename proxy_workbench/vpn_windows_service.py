@@ -157,8 +157,12 @@ def _observe(api, handle):
     return (_STATE[state.state],state.pid,state.accepted,state.error,state.specific,config.path)
 
 
-def _request(api, handle, action):
-    if action == 'start':
+def _request(api, handle, action, *, resume=False):
+    if action == 'start' and resume:
+        # A fixed SCM argument, never a profile, path or browser-supplied string.
+        args = (c.c_wchar_p * 1)('--resume-guard')
+        ok = api.StartServiceW(handle, 1, args)
+    elif action == 'start':
         ok = api.StartServiceW(handle, 0, None)
     elif action == 'stop':
         ok = api.ControlService(handle, 1, c.byref(_Status()))
@@ -198,10 +202,17 @@ class Panel:
                 choices = []
                 if state == 'active' and accepts & 1:
                     choices.append('stop')
-                if (state == 'stopped' and not delivery['sleeping'] and delivery['network_online'] is not False
-                        and delivery['network_state'] not in NETWORK_HOLDS):
+                # SCM's ERROR_PROCESS_ABORTED can coincide with loss of Internet
+                # access under our own persistent blocks. Only the service can
+                # establish that they belong to this exact installation.
+                resume = (state == 'stopped' and error == 1067 and specific == 0
+                          and delivery['network_online'] is False
+                          and delivery['network_state'] in ('network_limited', 'offline'))
+                normal = delivery['network_online'] is not False and delivery['network_state'] not in NETWORK_HOLDS
+                if state == 'stopped' and not delivery['sleeping'] and (resume or normal):
                     choices.append('start')
-                binding = observed, delivery['revision']
+                # Connectivity can change without rotating the delivery revision.
+                binding = observed, delivery
                 if host._quitting or preview.closed or not preview.delivery.matches_revision(delivery['revision']):
                     raise VpnError('preview_expired')
                 if action == 'status':
@@ -212,9 +223,11 @@ class Panel:
                     return dict(state=state, actions=choices, token=token, protection_verified=False,
                                 service_code=code, failed=state=='stopped' and bool(error or specific))
                 if (review[3] != binding or time.monotonic() >= review[1] or action not in choices
-                        or _observe(api, handle) != observed):
+                        or _observe(api, handle) != observed or preview.delivery.state() != delivery
+                        or not preview.delivery.matches_revision(delivery['revision'])
+                        or host._quitting or preview.closed or time.monotonic() >= review[1]):
                     raise VpnError('preview_expired')
-                _request(api, handle, action)
+                _request(api, handle, action, resume=resume)
                 return dict(queued=action)
 
 

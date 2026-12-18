@@ -14,6 +14,8 @@ public final class RecoveryTest extends Recovery<String> {
     private int updates;
     private String lastStatus, lastNetwork;
     private boolean current = true;
+    private VpnRequest scope;
+    private VpnRequest.Lookup packages;
 
     RecoveryTest(int start, boolean automatic) {
         this(start, automatic, false);
@@ -38,6 +40,9 @@ public final class RecoveryTest extends Recovery<String> {
         timer = null;
     }
     @Override void cancelWorker() { worker = null; }
+    @Override void checkApps() throws Exception {
+        if (scope != null) scope.checkApps(packages);
+    }
     @Override boolean current(String network) { return current; }
     @Override void status(int index, String message) {
         lastStatus = message;
@@ -422,7 +427,122 @@ public final class RecoveryTest extends Recovery<String> {
         vpn.order(1, 1);
     }
 
-    public static void main(String[] args) {
+    private static void selectedApps() throws Exception {
+        RecoveryTest vpn = new RecoveryTest(0, true);
+        String name = "org.example.one";
+        byte[] pool = {1};
+        List<String> allowed = new ArrayList<>();
+        vpn.packages = pkg -> name.equals(pkg) ? new VpnRequest.Installed(10200, 1, 1) : null;
+        vpn.scope = new VpnRequest(pool, 0, true, false, true, name, "org.example.vpn", 10201, vpn.packages, 0);
+        vpn.scope.confirm(pool, 0, true, false, true, name, 0, vpn.packages);
+        vpn.scope.configure(pool, 0, vpn.packages, allowed::add, pkg -> { throw new AssertionError(); });
+        vpn.connect("wifi");
+        vpn.checked(vpn.worker);
+        vpn.lost("wifi");
+        vpn.advance(RETRY_MS); // The review deadline only applies before startup.
+        vpn.connect("cell");
+        vpn.advance(SETTLE_MS);
+        vpn.fail(true);
+        vpn.checked(vpn.worker);
+        expect(vpn.confirm(vpn.review(2)));
+        vpn.checked(vpn.worker);
+        Change old = vpn.review(0);
+        vpn.lost("cell");
+        vpn.packages = pkg -> null;
+        vpn.connect("wifi");
+        vpn.advance(RESUME_LIMIT_MS);
+        expect(vpn.lastStatus.contains("устарел") && !vpn.confirm(old) && !vpn.canSelect());
+        vpn.packages = pkg -> new VpnRequest.Installed(10200, 1, 1);
+        vpn.connect("cell");
+        vpn.advance(RETRY_MS);
+        expect(vpn.worker == null && vpn.timer == null && allowed.equals(Arrays.asList(name)));
+        vpn.order(0, 0, 1, 2);
+
+        RecoveryTest removed = new RecoveryTest(1, true);
+        removed.connect("wifi");
+        Pool.Selection oldWorker = removed.worker;
+        removed.invalidateApps(); // Package removal while probing.
+        removed.checked(oldWorker);
+        removed.failed(oldWorker, true);
+        removed.connect("cell");
+        removed.advance(RETRY_MS);
+        expect(removed.worker == null && removed.timer == null && !removed.canSelect());
+        removed.order(1);
+    }
+
+    private static void physicalNetworks() {
+        RecoveryTest app = new RecoveryTest(0, true);
+        // Default callbacks first announce the physical link, then the VPN
+        // itself. getActiveNetwork() for the excluded UID still selects eth.
+        app.selectLink("eth");
+        app.foundLink("eth");
+        app.changedLink("eth", true, false, false);
+        app.selectLink("eth");
+        app.order();
+        app.blockLink("eth", false);
+        app.selectLink("eth");
+        Pool.Selection old = app.worker;
+        app.checked(old);
+        for (int i = 0; i < 3; i++) app.selectLink("eth");
+        expect(app.worker == old && app.timer == null);
+        app.order(0);
+
+        app.foundLink("cell");
+        app.changedLink("cell", true, true, true);
+        app.blockLink("cell", false);
+        app.selectLink("eth");
+        expect(app.worker == old);
+        app.selectLink("cell");
+        expect(app.worker == null && app.timer != null);
+        app.removedLink("eth");
+        app.changedLink("eth", true, true, false);
+        app.blockLink("eth", false);
+        app.checked(old);
+        app.advance(SETTLE_MS);
+        app.order(0, 0);
+        expect("cell".equals(app.lastNetwork));
+        app.blockLink("cell", true);
+        expect(app.worker == null && app.timer == null);
+        app.blockLink("cell", false);
+        app.selectLink("vpn");
+        app.selectLink(null);
+        app.advance(RESUME_LIMIT_MS);
+        app.order(0, 0);
+        app.selectLink("cell");
+        app.advance(SETTLE_MS);
+        app.order(0, 0, 0);
+        app.removedLink("cell");
+        expect(app.worker == null);
+        app.stop();
+        app.foundLink("cell");
+        app.changedLink("cell", true, true, true);
+        app.blockLink("cell", false);
+        app.selectLink("cell");
+        app.advance(RETRY_MS);
+        app.order(0, 0, 0);
+
+        RecoveryTest mobile = new RecoveryTest(1, false, true);
+        mobile.foundLink("wifi");
+        mobile.changedLink("wifi", true, true, false);
+        mobile.blockLink("wifi", false);
+        mobile.foundLink("cell");
+        mobile.changedLink("cell", true, false, true);
+        mobile.blockLink("cell", false);
+        mobile.selectLink("cell");
+        mobile.advance(SETTLE_MS);
+        mobile.order();
+        mobile.changedLink("cell", true, true, true);
+        mobile.selectLink("wifi");
+        mobile.advance(SETTLE_MS);
+        mobile.order();
+        mobile.selectLink("cell");
+        mobile.advance(SETTLE_MS);
+        mobile.order(1);
+        mobile.changedLink("cell", true, false, true);
+        expect(mobile.worker == null && mobile.timer == null);
+    }
+
+    public static void main(String[] args) throws Exception {
         sameNetwork();
         findBackupAfterOutage();
         changeDuringCooldown();
@@ -435,6 +555,9 @@ public final class RecoveryTest extends Recovery<String> {
         manualFailure();
         switchDuringNetworkChange();
         reviewDuringRetry();
+        selectedApps();
+        physicalNetworks();
+        System.out.println("VPN app selection through recovery OK");
         System.out.println("Manual VPN server changes OK");
         System.out.println("VPN network recovery OK");
     }

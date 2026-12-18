@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /** One approved tunnel. Android callbacks, timers and worker results are serialized on main. */
 abstract class Recovery<N> {
     static final long RETRY_MS = 15 * 60_000L;
@@ -39,6 +42,7 @@ abstract class Recovery<N> {
     abstract void remove(Runnable task);
     abstract void cancelWorker();
     abstract boolean current(N network);
+    abstract void checkApps() throws Exception;
     abstract void probe(Pool.Selection attempt, N network);
     abstract void status(int index, String message);
 
@@ -63,6 +67,29 @@ abstract class Recovery<N> {
         verified = false;
         manual = Manual.CHECKING;
         cancel();
+        return startProbe();
+    }
+
+    // Stop all transfers and retries while retaining the original Android interface.
+    final void invalidateApps() {
+        if (stopped) return;
+        stop();
+        status(choice.index, "Выбор приложений устарел. Туннель приостановлен. Отключите VPN и повторите выбор");
+    }
+
+    final boolean appsCurrent() {
+        if (stopped) return false;
+        try {
+            checkApps();
+            return true;
+        } catch (Exception unavailable) {
+            invalidateApps();
+            return false;
+        }
+    }
+
+    private boolean startProbe() {
+        if (!appsCurrent()) return false;
         probe(choice, network);
         return true;
     }
@@ -76,6 +103,54 @@ abstract class Recovery<N> {
         manual = Manual.HELD;
         cancel();
         status(choice.index, reason + ". Трафик заблокирован. Повторите вручную или отключите VPN");
+    }
+
+    // A default callback may describe this app's own VPN even when its
+    // sockets are excluded. Only consume capability and block events from
+    // the NOT_VPN listener. The active UID network chooses among them.
+    private static final class Link {
+        boolean usable, validated, cellular, blocked = true;
+    }
+    private final Map<N, Link> links = new HashMap<>();
+
+    final void foundLink(N link) {
+        if (!stopped) links.put(link, new Link());
+    }
+
+    final void changedLink(N link, boolean usable, boolean validated, boolean cellular) {
+        Link state = links.get(link);
+        if (state == null) return;
+        state.usable = usable;
+        state.validated = validated;
+        state.cellular = cellular;
+        // Act on a loss immediately. Only an active-network check may resume.
+        if (!usable || (cellularOnly && (!cellular || !validated)))
+            capabilities(link, usable, validated, cellular);
+    }
+
+    final void blockLink(N link, boolean value) {
+        Link state = links.get(link);
+        if (state == null) return;
+        state.blocked = value;
+        if (value) blocked(link, true);
+    }
+
+    final void removedLink(N link) {
+        links.remove(link);
+        lost(link);
+    }
+
+    final void selectLink(N active) {
+        if (stopped) return;
+        Link state = links.get(active);
+        if (state == null) {
+            if (network != null) lost(network);
+            return;
+        }
+        available(active);
+        if (state.blocked) blocked(active, true);
+        capabilities(active, state.usable, state.validated, state.cellular);
+        if (!state.blocked) blocked(active, false);
     }
 
     final void available(N current) {
@@ -131,7 +206,7 @@ abstract class Recovery<N> {
             status(choice.index, "Сеть доступна. Трафик заблокирован до ручного подключения");
         } else if (immediateStart) {
             // Initial connection, including a request made while offline.
-            probe(choice, network);
+            startProbe();
             immediateStart = false;
         } else {
             later(Math.max(SETTLE_MS, nextResume - now()), true);
@@ -165,6 +240,7 @@ abstract class Recovery<N> {
 
     final void stop() {
         stopped = true;
+        links.clear();
         manual = Manual.NONE;
         cancel();
     }
@@ -176,7 +252,7 @@ abstract class Recovery<N> {
                 pending = null;
                 if (resumed) nextResume = now() + RESUME_LIMIT_MS;
                 choice = choice.restart();
-                probe(choice, network);
+                startProbe();
             }
         };
         schedule(pending, delay);
@@ -185,6 +261,7 @@ abstract class Recovery<N> {
     // Each attempt has a distinct Selection object, even on the same server.
     final void checked(Pool.Selection attempt) {
         if (stopped || choice != attempt || manual == Manual.HELD) return;
+        if (!appsCurrent()) return;
         if (!current(network)) {
             cancelWorker();
             failed(attempt, false);
@@ -207,7 +284,7 @@ abstract class Recovery<N> {
             later(RETRY_MS, false);
             status(choice.index, "Соединение не подтверждено. Трафик заблокирован, повтор через 15 мин");
         } else {
-            probe(choice, network);
+            startProbe();
         }
     }
 }

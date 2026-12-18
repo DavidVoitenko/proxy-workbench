@@ -563,8 +563,12 @@ class PersonalDesk:
         store = self._store(body.get('storage'))
         entries = self.ticket[2]
         lines = self.scrapoxy_lines
-        created = {}
         self._forget()
+        result = self._add_entries(store, entries, meta, lines)
+        return dict(self.listing(), **result)
+
+    def _add_entries(self, store, entries, meta, lines=()):
+        created = {}
         conn = store.conn
         store = vaults.AccessStore(conn, store.vault, commit=False)
         added = skipped = 0
@@ -597,7 +601,7 @@ class PersonalDesk:
                 except vaults.SecretError:
                     continue
             raise
-        result = dict(self.listing(), added=added, skipped=skipped)
+        result = dict(added=added, skipped=skipped)
         if lines:
             result['_scrapoxy_created'] = created
         return result
@@ -998,7 +1002,9 @@ class PersonalDesk:
         keep = body.get('keep_remaining', False)
         if type(keep) is not bool or (keep and (not manual or original is not None)):
             raise PersonalError('invalid_request')
-        if keep and {row['storage'] for row in items} not in ({'system'}, {'file'}):
+        stores = {row['storage'] for row in items}
+        savable = stores in ({'system'}, {'file'})
+        if keep and not savable:
             raise PersonalError('check_plan_storage')
         try:
             task, config, minutes = personal_profiles.validate(body)
@@ -1035,6 +1041,10 @@ class PersonalDesk:
         elif isinstance(original, personal_recovery.Saved):
             remaining.saved = original
             limits = _effective_limits(limits, original.ceilings)
+        elif manual and savable and (original is None or original.storage):
+            if original:
+                limits = _effective_limits(limits, original.ceilings)
+            remaining.pin(self, items, config, limits, original)
         self.stop.clear()
         self.progress = dict(checked=0, total=len(items), skipped=count - len(items))
         # A schedule can still be collecting the previous job's result when
@@ -1124,7 +1134,7 @@ class PersonalDesk:
             self._save_file()
         for row in confirmed:
             if queue.remaining:
-                queue.remaining.pending.pop(row.identifier, None)
+                queue.remaining.finished(row.identifier)
             if row.status is None:
                 _skip_checks(self.progress, 'expired_skipped')
                 continue
@@ -1248,7 +1258,7 @@ class PersonalDesk:
                                     conn.execute('BEGIN IMMEDIATE')
                                     saved.consume(conn, item)
                             if queue.remaining is not None:
-                                queue.remaining.finished(item)
+                                queue.remaining.finished(item['id'])
                             _skip_checks(self.progress, 'expired_skipped')
                             continue
                         store = self._store(item['storage'])
@@ -1839,6 +1849,20 @@ class PersonalDesk:
             return self.listing()
         if self.running or self.sync.busy:
             raise PersonalError('busy')
+        if action == 'check-save':
+            from . import personal_recovery
+            if set(body) != {'token', 'confirm'} or body['confirm'] is not True:
+                raise PersonalError('confirmation_required')
+            remaining = self._remaining
+            if not remaining or body['token'] != remaining.token:
+                raise PersonalError('check_selection_changed')
+            if not remaining.storage:
+                raise PersonalError('check_plan_storage')
+            rows = remaining.rows(self)
+            limits = _effective_limits(self._admission_limits(rows), remaining.ceilings)
+            plan = personal_recovery.Saved.create(self, rows, remaining, limits)
+            self._remaining = None
+            return plan.summary(self)
         if action in ('check-resume', 'check-forget'):
             remaining = self._remaining
             if not remaining or body.get('token') != remaining.token:
@@ -1864,6 +1888,9 @@ class PersonalDesk:
             return self.listing()
         if action == 'import':
             return self.add(body)
+        if action in ('telegram-read', 'telegram-import'):
+            from . import telegram_receive
+            return telegram_receive.desktop(self, action, body)
         if action in ('telegram-preview', 'telegram-export'):
             from . import telegram_profile
             return telegram_profile.desktop(self, action, body)

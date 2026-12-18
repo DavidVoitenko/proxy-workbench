@@ -119,13 +119,30 @@ class Remaining:
         self.retry_at = None
         self.until = None
         self.saved = None
+        self.storage = None
+        self.keys = {}
+        self.ceilings = {}
+
+    def pin(self, desk, items, config, limits, original):
+        """Keep enough evidence in RAM to save this selection later by consent."""
+        from .personal import _provider_name
+        self.storage = items[0]['storage']
+        self.salt = original.salt if original else secrets.token_bytes(16)
+        self.site = _digest(self.salt, 'site', _origin(config))
+        providers = {_provider_name(row['provider']).casefold() for row in items}
+        self.ceilings = {key: limits[key] for key in providers & limits.keys()}
+        self.keys = dict(_bindings(desk._db[self.storage], self.salt, tuple(self.pending)))
+        if (len(self.keys) != len(items) or
+                original and any(original.keys[key] != tag for key, tag in self.keys.items())):
+            raise PersonalError('check_selection_changed')
 
     @staticmethod
     def identity(row):
         return row['storage'], row['revision'], row['checked_at']
 
-    def finished(self, row):
-        self.pending.pop(row['id'], None)
+    def finished(self, identifier):
+        self.pending.pop(identifier, None)
+        self.keys.pop(identifier, None)
 
     def settle(self, progress):
         when = progress.get('retry_at')
@@ -138,8 +155,10 @@ class Remaining:
 
     def summary(self):
         result = dict(token=self.token, pending=len(self.pending), total=self.total, retry=self.retry)
+        if self.storage:
+            result['save_storage'] = self.storage
         if self.waiting():
-            result['retry_at'] = max(self.retry_at, time.time() + self.until - time.monotonic())
+            result['retry_at'] = min(253402300799, max(self.retry_at, time.time() + self.until - time.monotonic()))
         return result
 
     def select(self, desk, body):
@@ -157,6 +176,9 @@ class Remaining:
             raise PersonalError('invalid_target') from None
         if (task, config['exit_lookup'], minutes) != self.spec:
             raise PersonalError('check_profile_changed')
+        return self.rows(desk)
+
+    def rows(self, desk):
         # An interrupted check never expands to newly imported, replaced or moved accounts.
         # Another run or a provider edit can invalidate an old selection between clicks.
         records = {}
@@ -230,6 +252,17 @@ def check_delay(desk, items, config):
                 raise error
 
 
+def _insert_delay(desk, conn, salt, tag, when):
+    conn.execute("""CREATE TABLE IF NOT EXISTS private_check_delay(
+        salt BLOB NOT NULL,site BLOB PRIMARY KEY,retry_at REAL NOT NULL)""")
+    elapsed = desk.schedule._elapsed()
+    for old, in conn.execute('SELECT site FROM private_check_delay WHERE retry_at<=?', (time.time(),)).fetchall():
+        if desk._check_waits.get(old, 0) <= elapsed:
+            conn.execute('DELETE FROM private_check_delay WHERE site=?', (old,))
+            desk._check_waits.pop(old, None)
+    conn.execute('INSERT OR REPLACE INTO private_check_delay VALUES(?,?,?)', (salt, tag, when))
+
+
 def record_delay(desk, storage, salt, config, when, *, manual=False):
     """Save a site hold independently of either kind of private queue."""
     conn = desk._db[storage]
@@ -237,18 +270,23 @@ def record_delay(desk, storage, salt, config, when, *, manual=False):
     elapsed = desk.schedule._elapsed()
     with conn:
         conn.execute('BEGIN IMMEDIATE')
-        conn.execute("""CREATE TABLE IF NOT EXISTS private_check_delay(
-            salt BLOB NOT NULL,site BLOB PRIMARY KEY,retry_at REAL NOT NULL)""")
-        for old, in conn.execute('SELECT site FROM private_check_delay WHERE retry_at<=?', (time.time(),)).fetchall():
-            if desk._check_waits.get(old, 0) <= elapsed:
-                conn.execute('DELETE FROM private_check_delay WHERE site=?', (old,))
-                desk._check_waits.pop(old, None)
-        conn.execute('INSERT OR REPLACE INTO private_check_delay VALUES(?,?,?)', (salt, tag, when))
+        _insert_delay(desk, conn, salt, tag, when)
         if manual:
             conn.execute('UPDATE private_check_plan SET retry_at=? WHERE slot=1 AND salt=?', (when, salt))
     desk._check_waits[tag] = elapsed + max(0, when - time.time())
     if storage == 'file':
         desk._save_file()
+
+
+def _require_ready(store, access):
+    from . import secrets as vaults
+    if access.secret_ref:
+        try:
+            if store.vault.state(access.secret_ref) == vaults.STATE_READY:
+                return
+        except vaults.SecretError:
+            pass
+        raise PersonalError('vault_unavailable')
 
 
 class Saved:
@@ -299,9 +337,10 @@ class Saved:
         storage = items[0]['storage']
         store = desk._store(storage)
         conn = store.conn
-        salt = secrets.token_bytes(16)
+        salt = remaining.salt if remaining.storage else secrets.token_bytes(16)
+        when = remaining.summary().get('retry_at')
         plan = cls(storage, salt, _digest(salt, 'profile', remaining.spec, remaining.retry),
-                   len(items), remaining.retry, None, len(items))
+                   remaining.total, remaining.retry, when, len(items))
         with conn:
             conn.execute('BEGIN IMMEDIATE')
             if cls.load(desk, storage) is not None:
@@ -313,21 +352,31 @@ class Saved:
                 position INTEGER PRIMARY KEY,identity BLOB UNIQUE NOT NULL,ceiling INTEGER)""")
             if conn.execute('SELECT 1 FROM private_check_tail LIMIT 1').fetchone():
                 raise PersonalError('invalid_record')
-            conn.execute('INSERT INTO private_check_plan VALUES(1,?,?,?,?,NULL)',
-                         (salt, plan.profile, plan.total, int(plan.retry)))
+            conn.execute('INSERT INTO private_check_plan VALUES(1,?,?,?,?,?)',
+                         (salt, plan.profile, plan.total, int(plan.retry), when))
+            # The site hold must survive deleting the plan, even if Desktop
+            # exits immediately after saving an interrupted manual check.
+            if when:
+                _insert_delay(desk, conn, salt, remaining.site, when)
             plan.keys = dict(_bindings(conn, salt, tuple(remaining.pending)))
             if len(plan.keys) != len(items):
                 raise PersonalError('check_selection_changed')
             for pos, item in enumerate(items):
-                desk._access(store, item)
+                if remaining.storage and remaining.keys[item['id']] != plan.keys[item['id']]:
+                    raise PersonalError('check_selection_changed')
+                access = desk._access(store, item)
+                if remaining.storage:
+                    _require_ready(store, access)
                 ceiling = limits.get(_provider_name(item['provider']).casefold())
                 conn.execute('INSERT INTO private_check_tail VALUES(?,?,?)', (pos, plan.keys[item['id']], ceiling))
         if storage == 'file':
             desk._save_file()
+        if when:
+            desk._check_waits[remaining.site] = desk.schedule._elapsed() + max(0, when - time.time())
         return plan
 
     def select(self, desk, body):
-        from . import personal_check, personal_profiles, secrets as vaults
+        from . import personal_check, personal_profiles
         from .personal import CHECK_WORKERS, _provider_name
         if self.retry_at and self.retry_at > time.time():
             raise PersonalError('check_cooldown')
@@ -354,9 +403,7 @@ class Saved:
         for item, (tag, old) in zip(rows, queue):
             if item['storage'] != self.storage or item['status'] in ('expired', 'delete_pending'):
                 raise PersonalError('check_selection_changed')
-            access = desk._access(store, item)
-            if access.secret_ref and store.vault.state(access.secret_ref) != vaults.STATE_READY:
-                raise PersonalError('vault_unavailable')
+            _require_ready(store, desk._access(store, item))
             if desk.listener and item['id'] == desk.listener.access_id:
                 raise PersonalError('disconnect_first')
             self.keys[item['id']] = tag

@@ -9,20 +9,22 @@ description: Установка, первая проверка личного с
 
 [Установка](#install) · [Первая проверка](#check) · [Шлюз](#gateway) · [API](#api) · [Экспорт](#export) · [Частые вопросы](#faq) · [Решение проблем](#help)
 
-Установщики ниже относятся к версии **3.1.0**. Для действий с пометкой **рабочая ветка** нужен более новый код. В [истории изменений](../CHANGELOG.md) отдельно указаны выпущенные версии и текущие разработки.
+Руководство относится к **3.2.0**. Для действий с пометкой «исходники» используйте дерево проекта из этого тега. Нативные VPN-клиенты собираются отдельно. [История версий](../CHANGELOG.md) · [122 подтверждённых требования](confirmed-3.2.0.ru.md).
 
 <a id="install"></a>
 
 ## Установка Proxy Workbench
 
-**Предварительная версия 3.2.0b7.** Скачайте wheel и `SHA256SUMS` со [страницы предрелиза](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0b7). Сверьте контрольную сумму wheel и активируйте отдельное виртуальное окружение Python 3.11+. Используйте новую папку данных. Сохраните независимую копию обычной рабочей папки.
+**3.2.0.** В «Подписанных пакетах данных» можно [вместе подготовить Desktop, ядро и данные](asset-catalog.md#prepare-updates-in-desktop). Предпросмотр не начинает загрузку. Перед сменой зеркал [сравните списки для своей страны](region-presets.md#compare-and-replace-mirrors-in-desktop). После перезапуска сверяйте список проверенных файлов и подтвердите загрузку недостающих. Если загрузка установщика прервалась, [повторите исходный запрос](update-preflight.md#continue-after-an-interrupted-mirror-download). Программа проверит подписанный каталог и использует полностью полученный файл.
+
+**Установка wheel.** Скачайте wheel и `SHA256SUMS` со [страницы выпуска](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0). Сверьте хеш, активируйте отдельное окружение с Python 3.11 или новее и сохраните резервную копию рабочих данных.
 
 ```sh
-python -m pip install ./proxy_workbench-3.2.0b7-py3-none-any.whl
-proxy-workbench --data ./preview-data
+python -m pip install ./proxy_workbench-3.2.0-py3-none-any.whl
+proxy-workbench --data ./workbench-data
 ```
 
-Переносимому архиву тоже нужны Python и зависимости. Нативные приложения VPN собираются отдельно. Для распространителей доступна [сборка с проверенными открытыми ключами](update-mirrors.md#build-with-separate-asset-and-desktop-keys). В публичную бету ключи оператора не включены.
+Нативные клиенты VPN собираются отдельно. [Сборка с закреплёнными ключами](update-mirrors.md#build-with-separate-asset-and-desktop-keys) предназначена для распространителей с независимо проверенными открытыми ключами.
 
 **Рабочая ветка.** [Проверить все копии базы](storage.md#verify-every-local-database-backup) можно командой `backup verify --all --data ./work --json`. Для [проверки части файлов выпуска](signing.md#repeat-the-check-offline) укажите `--subset`, доверенное подтверждение происхождения и полный исходный `SHA256SUMS`.
 
@@ -46,14 +48,14 @@ proxy-workbench --data ./preview-data
 
 **Рабочая ветка.** Для [возврата предыдущего подписанного набора](asset-catalog.md#restore-the-previous-complete-set) остановите другие процессы чтения, вызовите `asset-catalog restore-set` с `--preview` и подтвердите новый хеш. Нужны оба выпуска. Workbench не загружает базу стран, пока восстановление не завершено.
 
-Откройте [страницу выпуска 3.1.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0). В Windows выберите установщик x64 или распакуйте весь переносной ZIP. На Mac откройте «Об этом Mac» и выберите DMG для Apple Silicon или Intel.
+Откройте [страницу выпуска 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0). В Windows выберите установщик x64 или распакуйте весь переносной ZIP. На Mac откройте «Об этом Mac» и выберите DMG для Apple Silicon или Intel.
 
 > Установщики не подписаны издателем. Сравните SHA-256 с доверенным значением для того же файла. Если оно отсутствует или не совпадает, не открывайте файл. [Предупреждения при загрузке](download-warnings.md)
 
 В Linux или на другом компьютере с Python 3.11+, Git и pipx установите версию из тега и запустите приложение.
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.2.0
 proxy-workbench
 ```
 
@@ -145,7 +147,13 @@ proxy-workbench
 
 ## Первая проверка
 
-**3.2.0b7.** [Proxy-Cheap и Proxy-Seller](provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) могут продолжить загрузку списка после обрыва, если открыт зашифрованный файл с аккаунтом и сервер поддерживает диапазоны байтов. В «Результатах» можно [сравнить два сохранённых обмена](owner-fetch.md#inspect-saved-exchanges-in-desktop) без повторных запросов.
+**3.2.0.** По расписанию [списки разных провайдеров](provider-adapters.md#when-several-schedules-are-due) читаются параллельно. В «Источниках» [сверьте два показания трафика для каждого доступа](provider-invoice.md#compare-two-provider-counters) с журналом шлюза. [Подключите один список Oxylabs Enterprise](oxylabs.md) по UUID с отдельными парами логина и пароля для API и прокси. Здесь же можно [импортировать свою HTML-страницу для Telegram](telegram-profile.md#import-your-own-page-in-desktop).
+
+**3.2.0.** В «Провайдерах» [подключите IPRoyal Residential](personal.ru.md#подключение-провайдера) по API-токену. Для Datacenter по-прежнему нужен локальный файл. Для сохранённого задания откройте «Результаты» и [сравните DNS и HTTPS](target-health.md#compare-a-job-with-saved-dns-replies) по двум локальным файлам. В терминале доступна та же сверка через `service-evidence --batch`. Чтобы узнать время ближайших запусков до сохранения расписания, используйте [`schedule preview`](schedule-cli.md).
+
+**3.2.0.** Если проверка прервалась, можно [сверить обрывы передачи с DNS](target-health.md#compare-saved-transfers-with-dns). Для [IPRoyal Residential](iproyal.md#if-a-residential-download-stops) предусмотрен один повтор чтения оборванной страницы в том же сеансе. В группе SSH [выберите тайм-ауты подключения](ssh-port.md#retry-selected-connection-timeouts-in-desktop) для повтора. После восстановления сервиса [сверьте список незавершённых проверок](target-health.md#find-checks-still-missing-after-recovery) перед повторным запуском. Чтобы [вернуться к незавершённым проверкам](personal.md#continue-after-restarting-desktop), нажмите «Сохранить остаток проверки перед выходом». Все записи должны быть из одного постоянного хранилища.
+
+**3.2.0.** [Proxy-Cheap и Proxy-Seller](provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) могут продолжить загрузку списка после обрыва, если открыт зашифрованный файл с аккаунтом и сервер поддерживает диапазоны байтов. В «Результатах» можно [сравнить два сохранённых обмена](owner-fetch.md#inspect-saved-exchanges-in-desktop) без повторных запросов.
 
 **Рабочая ветка.** В «Моих прокси» можно [проверить разрешённый HTTP-прокси через личный HTTPS-прокси](personal.ru.md#проверить-через-личный-https-прокси) для одного сервиса. Выбор действует только в этой панели. В Desktop также доступны [сравнение подписанных настроек стран](region-presets.md#import-a-signed-regional-update-in-desktop) и [сверка нескольких заявок Webshare](provider-replacement.md#check-selected-webshare-jobs-in-desktop).
 
@@ -344,7 +352,15 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Подключить приложение к шлюзу
 
-**3.2.0b7.** В «Личных узлах» доступен импорт [списка выходов sing-box](personal-nodes.md#import-a-sing-box-json-list). На [Android](personal-vpn-android.md#switch-servers-without-disconnecting) выберите сервер и подтвердите переход. При неудачной проверке трафик блокируется до ручного повтора или отключения.
+**3.2.0.** Для [Hiddify на Android](hiddify-android.md) выдайте ссылки в Base64. На странице приглашения выберите **Hiddify · Android**, проверьте подписку и нажмите **Открыть в Hiddify**. Перед подтверждением сверьте адрес сервера. Чтобы получить изменения, нажмите **Update profile** в приложении. Для [FlClash](flclash-android.md) выберите Clash. Оба приложения сохраняют последнюю копию профиля после отзыва ссылки. [Сверьте активацию и получение](device-invite.md#как-читать-проверку-подключения) по отдельности. На Mac [проверьте маршруты приложений](app-routes.md#проверка-на-своём-mac) командой `app-routes check-mac --data ./data`.
+
+**Восстановление в 3.2.0.** [Сверьте план восстановления системного прокси](system-proxy.md#review-recovery-on-macos-and-windows), затем подтвердите его. При ошибке службы Windows 1067 можно [повторно запустить установленный туннель](vpn-windows-service.md#restart-after-an-unexpected-service-exit), сохранив защиту сети. Перед обновлением прежней службы прочитайте предупреждение о переходе.
+
+**3.2.0.** Для [восстановления именованной проверки в Desktop](personal-nodes.md#resume-a-named-check-in-desktop) укажите прежние файлы и цели, затем подтвердите доступ. В настройках VPN нажмите «Обновить» и [«Сверить исходные выходы»](vpn-personal.md#review-a-subscriptions-original-exits) у подписки. Проверьте выбранные записи в «Моих прокси». В [sing-box для Android](vpn-subscription.md#refresh-a-remote-profile-in-sing-box-for-android) задайте интервал в приложении. Отзыв ссылки не удаляет прежнюю загрузку. В Linux можно [приостановить один порт модема](trusted-networks.md#resume-a-reviewed-port-after-a-brief-interruption) при кратковременном обрыве.
+
+**3.2.0.** При [продолжении проверки узла](personal-nodes.md#resume-at-the-next-service) работа начинается с первого неподтверждённого сервиса. Можно [проверять до восьми своих сервисов по файлам и подпискам вместе](personal-nodes.md#mix-files-and-subscriptions-in-desktop). Перед открытием порта все цели проверяются заново. Чтобы использовать [один профиль из проверенной группы SSH](ssh-port.md#open-one-port-from-a-finished-group), просмотрите параметры и подтвердите подключение. В отдельном Android-клиенте можно [выбрать приложения на один сеанс](personal-vpn-android.md#choose-apps-for-one-session). Остальные приложения используют обычную сеть. После восстановления связи [отложенные запросы DNS](personal-vpn-android.md#verification-scope) могут дойти через одобренный сервер даже после тайм-аута. Если Android сообщает, что сетью по умолчанию стал сам VPN, Workbench [проверяет доступную сеть](personal-vpn-android.md#on-the-phone) перед подключением. В терминале [сохраните ход работы](personal-nodes.md#resume-a-named-cli-check) через `--checkpoint morning` и продолжите через `--resume morning` в пределах исходных пяти минут.
+
+**3.2.0.** В «Личных узлах» доступен импорт [списка выходов sing-box](personal-nodes.md#import-a-sing-box-json-list). На [Android](personal-vpn-android.md#switch-servers-without-disconnecting) выберите сервер и подтвердите переход. При неудачной проверке трафик блокируется до ручного повтора или отключения.
 
 **Рабочая ветка.** На Android после отключения можно [сделать сервер первым или исключить его](personal-vpn-android.md#edit-the-saved-pool). На Mac [сохраните подключения IKEv2 под разными именами](personal-vpn-macos.md#switching-connections) и примените выбранное в macOS перед подключением.
 
@@ -528,7 +544,13 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Получить результаты через локальный API
 
-**3.2.0b7.** Команда `region-presets asset-mirrors` показывает [зеркала для выбранной страны](region-presets.md#choose-asset-mirrors-by-country). Применение подписанной рекомендации нужно подтвердить отдельно. Затем сверьте новый план загрузки.
+**3.2.0.** Через локальный API на POSIX [загрузите личный список по частям](api.md#check-a-large-local-list), сверьте счётчики и отправьте подтверждённые идентификаторы в `/v1/checks/run`. Файлы останутся в папке данных. В Python [продолжайте ожидание группы](watch-jobs.md#resume-a-typed-union-watch-in-python) с параметром `resume_matches`.
+
+**3.2.0.** Запрос [`GET /v1/results?stable_only=true`](api.md#list-stable-proxies) отбирает адреса по истории успешных проверок. Нужны оба разрешения на чтение результатов. В скриптах ProxyBroker [найдите запись последней выдачи по адресу](proxybroker.md#look-up-a-queued-result-by-address). Тот же фильтр работает в `/v1/results/top` и `/v1/results/random` до ограничения числа адресов.
+
+**3.2.0.** Для получения общих результатов нескольких поисков из Python используйте [`read_match_union`](watch-jobs.md#read-a-typed-union-in-python). Если [сбор и проверка](run-stream-recovery.md) прервались при закрытии полностью сохранённого списка, повторная загрузка ему не нужна. [Фильтр сохранённых HTTP-измерений](proxybroker.md#filter-by-saved-http-level) в ProxyBroker принимает `--lvl` для личной коллекции. В выгрузке Fresh JSON нет записей эталонного сервиса. Уровень относится к предыдущей проверке на вашем эхо-сервисе. Чтобы отслеживать выдачу до выполнения квот или завершения заданий, используйте [`watch_match_union`](watch-jobs.md#watch-a-typed-union-in-python). Из [отчёта ProxyBroker](proxybroker.md#reuse-a-saved-text-report) можно взять адреса без старых оценок.
+
+**3.2.0.** Команда `region-presets asset-mirrors` показывает [зеркала для выбранной страны](region-presets.md#choose-asset-mirrors-by-country). Применение подписанной рекомендации нужно подтвердить отдельно. Затем сверьте новый план загрузки.
 
 **Рабочая ветка.** В `find` и `grab` можно отбирать локальные результаты по [JSON-отчёту ProxyBroker](proxybroker.md#reuse-a-saved-json-report). Отчёт задаёт адреса и порты, актуальные замеры берутся из Workbench.
 
@@ -669,11 +691,15 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 ## Выгрузить результаты
 
-**3.2.0b7.** Добавьте [проверенные записи MTProto на страницу SOCKS5](telegram-profile.md#add-mtproto-to-the-desktop-page). В загруженном HTML есть открытые пароли. При [переиздании комплектов](device-bundle.md#reissue-different-selections-after-an-update) подтверждайте новые пропуски отдельно для каждого получателя.
+**В версии 3.2.0** для выгрузки локальных портов можно [задать порядок столбцов по заголовку CSV](group-csv.md#настройка-по-заголовку-csv-из-клиента). Для экспорта [передайте пул на Android](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop) после проверки до восьми своих HTTPS-сервисов. Каждый выбранный узел должен повторно пройти все цели. В сохранённой [серии HAR](owner-fetch.md#replay-one-entry-from-a-series) можно воспроизвести один ответ без сети. Команда [`region-presets prepare`](region-presets.md#prepare-a-country-for-checks-assets-and-dns-lab) сверяет параметры региона и DNS перед заменой зеркал.
+
+**3.2.0.** Есть [автономный повтор проверенного обмена HAR](owner-fetch.md#replay-one-exchange-offline) с записью в новый файл. В истории парных проверок можно [выбрать доступы с двумя подтверждениями IPv6](personal-history.md#download-rows-confirmed-in-the-last-two-runs). Нужны сопоставимые результаты текущего сеанса. Для одного сайта можно [выгрузить адреса с двумя успешными проверками по IPv4 и IPv6](personal-history.md#download-proxies-that-reached-the-same-site-twice-over-both-families). В Desktop [скачайте проверенный ответ HAR](owner-fetch.md#replay-and-download-in-desktop) в закрытую папку. Перед выдачей комплектов можно [сверить отдельную версию клиента у каждого получателя](device-bundle.md#check-different-upgrades-of-the-same-client). Из зашифрованного файла [выгрузите две парные проверки через CLI или Python](personal-history.md#export-two-dual-family-runs-from-the-cli-or-python). Для [сверки сохранённого решения о доверии](vpn-policy.md#save-and-verify-a-batch-decision) нужны исходные данные и отдельно полученная контрольная сумма эталона.
+
+**3.2.0.** Добавьте [проверенные записи MTProto на страницу SOCKS5](telegram-profile.md#add-mtproto-to-the-desktop-page). В загруженном HTML есть открытые пароли. При [переиздании комплектов](device-bundle.md#reissue-different-selections-after-an-update) подтверждайте новые пропуски отдельно для каждого получателя.
 
 **Рабочая ветка.** В Desktop можно [выгрузить пул Android из файлов и подписок](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop). Храните `pool.txt` в закрытой папке. Для [разных наборов по клиентам](device-bundle.md#keep-a-different-selection-for-each-client) используйте `device-bundle --require-client-matrix --per-client-subsets` и подтвердите каждый пропуск отдельно.
 
-**Рабочая ветка.** Для страницы приглашения можно подключить [подписанные инструкции по установке](device-invite.md#signed-install-guides). При выдаче ссылок [подтверждайте пропуск каждой несовместимой строки `socks5h`](device-bundle.md#approve-individual-uri-omissions) отдельно. Оставшиеся записи должны пройти проверку всеми выбранными клиентами. Для Android можно [собрать один пул из проверенных записей Trojan в файлах и подписках](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-from-the-cli). Храните `pool.txt` в закрытой папке. Файл содержит пароли без ограничений по адресам назначения.
+**Рабочая ветка.** Для страницы приглашения можно подключить [подписанные инструкции по установке](device-invite.md#signed-install-guides). В версии 3.2.0 они проверяются заново перед печатью или сохранением PDF. С телефона можно [проверить порты по IPv4](vpn-share-tls.md#проверка-нескольких-портов-с-телефона) до трёх раз по одной ссылке. При выдаче ссылок [подтверждайте пропуск каждой несовместимой строки `socks5h`](device-bundle.md#approve-individual-uri-omissions) отдельно. Оставшиеся записи должны пройти проверку всеми выбранными клиентами. Для Android можно [собрать один пул из проверенных записей Trojan в файлах и подписках](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-from-the-cli). Храните `pool.txt` в закрытой папке. Файл содержит пароли без ограничений по адресам назначения.
 
 **Рабочая ветка.** В «Источниках» откройте «Мои прокси», отметьте проверенные личные SOCKS5 и выберите [QR для Telegram](telegram-profile.md#desktop). HTML содержит логины и пароли в открытом виде. Храните его в закрытой папке. При [обновлении региональных настроек](region-presets.md#update-several-countries-together) повторите `--country` для каждой нужной страны.
 

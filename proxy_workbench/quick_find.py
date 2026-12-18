@@ -256,7 +256,26 @@ _KEEP_POSSIBLY_PASSING = """
              ELSE 1 END"""
 
 
-def _cached_rows(conn, identity, window, fields, *, valid_after=None, skip_failed=False):
+# Both failed and short-lived observations can be skipped only when their
+# check is in the past. A future check still invalidates a conditional read.
+# Compare positive integer parts to the previous second. Exponents, escaped
+# or repeated keys and the boundary second need the exact token reader.
+_KEEP_POSSIBLY_MATCHING = r"""
+    AND CASE WHEN typeof(r.payload)='text' AND json_valid(r.payload)
+                  AND r.payload NOT GLOB '*\*'
+                  AND ((r.payload NOT GLOB '*valid_until"*valid_until"*'
+                        AND CAST(r.payload -> '$.valid_until' AS INTEGER) BETWEEN 1 AND ?
+                        AND (r.payload -> '$.valid_until') NOT GLOB '*[eE]*')
+                       OR (r.payload NOT GLOB '*check_passed"*check_passed"*'
+                           AND json_type(r.payload, '$.check_passed')='false'))
+                  AND r.payload NOT GLOB '*checked_at"*checked_at"*'
+                  AND CAST(r.payload -> '$.checked_at' AS INTEGER) BETWEEN 1 AND ?
+                  AND (r.payload -> '$.checked_at') NOT GLOB '*[eE]*'
+             THEN 0 ELSE 1 END"""
+
+
+def _cached_rows(conn, identity, window, fields, *, valid_after=None, skip_failed=False, ceiling=None,
+                 poll_bounds=None):
     """Use the same result scope for deadline hints and full measurements."""
     # Only a bounded table whose entire matching key range was verified
     # in this transaction can be read in storage order.
@@ -273,17 +292,26 @@ def _cached_rows(conn, identity, window, fields, *, valid_after=None, skip_faile
     if valid_after is not None:
         sql += engine._KEEP_POSSIBLY_FRESH
         params += (valid_after - 1,)
-    # Polls still need the time state of future observations on rejected rows.
     if skip_failed:
         sql += _KEEP_POSSIBLY_PASSING
+    elif poll_bounds is not None:
+        sql += _KEEP_POSSIBLY_MATCHING
+        params += poll_bounds
+    if ceiling is not None:
+        # The job reader uses this same conservative check on the payload,
+        # including the observation time needed for conditional requests.
+        from .private_matches import _KEEP_POSSIBLY_FAST
+        sql += _KEEP_POSSIBLY_FAST
+        params += ceiling
     rows = conn.execute(sql, params)
     rows.row_factory = None
     return rows
 
 
-def _hint_rows(conn, identity, members, started, timeout, fields, *, skip_failed):
+def _hint_rows(conn, identity, members, started, timeout, fields, *, poll_at, valid_after, ceiling=None):
     page_size = 400
     ids = list(members)
+    full_scan = False
     if len(ids) >= 2 * page_size:
         if time.monotonic() - started >= timeout:
             raise Refusal('deadline')
@@ -302,22 +330,51 @@ def _hint_rows(conn, identity, members, started, timeout, fields, *, skip_failed
         if len(measured) <= page_size:
             ids = [endpoint for endpoint in measured if endpoint in members]
         elif bounded and all(endpoint in members for endpoint in measured):
-            # No extra key can contribute a hint, even beyond --max-items.
-            # Keep one cursor for all pages instead of rebuilding IN lists.
-            if time.monotonic() - started >= timeout:
+            full_scan = True
+    poll_bounds = None
+    # Reserve five scope parameters and at most two bounds. A full scan
+    # can still work on connections that cannot bind a 32-address probe.
+    available = conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - 7
+    if len(ids) < page_size or available < 32:
+        ceiling = None
+    elif ceiling is not None or poll_at is not None:
+        if time.monotonic() - started >= timeout:
+            raise Refusal('deadline')
+        # Only enable selective JSON filters. Sample across the approved
+        # prefix, even when the winners cluster at one end. This only
+        # chooses a query plan, never a set of winners.
+        sample = ids[::len(ids) // 32][:32]
+        probe = (','.join('?' * len(sample)), sample)
+
+        def selective(**options):
+            survivors = _cached_rows(conn, identity, probe, '1', **options).fetchmany(9)
+            return len(survivors) <= 8
+
+        if ceiling is not None and not selective(ceiling=ceiling):
+            ceiling = None
+        if ceiling is None and poll_at is not None:
+            bounds = int(valid_after) - 1, int(poll_at) - 1
+            if selective(poll_bounds=bounds):
+                poll_bounds = bounds
+        page_size = min(page_size, available)
+    filters = dict(skip_failed=poll_at is None, poll_bounds=poll_bounds, ceiling=ceiling)
+    if full_scan:
+        # No extra key can contribute a hint, even beyond --max-items.
+        # Keep one cursor for all pages instead of rebuilding IN lists.
+        if time.monotonic() - started >= timeout:
+            raise Refusal('deadline')
+        rows = _cached_rows(conn, identity, None, fields, **filters)
+        for count, row in enumerate(rows, 1):
+            if count % page_size == 0 and time.monotonic() - started >= timeout:
                 raise Refusal('deadline')
-            rows = _cached_rows(conn, identity, None, fields, skip_failed=skip_failed)
-            for count, row in enumerate(rows, 1):
-                if count % page_size == 0 and time.monotonic() - started >= timeout:
-                    raise Refusal('deadline')
-                yield row
-            return
+            yield row
+        return
     for start in range(0, len(ids), page_size):
         if time.monotonic() - started >= timeout:
             raise Refusal('deadline')
         page = ids[start:start + page_size]
         window = (','.join('?' * len(page)), page)
-        yield from _cached_rows(conn, identity, window, fields, skip_failed=skip_failed)
+        yield from _cached_rows(conn, identity, window, fields, **filters)
 
 
 def _time_hint(token, raw=None, key=None):
@@ -343,7 +400,8 @@ def _deadline_order(conn, identity, members, valid_after, started, timeout, *, p
     else:
         fields += ', NULL'
     ranked = []
-    rows = _hint_rows(conn, identity, members, started, timeout, fields, skip_failed=poll_at is None)
+    rows = _hint_rows(conn, identity, members, started, timeout, fields, poll_at=poll_at,
+                      valid_after=valid_after)
     for endpoint, raw, token, observed in rows:
         until = _time_hint(token, raw, b'"valid_until"')
         if poll_at is not None and until is not None:
@@ -417,8 +475,13 @@ def _latency_bound(token, timing, observed, valid_after, poll_at, max_latency_ms
 def _latency_order(conn, identity, members, valid_after, started, timeout, *, poll_at, max_latency_ms, fastest):
     """Bound every possible latency winner, including expiry and address ties."""
     ranked = []
+    ceiling = None
+    if max_latency_ms is not None:
+        # During a poll, use the observation clock, never the stricter
+        # minimum-validity cutoff. A future check could invalidate the tag.
+        ceiling = max_latency_ms, int(valid_after if poll_at is None else poll_at) - 1
     rows = _hint_rows(conn, identity, members, started, timeout, _latency_fields(poll_at),
-                      skip_failed=poll_at is None)
+                      poll_at=poll_at, valid_after=valid_after, ceiling=ceiling)
     for endpoint, token, timing, observed in rows:
         bound = _latency_bound(token, timing, observed, valid_after, poll_at, max_latency_ms)
         if bound is not None:
@@ -430,15 +493,23 @@ def _latency_order(conn, identity, members, valid_after, started, timeout, *, po
     return ranked
 
 
-def _cached_measurements(conn, identity, members, window, valid_after, *, compact=True):
+def _cached_measurements(conn, identity, members, window, valid_after, *, compact=True, verify_bytes=False):
     """The current result key has at most one row per selected endpoint."""
     # The same read transaction already bound each ID to its canonical
     # address and checked membership, origin and access in _cached_candidates.
     summary = engine._MEASUREMENT_SUMMARY if compact else 'NULL'
-    fields = f'r.proxy, CAST(r.payload AS BLOB), r.endpoint_id, {summary}'
+    # Grouped reads previously joined r.proxy against canonical before
+    # decoding it. A corrupt UTF-8 value must still miss that comparison.
+    proxy = "CASE WHEN typeof(r.proxy)='text' THEN CAST(r.proxy AS BLOB) END" if verify_bytes else 'r.proxy'
+    fields = f'{proxy}, CAST(r.payload AS BLOB), r.endpoint_id, {summary}'
     long_digits = engine._long_integer_pattern()
     rows = _cached_rows(conn, identity, window, fields, valid_after=valid_after)
     for address, raw, endpoint, short in rows:
+        if verify_bytes:
+            expected = members.get(endpoint)
+            if expected is None or expected.encode('utf-8') != address:
+                continue
+            address = expected
         if raw is None or members.get(endpoint) != address:
             continue
         try:
@@ -451,11 +522,36 @@ def _cached_measurements(conn, identity, members, window, valid_after, *, compac
 
 def _matches(wb, identity, selected, policy, denylist, minimum, now, window, job_id=None, *,
              poll=None, members=None, cutoff=None, include_latency=False, type_evidence=None, min_valid_seconds=0,
-             max_latency_ms=None):
+             max_latency_ms=None, admissions=None):
     if not selected:
         return
     compact = type_evidence is None
-    if members is not None:
+    fresh = None
+    if admissions is not None:
+        # Only grouped jobs use this path. Each queue already checked its
+        # observation, canonical address, access and membership in the same
+        # transaction. Recompute job-specific fields even on a hit.
+        scope = identity, policy, minimum, include_latency
+        pending = {}
+        for endpoint, address in zip(window[1], selected, strict=True):
+            saved = admissions.get(address)
+            if saved is not None:
+                previous, source, item = saved
+                if previous == scope and item['checked_at'] <= now < item['valid_until']:
+                    yield dict(item, country=selected[address], reused=source != job_id)
+                    continue
+            pending[endpoint] = address
+        if not pending:
+            return
+        if len(pending) != len(selected):
+            window = (','.join('?' * len(pending)), list(pending))
+        # The current results key has at most one measurement per endpoint.
+        # Try the all-fresh proof for this window (at most 64 rows), keeping
+        # the decoded rows for ordinary admission if any row is uncertain.
+        rows = list(_cached_measurements(wb.conn, identity, pending, window, now, verify_bytes=True))
+        fresh = core.current_publication([row for _, row, _, _ in rows], identity, engine.PUBLIC_ACCESS,
+                                         policy, now, published_at=None, generation=None)
+    elif members is not None:
         # A unique measurement already too short at the start cannot meet
         # the stricter deadline at delivery, even if its check is future-dated.
         rows = _cached_measurements(wb.conn, identity, members, window, now + min_valid_seconds,
@@ -482,18 +578,29 @@ def _matches(wb, identity, selected, policy, denylist, minimum, now, window, job
         too_slow = max_latency_ms is not None and (latency is None or latency > max_latency_ms)
         if too_slow and poll is None:
             continue
-        verdict = core.admit(row, identity, engine.PUBLIC_ACCESS, policy, now)
-        if (poll is not None and verdict.time_state == core.TIME_FUTURE
-                and core._identity_reason(row, identity, engine.PUBLIC_ACCESS, policy) is None):
-            # This observation can become admissible without a database write.
-            poll.stable = False
-        if (too_slow or not verdict.admitted
-                or not engine.result_allowed(row, minimum, denylist=denylist, strict=policy.strict)):
+        if fresh:
+            # current_publication proved every identity and explicit timestamp
+            # in this block under this same policy and observation clock.
+            checked, until = float(row['checked_at']), float(row['valid_until'])
+        else:
+            verdict = core.admit(row, identity, engine.PUBLIC_ACCESS, policy, now)
+            if (poll is not None and verdict.time_state == core.TIME_FUTURE
+                    and core._identity_reason(row, identity, engine.PUBLIC_ACCESS, policy) is None):
+                # This observation can become admissible without a database write.
+                poll.stable = False
+            if not verdict.admitted:
+                continue
+            checked, until = verdict.checked_at, verdict.valid_until
+        if too_slow or not engine.result_allowed(row, minimum, denylist=denylist, strict=policy.strict):
             continue
-        item = dict(proxy=address, country=selected[address], checked_at=verdict.checked_at,
-                    valid_until=verdict.valid_until, reused=job_id is None or row.get('job_id') != job_id)
+        item = dict(proxy=address, country=selected[address], checked_at=checked,
+                    valid_until=until, reused=job_id is None or row.get('job_id') != job_id)
         if latency is not None:
             item['latency_ms'] = latency
+        if admissions is not None and len(admissions) < 1000:
+            source = row.get('job_id')
+            if source is None or (isinstance(source, str) and len(source) <= 64):
+                admissions[address] = scope, source, item.copy()
         if type_evidence is not None:
             # Keep raw attempts inside this read. Only return the verified names.
             item['checked_types'] = type_evidence(row)

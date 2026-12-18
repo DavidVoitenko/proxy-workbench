@@ -104,6 +104,14 @@ class Snapshot:
     authenticated: bool
 
 
+@dataclass(frozen=True)
+class RecoveryPlan:
+    """Bind an approval to one journal and one stored/effective route pair."""
+    action: str
+    port: int
+    journal_digest: bytes
+
+
 def pending_peer(stored, before, target):
     """The only possible other side of a commit interrupted before publication."""
     if stored == target:
@@ -200,10 +208,13 @@ class Switch:
         self.adapter.validate(state.fields)
         return replace(state, fields=state.fields.copy()), pending
 
-    def _exchange(self, expected, replacement, *, pending_port=None):
+    def _exchange(self, expected, replacement, *, restoring=False, pending_port=None):
         try:
             options = {} if pending_port is None else {'pending_port': pending_port}
-            result = self.operations.compare_exchange(expected, replacement.copy(), **options)
+            exchange = self.operations.compare_exchange
+            if restoring:
+                exchange = getattr(self.operations, 'restore_exchange', exchange)
+            result = exchange(expected, replacement.copy(), **options)
         except Exception:
             raise ProxyError('write_failed') from None
         if type(result) is not bool:
@@ -266,7 +277,7 @@ class Switch:
         except OSError:
             raise ProxyError('journal_cleanup_failed') from None
 
-    def _restore(self, record, *, after_crash=False):
+    def _plan(self, record, *, after_crash=False):
         # A dying owner can release its journal lock just before the OS
         # releases its native preferences lock. Retry only the initial read.
         attempts = 10 if after_crash else 1
@@ -282,10 +293,26 @@ class Switch:
             raise ProxyError('invalid_recovery_journal')
         if self._record(state, record['port'])['scope'] != record['scope']:
             raise ProxyError('scope_changed')
-        if pending or state.fields != record['before']:
+        if state.fields == record['before']:
+            action = 'refresh' if pending else 'retire'
+        else:
             pending_peer(state.fields, record['before'], self.adapter.target(record['port']))
+            action = 'revert_saved' if pending else 'restore'
+        return RecoveryPlan(action, record['port'], hashlib.sha256(_encode(record)).digest()), state, pending
+
+    def inspect_recovery(self):
+        """Read under the session lock. Never consume the journal or publish settings."""
+        with self._guard():
+            plan, _, _ = self._plan(self._load())
+            return plan
+
+    def _restore(self, record, *, after_crash=False, reviewed=None):
+        plan, state, pending = self._plan(record, after_crash=after_crash)
+        if reviewed is not None and reviewed != plan:
+            raise ProxyError('stale_review')
+        if plan.action != 'retire':
             try:
-                restored = self._exchange(state, record['before'],
+                restored = self._exchange(state, record['before'], restoring=True,
                                           pending_port=record['port'] if pending else None)
             except ProxyError:
                 # The adapter may have committed before losing its reply.
@@ -299,11 +326,11 @@ class Switch:
                 raise ProxyError('restore_unverified')
         self._retire(record)
 
-    def recover(self, *, confirmed=False):
+    def recover(self, *, confirmed=False, reviewed=None):
         if confirmed is not True:
             raise ProxyError('recovery_requires_consent')
         with self._guard():
-            self._restore(self._load())
+            self._restore(self._load(), reviewed=reviewed)
 
     def run(self, port, *, probe, stop, confirmed=False, allow_public=False, on_active=None, watch=None):
         """Notify once after read-back and gateway verification, then block until stopped.

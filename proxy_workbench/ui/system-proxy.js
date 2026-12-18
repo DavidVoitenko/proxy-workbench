@@ -10,6 +10,17 @@
   const validPort = value => Number.isInteger(value) && value > 0 && value <= 65535;
   const phases = ['off', 'starting', 'active', 'stopping', 'recovery', 'error'];
   function problem(code) {
+    if (snapshot?.state === 'recovery' && !snapshot.personal_only) {
+      switch (code) {
+        case 'scope_changed': return 'otherScope';
+        case 'settings_changed': return 'otherRoute';
+        case 'session_busy': return 'sessionBusy';
+        case 'invalid_recovery_journal':
+        case 'unsafe_storage': return 'badRecord';
+        case 'stale_review': return 'checkAgain';
+        default: return 'cannotVerify';
+      }
+    }
     switch (code) {
       case 'gateway_unavailable': return 'gateway';
       case 'gateway_changed': return 'gateway';
@@ -48,7 +59,7 @@
   consent.id = 'system-proxy-public';
   consent.autocomplete = 'off';
   choice.append(consent, publicText);
-  const start = button('start'), stop = button('stop'), recover = button('recover');
+  const start = button('start'), stop = button('stop'), inspect = button('inspect'), recover = button('recover');
   controls.append(choice, start, stop);
   panel.append(title, hint, status, controls);
   page.querySelector('.page-heading').after(panel);
@@ -58,11 +69,17 @@
   banner.hidden = true;
   banner.setAttribute('role', 'alert');
   const warning = node('strong'), actions = node('div', 'button-row');
-  actions.append(warning, recover);
+  actions.append(warning, inspect, recover);
   banner.append(actions);
   document.querySelector('main > header').after(banner);
 
   let snapshot, errorKey = '', busy = false, timer, generation = 0;
+  let plan, expiry;
+  function clearPlan() {
+    clearTimeout(expiry);
+    plan = null;
+  }
+  const describe = () => label(plan.plan, {port:plan.port});
   function render() {
     const phase = snapshot?.state;
     const available = snapshot?.available === true;
@@ -75,7 +92,10 @@
     publicText.textContent = restore('public');
     start.textContent = restore('start');
     stop.textContent = label('stop');
-    recover.textContent = label('recover');
+    inspect.textContent = label('inspect');
+    inspect.hidden = personalOnly;
+    recover.textContent = label(plan?.plan === 'retire' ? 'finish' : 'recover');
+    recover.hidden = !personalOnly && !plan;
     start.hidden = !idle;
     choice.hidden = !idle || personalOnly;
     stop.hidden = phase !== 'active';
@@ -83,8 +103,10 @@
     consent.disabled = start.disabled || personalOnly;
     stop.disabled = busy || stop.hidden;
     banner.hidden = phase !== 'recovery';
-    recover.disabled = busy || !available || banner.hidden;
-    warning.textContent = [label('recovery'), personalOnly && !available && label('gnomeRestore'), error && explain(error)].filter(Boolean).join(' · ');
+    inspect.disabled = busy || !available || banner.hidden || inspect.hidden;
+    recover.disabled = busy || !available || banner.hidden || recover.hidden;
+    warning.textContent = [label('recovery'), personalOnly && !available && label('gnomeRestore'),
+      plan && describe(), error && explain(error)].filter(Boolean).join(' · ');
     const summary = !snapshot ? '' : idle && !available ? label(personalOnly ? 'gnomeUnavailable' : 'unavailable') : label(phase, {port:snapshot.port});
     status.textContent = [summary, error && explain(error)].filter((s, i, all) => s && all.indexOf(s) === i).join(' · ');
   }
@@ -92,6 +114,7 @@
     if (!phases.includes(value?.state) || typeof value.available !== 'boolean' ||
         (value.state === 'active' && !validPort(value.port))) throw new Error();
     if (snapshot?.state !== value.state) errorKey = '';
+    if (value.state !== 'recovery' || !value.available || value.code) clearPlan();
     snapshot = {state:value.state, port:value.port, available:value.available, code:value.code,
                 personal_only:value.personal_only === true};
     if (value.state !== 'off' && value.state !== 'error') consent.checked = false;
@@ -121,12 +144,13 @@
     schedule();
   }
   async function perform(action) {
-    if (busy || document.hidden || (action !== 'recover' && !visible())) return;
-    if ({start, stop, recover}[action].disabled) return;
+    if (busy || document.hidden || (!['inspect', 'recover'].includes(action) && !visible())) return;
+    if ({start, stop, inspect, recover}[action].disabled) return;
     const ticket = ++generation;
     clearTimeout(timer);
     busy = true;
     errorKey = '';
+    if (action === 'inspect') clearPlan();
     const allow_public = !snapshot?.personal_only && consent.checked;
     render();
     try {
@@ -142,8 +166,31 @@
           label('confirm', {port:review.port}) + '\n\n' + restore('consent');
         if (!window.confirm(notice)) return;
         payload = {action, confirm:true, review:review.review, allow_public};
+      } else if (action === 'inspect') {
+        const result = await post(payload);
+        if (ticket !== generation || document.hidden) return;
+        if (result?.plan === 'blocked' && typeof result.code === 'string') {
+          snapshot.code = result.code;
+          return;
+        }
+        if (!['restore', 'revert_saved', 'refresh', 'retire'].includes(result?.plan) ||
+            !validPort(result.port) || typeof result.review !== 'string' || !result.review) throw new Error();
+        snapshot.code = '';
+        plan = result;
+        expiry = setTimeout(() => {
+          clearPlan();
+          errorKey = 'checkAgain';
+          render();
+        }, 30000);
+        return;
       } else if (action === 'recover') {
-        if (!window.confirm(label('askRestore'))) return;
+        if (snapshot.personal_only) {
+          if (!window.confirm(label('askRestore'))) return;
+        } else {
+          if (!plan || !window.confirm(describe() + '\n\n' + label('approvePlan'))) return;
+          payload.review = plan.review;
+          clearPlan();
+        }
         payload.confirm = true;
       }
       if (ticket !== generation) return;
@@ -161,6 +208,7 @@
   function follow() {
     ++generation;
     clearTimeout(timer);
+    if (document.hidden) clearPlan();
     consent.checked = false;
     if (visible() || (!document.hidden && ['recovery', 'stopping'].includes(snapshot?.state))) refresh();
   }
@@ -181,7 +229,7 @@
     render();
     schedule();
   });
-  window.addEventListener('pagehide', () => { ++generation; clearTimeout(timer); consent.checked = false; });
+  window.addEventListener('pagehide', () => { ++generation; clearTimeout(timer); clearPlan(); consent.checked = false; });
   render();
   refresh();
 })();

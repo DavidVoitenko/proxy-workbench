@@ -9,20 +9,22 @@ description: Install the app, check your first list, use the local gateway and A
 
 [Install](#install) · [First check](#check) · [Gateway](#gateway) · [API](#api) · [Export](#export) · [FAQ](#faq) · [Troubleshooting](#help)
 
-The installers below are for **3.1.0**. Features marked **source checkout** require newer code. The [release history](../CHANGELOG.md) distinguishes published downloads from work in progress.
+This guide covers **3.2.0**. Use the source tree from this tag for checkout-only steps. Native VPN clients require separate builds. [Release history](../CHANGELOG.md) · [122 accepted requirements](confirmed-3.2.0.ru.md).
 
 <a id="install"></a>
 
 ## Install Proxy Workbench
 
-**3.2.0b7 preview.** Download the wheel and `SHA256SUMS` from the [preview release](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0b7). Check the wheel digest and activate a separate Python 3.11+ virtual environment. Use a new data folder. Keep an independent backup of your regular workspace.
+**3.2.0.** Review [Desktop, core and data downloads](asset-catalog.md#prepare-updates-in-desktop) together in **Signed data releases**. The review does not start a download. [Compare regional mirror lists](region-presets.md#compare-and-replace-mirrors-in-desktop) before approving a new order. After a restart, review the files that passed verification and approve retrieval of the missing ones. After an interrupted installer download, [repeat the original request](update-preflight.md#continue-after-an-interrupted-mirror-download) to check the signed catalog and reuse the complete file.
+
+**Install the wheel.** Download the wheel and `SHA256SUMS` from the [release page](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0). Check the wheel digest, activate a Python 3.11+ virtual environment and keep a backup of your workspace.
 
 ```sh
-python -m pip install ./proxy_workbench-3.2.0b7-py3-none-any.whl
-proxy-workbench --data ./preview-data
+python -m pip install ./proxy_workbench-3.2.0-py3-none-any.whl
+proxy-workbench --data ./workbench-data
 ```
 
-The portable archive also needs Python and dependencies. The native VPN projects require separate builds. The optional [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-desktop-keys) is for distributors with independently verified public keys. The public preview ships without operator keys.
+Build native VPN clients separately. The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-desktop-keys) is for distributors with independently verified public keys.
 
 **Source checkout.** [Verify all local backups](storage.md#verify-every-local-database-backup) with `backup verify --all --data ./work --json`. To [verify a partial downloads folder](signing.md#repeat-the-check-offline), pass `--subset` with a trusted proof and the original `SHA256SUMS`.
 
@@ -46,14 +48,14 @@ The portable archive also needs Python and dependencies. The native VPN projects
 
 **Source checkout.** To [restore the previous signed set](asset-catalog.md#restore-the-previous-complete-set), stop other readers, run `asset-catalog restore-set` with `--preview` and confirm the fresh digest. Keep both releases available. Workbench refuses to load a half-restored country database.
 
-Choose your platform on the [3.1.0 release page](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0). On Windows choose the x64 installer or extract the entire portable ZIP. On Mac choose the DMG for Apple Silicon or Intel according to **About This Mac**.
+Choose your platform on the [3.2.0 release page](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0). On Windows choose the x64 installer or extract the entire portable ZIP. On Mac choose the DMG for Apple Silicon or Intel according to **About This Mac**.
 
 > These installers are unsigned. Compare the SHA-256 with a trusted value for the same file. If it differs or is unavailable, do not open the file. [Download warnings](download-warnings.md#if-your-system-warns-about-a-download)
 
 On Linux, or on another computer with Python 3.11+, Git and pipx, install the tagged source and start the desktop app.
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.2.0
 proxy-workbench
 ```
 
@@ -145,7 +147,13 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 ## First check
 
-**3.2.0b7.** [Proxy-Cheap and Proxy-Seller](provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) can resume an interrupted list when the account is saved in the unlocked encrypted file and the response supports byte ranges. In **Results**, [inspect two saved exchanges](owner-fetch.md#inspect-saved-exchanges-in-desktop) without repeating a request.
+**3.2.0.** [Scheduled providers](provider-adapters.md#when-several-schedules-are-due) can read their lists concurrently. Under **Sources**, [compare two traffic readings per login](provider-invoice.md#compare-two-provider-counters) with the local gateway log. [Connect one Oxylabs Enterprise list](oxylabs.md) using its UUID and separate API and proxy logins. You can also [import your own Telegram HTML page](telegram-profile.md#import-your-own-page-in-desktop).
+
+**3.2.0.** In **Providers**, [connect IPRoyal Residential](iproyal.md#connect-iproyal-residential-by-api) by API token. The Datacenter adapter still uses your local export. For a saved job, go to **Results → Local check failures** and [compare DNS and HTTPS](target-health.md#compare-a-job-with-saved-dns-replies) using your two local files. The same comparison is available with `service-evidence --batch`. To check the next run times before saving a plan, use [`schedule preview`](schedule-cli.md).
+
+**3.2.0.** If a check stops, [compare incomplete transfers with DNS](target-health.md#compare-saved-transfers-with-dns). [IPRoyal Residential](iproyal.md#if-a-residential-download-stops) may retry one interrupted page during the same read. For an SSH group, [review selected connection timeouts](ssh-port.md#retry-selected-connection-timeouts-in-desktop) before retrying. When the service recovers, [review outstanding checks](target-health.md#find-checks-still-missing-after-recovery) before deciding whether to repeat them. To [keep unfinished checks across a restart](personal.md#continue-after-restarting-desktop), choose **Save unfinished checks before quitting** for one persistent store.
+
+**3.2.0.** [Proxy-Cheap and Proxy-Seller](provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) can resume an interrupted list when the account is saved in the unlocked encrypted file and the response supports byte ranges. In **Results**, [inspect two saved exchanges](owner-fetch.md#inspect-saved-exchanges-in-desktop) without repeating a request.
 
 **Source checkout.** In **My proxies**, [test an authorized HTTP proxy through a personal HTTPS proxy](personal.md#check-through-a-personal-https-proxy) for one service. The setting applies only to that route. In Desktop you can also [compare a signed regional file](region-presets.md#import-a-signed-regional-update-in-desktop) or [check selected Webshare jobs](provider-replacement.md#check-selected-webshare-jobs-in-desktop).
 
@@ -344,7 +352,15 @@ For regular checks, [save the pair in a personal profile](integrity.md#check-a-s
 
 ## Connect an application
 
-**3.2.0b7.** Import [a sing-box outbound list](personal-nodes.md#import-a-sing-box-json-list) in Personal nodes. On [Android](personal-vpn-android.md#switch-servers-without-disconnecting), select a server and confirm the switch. If its check fails, traffic stays blocked until manual recovery or disconnection.
+**3.2.0.** For [Hiddify on Android](hiddify-android.md), issue Base64 links. Choose **Hiddify · Android** on the invitation page, check the subscription and tap **Open in Hiddify**. Verify the server before confirming. Use **Update profile** in the app to get later changes. For [FlClash](flclash-android.md), choose Clash. Both apps retain the last saved file after revocation. Check [activation and delivery](device-invite.md#как-читать-проверку-подключения) separately. On a Mac, [test app routing](app-routes.md#проверка-на-своём-mac) with `app-routes check-mac --data ./data`.
+
+**Recovery in 3.2.0.** [Review the saved system proxy plan](system-proxy.md#review-recovery-on-macos-and-windows) before confirming recovery. If Windows reports service error 1067, [restart the installed tunnel](vpn-windows-service.md#restart-after-an-unexpected-service-exit) with your existing network guard. Read the migration warning before upgrading an older service.
+
+**3.2.0.** [Resume a named check in Desktop](personal-nodes.md#resume-a-named-check-in-desktop) with the original inputs and new approvals. For a device subscription, open **VPN setup → Refresh → [Review original exits](vpn-personal.md#review-a-subscriptions-original-exits)**. Check the preselected entries in **My proxies**. [For sing-box on Android](vpn-subscription.md#refresh-a-remote-profile-in-sing-box-for-android), set the interval in the app. Revoking the link leaves previous downloads on the device. On Linux you can [pause one reviewed modem port](trusted-networks.md#resume-a-reviewed-port-after-a-brief-interruption) during a short outage.
+
+**3.2.0.** [Continue a node check](personal-nodes.md#resume-at-the-next-service) at the next unconfirmed service. You can [check up to eight services with files and subscriptions together](personal-nodes.md#mix-files-and-subscriptions-in-desktop). The port still needs a fresh check. To use [one profile from a finished SSH group](ssh-port.md#open-one-port-from-a-finished-group), review it again and approve the connection. In the separate Android app, [choose the apps covered for this session](personal-vpn-android.md#choose-apps-for-one-session). Other apps use normal networking. After recovery, [queued DNS requests](personal-vpn-android.md#verification-scope) can reach the approved server even if the original request timed out. If Android reports the VPN itself as the default, Workbench now checks the [underlying network](personal-vpn-android.md#on-the-phone) before connecting. In the CLI, [save progress with `--checkpoint morning`](personal-nodes.md#resume-a-named-cli-check) and continue with `--resume morning` within the original five minutes.
+
+**3.2.0.** Import [a sing-box outbound list](personal-nodes.md#import-a-sing-box-json-list) in Personal nodes. On [Android](personal-vpn-android.md#switch-servers-without-disconnecting), select a server and confirm the switch. If its check fails, traffic stays blocked until manual recovery or disconnection.
 
 **Source checkout.** On Android, [move a server to the front or remove it](personal-vpn-android.md#edit-the-saved-pool) while disconnected. On Mac, [save named IKEv2 connections](personal-vpn-macos.md#switching-connections), then apply the chosen one to macOS before connecting.
 
@@ -530,7 +546,13 @@ In the [browser extension](browser-extension.md#optional-manual-ip-measurement),
 
 ## Read the local API
 
-**3.2.0b7.** To [review a country's asset mirrors](region-presets.md#choose-asset-mirrors-by-country), use `region-presets asset-mirrors`. The signed recommendation needs a separate confirmation. Review the new download plan afterwards.
+**3.2.0.** [Stage a large private list](api.md#check-a-large-local-list) in chunks on the local POSIX API. Review the counts and submit the approved IDs to `/v1/checks/run`. The private files stay in the data directory. In Python, [resume a group watch](watch-jobs.md#resume-a-typed-union-watch-in-python) with `resume_matches`.
+
+**3.2.0.** Use [`GET /v1/results?stable_only=true`](api.md#list-stable-proxies) with both result permissions to list entries with a stable history. For ProxyBroker scripts, [look up the most recent selection by address](proxybroker.md#look-up-a-queued-result-by-address). The same filter applies to `/v1/results/top` and `/v1/results/random` before the requested count is selected.
+
+**3.2.0.** [Filter saved HTTP judge measurements](proxybroker.md#filter-by-saved-http-level) in ProxyBroker. The level describes a previous check of your own echo endpoint. The script parser accepts `--lvl` for private collections only. A Fresh JSON file has no judge records. Use [`read_match_union`](watch-jobs.md#read-a-typed-union-in-python) to read combined matches from Python. If a [streaming check is interrupted](run-stream-recovery.md) while closing a fully saved feed, resume skips that feed. Use [`watch_match_union`](watch-jobs.md#watch-a-typed-union-in-python) for updates until the quota is met or the jobs finish. [Import saved ProxyBroker text](proxybroker.md#reuse-a-saved-text-report) to select addresses independently of old verdicts.
+
+**3.2.0.** To [review a country's asset mirrors](region-presets.md#choose-asset-mirrors-by-country), use `region-presets asset-mirrors`. The signed recommendation needs a separate confirmation. Review the new download plan afterwards.
 
 **Source checkout.** [ProxyBroker JSON reports](proxybroker.md#reuse-a-saved-json-report) can filter local results in `find` and `grab`. Only the addresses and ports are reused. Current measurements come from Workbench.
 
@@ -671,11 +693,15 @@ To read fresh results without starting another check, use [the saved matches end
 
 ## Export results
 
-**3.2.0b7.** Add [your checked MTProto entries to a SOCKS5 page](telegram-profile.md#add-mtproto-to-the-desktop-page). Protect the downloaded HTML like a password file. When [reissuing device bundles](device-bundle.md#reissue-different-selections-after-an-update), approve new omissions separately for each recipient.
+**In 3.2.0**, [use a CSV header from your client](group-csv.md#use-a-clients-csv-header) to set the local port column order. You can [prepare an Android pool](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop) with up to eight HTTPS services. Each chosen node must pass them all again. For saved exchanges, [replay one entry from a series](owner-fetch.md#replay-one-entry-from-a-series) offline. Use [`region-presets prepare`](region-presets.md#prepare-a-country-for-checks-assets-and-dns-lab) to review regional checks and DNS before replacing the mirror list.
+
+**3.2.0.** In **Paired check history**, [filter the latest two IPv6 runs](personal-history.md#download-rows-confirmed-in-the-last-two-runs) for each login. The comparison needs matching measurements in this session. You can also [replay a verified HAR exchange offline](owner-fetch.md#replay-one-exchange-offline) into a new file. For a single site, [export matches confirmed twice over both IP families](personal-history.md#download-proxies-that-reached-the-same-site-twice-over-both-families). [Download a verified response in Desktop](owner-fetch.md#replay-and-download-in-desktop) to a private folder. For a group of recipients, [check a separate client version for each](device-bundle.md#check-different-upgrades-of-the-same-client). From the encrypted file, [export the last two dual-family runs in CLI or Python](personal-history.md#export-two-dual-family-runs-from-the-cli-or-python). To [verify a saved trust decision](vpn-policy.md#save-and-verify-a-batch-decision), keep the original inputs and an independent reference digest.
+
+**3.2.0.** Add [your checked MTProto entries to a SOCKS5 page](telegram-profile.md#add-mtproto-to-the-desktop-page). Protect the downloaded HTML like a password file. When [reissuing device bundles](device-bundle.md#reissue-different-selections-after-an-update), approve new omissions separately for each recipient.
 
 **Source checkout.** [Download an Android pool from combined files and subscriptions](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop) in Desktop. Keep `pool.txt` private. For a [different selection per client](device-bundle.md#keep-a-different-selection-for-each-client), use `device-bundle --require-client-matrix --per-client-subsets` and approve omissions separately.
 
-**Source checkout.** Use [signed installation instructions](device-invite.md#signed-install-guides) on the invitation page. For URI lists, [approve each unsupported `socks5h` row](device-bundle.md#approve-individual-uri-omissions) before leaving it out. The remaining rows must pass all selected client checks. You can [export checked Trojan rows from files and subscriptions](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-from-the-cli) to one Android pool. Keep `pool.txt` private. It contains credentials and carries no destination rules.
+**Source checkout.** Use [signed installation instructions](device-invite.md#signed-install-guides) on the invitation page. In 3.2.0 they are checked again before printing or saving a PDF. From a phone, [repeat the IPv4 check on one link](vpn-share-tls.md#repeat-on-one-link-and-save-a-local-report) up to three times. For URI lists, [approve each unsupported `socks5h` row](device-bundle.md#approve-individual-uri-omissions) before leaving it out. The remaining rows must pass all selected client checks. You can [export checked Trojan rows from files and subscriptions](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-from-the-cli) to one Android pool. Keep `pool.txt` private. It contains credentials and carries no destination rules.
 
 **Source checkout.** In **Sources → My proxies**, select checked personal SOCKS5 entries and choose [Telegram QR](telegram-profile.md#desktop). The saved HTML exposes logins and passwords. Keep it private. For [signed regional updates](region-presets.md#update-several-countries-together), repeat `--country` for each country you need.
 

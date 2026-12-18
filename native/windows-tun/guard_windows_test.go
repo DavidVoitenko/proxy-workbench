@@ -77,3 +77,20 @@ func TestWFPPlan(t *testing.T) {
 		t.Fatal("local endpoint")
 	}
 }
+
+// Uses the current test account only. No SCM, WFP or profile access.
+func TestLocalReceiptRoundTrip(t *testing.T) {
+	start := guardStart{identity: installationID("service", "core", "profile")}
+	data, err := start.registration(nil, guardDPAPI)
+	if err != nil {
+		t.Fatal("DPAPI seal failed")
+	}
+	start.resume = true
+	if _, err = start.registration(data, guardDPAPI); err != nil {
+		t.Fatal("DPAPI unseal failed")
+	}
+	data[len(data)-1] ^= 1
+	if _, err = start.registration(data, guardDPAPI); err == nil {
+		t.Fatal("damaged receipt accepted")
+	}
+}

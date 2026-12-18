@@ -1,7 +1,8 @@
-# Export personal SOCKS5 and MTProto settings for Telegram
+# Transfer personal SOCKS5 and MTProto settings for Telegram
 
 Save a private HTML page with a setup link and QR code for each address
-you own. For SOCKS5, choose a Fresh JSON download for addresses without
+you own. On another device, [import your own page in Desktop](#import-your-own-page-in-desktop).
+For SOCKS5, choose a Fresh JSON download for addresses without
 credentials or the [encrypted personal file](storage.md) for addresses with
 a username and password. To [import your own SOCKS5 links](#import-your-own-socks5-links),
 match them against one of those sources. For [MTProto](#export-your-own-mtproto-addresses),
@@ -69,6 +70,39 @@ cancelled. Click **Telegram QR** again to review the current selection.
 
 Desktop makes no new probes and does not launch Telegram. A recorded
 reply cannot establish Telegram identity, login or call support.
+
+### Import your own page in Desktop
+
+1. In **Sources → Import Telegram HTML**, choose the original local
+   `.html` file saved by Workbench. Use only your own private copy. It
+   can contain 1–32 SOCKS5 or MTProto entries, including both together,
+   up to 64 KiB. Select the file directly, without opening it in a browser.
+2. Review the protocol, server and port for every entry you want. Workbench
+   reads the file as text and rebuilds the page using its own templates.
+   It checks that the labels match the links and that the embedded QR
+   generator uses those same links. A different template, modified script
+   or extra content rejects the whole file. This checks consistency only.
+   Anyone could create a matching page. Verify the source independently.
+3. Select individual entries and confirm ownership. For **SOCKS5**, choose
+   **This session only** or unlock the **Encrypted file** before starting.
+   Approve importing the addresses and any credentials. Existing accounts
+   with the same address and username in that storage are skipped. Find
+   new entries under **My proxies** and check them separately.
+4. For **MTProto**, separately approve downloading the selected entries to
+   `telegram-mtproto.json`. **This file contains plaintext secrets.** The
+   browser uses its normal download permissions. Use a private folder
+   outside cloud sync and restrict the file to its owner (mode `0600` on
+   POSIX). Use the file with [`--mtproto`](#export-your-own-mtproto-addresses).
+   MTProto servers stay outside the personal proxy gateway.
+5. Click **Import selected entries**. Changing the selection or destination
+   clears the approvals. Reopen the file after two minutes, another Telegram
+   preview or a change to any row. If a download is cancelled, select just
+   the MTProto rows again. Delete plaintext copies when finished.
+
+The local Desktop process receives the page for verification. It runs no
+imported code, contacts no external servers and never opens Telegram.
+No credentials appear in the preview. Old measurements are discarded
+even if the page says they are still valid.
 
 ## Prepare and export
 

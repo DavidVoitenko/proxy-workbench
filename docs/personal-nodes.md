@@ -20,7 +20,7 @@ local files within the same limits. You can also combine two to four
 personal HTTPS subscriptions in
 [Desktop](#check-private-https-subscriptions-in-desktop) or the
 [CLI](#combine-private-https-subscriptions-in-the-cli).
-To check one service you operate, mix local files and subscriptions
+To check up to eight services you operate, mix local files and subscriptions
 in [Desktop](#mix-files-and-subscriptions-in-desktop) or the
 [CLI](#mix-files-and-subscriptions-in-the-cli).
 On macOS and Linux, use a regular file owned by you
@@ -273,8 +273,9 @@ original destination hostname through the proxy. The rules restrict TCP
 to the reviewed names on port 443. Other hosts and UDP are rejected. The port
 does not inspect application TLS. Keep HTTPS and certificate checks enabled
 in your client. The port is separate from the main gateway. Desktop keeps
-the latest check in memory and shows no server credentials or addresses
-in the result rows.
+the latest check in memory by default. To keep progress across restarts,
+[choose a check name](#resume-a-named-check-in-desktop). Result rows
+omit server credentials and addresses.
 
 ### Combine several private files in Desktop
 
@@ -339,8 +340,8 @@ whole batch. The CLI reports a `checks` array in input order for each
 multi-service row. The row verdict covers every required check. The
 top-level status belongs to the last attempted service. For a passing
 row, elapsed time is the sum of its checks. The same service numbers
-appear in Desktop. A continuation skips completed rows. An interrupted
-row is checked again from its first service.
+appear in Desktop. If the check stops between services, you can
+[resume at the next service](#resume-at-the-next-service).
 
 **Port mode.** The checks use a separate temporary listener and password.
 Only after all checks pass does Workbench open the approved application
@@ -356,10 +357,74 @@ one /32 route per address. The node address itself is forbidden.
 Another service at one of these IPs may also use port 443, so keep
 certificate verification enabled in each application.
 
+### Resume at the next service
+
+For example, check one node against three HTTPS services you operate.
+If you cancel after service 1 returns HTTP 204, the next review starts
+at service 2 with up to two requests. If service 2 also passes before
+another interruption, only service 3 remains. A request already sent
+may finish while cancellation is in progress.
+
+- In **Gateway → Personal nodes**, choose **Review unfinished rows**.
+  Check the row, next service number, deadline and remaining request
+  count. Confirm ownership again. An unnamed Desktop check stays in memory
+  until you clear the results, replace the batch or quit.
+- In the CLI, start the full check with [`--resumable`](#continue-a-cli-check).
+  For automatic local saving use a [named check](#resume-a-named-cli-check).
+  The interrupted report can have an empty `rows` array. Look for
+  `partial.row`, `partial.checks` and `partial.next_service` (numbered
+  from 1). Review the latest `resume` receipt with `--resume` and use
+  the new approval. `requests` counts only remaining probes.
+- For pinned subscriptions, approve both direct downloads again. The
+  second preview shows the next service after verifying the lists.
+
+Keep all sources, service names and their order, the network, core and
+local policy unchanged. Finish within five minutes of the first review.
+A timeout or an unconfirmed path ends that row as unsuccessful. A refusal
+stops the entire batch. Only a row that passed every service becomes
+available for selection. Opening a port or exporting a profile always
+requires fresh checks of every service on the chosen node.
+
+### Resume a named check in Desktop
+
+1. In **Gateway → Personal nodes**, select **Check all nodes**, the HTTPS
+   subscription check or the mixed check. Enter your sources and 1–8
+   service names in order. Under **Check name (optional)**, enter a fresh
+   public label such as `morning`. Use 1–32 lowercase ASCII letters, digits,
+   underscores or hyphens, beginning with a letter. Keep secrets out of it.
+2. Choose **Review and save progress**. Check the inputs and deadline,
+   then approve the check. For subscriptions, approve the initial direct
+   download separately. The first preview starts a five-minute window.
+   Workbench saves signed progress as service results arrive.
+3. After a stop or restart, use the same Desktop data directory. Select
+   the same check mode and re-enter the name, paths, subscription hosts,
+   SHA-256 values and service names in their original order. Choose
+   **Review saved check**. For subscriptions, approve a fresh download
+   to verify the lists. No previous approval carries over.
+4. For unfinished checks, review the completed rows, next service and
+   remaining request count. Approve the remaining checks, including the
+   second download for subscriptions. For example, after service 1 of 2
+   on row 1 of 2, up to three requests remain. The original deadline
+   stays in effect.
+5. A finished check restores its results without a new node request.
+   Only then can you choose a passed row for a port or a supported
+   export. Review the selection and approve fresh checks of every service
+   on each selected row. These actions share one use of the saved check.
+
+Desktop and the [CLI](#resume-a-named-cli-check) use the same label,
+private progress file and one-use markers. For example, you can continue
+an unfinished Desktop check with `--resume morning` using the same
+`--data`. Keep the files, order, network, installed core, Workbench version
+and local policy unchanged. The progress file contains signed results,
+timing and a random identifier. It omits approvals, passwords, file paths,
+addresses, URLs and source contents. Desktop does not restore a live port
+or an old password. A refusal, an uncertain in-flight result or an expired
+or unverifiable file requires a fresh check under a new name.
+
 ## See live results and continue a stopped check
 
 During a batch, **Gateway → Personal nodes** shows each completed
-response. Choose **Cancel** to stop starting new requests. A previously
+row. Choose **Cancel** to stop starting new requests. A previously
 sent request may finish. Its result counts toward progress. To continue,
 leave the original paths and hostnames in place and choose **Review
 unfinished rows**. Review the remaining row numbers and confirm again.
@@ -372,7 +437,8 @@ denylist, start a new review.
 
 In **Results**, select **Include my latest node checks**. The private
 rows appear in the same table as ordinary proxies. They show the protocol,
-response, elapsed time when available and local check time. Counts, page
+response, elapsed time when available and local check time. Rows restored
+from disk have no individual check time. Counts, page
 selection, sorting, filters and bulk exports of public addresses stay
 separate. To open a passed row, choose **Review this node in Gateway**.
 The hosts and paths must still match. Re-enter them if you reloaded the tab.
@@ -381,8 +447,9 @@ of that row. A new check replaces the previous batch in memory.
 
 Choose **Clear node results** in Gateway when the job and port are
 stopped. This removes the in-memory results without editing your private
-file. Quitting Desktop clears the session. Previously approved TUN files
-remain independent.
+file. Quitting Desktop clears the session. Both actions leave named
+progress files and one-use markers on disk. Previously approved TUN
+files remain independent.
 
 ## Use the CLI
 
@@ -582,8 +649,10 @@ proxy-workbench "$@" --resume "${RECEIPT:?}" --confirm-owner --confirm "${APPROV
 Each receipt is single-use. After another interruption, use only the latest
 receipt. The final report and exit code include earlier attempts. A timeout
 or unconfirmed path counts as a completed attempt. Any refusal ends the
-series, including HTTP 429 during shutdown. A hard kill cannot issue a
-receipt. There is no continuation for serving, snapshot downloads or TUN exports.
+series, including HTTP 429 during shutdown. A hard kill cannot print a
+receipt. To keep progress across CLI restarts, start a
+[named check](#resume-a-named-cli-check) instead. There is no continuation
+for serving, snapshot downloads or TUN exports.
 
 The whole series expires five minutes after the first preview
 (`expires_at`, Unix seconds). Keep the original file, data directory,
@@ -597,6 +666,54 @@ passwords or addresses. Each approved run that reaches its first probe
 creates one empty `.pwb-node-used-*` file under `--data` to prevent replay.
 Keep that directory private and writable. Leave markers in place until
 their series expires.
+
+### Resume a named CLI check
+
+Use `--checkpoint morning` in place of `--resumable` to save progress under
+`--data` after each service. Choose a fresh public label of 1–32 lowercase
+ASCII letters, digits, underscores or hyphens, beginning with a letter.
+Keep credentials out of the label. For example, preview a two-file check
+and use its `confirm` value as `APPROVAL`.
+
+```sh
+set -- node-port --data ./data --conf ./nodes.conf --add-conf ./more.conf \
+  --target status.example.test,assets.example.test
+proxy-workbench "$@" --checkpoint morning
+proxy-workbench "$@" --checkpoint morning --confirm-owner --confirm "${APPROVAL:?}"
+```
+
+After Ctrl+C or a restart, repeat the same `set --` command and preview
+`--resume morning`. Check `completed`, `partial.next_service` if present,
+and the remaining `requests`. Use the new `confirm` as `RESUME_APPROVAL`.
+The original five-minute deadline still applies.
+
+```sh
+proxy-workbench "$@" --resume morning
+proxy-workbench "$@" --resume morning --confirm-owner --confirm "${RESUME_APPROVAL:?}"
+```
+
+For [subscriptions](#combine-private-https-subscriptions-in-the-cli) or
+[mixed sources](#mix-files-and-subscriptions-in-the-cli), make the same
+substitution in **all three commands**. Approve both downloads again
+on resume. Keep every original file, URL, publisher, SHA-256, service
+and their order. Each response must match its pin before checks continue.
+
+The `resume` and `checked_receipt` fields, when present, contain the label.
+To [open a passed row](#open-one-passed-row-from-a-fresh-cli-check), use
+`--from-check morning --serve 2` with your chosen number from `available_rows`.
+This consumes the same progress as continuing. Review and approve the
+port separately. The selected row must pass **all** services again.
+
+Workbench writes a private `.pwb-node-check-morning.conf` containing a
+signed receipt with ordered results, timing and a random identifier.
+It omits paths, addresses, names, URLs, subscriptions and passwords.
+A new check never overwrites an existing label. Leave the checkpoint
+and empty `.pwb-node-used-*` markers in place until expiry. Each new
+probe consumes the previous receipt before sending a request. If a
+process exits between probes, you can recover the last saved result
+even without the terminal output. If it exits with an unknown result,
+a service refuses a request or the file cannot be verified, start a
+new check with a fresh label.
 
 ### Open one passed row from a fresh CLI check
 
@@ -711,7 +828,7 @@ your own nodes and HTTPS services you operate.
    response, changed digest or denied node stops the operation.
 
 Choose **Cancel** to stop after an in-flight operation. If at least one
-row finished and more remain, **Review unfinished rows** repeats both
+service check finished and more remain, **Review unfinished rows** repeats both
 approvals for the remaining checks. To use a passed row instead, set the
 port lifetime in seconds and choose **Review this node in Gateway** beside
 that row. Review the combined number, approve the direct downloads, then
@@ -726,18 +843,20 @@ download round for either action consumes it. A service refusal ends
 the series. Changing a source, network, core or local policy requires
 a fresh check. A running port monitors even files contributing only
 duplicates. Remote contents are checked only at approved downloads.
-Desktop keeps results and continuation data in memory. These checks
-cannot export profiles or save a list snapshot.
+Desktop keeps progress in memory unless you [name the check](#resume-a-named-check-in-desktop).
+Subscription-only checks cannot export profiles or save a list snapshot.
 
 ### Mix files and subscriptions in Desktop
 
 In **Gateway → Personal nodes**, disable gateway LAN access. Choose
 **Check local files and HTTPS subscriptions together**. Use only your
-own nodes, subscriptions and one HTTPS service you operate.
+own nodes, subscriptions and HTTPS services.
 
 1. Enter the full path to your first [private .conf file](#prepare-a-private-list).
    For a URL file, select **The first file contains a subscription URL**.
-   Enter your HTTPS service hostname separately.
+   In **Your HTTPS hostname**, enter one to eight distinct service names
+   separated by commas without spaces, for example
+   `status.example.test,assets.example.test`. Keep publisher names separate.
 2. Use **Add local node file** and **Add subscription** in the order you
    want. Include at least one local node file and one to four subscriptions.
    Keep each [HTTPS URL](#fetch-a-pinned-private-subscription) inside a
@@ -746,33 +865,39 @@ own nodes, subscriptions and one HTTPS service you operate.
    lowercase hex digits. Local node files and responses together must
    fit in eight input rows and 16 KiB, including duplicates.
 3. Choose **Review sources**. Verify the numbered paths, hostnames, digests,
-   target and direct GET count before approving the downloads. Each
+   services and direct GET count before approving the downloads. Each
    publisher sees your IP. Desktop verifies every response before showing
    the combined rows. The first occurrence sets a node's number. **Also in**
    identifies later copies by file and row. No nodes have been contacted.
-4. Check the protocols and row numbers, then approve **Fetch again and
-   check nodes**. Desktop verifies all inputs again and stops before any
-   node check if a response has changed. Each distinct node receives one
-   check against your service. A service refusal ends the series.
-5. After an interruption, choose **Review unfinished rows**. To use a
-   passed row instead, set the port lifetime and choose **Review this node
-   in Gateway** beside that row in Gateway or Results. Approve both steps
-   again. **Fetch again and open checked port** rechecks only that row.
-   Follow the [application setup steps](#check-nodes-in-desktop) to use
-   the temporary loopback port. For passed Trojan rows you can also
-   [download an Android pool](#export-a-checked-mix-of-files-and-subscriptions-in-desktop).
+4. Check the protocols, row numbers, service order and maximum HTTPS
+   request count. Approve **Fetch again and check nodes**. Desktop verifies
+   all inputs again. A changed response stops the check before any node
+   receives traffic. Each distinct node must pass every service in order.
+   A service refusal ends the series.
+5. After an interruption, choose **Review unfinished rows** and approve
+   the downloads again. Review the next service number and remaining
+   request count before confirming. For example, if the first service
+   passed on row 2, [continue at service 2](#resume-at-the-next-service)
+   on that row. Earlier successes on the same row are retained.
+6. To use a passed row, set the port lifetime and choose **Review this
+   node in Gateway** beside that row in Gateway or Results. Approve both
+   steps again. **Fetch again and open checked port** rechecks every service
+   on that row alone. Only if all pass can you [connect your application](#check-nodes-in-desktop)
+   to the temporary loopback port. [Android pool](#export-a-checked-mix-of-files-and-subscriptions-in-desktop)
+   lets you select Trojan/TLS rows that passed every listed service.
 
-Keep the same files, order, digests, target, core, network and local
+Keep the same files, order, digests, service names, core, network and local
 policy. Re-enter the inputs after a reload. Each approval lasts up to
 one minute within the original five-minute window. If a download is
 cancelled before the next probe, review again with fresh approvals.
-Completed rows remain available. The first new probe consumes the shared
+Completed rows remain visible. For named checks, finish all rows before
+selecting one for a port or Android pool. The first new probe consumes the shared
 opportunity to continue, open a port or export the Android pool. A live
 port monitors every input file, even one contributing only duplicates.
 Desktop does no background refresh. Split TUN export requires local node files.
 
-After opening the selected row, verify the HTTPS response of your
-approved service through the port. An HTTP CONNECT acknowledgement can
+After opening the selected row, verify each approved service's HTTPS
+response through the port. An HTTP CONNECT acknowledgement can
 arrive before the core checks the destination. Treat an early 200 as a
 tunnel acknowledgement only. In an isolated Linux test, both HTTP CONNECT
 and SOCKS5 carried the expected HTTPS 204. A different TLS destination
@@ -910,7 +1035,9 @@ The same eight-node limit, encryption rules and public destination checks apply.
 If interrupted with a `resume` receipt, keep the same selection and repeat
 all three commands with `--resume "${RECEIPT:?}"` in place of `--resumable`.
 Obtain both approvals again. Check `completed` and the remaining `rows`
-after the first GET. Only the unfinished rows run after the second GET.
+after the first GET. If `partial` is present, verify the
+[next service](#resume-at-the-next-service) before continuing. Only
+unfinished checks run after the second GET.
 
 The five-minute deadline starts at the first offline preview. Keep the
 same private source file, SHA-256, network, target, data directory, core
@@ -995,7 +1122,8 @@ export profiles. To include local files, follow the steps below.
 
 ### Mix files and subscriptions in the CLI
 
-Use one HTTPS service you operate and only your own nodes and publishers.
+Use only your own nodes, publishers and HTTPS services. Pass one to eight
+distinct service names to `--target`, separated by commas without spaces.
 Keep each subscription URL in a separate [private file](#prepare-a-private-list)
 and obtain the SHA-256 of its exact response independently. Use one to
 four subscriptions. The local node files and downloaded bodies together
@@ -1009,16 +1137,16 @@ node file. You can also start with a URL file by giving `--conf` its own
 ```sh
 set -- node-port --data ./data --conf ./office.conf \
   --add-subscription ./lab-url.conf lab.example.test "${LAB_SHA256:?}" \
-  --add-conf ./home.conf --target status.example.test
+  --add-conf ./home.conf --target status.example.test,assets.example.test
 proxy-workbench "$@" --resumable
 ```
 
 1. Review `sources` in the offline preview. Source 1 is `--conf`. The
    remaining sources follow the order of the two kinds of additions.
-   Verify the target and each publisher against your private URL files
-   and digests. Reports omit paths, URL resources and digests. Each
-   publisher sees your direct IP when you approve the GETs. Save this
-   preview's `confirm` privately as `GET_APPROVAL`.
+   Verify the service names and their order. Check each publisher against
+   your private URL files and digests. Reports omit paths, URL resources
+   and digests. Each publisher sees your direct IP when you approve the
+   GETs. Save this preview's `confirm` privately as `GET_APPROVAL`.
 
    ```sh
    proxy-workbench "$@" --resumable --confirm-owner --confirm-credentials --confirm "${GET_APPROVAL:?}"
@@ -1026,8 +1154,10 @@ proxy-workbench "$@" --resumable
 
 2. Review `rows`, `source`, `source_row` and `duplicates`. A node in
    both the office file and the lab subscription keeps its office row
-   and is checked once. Save the new `confirm` as `CHECK_APPROVAL`.
-   This approves another GET per subscription and the listed checks.
+   and is checked once per service. For three distinct rows and two
+   services, `requests` is 6. Each row must pass both HTTPS checks on
+   TCP 443. Save the new `confirm` as `CHECK_APPROVAL`. This approves
+   another GET per subscription and the listed checks.
 
    ```sh
    proxy-workbench "$@" --resumable --confirm-owner --confirm-credentials --confirm "${CHECK_APPROVAL:?}"
@@ -1036,28 +1166,33 @@ proxy-workbench "$@" --resumable
 3. If interrupted, save `resume` as `RECEIPT` and repeat all three commands
    with `--resume "${RECEIPT:?}"` in place of `--resumable`. Obtain fresh
    approvals and check `completed`. Workbench keeps earlier successes,
-   timeouts and unconfirmed paths. If a download is interrupted before
-   the next probe, use the same receipt with fresh approvals.
+   timeouts and unconfirmed paths. For a partially checked row, the
+   second preview shows `partial.next_service` and counts only remaining
+   requests. If row 1 passed both services and row 2 passed the first,
+   the example with three rows resumes on row 2 at service 2 with up to
+   three requests. If a download is interrupted before the next probe,
+   use the same receipt with fresh approvals.
 4. To open a port, choose a row from `available_rows`, save
    `checked_receipt` as `CHECKED` and repeat all three commands with
    `--from-check "${CHECKED:?}" --serve 2 --seconds 600` in place of
    `--resumable`, substituting your row for 2. Enter a fresh password
-   at the final prompt. Only the selected row is rechecked. Wait for
-   `listening` before using the authenticated loopback port.
+   at the final prompt. The selected row must pass every service again,
+   starting with the first name. Wait for `listening` before using the
+   authenticated loopback port. It permits only the listed names on TCP 443.
 
 Continuation and selection share one receipt, consumed at the first
 new probe. A service refusal ends the series without switching nodes.
 The original five-minute deadline applies. Keep the same network, core,
-data directory, policy, source order, files, URLs, pins and target.
+data directory, policy, source order, files, URLs, pins and ordered names.
 Every input file remains under review during the port session, including
 files contributing only duplicates. There is no background refresh.
 
 ## Send approved rows to Workbench VPN for Android
 
 Select **Android pool** after checking your private nodes in Desktop.
-Only passed Trojan rows can be selected. To prepare the same transfer
-in a terminal use `node-port --android-pool 2,1` with your existing
-files, target and a new private output folder. Follow the
+Choose only Trojan/TLS rows that passed all your services. For local
+files, use `node-port --android-pool 2,1` in a terminal with the same
+files, ordered targets and a new private output folder. Follow the
 [preview and approval steps](personal-vpn-android.md#export-from-workbench).
 The file contains plaintext credentials for a device VPN. It carries
 no per-service restrictions. Reordering the rows requires a new preview.
@@ -1065,12 +1200,13 @@ no per-service restrictions. Reordering the rows requires a new preview.
 ### Export a checked mix of files and subscriptions in Desktop
 
 1. Run the [mixed check](#mix-files-and-subscriptions-in-desktop) in
-   **Gateway → Personal nodes**. Keep the same sources, pins and target.
-   Choose **Android pool** and enter the combined numbers of passed
-   Trojan rows in import order, for example `2,1`. You can also choose
-   passed rows from an interrupted check.
+   **Gateway → Personal nodes** with one to eight HTTPS services you
+   operate. Keep the same sources, pins and service order. Choose
+   **Android pool** and enter the combined numbers of Trojan/TLS rows
+   in import order, for example `2,1`. If the check was interrupted,
+   only rows that already passed every service are eligible.
 2. Choose **Review Android pool**. Verify the order, numbered files,
-   subscription hosts, SHA-256 values, service and direct GET count.
+   subscription hosts, SHA-256 values, services and direct GET count.
    Approve **Fetch lists for review** (**Fetch list for review** for
    one subscription). Each publisher sees your IP. This step checks
    the response digests and compatibility without contacting nodes.
@@ -1079,8 +1215,9 @@ no per-service restrictions. Reordering the rows requires a new preview.
    Separately confirm that Android can route other destinations and
    that `pool.txt` will contain readable passwords. Choose **Recheck
    and download pool.txt**. Desktop reads every source again and checks
-   the selected nodes in order. All must pass before the requesting
-   tab receives the file.
+   each selected node from the first service onward. For two nodes
+   and two services, review up to four HTTPS checks. If any check
+   fails, the tab receives no file.
 
 The first new node probe consumes the original check even if the export
 fails. Both approvals and the download must fit within the original
@@ -1090,25 +1227,29 @@ and delete the transfer copy.
 ### Export a checked mix of files and subscriptions from the CLI
 
 Complete the [mixed CLI check](#mix-files-and-subscriptions-in-the-cli)
-for one HTTPS service you operate. Keep the same `"$@"` arguments,
-save `checked_receipt` privately as `CHECKED` and choose compatible Trojan
-rows from `available_rows`. Replace `2,1` with their combined numbers in
-the order you want on Android. Choose a new private output directory.
+for one to eight HTTPS services you operate. Keep the same `"$@"`
+arguments, including the exact `--target` order. Save `checked_receipt`
+privately as `CHECKED` and choose compatible Trojan/TLS rows from
+`available_rows`. Replace `2,1` with
+their combined numbers in the order you want on Android. Choose a new
+private output directory.
 
 ```sh
 set -- "$@" --from-check "${CHECKED:?}" --android-pool 2,1 --output ./private-android
 proxy-workbench "$@"
 ```
 
-Verify the sources, target and `pool_rows`. Save the offline preview's
+Verify the sources, ordered targets and `pool_rows`. Save the offline preview's
 `confirm` as `GET_APPROVAL`. Approve one direct GET per subscription.
 
 ```sh
 proxy-workbench "$@" --confirm-owner --confirm-credentials --confirm "${GET_APPROVAL:?}"
 ```
 
-Check the selected rows, their source locations and duplicates. Save the
-new `confirm` as `POOL_APPROVAL`. Only proceed if you approve saving
+Check the selected rows, their source locations and duplicates. The
+example with two rows and two services should show `requests` of 4,
+plus one `direct_gets` request per subscription. Save the new `confirm`
+as `POOL_APPROVAL`. Only proceed if you approve saving
 plaintext VPN credentials without destination restrictions.
 
 ```sh
@@ -1117,9 +1258,10 @@ proxy-workbench "$@" --confirm-owner --confirm-credentials \
 ```
 
 Workbench reads all sources again, checks every response digest and
-retests the selected rows in order against the approved service. Only
-if all pass does it write `private-android/pool.txt`. The file contains
-only the selected node links. The first new probe consumes the receipt
+retests every service on each selected node in order. Only if all pass
+does it write `private-android/pool.txt`. It includes just the selected
+Trojan/TLS entries, without subscription URLs, source paths, service
+lists or routes. The first new probe consumes the receipt
 for export, continuation and port selection. The original five-minute
 deadline applies through publication.
 
@@ -1226,6 +1368,36 @@ from the administrator-installed default-route service.
 
 ## Verification scope
 
+The [named Desktop tests](../tests/test_checkpoint245.py) cover a CLI
+handoff, changed inputs, expiry, replay, an uncertain result, four
+subscriptions and eight services. On macOS, Chrome uses a loopback
+publisher and two services. The test recreates the owner panel twice
+with the same data directory, continues a mixed check at service 2,
+then restores the completed rows and downloads the selected Android
+pool after fresh approvals and a full recheck.
+
+The [named CLI tests](../tests/test_node243.py) restart a synthetic check
+after a process exits without printing its receipt. They cover a changed
+file, target order, subscription response, expiry, replay, storage failure
+and an unknown probe outcome. On macOS the mixed loopback test resumes a
+named check and rechecks both services before opening a local port.
+
+The [mixed multi-service tests](../tests/test_nodes242.py) use a local
+HTTPS publisher, Mihomo 1.19.35 and sing-box 1.14.9 on macOS. The CLI
+and Chrome each resume at the second service and recheck both names
+before opening a port on the selected Trojan row. HTTP CONNECT and
+SOCKS5 clients receive HTTP 204 through the Desktop port. The test
+fixture uses loopback addresses and a disposable CA. Simulated cases
+cover eight names, changed responses, refusal, replay and the requirement
+to keep the original service list for a mixed Android export.
+
+The [multi-service Android export tests](../tests/test_mobile244.py)
+use the same loopback setup. The CLI and Chrome recheck two services on
+the selected Trojan/TLS row. They verify the exact transfer file and
+withhold it when the second service returns HTTP 429. Simulated checks
+cover eight services, incomplete rows, timeouts and expiry. The tests
+end at file delivery on the computer.
+
 The [sing-box import tests](../tests/test_group240.py) compare all six
 types with Clash rows and exported outbounds. They check the same mixed
 batch through the CLI and Desktop handler with simulated downloads,
@@ -1242,6 +1414,11 @@ The [mixed Desktop tests](../tests/test_mixpanel236.py) cover both source
 orders, separate approvals, changes between downloads, interrupted
 continuation and opening a passed row from Results in loopback Chrome.
 Publishers, probes and the core are simulated.
+
+The [service continuation tests](../tests/test_node241.py) interrupt a
+loopback TLS check twice, verify one HEAD per service and exercise the
+Desktop workflow in Chrome with a simulated core. They also cover pinned
+lists, expired receipts, refusals and fresh checks before port opening.
 
 The [mixed CLI tests](../tests/test_mix235.py) use simulated publishers,
 core and probes. They cover interleaved sources, duplicate locations,

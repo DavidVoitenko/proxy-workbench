@@ -267,10 +267,12 @@ Do not submit an earlier confirmation after changing either value.
 ### Export IPv6 matches for your program
 
 Use `ipv6-pair export` to build a local list of proxy URLs from previous
-**My proxies** checks. By default the command reads the encrypted file.
-For a separate site and echo, [export from a saved CLI checkpoint](#export-completed-site-and-echo-matches)
-instead. Each mode uses its own history. Both send no requests, do no DNS
-lookups and leave your network settings unchanged.
+**My proxies** checks. By default the command reads a saved profile in
+the encrypted file. For two runs against fixed IPv4 and IPv6 destinations,
+[add `--ipv4`](#export-two-dual-family-runs-from-the-cli-or-python). For a
+separate site and echo, [export from a saved CLI checkpoint](#export-completed-site-and-echo-matches).
+Each mode reads its own history without requests, DNS lookups or changes
+to your network settings.
 
 1. In **My proxies**, use the encrypted file for both the accesses and a
    saved HTTPS domain profile with a fixed IPv6 address. Check the profile
@@ -414,6 +416,107 @@ order, and `trust_proxies: true`. Use the usual `check-progress` and
 `stop` actions. `POST /api/personal/family-history` takes only `ids` and
 `expected_accesses` and reads the selected revisions without network I/O.
 
+#### Download proxies that reached the same site twice over both families
+
+1. In **My proxies**, mark the rows to review. Open **Check both families**
+   and choose **Paired check history**. Choose the latest run for those
+   rows by time and target code.
+2. Under **Compare IPv4 and IPv6**, choose **Last two runs · Site passed
+   over IPv4 and IPv6**. Review the previous start time beside each match.
+3. Mark the rows to include or choose **Select all eligible rows**. Choose
+   **Download selected IPv4 and IPv6 matches (.txt)**. Confirm if the file
+   will include logins and passwords. Protect the file as a secret. It
+   contains one plaintext proxy URL per line.
+
+Desktop checks the two latest **Check both families** starts for each
+access revision. Both must have started within the past hour using the
+same HTTPS URL, IPv4 address, IPv6 address and echo setting. All four
+requests must have passed. A failed, interrupted or skipped row in a newer
+run blocks the match, even when the queue stopped before reaching that row.
+Checks of separate saved profiles and separate site and echo runs cannot
+supply either result. The filter makes no requests and leaves the stability
+score unchanged. Two successful runs cannot establish continuous uptime.
+
+In the default mode, a match confirms the two destinations. It says
+nothing about the exit address. Persistent stores retain these results
+across restarts until the older run reaches the one-hour limit. With echo
+enabled, each reply must also confirm the matching exit family on the
+verified network in the current Desktop session.
+
+Desktop stores a SHA-256 fingerprint of the target and pins, the echo
+setting and up to three recent start markers per access to detect skipped
+rows and timestamp ties. Older records with only a short code remain
+visible for review. They cannot confirm the full target identity.
+
+In the local `family-history` response, `repeated_positions.dual` lists
+matches. Eligible rows contain `export_tokens.two_dual`. For
+`family-export`, repeat the reviewed `ids`, `expected_accesses` and
+`run`, set `require` to `two_dual`, and pass the tokens in `select`.
+Set `confirm_credentials` to `true` for authenticated rows. Desktop
+checks the runs, time limit, access status, traffic limits and local
+denylist again before releasing the file.
+
+#### Export two dual-family runs from the CLI or Python
+
+Use `ipv6-pair export --ipv4` after two **Check both families** runs in
+Desktop with echo disabled and the accesses in the encrypted file.
+Close Desktop first. Replace the documentation addresses and URL below
+with your two pins and the exact HTTPS URL you checked. Enter the file
+password at the prompt or use `--passphrase-stdin` with a private pipe.
+
+```sh
+proxy-workbench ipv6-pair export --data ./workbench-data \
+  --target https://status.example.org/health --ipv4 192.0.2.10 --ipv6 2001:db8::10
+
+proxy-workbench ipv6-pair export --data ./workbench-data \
+  --target https://status.example.org/health --ipv4 192.0.2.10 --ipv6 2001:db8::10 \
+  --select TOKEN1 TOKEN2 --output ./client.txt --confirm-credentials
+```
+
+The preview shows `require` set to `two_dual`. Review the one-based
+`file_row`, the latest `run` and both start times (`started` and
+`previous_started`, in Unix seconds). Choose 1–20 tokens from the same
+latest run in the desired output order. Include `--confirm-credentials`
+only if you intend to write logins and passwords for rows marked `auth`.
+Protect the new plaintext `.txt` file outside the data folder.
+
+The full target fingerprint and the last two starts for each access
+revision must meet the Desktop rules above. A newer skipped row breaks
+the sequence. Both starts must still be within one hour when the file
+is published. A changed vault, denial or expired result cancels the
+whole export. Preview again after `selection_changed`. An empty preview
+returns exit code 3. Do not combine `--ipv4` with `--window`, `--checkpoint`
+or `--require`.
+
+This confirms that the site responded over both destinations through
+each selected proxy. To review exit families, use the original Desktop
+session. The route evidence for echo runs stays bound to that session,
+so the file reader excludes those runs.
+
+Python uses the same preview and export checks. The example writes one
+reviewed token. It requires separate confirmation for authenticated rows.
+
+```python
+from getpass import getpass
+from proxy_workbench.ipv6_pair_export import export_dual
+
+options = dict(data="./workbench-data", password=getpass("Vault password "),
+               target="https://status.example.org/health", ipv4="192.0.2.10",
+               ipv6="2001:db8::10")
+rows = export_dual(**options)["rows"]
+for row in rows:
+    print(row["file_row"], row["started"], row["auth"], row["token"])
+if rows:
+    token = input("Choose one token ")
+    confirm = input("Write any required credentials in plaintext? [y/N] ") == "y"
+    export_dual(**options, select=[token], output="./client.txt",
+                confirm_credentials=confirm)
+```
+
+The Python function returns a dictionary with `rows` on preview or
+`exported` on success. It raises `ReferenceError` on failure. Reports
+omit proxy URLs and passwords.
+
 ### Run both checks now from the CLI
 
 Use `ipv6-pair` for one HTTPS endpoint you operate. Choose a small page
@@ -501,6 +604,33 @@ uncompressed HTTP 200.
 5. To read results again, mark the rows and open **Check site and IPv6
    exit** → **Paired check history**. Choose the run by time and short
    code. Reading, filtering and exporting send no probes.
+
+##### Download rows confirmed in the last two runs
+
+In **Paired check history**, open the most recent site and echo run for
+the rows you want. In **Filter results**, choose one of these filters.
+
+| Filter | What must have succeeded in each run |
+| --- | --- |
+| **Last two runs · Echo saw IPv6** | The echo reported an IPv6 peer. |
+| **Last two runs · Site passed over IPv6** | The pinned HTTPS page passed, even if the echo saw IPv4. |
+| **Last two runs · Both IPv6 checks passed** | Both observations succeeded for that row in each run. |
+
+Check the previous start time beside each match. Mark the rows to include
+and choose **Download selected IPv6 matches (.txt)**. The same plaintext
+credential warning applies. Desktop checks both saved results again before
+releasing the file. Viewing and downloading make no new requests.
+
+Desktop compares the latest two recorded site and echo runs for each
+access revision. Both must have started within the past hour in this
+Desktop session, with the same URLs, pinned addresses, verified network
+and proxy connection path. The earlier observations must precede the
+second start. A recheck updates its own run and never supplies a second
+confirmation. A newer missing or failed required result blocks the row
+even if two older runs passed. Records without a verified link between runs
+remain available in the single-run view.
+
+##### Recheck individual measurements
 
 To repeat a failed or uncertain check, open the results or **Paired check
 history** within one hour of starting the run, in the same Desktop session.

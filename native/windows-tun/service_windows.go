@@ -60,8 +60,9 @@ func routeLUID() uint64 {
 func (service) Execute(args []string, commands <-chan svc.ChangeRequest, states chan<- svc.Status) (specific bool, code uint32) {
 	status := svc.Status{State: svc.StartPending, WaitHint: 30000, CheckPoint: 1}
 	states <- status
+	resume, valid := startMode(args)
 	reason, err := svc.DynamicStartReason()
-	if err != nil || reason != svc.StartReasonDemand || len(args) != 1 || !strings.EqualFold(args[0], serviceName) {
+	if err != nil || reason != svc.StartReasonDemand || !valid {
 		return true, 1
 	}
 	account, err := windows.GetCurrentProcessToken().GetTokenUser()
@@ -81,6 +82,10 @@ func (service) Execute(args []string, commands <-chan svc.ChangeRequest, states 
 	if idx, _, err := link(); err != nil || idx != 0 {
 		return true, 3
 	}
+	plan, err := prepareGuard(guardStart{identity: lockedFiles.identity, resume: resume})
+	if err != nil {
+		return true, 8
+	}
 	dir, err := runtimeDir(lockedFiles.root)
 	if err != nil {
 		return true, 2
@@ -97,7 +102,7 @@ func (service) Execute(args []string, commands <-chan svc.ChangeRequest, states 
 	status.CheckPoint++
 	states <- status
 	app, err := wf.AppID(filepath.Join(lockedFiles.root, "mihomo.exe"))
-	if err != nil || app == "" || toLUID.Find() != nil || setGuard(true) != nil {
+	if err != nil || app == "" || toLUID.Find() != nil || setGuard(plan) != nil {
 		return true, 8
 	}
 	var active supervisor

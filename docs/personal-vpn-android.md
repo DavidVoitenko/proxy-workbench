@@ -8,8 +8,9 @@ has a separate package identifier and a one-time signing key. No publisher-signe
 The [Android instrumentation check](../native/android-vpn/README.md#reproducible-android-acceptance-b28)
 can prepare a matched test pair without contacting a device. It requires
 the build cache. The host checks verified the signatures and app payload.
-The Android VPN consent, device routing and recovery tests on a phone remain
-outstanding. See the [build and device checklist](../native/android-vpn/README.md).
+VPN consent, routing, failover and recovery passed on a virtual Android 13
+device. Physical phones and cellular service remain untested. See the
+[build and device checklist](../native/android-vpn/README.md).
 
 ## Export from Workbench
 
@@ -22,6 +23,12 @@ connection to Desktop.
 destination restrictions. When you allow the VPN, other apps can send
 traffic to any destination through the selected server. Use dedicated
 credentials and a secure local transfer.
+
+For [a mix of files and subscriptions](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop)
+you can check up to eight HTTPS services that you control. Keep their order
+when you export. Every selected row must pass all the services again before
+Workbench creates the file. One refusal stops the export. Workbench sends
+only the pool entries to the file. The service list stays on the computer.
 
 In the private node panel, run a check. Choose **Android pool**, review the
 passed Trojan rows, and enter their numbers in import order, e.g. `2,1`.
@@ -62,8 +69,11 @@ rejects the entire export. You can also prepare this local file yourself.
    To allow trying the rest of the approved list after
    a failed DNS check, select **Если проверка DNS не пройдёт…** before
    connecting. For a [pause on every Wi-Fi network](#pause-on-wi-fi),
-   also select **Только на мобильной сети…**. Tap **Подключить**.
-   Approve Android's VPN prompt.
+   also select **Только на мобильной сети…**. By default the VPN covers
+   other apps on the phone. To [choose specific apps](#choose-apps-for-one-session),
+   select **Только выбранные приложения на этот сеанс** before tapping
+   **Подключить**. Review the selection if enabled. Approve Android's
+   VPN prompt if it appears.
    The phone checks a DNS answer through that server at startup and every
    15 minutes. No public checking service or proxy listener is required.
 3. To [switch servers without disconnecting](#switch-servers-without-disconnecting),
@@ -83,11 +93,42 @@ rejects the entire export. You can also prepare this local file yourself.
    return to ordinary networking. Restoring the network will leave the
    VPN off. To forget the encrypted pool and its key tap **Удалить пул**.
 
-The app routes both IP families through Android's
+The app routes both IP families for covered apps through Android's
 [VpnService](https://developer.android.com/develop/connectivity/vpn) and
 excludes its own UID for the encrypted transport. Ordinary DNS can be
 visible between your server and resolver. There is no always-on mode.
 Revocation or termination of the app can restore ordinary networking.
+
+### Choose apps for one session
+
+While disconnected, select **Только выбранные приложения на этот сеанс**.
+Enter one to eight exact Android package names, separated by commas,
+for example `org.example.reader, org.example.browser`. Replace these
+examples with installed apps in your Android profile. Use their package
+identifiers from the publisher or store listing, including the original
+capitalization. Android must make each app visible to Workbench.
+
+Tap **Подключить**. Check the names, server number, DNS, network and
+backup settings. **Only those apps use the VPN. All other traffic uses
+ordinary networking**, including during Wi-Fi pauses and DNS checks.
+An app can open a link in a different app outside the list. Tap
+**Подключить выбранные** to approve this session even if Android already
+remembers VPN permission. **Отмена** or leaving the preview cancels it.
+The preview expires after five minutes, including time in Android's prompt.
+
+An empty list, a duplicate, Workbench itself, a shared UID or an unavailable
+app prevents startup. A changed list, pool or installation requires a new
+review. A failed setup never switches to full routing. Until the VPN starts,
+apps continue to use ordinary networking.
+
+The app shows the active names. Switching servers, retries, mobile-only
+pauses and network recovery keep the original selection. If Workbench
+detects removal, replacement or loss of access to a selected package, it
+stops forwarding and cancels retries while retaining the VPN interface.
+Disconnect before changing or reinstalling selected apps. A new installation
+may have a different UID outside the old VPN. Tap **Отключить** to end
+the session. The list is kept only in memory. The next connection defaults
+to all other apps unless you choose a list again.
 
 ### Switch servers without disconnecting
 
@@ -127,7 +168,7 @@ in the list. For pools with at least two entries, choose one action.
 Review the affected server, new order and unchanged DNS address. Tap
 **Сохранить** to replace the encrypted pool. **Отмена** or leaving the
 app discards the preview. Each save selects the first row and clears
-both the backup and mobile-only choices. Recheck those options as needed
+the app list, backup and mobile-only choices. Recheck those options as needed
 and tap **Подключить** separately. Editing sends no requests and starts
 no VPN. Android may remember an earlier system VPN permission.
 
@@ -261,11 +302,16 @@ Keep other tools from editing ADB forwards during the check. The CLI
 checks the USB transport, serial and exact port mapping before use and
 again before removal. ADB cannot combine the last check and removal into
 one atomic operation. On an HTTP response, `"temporary_forward":"removed"`
-confirms cleanup. The CLI also attempts cleanup after pairing, TLS or HTTP
-errors. Stop the session on the phone and disable USB debugging when done.
+confirms cleanup. A short-lived helper owns the temporary forward. It
+receives the device and port information without the service credentials.
+It also checks and removes its mapping after a pairing, TLS or HTTP error,
+or when the CLI exits unexpectedly. Keep ADB and the phone connected
+until cleanup finishes. Stop the session on the phone and disable USB
+debugging when done.
 
-If USB disconnects, a device changes, the CLI is interrupted, or cleanup
-cannot be confirmed, stop the phone session first. Inspect
+If the CLI was interrupted, allow a few seconds for the helper to finish.
+Cleanup can fail if the helper also stops, USB disconnects or the mapping
+changes. If unsure, stop the phone session first. Inspect
 `adb forward --list` and remove only a leftover forward you can positively
 identify as yours using step 4. In particular, `usb_forward_unconfirmed`
 and `usb_forward_cleanup_unconfirmed` mean the port might still be open.
@@ -273,8 +319,12 @@ The command never guesses a port, retries the request or switches devices.
 To try again, check `adb devices -l`, approve a fresh session on the phone
 and rerun the command with its new details and both confirmations.
 
-The temporary forward workflow was tested with a simulated ADB executable
-and a loopback TLS service. Physical USB and mobile data remain untested.
+An isolated Linux guest used ADB and Android 13 (ReDroid) over a virtual
+USB controller. The CLI rejected an unknown serial and removed its own
+mapping after failed pairing and forced CLI termination, preserving a
+separate forward. The Android app refused to start the proxy without
+mobile data. A separate loopback test covered HTTPS. Physical USB and
+a working cellular connection remain untested.
 
 ### Verify a forward from the computer
 
@@ -332,20 +382,57 @@ an invalid test credential produced no successful result. With a TUN,
 each server then carried HTTPS 204. The guest used a Linux socket binding
 in place of Android's network callback and binding API.
 
+A disposable ARM64 test build was installed and launched in an isolated
+ReDroid Android 13 system (API 33). The [device check](../native/android-vpn/README.md#reproducible-android-acceptance-b28)
+passed import, duplicate rejection, recreation, pool changes, selection
+errors, cancellation in the system VPN dialog and deletion. The app used
+Android Keystore, which kept the AES key non-exportable. The test supplied
+a document directly instead of interacting with a file picker. It did not
+exercise a physical phone or establish hardware-backed key protection.
+
 The JVM pool test covered removal, promotion, rejected edits, credential
 redaction in previews, backup order and ordered results for one to eight servers,
 cancellation, expiration and the first successful selection. Local Go
 tests exercised the descriptor-free request, configuration without TUN
-and encrypted DNS on loopback. The panel and Android network binding
-still require device testing.
+and encrypted DNS on loopback. The Android connection is assessed separately from these core tests.
+
+JVM tests covered app selection, both routing modes, stale approval,
+partial setup failures, removal during recovery and retention through a
+network change and server switch. Package broadcast delivery still
+requires testing when an app is removed or replaced on a phone.
+
+On the same isolated Android 13 system, two test apps with separate UIDs
+sent TCP and UDP over IPv4 and IPv6 and made DNS requests. The probes
+reached the first approved server, stayed on it after a cancelled switch,
+then reached the second after confirmation. A failed TLS identity check
+blocked traffic and DNS until a manual return to the first server. With
+only one app selected, the other app used the test network directly.
+A mobile-only session on Ethernet also blocked the selected app while
+the other continued to work. These checks used a private network without
+internet access. They do not cover a carrier network or a physical phone.
+
+On loss and return of the isolated Ethernet connection, Android assigned
+a new network ID. The app kept the same TUN interface and both default
+routes. It repeated the DNS check and both apps resumed over the approved
+server without a restart. After explicit backup approval, a bad server
+certificate on startup led to a working backup. Disconnecting restored
+direct access for both apps.
+
+The [combined Android network check](../native/android-vpn/tests/guest/README.md)
+ran 26 sets of probes. Twenty-three reached their expected route and
+three were blocked. During a failed server check, neither client had a
+direct exit. Four outstanding DNS queries reached the approved server
+after recovery. A timeout does not guarantee the system discarded the
+pending packet. The ReDroid userdebug image has different security
+settings from a production phone.
 
 The JVM recovery test simulated a return to the same network, a change
 during the retry wait, repeated network changes, stale worker results,
 Wi-Fi pauses, loss of cellular validation and a stop with a retry pending.
 It also exercised manual changes, stale confirmations, cancellation,
 failure without retries and backup permission after a successful switch.
-Uninterrupted Android routing and closure of old connections during a
-manual switch still require a device test.
+The Android test checked new flows after switching. Existing open
+connections and behavior on physical devices require separate checks.
 A loopback test checked that the core waits for socket approval and refuses
 a closed control channel. Cellular socket binding and Wi-Fi transitions on
 Android remain untested. The unsigned arm64 APK and the separate
@@ -356,6 +443,5 @@ The app's Go core was also compiled for Linux ARM64 and given a real TUN
 descriptor over a Unix socket. Both approved servers delivered HTTPS over IPv4 and IPv6,
 DNS over TCP and UDP, and a QUIC transfer. The isolated link recorded
 238 packets with no unexpected egress and no capture drops. The wrong password failed the DNS check and did not reach the
-service. Closing the control channel stopped the child. These tests cover
-the shared code. They do not prove Android service startup, background
-recovery, Keystore protection, the consent dialog, or device routing.
+service. Closing the control channel stopped the child. These Linux tests cover the shared code. Android service startup,
+background recovery and device routing have separate acceptance criteria.

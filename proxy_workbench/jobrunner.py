@@ -312,7 +312,7 @@ def _stored_collection_size(conn, collection_id):
 def collection_summary(saved):
     """Public first-phase counters only, never the source resume cursor."""
     counters = ('requests', 'bytes', 'added', 'blocked', 'raw_rows', 'sources_total', 'sources_done',
-                'collection_before', 'collection_size')
+                'collection_before', 'collection_size', 'inputs_total', 'inputs_done')
     summary = {key: saved[key] for key in counters if type(saved.get(key)) is int and saved[key] >= 0}
     remaining = saved.get('budget_remaining')
     if isinstance(remaining, dict):
@@ -610,7 +610,12 @@ class JobRunner:
                AND EXISTS (SELECT 1 FROM membership WHERE collection_id=? AND endpoint_id=i.endpoint_id)
             WHERE i.job_id=?""", (job.profile_id, job.profile_revision, job.scope.filters.get('reuse_fresh', True),
                                   job.collection_id, job.id)).fetchone()
-        return total == measured == checked and self._feeds_settled(sources.get('completed_feeds'))
+        if total != measured or measured != checked:
+            return False
+        if job.scope.filters.get('local_inputs'):
+            from . import run_inputs
+            return run_inputs.settled(self.data, job, sources)
+        return self._feeds_settled(sources.get('completed_feeds'))
 
     def _collect_segment(self, workbench, job, store, state, limits, previous_cost, started, *, name, want):
         return asyncio.run(self._collect_into(workbench, job, store, state, limits, previous_cost, started,
@@ -623,10 +628,17 @@ class JobRunner:
         from .feed_cursor import CompletedFeeds
         saved = previous_cost.get('completed_feeds') if self.collect is None else None
         completed_feeds = CompletedFeeds(saved if isinstance(saved, list) else ())
+        inputs = job.scope.filters.get('local_inputs', ())
+        if inputs:
+            from . import run_inputs
+            completed_inputs = dict(previous_cost.get('completed_inputs') or {})
 
         def with_feeds(counters, *, live=False):
             # Intermediate writes can append in completion order. The
             # terminal record uses the same canonical order as before.
+            if inputs:
+                return dict(counters, completed_inputs=completed_inputs.copy(),
+                            inputs_done=len(completed_inputs), inputs_total=len(inputs))
             if not completed_feeds:
                 return counters
             feeds = completed_feeds.checkpoint() if live else sorted(completed_feeds)
@@ -641,7 +653,8 @@ class JobRunner:
             save_batch(with_feeds(counters, live=True))
 
         if _budget_spent(limits) or limits.get('max_items') == 0:
-            settled = self._feeds_settled(completed_feeds)
+            settled = (run_inputs.settled(self.data, job, previous_cost) if inputs
+                       else self._feeds_settled(completed_feeds))
             if not settled:
                 state.update(state='partial', stop_reason='E_LIMIT_BUDGET')
             size = workbench.conn.execute('SELECT count(*) FROM membership WHERE collection_id=?',
@@ -659,6 +672,8 @@ class JobRunner:
                     state.update(state='partial', stop_reason='want_short_endpoint')
         else:
             def sources():
+                if inputs:
+                    return []
                 plans = proxytool.resolve_collect_sources(SimpleNamespace(data=self.data, sources=None,
                                                                            no_sources=False))
                 if job.kind == 'run' and job.scope.filters.get('prioritize_sources'):
@@ -672,11 +687,23 @@ class JobRunner:
 
             denylist = proxytool.load_local_denylist(self.data)
             kwargs = {'quiet': True, 'denylist': denylist}
-            if self.collect is None:
+            if inputs:
+                kwargs.update(_completed_inputs=completed_inputs, origin='import', allow_private_endpoints=inputs[0][3],
+                              _open_input=lambda item: run_inputs.open_input(workbench.data, item))
+            if self.collect is None or inputs:
                 kwargs['on_checkpoint'] = save_cost
                 kwargs['_completed_feeds'] = completed_feeds
                 if batches is not None:
                     kwargs['_batches'] = batches
+
+                    def keep_completed_page():
+                        # A pause during HTTP cleanup can follow EOF. A
+                        # terminal stop must not add a late queue entry.
+                        if batches.stopped or (batches.deadline is not None and time.monotonic() >= batches.deadline):
+                            return False
+                        return store.job(job.id).state in ('running', 'paused')
+
+                    kwargs['_keep_completed_page'] = keep_completed_page
             for key in ('max_requests', 'max_bytes', 'max_items'):
                 if limits.get(key) is not None:
                     kwargs[key] = int(limits[key])
@@ -686,8 +713,8 @@ class JobRunner:
                 try:
                     async with deadline:
                         return await proxytool.collect_to_size(
-                            workbench.conn, job.scope.collection_id, sources, [],
-                            want=want, collector=self.collect, **kwargs)
+                            workbench.conn, job.scope.collection_id, sources, inputs or [],
+                            want=want, collector=None if inputs else self.collect, **kwargs)
                 except TimeoutError:
                     if not deadline.expired():
                         raise
@@ -705,7 +732,7 @@ class JobRunner:
                 state.update({key: result[key] for key in ('raw_rows', 'blocked', 'sources_total',
                               'collection_before', 'collection_size', 'added', 'requested', 'goal_met')
                               if key in result})
-                state['sources_done'] = len(result.get('sources') or ())
+                state['sources_done'] = 0 if inputs else len(result.get('sources') or ())
                 spent = result.get('budget') or {}
                 state['requests'] = spent.get('requests', sum(item.get('attempts', 0)
                                                               for item in result.get('sources', ())))
@@ -890,10 +917,15 @@ class JobRunner:
                     frozen = (store.checkpoint(job.id, 'collection') or {}).get('state') or {}
                     if job.kind == 'run' and frozen.get('queue_ready') is not True:
                         raise jobs.Validation('private search queue unavailable')
+                active = sample or private_find or job.kind == 'run' or bool(filters.get('local_inputs'))
                 profile, revision, raw = resolve_profile(workbench, job.scope.profile_id,
-                                                         job.scope.profile_revision, active=sample or private_find or job.kind == 'run')
+                                                         job.scope.profile_revision, active=active)
                 governed = filters.get('require_robots') is True
-                if (sample or private_find or governed) and (
+                if filters.get('local_inputs'):
+                    from . import run_inputs
+                    if job.kind not in ('run', 'recheck') or not run_inputs.private(workbench.conn, job.collection_id):
+                        raise jobs.Validation('private input collection unavailable')
+                if (sample or private_find or governed or filters.get('local_inputs')) and (
                         profile != job.profile_id or revision != job.profile_revision
                         or _sample_profile_digest(raw) != job.scope.profile_digest):
                     raise jobs.Validation('sample profile changed')
@@ -1102,7 +1134,8 @@ class JobRunner:
                 current = store.job(job.id)
                 # An automation checking stored members must not replace the
                 # active gateway export or switch the operator's last profile.
-                if current.state == 'running' and not sample and not (job.kind == 'run' and filters.get('no_sources')):
+                if (current.state == 'running' and not sample and not filters.get('local_inputs')
+                        and not (job.kind == 'run' and filters.get('no_sources'))):
                     proxytool.export(workbench.conn, profile, self.data / 'exports',
                                      denylist=denylist, min_success=minimum,
                                      protocol=kwargs['protocol'],

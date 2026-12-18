@@ -43,7 +43,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from . import anonymity
 from .local_network import LocalHTTPServer as LocalHTTPServer
-from . import api_job_reads
+from . import api_job_reads, api_stability
 from .api_result_index import ResultIndex
 from .api_page_rows import (
     _MAX_MASKS_PER_COLUMN as _MAX_MASKS_PER_COLUMN,
@@ -277,6 +277,9 @@ _MAX_COUNTRY_UNION_ROWS = 131_072
 # One matching partition of a mixed fresh order, up to 1 MiB of row pointers.
 _MAX_SCOPE_ROWS = 131_072
 
+# At most one mixed-freshness order, up to 1 MiB of row references.
+_MAX_HISTORY_ROWS = 131_072
+
 # Two double columns for just the last combined selection, up to 2 MiB.
 _MAX_MEASUREMENT_ROWS = 131_072
 
@@ -309,6 +312,7 @@ class _ExportView:
         self.until = until
         self._lock = threading.Lock()
         self._orders = {}
+        self._history_order = None
         self._countries = None
         self._country_union = None
         self._subset_sorts = {}
@@ -331,6 +335,8 @@ class _ExportView:
         # A token cannot alias a newer view, even when Python reuses a row id.
         # Holding just the token in an ETag cache never retains the publication.
         self.page_epoch = object()
+        self.stability_candidates = b''
+        self.stability_cache = None
 
     def retain_indexes(self, previous, removed):
         """Dropping rows cannot change the relative order of the survivors."""
@@ -367,6 +373,32 @@ class _ExportView:
             if sort not in self._orders:
                 self._orders[sort] = tuple(sort_rows(self.fresh, sort))
             return self._orders[sort]
+
+    def history_order(self, views, sort, protocol):
+        """Reuse one mixed-freshness order within this window only.
+
+        Expiry can replace a row even when it remains visible. Never carry
+        these references across windows or cache the caller's scope or age.
+        """
+        key = (frozenset(views), sort if sort in _SORT_KEYS else None, protocol)
+        with self._lock:
+            cached = self._history_order
+        if cached is not None and cached[0] == key:
+            return cached[1]
+
+        rows = self.rows
+        if views != {'fresh', 'expired', 'unknown'}:
+            rows = [row for row in rows if row['freshness'] in views]
+        # Preserve sort-before-filter even with malformed legacy sort keys.
+        if sort in _SORT_KEYS:
+            rows = sort_rows(rows, sort)
+        if protocol:
+            rows = [row for row in rows if row.get('protocol') == protocol]
+        if rows is not self.rows and len(rows) <= _MAX_HISTORY_ROWS:
+            rows = tuple(rows)
+            with self._lock:
+                self._history_order = key, rows
+        return rows
 
     def by_protocol(self, sort, protocol):
         """Fresh rows of one supported protocol, in exactly ``ordered(sort)`` order.
@@ -1380,6 +1412,12 @@ class Exports:
                 _apply_set_state(status, fresh, rows, now=now)
             status.update(reader_state=self.reader_state, reader_detail=self.detail, available=len(fresh))
         current = _ExportView(tuple(rows), fresh, status, now, until)
+        if records is not None:
+            # Public rows omit network and credential identity. Keep only a
+            # byte of eligibility per position, never the private fields.
+            current.stability_candidates = api_stability.candidates(records, status)
+        elif old is not None:
+            current.stability_candidates = old.stability_candidates
         if shrinking and fresh:
             current.retain_indexes(old, removed)
         self._cached = current
@@ -1805,6 +1843,7 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
         self._lock = threading.RLock()
         self.started = self.clock()
         self._private_find_plans = {}
+        self._input_review_key = random_source.token_bytes(32)
         self._match_tags = {}
         self._pending_matches = {}
         self._progress_version = api_job_reads.ProgressVersion()
@@ -1978,13 +2017,20 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
 
     # -- results -----------------------------------------------------------
 
-    def _result_page(self, call, rows, status, *, now, limit=None, epoch=None):
+    @staticmethod
+    def _result_stream(status, stability):
+        stream = f'generation:{status.get("generation") or "none"}'
+        return stream if stability is None else stream + ':stable:' + stability
+
+    def _result_page(self, call, rows, status, *, now, limit=None, epoch=None, stability=None):
         limit = min(int(limit or call.query.get('limit') or 100), 1000)
         # The cursor is the only way a caller can ask for the next page; the
         # page used to be read from an ``offset`` no route declares, so
         # following ``next_cursor`` returned the first page again forever.
         offset = self._offset(call)
-        stream_id = f'generation:{status.get("generation") or "none"}'
+        stream_id = self._result_stream(status, stability)
+        if stability is not None and epoch is not None:
+            epoch = (epoch, stability)
         page = self.page(rows, stream_id, offset, limit)
         with_age = call.query.get('include_age') is not False
         if epoch is not None and status.get('reader_state') == 'ok' and call.path:
@@ -2049,6 +2095,7 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
                                            'read the published generation'))
         views = self._freshness_view(query)
         protocol = query.get('protocol')
+        indexed = protocol if protocol in PROTOCOLS and protocol != 'all' else None
         allowed = _scope_values(call.principal, 'collections')
         # Every row of this generation inside the key's scope: the per-row
         # collection check could not remove anything.
@@ -2059,7 +2106,6 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
         if views == {'fresh'} and (not countries or status.get('reader_state') == 'ok'):
             # Same rows and order as filtering ``ordered(sort)`` by protocol,
             # without one pass over the whole generation per page.
-            indexed = protocol if protocol in PROTOCOLS and protocol != 'all' else None
             country = countries[0] if len(countries) == 1 else None
             if len(countries) > 1:
                 rows = view.country_union(query.get('sort'), indexed, countries)
@@ -2130,7 +2176,9 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
         elif views == {'fresh'}:
             rows = view.ordered(query.get('sort'))
         else:
-            rows = sort_rows((row for row in view.rows if row['freshness'] in views), query.get('sort'))
+            rows = view.history_order(views, query.get('sort'), indexed)
+            if indexed:
+                query = dict(query, protocol=None)
         if countries:
             rows = view.by_country(rows, countries)
         if query.get('country'):
@@ -2300,12 +2348,22 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
             return _AgeBound(rows, checked, cutoff, (column, bound))
         return _AgeBound(rows, checked, cutoff)
 
-    def _op_results_list(self, call):
+    def _result_candidates(self, call):
+        """Apply history to the entire visible order before paging, truncation or sampling."""
         rows, view, now = self._selected_rows(call)
-        return self._result_page(call, rows, view.status, now=now, epoch=view.page_epoch)
+        stability = None
+        if call.query.get('stable_only'):
+            rows, stability = api_stability.select(
+                self, view, rows, now, _scope_values(call.principal, 'collections'),
+                _scope_values(call.principal, 'pools'))
+        return rows, view, now, stability
+
+    def _op_results_list(self, call):
+        rows, view, now, stability = self._result_candidates(call)
+        return self._result_page(call, rows, view.status, now=now, epoch=view.page_epoch, stability=stability)
 
     def _op_results_random(self, call):
-        rows, view, now = self._selected_rows(call)
+        rows, view, now, stability = self._result_candidates(call)
         status = view.status
         # The route declares ``count`` (default 1); ``limit`` is not even a
         # parameter of this route, so reading it always gave one row.
@@ -2314,13 +2372,13 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
             rows = list(rows)
         picked = random.sample(rows, min(len(rows), count)) if rows else []
         return {'items': [_copy_result(row, now) for row in picked],
-                'stream_id': f'generation:{status.get("generation") or "none"}',
+                'stream_id': self._result_stream(status, stability),
                 'next_seq': None, 'generation': status.get('generation')}
 
     def _op_results_top(self, call):
-        rows, view, now = self._selected_rows(call)
+        rows, view, now, stability = self._result_candidates(call)
         count = min(int(call.query.get('count') or 10), apiv1.MAX_PAGE_LIMIT)
-        return self._result_page(call, rows[:count], view.status, now=now, limit=count)
+        return self._result_page(call, rows[:count], view.status, now=now, limit=count, stability=stability)
 
     def _find_row(self, wanted, *, snapshot=None):
         """The published row a path segment names, or ``None``.
@@ -3200,7 +3258,12 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
                 job = None
             if job is None or job.collection_id not in allowed:
                 raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
-        if background and store.job(call.params.get('id')).cli_owned:
+        if background:
+            job = store.job(call.params.get('id'))
+            if job.scope.filters.get('local_inputs'):
+                from . import run_inputs
+                run_inputs.require_owner(job, call, self.clock())
+        if background and job.cli_owned:
             raise apiv1.ApiError('E_CONFLICT_REVISION', status=409,
                                  action=tr('Для продолжения повторите исходную команду run в терминале.',
                                            'To resume, repeat the original run command in the terminal.'))
@@ -3236,6 +3299,12 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
             return job
 
         def apply(store, job):
+            if action == 'resume' and job.scope.filters.get('local_inputs'):
+                from . import run_inputs
+                try:
+                    run_inputs.require_owner(job, call, self.clock())
+                except apiv1.ApiError:
+                    return 'owner'
             if job.cli_owned or job.scope.filters.get('interactive_recheck'):
                 return 'owner'
             if job.state == 'running':
@@ -3425,6 +3494,13 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
 
     def _op_checks_run(self, call):
         body = call.body or {}
+        if 'local_input_ids' in body:
+            for field in ('collection_id', 'profile_id', 'profile_revision'):
+                if not body.get(field) or (field == 'profile_id' and body[field] == 'unprofiled'):
+                    raise apiv1.field_error(field, 'select a private collection and a saved profile revision')
+            for field in ('no_sources', 'prioritize_sources', 'private_find', 'require_robots'):
+                if body.get(field):
+                    raise apiv1.field_error(field, 'incompatible with local_input_ids')
         if body.get('require_robots') and (
                 not body.get('no_sources') or not body.get('profile_revision')
                 or not body.get('profile_id') or body['profile_id'] == 'unprofiled'):
@@ -3507,6 +3583,13 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
                 if name in body:
                     filters[name] = body[name]
             digest = profile_id
+            if kind == 'run' and 'local_input_ids' in body:
+                from . import run_inputs
+                filters['local_inputs'] = run_inputs.selection(workbench, call, collection)
+                filters['input_owner'] = run_inputs.owner(call)
+                if profile_id != body['profile_id']:
+                    raise apiv1.field_error('profile_id', 'select the exact saved profile ID')
+                digest = jobrunner._sample_profile_digest(raw)
             if kind == 'run' and body.get('require_robots'):
                 from . import mcp_robots
                 policy_digest = mcp_robots.require(workbench.data, collection, profile_id, revision, raw)
@@ -3538,6 +3621,7 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
                     **({'collect_budget': filters['collect_budget']} if kind == 'run' else {}),
                     **({'check_as_collected': True} if filters.get('check_as_collected') else {}),
                     **({'no_sources': True} if filters.get('no_sources') else {}),
+                    **({'inputs_total': len(filters['local_inputs'])} if filters.get('local_inputs') else {}),
                     'budget': budgets}
         return self._with_workbench(action)
 

@@ -429,8 +429,15 @@ python packaging/package_managers_catalog.py --dist dist/3.2.1 --version 3.2.1 \
 
 Without `--previous`, an existing destination file stops the run. Updates
 require a higher version, an intact previous checksum list and a byte-for-byte
-match between every selected destination and its retained file. Missing files,
-links and edits, including line ending changes, stop the transfer preparation.
+match between every selected destination and its retained file. A tap update
+must keep every architecture from the previous cask. For example, if the
+previous release offered both Intel and Apple silicon, a missing Intel
+manifest stops the whole kit before writing. Supply the verified build for
+each missing architecture or stage Scoop separately. A single-architecture
+tap can add the other architecture. The check reads the generated disk image
+URLs without running Ruby.
+Missing files, links and edits, including line ending changes, stop the
+transfer preparation.
 Review any differences before retrying. The checksums detect changes but do
 not authenticate the retained kit. Recheck the destination hashes against
 `replaces` immediately before manual transfer if the checkout could have changed.
@@ -493,10 +500,46 @@ On macOS with Homebrew available on PATH, run the file loader checks with
 `PWB_TEST_BREW=1 python -m unittest -v tests.test_brew216`. This uses the
 actual `brew ruby` command with generated test metadata and deliberately
 invalid casks. It does not register a tap, download a disk image or install
-an app. A pass establishes how Homebrew interprets the manifest. Checking
-installation, upgrade and launch requires separate tests of the real builds.
+an app. A pass establishes how Homebrew interprets the manifest.
 
-`python -m unittest tests.test_package_manager_release147 tests.test_package_managers tests.test_package_managers_catalog tests.test_winget169 tests.test_distribution171 tests.test_catalog178 tests.test_scoop188 tests.test_winget197 tests.test_packaging205 tests.test_release228 tests.test_release232`
+### Exercise an offline Homebrew upgrade on macOS
+
+Use two **trusted local builds** for the host architecture with the original
+`build_macos.py` filenames. Obtain each disk image SHA-256 from its own
+trusted build record. On a Mac with Homebrew 7 and its portable Ruby already
+installed, run the following as a regular user. For example, with the two
+digests in `old_sha` and `new_sha` on Apple silicon, run
+
+```sh
+PWB_TEST_BREW_UPGRADE=1 \
+PWB_BREW_OLD=old/proxy-workbench-3.2.0-macos-arm64.dmg PWB_BREW_OLD_SHA256="$old_sha" \
+PWB_BREW_NEW=new/proxy-workbench-3.2.1-macos-arm64.dmg PWB_BREW_NEW_SHA256="$new_sha" \
+python -m unittest -v tests.test_offline245.BrewUpgradeTests
+```
+
+The test copies Homebrew into a temporary prefix under `/private/tmp` with
+private app, cache, tap and home directories. It refuses a system-wide
+`/etc/homebrew/brew.env` that could override offline settings. It checks both
+cached disk images against the supplied digests before installation. Public
+API lookups, automatic updates, Git network transports and package download
+fallback are disabled.
+
+The test runs `brew install` and `brew upgrade` using the generated test
+cask. It checks the app path, installed and bundle versions, image hash,
+code integrity and quarantine. Gatekeeper must accept the updated app before
+its executable runs with `--version`. The output must match the new version.
+A rejection fails the test even when Homebrew completed both steps. The
+test calls `brew uninstall` after a successful install, including on a later
+failure, and verifies removal of the app and its Caskroom directory.
+
+Local beta builds can exercise the install step. An ad-hoc signature can
+pass the integrity check and still fail Gatekeeper. Leave quarantine intact
+and use a Developer ID signed, notarized build for a full check. This test
+exports no cask and supplies no release or public tap approval.
+
+### Offline catalog tests
+
+`python -m unittest tests.test_offline245.TapUpgradeTests tests.test_package_manager_release147 tests.test_package_managers tests.test_package_managers_catalog tests.test_winget169 tests.test_distribution171 tests.test_catalog178 tests.test_scoop188 tests.test_winget197 tests.test_packaging205 tests.test_release228 tests.test_release232`
 runs the workflow fixture, the local generator tests and offline
 catalog creation, reproducibility, upgrade, conflict and rollback checks.
 The recovery tests stop real CLI subprocesses during apply, rollback and

@@ -231,9 +231,56 @@ A folder without a saved bookmark is ineligible.
    cleanup. A Gateway change or Desktop exit also stops the checks.
 
 Reloading the page returns to the running check or its report. The report
-stays in Desktop memory until the next review, a forgotten profile or exit.
+stays in Desktop memory until you start a new review outside the report,
+launch a connection from it, forget a profile or exit.
 The saved **Last check** and regular proxy history stay unchanged. A closure
 warning overrides any HTTP result. Verify the worker has exited before retrying.
+
+### Retry selected connection timeouts in Desktop
+
+1. In the latest finished group report, tick **Retry** beside one or more
+   profiles marked **Connection timed out before the HTTPS request**.
+   Only a timeout during the TCP connection or TLS handshake qualifies.
+   A service response (including 403, 429 or 503), a key, certificate or
+   login error, an SSH failure or an uncertain delivery never qualifies.
+   Stopped groups, expired group deadlines and unconfirmed port closures
+   disable this action for the whole report.
+2. Choose **Review selected retries**. Verify the displayed profiles and
+   the original time limit. Desktop rechecks the entire original group
+   locally, including the saved bindings for skipped profiles. A change
+   to a profile, Gateway or named progress invalidates the selection.
+   If the original review included a VPS estimate, the dialog shows the
+   corresponding original amount for each selected profile.
+3. Confirm permission and choose **Start HTTPS checks** within 60 seconds.
+   Only selected rows can send another request. The report keeps other
+   outcomes in their original order. You can [open a port](#open-one-port-from-a-finished-group)
+   for a new pass with separate approval.
+
+For named batches, a new success updates the saved progress. Selection
+for retry is available only while Desktop holds this report. After Desktop
+exits, [Resume saved checks](#save-and-resume-in-desktop) checks **every**
+unfinished slot, including earlier refusals. Review that wider scope first.
+
+### Open one port from a finished group
+
+1. Wait for the final report and confirmed port closure. Choose **Review
+   connection for** next to a passed profile. If a saved batch still has
+   work left, only a fresh pass from a selective retry is available.
+   For other profiles, [resume the batch](#save-and-resume-in-desktop)
+   first. **Passed earlier** identifies a result carried over from the
+   previous run. Its timestamp is the original check time.
+2. The usual connection form opens with the selected profile. Check the SSH
+   account, server address and port, Ed25519 fingerprint, permitted service
+   and duration. Review the check time and optional monthly estimate. For
+   a shared quote item, the amount covers the displayed number of VPS.
+   Cancel to choose a different row.
+3. Confirm permission and choose **Connect and open port** within 60 seconds.
+   Desktop checks the selected bookmark, files and Gateway state again.
+   A change requires a fresh check. Only this profile can open a new
+   listener. Use its new password and port as in [Desktop Gateway](#desktop-gateway).
+   A previous success does not verify delivery on the new port. To request
+   another HTTPS check, select the one-time option before opening the form
+   or use **Check now** after connecting.
 
 ### Save and resume in Desktop
 
@@ -418,6 +465,11 @@ the file path. The file selection clears after a successful start or page
 reload. For a [resumed check](#save-and-resume-in-desktop), select the
 current quote again to include costs for the entire original group. To
 review without costs, choose **Remove quote** before a new review.
+For [a connection from the report](#open-one-port-from-a-finished-group),
+Desktop keeps the approved provider, server count and monthly total with
+currency in memory. It shows the selected item's estimate only in the
+connection form. It does not reread the cleared file, save rates in
+bookmarks or progress, or contact a provider.
 
 **CLI.** Add `--quote` to both [batch commands](#from-the-command-line).
 
@@ -549,7 +601,8 @@ proxy-workbench ssh-port check-saved files archive web --resume daily --exact --
 
 An interrupted request may already have reached the service. Approval
 authorizes a new attempt for rows that ended with `cancelled` or `deadline`.
-A completed HTTPS `timeout` counts as a failure and stays in the report.
+Completed HTTPS `timeout` and `connect_timeout` checks count as failures
+and stay in the report.
 If cleanup is uncertain, verify that the workers exited before starting
 a new batch.
 
@@ -633,10 +686,12 @@ exit lookup or direct retry. It sends no service login or cookies.
 
 A pass requires HTTP 200 and a complete response within the My proxies
 limits of eight seconds and 262,144 body bytes. The panel shows the verdict,
-HTTP status when available, elapsed time, byte count and check time. A
-redirect, login requirement, certificate error or large page can cause a
-failed check even if SSH is working. A pass covers that root request at
-that time. Verify other paths and signed-in actions in the intended client.
+HTTP status when available, elapsed time, byte count and check time.
+The verdict `connect_timeout` identifies a connection timeout before GET.
+A generic `timeout` can include a request already sent. A redirect, login
+requirement, certificate error or large page can cause a failed check even
+if SSH is working. A pass covers that root request at that time. Verify
+other paths and signed-in actions in the intended client.
 
 ## Start a temporary private server
 
@@ -844,6 +899,18 @@ A separate Desktop test uses Chrome, synthetic saved profiles and simulated
 check results. It edits a selected quote after review, verifies that no
 check starts, then approves a two-currency estimate and resumes the single
 unfinished check. The saved profiles and progress contain no rates.
+
+A Chrome test stops a named group after one local TLS success, resumes
+only the remaining service and reviews both results after a page reload.
+It checks that separate provider totals appear on the right profiles and
+that only the confirmed row launches a new listener. Local TLS workers
+stand in for OpenSSH.
+
+A Desktop test uses Chrome and synthetic SSH profiles with a simulated
+connection timeout and local HTTP 200 and 403 responses. It verifies the
+selected retry after reload and a separately approved port for that
+profile. A transport test distinguishes a TLS connection timeout from a
+read timeout after GET.
 
 A four-profile `--exact` run in a loopback-only Linux ARM64 guest used
 OpenSSH, temporary keys and four local HTTPS services. After 200 and 403,

@@ -3455,6 +3455,9 @@
                     ],
                     "maxLength": 4096
                   },
+                  "stage_for_run": {
+                    "type": "boolean"
+                  },
                   "content": {
                     "type": "string",
                     "description": "required",
@@ -3614,6 +3617,9 @@
                       "json"
                     ],
                     "maxLength": 4096
+                  },
+                  "stage_for_run": {
+                    "type": "boolean"
                   },
                   "content": {
                     "type": "string",
@@ -7219,6 +7225,17 @@
                   "reuse_fresh": {
                     "type": "boolean"
                   },
+                  "local_input_ids": {
+                    "type": "array",
+                    "maxItems": 128,
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^job-[0-9a-f]{16}$"
+                    },
+                    "description": "Reviewed private TXT import jobs. No configured feeds or export."
+                  },
                   "require_robots": {
                     "type": "boolean"
                   },
@@ -9695,6 +9712,9 @@
                 "include_age": {
                   "type": "boolean"
                 },
+                "stable_only": {
+                  "type": "boolean"
+                },
                 "collection_id": {
                   "type": "string",
                   "maxLength": 128
@@ -9823,7 +9843,7 @@
             "bearerKey": []
           }
         ],
-        "description": "deprecated compatibility path: ?token= is accepted for reads only"
+        "description": "deprecated compatibility path: ?token= is accepted for reads only. extra permission needed: stable_only requires read.results.detail"
       }
     },
     "/v1/results/random": {
@@ -9875,6 +9895,9 @@
                 "collection_id": {
                   "type": "string",
                   "maxLength": 128
+                },
+                "stable_only": {
+                  "type": "boolean"
                 }
               }
             },
@@ -9948,7 +9971,7 @@
             "bearerKey": []
           }
         ],
-        "description": "deprecated compatibility path: ?token= is accepted for reads only"
+        "description": "deprecated compatibility path: ?token= is accepted for reads only. extra permission needed: stable_only requires read.results.detail"
       }
     },
     "/v1/results/top": {
@@ -10000,6 +10023,9 @@
                 "collection_id": {
                   "type": "string",
                   "maxLength": 128
+                },
+                "stable_only": {
+                  "type": "boolean"
                 }
               }
             },
@@ -10072,7 +10098,8 @@
           {
             "bearerKey": []
           }
-        ]
+        ],
+        "description": "extra permission needed: stable_only requires read.results.detail"
       }
     },
     "/v1/results/selection": {

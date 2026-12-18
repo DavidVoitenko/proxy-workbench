@@ -57,6 +57,8 @@
     family_stale: 'family.stale',
     family_recheck_changed: 'family.recheckChanged',
     family_export_changed: 'family.exportChanged',
+    telegram_page: 'telegramReceive.invalid',
+    telegram_page_changed: 'telegramReceive.stale',
     telegram_checks: 'telegramDesk.invalid',
     telegram_stale: 'telegramDesk.stale',
     telegram_locked: 'telegramDesk.locked',
@@ -152,7 +154,8 @@
     root.replaceChildren(node('div', 'button-row',
       button(uiLabel('personal.addMyProxies'), () => openPanel(add), 'primary'),
       button(uiLabel('personal.myProxies'), () => openPanel(list)),
-      button(fileTitle(), () => openPanel(vault))));
+      button(fileTitle(), () => openPanel(vault)),
+      button(uiLabel('telegramReceive.open'), () => openPanel(telegramReceive))));
     window.pwbProviderReplacement?.(root.firstElementChild, openPanel);
   }
   function openPanel(build) {
@@ -161,7 +164,7 @@
     status.setAttribute('role', 'status');
     panel = area;
     root.append(node('div', 'card-title',
-      node('h2', '', build === vault ? fileTitle() :
+      node('h2', '', build === telegramReceive ? uiLabel('telegramReceive.open') : build === vault ? fileTitle() :
         build === add ? uiLabel('personal.addMyProxies') : uiLabel('personal.myProxies')),
       button(uiLabel('personal.close'), reset)), status, area);
     const active = () => panel === area;
@@ -226,6 +229,78 @@
       render(data);
     }
     run(() => post('vault-status', {}), render);
+  }
+
+  function telegramReceive(area, status, run, active) {
+    const file = input('file'), preview = node('div');
+    file.accept = '.html,text/html';
+    area.append(hint(uiLabel('telegramReceive.help')), label(uiLabel('telegramReceive.file'), file), preview);
+    file.addEventListener('change', () => {
+      clearTimeout(telegramTimer);
+      preview.replaceChildren();
+      const selected = file.files[0];
+      file.value = '';
+      if (!selected) return;
+
+      async function read() {
+        try {
+          if (!selected.size || selected.size > 65536) throw new Error();
+          const page = new TextDecoder('utf-8', {fatal:true, ignoreBOM:true}).decode(await selected.arrayBuffer());
+          if (active()) return page;
+        } catch {
+          throw {code:'telegram_page'};
+        }
+        throw new Error();
+      }
+      run(async () => post('telegram-read', {page:await read()}), plan => {
+        preview.append(hint(uiLabel('telegramReceive.verified', {seconds:plan.seconds})));
+        const choices = plan.rows.map((row, index) => {
+          const box = input('checkbox');
+          const name = row.protocol === 'socks5' ? 'SOCKS5' : 'MTProto';
+          const auth = row.authenticated ? ' · ' + uiLabel('personal.withPassword') : '';
+          preview.append(label((index + 1) + '. ' + name + ' · ' + row.address + auth, box));
+          box.addEventListener('change', changed);
+          return {row, box};
+        });
+        const storage = node('select');
+        storage.append(new Option(sessionTitle(), 'session'));
+        if (plan.file_unlocked) storage.append(new Option(fileTitle(), 'file'));
+        storage.addEventListener('change', changed);
+        const owned = input('checkbox'), allow = input('checkbox'), download = input('checkbox');
+        const socks = node('div', '', hint(uiLabel('telegramReceive.socks')),
+          label('SOCKS5 · ' + uiLabel('personal.passwordStorage'), storage),
+          label(uiLabel('telegramReceive.allow'), allow));
+        const mt = node('div', '', hint(uiLabel('telegramReceive.mt')), label(uiLabel('telegramReceive.download'), download));
+        const submit = button(uiLabel('telegramReceive.import'), () => {
+          if (submit.disabled) return;
+          const select = choices.filter(c => c.box.checked).map(c => c.row.token);
+          const body = {select, storage:socks.hidden ? null : storage.value,
+            confirm:owned.checked, confirm_credentials:(socks.hidden || allow.checked) && (mt.hidden || download.checked)};
+          clearTimeout(telegramTimer);
+          preview.replaceChildren();
+          run(async () => post('telegram-import', {...body, page:await read()}), result => {
+            if (result.mtproto) saveText(result.content, 'telegram-mtproto.json');
+            status.textContent = uiLabel('telegramReceive.done', result);
+          });
+        }, 'primary');
+        function changed() {
+          owned.checked = allow.checked = download.checked = false;
+          socks.hidden = !choices.some(c => c.box.checked && c.row.protocol === 'socks5');
+          mt.hidden = !choices.some(c => c.box.checked && c.row.protocol === 'mtproto');
+          update();
+        }
+        function update() {
+          submit.disabled = (socks.hidden && mt.hidden) || !owned.checked ||
+            (!socks.hidden && !allow.checked) || (!mt.hidden && !download.checked);
+        }
+        for (const box of [owned, allow, download]) box.addEventListener('change', update);
+        preview.append(label(uiLabel('telegramReceive.owned'), owned), socks, mt, submit);
+        changed();
+        telegramTimer = setTimeout(() => {
+          if (active()) preview.replaceChildren(hint(uiLabel('telegramReceive.stale')));
+        }, plan.seconds * 1000);
+      });
+    });
   }
 
   function add(area, status, run, active) {
@@ -455,6 +530,7 @@
 
   function list(area, status, run, active, initialSelection = null) {
     showingList = true;
+    const fromSubscription = !!initialSelection?.exits;
     const selected = new Set(), target = input('url'), echo = input('checkbox');
     const pinIPv6 = input('checkbox'), pinAddress = input('text');
     pinIPv6.id = 'personal-ipv6-pin';
@@ -963,7 +1039,8 @@
       clearTimeout(udpHistoryTimer);
       ++pollVersion;
       const {summary, running, progress} = data;
-      const requested = initialSelection;
+      const exits = initialSelection?.exits;
+      const requested = exits ? null : initialSelection;
       initialSelection = null;
       if (requested) {
         const found = data.items.filter(item => item.id === requested.id);
@@ -1044,6 +1121,19 @@
       const visibleIds = new Set(ids);
       const activeId = data.listener?.id;
       const checkable = items.filter(item => item.id !== activeId && item.id !== data.listener?.via_exit_id && !['expired', 'delete_pending'].includes(item.status)).map(item => item.id);
+      if (exits) {
+        const members = new Map(exits.map(row => [row.id, row]));
+        const matched = data.items.filter(row => members.has(row.id));
+        const eligible = new Set(checkable);
+        if (matched.length !== members.size || new Set(matched.map(row => row.id)).size !== members.size ||
+            matched.some(row => !eligible.has(row.id) || row.status === 'unavailable' ||
+              row.storage !== members.get(row.id).storage || row.revision !== members.get(row.id).revision)) {
+          status.textContent = uiLabel('vpn.exitsChanged');
+          return;
+        }
+        for (const id of members.keys()) selected.add(id);
+        status.textContent = uiLabel('vpn.exitsSelected', {count:members.size});
+      }
       if (failed?.length) {
         selected.clear();
         for (const id of failed) selected.add(id);
@@ -1690,6 +1780,9 @@
           return;
         }
         const request = remaining ? {...fields, token:remaining.token, confirm:true} : {ids:chosen, ...fields};
+        if (!remaining && fromSubscription) {
+          request.expected_accesses = chosen.map(id => [byId.get(id).storage, byId.get(id).revision]);
+        }
         if (!remaining && keep.checked) {
           const batch = new Set(chosen);
           const stores = new Set(items.filter(item => batch.has(item.id)).map(item => item.storage));
@@ -1732,7 +1825,19 @@
           const time = new Date(remaining.retry_at * 1000).toLocaleString(lang);
           resumeBox.append(hint(uiLabel('resumeOwn.wait', {time})));
         }
-        resumeBox.append(node('div', 'button-row', resume, forget));
+        const actions = node('div', 'button-row', resume);
+        if (remaining.save_storage) {
+          const storage = remaining.save_storage === 'file' ? fileTitle() : systemTitle();
+          actions.append(button(uiLabel('keepCheck.saveNow'), () => {
+            if (!window.confirm(uiLabel('keepCheck.confirmNow', {storage, pending:remaining.pending}))) return;
+            run(() => post('check-save', {token:remaining.token, confirm:true}), plan => {
+              render({...data, remaining:null, saved_checks:[...(data.saved_checks || []), plan]});
+              status.textContent = uiLabel('keepCheck.savedNow');
+            });
+          }));
+        }
+        actions.append(forget);
+        resumeBox.append(actions);
         area.append(resumeBox);
       }
       const checkAll = button(uiLabel('personal.checkAllNow'), () => check(checkable));
@@ -1992,7 +2097,9 @@
           return {box, row, item:byId.get(selection.ids[row.position - 1])};
         });
         function filter() {
-          const require = {exit_ipv6:'exit', target_ipv6:'site', both_ipv6:'both'}[picker.value];
+          const require = {exit_ipv6:'exit', target_ipv6:'site', both_ipv6:'both',
+            two_exit_ipv6:'two_exit', two_target_ipv6:'two_site', two_both_ipv6:'two_both',
+            two_dual:'two_dual'}[picker.value];
           const eligible = [];
           for (const choice of choices) {
             const {box, row} = choice;
@@ -2001,12 +2108,12 @@
             if (!box.hidden) eligible.push(choice);
           }
           if (!require) {
-            panel.replaceChildren(hint(uiLabel('family.exportHelp')));
+            panel.replaceChildren(...(report.site_echo ? [hint(uiLabel('family.exportHelp'))] : []));
             return;
           }
           const all = input('checkbox'), count = hint('');
           count.setAttribute('role', 'status');
-          const download = button(uiLabel('family.exportDownload'), () => {
+          const download = button(uiLabel(report.site_echo ? 'family.exportDownload' : 'family.dualDownload'), () => {
             const chosen = eligible.filter(c => c.box.checked);
             if (!chosen.length) return;
             const credentials = chosen.some(c => c.item.auth);
@@ -2034,7 +2141,9 @@
           };
           for (const {box} of eligible) box.onchange = update;
           panel.replaceChildren(node('div', 'button-row', label(uiLabel('family.exportAll'), all), count, download));
-          if (eligible.length < report.matching_positions[picker.value].length)
+          const matches = picker.value.startsWith('two_')
+            ? report.repeated_positions[picker.value.slice(4)] : report.matching_positions[picker.value];
+          if (eligible.length < matches.length)
             panel.append(hint(uiLabel('family.exportBlocked')));
           update();
         }
@@ -2129,7 +2238,7 @@
         for (const title of [uiLabel('family.rows'), ...columns, uiLabel('personal.status')])
           head.append(node('th', '', title));
         if (!separate) output.append(totals, ...controls);
-        if (report.matching_positions) {
+        if (report.matching_positions || report.repeated_positions) {
           const picker = node('select');
           picker.append(new Option(uiLabel('family.rows') + ' · ' + fmt(report.rows.length), ''));
           const cells = new Map();
@@ -2142,20 +2251,37 @@
           if (separate) {
             for (const key of ['exit_ipv6', 'target_ipv6', 'both_ipv6', 'exit_ipv4'])
               optionFor(key, uiLabel('family.site_' + key), report.matching_positions[key]);
-          } else for (const target of [4, 6]) for (const exit of [4, 6]) {
-            const name = uiLabel('personal.targetFamily', {version:target}) + ' · ' +
-              uiLabel('personal.profileExitFamily', {version:exit});
-            optionFor(target + '-' + exit, name, report.matching_positions['target_ipv' + target]['exit_ipv' + exit]);
+          } else if (report.matching_positions) {
+            for (const target of [4, 6]) for (const exit of [4, 6]) {
+              const name = uiLabel('personal.targetFamily', {version:target}) + ' · ' +
+                uiLabel('personal.profileExitFamily', {version:exit});
+              optionFor(target + '-' + exit, name, report.matching_positions['target_ipv' + target]['exit_ipv' + exit]);
+            }
+          }
+          if (report.repeated_positions) {
+            for (const key of separate ? ['exit_ipv6', 'target_ipv6', 'both_ipv6'] : ['dual'])
+              optionFor('two_' + key, uiLabel('family.site_two_' + key), report.repeated_positions[key]);
+            const previous = [];
+            for (const row of report.rows) {
+              if (!row.previous_started) continue;
+              const note = hint(uiLabel('family.previousRun',
+                {time:new Date(row.previous_started * 1000).toLocaleString(lang)}));
+              note.hidden = true;
+              byPosition.get(row.position).cells[3].append(note);
+              previous.push(note);
+            }
+            picker.addEventListener('change', () => {
+              for (const note of previous) note.hidden = !picker.value.startsWith('two_');
+            });
+            output.append(hint(uiLabel(separate ? 'family.twoHelp' : 'family.dualHelp')));
           }
           picker.addEventListener('change', () => {
             const allowed = cells.get(picker.value);
             for (const [position, tr] of byPosition) tr.hidden = Boolean(allowed && !allowed.has(position));
           });
           output.append(label(uiLabel(separate ? 'family.siteFilter' : 'family.compare'), picker));
-          if (separate) {
-            familyExport(output, report, selection, picker, byPosition);
-            familyRecheck(output, report, selection, picker, byPosition);
-          }
+          if (separate || report.repeated_positions) familyExport(output, report, selection, picker, byPosition);
+          if (separate) familyRecheck(output, report, selection, picker, byPosition);
         }
         output.append(node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)));
       }
@@ -2753,6 +2879,13 @@
           edit.append(hint(uiLabel('family.stale')));
         else familyHistory(selection, report ? [report] : []);
       }
+      if (exits) {
+        requestAnimationFrame(() => {
+          if (!active() || !area.contains(target)) return;
+          target.scrollIntoView({block:'center', inline:'nearest'});
+          target.focus({preventScroll:true});
+        });
+      }
       if (requested) {
         const checkbox = boxes[ids.indexOf(requested.id)];
         const canEdit = requested.edit && !running && !change.disabled;
@@ -2858,6 +2991,15 @@
         !/^acc_[a-f0-9]{24}$/.test(id) || !Number.isSafeInteger(revision) || revision < 1) return;
     openPanel((area, status, run, active) => list(area, status, run, active,
       {id, revision, storage:'system', replacement:true}));
+  });
+  document.addEventListener('pwb:review-vpn-exits', event => {
+    const rows = event.detail;
+    if (currentTab !== 'sources' || document.hidden || !Array.isArray(rows) || !rows.length || rows.length > 30 ||
+        rows.some(row => typeof row?.id !== 'string' || !/^acc_[a-f0-9]{24}$/.test(row.id) ||
+          !['session','system','file'].includes(row.storage) || !Number.isSafeInteger(row.revision) || row.revision < 1) ||
+        new Set(rows.map(row => row.id)).size !== rows.length) return;
+    const exits = rows.map(({id, revision, storage}) => ({id, revision, storage}));
+    openPanel((area, status, run, active) => list(area, status, run, active, {exits}));
   });
   document.addEventListener('pwb:renewal-open', event => {
     const item = event.detail;

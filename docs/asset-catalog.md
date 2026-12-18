@@ -64,6 +64,58 @@ offline review below before approving a download.
 
 ## Prepare Desktop, Mihomo and data in one run
 
+### Prepare updates in Desktop
+
+1. Save the [asset plan and publisher key](#install-mihomo-in-desktop)
+   for Mihomo or the data set. For the installer, follow the separate
+   [Desktop mirror setup](update-mirrors.md#download-in-desktop).
+   Keep both mirror plans even if your build includes the corresponding
+   public keys. A conflicting key file blocks preparation.
+2. Wait for checks to finish. In the owner window open **Sources and your
+   own lists → Signed data releases → Prepare updates**. Select any
+   available combination of **Desktop installer**, **Mihomo archive**
+   and **Sources, checks and GeoIP**. Add the domain filter if needed.
+   The installer requires installed Desktop on a supported Mac or Windows
+   host with daily GitHub catalog checks turned off. On Linux you can
+   prepare the data set and a supported core.
+3. To fetch the installer alongside the assets, select **Download the
+   installer in parallel with signed assets** before review. Data and
+   Mihomo share one release and always run in sequence. The cache holds
+   the whole signed asset release, including any unselected files in it.
+4. Choose **Review download plan**. This step works offline. Independently
+   check the versions, publisher key fingerprints, catalog SHA-256 values,
+   mirror order, target files, Mihomo hashes and selected components.
+   Check the download mode and the plan digest. Changes require a new review.
+5. Choose **Download or resume and verify** and confirm the exact plan
+   within two minutes. Dismissing the prompt sends no mirror requests.
+   Confirmation covers one attempt. Each provider can see your IP and
+   the requested paths. **Cancel download** stops further requests after
+   those in progress finish. Review again to resume. Workbench reuses
+   verified files and checks the selected components together offline.
+6. Use **Verify selected caches offline** at any time to repeat the checks
+   without downloading missing files. Compare the reported hashes with
+   trusted values. Preparation never changes active data or starts a program.
+
+After a restart, open **Prepare updates**, repeat the component choices
+and choose **Review download plan** again. If the signed data release
+is unfinished, look for **Verified in the unfinished release** and
+**Still needed for this release**. These lists cover the signed catalog,
+including Mihomo metadata if present. The archive and Desktop installer
+have separate caches. The review reads local files without changing
+them. The previous confirmation expires when Desktop closes.
+
+Confirm the reviewed plan again to continue. Workbench rechecks the files
+and can [recover a completed write](#resume-an-interrupted-pair-download)
+or request missing data. An empty list of missing data can still require
+a final cache check or an archive download. Verify the publisher and
+version again if the plan or the reported files differ from expectations.
+
+For a separate installation review, use the [Desktop cache check](update-mirrors.md#check-the-cache-in-desktop),
+[core panel](#install-mihomo-in-desktop) or [four-part data panel](#apply-a-signed-data-set-in-desktop).
+For a set without a domain filter, use the [three-part CLI workflow](#update-sources-checks-and-geoip-together).
+
+### Prepare updates from the CLI
+
 **Source checkout.** Use `asset-catalog prepare` to fetch a Desktop
 installer, a pinned Mihomo archive and a signed data set before a
 maintenance window. Choose the components you need. The command only
@@ -110,9 +162,12 @@ waits for the Desktop task before returning or starting the sequential
 offline verification. `--verify-cache` always runs offline in the same order.
 
 An interrupted operation can leave verified files and private partial
-downloads. To continue, repeat the download with the same approval.
-A cached installer must still match the reviewed Desktop version and
-digest. Workbench refuses a conflicting or corrupt cache. Check the
+downloads. Repeat the offline plan to see `asset_progress.saved` and
+`asset_progress.remaining` when an unfinished data release matches the
+plan. These lists describe that release at review time. They do not
+authorize requests. To continue, repeat the download with the same
+approval if the plan is unchanged. A cached installer must still match
+the reviewed Desktop version and digest. Workbench refuses a conflicting or corrupt cache. Check the
 `phase`, `component` and `code` on failure. Review the plans again if
 they changed.
 
@@ -539,11 +594,17 @@ offline. Omit `--resume` and all mirrors from confirmation. A failed
 download leaves the previous selection intact. If confirmation itself
 was interrupted, repeat the preview and check `current` before retrying.
 
+If the app stopped while saving a data file, one private
+`.pwb-write-<32 lowercase hex digits>` file can remain in the unfinished
+folder. On resume Workbench can recover it when the size, SHA-256 and
+format match a missing signed object. It discards an incomplete temporary
+write and obtains the missing object again. Links, oversized temporary
+files, multiple temporary files and other unexpected entries block reuse.
+
 For a failed check, stop and confirm the key, digest and files independently.
-An unexpected file, including a temporary file left by a crash during a
-disk write, blocks reuse. After resolving the cause, omit `--resume` for a
-fresh download. This leaves the partial folder in place. Never use its
-files directly or replace a published version with it.
+After resolving the cause, omit `--resume` for a fresh download. This leaves
+the partial folder in place. Never use its files directly or replace a
+published version with it.
 
 ### Update sources, checks and GeoIP together
 
@@ -1176,6 +1237,13 @@ file. Both belong to the exact signed catalog, platform and archive hash.
 Desktop uses the same files after a new download approval. Workbench
 rechecks the release and the saved bytes before requesting the remainder.
 An expired release requires a new trusted catalog.
+
+If Desktop closed after the last byte but before the archive entered
+the cache, a complete `.part` file may have no `.resume` record. On a
+confirmed retry, Workbench checks the archive and decompressed program
+against the signed release and local pins before caching it. This takes
+no archive request. An incomplete file without a record starts from
+byte zero.
 
 - When a mirror advertises `Accept-Ranges: bytes` and supplies a strong
   ETag, Workbench saves the validator and sends it as `If-Range` only

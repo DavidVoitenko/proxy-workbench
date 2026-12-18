@@ -8,6 +8,7 @@ import re
 import secrets
 import sqlite3
 import time
+from threading import Event
 from types import SimpleNamespace
 
 from cryptography.exceptions import UnsupportedAlgorithm
@@ -346,6 +347,116 @@ def _mirror(app, payload):
             app._asset_mirror_busy = False
 
 
+def _installer_generation(app):
+    """Apply the installed Desktop mirror policy, including shutdown and source changes."""
+    service = app.version_notice.catalog
+    with service._condition:
+        if service._closed or service._pending or not service._can_use_mirror():
+            return None
+        return service._generation
+
+
+def _prepare_options(app):
+    from . import update_preflight as check, vpn_distribution as dist
+
+    try:
+        check._target(check.PRODUCT_VERSION)
+        desktop = _installer_generation(app) is not None
+    except check.Refusal:
+        desktop = False
+    try:
+        dist._pins(dist._target())
+        core = True
+    except VpnError:
+        core = False
+    return dict(ok=True, code='preparation_options', desktop=desktop, core=core)
+
+
+def _prepare(app, payload):
+    """Issue a short-lived approval for the CLI plan. Accept no client paths, keys or mirrors."""
+    from . import asset_catalog_prepare as prepare
+    from .asset_catalog_bundles import _digest
+
+    action = payload['action']
+    if action == 'prepare-options':
+        _require(payload.keys() == {'action'}, 'invalid_request')
+        return _prepare_options(app)
+
+    download = action == 'prepare-download'
+    cancel = action == 'prepare-cancel'
+    if download or cancel:
+        fields = {'action', 'ticket'}
+        if download:
+            fields.update(('confirm', 'download_sha256'))
+            _require(payload.get('confirm') is True and _digest(payload.get('download_sha256')), 'invalid_request')
+        _require(payload.keys() == fields and _digest(payload['ticket']), 'invalid_request')
+    else:
+        flags = ('desktop', 'core', 'data_set', 'with_filter', 'parallel')
+        _require(payload.keys() == {'action', *flags} and all(type(payload[k]) is bool for k in flags),
+                 'invalid_request')
+        args = SimpleNamespace(data=app.data, download=None, verify_cache=action == 'prepare-cache',
+                               **{k: payload[k] for k in flags})
+
+    with app.mutex:
+        pending = getattr(app, '_asset_prepare_review', None)
+        if cancel:
+            # Cancellation can arrive before the confirmed request, or while either branch is running.
+            current = getattr(app, '_asset_prepare_active', None) or pending
+            _require(current and secrets.compare_digest(current.ticket, payload['ticket']), 'download_plan_mismatch')
+            current.stop.set()
+            app._asset_prepare_review = None
+            return dict(ok=True, code='cancel_requested', applied=False)
+        _require(not getattr(app, '_asset_mirror_busy', False), 'prepare_busy')
+        if download:
+            _require(pending and secrets.compare_digest(pending.ticket, payload['ticket']), 'download_plan_mismatch')
+        app._asset_prepare_review = None
+        if download:
+            _require(pending.digest == payload['download_sha256']
+                     and 0 <= time.monotonic() - pending.mono < _TTL
+                     and 0 <= time.time() - pending.wall < _TTL, 'download_plan_mismatch')
+            args = pending.args
+            args.download = [pending.digest]
+        app._asset_prepare_active = pending if download else None
+        app._asset_mirror_busy = True
+
+    try:
+        generation = None
+        if args.desktop:
+            generation = pending.generation if download else _installer_generation(app)
+
+        def active():
+            _require(not download or not pending.stop.is_set(), 'download_cancelled')
+            _require(not app.running() and not getattr(app, '_gateway_closing', False), 'prepare_busy')
+            if args.desktop:
+                _require(generation is not None and _installer_generation(app) == generation,
+                         'desktop_mirror_unavailable')
+                _require(not app.version_notice.catalog.status()['checking'], 'prepare_busy')
+
+        active()
+        result = prepare.run(args, active=active)
+        with app.mutex:
+            active()
+            app._asset_prepare_active = None
+            if not result['ok']:
+                return result
+            if action == 'prepare-plan':
+                review = SimpleNamespace(args=args, generation=generation, digest=result['download_sha256'],
+                                         ticket=secrets.token_hex(32), stop=Event(),
+                                         mono=time.monotonic(), wall=time.time())
+                app._asset_prepare_review = review
+                return dict(result, ticket=review.ticket, valid_seconds=_TTL)
+            # Installation approvals belong to the separate offline review panels.
+            fields = {'desktop': ('size', 'sha256'), 'core': ('expires_at', 'archive', 'sha256'),
+                      'data_set': ('expires_at', 'assets')}
+            verified = {kind: {key: report[key] for key in fields[kind]}
+                        for kind, report in result['verified'].items()}
+            return dict(ok=True, code='updates_cached', applied=False, plan=result['plan'], verified=verified)
+    finally:
+        with app.mutex:
+            app._asset_prepare_active = None
+            app._asset_mirror_busy = False
+
+
 def _issue_ticket(app, action, pin, doc):
     review = SimpleNamespace(action=action, ticket=secrets.token_hex(32), pin=pin,
                              mono=time.monotonic(), wall=time.time())
@@ -356,6 +467,8 @@ def _issue_ticket(app, action, pin, doc):
 def _handle(app, payload):
     fields = {'action', 'public_key', 'version', 'confirm_sha256', 'files'}
     action = payload.get('action') if type(payload) is dict else None
+    if action in ('prepare-options', 'prepare-plan', 'prepare-download', 'prepare-cache', 'prepare-cancel'):
+        return _prepare(app, payload)
     if action in ('core-plan', 'core-cache', 'core-download', 'core-install',
                   'set-plan', 'set-cache', 'set-download', 'set-install',
                   'set-recover-plan', 'set-restore-plan', 'set-restore'):

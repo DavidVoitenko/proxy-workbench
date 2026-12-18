@@ -4,12 +4,28 @@
 
 [Приёмка 100 требований](acceptance-100.ru.md) · [Новые действия в исходниках](integrated-workflows.ru.md) · [English user guide](guide.md) · [Руководство на русском](guide.ru.md) · [Release history](../CHANGELOG.md)
 
-The guides cover the current checkout. The downloadable 3.1.0 builds predate private accounts, the encrypted file, version notices and live progress. Read the unreleased section of the changelog before comparing a local build with a downloaded installer.
+The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0) includes the source tree for [122 accepted requirements](confirmed-3.2.0.ru.md). Some guides cover separately built native clients, optional dependencies and platform-specific services.
 
 | Task | Guide |
 | --- | --- |
 | Install the desktop app and verify a download | [Quick start](guide.md#-quick-start) · [Signatures and checksums](signing.md) |
-| Import your own proxies and connect Webshare, Proxy-Cheap, Proxy-Seller or Decodo Residential | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
+| Import your own proxies and connect Webshare, Proxy-Cheap, Proxy-Seller, IPRoyal, Decodo Residential or Oxylabs | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
+| Deal with interrupted checks | [IPRoyal list](iproyal.md#if-a-residential-download-stops) · [Selected SSH timeouts](ssh-port.md#retry-selected-connection-timeouts-in-desktop) · [Transfer evidence](target-health.md#compare-saved-transfers-with-dns) |
+| Prepare data for other devices | [Review regional settings](region-presets.md#prepare-a-country-for-checks-assets-and-dns-lab) · [Check an Android selection](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop) · [Verify a phone report](vpn-share-tls.md#android-webview-check) |
+| Check large local lists | [Stage files on the local API](api.md#check-a-large-local-list) · [Restart a Python watch](watch-jobs.md#resume-a-typed-union-watch-in-python) · [Save a manual remainder](personal.md#continue-after-restarting-desktop) |
+| Repeat a local decision | [Recheck a trust decision](vpn-policy.md#save-and-verify-a-batch-decision) · [Compare IPv4 and IPv6 history](personal-history.md#export-two-dual-family-runs-from-the-cli-or-python) · [Check app routing on a Mac](app-routes.md#проверка-на-своём-mac) |
+| Check provider data and retry work | [Oxylabs Enterprise](oxylabs.md) · [Read large HTTP lists](run-stream-recovery.md#большой-построчный-http-список) · [Unfinished checks](target-health.md#find-checks-still-missing-after-recovery) |
+| Restore a connection | [System proxy recovery](system-proxy.md#review-recovery-on-macos-and-windows) · [Windows service recovery](vpn-windows-service.md#restart-after-an-unexpected-service-exit) |
+| Import your settings | [Private Telegram page](telegram-profile.md#import-your-own-page-in-desktop) · [Clash in FlClash](flclash-android.md) · [Base64 in Hiddify](hiddify-android.md) |
+| Use confirmed results | [Filter the API by stability](api.md#list-stable-proxies) · [Resume a named check in Desktop](personal-nodes.md#resume-a-named-check-in-desktop) · [Read a queued address](proxybroker.md#look-up-a-queued-result-by-address) |
+| Keep private access current | [Refresh in Hiddify for Android](hiddify-android.md) · [Refresh in sing-box for Android](vpn-subscription.md#refresh-a-remote-profile-in-sing-box-for-android) · [Review subscription exits](vpn-personal.md#review-a-subscriptions-original-exits) · [Parallel provider refresh](provider-adapters.md#when-several-schedules-are-due) · [Compare two counter readings](provider-invoice.md#compare-two-provider-counters) |
+| Use local ports | [Choose a CSV header](group-csv.md#use-a-clients-csv-header) · [Resume a modem port after a short outage](trusted-networks.md#resume-a-reviewed-port-after-a-brief-interruption) |
+| Continue a private search | [Named node checkpoint](personal-nodes.md#resume-a-named-cli-check) · [Stream combined matches](watch-jobs.md#watch-a-typed-union-in-python) · [Reuse an annotated report](proxybroker.md#reuse-a-saved-text-report) |
+| Confirm and export | [IPv4 and IPv6 on two runs](personal-history.md#download-proxies-that-reached-the-same-site-twice-over-both-families) · [Verified HAR download](owner-fetch.md#replay-and-download-in-desktop) · [Individual client versions](device-bundle.md#check-different-upgrades-of-the-same-client) |
+| Plan and resume a check | [Schedule preview](schedule-cli.md) · [Resume a feed](run-stream-recovery.md) · [Read combined matches in Python](watch-jobs.md#read-a-typed-union-in-python) |
+| Investigate a failed check | [Compare saved DNS and HTTPS](target-health.md#compare-a-job-with-saved-dns-replies) · [Replay a saved exchange offline](owner-fetch.md#replay-one-exchange-offline) |
+| Connect after checking | [Mixed node sources](personal-nodes.md#mix-files-and-subscriptions-in-desktop) · [Open one SSH profile](ssh-port.md#open-one-port-from-a-finished-group) |
+| Share a private setup | [Print signed instructions](device-invite.md#signed-install-guides) · [Repeat a phone check](vpn-share-tls.md#repeat-on-one-link-and-save-a-local-report) · [Server and client checks](ci-checks.md#матрица-сервера-и-клиентов) |
 | Check certificates and IPv6 | [Verified HTTPS measurements](proxybroker.md#require-verified-service-certificates) · [Certificate errors](error-messages.md) · [Desktop IPv6 verification](personal-history.md#check-a-site-and-a-separate-ipv6-echo) |
 | Use your private Android pool | [Export from Desktop or CLI](personal-vpn-android.md#export-from-workbench) · [Build for a test device](../native/android-vpn/README.md#build-a-disposable-test-apk) |
 | Recover a connection | [Mac app routes](app-routes.md#запуск-из-командной-строки-на-mac) · [Webshare request history](provider-replacement.md#recover-a-standalone-request-in-desktop) · [Linux address changes](vpn-linux-tun.md#address-changes-without-a-new-activation) |
@@ -38,7 +54,10 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Read API results | [Distinct addresses in one response](api.md#read-one-set-of-distinct-private-addresses) · [Service stops](target-health.md#read-a-service-pause-with-unfinished-checks) · [Webshare follow-up](provider-replacement.md#check-several-recorded-webshare-jobs) |
 | Verify local clients | [Mixed node list](personal-nodes.md#mix-files-and-subscriptions-in-desktop) · [Device versions](vpn-subscription.md#in-desktop) · [USB ports](trusted-networks.md#start-reviewed-ports-together) |
 | Use Desktop tools | [Telegram QR](telegram-profile.md#desktop) · [Compare a recorded GET](owner-fetch.md#recheck-one-get-through-the-second-group) |
-| Upgrade to the 3.2.0b7 preview | [Install the preview](manual.en.md#install) · [Resume a provider list](provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) · [Compare exchanges](owner-fetch.md#inspect-saved-exchanges-in-desktop) · [Telegram export](telegram-profile.md#add-mtproto-to-the-desktop-page) |
+| Connect IPRoyal | [Residential API](iproyal.md#connect-iproyal-residential-by-api) · [Datacenter export](iproyal.md#connect-a-local-export) |
+| Resume and diagnose | [Next service on a node](personal-nodes.md#resume-at-the-next-service) · [DNS and HTTPS evidence](target-health.md#compare-a-job-with-saved-dns-replies) · [Two IPv6 runs](personal-history.md#download-rows-confirmed-in-the-last-two-runs) · [HTTP judge results](proxybroker.md#filter-by-saved-http-level) |
+| Choose local settings | [Android apps](personal-vpn-android.md#choose-apps-for-one-session) · [Country mirror order](region-presets.md#compare-and-replace-mirrors-in-desktop) · [Prepare downloads](asset-catalog.md#prepare-updates-in-desktop) |
+| Upgrade to 3.2.0 | [Install 3.2.0](manual.en.md#install) · [Resume a provider list](provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) · [Compare exchanges](owner-fetch.md#inspect-saved-exchanges-in-desktop) · [Telegram export](telegram-profile.md#add-mtproto-to-the-desktop-page) |
 | Update personal VPN clients | [Import sing-box](personal-nodes.md#import-a-sing-box-json-list) · [Reissue selected profiles](device-bundle.md#reissue-different-selections-after-an-update) · [Switch Android servers](personal-vpn-android.md#switch-servers-without-disconnecting) |
 | Configure trusted downloads | [Pin publisher keys](update-mirrors.md#build-with-separate-asset-and-desktop-keys) · [Select mirrors by country](region-presets.md#choose-asset-mirrors-by-country) |
 | Check a private route | [Through a personal HTTPS proxy](personal.md#check-through-a-personal-https-proxy) · [Выходить через личный прокси](personal.ru.md#проверить-через-личный-https-прокси) · [Saved ProxyBroker JSON](proxybroker.md#reuse-a-saved-json-report) |
@@ -326,7 +345,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 - [Trust a corporate CA for a specific service](personal-ca.md), [import multiple references](integrity.md#update-several-desktop-defaults-from-local-files) or [resume Webshare updates](provider-adapters.md#resume-an-interrupted-webshare-list).
 - [Use a saved system profile](host-vpn.md), [choose an owned Tailscale exit](tailnet-exit.md), [observe changes through your own service](vpn-leaks.md) or [grant a phone pause control](phone-control.md#pause-one-limited-personal-port).
 
-The [3.2.0b7 preview](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0b7) includes the Python package and portable source archive. Platform installers still need acceptance testing.
+See [release 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0) for the Python wheel, source archive, Windows and macOS packages, and checksums.
 
 - [Recover a private search](quick-find.md), [continue a manual check](personal.md#continue-an-interrupted-manual-check) or [retry an interrupted service](outage-retry.md).
 - [Track progress for up to 50 jobs](api.md), [manage runs from n8n](n8n.md), [monitor a private pool in Home Assistant](home-assistant.md) or [give MCP a collection summary](mcp-status.md).

@@ -32,7 +32,8 @@ from urllib.parse import urlsplit, urlunsplit, urljoin, parse_qsl, urlencode
 
 import httpx
 
-from .branding import DEFAULT_REQUEST_PROFILE, PRODUCT_NAME, PRODUCT_VERSION, merge_headers, profile_digest, validate_profile
+from .branding import DEFAULT_REQUEST_PROFILE, PRODUCT_VERSION, merge_headers, profile_digest, validate_profile
+from .branding import PRODUCT_NAME as PRODUCT_NAME
 from .branding import REQUEST_PROFILES as REQUEST_PROFILES
 from .reputation import Denylist, local_denial, make_policy, result_allowed, screen_proxy, verdict_blocks
 from .maintenance import clear_runtime, exclusive_lock
@@ -45,6 +46,9 @@ from .cli_backup import (
     _retention_policy as _retention_policy,
 )
 # Preserve existing imports and overrides of the one-off check command.
+from .cli_diagnose import (
+    _cmd_diagnose, _diagnose_inputs as _diagnose_inputs, _diagnose_status as _diagnose_status,
+)
 from .cli_direct import (
     _direct_checks as _direct_checks, _direct_counters as _direct_counters,
     _direct_inputs as _direct_inputs, _direct_result as _direct_result,
@@ -58,6 +62,10 @@ from .cli_parser import (
 from .cli_pool import (
     POOL_SUBCOMMANDS as POOL_SUBCOMMANDS, _cmd_pool,
     _pool_budget as _pool_budget, _pool_watch_text as _pool_watch_text,
+)
+# Preserve existing imports and overrides of the schedule commands.
+from .cli_schedule import (
+    _cmd_schedule, _hhmm as _hhmm, parse_window as parse_window, scheduler_error,
 )
 # Preserve existing command, completion and report imports.
 from .cli_sources import (
@@ -73,7 +81,8 @@ from . import db as schema
 from . import diagnostics
 from . import export_files
 # Preserve the original import paths for CLI, API and desktop readers.
-from .export_files import EXPORT_GENERATION_RETENTION as EXPORT_GENERATION_RETENTION, export_file, export_manifest
+from .export_files import (EXPORT_GENERATION_RETENTION as EXPORT_GENERATION_RETENTION,
+                           export_file as export_file, export_manifest as export_manifest)
 from .export_files import (_restore_bytes as _restore_bytes, current_generation_name as current_generation_name,
                            prune_export_generations as prune_export_generations)
 from .export_selection import (
@@ -383,6 +392,9 @@ async def _read_bounded_body(response, budget, max_bytes, *, keep_prefix=False, 
     return bytes(body)
 
 
+_LINE_BREAK = re.compile(rb'\r\n?|\n')
+
+
 async def _read_bounded_lines(response, budget, max_bytes, max_line_bytes, on_line, *,
                              keep_prefix=False, collection_budget=None):
     remaining = max_bytes - budget['used']
@@ -407,33 +419,31 @@ async def _read_bounded_lines(response, budget, max_bytes, max_line_bytes, on_li
                 if not keep_prefix:
                     raise SourceFetchError('SOURCE_TOO_LARGE')
                 chunk, truncated = chunk[:remaining], True
-            pending.extend(chunk)
             budget['used'] += len(chunk)
             remaining -= len(chunk)
+            # Scan each incoming byte once. Searching the whole suffix for
+            # both CR and LF at every line was quadratic on LF-only uploads.
+            # Keep just an unfinished line across reads, never a body copy.
             start = 0
-            while True:
-                newline = pending.find(b'\n', start)
-                carriage_return = pending.find(b'\r', start)
-                positions = [position for position in (newline, carriage_return) if position >= 0]
-                if not positions:
-                    if len(pending) - start > max_line_bytes:
-                        if not keep_prefix:
-                            raise SourceFetchError('SOURCE_LINE_TOO_LARGE')
-                        truncated = True
-                    break
-                end = min(positions)
-                delimiter_length = 1
-                if pending[end:end + 1] == b'\r' and pending[end + 1:end + 2] == b'\n':
-                    delimiter_length = 2
-                line = bytes(pending[start:end])
-                start = end + delimiter_length
-                if len(line) > max_line_bytes:
+            for separator in _LINE_BREAK.finditer(chunk):
+                end = separator.start()
+                if len(pending) + end - start > max_line_bytes:
                     if not keep_prefix:
                         raise SourceFetchError('SOURCE_LINE_TOO_LARGE')
                     truncated = True
-                on_line(line)
-            if start:
-                del pending[:start]
+                if pending:
+                    pending.extend(chunk[start:end])
+                    on_line(bytes(pending))
+                    pending.clear()
+                else:
+                    on_line(chunk[start:end])
+                start = separator.end()
+            if len(pending) + len(chunk) - start > max_line_bytes:
+                if not keep_prefix:
+                    raise SourceFetchError('SOURCE_LINE_TOO_LARGE')
+                truncated = True
+            if start < len(chunk):
+                pending.extend(chunk[start:])
             if full and not remaining:
                 break
             if truncated and not full:
@@ -1333,6 +1343,20 @@ def _write_local_candidates(db, batch, collection_id, origin, stamp, meta_has_so
     return added
 
 
+def _insert_feed_rows(db, statement, width, rows, conflict=''):
+    """Group bound rows within the current collection transaction, in feed order."""
+    size = min(256, db.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) // width)
+    if not size:
+        raise sqlite3.OperationalError('SQLite variable limit too small')
+    marks = '(' + ','.join('?' * width) + ')'
+    pending = iter(rows)
+    written = 0
+    while group := list(islice(pending, size)):
+        sql = statement + ' VALUES ' + ','.join([marks] * len(group)) + conflict
+        written += db.execute(sql, [value for row in group for value in row]).rowcount
+    return written
+
+
 async def collect_to_size(db, collection_id, sources, inputs, *, want=0, max_items=None,
                           collector=None, on_checkpoint=None, **options):
     """Top up an existing collection. Resolve feeds only if more members are needed."""
@@ -1381,6 +1405,11 @@ async def collect_to_size(db, collection_id, sources, inputs, *, want=0, max_ite
     return result
 
 
+def _input_fingerprint(index, denylist, allow_private, detect, line_limit, max_candidates):
+    rules = ['local-v1', index, denylist.digest, allow_private, detect, line_limit, max_candidates]
+    return hashlib.sha256(json.dumps(rules).encode())
+
+
 async def _matches_local_input(handle, fingerprint, size, expected, expired):
     """Verify on the same descriptor used for parsing if the proof fails."""
     proof = fingerprint.copy()
@@ -1418,7 +1447,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                   *, preview=False, bounded_prefix=False, max_pages=DEFAULT_SOURCE_PAGES,
                   sleep=None, sample_limit=50, quiet=False,
                   max_requests=None, max_items=None, max_bytes=None, _refill_sources=None, on_checkpoint=None,
-                  _completed_feeds=None, _completed_inputs=None, _batches=None, _keep_completed_page=False):
+                  _completed_feeds=None, _completed_inputs=None, _batches=None, _keep_completed_page=False,
+                  _open_input=None):
     """Download every source and put the addresses into one collection.
 
     ``urls`` is the flat ``--sources`` list; ``plans`` is the same thing after
@@ -1659,8 +1689,9 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         # within the current write transaction, without accepting any rows.
         if len(pending) + len(rows) - index <= max_items - collection_budget['items']:
             return
-        known_members.clear()
-        batch = rows[index:index + LOCAL_ITEM_WINDOW]
+        # Keep earlier windows until commit. The join proves both rows
+        # exist in this transaction, including on migrated databases.
+        batch = rows[index:index + min(LOCAL_ITEM_WINDOW, COLLECT_WRITE_BATCH - pending_writes)]
         ids = [row[0] if replay else schema.endpoint_id(row) for row in batch]
         if not db.in_transaction:
             db.execute('BEGIN')
@@ -1669,7 +1700,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             chunk = ids[start:start + size]
             marks = ','.join('?' * len(chunk))
             known_members.update(row[0] for row in db.execute(
-                f'SELECT endpoint_id FROM membership WHERE collection_id=? AND endpoint_id IN ({marks})',
+                'SELECT m.endpoint_id FROM membership m CROSS JOIN endpoints e ON e.id=m.endpoint_id '
+                f'WHERE m.collection_id=? AND m.endpoint_id IN ({marks})',
                 (collection_id, *chunk)))
 
     def queue_candidate(proxy, country=None, source=None, seen=None):
@@ -1707,6 +1739,10 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         # whatever the flag says: only a list the user handed over locally does.
         if source == 'local' and seen is None:
             proxy = parse_local(raw)
+        elif seen is not None and raw in seen['values']:
+            # Only an exact canonical spelling already accepted from this
+            # feed can skip parsing. Denials and row counts still apply.
+            proxy = raw
         else:
             proxy = normalize(raw) if public_only else normalize_custom(raw)
         if not proxy:
@@ -1723,14 +1759,13 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             # Keep its candidates aside until the HTTP body finishes; a retry
             # may return a different list and must not leave the broken prefix
             # in the collection or its source provenance.
-            seen['values'].add(proxy)
-            seen['staged'].append(proxy)
-            if country is not None:
-                seen['staged_country'][proxy] = country
+            # One insertion-ordered map supplies deduplication, publication
+            # order and optional country claims while the response is open.
+            seen['values'][proxy] = country
             return 'accepted'
         outcome = queue_candidate(proxy, country, source, seen)
         if source and seen is not None:
-            seen['values'].add(proxy)
+            seen['values'][proxy] = None
         return outcome
 
     pending = []
@@ -1749,15 +1784,36 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         if not pending:
             return
         rows, pending = pending, []
+        # Cleanup can still checkpoint transport use after a failed write.
+        # A statement-level ABORT must not leave half a batch for that commit,
+        # or roll back measurements already waiting on the shared connection.
+        if not db.in_transaction:
+            db.execute('BEGIN')
+        db.execute('SAVEPOINT collect_feed')
+        try:
+            added = write_feed_batch(rows)
+            db.execute('RELEASE collect_feed')
+        except BaseException:
+            if db.in_transaction:
+                db.execute('ROLLBACK TO collect_feed')
+                db.execute('RELEASE collect_feed')
+            raise
+        collection_budget['items'] += added
+
+    def write_feed_batch(rows):
         ids = list(dict.fromkeys(row[1] for row in rows))
+        # The budget lookup already verified a matching endpoint and
+        # membership for an overlapping list. Still publish every source
+        # link, country claim and legacy candidate, even for manual members.
+        unchecked = [key for key in ids if key not in known_members] if known_members else ids
         existing = set()
-        size = 500 if max_items is None else min(500, db.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER))
-        for start in range(0, len(ids), size):
-            chunk = ids[start:start + size]
+        size = min(500, db.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER))
+        for start in range(0, len(unchecked), size):
+            chunk = unchecked[start:start + size]
             existing.update(row[0] for row in db.execute(
                 f'SELECT id FROM endpoints WHERE id IN ({",".join("?" * len(chunk))})', chunk))
         for _proxy, endpoint, _country, source, seen in rows:
-            if endpoint not in existing:
+            if endpoint not in known_members and endpoint not in existing:
                 existing.add(endpoint)
                 if seen is not None:
                     seen['new'] = seen.get('new', 0) + 1
@@ -1766,16 +1822,13 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         # Key order keeps the B-tree writes local; the conflict rules do not
         # depend on the order within one batch.
         rows.sort(key=lambda row: row[1])
-        # The migrated connection uses autocommit; one explicit transaction
-        # per batch keeps the write lock short for other GUI writers.
-        if not db.in_transaction:
-            db.execute('BEGIN')
         stamp = clock() if max_items is None else None
         # One endpoint entity per canonical address; the collection membership
         # is the scope, and the legacy ``candidates`` row keeps the old readers
         # working.
-        db.executemany('INSERT OR IGNORE INTO endpoints(id, canonical) VALUES (?,?)',
-                       [(endpoint, proxy) for proxy, endpoint, *_ in rows])
+        unverified = [row for row in rows if row[1] not in known_members] if known_members else rows
+        _insert_feed_rows(db, 'INSERT OR IGNORE INTO endpoints(id, canonical)', 2,
+                          ((endpoint, proxy) for proxy, endpoint, *_ in unverified))
         if country_columns:
             # A publisher's country claim is written when there is one; a list
             # without countries leaves what an earlier source or import said.
@@ -1784,19 +1837,17 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             db.executemany(f'UPDATE endpoints SET {assignments} WHERE id = ?',
                            [[country if name == 'country' else values[name] for name in country_columns]
                             + [endpoint] for _proxy, endpoint, country, *_ in rows if country])
-        db.executemany('INSERT OR IGNORE INTO candidates(proxy, endpoint_id) VALUES (?, ?)',
-                       [(proxy, endpoint) for proxy, endpoint, *_ in rows])
-        before_membership = db.total_changes
-        # ``db.add_member``, set-based.
-        db.executemany('INSERT OR IGNORE INTO membership(collection_id, endpoint_id, added_at, origin)'
-                       ' VALUES (?,?,?,?)', [(collection_id, endpoint, stamps.get(endpoint, stamp), origin)
-                                             for _proxy, endpoint, *_ in rows])
-        collection_budget['items'] += db.total_changes - before_membership
+        _insert_feed_rows(db, 'INSERT OR IGNORE INTO candidates(proxy, endpoint_id)', 2,
+                          ((proxy, endpoint) for proxy, endpoint, *_ in rows))
+        added = _insert_feed_rows(
+            db, 'INSERT OR IGNORE INTO membership(collection_id, endpoint_id, added_at, origin)', 4,
+            ((collection_id, endpoint, stamps.get(endpoint, stamp), origin)
+             for _proxy, endpoint, *_ in unverified))
         sourced = [row for row in rows if row[3]]
         if sourced:
             # How many lists offer an address: rare ones are less crowded and tend to live longer.
-            db.executemany('INSERT OR IGNORE INTO candidate_seen(proxy, source, endpoint_id) VALUES (?, ?, ?)',
-                           [(proxy, source, endpoint) for proxy, endpoint, _country, source, _seen in sourced])
+            _insert_feed_rows(db, 'INSERT OR IGNORE INTO candidate_seen(proxy, source, endpoint_id)', 3,
+                              ((proxy, source, endpoint) for proxy, endpoint, _country, source, _seen in sourced))
 
             def source_links(replay):
                 for _proxy, endpoint, _country, source, seen in sourced:
@@ -1804,25 +1855,26 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         observed = stamps.get(endpoint, stamp)
                         yield collection_id, endpoint, source, origin, observed, observed
 
-            db.executemany('INSERT OR REPLACE INTO membership_source(collection_id, endpoint_id, source_id,'
-                           ' origin, added_at, last_seen_at) VALUES (?,?,?,?,?,?)'
-                           ' ON CONFLICT(collection_id, endpoint_id, source_id) DO UPDATE SET'
-                           ' last_seen_at=excluded.last_seen_at', source_links(False))
+            links = 'membership_source(collection_id, endpoint_id, source_id, origin, added_at, last_seen_at)'
+            _insert_feed_rows(db, 'INSERT OR REPLACE INTO ' + links, 6, source_links(False),
+                              ' ON CONFLICT(collection_id, endpoint_id, source_id) DO UPDATE SET'
+                              ' last_seen_at=excluded.last_seen_at')
             # A replayed generation (a 304) restores what is missing and leaves
             # the rest as it was: nothing was seen again, so nothing is dated.
-            db.executemany('INSERT OR IGNORE INTO membership_source(collection_id, endpoint_id, source_id,'
-                           ' origin, added_at, last_seen_at) VALUES (?,?,?,?,?,?)', source_links(True))
+            _insert_feed_rows(db, 'INSERT OR IGNORE INTO ' + links, 6, source_links(True))
         # ``record_candidate_meta``, set-based.
         if meta_has_source:
-            db.executemany('''INSERT INTO candidate_meta(proxy, country, source) VALUES (?, ?, ?)
-                ON CONFLICT(proxy) DO UPDATE SET country=COALESCE(excluded.country, candidate_meta.country),
-                source=COALESCE(candidate_meta.source, excluded.source)''',
-                           [(proxy, country, source) for proxy, _endpoint, country, source, _seen in rows
-                            if country or source])
+            _insert_feed_rows(
+                db, 'INSERT INTO candidate_meta(proxy, country, source)', 3,
+                ((proxy, country, source) for proxy, _endpoint, country, source, _seen in rows if country or source),
+                ' ON CONFLICT(proxy) DO UPDATE SET country=COALESCE(excluded.country, candidate_meta.country),'
+                ' source=COALESCE(candidate_meta.source, excluded.source)')
         else:
-            db.executemany('''INSERT INTO candidate_meta(proxy, country) VALUES (?, ?)
-                ON CONFLICT(proxy) DO UPDATE SET country=COALESCE(excluded.country, candidate_meta.country)''',
-                           [(proxy, country) for proxy, _endpoint, country, *_ in rows if country])
+            _insert_feed_rows(db, 'INSERT INTO candidate_meta(proxy, country)', 2,
+                              ((proxy, country) for proxy, _endpoint, country, *_ in rows if country),
+                              ' ON CONFLICT(proxy) DO UPDATE SET country=COALESCE(excluded.country, candidate_meta.country)')
+
+        return added
 
     def commit():
         nonlocal pending_writes, goal_reached
@@ -1862,6 +1914,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         return _batches is not None and not _batches.single_job and _batches.stopped
 
     def collection_deadline_expired():
+        if _open_input and _batches is not None and _batches.stopped:
+            return True
         if (_batches is not None and _batches.deadline is not None
                 and time.monotonic() >= _batches.deadline):
             _batches.stop_readers('DEADLINE_EXCEEDED')
@@ -1871,10 +1925,10 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
     if not refill or inputs:
         publish()
     for input_index, path in enumerate(inputs, 1):
-        if collection_deadline_expired():
-            break
         if input_index > 1:
             await asyncio.sleep(0)
+        if collection_deadline_expired():
+            break
         count = invalid = blocked = 0
         input_error = None
         check_early = refill
@@ -1884,15 +1938,21 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         try:
             # Validate UTF-8 per line. A broken byte beyond a budget boundary
             # must not fail the accepted prefix when the text reader buffers ahead.
-            with Path(path).open(encoding='utf-8', errors='surrogateescape', newline='') as handle:
+            source_file = (_open_input(path) if _open_input else
+                           Path(path).open(encoding='utf-8', errors='surrogateescape', newline=''))
+            with source_file as handle:
                 if _completed_inputs is not None and handle.seekable():
-                    info = os.fstat(handle.fileno())
-                    if stat.S_ISREG(info.st_mode):
-                        rules = ['local-v1', input_index, denylist.digest, allow_private_endpoints,
-                                 detect_protocols, line_limit, max_source_candidates]
-                        fingerprint = hashlib.sha256(json.dumps(rules).encode())
+                    if _open_input:
+                        # The trusted opener returns a verified in-memory snapshot.
+                        input_size = handle.buffer.getbuffer().nbytes
+                    else:
+                        info = os.fstat(handle.fileno())
+                        input_size = info.st_size if stat.S_ISREG(info.st_mode) else None
+                    if input_size is not None:
+                        fingerprint = _input_fingerprint(input_index, denylist, allow_private_endpoints,
+                                                         detect_protocols, line_limit, max_source_candidates)
                         saved = _completed_inputs.get(input_key)
-                        if saved and saved[0] == info.st_size:
+                        if saved and saved[0] == input_size:
                             if await _matches_local_input(handle, fingerprint, *saved, collection_deadline_expired):
                                 reports.append(dict(input=f'local-input-{input_index}', rows=0, invalid=0,
                                                     blocked=0, complete=True, error=None, resumed=True))
@@ -2021,8 +2081,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             feed_digest = digests[index - 1] if _completed_feeds is not None else None
             previous_digest = (state or {}).get('profile_digest')
             changed_plan = feed_digest and previous_digest and previous_digest != feed_digest
-            seen = {'values': set(), 'new': 0, 'duplicate': 0, 'metadata': {},
-                    'defer': False, 'staged': [], 'staged_country': {}}
+            streamed = kind not in CATALOG_ADAPTER_KINDS and kind != 'geonode'
+            seen = {'values': {}, 'new': 0, 'duplicate': 0, 'metadata': {}, 'defer': streamed}
             received = recognized = status_code = 0
             reject_reasons = {}
             body_digest = None
@@ -2071,7 +2131,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                 per-source membership included -- but on a counter of its own:
                 nothing was read, so the report's read counters stay at zero.
                 """
-                replay = {'values': set(), 'new': 0, 'duplicate': 0, 'metadata': {}, 'replay': True}
+                replay = {'values': {}, 'new': 0, 'duplicate': 0, 'metadata': {}, 'replay': True}
                 after = ''
                 while True:
                     # Keyset pages, each read whole before it is written: the
@@ -2094,9 +2154,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                 """The per-source counters a page read starts from."""
                 # Only a streamed list adds addresses while it is being read;
                 # a document is parsed after its read succeeded.
-                streamed = kind not in CATALOG_ADAPTER_KINDS and kind != 'geonode'
                 return (dict(budget), count, invalid, blocked, recognized, candidate_count,
-                        endpoint_count, seen['duplicate'], set(seen['values']) if streamed else None)
+                        endpoint_count, seen['duplicate'], seen['values'].copy() if streamed else None)
 
             def restore_attempt(checkpoint):
                 nonlocal count, invalid, blocked, recognized, candidate_count, endpoint_count, parse_state
@@ -2104,32 +2163,33 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                  endpoint_count, seen['duplicate'], values) = checkpoint
                 budget.clear()
                 budget.update(saved_budget)
-                seen['staged'].clear()
-                seen['staged_country'].clear()
                 if values is not None:
-                    seen['values'] = set(values)
+                    seen['values'] = values.copy()
                 if parse_state == 'empty':
                     parse_state = 'pending'
 
             def publish_staged():
                 """Publish only a fully read streamed attempt's candidates."""
-                staged = seen['staged']
-                if not staged:
+                if not streamed:
                     return
+                staged = seen['values']
+                # Only a tight item budget needs an indexable lookahead.
+                capped = max_items is not None and len(pending) + len(staged) > max_items - collection_budget['items']
+                rows = list(staged) if capped else staged
                 index = 0
                 try:
-                    for index, proxy in enumerate(staged):
-                        if max_items is not None and index % LOCAL_ITEM_WINDOW == 0:
-                            prefetch_members(staged, index)
-                        queue_candidate(proxy, seen['staged_country'].get(proxy), key, seen)
+                    # Restart lookahead at each commit, even when a write
+                    # batch does not contain a whole number of windows.
+                    for index, proxy in enumerate(rows):
+                        if capped and pending_writes % LOCAL_ITEM_WINDOW == 0:
+                            prefetch_members(rows, index)
+                        queue_candidate(proxy, staged[proxy], key, seen)
                 except SourceFetchError:
                     # An item budget may stop publication halfway through.
                     # The accepted counter must describe the stored prefix.
-                    seen['values'].difference_update(staged[index:])
+                    while len(staged) > index:
+                        staged.popitem()
                     raise
-                finally:
-                    seen['staged'] = []
-                    seen['staged_country'].clear()
 
             def consume_candidate():
                 nonlocal candidate_count
@@ -2442,7 +2502,6 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                                 restore_attempt(checkpoint)
                             try:
                                 page_result = unread
-                                seen['defer'] = kind not in CATALOG_ADAPTER_KINDS and kind != 'geonode'
                                 try:
                                     # One slot per active attempt, including its redirects.
                                     # Neither backoff nor page pacing holds a slot.
@@ -2458,11 +2517,13 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                                     # then propagate any stop after the commit.
                                     if not _keep_completed_page or page_result is unread:
                                         raise
+                                    # The API runner decides at close time, when
+                                    # a concurrent check may have reached its goal.
+                                    if callable(_keep_completed_page) and not _keep_completed_page():
+                                        raise
                                     data = page_result
                                     if isinstance(exc, asyncio.CancelledError):
                                         interrupted = exc
-                                finally:
-                                    seen['defer'] = False
                                 publish_staged()
                                 page_url = candidate
                                 succeeded = True
@@ -5585,6 +5646,13 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     # first new verdict is written.
     completed = initial
     committed = initial
+    # Publish the first verdict and a small group even when a steady
+    # stream never goes idle. Count across batches, including resumed
+    # observations. A last result already commits in the finalizer.
+    early_commits = []
+    if _batches is not None and _batches.single_job:
+        previous_checks = _batches.summary.get('checked', 0)
+        early_commits = [n - previous_checks for n in (4, 1) if initial < n - previous_checks < total]
     dirty_batch = asyncio.Event() if job_store is not None and job_id else None
 
     def save_check_cost(counters):
@@ -5601,6 +5669,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             _batches.collect_cost()
         db.commit()
         committed = completed
+        while early_commits and committed >= early_commits[-1]:
+            early_commits.pop()
         if dirty_batch is not None:
             dirty_batch.clear()
         last_commit = time.monotonic()
@@ -6244,7 +6314,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                     # The stage has now settled its reservation and the
                     # pipeline has credited this result toward the goal.
                     if (on_checkpoint is not None and db.in_transaction
-                            and (completed - committed >= 1000 or time.monotonic() - last_commit >= 1)):
+                            and ((early_commits and completed >= early_commits[-1])
+                                 or completed - committed >= 1000 or time.monotonic() - last_commit >= 1)):
                         commit_results(run_counters())
             finally:
                 # The chain is over, so the live report is over with it.  Left
@@ -7385,6 +7456,8 @@ def management_command(args):
     action = (args.items or [''])[0]
     source_check = args.command == 'source' and action == 'check'
     try:
+        if args.command == 'schedule' and action == 'preview':
+            return _cmd_schedule(None, args, action)
         with Workbench(args.data) as workbench:
             handler = {
                 'import': _cmd_import, 'source': _cmd_source, 'api-key': _cmd_api_key,
@@ -7393,7 +7466,7 @@ def management_command(args):
                 'diagnose': _cmd_diagnose,
             }[args.command]
             return handler(workbench, args, action)
-    except WorkbenchError as exc:
+    except (WorkbenchError, scheduler_error()) as exc:
         if args.command == 'import' or source_check:
             _cli_failure(exc, 'source check' if source_check else 'import')
             _print_code(exc.code)
@@ -7405,7 +7478,7 @@ def management_command(args):
         print(tr(f'Ошибка ключа: {exc}', f'Key error: {exc}'), file=sys.stderr)
         _print_code(getattr(exc, 'code', None))
         return 2
-    except (schema.DbError, scheduler_error(), secrets_error()) as exc:
+    except (schema.DbError, secrets_error()) as exc:
         if args.command == 'import' or source_check:
             _cli_failure(exc, 'storage')
         else:
@@ -7438,11 +7511,6 @@ def _print_code(code):
     """
     if isinstance(code, str) and code:
         print(code, file=sys.stderr)
-
-
-def scheduler_error():
-    from . import scheduler
-    return scheduler.ScheduleError
 
 
 def secrets_error():
@@ -7715,93 +7783,6 @@ def active_profile_id(workbench):
     return text if row else None
 
 
-def parse_window(value):
-    """``HH:MM-HH:MM`` as local wall-clock minutes; the module owns the bounds."""
-    from . import scheduler
-    start, _, end = str(value).partition('-')
-    return scheduler.Window(_hhmm(start, 'start'), _hhmm(end, 'end'))
-
-
-def _hhmm(value, label):
-    text = str(value).strip()
-    hours, _, minutes = text.partition(':')
-    if not hours.isdigit() or not minutes.isdigit():
-        raise ValueError(f'{label}: ожидается ЧЧ:ММ, получено {text!r}')
-    return int(hours) * 60 + int(minutes)
-
-
-def _cmd_schedule(workbench, args, action):
-    """``schedule list|add|remove|enable|disable|next`` -- F15."""
-    from . import scheduler
-    engine = scheduler.Scheduler(workbench.schedules(), clock=workbench.clock)
-    if action in ('', 'list'):
-        rows = [{'id': item.id, 'kind': item.kind, 'enabled': item.enabled,
-                 'interval_minutes': item.interval_minutes, 'timezone': item.timezone}
-                for item in engine.list()]
-        return emit(args, rows, '\n'.join(
-            f"{row['id']} {row['kind']} каждые {row['interval_minutes']} мин {'вкл' if row['enabled'] else 'выкл'}"
-            for row in rows) or tr('Расписаний нет.', 'no schedules'))
-    schedule_id = args.name or ((args.items or ['', ''])[1] if len(args.items) > 1 else '')
-    if action == 'add':
-        if not schedule_id:
-            raise WorkbenchError(tr('Укажите имя расписания: --name ИМЯ', 'name the schedule: --name NAME'))
-        windows = ()
-        if args.window:
-            try:
-                windows = (parse_window(args.window),)
-            except (ValueError, scheduler.ScheduleError) as exc:
-                raise WorkbenchError(tr(f'Окно запуска неверно: {exc}',
-                                        f'the run window is invalid: {exc}'), 'E_VALIDATION_FIELD') from None
-        # The store owns the serialisation: the schedule is given as the plain
-        # mapping its schema defines, never as a runtime object.
-        payload = {'id': schedule_id, 'kind': 'interval', 'interval_minutes': args.interval,
-                   'timezone': args.timezone,
-                   'budgets': {'requests': args.budget_requests, 'bytes': args.budget_bytes}}
-        if windows:
-            payload['windows'] = [window.to_dict() for window in windows]
-        spec = engine.add(payload)
-        plan = engine.plan(spec, engine.state(spec.id), workbench.clock())
-        return emit(args, {'id': spec.id, 'next_at': plan.next_at, 'timezone': spec.timezone},
-                    tr(f'Расписание {spec.id}: следующий запуск в {spec.timezone}',
-                       f'schedule {spec.id}: next run in {spec.timezone}'))
-    if not schedule_id:
-        raise WorkbenchError(tr('Укажите расписание: --name ИД', 'name the schedule: --name ID'))
-    if action in ('remove', 'delete'):
-        engine.remove(schedule_id)
-        return emit(args, {'id': schedule_id, 'removed': True}, tr(f'Расписание {schedule_id} удалено.',
-                                                                    f'schedule {schedule_id} removed.'))
-    if action in ('enable', 'disable'):
-        # ``enabled`` is the stored setting; ``pause``/``resume`` are the runtime
-        # state.  Disabling a schedule must survive a restart, so it is written
-        # to the spec, not only to the in-memory state.
-        import dataclasses
-        spec = next((item for item in engine.list() if item.id == schedule_id), None)
-        if spec is None:
-            raise WorkbenchError(tr(f'Расписание не найдено: {schedule_id}',
-                                    f'schedule not found: {schedule_id}'))
-        enabled = action == 'enable'
-        workbench.schedules().save_spec(dataclasses.replace(spec, enabled=enabled))
-        if enabled:
-            engine.resume(schedule_id)
-        else:
-            engine.pause(schedule_id)
-    elif action == 'next':
-        spec = next((item for item in engine.list() if item.id == schedule_id), None)
-        if spec is None:
-            raise WorkbenchError(tr(f'Расписание не найдено: {schedule_id}',
-                                    f'schedule not found: {schedule_id}'))
-        plan = engine.plan(spec, engine.state(schedule_id), workbench.clock())
-        return emit(args, {'id': schedule_id, 'next_at': plan.next_at, 'reason': plan.reason,
-                           'timezone': spec.timezone},
-                    tr(f'Следующий запуск: {plan.next_at} ({plan.reason})',
-                       f'next run: {plan.next_at} ({plan.reason})'))
-    else:
-        raise WorkbenchError(tr(f'Неизвестное действие schedule: {action}',
-                                f'unknown schedule action: {action}'))
-    return emit(args, {'id': schedule_id, 'action': action}, tr(f'Расписание {schedule_id}: {action}',
-                                                                  f'schedule {schedule_id}: {action}'))
-
-
 def _cmd_profile(workbench, args, action):
     """``profile list|show`` -- named check profiles."""
     store = workbench.profiles()
@@ -7844,145 +7825,6 @@ def _cmd_preset(workbench, args, action):
         f"{row['id']} v{row['version']} {row['capability']} {row['verification']} "
         f"{'live=' + str(row['live_checked_on']) if row['live_checked_on'] else 'live=never'} "
         f"{len(row['probes'])} проб" for row in rows) or tr('Наборы не найдены.', 'no sets found'))
-
-
-def _diagnose_inputs(workbench, args):
-    """The pieces every diagnostic reads: stored rows, export status, source reports."""
-    from . import diagnostic_read
-
-    status = _diagnose_status(workbench)
-    conn = workbench.conn
-    profile = diagnostic_read.select_profile(conn, workbench.data, status)
-    latest = diagnostic_read.iter_latest(conn, profile) if profile else ()
-    rows = (row for row in latest if row is not None)
-    sources = []
-    report = Path(args.data) / 'sources-report.json'
-    if report.is_file():
-        try:
-            sources.append(json.loads(report.read_text(encoding='utf-8')))
-        except (OSError, ValueError):
-            sources = []
-    return profile, rows, status or {}, sources
-
-
-def _diagnose_status(workbench):
-    """Return {} before publication and None when the publication is broken."""
-    exports = Path(workbench.data) / 'exports'
-    try:
-        manifest = export_manifest(exports)
-        if manifest:
-            target = export_file(exports, 'status.json', generation=manifest['generation'])
-        else:
-            # A compatibility copy can belong to a different generation.
-            if (exports / 'current.json').exists() or (exports / 'generations').is_dir():
-                return None
-            target = exports / 'status.json'
-            if not target.is_file():
-                return {}
-        status = json.loads(target.read_text(encoding='utf-8'))
-    except (OSError, ValueError, RecursionError):
-        return None
-    if not isinstance(status, dict):
-        return None
-    if manifest:
-        profile = status.get('profile')
-        if (not isinstance(profile, str) or not profile.strip()
-                or status.get('generation') not in (None, manifest['generation'])
-                or status.get('profile_id') not in (None, profile)
-                or manifest.get('profile') not in (None, profile)
-                or manifest.get('profile_id') not in (None, profile)):
-            return None
-    return status
-
-
-def _cmd_diagnose(workbench, args, action):
-    """``diagnose funnel|zero|control|health|bundle`` -- F10, F25.
-
-    The diagnostic layer was written and tested, and the product never called it:
-    `build_bundle`, `health_report`, `build_funnel`, `explain_zero`, `check_control`
-    and `fixture_recipe` appeared in `tests/` and nowhere else, and the module's
-    only use in the product was `diagnostics.classification(exc)`.  So a user
-    asking "why did I get zero proxies" had a traceback and nothing else.  Every
-    report reads local data. Only an explicit control runs network checks.
-    """
-    from . import diagnostics
-    if action in ('', 'funnel', 'zero', 'bundle'):
-        # Pin profile selection, ranking and all payload batches to one snapshot.
-        with workbench.conn as conn:
-            conn.execute('BEGIN')
-            profile, rows, status, sources = _diagnose_inputs(workbench, args)
-            sample = []
-
-            def measurements():
-                for row in rows:
-                    if action == 'bundle' and len(sample) < diagnostics.DEFAULT_BUNDLE_SAMPLE:
-                        sample.append(row)
-                    yield row
-
-            funnel = diagnostics.build_funnel(measurements(), status=status, sources=sources)
-    if action in ('', 'funnel'):
-        body = funnel.to_dict()
-        text = '\n'.join(
-            [tr(f'Профиль: {profile or "—"}; состояние: {body.get("set_state") or "—"}; '
-                f'остановка: {body.get("stop_reason") or "—"}',
-                f'profile: {profile or "—"}; state: {body.get("set_state") or "—"}; '
-                f'stop: {body.get("stop_reason") or "—"}')]
-            + [f'  {stage}: {json.dumps(value, ensure_ascii=False, default=str)}'
-               for stage, value in (body.get('stages') or {}).items()])
-        return emit(args, body, text)
-    if action == 'zero':
-        zero = diagnostics.explain_zero(funnel)
-        # One shape either way: `zero` is the explanation or null, never a body
-        # that changes type depending on the outcome.
-        if zero is None:
-            return emit(args, {'zero': None},
-                        tr('Нулевой результат не объясняется: в воронке есть прошедшие строки.',
-                           'the empty result is not explained: some rows passed the funnel'))
-        return emit(args, {'zero': zero.to_dict()}, zero.render())
-    if action == 'control':
-        config = target_config(args, denylist=Denylist.empty()) if (args.url or args.config) else None
-        targets = (config or {}).get('targets') or ()
-        limits = diagnostics.ControlLimits(max_redirects=0, request_profile=(config or {}).get('request_profile'))
-        started = workbench.clock()
-        verdict = diagnostics.check_control(targets=targets, limits=limits)
-        finished = workbench.clock()
-        body = verdict.to_dict()
-        if config:
-            from . import target_health_history
-            target_health_history.save_control(workbench.conn, config, args.profile_id, args.profile_revision,
-                                               body, started, finished)
-        return emit(args, body, tr(
-            f'Контроль: {body.get("state")} ({body.get("checked")} проверок, {body.get("code")})',
-            f'control: {body.get("state")} ({body.get("checked")} checks, {body.get("code")})'))
-    if action == 'health':
-        body = diagnostics.health_report(version=PRODUCT_VERSION,
-                                         schema_version=schema.SCHEMA_VERSION,
-                                         max_age_seconds=MIN_FRESHNESS_SECONDS).to_dict()
-        # `HealthCheck.to_dict()` answers with the boolean `ok`; there is no
-        # `state` field, so asking for it made every check look like a problem
-        # and a healthy database reported "5 checks, 5 problems".  `state` is
-        # accepted as an alias so a check that grows one keeps working.
-        problems = [item for item in body.get('checks', [])
-                    if not (item.get('ok', item.get('state') == 'ok'))]
-        return emit(args, body, tr(
-            f'Здоровье: проверок {len(body.get("checks", []))}, проблем {len(problems)}',
-            f'health: {len(body.get("checks", []))} checks, {len(problems)} problems'))
-    if action == 'bundle':
-        bundle = diagnostics.build_bundle(
-            environment={'product': PRODUCT_NAME, 'version': PRODUCT_VERSION},
-            status=status, rows=sample, row_total=funnel.entry(), sources=sources, funnel=funnel,
-            zero=diagnostics.explain_zero(funnel))
-        target = Path(args.data) / 'diagnostics' / 'bundle.json'
-        atomic(target, bundle.to_json())
-        return emit(args, {'path': str(target), 'redactions': bundle.redactions,
-                           'schema_version': bundle.schema_version,
-                           'sample_size': bundle.sample_size,
-                           'total_size': bundle.total_size,
-                           'truncated': bundle.truncated},
-                    tr(f'Диагностический пакет: {target} (выводов {len(bundle.redactions)})',
-                       f'diagnostic bundle: {target} ({len(bundle.redactions)} redactions)'))
-    raise WorkbenchError(tr(f'Неизвестное действие diagnose: {action}',
-                            f'unknown diagnose action: {action}'), 'E_VALIDATION_FIELD')
 
 
 def _cmd_geo(workbench, args, action):
@@ -8156,6 +7998,9 @@ def _dispatch(p, args, resources=None):
     if args.command == 'test':
         return test_proxies(args)
     os.umask(0o077)
+    if args.command == 'schedule' and args.items[:1] == ['preview']:
+        # A proposed schedule never opens or locks the workspace.
+        return management_command(args)
     if args.command == 'backup' and args.last_good:
         # Reads only standalone backup pairs, including from read-only media.
         # No live database, denylist or workspace lock. Recovery checks the

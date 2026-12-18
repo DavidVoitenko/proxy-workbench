@@ -110,9 +110,15 @@ The file contains the private index, notes, credentials and any linked provider 
 For [IPRoyal Datacenter](iproyal.md#connect-a-local-export), select the
 local export and its protocol under **Providers**. Keep the plaintext
 export private. Changing the file invalidates an outstanding approval.
-For the four remote providers, use the following steps.
 
-1. Open **Sources → Providers**. Select Webshare, Proxy-Cheap, Proxy-Seller or Decodo Residential and choose where to store the account. Enter the API key. Proxy-Cheap also requires the API secret. **Preview list** retrieves the list without checking individual proxies.
+For [IPRoyal Residential](iproyal.md#connect-iproyal-residential-by-api),
+use the API token and select HTTP or SOCKS5 for your sub-users. Review
+the counts before connecting. A saved account can be refreshed even
+after restarting the app.
+
+For the remote providers, use the following steps.
+
+1. Open **Sources → Providers**. Select Webshare, Proxy-Cheap, Proxy-Seller, IPRoyal Residential or Decodo Residential and choose where to store the account. Enter the API key. Proxy-Cheap also requires the API secret. **Preview list** retrieves the list without checking individual proxies.
 2. Review the counts and select **Connect and import** within two minutes. Existing logins from other providers and manual entries are protected.
 3. Refresh manually or enable hourly sync. Each provider has its own setting. A reduction in list size needs manual approval. Proxy-Cheap and Proxy-Seller also require approval if an ID disappears and a different ID replaces it. The previous list stays available on a provider failure. Stop the private gateway before replacing its login.
 4. **Disconnect account** removes the selected provider credential and keeps the remaining rows as manual entries. If deletion is pending, unlock the OS vault and retry cleanup. Encrypted entries only sync while the file is open.
@@ -264,6 +270,17 @@ and reloads histories when the run finishes.
    **Keep unfinished checks after restarting Desktop**, start the manual
    check and confirm. Session-only entries and mixed selections cannot be
    saved. Each persistent store holds one unfinished plan.
+
+   If the connection dropped before you chose this option, you can still
+   choose **Save unfinished checks before quitting** in **My proxies**.
+   Confirm the count and storage before starting another manual check,
+   locking the file or quitting. This saves only the pending entries from
+   the original selection, even after several interruptions. It keeps the
+   original check settings as a fingerprint, the stricter provider limits
+   and any service delay. Saving sends no request and starts no checks.
+   A changed pending account or another saved plan in that store blocks
+   saving. The existing plan stays intact.
+
 2. After restarting, unlock the encrypted file if you used it. Open
    **My proxies** and choose the same saved profile or re-enter the site,
    response requirements, reference, exit lookup setting and interval.

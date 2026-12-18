@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Русский](guide.ru.md) · [All guides](README.md)
 
-## New in the development checkout
+## New in 3.2.0
 
 In **Gateway**, [check your own IP or a published exit](connection-review.md#check-my-ip-or-a-measured-exit).
 Online lookups require explicit permission to share the address. In **Results**,
@@ -256,7 +256,7 @@ These features are included in [version 3.1.0](https://github.com/DavidVoitenko/
 
 ## 🧭 The eight tabs
 
-**In development after 3.1.0.** New installs start with four tabs. Use **Advanced mode** for all eight. Under **Sources → Add my proxies**, paste a list or choose a text file. You can [check, manage and use separate logins on the same address](personal.md).
+**3.2.0.** New installs start with four tabs. Use **Advanced mode** for all eight. Under **Sources → Add my proxies**, paste a list or choose a text file. You can [check, manage and use separate logins on the same address](personal.md).
 
 | Tab | What you do there |
 | --- | --- |
@@ -287,10 +287,10 @@ Choose the build for your system. The [latest release](https://github.com/DavidV
 
 | System | Install or run | Requirements |
 | --- | --- | --- |
-| **macOS, Apple Silicon** | Download `proxy-workbench-3.1.0-macos-arm64.dmg`; drag the app into Applications. | No Python needed |
-| **macOS, Intel** | Download `proxy-workbench-3.1.0-macos-x86_64.dmg`; drag the app into Applications. | No Python needed |
-| **Windows x64** | Run `proxy-workbench-3.1.0-windows-x64-setup.exe`; a portable ZIP and separate CLI `.exe` are also available. | No Python needed |
-| **Linux, or any OS with Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0` then `proxy-workbench` | Python 3.11+, Git and [pipx](https://pypa.io/pipx/) |
+| **macOS, Apple Silicon** | Download `proxy-workbench-3.2.0-macos-arm64.dmg`; drag the app into Applications. | No Python needed |
+| **macOS, Intel** | Download `proxy-workbench-3.2.0-macos-x86_64.dmg`; drag the app into Applications. | No Python needed |
+| **Windows x64** | Run `proxy-workbench-3.2.0-windows-x64-setup.exe`; a portable ZIP and separate CLI `.exe` are also available. | No Python needed |
+| **Linux, or any OS with Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.2.0` then `proxy-workbench` | Python 3.11+, Git and [pipx](https://pypa.io/pipx/) |
 | **Source checkout** | `Start.bat` on Windows, `Start.command` on macOS, or `./run.sh` on Linux. | Python 3.11+ |
 | **Docker server/NAS** | Set distinct `PROXY_WORKBENCH_API_TOKEN` and `PROXY_WORKBENCH_GATEWAY_TOKEN` and run `docker compose up -d --build` with [`compose.yml`](../compose.yml). | Docker; headless CLI/API/gateway, no GUI |
 
@@ -695,7 +695,7 @@ docker run -d --name pw-gateway --user "$(id -u):$(id -g)" -p 127.0.0.1:8899:889
   -v "$PWD/data:/app/data" proxy-workbench gateway --host 0.0.0.0 --lan
 ```
 
-The [GitHub Container Registry image](https://github.com/DavidVoitenko/proxy-workbench/pkgs/container/proxy-workbench) is available as `ghcr.io/davidvoitenko/proxy-workbench:3.1.0` and `ghcr.io/davidvoitenko/proxy-workbench:latest`.
+The [GitHub Container Registry image](https://github.com/DavidVoitenko/proxy-workbench/pkgs/container/proxy-workbench) is available as `ghcr.io/davidvoitenko/proxy-workbench:3.2.0` and `ghcr.io/davidvoitenko/proxy-workbench:latest`.
 
 ## 📁 Where your data lives
 

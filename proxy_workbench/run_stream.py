@@ -110,6 +110,9 @@ class RunStream:
         was not sealed yet. A spent balance then refuses nothing and must not
         be reported as a budget stop. A changed plan or rule needs a new read.
         """
+        if self.job.scope.filters.get('local_inputs'):
+            from . import run_inputs
+            return run_inputs.settled(self.workbench.data, self.job, self.sources)
         feeds = self.sources.get('completed_feeds')
         return isinstance(feeds, list) and self.runner._feeds_settled(feeds)
 

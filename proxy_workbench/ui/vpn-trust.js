@@ -37,6 +37,42 @@
     return box;
   }
 
+  const classes = ['own', 'verified', 'untrusted'];
+  const needsRepeat = row => row.classes.own.reasons.some(reason =>
+    ['stale_canary', 'measurements_required', 'latest_canary_failed'].includes(reason));
+  function batch(report) {
+    const box = node('section');
+    const numbers = rows => rows.slice(0, 20).map(n => '#' + n).join(', ') + (rows.length > 20 ? ' …' : '');
+    if (report.comparison) {
+      const previous = report.comparison;
+      box.append(node('strong', '', text(previous.expired ? 'reviewExpired' : 'reproduced', previous)));
+      if (previous.changed_exits.length) {
+        box.append(hint(text('changedRows', {rows:numbers(previous.changed_exits)})));
+      }
+    }
+    for (const name of classes) {
+      const count = report.exits.filter(row => row.classes[name].next_check === 'review').length;
+      box.append(node('p', '', text('classTotal', {name:text(name), count, blocked:report.exits.length - count})));
+    }
+    const repeat = report.exits.filter(needsRepeat).map(row => row.number);
+    if (repeat.length) box.append(hint(text('repeatRows', {rows:numbers(repeat)})));
+    if (!report.screening_fresh) box.append(hint(text('renewScreening')));
+    if (report.review) {
+      const save = node('button', 'button light', text('saveReview'));
+      save.type = 'button';
+      const record = report.review;
+      save.addEventListener('click', () => {
+        if (!panel.open || !save.isConnected) return;
+        const link = node('a');
+        link.download = 'exit-review.json';
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(record)], {type:'application/json'}));
+        try { link.click(); } finally { setTimeout(() => URL.revokeObjectURL(link.href), 5000); }
+      });
+      box.append(hint(text('saveInfo', {at:new Date(record.checked_at_ms).toISOString()})), save);
+    }
+    return box;
+  }
+
   function show(report, area) {
     const exits = report.exits;
     const choose = node('select');
@@ -47,11 +83,15 @@
       hint(text(report.sensitive === null ? 'unknown' : report.sensitive ? 'sensitive' : 'ordinary')),
       hint([text(report.rule ? 'rule' : 'noRule', {number: report.rule}),
         text(report.screening_fresh ? 'screening' : 'expired', {age: report.screening_age_seconds})].join(' · ')),
-      node('label', '', text('position'), choose), detail);
+      batch(report), node('label', '', text('position'), choose), detail);
+    const changed = new Set(report.comparison?.changed_exits);
     for (const row of exits) {
       const state = row.excluded ? 'excluded' :
         Object.values(row.classes).some(item => item.next_check === 'review') ? 'review' : 'blocked';
-      choose.add(new Option('#' + row.number + ' · ' + text(state), String(row.number)));
+      const labels = ['#' + row.number, text(state)];
+      if (changed.has(row.number)) labels.push(text('rowChanged'));
+      if (needsRepeat(row)) labels.push(text('rowRepeat'));
+      choose.add(new Option(labels.join(' · '), String(row.number)));
     }
     function render() {
       const row = exits[choose.selectedIndex];
@@ -59,7 +99,7 @@
         hint(text(row.latest_age_seconds === null ? 'missing' : 'latest', row)));
       if (row.history_excluded) detail.append(node('strong', '', text('historyExcluded')));
       if (row.quarantine) detail.append(quarantine(row));
-      for (const name of ['own', 'verified', 'untrusted']) {
+      for (const name of classes) {
         const entry = row.classes[name];
         const more = entry.route_reasons.filter(code => !entry.reasons.includes(code));
         const group = node('section', '', node('h4', '', text(name) + ' · ' + text(entry.next_check)));
@@ -99,6 +139,14 @@
     const transport = field('transport', 'select');
     for (const value of ['tcp', 'udp', 'quic']) transport.add(new Option(value.toUpperCase(), value));
     const digest = field('digest', 'text');
+    const review = field('savedReview');
+    const remove = node('button', 'button light', text('forgetReview'));
+    remove.type = 'button';
+    remove.addEventListener('click', () => {
+      review.value = '';
+      invalidate();
+      review.focus();
+    });
     const run = node('button', 'button primary', text('check'));
     const clear = node('button', 'button light', text('clear'));
     run.type = clear.type = 'button';
@@ -106,16 +154,19 @@
     status.setAttribute('role', 'status');
     const result = node('div');
     panel.replaceChildren(title, hint(text('scope')), hint(text('private')), hint(text('files')),
-      fields, node('div', 'button-row', run, clear), status, result);
+      fields, hint(text('reviewHelp')), node('div', 'button-row', run, remove, clear), status, result);
     const limit = 32 * 1024 * 1024;
     function invalidate() {
       ++epoch;
       result.replaceChildren();
-      const files = [policy, reference, measurements, history, blocklist].flatMap(input => [...input.files]);
+      remove.hidden = !review.files.length;
+      const files = [policy, reference, measurements, history, blocklist, review].flatMap(input => [...input.files]);
       const error = history.files.length > 8 ? 'tooMany' :
         policy.files[0]?.size > 131072 ? 'invalid_policy' :
         reference.files[0]?.size > 4194304 ? 'invalid_reference' :
         digest.value && !/^[0-9a-f]{64}$/.test(digest.value) ? 'badDigest' :
+        review.files[0]?.size > 65536 ? 'invalid_review' :
+        review.files.length && !digest.value ? 'review_pin_required' :
         files.reduce((size, file) => size + file.size, 0) > limit ? 'tooLarge' :
         app.value && !/^[a-z][a-z0-9_-]{0,62}$/.test(app.value) ? 'badApp' :
         /[?#@\s]/.test(target.value) ? 'invalid_target' : '';
@@ -140,14 +191,18 @@
       run.disabled = true;
       status.textContent = text('checking');
       try {
-        const [rules, baseline, current, list, earlier] = await Promise.all([
+        const [rules, baseline, current, list, earlier, saved] = await Promise.all([
           read(policy.files[0]), read(reference.files[0]), read(measurements.files[0]),
-          blocklist.files.length ? read(blocklist.files[0]) : null, Promise.all([...history.files].map(read))
+          blocklist.files.length ? read(blocklist.files[0]) : null, Promise.all([...history.files].map(read)),
+          review.files.length ? read(review.files[0]) : null
         ]);
         if (view !== epoch || !panel.open) return;
         const payload = {target:target.value, app:app.value, transport:transport.value, policy:rules,
           reference:baseline, measurements:current, blocklist:list, history:earlier};
-        if (digest.value) payload.reference_sha256 = digest.value;
+        if (digest.value) {
+          payload.reference_sha256 = digest.value;
+          payload.review = saved;
+        }
         if (new Blob([JSON.stringify(payload)]).size > limit) {
           status.textContent = text('tooLarge');
           return;
@@ -162,7 +217,10 @@
         const code = error?.code;
         const known = ['invalid_policy', 'ambiguous_rules', 'unsafe_rule', 'invalid_blocklist',
           'history_exit_missing', 'history_newer_than_current', 'invalid_reference',
-          'invalid_measurements', 'network_mismatch', 'reference_digest_mismatch'];
+          'invalid_measurements', 'network_mismatch', 'reference_digest_mismatch',
+          'invalid_target', 'invalid_review', 'review_pin_required', 'review_scope_changed',
+          'review_reference_changed', 'review_policy_changed', 'review_history_changed',
+          'review_measurements_changed', 'review_rules_changed', 'review_blocklist_changed'];
         status.textContent = text(known.includes(code) ? code : 'failed');
       } finally {
         if (view === epoch) run.disabled = false;

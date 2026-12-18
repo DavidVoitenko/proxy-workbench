@@ -123,6 +123,20 @@ def baseline(previous, version):
     return old, files
 
 
+def check_cask_upgrade(previous, version, images):
+    """Read only the fixed URL stanzas of our previous cask. Never evaluate Ruby."""
+    urls = [line.strip() for line in previous.splitlines() if line.lstrip().startswith(b'url ')]
+    known = {}
+    for arch in pm.MAC_ARCHES:
+        image = f'{pm.PRODUCT}-{version}-macos-{arch}.dmg'
+        known[f'url "{pm.release_url(version, image)}"'.encode()] = arch
+    if not urls or len(set(urls)) != len(urls) or set(urls) - known.keys():
+        raise pm.PackageManagerError('Cannot determine previous Homebrew architectures')
+    missing = {known[url] for url in urls} - images.keys()
+    if missing:
+        raise pm.PackageManagerError('Homebrew update missing disk images for: ' + ', '.join(sorted(missing)))
+
+
 def prepare(dist, version, out, *, tap=None, bucket=None, previous=None):
     roots = {target: root for target, root in [('homebrew', tap), ('scoop', bucket)] if root is not None}
     if not roots:
@@ -156,6 +170,8 @@ def prepare(dist, version, out, *, tap=None, bucket=None, previous=None):
         elif data is None or sha(data) != digests.get(relative):
             raise pm.PackageManagerError(f'Conflict: {root / name} does not match the previous kit')
         else:
+            if target == 'homebrew':
+                check_cask_upgrade(data, old, report['targets'][target]['artifacts'])
             report['replaces'][relative] = digests[relative]
         staged[relative] = generated[source]
 

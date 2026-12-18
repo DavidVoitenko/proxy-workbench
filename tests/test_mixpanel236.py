@@ -137,7 +137,7 @@ class MixedPanel(unittest.TestCase):
             self.assertFalse(self.plan(sources=bad)['ok'])
         for fields in (dict(path=a[0]), dict(add_conf=c), dict(add_subscription=[b]),
                        dict(serve='1'), dict(serve='1,2'), dict(serve=False), dict(output='file'),
-                       dict(target='owner.invalid,other.invalid')):
+                       dict(target='owner.invalid,owner.invalid')):
             self.assertFalse(self.plan(**fields)['ok'])
         for action in ('preview', 'tun_preview', 'android_preview'):
             self.assertFalse(self.plan(action)['ok'])

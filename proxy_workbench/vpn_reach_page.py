@@ -41,6 +41,11 @@ _PAGE = """<!doctype html>
 <h1 id="title">Check HTTPS access</h1>
 <p id="intro"></p>
 <p id="scope" class="note" data-ports=""></p>
+<label id="series" hidden><span id="roundLabel"></span>
+  <select id="rounds" autocomplete="off">
+    <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+  </select>
+</label>
 <noscript>Enable JavaScript for this check. Для проверки нужен JavaScript.</noscript>
 <div class="actions">
   <button type="button" class="primary" id="check" disabled>Check connection</button>
@@ -72,7 +77,12 @@ _SCRIPT = r"""(() => {
       scope: 'This only checks two-way HTTPS access. It does not test your VPN or internet connection or grant control of either device.',
       check: 'Check connection',
       variants: 'Check all listed ports',
-      ports: 'Allow one check on each of these HTTPS ports on this server:',
+      ports: 'Check these HTTPS ports on this server',
+      roundLabel: 'Number of checks · IPv4',
+      sequence: 'Repeated checks run in order. Each extra port has one second to reply. The owner receives each report separately.',
+      shortTimeout: 'No reply within one second',
+      last: 'Showing the last check. Ask the owner for all results.',
+      interrupted: 'The series stopped. Check with the owner to see which reports arrived.',
       confirmed: 'Confirmed',
       missing: 'No confirmation',
       timeout: 'No reply within 5 seconds',
@@ -105,7 +115,12 @@ _SCRIPT = r"""(() => {
       scope: 'Проверяется только двусторонняя связь по HTTPS. Проверка не тестирует VPN или доступ в интернет и не даёт прав управления устройствами.',
       check: 'Проверить связь',
       variants: 'Проверить все указанные порты',
-      ports: 'Разрешите разовую проверку каждого из этих HTTPS-портов на этом сервере:',
+      ports: 'Проверить эти порты HTTPS на этом сервере',
+      roundLabel: 'Число проверок · IPv4',
+      sequence: 'При повторах порты проверяются по очереди. На ответ каждого дополнительного порта даётся секунда. Владелец получает отдельный отчёт о каждой проверке.',
+      shortTimeout: 'За секунду ответ не получен',
+      last: 'Показана последняя проверка. Все результаты доступны у владельца.',
+      interrupted: 'Серия прервана. Уточните у владельца, какие отчёты получены.',
       confirmed: 'Связь подтверждена',
       missing: 'Нет подтверждения',
       timeout: 'За 5 секунд ответ не получен',
@@ -135,7 +150,7 @@ _SCRIPT = r"""(() => {
   };
   const id = name => document.getElementById(name);
   const controller = new AbortController();
-  let ports = [], results = [], observations = [];
+  let ports = [], results = [], observations = [], rounds = 1;
   let sending = null, attempted = false, restored = false, leaving = false;
   let checkId, savedAttempt;
   let report = null, timer, deadline, wallDeadline;
@@ -143,7 +158,7 @@ _SCRIPT = r"""(() => {
   const remaining = () => Math.min(deadline - now(), wallDeadline - Date.now());
   const active = () => !controller.signal.aborted && remaining() > 0;
   const canSend = () => state === 'retry' || state === 'ready';
-  const failure = () => ports.length ? (attempted ? 'unknown' : 'unsent') : 'failed';
+  const failure = () => rounds > 1 ? 'interrupted' : ports.length ? (attempted ? 'unknown' : 'unsent') : 'failed';
   let state = ticket ? '' : 'invalid';
   function render() {
     const lang = id('language').value === 'ru' ? 'ru' : 'en';
@@ -152,11 +167,15 @@ _SCRIPT = r"""(() => {
     document.title = text.title + ' · Proxy Workbench';
     for (const key of ['title','intro','scope','check']) id(key).textContent = text[key];
     if (ports.length) {
+      id('series').hidden = !ticket;
+      id('roundLabel').textContent = text.roundLabel;
       const label = ticket ? text.ports : text.savedPorts;
       id('scope').textContent += ' ' + label + ' ' + [location.port, ...ports].join(', ') + '.';
+      if (ticket && id('rounds').value !== '1') id('scope').textContent += ' ' + text.sequence;
       id('check').textContent = state === 'retry' ? text.resend : state === 'ready' ? text.send : text.variants;
       const note = id('delivery');
       note.textContent = state === 'partial' ? text.repeat : '';
+      if (results.length && rounds > 1) note.textContent = text.last + ' ' + note.textContent;
       if (canSend()) {
         const seconds = Math.max(0, Math.ceil(remaining() / 1000));
         note.textContent = text.remaining + ' · ' + seconds + (lang === 'ru' ? ' с.' : ' s.');
@@ -235,7 +254,7 @@ _SCRIPT = r"""(() => {
     if (signal.aborted || response.status !== 200 || response.redirected ||
         response.url !== endpoint.href) throw new Error();
     const result = await response.json();
-    const size = path === '/check/resume' ? 3 : path === '/check/begin' && ports.length ? 2 : 1;
+    const size = path === '/check/resume' ? 3 : ((path === '/check/begin' && ports.length) || payload.next_round) ? 2 : 1;
     if (signal.aborted || !result || typeof result !== 'object' ||
         Array.isArray(result) || Object.keys(result).length !== size) throw new Error();
     return result;
@@ -247,14 +266,16 @@ _SCRIPT = r"""(() => {
     const request = new AbortController();
     const cancel = () => request.abort();
     controller.signal.addEventListener('abort', cancel, {once:true});
-    const end = now() + 5000, wallEnd = Date.now() + 5000;
-    const timer = setTimeout(cancel, 5000);
+    const wait = rounds > 1 ? 1000 : 5000;
+    const timeout = rounds > 1 ? 'shortTimeout' : 'timeout';
+    const end = now() + wait, wallEnd = Date.now() + wait;
+    const timer = setTimeout(cancel, wait);
     try {
       const result = await exchange('/check/proof', {id}, port, request.signal);
-      if (now() >= end || Date.now() >= wallEnd) return {reason:'timeout'};
+      if (now() >= end || Date.now() >= wallEnd) return {reason:timeout};
       return token(result.proof) ? {value:result.proof} : {reason:'invalidReply'};
     } catch (error) {
-      if (request.signal.aborted) return {reason:'timeout'};
+      if (request.signal.aborted) return {reason:timeout};
       return {reason:error instanceof TypeError ? 'unavailable' : 'invalidReply'};
     } finally {
       clearTimeout(timer);
@@ -263,18 +284,36 @@ _SCRIPT = r"""(() => {
   }
 
   async function prepare() {
+    if (ports.length) rounds = Number(id('rounds').value);
+    if (![1, 2, 3].includes(rounds)) throw new Error();
     const first = exchange('/check/begin', ports.length ? {ticket, confirm_variants:true} : {ticket});
     ticket = '';
     render();
-    const {challenge, id} = await first;
-    if (!token(challenge) || !active()) throw new Error();
-    if (!ports.length) return {challenge};
-    if (typeof id !== 'string' || id.length !== 32 || !/^[a-f0-9]+$/.test(id)) throw new Error();
-    checkId = id;
-    const replies = await Promise.all(ports.map(port => proof(port, id)));
-    if (!active()) throw new Error();
-    observations = replies.map(reply => reply.reason);
-    return {challenge, proofs:replies.map(reply => reply.value ?? null), recover:true};
+    let turn = await first;
+    for (let index = 1; index <= rounds; index++) {
+      const {challenge, id} = turn;
+      if (!token(challenge) || !active()) throw new Error();
+      if (!ports.length) return {challenge};
+      if (typeof id !== 'string' || id.length !== 32 || !/^[a-f0-9]+$/.test(id)) throw new Error();
+      if (index === 1) checkId = id; // Reload is bound to the original session.
+      const replies = [];
+      if (rounds === 1) {
+        replies.push(...await Promise.all(ports.map(port => proof(port, id))));
+      } else {
+        for (const port of ports) {
+          if (!active() || document.hidden) throw new Error();
+          replies.push(await proof(port, id));
+        }
+      }
+      if (!active()) throw new Error();
+      const proofs = replies.map(reply => reply.value ?? null);
+      if (index === rounds) {
+        observations = replies.map(reply => reply.reason);
+        return {challenge, proofs, recover:true};
+      }
+      if (document.hidden) throw new Error();
+      turn = await exchange('/check/finish', {challenge, proofs, next_round:true});
+    }
   }
 
   // Only authenticated ciphertext and its MAC occupy the current history
@@ -296,7 +335,7 @@ _SCRIPT = r"""(() => {
     try {
       const key = await crypto.subtle.importKey('raw', await derive('aes'), 'AES-GCM', false, ['encrypt']);
       const iv = crypto.getRandomValues(new Uint8Array(12));
-      const plain = JSON.stringify({checkId, ports, report, observations, sent, wallDeadline,
+      const plain = JSON.stringify({checkId, ports, rounds, report, observations, sent, wallDeadline,
                                     until:performance.timeOrigin + deadline});
       const data = await crypto.subtle.encrypt({name:'AES-GCM', iv, additionalData:entry()}, key, encode(plain));
       const packet = new Uint8Array([...iv, ...new Uint8Array(data)]);
@@ -341,6 +380,7 @@ _SCRIPT = r"""(() => {
       clearTimeout(timer);
       checkId = data.checkId;
       ports = data.ports;
+      rounds = data.rounds;
       report = data.report;
       observations = data.observations;
       savedAttempt = attempted = data.sent;
@@ -446,6 +486,10 @@ _SCRIPT = r"""(() => {
     }
     id('language').value = navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en';
     id('language').addEventListener('change', render);
+    if (ports.length) {
+      id('rounds').value = '1';
+      id('rounds').addEventListener('change', render);
+    }
     id('check').addEventListener('click', check);
     if (saved && !controller.signal.aborted) restore(history.state);
     else render();

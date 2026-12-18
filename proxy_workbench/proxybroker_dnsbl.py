@@ -1,13 +1,11 @@
 """Offline DNSBL evidence for the private ProxyBroker adapter."""
 from __future__ import annotations
 
-import hashlib
 import ipaddress
-import json
 from urllib.parse import urlsplit
 
 from . import core, reputation
-from .route_policy import unique_fields
+from .proxybroker_history import observation_digest
 
 
 def zones(values):
@@ -65,38 +63,9 @@ class Screen:
                     or answer.get('queried', True) is not True or answer.get('address') is not None
                     or any(answer.get(key) is not None for key in ('error', 'code', 'error_code'))):
                 return None
-        if (type(row.get('job_id')) is not str or not row['job_id'] or not row.get('endpoint_id')
-                or type(row.get('valid_until')) not in (int, float)
-                or type(row.get('profile_revision')) is not int or type(row.get('access_revision')) is not int):
-            return None
-        # No lookup by address alone. The full results key plus job also disambiguates
-        # older schemas that retained several measurements for one endpoint.
-        stored = self.conn.execute("""
-            SELECT o.id, o.verdict, r.payload FROM results r JOIN observations o ON o.id=r.observation_id
-            WHERE r.profile_id=? AND r.profile_revision=? AND r.access_id=? AND r.access_revision=?
-              AND r.endpoint_id=? AND r.job_id=? AND r.profile=r.profile_id
-              AND o.job_id=r.job_id AND o.endpoint_id=r.endpoint_id AND o.profile_id=r.profile_id
-              AND o.profile_revision=r.profile_revision AND o.started_at=r.checked_at
-              AND r.checked_at=? AND r.valid_until=?""", (
-                row['profile_id'], row['profile_revision'], row['access_id'], row['access_revision'],
-                row['endpoint_id'], row['job_id'], row['checked_at'], row['valid_until'])).fetchone()
-        if not stored or type(stored[0]) is not str or not stored[0]:
-            return None
         try:
             ipaddress.ip_address(urlsplit(row['proxy']).hostname)
-            observed = json.loads(stored[1], object_pairs_hook=unique_fields)
-            if type(observed) is not dict:
-                return None
-            # record_observation may attach ASN metadata solely to the history copy.
-            observed.pop('observed_asn', None)
-            payload = json.dumps(observed, sort_keys=True, allow_nan=False)
-            if payload != json.dumps(row, sort_keys=True, allow_nan=False):
-                return None
-            if stored[1] != stored[2]:
-                # quick-find decoded the current payload with ordinary JSON semantics.
-                # Reject conflicting keys even if the last value matches the observation.
-                json.loads(stored[2], object_pairs_hook=unique_fields)
-        except (TypeError, ValueError, RecursionError):
+        except ValueError:
             return None
-        digest = hashlib.sha256(json.dumps([stored[0], payload]).encode()).hexdigest()
-        return digest, at + core.DEFAULT_MAX_AGE_SECONDS
+        digest = observation_digest(self.conn, row)
+        return (digest, at + core.DEFAULT_MAX_AGE_SECONDS) if digest else None

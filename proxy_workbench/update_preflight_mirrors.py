@@ -214,6 +214,22 @@ def _installer(sources, candidate, pin, artifact, stage, deadline, guard):
         flags |= os.O_CREAT | os.O_EXCL
     opened = None
     keep = False
+
+    def current_file():
+        ref, fd = stage._entry(partial)
+        current = os.stat(ref, dir_fd=fd, follow_symlinks=False)
+        dist._safe(current)
+        if not os.path.samestat(opened, current):
+            raise check.Refusal('changed_during_check')
+        return current
+
+    def after_publish(exc_type, exc, traceback):
+        # The stage's ExitStack still holds the cache directory open here.
+        if exc_type is None:
+            if check._file_stamp(current_file()) != verified:
+                raise check.Refusal('changed_during_check')
+            os.unlink(name, dir_fd=directory)
+
     try:
         with os.fdopen(os.open(name, flags, 0o600, dir_fd=directory), 'r+b') as output:
             info = os.fstat(output.fileno())
@@ -234,19 +250,49 @@ def _installer(sources, candidate, pin, artifact, stage, deadline, guard):
                     prefix.save(checkpoint, stage, identity, partial, opened, output)
                     keep = True
                 raise
+            output.flush()
+            os.fsync(output.fileno())
         stage.check()
-        with dist._read(partial) as (source, info), stage.write(artifact) as target:
-            if not os.path.samestat(opened, info):
-                raise check.Refusal('changed_during_check')
-            dist._verify(source, candidate.size, candidate.sha256, 'artifact_mismatch', target)
+        try:
+            with dist._read(partial) as (source, info), stage.write(artifact) as target:
+                if not os.path.samestat(opened, info):
+                    raise check.Refusal('changed_during_check')
+                dist._verify(source, candidate.size, candidate.sha256, 'artifact_mismatch', target)
+        except (OSError, KeyboardInterrupt):
+            # A failed second copy can be retried after freeing disk space.
+            keep = True
+            raise
+        stage.check()
+        original = check._verify_package(artifact, candidate)
+        verified = check._file_stamp(info)
+        # Keep the complete, separately verified input until the atomic rename.
+        # A retry authenticates the catalog again and hashes this file from zero.
+        stage.stack.push(after_publish)
+        keep = True
+        return original
     finally:
         if opened is not None:
-            current = os.stat(name, dir_fd=directory, follow_symlinks=False)
-            dist._safe(current)
-            if not os.path.samestat(opened, current):
-                raise check.Refusal('changed_during_check')
+            current_file()
             if not keep:
                 os.unlink(name, dir_fd=directory)
+
+
+def _interrupted_folder(folder):
+    """Recognize only private scratch layouts. Never open or publish their contents."""
+    dist._safe(folder.lstat(), directory=True)
+    names = {path.name for path in folder.iterdir()}
+    if names and names != {_CATALOG}:
+        packages = names - {_CATALOG, _PIN}
+        if _CATALOG not in names or len(packages) != 1:
+            return False
+        package, = packages
+        version, _, suffix = package.removeprefix('proxy-workbench-').partition('-')
+        if (not package.startswith('proxy-workbench-') or not check.VERSION.fullmatch(version)
+                or suffix not in check.TARGETS):
+            return False
+    for name in names:
+        dist._safe((folder / name).lstat())
+    return True
 
 
 def _highest(cache, stage=None):
@@ -263,13 +309,8 @@ def _highest(cache, stage=None):
             dist._safe(info)
             if info.st_size <= _MAX_RESUME:
                 continue
-        if re.fullmatch(r'\.pwb-kit-[0-9a-f]{32}', folder.name):
-            # A killed worker can leave its catalog behind during the transfer.
-            # Never follow links, consume that catalog or treat it as a release.
-            dist._safe(folder.lstat(), directory=True)
-            if {p.name for p in folder.iterdir()} == {_CATALOG}:
-                dist._safe((folder / _CATALOG).lstat())
-                continue
+        if re.fullmatch(r'\.pwb-kit-[0-9a-f]{32}', folder.name) and _interrupted_folder(folder):
+            continue
         saved = folder.name.removeprefix('v')
         if not folder.name.startswith('v') or not check.VERSION.fullmatch(saved):
             raise check.Refusal('invalid_cache')
@@ -332,9 +373,7 @@ def _fetch(args, *, guard=None):
             candidate = candidates[name]
             check._check_schema(candidate, db.SCHEMA_VERSION)
             artifact = root / name
-            _installer(sources, candidate, args.confirm_sha256, artifact, stage, deadline, guard)
-            stage.check()
-            original = check._verify_package(artifact, candidate)
+            original = _installer(sources, candidate, args.confirm_sha256, artifact, stage, deadline, guard)
             # Authenticate the final on-disk catalog again after assembling the installer.
             _, final = check._read_pointer(catalog, expected_sha256=args.confirm_sha256)
             check._verify_catalog(final, public, require_newer=True)
@@ -581,7 +620,7 @@ def inspect_cache(data):
 
 
 def _stage(args):
-    from . import desktop_updates as updates, workspace_transfer as transfer
+    from . import desktop_updates as updates, update_preflight_recovery as recovery, workspace_transfer as transfer
 
     version, pin = args.stage_version, args.confirm_sha256
     name = _request(version, pin)
@@ -624,6 +663,7 @@ def _stage(args):
             if not os.path.lexists(folder):
                 # Creating updates/ changes the workspace inventory. Take a fresh guard afterwards.
                 with transfer._stopped_source_guard(data) as (_, stopped):
+                    recovery._read_settings(data)
                     stopped()
                     recheck()
                     folder.mkdir(mode=0o700)
@@ -632,6 +672,7 @@ def _stage(args):
                     stopped()
                     recheck()
 
+                recovery._read_settings(data)
                 ready()
                 _publish(source, folder, candidate, pin, ready)
         except (VpnError, transfer.WorkspaceTransferError) as exc:

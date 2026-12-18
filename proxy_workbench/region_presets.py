@@ -209,8 +209,12 @@ def _latest(folder):
     return folder / max(names)
 
 
+def _release_name(revision, digest):
+    return f"{revision:016d}-{digest}.json"
+
+
 def _filename(payload, raw):
-    return f"{payload['revision']:016d}-{hashlib.sha256(raw).hexdigest()}.json"
+    return _release_name(payload['revision'], hashlib.sha256(raw).hexdigest())
 
 
 def _stored_release(path, public_key):
@@ -700,6 +704,14 @@ class _Parser(argparse.ArgumentParser):
         raise PresetError('invalid_arguments')
 
 
+class _Once(argparse.Action):
+    """A joint approval must identify just one workspace, release and local selection."""
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest, None) is not None:
+            raise PresetError('invalid_arguments')
+        setattr(namespace, self.dest, values)
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = _Parser(prog='python -m proxy_workbench.region_presets', description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True)
@@ -708,6 +720,20 @@ def _parser() -> argparse.ArgumentParser:
     signer.add_argument('--output', required=True)
     signer.add_argument('--public-key', required=True)
     signer.add_argument('--key-stdin', required=True, action='store_true')
+    prepare = commands.add_parser('prepare', allow_abbrev=False,
+                                  help='Review check options, asset mirrors and a saved DNS Lab selection offline')
+    prepare.add_argument('--data', required=True, action=_Once)
+    prepare.add_argument('--public-key', required=True, action=_Once, help='Independent Ed25519 public key in hex')
+    prepare.add_argument('--country', required=True, action=_Once)
+    prepare.add_argument('--language', choices=_LANGUAGES, action=_Once)
+    prepare.add_argument('--revision', required=True, type=int, action=_Once, help='Reviewed installed revision')
+    prepare.add_argument('--sha256', required=True, action=_Once, help='Approved SHA-256 of the signed release')
+    prepare.add_argument('--local-profile', nargs=4, metavar=('ID', 'INPUT', 'SELECTION', 'BINDING_SHA256'),
+                         required=True, action=_Once, help='One previously approved local DNS Lab selection')
+    prepare.add_argument('--ca-file', required=True, action=_Once)
+    prepare.add_argument('--confirm-credentials', action='store_true', help='Allow reading a private input with a login')
+    prepare.add_argument('--confirm-plan', metavar='HEX', action=_Once,
+                         help='Approve preview_sha256 and replace the mirror order only. No checks or downloads')
     for name in ('verify', 'install', 'show', 'select', 'update', 'export-dns', 'import-dns', 'asset-mirrors'):
         command = commands.add_parser(name, allow_abbrev=False)
         command.add_argument('--public-key', required=True, help='Independent Ed25519 public key in hex')
@@ -750,6 +776,9 @@ def main(argv=None):
         args = _parser().parse_args(argv)
         if args.command == 'sign':
             result = sign(args.file, args.output, args.public_key)
+        elif args.command == 'prepare':
+            from . import region_mirrors
+            result = region_mirrors.prepare(args)
         elif args.command == 'asset-mirrors':
             from . import region_mirrors
             result = region_mirrors.run(args)

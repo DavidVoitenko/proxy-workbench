@@ -1,0 +1,198 @@
+"""Reviewed, credential-free import chunks for the local check worker.
+
+Only the import journal can name a file. The request names an import job,
+never a directory, filename or provider URL.
+"""
+from __future__ import annotations
+
+from contextlib import contextmanager
+import hashlib
+import hmac
+import io
+import json
+import os
+import re
+import stat
+
+from . import apiv1, importer, jobs
+
+
+def authorize(principal, now, *, commit=True):
+    if principal.kind != 'api_key':
+        raise apiv1.ApiError('E_AUTH_PERMISSION', status=403)
+    apiv1.require_permission(principal, 'import.read', now)
+    if commit:
+        apiv1.require_permission(principal, 'import.commit', now)
+
+
+def owner(call):
+    return hashlib.sha256(call.principal.key_id.encode()).hexdigest()
+
+
+def require_owner(job, call, now):
+    authorize(call.principal, now)
+    apiv1.require_permission(call.principal, 'jobs.submit', now)
+    if job.scope.filters.get('input_owner') != owner(call):
+        raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
+
+
+def private(conn, collection):
+    return conn.execute("SELECT 1 FROM collections WHERE id=? AND kind='private' AND archived_at IS NULL",
+                        (collection,)).fetchone() is not None
+
+
+@contextmanager
+def _directory(data, *, create=False):
+    # Fail closed on platforms without descriptor-relative no-follow opens.
+    if os.name != 'posix' or os.open not in os.supports_dir_fd:
+        raise OSError('private file storage unavailable')
+    flags = os.O_DIRECTORY | os.O_RDONLY | os.O_NOFOLLOW
+    root = os.open(data, flags)
+    try:
+        if create:
+            try:
+                os.mkdir('run-inputs', 0o700, dir_fd=root)
+            except FileExistsError:
+                pass
+        folder = os.open('run-inputs', flags, dir_fd=root)
+        try:
+            info = os.fstat(folder)
+            if info.st_uid != os.geteuid() or info.st_mode & 0o077:
+                raise OSError('private directory required')
+            yield folder
+        finally:
+            os.close(folder)
+    finally:
+        os.close(root)
+
+
+def _name(identifier):
+    if not isinstance(identifier, str) or not re.fullmatch('job-[0-9a-f]{16}', identifier):
+        raise jobs.Validation('invalid local input')
+    return identifier + '.txt'
+
+
+def _write(data, identifier, content):
+    with _directory(data, create=True) as folder:
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+        with os.fdopen(os.open(_name(identifier), flags, 0o600, dir_fd=folder), 'wb') as stream:
+            stream.write(content)
+            stream.flush()
+            os.fchmod(stream.fileno(), 0o400)
+            os.fsync(stream.fileno())
+        os.fsync(folder)
+
+
+def prepare(service, workbench, call, plan, *, commit):
+    authorize(call.principal, service.clock(), commit=commit)
+    if not private(workbench.conn, plan.collection_id):
+        raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
+    if plan.format != 'txt' or plan.mode != 'merge' or call.body.get('allow_partial') or 'mapping' in call.body:
+        raise apiv1.field_error('stage_for_run', 'use complete TXT chunks in merge mode')
+    keep = plan.keep
+    if plan.partial or not keep or len(keep) > 500_000:
+        raise apiv1.field_error('content', 'supply 1 to 500000 valid credential-free addresses')
+    content = ''.join(row.canonical + '\n' for row in keep).encode()
+    if len(content) > importer.MAX_IMPORT_BYTES:
+        raise apiv1.field_error('content', 'split the list into smaller chunks')
+    metadata = dict(input_owner=owner(call), input_sha256=hashlib.sha256(content).hexdigest(),
+                    input_size=len(content), allow_private_endpoints=not plan.policy.public_only,
+                    source_digest=plan.source_digest)
+    proof = json.dumps([plan.collection_id, plan.collection_revision, metadata], sort_keys=True).encode()
+    digest = hmac.new(service._input_review_key, proof, hashlib.sha256).hexdigest()
+    result = dict(collection_id=plan.collection_id, stage_for_run=True,
+                  allow_private_endpoints=not plan.policy.public_only, counts=plan.counts, input_bytes=len(content))
+    if not commit:
+        return dict(result, state='preview', preview_digest=digest)
+    offered = call.body.get('preview_digest', '')
+    if not re.fullmatch('[0-9a-f]{64}', offered):
+        raise apiv1.ApiError('E_CONFLICT_REVISION', status=409)
+    # A committed receipt can be replayed after a service restart. A new
+    # write always requires a preview signed by this service instance.
+    metadata['input_review'] = hashlib.sha256(offered.encode()).hexdigest()
+    scope = jobs.Scope(plan.collection_id, 'unprofiled', 1, filters=metadata)
+    identity = json.dumps([call.principal.key_id, plan.collection_id, call.idempotency_key])
+    key = 'stage:' + hashlib.sha512(identity.encode()).hexdigest()
+    store = workbench.jobs()
+    with store._write():
+        try:
+            job = store.submit('import', scope, idempotency_key=key)
+        except jobs.IdempotencyConflict:
+            raise apiv1.ApiError('E_CONFLICT_IDEMPOTENCY', status=409) from None
+        if job.state == 'queued':
+            if (call.expected_revision not in (None, plan.collection_revision)
+                    or not hmac.compare_digest(digest, offered)
+                    or importer.collection_revision(workbench.conn, plan.collection_id) != plan.collection_revision
+                    or not private(workbench.conn, plan.collection_id)):
+                raise apiv1.ApiError('E_CONFLICT_REVISION', status=409)
+            store.start(job.id)
+            _write(workbench.data, job.id, content)
+            store.finish(job.id, state='succeeded', reason_code=jobs.CODE_OK)
+    return dict(result, state='staged', job_id=job.id, local_input_id=job.id)
+
+
+def selection(workbench, call, collection):
+    """Pin only the metadata of import jobs owned by this key and collection."""
+    authorize(call.principal, workbench.clock())
+    identifiers = call.body['local_input_ids']
+    if (not all(isinstance(value, str) and re.fullmatch('job-[0-9a-f]{16}', value) for value in identifiers)
+            or len(set(identifiers)) != len(identifiers)):
+        raise apiv1.field_error('local_input_ids', 'expected distinct staged import IDs')
+    if not private(workbench.conn, collection):
+        raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
+    inputs = []
+    store = workbench.jobs()
+    for identifier in identifiers:
+        try:
+            job = store.job(identifier)
+        except jobs.JobNotFound:
+            raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404) from None
+        meta = job.scope.filters
+        if (job.kind != 'import' or job.state != 'succeeded' or job.collection_id != collection
+                or meta.get('input_owner') != owner(call)):
+            raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
+        inputs.append((identifier, meta['input_size'], meta['input_sha256'], meta['allow_private_endpoints']))
+    if len({item[3] for item in inputs}) != 1:
+        raise apiv1.field_error('local_input_ids', 'use one endpoint policy for the whole run')
+    return inputs
+
+
+@contextmanager
+def open_input(data, item):
+    identifier, size, expected, _ = item
+    with _directory(data) as folder:
+        flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+        fd = os.open(_name(identifier), flags, dir_fd=folder)
+    with os.fdopen(fd, 'rb') as stream:
+        info = os.fstat(fd)
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or info.st_nlink != 1
+                or info.st_mode & 0o377 or info.st_size != size or size > importer.MAX_IMPORT_BYTES):
+            raise jobs.Validation('private input unavailable')
+        # Parse only the exact bytes verified here. Even a concurrent
+        # in-place edit after this point cannot change the approved input.
+        content = stream.read(size + 1)
+    if len(content) != size or hashlib.sha256(content).hexdigest() != expected:
+        raise jobs.Validation('private input changed')
+    with io.TextIOWrapper(io.BytesIO(content), encoding='utf-8', newline='') as handle:
+        yield handle
+
+
+def settled(data, job, saved):
+    """Even with zero remaining bytes, distinguish EOF from a cancelled prefix."""
+    from . import proxytool as engine
+    inputs = job.scope.filters['local_inputs']
+    proofs = saved.get('completed_inputs') or {}
+    if len(proofs) != len(inputs):
+        return False
+    denylist = engine.load_local_denylist(data)
+    if denylist.error:
+        return False
+    for index, item in enumerate(inputs, 1):
+        digest = engine._input_fingerprint(index, denylist, item[3], False, engine.DEFAULT_SOURCE_MAX_LINE_BYTES,
+                                           engine.DEFAULT_SOURCE_MAX_CANDIDATES)
+        with open_input(data, item) as stream:
+            while chunk := stream.buffer.read(256 * 1024):
+                digest.update(chunk)
+        if proofs.get(str(index)) != [item[1], digest.hexdigest()]:
+            return False
+    return True

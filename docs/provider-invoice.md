@@ -6,6 +6,74 @@ This comparison reads the saved [account ledger](provider-budget.md).
 It does not contact the provider, open a payment page, change a quota or
 edit a session.
 
+## Compare two provider counters
+
+Open **Sources → Compare provider counters** or use the same button in
+**Traffic by account**. This works with [IPRoyal Residential](iproyal.md#connect-iproyal-residential-by-api),
+IPRoyal Datacenter and other providers when you have cumulative usage
+**for each login**. Two logins may share one endpoint. Keep their readings
+separate. Do not divide a shared total among logins or use remaining quota.
+
+1. Select the storage and provider label. Enter the UTC times when you
+   took the two readings. Use a completed interval up to 366 days long.
+   The start is inclusive and the end exclusive. Keep both readings in
+   one counter period, with no reset or change of login.
+2. Choose one unit and decimal separator for both readings. KB, MB and GB
+   use powers of 1000. KiB, MiB and GiB use powers of 1024. Choose **B**
+   for exact bytes. Use unsigned decimal numbers without grouping or
+   exponents. Each reading must convert exactly to a whole number of bytes.
+3. Choose **Load account IDs**. Match the `personal-` suffix to the entry
+   in your personal export. Type both cumulative values into the row for
+   each entry, or load either column from its own CSV. Changing a setting
+   clears the table. The full 32-character ID appears next to the suffix.
+4. Choose **Compare with local traffic**. For each login, the app subtracts
+   the initial reading from the final one, then subtracts the gateway bytes
+   from this change. Both directions and bytes in failed requests already
+   count toward gateway usage.
+
+Each optional CSV must contain only the four columns shown below, one row
+per ID. Use UTF-8, at most 256 KiB per file, and the selected delimiter.
+Each row must use the exact unit and time for that column. Enter UTC with
+seconds and `Z`, or integer Unix seconds. For example, these synthetic
+readings cover one hour on March 4, 2026.
+
+**Initial reading**
+
+```csv
+account_id,at,unit,used
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,2026-03-04T10:00:00Z,B,100
+bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb,2026-03-04T10:00:00Z,B,500
+```
+
+**Final reading**
+
+```csv
+account_id,at,unit,used
+bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb,2026-03-04T11:00:00Z,B,540
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,2026-03-04T11:00:00Z,B,217
+```
+
+The order can change. The first login used 117 bytes and the second used
+40. If the gateway recorded 100 and 50, their differences are +17 and −10.
+The combined difference of +7 alone would hide part of the discrepancy.
+
+The entire comparison stops for a falling counter, duplicate, missing or
+unknown ID, changed entry or connection, or a gap in the local history.
+Every login needs at least one complete verified session in the interval.
+Unattributed sessions, unfinished sessions or sessions crossing a boundary
+prevent a result. The retained sessions for each login must also add up
+to its lifetime gateway bytes. Older pruned traffic can prevent that check.
+Try a complete interval with the same logins, or use an invoice export
+below to investigate partial measurements. Never fill missing readings
+with zero.
+
+The app uses the local journal only. Keep usernames, credentials, API keys
+and payment details out of the files. **Download anonymous JSON** saves a
+`provider-readings/1` report with numbered accounts, times and byte counts.
+The mapping and original files stay out of the download. Reporting delays,
+other clients and a reset hidden between readings can affect the result.
+These readings cannot establish the billing period, overbilling or payment.
+
 ## Compare two saved Decodo readings
 
 Use this source-checkout command for the single [Decodo Residential
@@ -141,7 +209,7 @@ report with numbered accounts, UTC boundaries, totals, gap reasons and
 differences. It omits identifiers, file paths, names and the mapping.
 Periods, amounts and byte counts can still be sensitive.
 
-Both operations use `POST /api/provider-invoice`. Supply `storage`,
+All three Desktop actions use `POST /api/provider-invoice`. Supply `storage`,
 `provider`, `start` and `end` in UTC Unix seconds. Set `action` to
 `accounts` to obtain the local mapping. For `compare`, include `unit`,
 `decimal` (`.` or `,`), `currency` (or null), `timed` (boolean) and
@@ -150,3 +218,12 @@ or null, traffic as text, charge as text or null, and timestamp as text
 or null. A successful response contains `ok`, the private `accounts`
 mapping and, for comparisons, `report`. Export only `report`. Errors
 contain `ok: false`, a fixed `code` and an optional CSV record number.
+
+For cumulative counters use `action: "readings"` with the same `storage`,
+`provider`, `start` and `end`, plus `unit`, `decimal` and `rows`. Supply two
+rows per account, up to 4096 rows total. Each row contains four strings
+in CSV order — local ID, timestamp, unit and cumulative usage. Every
+timestamp must match one of the two boundaries. Each reading and the
+combined usage change must fit within 9,007,199,254,740,991 bytes.
+The response keeps the local account mapping separate from `report`.
+An error returns no report or partial differences.

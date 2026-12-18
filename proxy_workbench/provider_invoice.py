@@ -1,4 +1,4 @@
-"""Compare an invoice CSV or two saved Decodo readings with settled private gateway usage."""
+"""Compare invoice CSVs and provider counters with settled private gateway usage."""
 from __future__ import annotations
 
 import argparse
@@ -20,7 +20,8 @@ _UNITS = {'B': 1, 'KB': 1000, 'MB': 1000**2, 'GB': 1000**3,
           'KiB': 1024, 'MiB': 1024**2, 'GiB': 1024**3}
 _CURRENCIES = ('USD', 'EUR', 'GBP', 'UAH', 'PLN', 'RUB', 'CAD', 'AUD', 'CNY', 'JPY', 'CHF')
 _BASE = {'action', 'storage', 'provider', 'start', 'end'}
-_COMPARE = _BASE | {'rows', 'unit', 'currency', 'decimal', 'timed'}
+_READINGS = _BASE | {'rows', 'unit', 'decimal'}
+_COMPARE = _READINGS | {'currency', 'timed'}
 _STAMP = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}'
                     r'(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])')
 
@@ -167,13 +168,120 @@ def _compare(body, bill, accounts, readings, unknown, total):
                 unassigned_state=unknown['state'], reasons=total['reasons'])
 
 
+def _counter_pairs(body):
+    """Pair exact per-login observations at both endpoints, independent of row order."""
+    rows, unit = body['rows'], body['unit']
+    if (type(rows) is not list or not 2 <= len(rows) <= 4096
+            or type(unit) is not str or unit not in _UNITS or body['decimal'] not in ('.', ',')):
+        raise _Invalid('invalid_request')
+    begin, finish = {}, {}
+    endpoints = {body['start']: begin, body['end']: finish}
+    for line, row in enumerate(rows, 2):
+        if type(row) is not list or len(row) != 4:
+            raise _Invalid('invalid_request', line)
+        code, at, symbol, value = row
+        snapshot = endpoints.get(_instant(at, line))
+        if snapshot is None:
+            raise _Invalid('invalid_time', line)
+        if symbol != unit:
+            raise _Invalid('unit_mismatch', line)
+        if type(code) is not str or not ledger._ID.fullmatch(code) or code in snapshot:
+            raise _Invalid('counter_mapping', line)
+        snapshot[code] = _scaled(value, _UNITS[unit], body['decimal'], line)
+    if begin.keys() != finish.keys():
+        raise _Invalid('counter_mapping')
+    if any(finish[k] < v for k, v in begin.items()):
+        raise _Invalid('counter_reset')
+    return {k: (v, finish[k]) for k, v in begin.items()}
+
+
+def _check_history(conn, body, pairs):
+    """Cross-check retained settlements against the independent lifetime meter."""
+    storage, start, end = body['storage'], body['start'], body['end']
+    key = personal._provider_name(body['provider'].strip()).casefold()
+    digest = personal._limit_digest(key)
+    bindings = {}
+    for login in ledger._logins(conn, storage):
+        code = login['account_id']
+        if code not in pairs:
+            continue
+        if (login['label'].casefold() != key or not login['created_at'] or login['created_at'] > start
+                or code in bindings):
+            raise _Invalid('login_changed')
+        source, owner = ledger._source(conn, storage, login['entry'])
+        if source == 'unknown':
+            raise _Invalid('login_changed')
+        bindings[code] = (digest, login['revision'], source, owner)
+    if bindings.keys() != pairs.keys():
+        raise _Invalid('login_changed')
+    if not ledger._exists(conn, 'private_traffic') or not ledger._exists(conn, 'private_login_identity'):
+        raise _Invalid('history_gap')
+    retained = dict.fromkeys(pairs, 0)
+    for code, began, ended, up, down, *binding in conn.execute("""
+            SELECT a.account_id,u.started,u.ended,u.uploaded,u.downloaded,
+                   u.provider,a.revision,a.source,a.source_account_id
+            FROM private_gateway_usage u JOIN private_gateway_session_account a USING(seq)"""):
+        if code not in pairs:
+            continue
+        if began < end and (ended is None or ended > start) and tuple(binding) != bindings[code]:
+            raise _Invalid('login_changed')
+        if ended is not None:
+            if any(type(n) is not int or not 0 <= n <= _MAX for n in (up, down)):
+                raise _Invalid('history_gap')
+            retained[code] += up + down
+    lifetime = dict(conn.execute("""SELECT m.account_id,t.bytes FROM private_traffic t
+        JOIN private_login_identity m USING(id)"""))
+    if any(type(lifetime.get(code)) is not int or lifetime[code] != size or size > _MAX
+           for code, size in retained.items()):
+        raise _Invalid('history_gap')
+
+
+def _counter_report(conn, body, pairs, accounts, readings, unknown, total):
+    if pairs.keys() != {a['account_id'] for a in accounts}:
+        raise _Invalid('counter_mapping')
+    if unknown['state'] != 'no_data':
+        raise _Invalid('unassigned')
+    for usage in [total, *(readings.get(code) for code in pairs)]:
+        if not usage:
+            raise _Invalid('history_gap')
+        # The first session may start after the first reading. Only accept
+        # this when the full retained history accounts for all lifetime bytes.
+        for reason in usage['reasons']:
+            if reason not in ('history_start', 'no_sessions'):
+                raise _Invalid(reason)
+        if not usage['sessions']:
+            raise _Invalid('history_gap')
+    _check_history(conn, body, pairs)
+    rows = []
+    for account in accounts:
+        code = account['account_id']
+        first, last = pairs[code]
+        usage = readings[code]
+        change = last - first
+        rows.append(dict(number=account['number'], provider_start_bytes=first, provider_end_bytes=last,
+                         provider_change_bytes=change, gateway_bytes=usage['gateway_bytes'],
+                         failed_bytes=usage['failed_bytes'], sessions=usage['sessions'],
+                         provider_minus_gateway_bytes=change - usage['gateway_bytes']))
+    change = sum(row['provider_change_bytes'] for row in rows)
+    if change > _MAX:
+        raise _Invalid('invalid_number')
+    totals = dict(provider_change_bytes=change, gateway_bytes=total['gateway_bytes'],
+                  failed_bytes=total['failed_bytes'], sessions=total['sessions'],
+                  provider_minus_gateway_bytes=change - total['gateway_bytes'],
+                  different=sum(row['provider_minus_gateway_bytes'] != 0 for row in rows))
+    return dict(schema='provider-readings/1', start=body['start'], end=body['end'], unit='B',
+                invoice=False, billing_period_verified=False, payment_status='unknown',
+                accounts=rows, totals=totals)
+
+
 def handler(app, payload):
     """Authenticated owner POST. Read an open store or the system index in read-only mode."""
     try:
-        if type(payload) is not dict or payload.get('action') not in ('accounts', 'compare'):
+        actions = {'accounts': _BASE, 'compare': _COMPARE, 'readings': _READINGS}
+        if type(payload) is not dict or type(payload.get('action')) is not str:
             raise _Invalid('invalid_request')
-        compare = payload['action'] == 'compare'
-        if set(payload) != (_COMPARE if compare else _BASE):
+        action = payload['action']
+        if set(payload) != actions.get(action):
             raise _Invalid('invalid_request')
         start, end, storage = payload['start'], payload['end'], payload['storage']
         now = int(time.time())
@@ -181,7 +289,8 @@ def handler(app, payload):
                 or not 0 <= start < end <= now or end - start > 366 * 86400):
             raise _Invalid('invalid_time')
         label = provider_report._provider_label(payload['provider'])
-        bill = _bill(payload) if compare else None
+        bill = _bill(payload) if action == 'compare' else None
+        pairs = _counter_pairs(payload) if action == 'readings' else None
         desk = app.personal
         with desk.lock, ExitStack() as stack:
             if desk.closed:
@@ -194,14 +303,17 @@ def handler(app, payload):
                     raise _Invalid('unavailable')
                 conn = stack.enter_context(closing(sqlite3.connect(desk.path.absolute().as_uri() + '?mode=ro',
                                                                    uri=True, timeout=1)))
+                conn.row_factory = sqlite3.Row
                 conn.execute('PRAGMA trusted_schema=OFF')
                 conn.execute('PRAGMA query_only=ON')
                 if (conn.execute('PRAGMA application_id').fetchone()[0] != personal.APP_ID
                         or conn.execute('PRAGMA user_version').fetchone()[0] != 1):
                     raise _Invalid('unavailable')
             records = _read(conn, storage, label, start, end, now)
-        result = dict(ok=True, accounts=records[0])
-        if compare:
+            result = dict(ok=True, accounts=records[0])
+            if pairs is not None:
+                result['report'] = _counter_report(conn, payload, pairs, *records)
+        if bill is not None:
             result['report'] = _compare(payload, bill, *records)
         return result
     except _Invalid as exc:

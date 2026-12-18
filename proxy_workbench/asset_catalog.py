@@ -555,6 +555,53 @@ def _seed_set(cache, public, doc, versions, reused, save):
                 reused.append(kind)
 
 
+def _saved_assets(root, doc, *, repair):
+    """Authenticate a private snapshot without creating files or approving any requests."""
+    names = {_CATALOG, _SIGNATURE, *(_asset_name(kind) for kind in doc['assets'])}
+    # A single writer can die between fsync of one object and its exclusive rename.
+    # Accept at most one private temporary file of the writer's exact shape.
+    residue = None
+    with os.scandir(root) as entries:
+        for entry in entries:
+            if entry.name not in names:
+                _require(residue is None and re.fullmatch(r'\.pwb-write-[0-9a-f]{32}', entry.name),
+                         'unexpected_mirror_file')
+                residue = entry.name
+                names.add(residue)
+    present, unexpected = kit._inventory(root, names)
+    _require(not unexpected, 'unexpected_mirror_file')
+    for name in present:
+        dist._safe((root / name).lstat())
+
+    reused, damaged = [], {}
+    for kind, pin in doc['assets'].items():
+        name = _asset_name(kind)
+        if name in present:
+            if _cached_asset(root / name, kind, pin) is not None:
+                reused.append(kind)
+            else:
+                _require(repair, 'asset_mismatch')
+                dev, ino, links, size, mtime, ctime = present[name]
+                _require(links == 1, 'unsafe_path')
+                damaged[name] = (dev, ino, size, mtime, ctime)
+
+    orphan = None
+    if residue:
+        missing = {kind: pin for kind, pin in doc['assets'].items() if _asset_name(kind) not in present}
+        stamp = dist._destination(root / residue)
+        _require(stamp and missing and stamp[2] <= max(p['size'] for p in missing.values()),
+                 'unexpected_mirror_file')
+        target = None
+        for kind, pin in missing.items():
+            if stamp[2] == pin['size'] and _cached_asset(root / residue, kind, pin) is not None:
+                target = _asset_name(kind)
+                reused.append(kind)
+                break
+        orphan = (residue, stamp, target)
+    _require(kit._inventory(root, names) == (present, False), 'changed_file')
+    return reused, damaged, orphan
+
+
 def _resume(args, mirrors, target, parent, public, highest, required, versions):
     """Under the cache writer lock, keep only signed metadata and complete objects."""
     _require(args.confirm_sha256 is not None, 'catalog_pin_required')
@@ -567,30 +614,25 @@ def _resume(args, mirrors, target, parent, public, highest, required, versions):
     original = root.lstat()
     dist._safe(original, directory=True)
     doc = _manifest(root, public, args, required)
-    names = {_CATALOG, _SIGNATURE, *(_asset_name(kind) for kind in doc['assets'])}
-    present, unexpected = kit._inventory(root, names)
-    _require(not unexpected, 'unexpected_mirror_file')
-    for name in present:
-        dist._safe((root / name).lstat())
 
     def guard():
         _require(os.path.samestat(parent, dist._local(cache).lstat())
                  and os.path.samestat(original, dist._local(root).lstat())
                  and highest == _history(cache, public, args.version), 'changed_file')
 
-    # Authenticate every saved object before contacting any mirror again.
-    reused = []
-    damaged = {}
-    for kind, pin in doc['assets'].items():
-        name = _asset_name(kind)
-        if name in present:
-            if _cached_asset(root / name, kind, pin) is not None:
-                reused.append(kind)
+    reused, damaged, orphan = _saved_assets(root, doc, repair=versions is not None)
+    if orphan:
+        residue, stamp, target_name = orphan
+        with files._directory(root) as fd:
+            guard()
+            _require(fd is None or os.path.samestat(original, os.fstat(fd)), 'changed_file')
+            _require(dist._destination(root / residue) == stamp, 'changed_file')
+            temp = residue if fd is not None else root / residue
+            if target_name:
+                files._publish(fd, temp, target_name if fd is not None else root / target_name)
             else:
-                _require(versions is not None, 'asset_mismatch')
-                dev, ino, links, size, mtime, ctime = present[name]
-                _require(links == 1, 'unsafe_path')
-                damaged[name] = (dev, ino, size, mtime, ctime)
+                # Only the unpublished writer scratch file can be discarded.
+                os.unlink(temp, dir_fd=fd)
 
     def save(name, raw):
         if name not in damaged:

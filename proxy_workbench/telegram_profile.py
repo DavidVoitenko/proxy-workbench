@@ -153,17 +153,21 @@ def _utc(timestamp):
     return datetime.fromtimestamp(timestamp, timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')
 
 
-def _section(item, number, *, grouped=False):
-    endpoint = item.endpoint
+def _socks_uri(endpoint, credentials):
     fields = dict(server=endpoint.host, port=endpoint.port)
-    if item.credentials is not None:
-        fields['user'], fields['pass'] = item.credentials
-    link = _link('socks', fields)
+    if credentials is not None:
+        fields['user'], fields['pass'] = credentials
+    return _link('socks', fields)
+
+
+def _socks_section(item):
+    endpoint = item.endpoint
+    link = _socks_uri(endpoint, item.credentials)
     latency = f'{item.latency} ms' if item.latency is not None else 'unavailable'
     details = f"""<p>Recorded latency {latency}<br>
 Checked {_utc(item.checked)}<br>
 Measurement expires {_utc(item.deadline)}</p>"""
-    return _link_section(number, endpoint.authority, link, details, grouped=grouped)
+    return endpoint.authority, link, details
 
 
 def _link(scheme, fields):
@@ -187,9 +191,26 @@ def _link_section(number, authority, link, details='', *, grouped=False):
 
 
 def _page(results):
-    sections = ''.join(_section(item, i) for i, item in enumerate(results, 1))
-    warning = 'usernames and passwords' if results[0].credentials else ''
-    return _document('SOCKS5', sections, len(results), warning, 'Telegram connectivity or calls')
+    return _render([_socks_section(item) for item in results], [], bool(results[0].credentials))
+
+
+def _render(socks, mt, authenticated):
+    """One canonical template for export and offline verification of the entire document."""
+    grouped = bool(socks and mt)
+    sections = '<h2>SOCKS5</h2>\n' if grouped else ''
+    sections += ''.join(_link_section(i, *row, grouped=grouped) for i, row in enumerate(socks, 1))
+    if grouped:
+        sections += '<h2>MTProto</h2>\n'
+    sections += ''.join(_link_section(i, *row, grouped=grouped) for i, row in enumerate(mt, len(socks) + 1))
+    if mt:
+        protocol = 'SOCKS5 and MTProto' if grouped else 'MTProto'
+        warning = 'usernames, passwords and MTProto secrets' if authenticated else 'MTProto secrets'
+        untested = 'Telegram identity, login or calls' if mt[0][2] else 'the MTProto handshake, the Telegram app or calls'
+    else:
+        protocol = 'SOCKS5'
+        warning = 'usernames and passwords' if authenticated else ''
+        untested = 'Telegram connectivity or calls'
+    return _document(protocol, sections, len(socks) + len(mt), warning, untested)
 
 
 def _document(protocol, sections, count, credentials, untested):
@@ -379,7 +400,7 @@ def _desktop_export(desk, body):
     if body.get('confirm') is not True or body.get('confirm_credentials') is not True:
         raise personal.PersonalError('confirmation_required')
     preview = desk._telegram_preview
-    if not preview:
+    if not isinstance(preview, tuple):
         raise personal.PersonalError('telegram_stale')
     deadline, bindings, mt_bindings, paths, receipt = preview
     if not set(tokens) <= (bindings.keys() | mt_bindings.keys()):
@@ -901,14 +922,11 @@ def _combined_rows(args, desk):
 
 
 def _combined_page(socks, mt):
-    sections = '<h2>SOCKS5</h2>\n'
-    sections += ''.join(_section(item, i, grouped=True) for i, item in enumerate(socks, 1))
-    sections += '<h2>MTProto</h2>\n'
-    for i, (public, item, row) in enumerate(mt, len(socks) + 1):
+    rows = []
+    for public, item, row in mt:
         details = _mtproto_details(row) + f'<p>Measurement expires {_utc(public["valid_until"])}</p>'
-        sections += _link_section(i, item.authority, item.link, details, grouped=True)
-    warning = 'usernames, passwords and MTProto secrets' if socks[0].credentials else 'MTProto secrets'
-    return _document('SOCKS5 and MTProto', sections, len(socks) + len(mt), warning, 'Telegram identity, login or calls')
+        rows.append((item.authority, item.link, details))
+    return _render([_socks_section(item) for item in socks], rows, bool(socks[0].credentials))
 
 
 def _combined(args, desk=None):
@@ -994,12 +1012,10 @@ def _mtproto_command(args):
 
         selected = [rows[token] for token in args.select]
         details = {}
-        untested = 'the MTProto handshake, the Telegram app or calls'
         if args.check_mtproto:
             status.update(asyncio.run(_check_mtproto(selected, recheck, args.recheck_passed)))
             if not destination or not status['passed']:
                 return dict(status, written=False)
-            untested = 'Telegram identity, login or calls'
             by_row = {item.number: item for item in selected}
             successful = [row for row in status['rows'] if row['result'] == 'response_received']
             if args.save_checks:
@@ -1008,9 +1024,8 @@ def _mtproto_command(args):
                 return dict(status, written=True, format='json', count=len(successful))
             selected = [by_row[row['file_row']] for row in successful]
             details = {row['file_row']: _mtproto_details(row) for row in successful}
-        sections = ''.join(_link_section(i, item.authority, item.link, details.get(item.number, ''))
-                           for i, item in enumerate(selected, 1))
-        content = _document('MTProto', sections, len(selected), 'MTProto secrets', untested)
+        sections = [(item.authority, item.link, details.get(item.number, '')) for item in selected]
+        content = _render([], sections, False)
         workspace_transfer._publish_file(target, content, parent, recheck)
         return dict(status, written=True, format='html', count=len(selected))
     except ProfileError:

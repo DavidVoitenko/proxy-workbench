@@ -75,6 +75,7 @@ _PAGE = """<!doctype html>
       <select id="client" autocomplete="off">
         <option value="auto" data-text="auto"></option>
         <option value="sing-box">sing-box</option><option value="clash">Clash</option>
+        <option value="hiddify">Hiddify · Android</option>
         <option value="manual" data-text="manual"></option>
       </select>
     </label>
@@ -96,6 +97,7 @@ _PAGE = """<!doctype html>
   <p id="steps"></p>
   <button id="check" type="button" data-text="check"></button>
   <p class="note" data-text="scope"></p>
+  <p id="ack" role="status"></p>
   <div class="actions">
     <button id="open" class="primary" type="button" data-text="open" hidden></button>
     <button id="copy" type="button" data-text="copy"></button>
@@ -169,6 +171,7 @@ _SCRIPT = r"""(() => {
       },
       title: 'Set up a subscription',
       installImage: 'Install the app', importImage: 'Import the profile', connectImage: 'Connect',
+      ack: 'The owner may have missed this page’s confirmation. Tap Check connection to resend it without downloading the profile again.',
       review: 'Check connection', unchecked: 'Profile availability has not been checked here.',
       reviewHelp: 'In the app, check that the imported profile is selected and connected. Open a familiar page in a new tab and refresh it. Did it load? Your answer stays on this page.',
       works: 'Connected and page loaded', trouble: 'Something went wrong',
@@ -203,6 +206,9 @@ _SCRIPT = r"""(() => {
       download: 'Download private YAML file', confirmFile: 'Save the secret file on this device?',
       downloading: 'Preparing file…', fileReady: 'Check Downloads for pwb-device.yaml and import it in your app.',
       fileFailed: 'Could not download the file. Check the subscription again or contact the owner.',
+      openHiddify: 'Open in Hiddify',
+      hiddify: 'Use the official Hiddify app on Android with Base64 links. These include HTTPS exits without routing rules.',
+      hiddifyMismatch: 'For Hiddify, select Android and request a Base64 invitation. Keep structured profiles in their matching client.',
       openClash: 'Open in Clash', openSingBox: 'Open in sing-box',
       sent: 'Confirm the import in the app. If nothing opens, copy the URL and add a remote profile manually.',
       paste: 'Copy the URL. In a client that supports this format, add a subscription by URL and confirm the import.',
@@ -213,7 +219,7 @@ _SCRIPT = r"""(() => {
       openFailed: 'Could not open the app. Copy the URL to import it manually.',
       checking: 'Checking…', available: 'The subscription profile is available.',
       unavailable: 'Could not verify the full profile. Check your connection and try again. If the owner changed the profile, ask for a new invitation.',
-      scope: 'This page checks the entire profile against the activation copy (up to 1 MiB). The app downloads it separately. Confirm import and connection in the app.',
+      scope: 'This page checks the entire profile against the activation copy (up to 1 MiB) and tells the owner when it matches. The app downloads it separately. Confirm import and connection in the app.',
       lifetime: 'This page clears the URL and any screenshots after one minute. Copies in the clipboard or app remain.',
       clear: 'Forget URL now', cleared: 'The URL was cleared from this page. Contact the owner if you need another link.'
     },
@@ -238,6 +244,7 @@ _SCRIPT = r"""(() => {
       },
       title: 'Настройка подписки',
       installImage: 'Установка приложения', importImage: 'Импорт профиля', connectImage: 'Подключение',
+      ack: 'Подтверждение сверки могло не дойти до владельца. Нажмите «Проверить подключение», чтобы отправить его снова без загрузки профиля.',
       review: 'Проверить подключение', unchecked: 'Доступность профиля здесь ещё не проверяли.',
       reviewHelp: 'Убедитесь, что в приложении выбран импортированный профиль и виден статус «Подключено». Откройте знакомую страницу в новой вкладке и обновите её. Она загрузилась? Ответ останется на этой странице.',
       works: 'Подключено, страница открылась', trouble: 'Не получилось',
@@ -272,6 +279,9 @@ _SCRIPT = r"""(() => {
       download: 'Скачать секретный файл YAML', confirmFile: 'Сохранить секретный файл на этом устройстве?',
       downloading: 'Подготовка файла…', fileReady: 'Найдите pwb-device.yaml в загрузках и импортируйте в приложение.',
       fileFailed: 'Не удалось скачать файл. Проверьте подписку ещё раз или обратитесь к владельцу.',
+      openHiddify: 'Открыть в Hiddify',
+      hiddify: 'Используйте официальное приложение Hiddify для Android и ссылки в Base64. Они содержат HTTPS-выходы без правил маршрутизации.',
+      hiddifyMismatch: 'Для Hiddify выберите Android и попросите приглашение в Base64. Профили с правилами открывайте в соответствующем приложении.',
       openClash: 'Открыть в Clash', openSingBox: 'Открыть в sing-box',
       sent: 'Подтвердите импорт в приложении. Если оно не открылось, скопируйте ссылку и добавьте удалённый профиль вручную.',
       paste: 'Скопируйте ссылку. В приложении с поддержкой этого формата добавьте подписку по ссылке и подтвердите импорт.',
@@ -282,7 +292,7 @@ _SCRIPT = r"""(() => {
       openFailed: 'Не удалось открыть приложение. Скопируйте ссылку для ручного импорта.',
       checking: 'Проверка…', available: 'Профиль подписки доступен.',
       unavailable: 'Не удалось сверить весь профиль. Проверьте соединение и повторите попытку. Если владелец изменил профиль, попросите новое приглашение.',
-      scope: 'Страница сверяет весь профиль (до 1 МиБ) с версией на момент активации. Приложение загружает его отдельно. Импорт и подключение проверьте в приложении.',
+      scope: 'Страница сверяет весь профиль (до 1 МиБ) с версией на момент активации и сообщает владельцу об успешной сверке. Приложение загружает его отдельно. Импорт и подключение проверьте в приложении.',
       lifetime: 'Через минуту страница скроет ссылку и снимки. Копии в буфере обмена и приложении останутся.',
       clear: 'Забыть ссылку сейчас', cleared: 'Ссылка удалена со страницы. Если нужна новая, обратитесь к владельцу.'
     }
@@ -297,7 +307,7 @@ _SCRIPT = r"""(() => {
     ['links', 'text/plain; charset=utf-8'], ['base64', 'text/plain; charset=us-ascii']
   ]);
   let url = '', kind = '', deadline = 0, timer, checked = false;
-  let pending = null, snapshot = null;
+  let pending = null, snapshot = null, receipt = null, ackFailed = false;
   let startupAllowed = false, fileStatus = '', blobURL = '', releaseTimer;
   let status = valid ? '' : 'invalid';
   let profileResult = 'unchecked', verdict = '', delivery = null;
@@ -305,6 +315,7 @@ _SCRIPT = r"""(() => {
   function reviewStatus() {
     if (!id('connection')) return;
     const text = messages[id('language').value];
+    if (id('ack')) id('ack').textContent = receipt && ackFailed ? text.ack : '';
     id('profileResult').textContent = text[profileResult];
     if (id('delivery')) {
       id('delivery').textContent = delivery === 'checking' ? text.checking :
@@ -351,6 +362,7 @@ _SCRIPT = r"""(() => {
       });
       return [text.signedGuide + ' ' + catalog.revision, ...notes].join('\n');
     }
+    if (format === 'hiddify') return text.hiddify;
     if (platform === 'linux') return text.linux;
     if (!format || format === 'sing-box') publisher('sing-box', 'https://sing-box.sagernet.org/');
     if (platform === 'android' && (!format || format === 'clash')) {
@@ -383,6 +395,9 @@ _SCRIPT = r"""(() => {
   }
   function canOpen() {
     const platform = id('platform').value;
+    if (id('client').value === 'hiddify') {
+      return platform === 'android' && kind === 'base64';
+    }
     return imports.has(kind) && (platform === 'android' || (platform === 'ios' && kind === 'sing-box') ||
       (platform === 'linux' && kind === 'clash')) &&
       (id('client').value === 'auto' || id('client').value === kind);
@@ -449,7 +464,7 @@ _SCRIPT = r"""(() => {
     if (status === 'interrupted' || status === 'stopped') id('claim').textContent = text.retry;
     const platform = id('platform').value;
     const selected = id('client').value;
-    const suggested = kind || (selected === 'auto' ? '' : selected);
+    const suggested = selected === 'hiddify' ? selected : kind || (selected === 'auto' ? '' : selected);
     id('guide').textContent = showGuide(lang, platform, suggested);
     updateDownload();
     reviewStatus();
@@ -458,12 +473,14 @@ _SCRIPT = r"""(() => {
       id('format').textContent = text.format + ' · ' + format;
       const manual = ['auto', 'manual'].includes(id('client').value);
       const supported = canOpen();
-      id('steps').textContent = !checked ? text.verify : supported ? text.install : manual ? text.paste : text.mismatch;
+      const mismatch = selected === 'hiddify' ? text.hiddifyMismatch : text.mismatch;
+      id('steps').textContent = !checked ? text.verify : supported ? text.install : manual ? text.paste : mismatch;
       id('copy').disabled = !checked;
       const button = id('open');
       button.hidden = !supported;
       button.disabled = !checked || !supported;
-      button.textContent = supported ? (kind === 'clash' ? text.openClash : text.openSingBox) : text.open;
+      button.textContent = !supported ? text.open : selected === 'hiddify' ? text.openHiddify :
+        kind === 'clash' ? text.openClash : text.openSingBox;
     }
     show(status);
   }
@@ -507,7 +524,7 @@ _SCRIPT = r"""(() => {
     id('pictures')?.replaceChildren();
     removeQR();
     ticket = url = kind = '';
-    pending = snapshot = null;
+    pending = snapshot = receipt = null;
     id('copy').disabled = id('claim').disabled = true;
     checked = startupAllowed = false;
     releaseFile();
@@ -612,12 +629,32 @@ _SCRIPT = r"""(() => {
       const signature = Uint8Array.from(expected.slice(1, -1).match(/../g), hex => parseInt(hex, 16));
       if (!await crypto.subtle.verify('HMAC', key, signature, payload) || !active()) throw new Error();
       // Only a separately confirmed Mihomo download needs a file.
-      if (startup) return new Blob([payload.subarray(prefix.length)], {type:media.get(kind)});
+      const bytes = payload.subarray(prefix.length);
+      if (startup) return new Blob([bytes], {type:media.get(kind)});
+      const challenge = response.headers.get('X-PWB-Page-Challenge');
+      if (typeof challenge === 'string' && /^[0-9a-f]{64}$/.test(challenge)) {
+        const nonce = Uint8Array.from(challenge.match(/../g), hex => parseInt(hex, 16));
+        const signingKey = await crypto.subtle.importKey('raw', nonce, {name:'HMAC', hash:'SHA-256'}, false, ['sign']);
+        const proof = await crypto.subtle.sign('HMAC', signingKey, bytes);
+        return Array.from(new Uint8Array(proof), n => n.toString(16).padStart(2, '0')).join('');
+      }
+      return null;
     } finally {
       payload.fill(0);
       await reader.cancel().catch(() => {});
       reader.releaseLock();
     }
+  }
+  async function acknowledge() {
+    if (!receipt || !active()) return;
+    const sent = receipt;
+    try {
+      const reply = await request('/invite/verified', {method:'POST', headers:{'Content-Type':'application/json'},
+        referrerPolicy:'same-origin', body:JSON.stringify({receipt:sent})});
+      if (sent === receipt && reply.status === 204 && !reply.redirected) receipt = null;
+    } catch { /* Leave the receipt in this tab for Check connection. */ }
+    if (sent === receipt) ackFailed = true;
+    reviewStatus();
   }
   function failClaim() {
     clear();
@@ -720,6 +757,7 @@ _SCRIPT = r"""(() => {
       id('reviewSteps').hidden = false;
       id('review').setAttribute('aria-expanded', 'true');
       if (!active()) return reviewStatus();
+      acknowledge();
       delivery = 'checking';
       reviewStatus();
       try {
@@ -770,7 +808,10 @@ _SCRIPT = r"""(() => {
       const name = kind === 'sing-box' ? '#Proxy%20Workbench' :
         id('platform').value === 'linux' ? '&name=Proxy%20Workbench' : '';
       try {
-        location.replace(imports.get(kind) + encodeURIComponent(url) + name);
+        // Hiddify takes a literal HTTPS URL. Use the server's Profile-Title because
+        // Hiddify 5.9.15 for Android displays the encoded space in a custom name verbatim.
+        location.replace(id('client').value === 'hiddify' ? 'hiddify://import/' + url :
+          imports.get(kind) + encodeURIComponent(url) + name);
         if (active()) show('sent');
       } catch { if (active()) show('openFailed'); }
     });
@@ -784,9 +825,12 @@ _SCRIPT = r"""(() => {
       show('checking');
       const signal = startWait('check');
       try {
-        await loadProfile(signal);
+        const proof = await loadProfile(signal);
         if (signal.aborted) throw new Error();
         if (!active()) return;
+        receipt = proof;
+        ackFailed = false;
+        acknowledge();
         checked = true;
         profileResult = 'available';
         update();

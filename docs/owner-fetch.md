@@ -1324,6 +1324,70 @@ consent or content errors, unsafe files and failed integrity checks exit 2.
 Honor any `Retry-After` in full. Unset `PROXY_WORKBENCH_FETCH_HAR_EXCHANGE`
 and restart Desktop to revoke the feature.
 
+### Replay one exchange offline
+
+To test your application's response handling, use a private POSIX
+`owner-har --exchange` file and the two values saved above. Use the original
+`har_sha256` from the recording summary and the SHA-256 of the intended
+test body approved before recording. Never derive either from the file
+being tested. Each replay repeats the strict exchange checks in memory.
+You can stop Desktop and all groups. Replay needs no listener, network,
+proxy, signing key or fetch token.
+
+For a test runner that reads files, write the verified body to a **new**
+file in a directory you own. Use the same `file_digest` and `pin` as for
+`--review-exchange`.
+
+~~~sh
+proxy-workbench owner-har --replay-exchange exchange.har "$file_digest" \
+  --fixture-sha256 "$pin" --confirm-replay --output response.json
+~~~
+
+Exit 0 writes only the original body bytes, including any final newline,
+with mode 0600. Standard output reports `kind` (`offline_replay`), `status`,
+`content_type`, `bytes` and `body_sha256`. Check the last value against
+the approved pin. Exit 2 indicates a rejected operation or file error.
+Existing files stay intact. For the three-line text fixture, use
+`--text-sha256 "$pin"` and a new file such as `response.txt`.
+
+For Python, pass an HTTPX mock transport to a dedicated test client. Use
+the fixed `REPLAY_URL` as your application's test endpoint. This example
+uses the shell variables from the CLI example.
+
+~~~sh
+HAR_DIGEST="$file_digest" BODY_PIN="$pin" python3 - <<'PY'
+import hashlib, os
+import httpx
+from proxy_workbench.owner_fetch_cli import REPLAY_URL, replay_transport
+
+transport = replay_transport("exchange.har", os.environ["HAR_DIGEST"],
+                             fixture_sha256=os.environ["BODY_PIN"], confirm_replay=True)
+with httpx.Client(transport=transport, trust_env=False) as client:
+    response = client.get(REPLAY_URL)
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/json"
+    assert hashlib.sha256(response.content).hexdigest() == os.environ["BODY_PIN"]
+    print(response.json()["ok"])
+PY
+~~~
+
+`httpx.AsyncClient` accepts the same transport. For text, supply
+`text_sha256`, expect `text/plain` and use `response.content` for exact
+bytes. The first attempt consumes the permission, including a rejected
+request. Create a fresh transport and confirm again for each test.
+Only a bodyless GET to `https://replay.invalid/` is accepted. Use default
+client headers or the recorded Accept and Accept-Language. Omit credentials,
+cookies, custom headers, query parameters and fragments. Invalid inputs,
+request mismatches and reuse raise `ValueError`. Keep the mock as the
+client's only transport, without proxy or mount overrides.
+
+The transport never contacts a URL or falls back to a live request.
+It returns the verified status, content type and bytes with Content-Length
+and Cache-Control. It does not reproduce tunnel timings, verify current
+service availability or repeat the signed GET. For a new live measurement,
+[record a fresh exchange](#record-and-review-one-exchange) with separate
+authorization.
+
 ### Inspect saved exchanges in Desktop
 
 1. Open **Results → Inspect saved exchanges**. Choose one original
@@ -1347,12 +1411,81 @@ and restart Desktop to revoke the feature.
 5. Click **Clear** to discard selections, digests and results. Changing
    languages, leaving Results or leaving the page also clears the panel.
 
-The browser checks the original file digest before submitting the contents
+The browser checks both SHA-256 values before submitting the contents
 and both digests to the authenticated local Desktop handler. Desktop
 rechecks each file in memory using the same checks as `--review-exchange`.
 If either file fails, neither report appears. No filename or path is sent,
 no copy is saved and no GET is repeated. This works with signed GET disabled
 and requires no running group, fetch token or signing key.
+
+### Replay and download in Desktop
+
+1. [Verify and inspect one exchange](#inspect-saved-exchanges-in-desktop)
+   with the two independently saved SHA-256 values. Review the body and
+   make sure your browser will save downloads in a private folder.
+2. Choose **Replay offline and download**. Check the content type and byte
+   count in the confirmation prompt. Cancel to leave the report open
+   without running a replay. Each replay requires fresh confirmation.
+3. After confirmation, check the status and your browser downloads.
+   Save **response.json** or **response.txt** as a new file. The download
+   contains only the verified test body, including any final newline.
+   The browser controls file permissions and name conflicts. For enforced
+   POSIX 0600 permissions and refusal to replace an existing file, use
+   [the CLI](#replay-one-exchange-offline).
+
+Desktop receives the same checked snapshot again over the authenticated
+local connection and revalidates both digests and the full HAR. It runs
+one GET in memory through the same HTTPX mock as the CLI. No request
+goes to the original site, a proxy or a signing service. The browser
+checks the returned type, size and SHA-256 before starting a download.
+Changing a selection or pin, switching to comparison or clearing the
+panel discards the replay option and any pending result. Verify a single
+exchange again to restore it.
+
+### Replay one entry from a series
+
+Use 2–32 distinct [saved exchanges](#record-and-review-one-exchange)
+from your own service. Each file holds one GET and is at most 4 KiB.
+Numbering starts at 1 in the order you add the files. The placeholder
+times cannot establish recording order. JSON and text may be mixed.
+Keep the original HAR digest and independently approved body digest
+for **each** file. A duplicate recording or a failed check anywhere in
+the series blocks the replay.
+
+1. In **Results → Inspect saved exchanges**, choose the first HAR and
+   fill in its two digests and body format. Leave comparison off.
+2. Click **Add exchange to series** for each additional HAR and supply its
+   details. **Remove last exchange** undoes the last addition.
+3. Click **Verify series**. Check the numbered table, choose **Entry to
+   replay** and inspect that response. Click **Replay offline and download**
+   and confirm the entry number, format and size. Cancellation keeps the
+   series available. Entry 2 downloads as **response-2.json** or **response-2.txt**.
+4. Check the entry number, HTTP status and SHA-256 verification in the
+   result. Changing the entry discards a pending download. Changing a file
+   or digest requires verifying the series again. **Clear** releases the series.
+
+Desktop rechecks the ordered set and selected number on each confirmed
+replay. The [single-download privacy and browser file rules](#replay-and-download-in-desktop)
+apply. One replay returns only the selected body, with its original line endings.
+
+For the CLI, repeat `--replay-series HAR HAR_SHA256 FORMAT BODY_SHA256`
+once per private file. Use `json` or `text` as the format. For example,
+with the four trusted values in shell variables, save the second response
+to a new private file with Desktop stopped.
+
+~~~sh
+proxy-workbench owner-har \
+  --replay-series first.har "$first_digest" json "$first_pin" \
+  --replay-series second.har "$second_digest" text "$second_pin" \
+  --entry 2 --confirm-replay --output response-2.txt
+~~~
+
+Exit 0 writes the exact bytes with mode 0600 and adds `entry` (2),
+`entries` (2) and `result` (`success`) to the
+[offline replay report](#replay-one-exchange-offline). Exit 2 indicates
+an invalid selection, missing confirmation, failed verification or file
+error. Existing files remain intact. Both interfaces use one in-memory
+GET and never contact the recorded service.
 
 ## Record a verified test response
 

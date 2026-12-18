@@ -207,6 +207,44 @@ return to ordinary routing. Closing Desktop alone does not stop the
 system service. A running service may be reconnecting. Refresh the
 panel after a transition or if startup takes longer than 30 seconds.
 
+## Restart after an unexpected service exit
+
+If the **service process** closes unexpectedly, Windows may report limited
+or offline connectivity while the persistent blocks remain. Keep sensitive
+applications closed. At the local console, confirm that the physical link
+and the approved network are available. Open **Installed Windows tunnel**,
+choose **Check installed service** and, if offered, confirm **Start installed
+Windows tunnel** once. No direct access is required. Review routes, DNS and
+the exit again after startup. If startup fails, check the service code and
+use [local recovery](#local-recovery). Do not release the guard to retry.
+
+Under limited or offline connectivity Desktop offers this attempt only
+for a stopped service with [Windows error 1067](https://learn.microsoft.com/en-us/windows/win32/debug/system-error-codes--1000-1299-)
+and no service-specific error. It never attempts recovery automatically.
+A captive portal or unsettled network still prevents startup. A change to
+the observed service or connectivity invalidates the confirmation.
+Desktop passes only the fixed `--resume-guard` argument through
+[StartServiceW](https://learn.microsoft.com/en-us/windows/win32/api/winsvc/nf-winsvc-startservicew).
+This is a service start argument, not a command to run from PowerShell.
+This request cannot install a missing guard or switch to an ordinary start.
+
+On first activation the service records a protected digest of the service
+name and exact service, core and approved personal profile bytes in the
+same transaction as the persistent blocks. It uses [Windows DPAPI](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata)
+under the service account. Desktop receives no profile, digest or key.
+On every subsequent start with an existing registration the service checks
+that digest before the core's syntax check. It checks the registration
+again inside the replacement transaction. Missing recovery data, changed
+files or failure to decrypt the digest stop startup. The service makes
+no separate request to lift the blocks.
+
+**Before upgrading**, use the original service to stop normally and verify
+that the old guard is absent. A registration from the earlier version
+lacks the digest. This build can inspect and explicitly release that
+registration at the local console, but cannot restart over it. Keep a
+trusted recovery copy of the matching executable. Older binaries cannot
+recognize the new registration.
+
 ## Persistent network guard
 
 After the pinned core passes offline configuration review, the service
@@ -278,7 +316,7 @@ Get-Service ProxyWorkbenchTunnel
 ```
 
 `guard_registration=present` means the provider and sublayer match the
-service's registration. It does not prove which packets are being blocked.
+service's registration. It does not prove which packets are being blocked or that the protected digest can be read.
 On any nonzero exit treat the state as unknown. If the service is running,
 use the normal Stop action only when direct traffic can resume safely.
 If the service has failed and you wish to keep the machine offline, do
@@ -319,7 +357,7 @@ The service-specific failure codes contain no credentials.
 | 5 | Child creation and job assignment |
 | 6 | Early core exit, adapter creation or missing routes |
 | 7 | Unconfirmed child termination or removal of temporary exceptions |
-| 8 | WFP operation, interface lookup or core application identity failed |
+| 8 | WFP operation, interface lookup, core application identity or protected registration check failed. Check for a previous version or changed installation. |
 | 9 | Concurrent operation or failure to acquire the guard lock |
 | 10 | No stable external route to the approved proxy after retries. Check the IPv4 default interface, gateway and any conflicting or equally preferred routes. The persistent blocks remain installed. |
 
@@ -346,8 +384,14 @@ used simulated Windows APIs. Both pinned embedded DLLs were checked as data
 on macOS. PowerShell on macOS exercised the non-Windows refusal only.
 Python tests exercised [the CLI and Chrome
 controls](../tests/test_service203.py) with simulated service APIs.
-The Windows workflow includes non-mutating filter-plan, ACL and job-object tests without
+[Desktop recovery tests](../tests/test_windows246.py) exercised cancellation,
+confirmation after error 1067, service identity and connectivity changes
+with a simulated Service Control Manager. [Portable restart tests](../native/windows-tun/resume_test.go)
+used a substitute for DPAPI to test changed files, missing or stale
+registrations and recovery arguments. Both architectures were rebuilt
+and passed Go vet. The Windows workflow includes DPAPI round-trip,
+filter-plan, ACL and job-object tests without
 installing a service or starting a real tunnel. Those Windows tests have
-not run in this environment. Actual installation, driver loading, routing,
+not run in this environment. Actual installation, LocalSystem DPAPI use, driver loading, routing,
 actual filter enforcement, forced shutdown, power notification delivery,
 live adapter changes, DNS behavior and recovery on Windows remain unverified.

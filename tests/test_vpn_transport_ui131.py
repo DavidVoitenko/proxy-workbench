@@ -142,5 +142,7 @@ class TransportPanelTests(unittest.TestCase):
         button(panel, 'Refresh').click()
         expect(display).to_be_empty()
         expect(remote).not_to_be_checked()
-        self.assertEqual(calls, ['status', 'status'])
+        # A wake check runs independently while the user reviews a profile.
+        # Neither the format switches nor cancelled approvals may send a request.
+        self.assertEqual([call for call in calls if call != 'wake-status'], ['status', 'status'])
         self.assertEqual(len(dialogs), 10)

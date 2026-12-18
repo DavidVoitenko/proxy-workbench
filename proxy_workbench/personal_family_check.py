@@ -85,7 +85,8 @@ def action(desk, items, name, body):
     v6 = configs[1]['targets'][0]['ipv6_pin']['address']
     identity = ([values[0], v6, values[2], configs[0]['targets'][0]['ipv6_pin']['address']]
                 if separate else [*values[:2], v6])
-    code = hashlib.sha256(json.dumps(identity).encode()).hexdigest()[:12]
+    fingerprint = hashlib.sha256(json.dumps(identity).encode()).digest()
+    code = fingerprint.hex()[:12]
     if preview:
         ticket = secrets.token_hex(16)
         desk._family_preview = ticket, scope, time.monotonic() + personal.PREVIEW_SECONDS
@@ -99,7 +100,8 @@ def action(desk, items, name, body):
     queue = personal._CheckQueue(items, desk._admission_limits(items), desk.listener.slots if desk.listener else None,
                                  launch_limits=dict(workers=1, rate=ipv6_pair.RATE))
     queue.scheduled = queue.batch = queue.remaining = None
-    if any(item['storage'] == 'file' for item in items):
+    uses_file = any(item['storage'] == 'file' for item in items)
+    if uses_file:
         queue.unlock_id = desk._file.unlock_id
         desk._require_batch_vault(queue)
     queue.jobs = jobs
@@ -108,6 +110,10 @@ def action(desk, items, name, body):
     queue.code = code
     queue.first_side = personal_history_family.ECHO_SIDE if separate else 4
     queue.started = started if recheck else time.time()
+    if not separate:
+        personal_history_family.start_dual(desk._db, items, queue.run, queue.started, fingerprint, echo)
+        if uses_file:
+            desk._save_file()
     desk.stop.clear()
     desk.progress = dict(checked=0, total=len(items), skipped=0, family_run=queue.run)
     desk.outcomes = Counter()
@@ -235,7 +241,8 @@ async def _pair(desk, queue, item, store, access, endpoint, configs, limiter, ru
                 echo = (observed if status == 'passed' else None, proof)
             personal_history_family.save_attempt(store.conn, item, queue.run, queue.started, queue.code,
                                                  version, status, ms, size, echo=echo, binding=binding,
-                                                 recheck=bool(queue.jobs))
+                                                 recheck=bool(queue.jobs), targets=queue.targets,
+                                                 socket_path=path.path if binding else None)
             if item['storage'] == 'file':
                 desk._save_file()
 

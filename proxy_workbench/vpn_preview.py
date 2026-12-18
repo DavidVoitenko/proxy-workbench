@@ -14,7 +14,7 @@ import time
 from . import personal, vpn_devices, vpn_distribution, vpn_udp
 from .vpn_core import Mihomo
 from .vpn_exits import VpnError
-from .vpn_personal import PersonalPool, _safe_fields, _selection
+from .vpn_personal import MAX_AGE, PersonalPool, _safe_fields, _selection
 from .vpn_restore import DEFAULT_CONFIRMATION_TTL, DEFAULT_RECORD_TTL, RestoreJournal
 from .vpn_subscription import Subscriptions, normalized_policy, render_profile
 from .vpn_wake import DeliveryGuard
@@ -217,7 +217,7 @@ class Preview:
             raise VpnError('preview_expired')
         return requirements
 
-    def _devices(self, status=None):
+    def _devices(self, status=None, *, available=None):
         """Only decorate the authenticated owner's view, never exported profiles."""
         from .vpn_grants import GrantStore
         if status is None:
@@ -233,12 +233,22 @@ class Preview:
                 quiet = {row['grant_id'] for row in summary['devices'] if row['needs_attention']}
             for item in status['served']:
                 key = item['grant']['id']
+                if available is not None:
+                    # A phone may request a subset, but every original grant
+                    # member is required on each fetch. This is an age hint
+                    # only. Never use it to authorize delivery or a new check.
+                    members = _selection(item['grant']['selection'])
+                    dates = [available[k][1]['checked_at'] for k in members if k in available]
+                    missing = len(members) - len(dates)
+                    item['exit_checks'] = dict(unavailable=missing,
+                                               earliest_expiry=None if missing else int(min(dates) + MAX_AGE))
                 item['device_name'] = labels.get(key, '')
                 invitation = self.share.describe(key)
                 if invitation:
                     item['invitation'] = invitation
                     if invitation == 'claimed':
                         item['delivery'] = self.share.delivery(key)
+                        item['activation'] = self.share.activation(key)
                 if key in quiet:
                     item['needs_attention'] = True
         return status
@@ -528,6 +538,12 @@ class Preview:
             # Restoration cannot reproduce this per-unlock DNS consent.
             self.restore.forget_active(body['id'])
             return result
+        if action == 'invite-guides':
+            from . import vpn_invite_guides
+            if set(body) != {'action'}:
+                raise VpnError('invalid_request')
+            owner = self.subscriptions
+            return dict(guides=vpn_invite_guides.for_page(owner._data, owner._clock()))
         if action == 'invite-pictures':
             return self.share.pictures(body)
         if body == {'action':'inventory'}:
@@ -636,7 +652,7 @@ class Preview:
                 except Exception:
                     raise VpnError('unavailable') from None
             return dict(running=False, tunnel=False, core=vpn_distribution.status(data),
-                        candidates=candidates, devices=self._devices(),
+                        candidates=candidates, devices=self._devices(available=available),
                         **vpn_private_port.public(self.desk),
                         **({'udp_probe_ready': True} if self._udp.configured() else {}),
                         **({'share': self.share.ready} if self.share.ready != 'off' else {}),

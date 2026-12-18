@@ -125,15 +125,15 @@ the primary port. An invalid list disables HTTPS sharing until corrected.
 2. Open the link on the phone and review the ports before selecting
    **Check all listed ports**. Opening the link and returning the results
    require the primary port. Each additional port uses the same server
-   certificate and client range. It accepts a single proof request for
-   this check from the same phone address. It serves no subscriptions,
+   certificate and client range. It accepts one proof request per
+   round from the same phone address. It serves no subscriptions,
    invitations or management commands.
-3. Read the result beside each port on the desktop. The phone waits up
-   to five seconds for each additional reply in parallel. A missing reply
+3. Read the result beside each port on the desktop. For a single check, the phone
+   waits up to five seconds for each additional reply in parallel. A missing reply
    remains unconfirmed, even if other ports worked. Check network access,
    browser restrictions and certificate trust. The overall time includes
-   waiting for those replies. If the final report never arrives, the
-   check expires without a conclusion.
+   waiting for those replies. If a report never arrives, that attempt
+   expires without a conclusion.
 
 When a report arrives with a missing reply, Desktop distinguishes two cases.
 
@@ -147,14 +147,45 @@ When a report arrives with a missing reply, Desktop distinguishes two cases.
 Neither message proves that a port is blocked. Sending the same report
 again preserves the original observation.
 
+#### Repeat on one link and save a local report
+
+**Check all ports** authorizes up to three checks on the same list. The
+phone defaults to one. Under **Number of checks · IPv4**, select **2**
+or **3** before tapping **Check all listed ports**. Keep the tab visible.
+Only one private IPv4 address is configured. This check cannot measure IPv6.
+
+For repeated checks, the phone contacts each extra port in the displayed
+order, allowing one second per reply. It sends each round to the primary
+port before starting the next. Each round uses fresh proofs. The link
+is spent once and the entire series shares the original 12 seconds.
+If a middle reply is lost, check Desktop before requesting another link.
+Only the final report supports the delivery retry and reload steps below.
+
+The phone shows the last result. Desktop lists all started attempts on
+this link. Times include browser handling and waiting for replies.
+**Without report** counts started rounds for which no report arrived.
+A link that expires unused has zero starts. A missing report adds nothing
+to the confirmed, unconfirmed reply or missing request counts for any port.
+Sending the same final report again never increments those counts.
+
+After completion, expiry or cancellation, select **Save check history (JSON)**
+in Desktop. In the file, each attempt's results follow the port order.
+A null result list means no report. The IP family comes from the first
+accepted request and stays unknown if no request arrived. The file omits
+addresses, links, identifiers, phone labels and credentials. Save it before
+creating another link, changing networks, locking the vault or closing
+Workbench. These actions clear the session history. Downloaded files remain.
+
+#### Compare two links
+
 To compare results, choose **Check all ports** again and open the new
 link on the phone. Once Desktop accepts the second report, each row shows
 whether confirmation returned, was lost or stayed the same. If a reply
 was missing twice, you can also see whether the server received a request
 on just one attempt. A received request alone never confirms a reply.
 
-Desktop compares two consecutive accepted reports with the same ports
-in the same order. It keeps only the previous port numbers and outcomes
+Desktop compares the final reports from two consecutive completed links
+with the same ports in the same order. It keeps only the previous port numbers and outcomes
 in memory, without the phone address, link, ticket or referring page.
 For a meaningful comparison use the same phone. Workbench cannot tell
 whether the same device opened both links. An unfinished check replaced
@@ -186,7 +217,7 @@ starts a new check or restarts the countdown.
 
 While the report is pending, only the phone shows the local reasons for
 missing replies. Desktop lists the ports without a verdict until the report
-arrives. An expired check without a report gives no result for any port.
+arrives. An expired attempt without a report gives no result for any port.
 
 If the tab reloads after the port checks finish, wait for **Report restored**,
 then tap **Send report** or **Send report again**. A reload does not submit
@@ -204,7 +235,7 @@ Navigation API to bind the copy to this tab. If the browser cannot protect
 the copy, keep the page open and retry there. The server discards the recovery
 keys on acknowledgement, cancellation, replacement or expiry.
 
-To test the ports again, have the owner select **Check all ports** and confirm the numbers.
+After the series ends, to test the ports again, have the owner select **Check all ports** and confirm the numbers.
 Open the new link or scan the new QR, review the list and tap **Check all
 listed ports**. This also works in the previous tab. A new link cancels the
 old exchange. Record older results before starting a third check.
@@ -230,6 +261,21 @@ Workbench. Revoking or replacing the link cancels the previous exchange.
 A network change or sleep cancels pending checks and closes the temporary
 listeners. Reopen VPN setup and confirm a fresh link after the change.
 
+#### Android WebView check
+
+In ReDroid 13, two Android WebView 125 windows displayed Desktop and the
+recipient page. The test decoded the QR directly from the Desktop window.
+With an untrusted certificate on the third port, Desktop showed **No valid
+request received before the report.** When the server received the request
+but its reply was lost, Desktop showed **Request received. Reply unconfirmed.**
+
+After the server accepted a report and its reply was lost, reloading the page
+and resending kept one report with its original elapsed time. Revoking the
+link before the first tap prevented the open page from starting a check.
+A separate three-round check confirmed all three ports in every report.
+The test used a private virtual network. Verify access on the recipient’s
+physical phone and network separately.
+
 ### Проверка нескольких портов с телефона
 
 Чтобы проверить два или три входа одного сервера, перед запуском укажите
@@ -248,9 +294,9 @@ Workbench выдаст QR для всех входов, только если с
 На телефоне откройте ссылку и нажмите **Проверить все указанные порты**.
 Для открытия ссылки и возврата результата нужен основной порт. У всех
 входов один сертификат и один диапазон разрешённых адресов. Дополнительные
-порты выдают только разовое подтверждение. На компьютере сверьте результат
-каждого входа. Телефон ждёт ответы параллельно до пяти секунд. Отсутствие
-ответа не доказывает блокировку. При смене сети или переходе в сон
+порты выдают одно подтверждение на попытку. На компьютере сверьте результат
+каждого входа. При одной проверке телефон ждёт ответы параллельно до пяти секунд.
+Отсутствие ответа не доказывает блокировку. При смене сети или переходе в сон
 проверка отменяется. Откройте настройки VPN заново и создайте новую ссылку.
 
 Если в полученном отчёте нет подтверждения для порта, Desktop показывает,
@@ -259,6 +305,38 @@ Workbench выдаст QR для всех входов, только если с
 сертификат и доступ браузера к локальной сети. Повторная отправка отчёта
 сохраняет исходный результат.
 
+#### Повторы по одной ссылке и сохранение отчёта
+
+Кнопка **Проверить все порты** разрешает до трёх проверок одного списка.
+По умолчанию телефон выполняет одну. Для серии в поле **Число проверок ·
+IPv4** выберите **2** или **3**, затем нажмите **Проверить все указанные
+порты**. Держите вкладку открытой. Сервер слушает один частный адрес IPv4.
+Доступность IPv6 определить нельзя.
+
+В серии телефон проверяет дополнительные порты по порядку. На ответ
+каждого даётся секунда. Перед следующей попыткой телефон отправляет
+отчёт на основной порт. У каждой попытки свои одноразовые подтверждения.
+На всю серию действует исходный срок в 12 секунд. Если связь оборвалась
+в середине серии, сверьте итоги в Desktop. Повторная отправка и
+восстановление после перезагрузки доступны только для последнего отчёта.
+
+На телефоне виден итог последней попытки. В Desktop видны все начатые
+попытки по этой ссылке. Время включает работу браузера и ожидание ответов.
+В **Без отчёта** входят начатые попытки, по которым ещё нет результата.
+Если ссылку не использовали, число попыток равно нулю. Без отчёта
+счётчики по портам не меняются. Повторная отправка уже принятого отчёта
+тоже не меняет счётчики.
+
+После завершения, отмены или истечения срока нажмите **Сохранить историю
+проверок (JSON)**. Результаты в каждой попытке идут в порядке портов.
+Значение `null` вместо списка означает отсутствие отчёта. Сервер определяет
+семейство IP по первому принятому запросу. Без него семейство неизвестно.
+В файле нет адресов, ссылок, идентификаторов, меток телефонов и секретов.
+Создание новой ссылки, смена сети, блокировка хранилища или закрытие
+Workbench очищают историю. Скачанные файлы остаются на компьютере.
+
+#### Сравнение двух ссылок
+
 Для сравнения снова нажмите **Проверить все порты** и откройте новую
 ссылку на телефоне. После второго отчёта Desktop покажет по каждому порту,
 где связь снова подтверждена, где подтверждение пропало и где результат
@@ -266,9 +344,9 @@ Workbench выдаст QR для всех входов, только если с
 ли запрос только в одной из проверок. Сам факт получения запроса
 не подтверждает доставку ответа.
 
-Сравниваются две проверки подряд с полученными отчётами и одинаковыми
-портами в том же порядке. От прошлой проверки в памяти остаются только
-номера портов и результаты, без адреса телефона, ссылки, билета и адреса
+Сравниваются последние отчёты двух завершённых подряд проверок по разным
+ссылкам с одинаковыми портами в том же порядке. От прошлой проверки
+в памяти остаются только номера портов и результаты, без адреса телефона, ссылки, билета и адреса
 страницы перехода. Для сравнения используйте один телефон. Workbench
 не определяет, открыты ли обе ссылки на одном устройстве.
 
@@ -320,6 +398,21 @@ Workbench выдаст QR для всех входов, только если с
 доступ из интернета. Даже три подтверждения показывают только доступность
 HTTPS из этого браузера. Подключение профиля VPN проверяйте отдельно.
 Проверка не меняет адрес сервера и не переключает выход.
+
+#### Проверка в Android WebView
+
+В ReDroid 13 интерфейс Desktop и страницу получателя открыли в двух окнах
+Android WebView 125. QR считали прямо с экрана Desktop. При недоверенном
+сертификате третьего порта результат в Desktop соответствовал сообщению
+**До получения отчёта корректный запрос не поступил.** При потере ответа
+после приёма запроса — **Запрос получен. Доставка ответа не подтверждена.**
+
+Когда сервер принял отчёт, но ответ потерялся, страницу перезагрузили и
+отправили отчёт повторно. В Desktop остался один отчёт с исходным временем.
+Если ссылку отзывали до первого нажатия, с открытой страницы уже нельзя
+было начать проверку. В отдельной серии из трёх попыток все три порта
+ответили каждый раз. Испытания шли в частной виртуальной сети. Доступ
+с физического телефона в сети получателя проверьте отдельно.
 
 ## Invite one device
 
@@ -419,7 +512,8 @@ blocks future downloads but cannot erase a configuration already imported.
    the link. A failed or repeated check disables copying, opening and
    the optional Mihomo download until verification succeeds.
 3. For a matching profile, tap **Open in Clash** on Android or Linux,
-   or **Open in sing-box** on Android or iOS. Check the app named in the
+   **Open in sing-box** on Android or iOS, or [**Open in Hiddify** on Android](hiddify-android.md)
+   for Base64 links with **Hiddify · Android** selected. Check the app named in the
    device prompt before accepting. If the client requests confirmation,
    review the remote profile before importing it.
 
@@ -466,7 +560,9 @@ separately confirmed Mihomo file has its own check before saving.
 The page uses the [Clash Meta for Android import scheme](https://github.com/MetaCubeX/ClashMetaForAndroid/blob/main/README.md)
 for Clash YAML and the [sing-box remote profile scheme](https://sing-box.sagernet.org/en/docs/clients/general/)
 for sing-box JSON. A failed check disables handoff. A different selected
-client, an unsupported platform, proxy links and Base64 lists stay manual.
+client, an unsupported platform and plain proxy links stay manual. For
+Base64 lists, only an explicit **Hiddify · Android** choice on Android enables
+the [Hiddify import link](https://hiddify.com/app/URL-Scheme/).
 If the browser blocks the handoff, use **Copy subscription URL** only with a
 trusted client that accepts this format.
 

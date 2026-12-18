@@ -476,11 +476,15 @@
       revision++;
       output.replaceChildren();
       status.textContent = message;
-      submit.disabled = !complete(first) || (compare.checked && !complete(second));
-      submit.textContent = exchange(compare.checked ? 'compare' : 'view');
+      submit.disabled = !series.every(complete) || (compare.checked && !complete(second));
+      submit.textContent = exchange(compare.checked ? 'compare' : series.length > 1 ? 'verifySeries' : 'view');
+      add.disabled = compare.checked || series.length >= 32;
+      remove.hidden = series.length === 1;
+      compare.disabled = series.length > 1;
     }
     function side(name) {
-      const choose = node('button', 'button light', fields(name === 'before' ? 'chooseBefore' : 'chooseAfter'));
+      const choose = node('button', 'button light', typeof name === 'number'
+        ? exchange('chooseEntry', {entry: name}) : fields(name === 'before' ? 'chooseBefore' : 'chooseAfter'));
       choose.type = 'button';
       const picker = node('input');
       picker.type = 'file';
@@ -500,7 +504,8 @@
       format.add(new Option('JSON', 'fixture_sha256'));
       format.add(new Option('text/plain', 'text_sha256'));
       format.addEventListener('change', () => update());
-      const field = (key, control) => node('label', '', node('span', '', label(name) + ' · ' + exchange(key)), control);
+      const prefix = typeof name === 'number' ? label('entry') + ' ' + name : label(name);
+      const field = (key, control) => node('label', '', node('span', '', prefix + ' · ' + exchange(key)), control);
       const row = node('div', '', node('div', 'button-row', choose, picker, selection),
         node('div', 'button-row', field('fileDigest', digest), field('format', format), field('pin', pin)));
       const control = {row, digest, pin, format, file: null};
@@ -515,20 +520,117 @@
       return control;
     }
 
+    async function sha256(bytes) {
+      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+      return Array.from(hash, n => n.toString(16).padStart(2, '0')).join('');
+    }
+
     async function selection({file, digest, pin, format}) {
       const bytes = await file.arrayBuffer();
-      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-      if (Array.from(hash, n => n.toString(16).padStart(2, '0')).join('') !== digest.value) throw new Error();
+      if (await sha256(bytes) !== digest.value) throw new Error();
       const har = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(bytes);
       // A mistaken file selection must not send arbitrary local content to Desktop.
       // Preserve the original bytes for the strict server-side check, including duplicate keys.
       const entries = JSON.parse(har).log.entries;
       if (!Array.isArray(entries) || entries.length !== 1 || !entries[0]._workbenchRoute ||
           !entries[0]._workbenchRedaction || entries[0].request.url !== 'https://owner.invalid/') throw new Error();
+      const {text, mimeType} = entries[0].response.content;
+      const media = format.value === 'fixture_sha256' ? 'application/json' : 'text/plain';
+      if (mimeType !== media || typeof text !== 'string' ||
+          await sha256(new TextEncoder().encode(text)) !== pin.value) throw new Error();
       return {har, har_sha256: digest.value, [format.value]: pin.value};
     }
 
+    function offerReplay(before, report, items, entry, target = output) {
+      const replay = node('button', 'button', exchange('replay'));
+      replay.type = 'button';
+      const plain = 'text_sha256' in before;
+      const media = plain ? 'text/plain' : 'application/json';
+      const pin = plain ? before.text_sha256 : before.fixture_sha256;
+      const size = report.received_bytes;
+      const position = items ? exchange('position', {entry, count: items.length}) + ' · ' : '';
+      replay.addEventListener('click', async () => {
+        if (!replay.isConnected || replay.disabled ||
+            !window.confirm(position + exchange('replayConfirm', {media, size}))) return;
+        const ticket = ++revision;
+        submit.disabled = replay.disabled = true;
+        status.textContent = label('busy');
+        try {
+          let source = {before};
+          if (items) {
+            const selection = items.map(item => item.har_sha256).join('') + ':' + entry;
+            source = {series: items, entry, selection_sha256: await sha256(new TextEncoder().encode(selection))};
+            if (!current(ticket)) return;
+          }
+          const response = await api('/api/owner-archive', {
+            mode: 'replay', ...source, confirm_replay: true
+          }, {download: true});
+          if (!current(ticket)) return;
+          if (response.status !== 200 || response.headers.get('Content-Type') !== media ||
+              response.headers.get('Content-Length') !== String(size)) throw new Error();
+          const bytes = await response.arrayBuffer();
+          if (bytes.byteLength !== size || await sha256(bytes) !== pin) throw new Error();
+          if (!current(ticket)) return;
+          const name = items ? 'response-' + entry : 'response';
+          await saveAsFallback(new Blob([bytes], {type: media}), name + (plain ? '.txt' : '.json'));
+          if (current(ticket)) status.textContent = position + exchange('replayDone', {media, size});
+        } catch {
+          if (current(ticket)) update(exchange('replayFailed'));
+        } finally {
+          if (current(ticket)) submit.disabled = replay.disabled = false;
+        }
+      });
+      target.append(node('p', 'hint', exchange('replayHint')), node('div', 'button-row', replay));
+    }
+
+    function showSeries(items, reports) {
+      if (reports.length !== items.length) throw new Error();
+      const entry = node('select');
+      const rows = reports.map((r, index) => {
+        const original = JSON.parse(items[index].har).log.entries[0].response.content;
+        if (r.response.content.mimeType !== original.mimeType || r.response.content.text !== original.text ||
+            r.status !== 200 || r.result !== 'success' || r.received_bytes !== original.text.length) throw new Error();
+        entry.add(new Option(String(index + 1)));
+        return [index + 1, label(r.result), r.status, original.mimeType, r.received_bytes, r.time_ms];
+      });
+      const detail = node('div');
+      output.append(table(exchange('seriesTitle'),
+        [label('entry'), label('result'), 'HTTP', exchange('format'), recheck('size'), label('duration')], rows),
+        node('label', '', node('span', '', exchange('replayEntry')), entry), detail);
+      function select() {
+        revision++;
+        submit.disabled = false;
+        detail.replaceChildren();
+        const index = entry.selectedIndex;
+        const before = reports[index];
+        offerReplay(items[index], before, items, index + 1, detail);
+        showExchange({before}, detail, status);
+        status.textContent = exchange('position', {entry: index + 1, count: items.length}) + ' · ' +
+          label(before.result) + ' · HTTP ' + before.status;
+      }
+      entry.addEventListener('change', select);
+      select();
+    }
+
     const first = side('before');
+    const series = [first];
+    const extra = node('div');
+    const add = node('button', 'button light', exchange('add'));
+    const remove = node('button', 'button light', exchange('remove'));
+    add.type = remove.type = 'button';
+    remove.hidden = true;
+    add.addEventListener('click', () => {
+      const item = side(series.length + 1);
+      series.push(item);
+      extra.append(item.row);
+      update();
+      item.row.querySelector('button').focus();
+    });
+    remove.addEventListener('click', () => {
+      if (series.length > 1) series.pop().row.remove();
+      update();
+      add.focus();
+    });
     let second = side('after');
     const compare = node('input');
     compare.type = 'checkbox';
@@ -552,10 +654,19 @@
       output.replaceChildren();
       status.textContent = label('busy');
       try {
-        const [before, after] = await Promise.all((compare.checked ? [first, second] : [first]).map(selection));
+        const items = await Promise.all((compare.checked ? [first, second] : series).map(selection));
         if (!current(ticket)) return;
-        const report = await api('/api/owner-archive', {mode: 'exchange', before, after});
-        if (current(ticket)) showExchange(report, output, status);
+        const [before, after] = items;
+        const multiple = series.length > 1;
+        const source = multiple ? {series: items} : {before, after};
+        const report = await api('/api/owner-archive', {mode: 'exchange', ...source});
+        if (!current(ticket)) return;
+        if (multiple) {
+          showSeries(items, report.entries);
+        } else {
+          if (!after) offerReplay(before, report.before);
+          showExchange(report, output, status);
+        }
       } catch {
         if (current(ticket)) update(exchange('invalid'));
       } finally {
@@ -564,6 +675,7 @@
     });
     inspector.replaceChildren(node('summary', '', exchange('title')), node('section', 'card',
       node('p', 'hint', exchange('intro')), node('p', 'hint', exchange('hint')), first.row,
+      extra, node('p', 'hint', exchange('seriesHint')), node('div', 'button-row', add, remove),
       node('label', 'check', compare, exchange('second')), second.row,
       node('div', 'button-row', submit, clear), status, output));
   }

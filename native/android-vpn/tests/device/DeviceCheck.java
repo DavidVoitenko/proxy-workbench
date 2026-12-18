@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn.acceptance;
 
-import android.accessibilityservice.AccessibilityService;
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.Instrumentation;
@@ -12,6 +12,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
+import android.database.Cursor;
 import android.net.Uri;
 import android.net.VpnService;
 import android.os.Bundle;
@@ -27,12 +28,16 @@ import android.widget.EditText;
 import android.widget.TextView;
 
 import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.Key;
 import java.security.KeyStore;
 import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.FutureTask;
 import java.util.function.BooleanSupplier;
@@ -117,7 +122,12 @@ public final class DeviceCheck extends Instrumentation {
         onMain(() -> {
             TextView button = find(label);
             if (button == null || !button.isEnabled()) return false;
-            check(button.performClick());
+            // CompoundButton toggles before dispatching the optional click listener.
+            // Without a listener Android can report false after a successful toggle.
+            CompoundButton choice = button instanceof CompoundButton ? (CompoundButton) button : null;
+            boolean before = choice != null && choice.isChecked();
+            boolean handled = button.performClick();
+            check(handled || (choice != null && choice.isChecked() != before));
             return true;
         });
     }
@@ -153,7 +163,13 @@ public final class DeviceCheck extends Instrumentation {
                 removeMonitor(chooser);
             }
         } finally {
-            check(resolver.delete(document, null, null) == 1);
+            // MediaStore's affected-row count can include a parent entry.
+            // Verify the actual test document and its bytes instead.
+            String previous = stage;
+            stage = "remove-test-document";
+            resolver.delete(document, null, null);
+            await(() -> removed(resolver, document));
+            stage = previous;
         }
     }
 
@@ -161,6 +177,20 @@ public final class DeviceCheck extends Instrumentation {
         KeyStore keys = KeyStore.getInstance("AndroidKeyStore");
         keys.load(null);
         return keys;
+    }
+
+    private static boolean removed(ContentResolver resolver, Uri document) {
+        String[] fields = {MediaStore.MediaColumns._ID};
+        try (Cursor row = resolver.query(document, fields, null, null, null)) {
+            if (row == null || row.moveToFirst()) return false;
+        }
+        try (InputStream stream = resolver.openInputStream(document)) {
+            return false;
+        } catch (FileNotFoundException gone) {
+            return true;
+        } catch (IOException failure) {
+            throw new AssertionError(failure);
+        }
     }
 
     private static void verifySaved(File file, Key key, String expected) throws Exception {
@@ -178,6 +208,9 @@ public final class DeviceCheck extends Instrumentation {
         File file = new File(app.getNoBackupFilesDir(), "pool-v1");
         check(!file.exists() && !keys().containsAlias(KEY));
         ui = getUiAutomation();
+        AccessibilityServiceInfo serviceInfo = ui.getServiceInfo();
+        serviceInfo.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
+        ui.setServiceInfo(serviceInfo);
         Activity initial = startActivitySync(new Intent().setClassName(APP, "org.proxyworkbench.vpn.MainActivity")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         stage = "import";
@@ -229,6 +262,26 @@ public final class DeviceCheck extends Instrumentation {
             && find("Исключить сервер") == null && find(backup) == null);
         verifySaved(file, key, link + "\n");
 
+        // The two successful edits replaced the encrypted pool.
+        byte[] afterEdits = Files.readAllBytes(file.toPath());
+        check(!Arrays.equals(sealed, afterEdits));
+        stage = "app-selection";
+        String split = "Только выбранные приложения на этот сеанс";
+        click(split);
+        onMain(() -> find(null) != null);
+        for (String invalid : new String[]{"", APP, "org.example.missing,"}) {
+            runOnMainSync(() -> {
+                find(null).setError(null);
+                find(null).setText(invalid);
+            });
+            click("Подключить");
+            onMain(() -> find(null).getError() != null && find("Подключить выбранные") == null);
+            check(VpnService.prepare(app) != null);
+        }
+        click(split);
+        onMain(() -> find(null) == null && !((CompoundButton) find(split)).isChecked());
+        check(Arrays.equals(afterEdits, Files.readAllBytes(file.toPath())));
+
         stage = "vpn-consent";
         Intent consent = VpnService.prepare(app);
         check(consent != null && consent.getComponent() != null);
@@ -240,7 +293,23 @@ public final class DeviceCheck extends Instrumentation {
             return window != null && systemPackage.contentEquals(window.getPackageName());
         });
         stage = "vpn-cancel";
-        check(ui.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK));
+        // Android 13's ConfirmDialog ignores Back. Never guess a coordinate
+        // or click the positive button when the expected control is missing.
+        final String negativeId = "android:id/button2";
+        String cancel = app.getString(android.R.string.cancel);
+        await(() -> {
+            AccessibilityNodeInfo root = ui.getRootInActiveWindow();
+            if (root == null || !systemPackage.contentEquals(root.getPackageName())) return false;
+            List<AccessibilityNodeInfo> matches = root.findAccessibilityNodeInfosByViewId(negativeId);
+            if (matches.size() != 1) return false;
+            AccessibilityNodeInfo button = matches.get(0);
+            if (!button.isVisibleToUser() || !button.isEnabled() || !button.isClickable()) return false;
+            check(systemPackage.contentEquals(button.getPackageName())
+                && negativeId.equals(button.getViewIdResourceName())
+                && cancel.equalsIgnoreCase(String.valueOf(button.getText())));
+            check(button.performAction(AccessibilityNodeInfo.ACTION_CLICK));
+            return true;
+        });
         onMain(() -> find(NODE) != null && find(NODE).hasWindowFocus() && find("Подключить").isEnabled());
         check(VpnService.prepare(app) != null);
         for (ActivityManager.RunningServiceInfo service :

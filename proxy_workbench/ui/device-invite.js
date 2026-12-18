@@ -59,7 +59,13 @@
       duration: 'The QR code lasts up to {n} min from issue.',
       subscription: 'The original subscription expires on',
       short: 'Printing does not extend the deadline. If the code expires or was already used, ask the owner for a new invitation.',
-      connect: 'Join the network agreed with the owner. Ask them to keep Workbench open. Stop if your phone displays a certificate warning.',
+      connect: 'Join the network agreed with the owner. Ask them to keep Workbench open. Stop if your device displays a certificate warning.',
+      signed: 'Signed installation guide · revision',
+      validUntil: 'Guide valid until',
+      noGuide: 'No current signed instructions for this selection. Check with the owner before installing.',
+      scan: 'Scan the QR code with the camera on the receiving device.',
+      linux: 'Open Clash YAML in a trusted app such as Clash Verge Rev. For other formats, copy the URL after verification.',
+      linuxScan: 'On Linux, read the QR code locally or ask the owner for the same private link. Open it on this computer and select Linux.',
       android: 'On Android, use the phone camera to scan the code. Install the matching client only from its official publisher.',
       ios: 'On iPhone or iPad, scan with Camera and tap the link. Get a compatible client from the App Store.',
       activate: 'Check the sender. Choose your device and tap Activate invitation, then Check subscription. This checks access to the profile only.',
@@ -83,6 +89,12 @@
       subscription: 'Первоначальный срок подписки истекает',
       short: 'Печать не продлевает срок. Если код истёк или уже использован, попросите владельца прислать новое приглашение.',
       connect: 'Подключитесь к сети, о которой договорились с владельцем. Попросите его оставить Workbench открытым. При предупреждении о сертификате остановитесь.',
+      signed: 'Подписанная инструкция по установке · версия',
+      validUntil: 'Инструкция действует до',
+      noGuide: 'Для этого выбора нет действующей подписанной инструкции. Перед установкой уточните порядок у владельца.',
+      scan: 'Отсканируйте QR-код камерой устройства получателя.',
+      linux: 'Откройте Clash YAML в доверенном приложении, например Clash Verge Rev. Для остальных форматов скопируйте ссылку после проверки.',
+      linuxScan: 'В Linux считайте QR-код локально или попросите у владельца ту же личную ссылку. Откройте её на этом компьютере и выберите Linux.',
       android: 'На Android отсканируйте код камерой телефона. Установите подходящее приложение из официального источника разработчика.',
       ios: 'На iPhone или iPad отсканируйте код «Камерой» и нажмите на ссылку. Установите подходящее приложение из App Store.',
       activate: 'Убедитесь, что знаете отправителя. Выберите устройство, нажмите «Активировать приглашение», затем «Проверить подписку». Проверка покажет только доступность профиля.',
@@ -150,11 +162,34 @@
     return {wrapper, select};
   }
 
-  function printGuide(doc, link, minutes, deadline, expires, format, credentials, language, platform) {
+  // Only these exact addresses may become links, even if the local response is malformed.
+  const singBoxSite = 'https://sing-box.sagernet.org/';
+  const publishers = new Map([
+    ['android/sing-box', ['sing-box', singBoxSite]],
+    ['ios/sing-box', ['sing-box', singBoxSite]],
+    ['android/clash', ['Clash Meta for Android', 'https://github.com/MetaCubeX/ClashMetaForAndroid']],
+    ['linux/clash', ['Clash Verge Rev', null]]
+  ]);
+
+  function installation(catalog, lang, platform, format) {
+    const text = guides[lang];
+    if (catalog === null) {
+      return {note:platform === 'linux' ? text.linux : familyGuide(lang, platform, format)};
+    }
+    const row = catalog?.entries?.find(item => item?.language === lang &&
+      item.platform === platform && item.client === format);
+    const publisher = publishers.get(platform + '/' + format);
+    if (!publisher || typeof row?.note !== 'string' || row.url !== publisher[1]) return {note:text.noGuide};
+    const [name, url] = publisher;
+    return {note:text.signed + ' ' + catalog.revision + '. ' + name + ' · ' + row.note,
+      url, expires:catalog.expires_at * 1000};
+  }
+
+  function printGuide(doc, link, minutes, deadline, expires, format, credentials, language, platform, catalog) {
     const lang = language === 'ru' ? 'ru' : 'en';
     const text = guides[lang];
-    const android = platform === 'android';
-    const device = android ? 'Android' : 'iPhone / iPad';
+    const linux = platform === 'linux';
+    const device = linux ? 'Linux' : platform === 'android' ? 'Android' : 'iPhone / iPad';
     const formatName = new Map([
       ['sing-box', 'sing-box'], ['clash', 'Clash'], ['links', text.links], ['base64', text.base64]
     ]).get(format);
@@ -168,11 +203,23 @@
       element.textContent = content;
       return element;
     };
-    const method = format === 'sing-box' ? text.singBox :
-      format === 'clash' && android ? text.clash : text.manual;
+    const method = format === 'sing-box' && !linux ? text.singBox :
+      format === 'clash' && platform !== 'ios' ? text.clash : text.manual;
+    const guide = installation(catalog, lang, platform, format);
+    const install = node('li', guide.note);
+    if (guide.expires) install.append(' ' + text.validUntil + ' ' + timestamp(guide.expires) + '.');
+    if (guide.url) {
+      // Keep the full address visible on paper.
+      const publisher = node('a', guide.url);
+      publisher.href = guide.url;
+      publisher.rel = 'noopener noreferrer';
+      publisher.target = '_blank';
+      install.append(doc.createElement('br'), publisher);
+    }
+    const scan = linux ? text.linuxScan : catalog === null ? text[platform] : text.scan;
     const steps = doc.createElement('ol');
-    for (const step of [text.connect, familyGuide(lang, platform, format), android ? text.android : text.ios,
-                        text.activate, method, text.finish, text.review]) {
+    steps.append(node('li', text.connect), install);
+    for (const step of [scan, text.activate, method, text.finish, text.review]) {
       steps.append(node('li', step));
     }
     const details = [text.title, device];
@@ -184,6 +231,7 @@
     doc.title = text.title;
     doc.body.replaceChildren(node('h3', details.join(' · ')), invitationQR(doc, link, text.qr), times,
       node('p', text.short), steps, node('strong', text.private + (credentials ? ' ' + text.credentials : '')), warning);
+    return install;
   }
 
   async function readStep(doc, file, caption) {
@@ -217,7 +265,7 @@
     return png;
   }
 
-  async function attachStep(doc, file, caption) {
+  async function prepareStep(doc, file, caption) {
     const image = await readStep(doc, file, caption);
     const scale = Math.min(1, 420 / image.naturalWidth, 520 / image.naturalHeight);
     image.width = Math.round(image.naturalWidth * scale);
@@ -226,7 +274,7 @@
     const title = doc.createElement('figcaption');
     title.textContent = caption;
     figure.append(title, image);
-    doc.body.append(figure);
+    return figure;
   }
 
   window.pwbDeviceInvite = (container, link, minutes, details) => {
@@ -238,7 +286,7 @@
     const panel = document.createElement('div');
     const events = new AbortController();
     const options = {signal: events.signal};
-    let frame, timer, observer;
+    let frame, timer, observer, guideTimer;
 
     function clearPrint() {
       frame?.contentWindow?.removeEventListener('afterprint', clearPrint);
@@ -251,6 +299,7 @@
       current = null;
       link = null;
       clearTimeout(timer);
+      clearTimeout(guideTimer);
       observer?.disconnect();
       events.abort();
       clearPrint();
@@ -294,7 +343,7 @@
     const language = choice('invitePrintLanguage', 'invite-print-language',
       [['en', 'English'], ['ru', 'Русский']], document.documentElement.lang.startsWith('ru') ? 'ru' : 'en');
     const platform = choice('invitePrintPlatform', 'invite-print-platform',
-      [['android', 'Android'], ['ios', 'iPhone / iPad']], 'android');
+      [['android', 'Android'], ['ios', 'iPhone / iPad'], ['linux', 'Linux']], 'android');
     const printHint = document.createElement('p');
     printHint.className = 'hint';
     printHint.textContent = label('invitePrintHint');
@@ -411,13 +460,51 @@
         }
       }, options);
     }
+    const source = document.createElement('p');
+    source.id = 'invite-print-guide';
+    source.setAttribute('aria-live', 'polite');
+    let catalog = details ? {} : null;
+    let read = 0, revision = 0, validThrough = 0;
+    function expiredGuide() {
+      return catalog?.entries && (Date.now() >= catalog.expires_at * 1000 || performance.now() >= validThrough);
+    }
+    function showGuide() {
+      if (expiredGuide()) catalog = {};
+      source.lang = language.select.value;
+      const guide = installation(catalog, source.lang, platform.select.value, format);
+      source.textContent = guide.note + (guide.url ? ' ' + guide.url : '');
+    }
+    async function readGuides() {
+      const request = ++read;
+      const started = performance.now();
+      let result;
+      try {
+        result = await api('/api/personal/vpn-preview', {action:'invite-guides'});
+      } catch {
+        // An unavailable catalog must not restore built-in publisher advice.
+      }
+      if (request !== read || !usable()) return;
+      clearTimeout(guideTimer);
+      const fresh = result?.guides;
+      catalog = fresh === null && !revision ? null : {};
+      if (Number.isSafeInteger(fresh?.revision) && fresh.revision > 0 && fresh.revision >= revision &&
+          Array.isArray(fresh.entries) && Number.isSafeInteger(fresh.expires_at) &&
+          Number.isSafeInteger(fresh.ttl_ms) && fresh.ttl_ms > 0) {
+        revision = fresh.revision;
+        validThrough = started + fresh.ttl_ms;
+        catalog = fresh;
+        guideTimer = setTimeout(() => { catalog = {}; showGuide(); },
+          Math.max(0, Math.min(validThrough - performance.now(), deadline - Date.now())));
+      }
+      showGuide();
+    }
     button('invitePrint', async () => {
       if (!usable()) return;
       clearPrint();
       let target;
       message.textContent = '';
       try {
-        // The blank same-origin document has no scripts, stylesheet, URL or dashboard controls.
+        // The blank same-origin document has no scripts, stylesheet or dashboard controls.
         target = frame = document.createElement('iframe');
         frame.hidden = true;
         frame.setAttribute('sandbox', 'allow-same-origin allow-modals');
@@ -425,19 +512,28 @@
         panel.append(frame);
         const doc = frame.contentDocument;
         const lang = language.select.value;
+        const figures = [];
+        for (const [step, input] of slots) {
+          const file = input.files?.[0];
+          if (!file) continue;
+          figures.push(await prepareStep(doc, file, guides[lang][step]));
+          if (frame !== target || !usable()) return;
+        }
         if (details) {
-          printGuide(doc, link, minutes, deadline, expires, format, credentials === true,
-            lang, platform.select.value);
+          // Read after image decoding, even if the invitation was opened only moments ago.
+          await readGuides();
+          if (frame !== target || !usable()) return;
+          const install = printGuide(doc, link, minutes, deadline, expires, format, credentials === true,
+            lang, platform.select.value, catalog);
+          if (expiredGuide()) {
+            install.textContent = guides[lang].noGuide;
+            showGuide();
+          }
         } else {
           doc.documentElement.lang = lang;
           doc.body.replaceChildren(...sheet(doc, link, minutes));
         }
-        for (const [step, input] of slots) {
-          const file = input.files?.[0];
-          if (!file) continue;
-          await attachStep(doc, file, guides[lang][step]);
-          if (frame !== target || !usable()) return;
-        }
+        doc.body.append(...figures);
         if (!usable()) return;
         frame.contentWindow.addEventListener('afterprint', clearPrint, {once:true});
         frame.contentWindow.print();
@@ -450,17 +546,20 @@
       }
     });
     button('inviteClose', cleanup);
-    const source = document.createElement('p');
     function refreshGuide() {
       resetPictures();
-      source.lang = language.select.value;
-      source.textContent = familyGuide(source.lang, platform.select.value, format);
+      showGuide();
     }
     language.select.addEventListener('change', refreshGuide, options);
     platform.select.addEventListener('change', refreshGuide, options);
-    refreshGuide();
+    updatePictures();
     panel.append(language.wrapper, platform.wrapper, source, printHint, pictures, buttons, message);
     timer = setTimeout(cleanup, Math.max(0, deadline - Date.now()));
+    if (details) {
+      window.addEventListener('focus', showGuide, options);
+      document.addEventListener('visibilitychange', showGuide, options);
+      readGuides();
+    } else showGuide();
     return cleanup;
   };
 })();

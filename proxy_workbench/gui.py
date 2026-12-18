@@ -7214,6 +7214,7 @@ _OWNER_JSON_LIMITS = {
     **_OWNER_PANELS,
     '/api/owner-archive': 2 * 1024 * 1024,
     '/api/results/direct-control': 1024,
+    '/api/results/service-evidence': 8 * 1024 * 1024 + 1024,  # two 2 MiB JSON strings after escaping
     '/api/fetch': 16384, '/api/system-proxy': 16384, '/api/vpn-lab': 16384,
     '/api/developer-export': 16384, '/api/region-options': 1024 * 1024,
     '/api/personal/provider-reset-pages': 4096,
@@ -7221,6 +7222,7 @@ _OWNER_JSON_LIMITS = {
     '/api/personal/provider-replacement': 128 * 1024,
     '/api/personal/attempt-report': 4096,
     '/api/personal/check-progress': 1024, '/api/personal/check-resume': 32768,
+    '/api/personal/check-save': 1024,
     '/api/personal/corporate-pac': 131072,
     '/api/personal/pair-default': 16384, '/api/personal/dns-gateway': 12 * 1024 * 1024,
     '/api/personal/check-forget': 1024, '/api/personal/reference-store': 16384, '/api/network-trust': 16384,
@@ -7981,6 +7983,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/owner-archive':
             from . import owner_fetch_har_series
             try:
+                if type(payload) is dict and payload.get('mode') == 'replay':
+                    response = owner_fetch_har_series.desktop_replay(payload)
+                    media = response.headers['content-type']
+                    name = {'application/json': 'response.json', 'text/plain': 'response.txt'}[media]
+                    return self.respond(response.status_code, response.content, media, attachment=name, result_count=1)
                 report = owner_fetch_har_series.desktop(payload)
             except Exception:
                 # Decoding and validation errors can contain parts of a private recording.
@@ -8117,6 +8124,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, result)
         if path in _ENCRYPTED_VIEWS:
             return self._encrypted_views(path, payload)
+        if path == '/api/results/service-evidence':
+            from . import local_failures, target_health_combined
+            try:
+                conn = self.app.read_connection()
+                with closing(conn) if conn is not None else nullcontext():
+                    result = target_health_combined.desktop(conn, payload)
+            except local_failures.LocalFailureError as exc:
+                return self.respond(400 if exc.code in ('invalid_request', 'invalid_evidence') else 409,
+                                    dict(code=exc.code))
+            except Exception:
+                # Never return a parser message, file content or database path.
+                return self.respond(409, dict(code='job_unavailable'))
+            return self.respond(200, result)
         if path == '/api/results/direct-control':
             from .local_failures import LocalFailureError
             try:

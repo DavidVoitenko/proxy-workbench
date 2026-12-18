@@ -142,8 +142,8 @@ class MixedLists(unittest.TestCase):
                           ['--export-port', '1', '--client', 'mihomo', '--port', '9988', '--output', 'out']):
             self.cli(expected=2)
         self.mode = ['--resumable']
-        self.args[-1] = 'owner.invalid,other.invalid'
-        self.assertEqual(self.cli(expected=2)['code'], 'single_target_required')
+        self.args[-1] = 'owner.invalid,owner.invalid'
+        self.assertEqual(self.cli(expected=2)['code'], 'invalid_target')
         self.args[-1] = 'owner.invalid'
         self.paths[2].chmod(0o644)
         self.assertEqual(self.cli(expected=2)['code'], 'private_conf_required')

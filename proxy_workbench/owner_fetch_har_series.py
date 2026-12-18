@@ -8,6 +8,9 @@ import hmac
 import json
 import re
 from statistics import median
+from threading import Lock
+
+import httpx
 
 from . import har_report_compare, owner_fetch_har as har
 from .route_policy import unique_fields
@@ -264,6 +267,86 @@ def _exchange_selection(item):
                            item['text_sha256' if plain else 'fixture_sha256'], plain=plain)
 
 
+def review_exchange_series(items):
+    """Check every original and body before returning any numbered report."""
+    if type(items) is not list or not 2 <= len(items) <= har.MAX_FIXTURE_ENTRIES:
+        raise ValueError
+    reports = []
+    seen = set()
+    for item in items:
+        scope, report = _exchange_selection(item)
+        # Whitespace or object key order must not give a duplicate another number.
+        identity = har.recording_digest([scope, report])
+        if identity in seen:
+            raise ValueError
+        seen.add(identity)
+        reports.append(report)
+    return reports
+
+
+REPLAY_URL = 'https://replay.invalid/'
+
+
+def _replay_transport(report):
+    """One-use mock shared by CLI and Desktop after strict exchange validation."""
+    content = report['response']['content']
+    body = content['text'].encode('ascii')
+    media = content['mimeType']
+    status = report['status']
+    language = report['request']['headers'][1]['value']
+    lock = Lock()
+    used = False
+
+    def respond(request):
+        nonlocal used
+        with lock:
+            if used:
+                raise ValueError('offline replay already used')
+            used = True
+        headers = request.headers
+        allowed = {'host', 'accept', 'accept-language', 'accept-encoding', 'connection', 'user-agent'}
+        if (request.method != 'GET' or str(request.url) != REPLAY_URL or request.content
+                or set(headers) - allowed or headers.get_list('host') != ['replay.invalid']
+                or headers.get_list('accept') not in ([], ['*/*'], [media])
+                or headers.get_list('accept-language') not in ([], [language])):
+            raise ValueError('expected one credential-free GET to the offline replay URL')
+        # Construct a fresh response without carrying the original request,
+        # recording permission or route metadata into the application.
+        return httpx.Response(status, headers={'Content-Type': media, 'Content-Length': str(len(body)),
+                                               'Cache-Control': 'no-store'}, stream=httpx.ByteStream(body))
+
+    return httpx.MockTransport(respond)
+
+
+def replay_once(transport: httpx.MockTransport):
+    if type(transport) is not httpx.MockTransport:
+        raise ValueError('offline transport required')
+    with httpx.Client(transport=transport, trust_env=False) as client:
+        return client.get(REPLAY_URL)
+
+
+def desktop_replay(payload):
+    """Accept content only. A replay never opens a file or contacts the recorded endpoint."""
+    if (type(payload) is not dict or payload.get('mode') != 'replay'
+            or payload.get('confirm_replay') is not True):
+        raise ValueError
+    if set(payload) == {'mode', 'before', 'confirm_replay'}:
+        _, report = _exchange_selection(payload['before'])
+    elif set(payload) == {'mode', 'series', 'entry', 'selection_sha256', 'confirm_replay'}:
+        items, entry = payload['series'], payload['entry']
+        reports = review_exchange_series(items)
+        if type(entry) is not int or not 1 <= entry <= len(reports):
+            raise ValueError
+        # Bind the confirmed position to the entire ordered list of original HAR pins.
+        selection = ''.join(item['har_sha256'] for item in items) + ':' + str(entry)
+        if payload['selection_sha256'] != hashlib.sha256(selection.encode('ascii')).hexdigest():
+            raise ValueError
+        report = reports[entry - 1]
+    else:
+        raise ValueError
+    return replay_once(_replay_transport(report))
+
+
 def _desktop_exchange(payload):
     scope, before = _exchange_selection(payload['before'])
     result = dict(kind='owner_exchange_review', before=before)
@@ -275,6 +358,8 @@ def _desktop_exchange(payload):
 
 def desktop(payload):
     """Inspect a saved series or compare two, without the live fetch service."""
+    if type(payload) is dict and set(payload) == {'mode', 'series'} and payload['mode'] == 'exchange':
+        return dict(kind='owner_exchange_series', entries=review_exchange_series(payload['series']))
     if (type(payload) is dict and payload.get('mode') == 'exchange'
             and set(payload) in ({'mode', 'before'}, {'mode', 'before', 'after'})):
         return _desktop_exchange(payload)

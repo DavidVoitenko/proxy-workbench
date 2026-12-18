@@ -383,6 +383,122 @@
     if (info.stage === 'certificate_verification') section.append(node('p', '', batchLabel('httpsCertificate')));
     if (info.latest_window_fresh === false) section.append(node('p', 'hint', batchLabel('historyOnly')));
   }
+  const evidenceLabel = (key, values) => uiLabel('serviceEvidence.' + key, values);
+  function evidenceGap(code) {
+    const record = /^(AAAA|A)_(.+)$/.exec(code);
+    if (record) {
+      const label = evidenceLabel(record[2]);
+      return record[1] + ' · ' + (label.startsWith('workspace.') ? evidenceLabel('response_error') : label);
+    }
+    if (code === 'first_target_only') return evidenceLabel('control_missing');
+    if (['control_conflict', 'conflicting_paths'].includes(code)) return evidenceLabel('conflict');
+    if (code === 'incomplete_or_failed_sibling') return evidenceLabel('sibling');
+    if (['later_observation', 'inconsistent_times', 'extended_window'].includes(code))
+      return evidenceLabel('outside_event');
+    if (code === 'inconsistent_observations') return text('unstable');
+    const label = evidenceLabel(code);
+    return label.startsWith('workspace.') ? evidenceLabel('coverage') : label;
+  }
+  function readRange(read) {
+    return batchLabel('readRange', {count:fmt(read.attempts), low:fmt(read.min_bytes),
+      high:fmt(read.max_bytes), limit:fmt(read.limit_bytes)});
+  }
+  function evidenceSummary({combined_diagnosis:result, network_finding, connection_failed_item}) {
+    const area = node('section');
+    area.dataset.combinedDiagnosis = result.finding;
+    if (result.finding === 'unknown') {
+      const gaps = new Set(result.reasons.map(evidenceGap));
+      area.append(node('strong', '', evidenceLabel('unknown')),
+        node('ul', '', ...Array.from(gaps, gap => node('li', '', gap))));
+      if (['internet_connection', 'dns_failure'].includes(network_finding))
+        area.append(node('p', 'hint', evidenceLabel(network_finding)));
+      if (connection_failed_item)
+        area.append(node('p', 'hint', text('item') + ' ' + fmt(connection_failed_item) + ' · ' + text('pairedConnection')));
+    } else {
+      if (result.reasons.length || !Object.hasOwn(httpsLabels, result.finding)) throw new Error();
+      area.append(node('strong', '', evidenceLabel('matched', {number:fmt(result.target + 1)})),
+        node('p', '', batchLabel(httpsLabels[result.finding], {item:result.failed_item})));
+      if (result.finding === 'path') area.append(node('p', '', batchLabel('inspect_path')));
+      if (result.finding === 'shared' && result.http_status >= 500)
+        area.append(node('p', '', 'HTTP ' + result.http_status + ' · ' + batchLabel('reviewGateway')));
+      else if (result.finding === 'passed')
+        area.append(node('p', '', 'HTTP ' + result.http_status + ' · ' + evidenceLabel('passed')));
+      else addHttpsStage(area, result);
+    }
+    const read = result.transfer;
+    if (read) {
+      area.append(node('p', '', readRange(read)),
+        node('p', 'hint', evidenceLabel('transferCounts', {jobs:fmt(read.jobs), paths:fmt(read.paths),
+          controls:fmt(read.control_times), tolerance:fmt(read.tolerance_bytes)})));
+      if (read.min_direct_bytes != null)
+        area.append(node('p', '', evidenceLabel('directMinimum', {bytes:fmt(read.min_direct_bytes)})));
+      if (result.stage === 'transfer') {
+        if (read.min_completed_bytes != null)
+          area.append(node('p', '', evidenceLabel('peerMinimum', {bytes:fmt(read.min_completed_bytes)})));
+        area.append(node('p', '', evidenceLabel('transferRepeat')));
+      }
+    }
+    if (result.dns_rows.length)
+      area.append(node('p', 'hint', evidenceLabel('rows', {rows:numbers(result.dns_rows)})));
+    return area;
+  }
+  function evidenceForm(job_id, current) {
+    const limit = 2 * 1024 * 1024;
+    const output = node('div');
+    output.setAttribute('role', 'status');
+    let generation = 0;
+    function picker(kind) {
+      const field = node('input');
+      field.type = 'file';
+      field.accept = '.json,application/json';
+      field.hidden = true;
+      field.id = 'local-dns-' + kind;
+      const choose = button(evidenceLabel(kind), () => field.click());
+      field.addEventListener('change', () => {
+        ++generation;
+        output.replaceChildren();
+        const file = field.files[0];
+        if (file && (!file.size || file.size > limit)) {
+          field.value = '';
+          output.textContent = evidenceLabel('invalid');
+        }
+        choose.textContent = evidenceLabel(kind) + (field.files.length ? ' · ' + evidenceLabel('ready') : '');
+        run.disabled = !fields.every(input => input.files.length === 1);
+      });
+      return node('div', '', choose, field);
+    }
+    const choices = node('div', 'button-row', picker('history'), picker('approved'));
+    const fields = [...choices.querySelectorAll('input')];
+    async function read(input) {
+      const bytes = await input.files[0].arrayBuffer();
+      if (!bytes.byteLength || bytes.byteLength > limit) throw new Error();
+      return new TextDecoder('utf-8', {fatal:true, ignoreBOM:true}).decode(bytes);
+    }
+    const run = button(evidenceLabel('run'), async () => {
+      if (!current() || run.disabled) return;
+      const ticket = ++generation;
+      const active = () => ticket === generation && current();
+      run.disabled = true;
+      output.textContent = uiLabel('provider.loading');
+      let sent = false;
+      try {
+        const [dns_history, dns_approved] = await Promise.all(fields.map(read));
+        if (!active()) return;
+        sent = true;
+        const reply = await api('/api/results/service-evidence',
+          {job_id, dns_history, dns_approved}, {timeoutMs:60000});
+        if (active()) output.replaceChildren(evidenceSummary(reply));
+      } catch (error) {
+        if (active()) output.textContent = evidenceLabel(!sent || error?.code === 'invalid_evidence'
+          ? 'invalid' : 'unavailable');
+      } finally {
+        if (active()) run.disabled = false;
+      }
+    });
+    run.disabled = true;
+    choices.append(run);
+    return node('section', '', node('p', 'hint', evidenceLabel('scope')), choices, output);
+  }
   function serviceReview(info, offer) {
     const review = info.review;
     const area = node('section');
@@ -461,6 +577,46 @@
     block.append(list);
     return block;
   }
+  function recheckPlan(plan) {
+    const block = node('details', 'advanced-accordion',
+      node('summary', '', batchLabel('planTitle', {count:fmt(plan.checks)})),
+      node('p', '', batchLabel('plan_' + plan.recovery)),
+      node('p', 'hint', batchLabel('planScope')));
+    block.dataset.recheckPlan = plan.recovery;
+    block.open = plan.checks > 0;
+    const positions = items => {
+      const ranges = [];
+      for (let i = 0; i < items.length; i++) {
+        const start = items[i];
+        while (items[i + 1] === items[i] + 1) i++;
+        ranges.push(start === items[i] ? fmt(start) : fmt(start) + '–' + fmt(items[i]));
+      }
+      return ranges.join(', ');
+    };
+    const appendGroups = (groups, earlier) => {
+      const list = node('ul', '');
+      for (const group of groups) {
+        const row = node('li', '');
+        if (earlier) {
+          const cause = {internet_connection:'plan_network', dns_failure:'plan_dns', target:'plan_target'};
+          row.append(node('strong', '', batchLabel('planSource', {job:fmt(group.job), recent:fmt(group.recent)})),
+            ' · ', batchLabel(cause[group.reason]));
+        } else {
+          row.append(node('strong', '', diagnosisReason(group.reason)));
+        }
+        row.append(node('div', '', batchLabel('planPositions', {
+          items:positions(group.items), services:numbers(group.targets.map(index => index + 1))})));
+        list.append(row);
+      }
+      block.append(list);
+    };
+    if (plan.checks) appendGroups(plan.recheck, true);
+    block.append(node('h4', '', batchLabel('planSelected')));
+    appendGroups(plan.selected, false);
+    if (plan.omitted_items)
+      block.append(node('p', '', batchLabel('planOmitted', {count:fmt(plan.omitted_items)})));
+    return block;
+  }
   function batchSummary(report, recovery, offer) {
     const counts = (values, paired = false) => Object.entries(values).map(([key, n]) => {
       const match = paired && {connection:'pairedConnection', passed:'pairedPass'}[key];
@@ -491,6 +647,7 @@
       summary.prepend(section);
     }
     if (report.follow_up?.items) summary.append(followUpSection(report.follow_up));
+    if (report.recheck_plan) summary.append(recheckPlan(report.recheck_plan));
     const https = httpsSummary(report.https_comparison);
     if (https) summary.append(https);
     for (const row of report.https_comparisons || []) {
@@ -548,8 +705,7 @@
         const read = row.interruption;
         if (read) {
           if (read.finding !== win.finding) item.append(node('div', '', batchSignal(read.finding)));
-          item.append(node('div', '', batchLabel('readRange', {count:fmt(read.attempts), low:fmt(read.min_bytes),
-            high:fmt(read.max_bytes), limit:fmt(read.limit_bytes)})));
+          item.append(node('div', '', readRange(read)));
           if (read.direct_body) item.append(directRead(read));
           else if (read.direct_status) item.append(node('div', 'hint', batchLabel('directStatus', {status:read.direct_status})));
         }
@@ -642,7 +798,14 @@
     }
     const compare = button(batchLabel('open'), () => compareJob(false));
     compare.id = 'compare-local-job';
-    jobActions.append(compare);
+    const evidence = button(evidenceLabel('open'), () => {
+      const job_id = jobs.value;
+      const {current, content} = openDetail(evidence, evidenceLabel('open'), revision, job_id);
+      content.replaceChildren(evidenceForm(job_id, current));
+    });
+    evidence.id = 'compare-local-dns';
+    evidence.setAttribute('aria-controls', detail.id);
+    jobActions.append(compare, evidence);
     function hideAttempt() {
       ++request;
       compare.disabled = false;

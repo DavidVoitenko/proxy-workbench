@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+from collections.abc import AsyncGenerator
 from contextlib import ExitStack, contextmanager, nullcontext
+from dataclasses import dataclass, field
 import hashlib
 import hmac
 import json
@@ -15,6 +17,7 @@ import stat
 import sys
 import tempfile
 import time
+from typing import Literal
 
 import httpx
 
@@ -29,14 +32,55 @@ _PAGE = 64
 _BATCH_PARALLEL = 4
 _NEED_LISTS = object()
 _BODY = 256 * 1024
+_MATCH_TAG = re.compile(r'W/"[0-9a-f]{32}"')
 _FILE = 32 * 1024
 _SCHEMA = 'workbench-result-cursors/1'
 _WAIT_SCHEMA = 'workbench-match-wait/1'
 _GROUP_WAIT_SCHEMA = 'workbench-match-group-wait/1'
+_UNION_WAIT_SCHEMA = 'workbench-match-union-watch/1'
 
 
 class WatchError(Exception):
     """Only fixed diagnostic codes cross the CLI boundary."""
+
+
+@dataclass(frozen=True, slots=True)
+class MatchItem:
+    """A private address and its source measurement. Timestamps are Unix seconds."""
+
+    job_id: str = field(repr=False)
+    proxy: str = field(repr=False)
+    country: str | None
+    checked_at: float
+    valid_until: float
+    reused: bool
+    latency_ms: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class MatchUnion:
+    """One complete selection or a shortfall with no items, even on a quota conflict."""
+
+    ready: bool
+    as_of: float
+    found: int
+    missing: int
+    reused: int
+    items: tuple[MatchItem, ...] = field(repr=False)
+    etag: str | None = field(repr=False)
+    all_terminal: bool = False
+
+    @property
+    def final(self) -> bool:
+        """A watch ends on success or when no job is still running or queued."""
+        return self.ready or self.all_terminal
+
+
+@dataclass(frozen=True, slots=True)
+class NotModified:
+    """The authorized conditional GET returned 304 without a new selection."""
+
+    etag: str = field(repr=False)
 
 
 class _Parser(argparse.ArgumentParser):
@@ -322,15 +366,15 @@ def _events(raw, job, after):
                  and isinstance(data, dict) and data.get('state') in ('done', 'unreachable')
                  and type(data.get('reused')) is bool)
         row = dict(type='check.result', job_id=job, seq=seq, state=data['state'], reused=data['reused'])
-        for field in ('passed', 'confirmed', 'checked_at', 'valid_until', 'latency_ms', 'min_target_reliability'):
-            if field not in data:
+        for key in ('passed', 'confirmed', 'checked_at', 'valid_until', 'latency_ms', 'min_target_reliability'):
+            if key not in data:
                 continue
-            value = data[field]
-            if field in ('confirmed', 'passed'):
-                _require(type(value) is bool and not (field == 'passed' and data['reused']))
+            value = data[key]
+            if key in ('confirmed', 'passed'):
+                _require(type(value) is bool and not (key == 'passed' and data['reused']))
             else:
                 _require(type(value) in (float, int) and 0 <= value < 2**53)
-            row[field] = value
+            row[key] = value
         events.append(row)
         after = seq
     return events
@@ -344,19 +388,23 @@ def _wait_header(saved):
     _require(saved is not None, 'checkpoint_missing')
     fields = {'schema', 'deadline', 'updated', 'requests', 'budget', 'retries',
               'retry_at', 'delay', 'scope', 'seq', 'closed', 'mac'}
-    group = saved.get('schema') == _GROUP_WAIT_SCHEMA
-    if group:
+    schema = saved.get('schema')
+    if schema == _GROUP_WAIT_SCHEMA:
         fields.update(('as_of', 'refilled'))
-    _require((group or saved.get('schema') == _WAIT_SCHEMA) and saved.keys() == fields
-             and _digest(saved['mac']), 'invalid_checkpoint')
-    return group
+    elif schema == _UNION_WAIT_SCHEMA:
+        fields.update(('as_of', 'found'))
+    else:
+        _require(schema == _WAIT_SCHEMA, 'invalid_checkpoint')
+    _require(saved.keys() == fields and _digest(saved['mac']), 'invalid_checkpoint')
+    return schema
 
 
 def _inspect_matches(path):
     """Describe local constraints only. No key or caller options are available to verify the MAC."""
     try:
         with _private_file(path, read_only=True) as (saved, _):
-            group = _wait_header(saved)
+            schema = _wait_header(saved)
+            group = schema != _WAIT_SCHEMA
     except (OSError, RuntimeError, TypeError, ValueError):
         raise WatchError('resume_unavailable') from None
 
@@ -375,8 +423,12 @@ def _inspect_matches(path):
     if group:
         _require(isinstance(seq, list) and len(seq) <= apiv1.BATCH_LIMIT and all(map(_number, seq))
                  and bool(seq) == bound and _timestamp(saved['as_of']) and saved['as_of'] <= updated
-                 and type(saved['refilled']) is bool and (bound or not (saved['refilled'] or saved['as_of'])),
-                 'invalid_checkpoint')
+                 and (bound or not saved['as_of']), 'invalid_checkpoint')
+        if schema == _UNION_WAIT_SCHEMA:
+            found = saved['found']
+            _require(found is None or bound and _number(found) and found <= 1000, 'invalid_checkpoint')
+        else:
+            _require(type(saved['refilled']) is bool and (bound or not saved['refilled']), 'invalid_checkpoint')
     else:
         _require(_number(seq) and (bound or seq == 0), 'invalid_checkpoint')
 
@@ -403,17 +455,18 @@ def _inspect_matches(path):
                   remaining_retries=saved['retries'],
                   resume_requires=['same_workspace', 'same_key', 'same_port', 'same_ordered_jobs',
                                    'same_mode', 'same_options_and_limits', 'fresh_authorized_snapshot'])
-    if group:
+    if schema == _GROUP_WAIT_SCHEMA:
         report['refilled'] = saved['refilled']
+    elif schema == _UNION_WAIT_SCHEMA:
+        report['mode'] = 'watch-match-union'
     return report
 
 
 class _MatchWait:
     """Account for a single wait across restarts without persisting its selection."""
 
-    def __init__(self, file, resuming, key, options, max_seconds, requests, budget, retries, *, group=False):
+    def __init__(self, file, resuming, key, options, max_seconds, requests, budget, retries, *, schema=_WAIT_SCHEMA):
         saved, self.publish = file
-        schema = _GROUP_WAIT_SCHEMA if group else _WAIT_SCHEMA
         # Only the caller supplies the port, jobs and options. A file cannot
         # redirect the reader or change even one limit.
         self.key = hmac.digest(key.encode('ascii'), self._encode(
@@ -421,12 +474,14 @@ class _MatchWait:
         now = time.time()
         self.state = dict(schema=schema, deadline=now + max_seconds, updated=now, requests=requests,
                           budget=budget, retries=retries, retry_at=0, delay=1, scope=None, seq=0, closed=False)
-        if group:
+        if schema == _GROUP_WAIT_SCHEMA:
             self.state.update(seq=[], as_of=0, refilled=False)
+        elif schema == _UNION_WAIT_SCHEMA:
+            self.state.update(seq=[], as_of=0, found=None)
         if not resuming:
             _require(saved is None, 'checkpoint_exists')
             return
-        _require(_wait_header(saved) == group, 'invalid_checkpoint')
+        _require(_wait_header(saved) == schema, 'invalid_checkpoint')
         signature = saved.pop('mac')
         _require(hmac.compare_digest(signature, self._sign(saved)), 'checkpoint_mismatch')
         _require(not saved['closed'], 'checkpoint_closed')
@@ -498,7 +553,8 @@ def _union_error(body, params):
 
 
 class _Reader:
-    def __init__(self, client, requests, budget, retries, checkpoint=None, *, events=1000, active=1):
+    def __init__(self, client, requests, budget, retries, checkpoint=None, *, events=1000, active=1, key=None):
+        self.key = key
         self.events, self.active = events, active
         self.slots = asyncio.Semaphore(_BATCH_PARALLEL) if active > 1 else None
         self.client, self.checkpoint = client, checkpoint
@@ -522,6 +578,10 @@ class _Reader:
                 pause = checkpoint.state['retry_at'] - time.time()
                 if pause > 0:
                     await asyncio.sleep(pause)
+                    checkpoint.remaining()
+            if self.key is not None:
+                _require(_api_key() == self.key, 'access_denied')
+            if checkpoint:
                 # A hard stop during I/O must not restore the attempt or its
                 # possible body. Refund the unused bytes on an orderly exit.
                 checkpoint.save(requests=self.requests - 1, budget=max(0, self.budget - _BODY),
@@ -569,7 +629,7 @@ class _Reader:
                                     return bytes(body), None
                             elif params.get('matches'):
                                 tag = reply.headers.get('etag')
-                                _require(tag is None or re.fullmatch(r'W/"[0-9a-f]{32}"', tag))
+                                _require(tag is None or _MATCH_TAG.fullmatch(tag))
                                 return bytes(body), tag
                             else:
                                 tag = '"' + hashlib.sha256(body).hexdigest()[:32] + '"'
@@ -807,7 +867,12 @@ def _group_progress(page, ids):
 
 
 def _union_rows(page, batch, filters, minimum, limit, target, min_per_job):
-    """Check the compact wire representation before reusing the local delivery checks."""
+    """Validate the compact page, group rows for the watcher and return items in wire order."""
+    _require(_number(page.get('visible')) and page['visible'] == len(batch), 'job_unavailable')
+    totals = page.get('totals')
+    _require(isinstance(totals, dict) and all(
+        _number(totals.get(k)) and totals[k] == sum(entry['progress'][k] for entry in batch)
+        for k in ('total', 'finished', 'unfinished')))
     union = page.get('union')
     _require(_digest(page.get('match_scope')) and all('matches' not in row for row in page['items']))
     _require(isinstance(union, dict) and union.get('type') == 'matches.union')
@@ -822,13 +887,14 @@ def _union_rows(page, batch, filters, minimum, limit, target, min_per_job):
     if not ready:
         # A quota conflict alone can prevent selection even with N distinct candidates.
         _require(not rows and not reused and (missing or min_per_job))
-        return
+        return []
     _require(not missing and len(rows) == target)
     items = _match_items(rows, stamp, reused, **filters)
     for row, item in zip(rows, items, strict=True):
         job = row.get('job_id')
         _require(type(job) is str and job in groups and 'country' in row
                  and item['valid_until'] > stamp + minimum)
+        item['job_id'] = job
         groups[job]['items'].append(item)
     for entry in batch:
         entry['found'] = len(entry['items'])
@@ -836,17 +902,18 @@ def _union_rows(page, batch, filters, minimum, limit, target, min_per_job):
     if not filters.get('sort'):
         from .private_matches import order
         _require(items == [item for entry in batch for item in sorted(entry['items'], key=order(None))])
+    return items
 
 
 def _snapshot_rows(raw, ids, filters, minimum, limit, *, unique=False, union_target=None, min_per_job=0):
     """Validate every address in the batch before exposing any."""
     page = _decode(raw)
     batch = _group_progress(page, ids)
-    if unique:
-        _require(_number(page.get('visible')) and page['visible'] == len(ids), 'job_unavailable')
     if union_target is not None:
         _union_rows(page, batch, filters, minimum, limit, union_target, min_per_job)
         return batch, False, False, page['match_scope']
+    if unique:
+        _require(_number(page.get('visible')) and page['visible'] == len(ids), 'job_unavailable')
     _require('union' not in page)
     rows = page['items']
     terminal_shortfall = aged = False
@@ -929,25 +996,31 @@ def _deliver_snapshot(batch, sink, minimum, deadline, target, *, refill=False, c
         return True, expires
 
 
-async def _snapshot_matches(reader, ids, sink, filters, minimum, limit, deadline, *, target=None, unique=False,
-                            wait_s=12, min_per_job=0):
-    """A single group validator, one snapshot per read, no cross-poll merging."""
+def _snapshot_query(ids, filters, minimum, limit, *, target=None, min_per_job=0):
     query = dict(filters, ids=','.join(ids), matches='true')
     if minimum:
         query['min_valid_seconds'] = minimum
     if limit is not None:
         query['match_limit'] = limit
+    if target is not None:
+        query['until_unique'] = target
+        if min_per_job:
+            query['min_per_job'] = min_per_job
+    return query
+
+
+async def _snapshot_matches(reader, ids, sink, filters, minimum, limit, deadline, *, target=None, unique=False,
+                            wait_s=12, min_per_job=0):
+    """A single group validator, one snapshot per read, no cross-poll merging."""
     tag, stamp, expires = None, None, float('inf')
     checkpoint = reader.checkpoint
     refilled = checkpoint.state['refilled'] if checkpoint else False
     # A single permitted read must also supply alternatives if a winner
     # expires locally, and resolve any conflict among finished jobs.
     compact = unique and reader.requests > 1 and not refilled
-    full_query = query
-    if compact:
-        query = dict(query, until_unique=target)
-        if min_per_job:
-            query['min_per_job'] = min_per_job
+    full_query = _snapshot_query(ids, filters, minimum, limit)
+    query = (_snapshot_query(ids, filters, minimum, limit, target=target, min_per_job=min_per_job)
+             if compact else full_query)
     loop = asyncio.get_running_loop()
     while True:
         start = loop.time()
@@ -1027,51 +1100,229 @@ async def _batch_watch(reader, ids, positions, save, output, mode, wait_s, minim
         await asyncio.gather(*tasks, return_exceptions=True)
 
 
+def _job_ids(job_ids):
+    _require(isinstance(job_ids, (list, tuple)) and 1 <= len(job_ids) <= apiv1.BATCH_LIMIT
+             and all(type(job) is str and apiv1.ID_PATTERN.fullmatch(job) and job not in ('.', '..')
+                     and not job.startswith(('pwk_', 'pwg_')) for job in job_ids)
+             and len(set(job_ids)) == len(job_ids), 'invalid_jobs')
+    return tuple(job_ids)
+
+
+def _match_filters(sort, max_latency_ms, min_valid_seconds):
+    filters = {}
+    if sort is not None:
+        _require(type(sort) is str and sort == 'latency', 'invalid_arguments')
+        filters['sort'] = sort
+    if max_latency_ms is not None:
+        _require(type(max_latency_ms) in (int, float) and 0 < max_latency_ms <= 600000, 'invalid_limit')
+        filters['max_latency_ms'] = max_latency_ms
+    _require(type(min_valid_seconds) is int and 0 <= min_valid_seconds <= 86400, 'invalid_limit')
+    return filters
+
+
+def _union_limit(ids, until_unique, match_limit, min_per_job):
+    _require(type(until_unique) is int and 1 <= until_unique <= 1000, 'invalid_limit')
+    if match_limit is None:
+        match_limit = until_unique
+    _require(type(match_limit) is int and 1 <= match_limit <= 1000
+             and until_unique <= len(ids) * match_limit, 'invalid_limit')
+    if min_per_job is not None:
+        _require(type(min_per_job) is int and 1 <= min_per_job <= match_limit
+                 and min_per_job * len(ids) <= until_unique, 'invalid_limit')
+    return match_limit
+
+
+def _api_key():
+    key = os.environ.get('PROXY_WORKBENCH_KEY', '')
+    _require(re.fullmatch(r'[!-~]{1,4096}', key), 'key_required')
+    return key
+
+
+def _api_client(api_port, key, wait_s):
+    return httpx.AsyncClient(base_url=f'http://127.0.0.1:{api_port}/v1/', trust_env=False,
+                             follow_redirects=False, timeout=wait_s + 5,
+                             headers={'Authorization': 'Bearer ' + key, 'Accept-Encoding': 'identity'})
+
+
+def _union_query(ids, until_unique, match_limit, min_per_job, sort, max_latency_ms, min_valid_seconds,
+                 api_port, wait_s):
+    limit = _union_limit(ids, until_unique, match_limit, min_per_job)
+    filters = _match_filters(sort, max_latency_ms, min_valid_seconds)
+    _require(type(api_port) is int and 1 <= api_port <= 65535, 'invalid_limit')
+    _require(type(wait_s) in (int, float) and 0 <= wait_s <= 15, 'invalid_limit')
+    query = _snapshot_query(ids, filters, min_valid_seconds, limit, target=until_unique, min_per_job=min_per_job)
+    return filters, query
+
+
+def _check_union_time(result, minimum):
+    now = time.time()
+    _require(now >= result.as_of, 'clock_rollback')
+    _require(all(item.valid_until > now + minimum for item in result.items), 'matches_expired')
+
+
+async def _read_union(reader, ids, filters, query, etag, wait_s):
+    params = dict(query, wait_s=wait_s) if etag and wait_s else query
+    try:
+        raw, tag = await reader.get('jobs/progress', params, etag=etag)
+    except _LegacyMatches:
+        raise WatchError('request_refused') from None
+    if raw is None:
+        return NotModified(tag)
+    page = _decode(raw)
+    batch = _group_progress(page, ids)
+    minimum = query.get('min_valid_seconds', 0)
+    rows = _union_rows(page, batch, filters, minimum, query['match_limit'], query['until_unique'],
+                       query.get('min_per_job', 0))
+    union = page['union']
+    items = tuple(MatchItem(**row) for row in rows)
+    terminal = all(entry['progress']['state'] in jobs.TERMINAL_JOB_STATES for entry in batch)
+    result = MatchUnion(union['ready'], union['as_of'], union['found'], union['missing'], union['reused'], items, tag,
+                        all_terminal=terminal)
+    if reader.checkpoint:
+        _check_union_time(result, minimum)
+        reader.checkpoint.bind_group(page['match_scope'], batch)
+    return result
+
+
+async def read_match_union(job_ids: list[str] | tuple[str, ...], *, until_unique: int,
+                           min_per_job: int | None = None, match_limit: int | None = None,
+                           min_valid_seconds: int = 0, max_latency_ms: float | None = None,
+                           sort: Literal['latency'] | None = None, etag: str | None = None,
+                           wait_s: float = 0, api_port: int = 8765) -> MatchUnion | NotModified:
+    """Read one compact private selection without printing, retrying or caching addresses.
+
+    A shortfall returns ready=False and no items. Only pass an ETag from
+    the same query. A matching 304 returns NotModified. Errors raise WatchError.
+    """
+    ids = _job_ids(job_ids)
+    filters, query = _union_query(ids, until_unique, match_limit, min_per_job, sort, max_latency_ms,
+                                  min_valid_seconds, api_port, wait_s)
+    _require(etag is None or type(etag) is str and _MATCH_TAG.fullmatch(etag), 'invalid_etag')
+    async with _api_client(api_port, _api_key(), wait_s) as client:
+        reader = _Reader(client, requests=1, budget=_BODY, retries=0)
+        result = await _read_union(reader, ids, filters, query, etag, wait_s)
+    if isinstance(result, MatchUnion):
+        _check_union_time(result, min_valid_seconds)
+    return result
+
+
+async def watch_match_union(job_ids: list[str] | tuple[str, ...], *, until_unique: int,
+                            min_per_job: int | None = None, match_limit: int | None = None,
+                            min_valid_seconds: int = 0, max_latency_ms: float | None = None,
+                            sort: Literal['latency'] | None = None, wait_s: float = 12,
+                            max_seconds: float = 300, max_requests: int = 120,
+                            api_port: int = 8765, match_checkpoint: str | os.PathLike[str] | None = None,
+                            resume_matches: str | os.PathLike[str] | None = None,
+                            max_bytes: int | None = None, retries: int | None = None) -> AsyncGenerator[MatchUnion, None]:
+    """Yield the first snapshot, changes in distinct count and one final snapshot.
+
+    Use match_checkpoint for a new private file or resume_matches for a fresh
+    authorized read with the same options and remaining limits. Close the
+    iterator before restarting. No task or request runs between yields.
+    """
+    ids = _job_ids(job_ids)
+    filters, query = _union_query(ids, until_unique, match_limit, min_per_job, sort, max_latency_ms,
+                                  min_valid_seconds, api_port, wait_s)
+    _require(type(max_seconds) in (int, float) and 0 < max_seconds <= 3600, 'invalid_limit')
+    _require(type(max_requests) is int and 1 <= max_requests <= 1000, 'invalid_limit')
+    _require(match_checkpoint is None or resume_matches is None, 'invalid_arguments')
+    path = resume_matches if resume_matches is not None else match_checkpoint
+    # Without a file or explicit limits keep the original per-response budget
+    # and propagate the first transport failure.
+    if max_bytes is None:
+        max_bytes = 8 * 1024**2 if path is not None else max_requests * _BODY
+    else:
+        _require(type(max_bytes) is int and 1 <= max_bytes <= 64 * 1024**2, 'invalid_limit')
+    if retries is None:
+        retries = 3 if path is not None else 0
+    _require(type(retries) is int and 0 <= retries <= 10, 'invalid_limit')
+    key = _api_key()
+    loop = asyncio.get_running_loop()
+    try:
+        with (_private_file(path) if path is not None else nullcontext()) as file:
+            checkpoint = None
+            if file is not None:
+                options = [api_port, float(wait_s), query]
+                checkpoint = _MatchWait(file, resume_matches is not None, key, options,
+                                        float(max_seconds), max_requests, max_bytes, retries, schema=_UNION_WAIT_SCHEMA)
+            deadline = loop.time() + (checkpoint.remaining() if checkpoint else max_seconds)
+            found = checkpoint.state['found'] if checkpoint else None
+            next_read, tag = 0, None
+            async with _api_client(api_port, key, wait_s) as client:
+                reader = _Reader(client, max_requests, max_bytes, retries, checkpoint, key=key)
+                while True:
+                    _require(reader.requests > 0, 'request_limit')
+                    _require(reader.budget > 0, 'byte_limit')
+                    # Never leave a timeout armed while the caller handles a yield.
+                    async with asyncio.timeout_at(deadline):
+                        if next_read > loop.time():
+                            await asyncio.sleep(next_read - loop.time())
+                        start = loop.time()
+                        _require(start < deadline, 'time_limit')
+                        result = await _read_union(reader, ids, filters, query, tag, wait_s)
+                        _require(loop.time() < deadline, 'time_limit')
+                        _require(_api_key() == key, 'access_denied')
+                        if checkpoint:
+                            checkpoint.remaining()
+                    tag = result.etag
+                    next_read = start + .5
+                    if isinstance(result, NotModified):
+                        continue
+                    if result.final:
+                        break
+                    if found != result.found:
+                        found = result.found
+                        if tag:
+                            next_read = 0
+                        if checkpoint:
+                            checkpoint.save(found=found)
+                            checkpoint.remaining()
+                        yield result
+            # Close the file before handing out the final result, even if the
+            # caller returns from the loop immediately without another anext().
+            _require(loop.time() < deadline, 'time_limit')
+            _require(_api_key() == key, 'access_denied')
+            _check_union_time(result, min_valid_seconds)
+            if checkpoint:
+                checkpoint.remaining()
+                checkpoint.save(closed=True)
+                checkpoint.remaining()
+                _check_union_time(result, min_valid_seconds)
+    except TimeoutError:
+        raise WatchError('time_limit') from None
+    except (OSError, RuntimeError, TypeError, ValueError):
+        raise WatchError('resume_unavailable') from None
+    yield result
+
+
 async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, format='summary', wait_s=12, max_seconds=300,
                      max_requests=120, max_events=1000, max_bytes=8 * 1024**2, retries=3, output=None,
                      until_matches=None, min_valid_seconds=None, sort=None, max_latency_ms=None,
                      match_checkpoint=None, resume_matches=None, batch_matches=False,
                      snapshot_matches=False, match_limit=None, until_unique=None, min_per_job=None):
     """Stream events or explicitly select private addresses in one snapshot or a live watch."""
-    _require(isinstance(job_ids, (list, tuple)) and 1 <= len(job_ids) <= apiv1.BATCH_LIMIT
-             and all(type(job) is str and apiv1.ID_PATTERN.fullmatch(job) and job not in ('.', '..')
-                     and not job.startswith(('pwk_', 'pwg_')) for job in job_ids)
-             and len(set(job_ids)) == len(job_ids), 'invalid_jobs')
-    _require(type(matches) is bool and (not matches or len(job_ids) == 1), 'invalid_jobs')
-    _require(type(batch_matches) is bool and (not batch_matches or len(job_ids) >= 2), 'invalid_jobs')
+    ids = _job_ids(job_ids)
+    _require(type(matches) is bool and (not matches or len(ids) == 1), 'invalid_jobs')
+    _require(type(batch_matches) is bool and (not batch_matches or len(ids) >= 2), 'invalid_jobs')
     _require(type(snapshot_matches) is bool and not (snapshot_matches and (batch_matches or matches or resume is not None)),
              'invalid_arguments')
     if match_limit is not None:
         _require(snapshot_matches and type(match_limit) is int and 1 <= match_limit <= 1000, 'invalid_limit')
-    private = matches or batch_matches or snapshot_matches
-    filters = {}
-    if sort is not None:
-        _require(private and type(sort) is str and sort == 'latency', 'invalid_arguments')
-        filters['sort'] = sort
-    if max_latency_ms is not None:
-        _require(private, 'invalid_arguments')
-        _require(type(max_latency_ms) in (int, float) and 0 < max_latency_ms <= 600000, 'invalid_limit')
-        filters['max_latency_ms'] = max_latency_ms
+    if not (matches or batch_matches or snapshot_matches):
+        _require(sort is None and max_latency_ms is None and min_valid_seconds is None, 'invalid_arguments')
+    filters = _match_filters(sort, max_latency_ms, 0 if min_valid_seconds is None else min_valid_seconds)
     if until_unique is not None:
         _require(snapshot_matches and until_matches is None, 'invalid_arguments')
-        _require(type(until_unique) is int and 1 <= until_unique <= 1000, 'invalid_limit')
-        if match_limit is None:
-            match_limit = until_unique
-        _require(until_unique <= len(job_ids) * match_limit, 'invalid_limit')
-    if min_per_job is not None:
-        _require(until_unique is not None, 'invalid_arguments')
-        _require(type(min_per_job) is int and 1 <= min_per_job <= match_limit
-                 and min_per_job * len(job_ids) <= until_unique, 'invalid_limit')
+        match_limit = _union_limit(ids, until_unique, match_limit, min_per_job)
+    else:
+        _require(min_per_job is None, 'invalid_arguments')
     if until_matches is not None:
         _require(matches or snapshot_matches, 'invalid_arguments')
         _require(type(until_matches) is int and 1 <= until_matches <= 1000, 'invalid_limit')
         if snapshot_matches:
             _require(match_limit is None or match_limit == until_matches, 'invalid_limit')
-            _require(until_matches * len(job_ids) <= 1000, 'invalid_limit')
+            _require(until_matches * len(ids) <= 1000, 'invalid_limit')
             match_limit = until_matches
-    if min_valid_seconds is not None:
-        _require(private, 'invalid_arguments')
-        _require(type(min_valid_seconds) is int and 0 <= min_valid_seconds <= 86400, 'invalid_limit')
     for value, lower, upper in ((api_port, 1, 65535), (wait_s, 1, 15), (max_seconds, 1, 3600),
                                 (max_requests, 1, 1000), (max_events, 1, 10000),
                                 (max_bytes, 1, 64 * 1024**2), (retries, 0, 10)):
@@ -1081,9 +1332,7 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
     if path is not None:
         _require((until_matches is not None or until_unique is not None) and resume is None
                  and (match_checkpoint is None or resume_matches is None), 'invalid_arguments')
-    key = os.environ.get('PROXY_WORKBENCH_KEY', '')
-    _require(re.fullmatch(r'[!-~]{1,4096}', key), 'key_required')
-    ids = tuple(job_ids)
+    key = _api_key()
     try:
         with ExitStack() as stack:
             positions, save = stack.enter_context(_positions(resume, ids, api_port))
@@ -1097,12 +1346,10 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                 if min_per_job is not None:
                     options.extend(['min-per-job', min_per_job])
                 checkpoint = _MatchWait(file, resume_matches is not None, key, options, max_seconds,
-                                        max_requests, max_bytes, retries, group=snapshot_matches)
+                                        max_requests, max_bytes, retries,
+                                        schema=_GROUP_WAIT_SCHEMA if snapshot_matches else _WAIT_SCHEMA)
             async with asyncio.timeout(checkpoint.remaining() if checkpoint else max_seconds) as timer:
-                async with httpx.AsyncClient(base_url=f'http://127.0.0.1:{api_port}/v1/', trust_env=False,
-                                             follow_redirects=False, timeout=wait_s + 5,
-                                             headers={'Authorization': 'Bearer ' + key,
-                                                      'Accept-Encoding': 'identity'}) as client:
+                async with _api_client(api_port, key, wait_s) as client:
                     reader = _Reader(client, max_requests, max_bytes, retries, checkpoint,
                                      events=max_events, active=len(ids) if batch_matches else 1)
                     sink = output if output is not None else sys.stdout

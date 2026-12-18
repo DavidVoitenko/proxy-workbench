@@ -20,6 +20,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from proxy_workbench import vpn_app_routes, vpn_app_routes_macos, vpn_core, vpn_distribution
+from proxy_workbench.vpn_app_routes_probe import _check_decisions, _native_request, _native_runtime
 from proxy_workbench.vpn_controller import Peer
 from proxy_workbench.vpn_exits import Source, VpnError, parse_exit
 from tests.offline_guard import offline_network
@@ -138,14 +139,6 @@ def _macos_core(directory, log, runtime, exit_port):
         _stop(child)
 
 
-def _native_runtime(raw, ports):
-    runtime = json.loads(raw)
-    runtime.update({'port': ports.mixed_port, 'bind-address': HOST, 'log-level': 'debug',
-                    'authentication': ['workbench:' + ports.password], 'tun': {'enable': False},
-                    'dns': {'enable': False}, 'geo-auto-update': False})
-    return runtime
-
-
 def _macos_process(directory):
     app = _macos_app()
     with local_relays(True) as relays, tempfile.TemporaryFile(dir=directory) as log:
@@ -158,89 +151,10 @@ def _macos_process(directory):
         return _macos_verdict(log.read(), relays, app, reply)
 
 
-def _native_request(directory, core, ports, target, app):
-    # Connect directly. A Python relay would turn *both* requests into
-    # connections owned by Python. Send the one-use credential via stdin.
-    port = ports.mixed_port
-    until = time.monotonic() + 8
-    while not vpn_app_routes_macos._owns(core.pid, port):
-        if core.poll() is not None or time.monotonic() >= until:
-            raise VpnError('core_unavailable')
-        time.sleep(.04)
-    if core.poll() is not None:
-        raise VpnError('core_exited')
-    with socket.socket() as reserve:
-        reserve.bind((HOST, 0))
-        source = reserve.getsockname()[1]
-    auth = _auth('workbench', ports.password)
-    if app == 'curl':
-        args = ['/usr/bin/curl', '--disable', '--silent', '--include', '--http1.1', '--max-time', '7',
-                '--interface', HOST, '--local-port', str(source), '--header', 'Connection: close',
-                '--header', 'Proxy-Connection:',
-                '--proxy', f'http://{HOST}:{port}', '--config', '-', f'http://{target}/fixture']
-        data = f'proxy-header = "Proxy-Authorization: {auth}"\n'.encode()
-    else:
-        args = ['/usr/bin/nc', '-n', '-w', '7', '-s', HOST, '-p', str(source), HOST, str(port)]
-        data = (f'GET http://{target}/fixture HTTP/1.1\r\nHost: {target}\r\nConnection: close\r\n'
-                f'Proxy-Authorization: {auth}\r\n\r\n').encode()
-    sandbox = vpn_app_routes_macos._CLIENT_SANDBOX.format(port=port)
-    sandbox += f'(allow network-bind (local ip "localhost:{source}"))\n'
-    command = ['/usr/bin/sandbox-exec', '-D', 'LAB=' + str(directory), '-p', sandbox, *args]
-    with ExitStack() as stack:
-        child = subprocess.Popen(command, cwd=directory, env={'HOME': str(directory), 'TMPDIR': str(directory)},
-                                 umask=0o077, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-        stack.callback(child.stdin.close)
-        stack.callback(child.stdout.close)
-        stack.callback(_stop, child)
-        child.stdin.write(data)
-        child.stdin.flush()
-        # curl needs EOF on its config. nc needs stdin open until the reply.
-        if app == 'curl':
-            child.stdin.close()
-        if child.wait(timeout=9):
-            raise VpnError('client_failed')
-        payload = child.stdout.read(4097)
-        if len(payload) > 4096:
-            raise VpnError('unexpected_core_response')
-        return source, payload
-
-
 def _native_verdict(log, relays, allowed, blocked, requests):
     if any(s.invalid or s.seen or s.tunnel for s in (relays.trap, relays.second)) or relays.first.invalid:
         raise VpnError('unexpected_fixture_traffic')
-    verdicts = [line for line in log.splitlines() if b'[TCP]' in line]
-    if len(verdicts) != 2 or set(requests) != {allowed, blocked}:
-        raise VpnError('native_check_failed')
-    results = {}
-    for app, line in zip((allowed, blocked), verdicts, strict=True):
-        source, payload = requests[app]
-        prefix = f'[TCP] {HOST}:{source}'
-        via = 'exit-' + relays.exits[0].id if app == allowed else 'REJECT'
-        match = f'{prefix}({app}) --> {relays.target} match ProcessName({app}) using {via}"'
-        reject = f'{prefix} --> {relays.target} match Match using REJECT"'
-        if line.endswith(match.encode()):
-            if app == allowed:
-                if (not payload.startswith(b'HTTP/1.1 200 ') or payload.partition(b'\r\n\r\n')[2] != relays.first.marker
-                        or relays.first.seen != 1):
-                    raise VpnError('native_delivery_failed')
-                results[app] = dict(rule='PROCESS-NAME', status=200)
-                continue
-            rule = 'PROCESS-NAME'
-        elif line.endswith(reject.encode()):
-            rule = 'MATCH'
-        else:
-            raise VpnError('native_rule_mismatch')
-        if not payload.startswith(b'HTTP/1.1 502 ') or relays.first.marker in payload:
-            raise VpnError('native_rejection_failed')
-        if app == allowed and (relays.first.seen or relays.first.tunnel):
-            raise VpnError('unexpected_fixture_traffic')
-        results[app] = dict(rule=rule, status=502)
-    errors = log.count(b'[Process] find process error')
-    missing = log.count(b'[Process] find process error for 127.0.0.1: process not found"')
-    if errors != missing or missing != sum(row['rule'] == 'MATCH' for row in results.values()):
-        raise VpnError('native_lookup_inconsistent')
-    return dict(allowed=allowed, blocked=blocked, results=results, missing=missing, exit_requests=relays.first.seen,
-                direct_requests=0)
+    return _check_decisions(log, relays.target, relays.exits[0], relays.first, allowed, blocked, requests)
 
 
 def _macos_native(directory):

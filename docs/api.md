@@ -22,6 +22,7 @@ submit jobs. The key must cover the selected collection.
 | Submit a job | `jobs.submit` |
 | Read progress or job events | `jobs.read` |
 | Pause, resume, cancel or retry | `jobs.control` |
+| Filter published results by confirmed stability | `read.results` and `read.results.detail` |
 | Stream individual results | `jobs.read`, `read.results` and `read.results.detail` |
 
 For an older application that reads a private HTTP collection through
@@ -121,6 +122,56 @@ completed run partial. With no search goal, all current lists and queued
 checks must be accounted for. A cancelled list can still have work left
 even when the check queue is empty. Inspect the separate `collect`
 summary for collection limits. See [restart scenarios](run-stream-recovery.md).
+
+### Check a large local list
+
+Use the loopback-only API on a POSIX host with descriptor-relative,
+no-follow file access. Choose a **private collection** and review the saved
+profile targets. Existing members participate too. Use an empty collection
+to check only this list. The same API key needs `import.read`, `import.commit`
+and `jobs.submit` for that collection. Add `jobs.read` for progress and
+`jobs.control` to pause and resume.
+
+1. Split a UTF-8 TXT list at line boundaries. Keep each complete JSON
+   request under the server body limit (8 MiB by default), with at most
+   500,000 distinct addresses per chunk. Send the **text** in `content`
+   to `POST /v1/collections/{id}/imports/preview` with `stage_for_run: true`.
+   Use one credential-free address per line. A rejected row blocks the
+   entire chunk. For a list of your own private endpoints, explicitly include
+   `allow_private_endpoints: true` in both import requests for every chunk.
+2. Review `counts`, `input_bytes` and the endpoint policy. Send the same
+   body plus the returned `preview_digest` to `POST /v1/collections/{id}/imports`
+   with a fresh `Idempotency-Key`. A changed list, policy or service restart
+   requires a new preview for a new write. The `202` response includes a
+   `local_input_id` and `state: "staged"`. Membership stays unchanged until
+   the run. Repeat for each chunk. The ID is the import job ID in job history.
+3. Submit the ordered list of 1–128 distinct IDs to `POST /v1/checks/run`
+   with a new `Idempotency-Key`. Replace the illustrative IDs and revision
+   below. The run contacts the approved profile targets through selected
+   members. It never loads configured feeds or publishes a gateway export.
+
+```json
+{"collection_id":"my-collection","profile_id":"my-profile","profile_revision":1,
+ "local_input_ids":["job-0123456789abcdef","job-1123456789abcdef"],
+ "check_as_collected":true,"max_seconds":60,"want":5,"workers":4,
+ "collect_budget":{"max_items":50000},"budget":{"max_items":100,"max_requests":200}}
+```
+
+With `check_as_collected`, checks can start after the first committed batch
+within a chunk. Omit it to wait for collection. The run uses its own input
+mode. Leave `no_sources`, `private_find`, `require_robots` and
+`prioritize_sources` off. `collect_budget.max_bytes` counts canonical TXT
+bytes after deduplication within each chunk, including a newline per row.
+
+Follow `collect.inputs_done` and `collect.inputs_total` on
+`GET /v1/jobs/{id}?progress=true`. Resume with the original key on
+`POST /v1/jobs/{id}/resume`. A fully committed chunk whose fingerprint
+and local rules still match costs no additional collection bytes. A partial
+chunk starts again against the remaining budget. A rolled-back measurement
+can be retried and both attempts count. A changed input or profile fails
+the job. Canonical files stay under `run-inputs/` in the workspace with
+owner-only access. Keep them for future runs and recovery. No API request
+accepts a local file path.
 
 ### Read saved private matches
 
@@ -779,8 +830,11 @@ workbench_api "$base/jobs/progress?ids=${first_id:?},${second_id:?}&matches=true
   inside `union` and no addresses. `union.found` counts distinct
   candidates up to N and `union.missing` is N minus that count.
   If two jobs can only contribute the same address, a minimum can
-  fail even when `missing` is zero. `union.reused` counts reused
-  measurements in the delivered list.
+  fail even when `missing` is zero. The server counts the eligible
+  addresses after applying each job's limit and checking expiry. It
+  skips group ranking if the distinct count falls short of N or a job
+  has fewer than M candidates. `union.reused` counts reused measurements
+  in the delivered list.
 - The initial GET returns the current snapshot immediately. To wait
   for a change, send its ETag with the same IDs, goal, minimum and
   filters and add `wait_s`. HTTP 304 retains the previous snapshot.
@@ -1133,6 +1187,61 @@ atomically. On a local synthetic set of 2,000 rows, one reader's check
 dropped from about 70 µs to about 22 µs. With eight concurrent readers,
 throughput rose from about 4,000 to about 14,000 checks per second.
 `tests/test_publication_cost.py` checks the number of parses and loads.
+
+### List stable proxies
+
+Use `stable_only=true` on `GET /v1/results`, `GET /v1/results/top` or
+`GET /v1/results/random` with a key that has both `read.results` and
+`read.results.detail`. For example, list the fastest stable HTTP proxies
+in the current publication.
+
+```sh
+workbench_api -G "$base/results" --data-urlencode stable_only=true \
+  --data-urlencode protocol=http --data-urlencode sort=speed \
+  --data-urlencode include_age=false --data-urlencode limit=50
+```
+
+For a small selection, ask for the three fastest stable proxies or draw
+two at random from the stable proxies checked in the last five minutes.
+
+```sh
+workbench_api -G "$base/results/top" --data-urlencode stable_only=true \
+  --data-urlencode sort=speed --data-urlencode count=3
+workbench_api -G "$base/results/random" --data-urlencode stable_only=true \
+  --data-urlencode max_age_seconds=300 --data-urlencode count=2
+```
+
+Both selections filter the full visible publication before applying
+`count`. The top route keeps the requested order and defaults to 10 rows
+(1–1,000). The random route samples without replacement and defaults to
+one row (1–100). A lower server limit also applies. Supply `count` and
+`stable_only` at most once each. Neither selection accepts `limit` or
+`cursor`. If too few rows qualify, the server returns only those rows,
+possibly an empty `items` array, with HTTP 200.
+
+Workbench checks the last 10 confirmed outcomes within seven days, up
+to the published measurement time. At least five must be available,
+at least 80% must have passed, and the latest confirmed outcome must
+be a success less than 24 hours old. A check counts once across all
+targets and retries. Only a verified transfer counts as a pass. Definite
+proxy refusals and authentication failures count as failures. An outage
+at the target or an inconclusive attempt contributes neither.
+
+The filter uses local history for the exact published collection,
+profile revision, network and credential-free access. Scoped keys can
+use only observations attached to visible jobs. Missing history,
+ambiguous timestamps or a changed measurement can leave a proxy out.
+The server performs no new checks. Other filters, freshness and sorting
+still apply before pagination. `sort=stability` alone orders by latency
+jitter. Omitting `stable_only` or setting it to `false` skips the history
+read and needs only `read.results`.
+
+The ETag reflects the full qualifying set, even for a small selection.
+A new random draw or a change in displayed ages can also change the tag.
+On `GET /v1/results`, keep the same filters when following `next_cursor`.
+If membership changes on any page, an old cursor returns 409. Restart
+from the first page. A weekly cutoff or an expiring success can change
+the list even without a new publication.
 
 ### Poll results without downloading an unchanged page
 

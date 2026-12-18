@@ -23,6 +23,8 @@ from tests.offline_guard import offline_network
 # supervisor is replaced by a private Unix echo socket in the test's temp home.
 FAKE = """
 import asyncio, json, os, pwd, subprocess, sys
+# The installed worker starts outside the checkout with no PYTHONPATH.
+sys.path.insert(0, sys.argv.pop(1))
 from types import SimpleNamespace
 from proxy_workbench import __main__, ssh_port, wireguard_port
 from tests.offline_guard import offline_network
@@ -101,7 +103,8 @@ class Desktop(unittest.TestCase):
         self.panel = self.app._ssh_port
         self.addCleanup(self.panel.close)
         self.command = self.enterContext(patch.object(paths, 'worker_command',
-                side_effect=lambda *args: [sys.executable, '-c', FAKE, str(home), *args]))
+                side_effect=lambda *args: [sys.executable, '-B', '-c', FAKE,
+                                           str(Path(__file__).resolve().parents[1]), str(home), *args]))
         self.preview = dict(action='preview', profile='files')
         self.transcript = []
 

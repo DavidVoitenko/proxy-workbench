@@ -9,7 +9,7 @@ from pathlib import Path
 from threading import Event
 from types import SimpleNamespace
 
-from . import asset_catalog_bundles as bundles, asset_catalog_core as core
+from . import asset_catalog as catalog, asset_catalog_bundles as bundles, asset_catalog_core as core
 from . import asset_catalog_panel as panel, desktop, update_preflight as check
 from . import update_preflight_mirrors as installers, vpn_distribution as dist
 from .asset_catalog_geoip import _stamp
@@ -58,6 +58,29 @@ def _plan(args):
     storage = str(installers._desktop_cache()) if args.desktop else None
     digest = _sha(_json(['prepare-signed-caches-v1', str(data), identity, storage, plan]))
     return plan, digest
+
+
+def _asset_progress(data, plan):
+    """Read only the unfinished release matching this exact plan. Do not create a lock or cache."""
+    assets = plan['assets']
+    cache, key, _ = bundles._locations(data, allow_missing_cache=True)
+    root = dist._local(cache / ('.pwb-resume-' + assets['catalog_sha256']))
+    if not os.path.lexists(root) or os.path.lexists(cache / f"v{assets['version']}"):
+        return None
+    original = root.lstat()
+    dist._safe(original, directory=True)
+    public = catalog._key(cache, key)
+    _require(_sha(public) == assets['publisher'], 'publisher_changed')
+    catalog._history(cache, public, assets['version'])
+    required = list(plan.get('data_set', ()))
+    if 'core' in plan:
+        required.append('mihomo')
+    pins = SimpleNamespace(version=assets['version'], confirm_sha256=assets['catalog_sha256'])
+    doc = catalog._manifest(root, public, pins, required)
+    saved, _, _ = catalog._saved_assets(root, doc, repair='filter' in required)
+    _require(os.path.samestat(original, dist._local(root).lstat())
+             and catalog._manifest(root, public, pins, required) == doc, 'changed_file')
+    return dict(saved=sorted(saved), remaining=sorted(doc['assets'].keys() - set(saved)))
 
 
 def _desktop(data, plan, *, download, guard):
@@ -120,19 +143,26 @@ def _parallel_desktop(data, plan, guard):
             raise
 
 
-def run(args):
+def run(args, *, active=None):
     """A failed preparation never releases a partial set of installation approvals."""
     phase = 'plan'
     kind = None
     try:
         plan, digest = _plan(args)
         if not args.download and not args.verify_cache:
-            return dict(ok=True, code='preparation_planned', applied=False, plan=plan, download_sha256=digest)
+            result = dict(ok=True, code='preparation_planned', applied=False, plan=plan, download_sha256=digest)
+            progress = _asset_progress(args.data, plan) if 'assets' in plan else None
+            if progress:
+                _require(_plan(args)[1] == digest, 'download_plan_mismatch')
+                result['asset_progress'] = progress
+            return result
         if args.download is not None:
             _require(len(args.download) == 1 and args.download[0] == digest, 'download_plan_mismatch')
 
         def guard():
             _require(_plan(args)[1] == digest, 'download_plan_mismatch')
+            if active is not None:
+                active()
 
         def asset_guard():
             nonlocal kind

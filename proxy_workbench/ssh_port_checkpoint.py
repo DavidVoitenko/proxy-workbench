@@ -34,6 +34,7 @@ class Checkpoint:
         self.slots = [None] * len(profiles)
         self.lock = threading.Lock()
         self.blocked = None
+        self.revision = None
 
     @contextmanager
     def exclusive(self):
@@ -111,6 +112,7 @@ class Checkpoint:
             _require(state['clean'], 'cleanup_unconfirmed')
             _require(None in state[self.field], 'checkpoint_complete')
             self.slots = state[self.field]
+            self.revision = state['revision']
         self._describe(rows, self.slots)
         return [self.mode, self.name, self.field, state]
 
@@ -119,6 +121,7 @@ class Checkpoint:
         state = {'revision': revision, 'clean': clean, self.field: self.slots,
                  'seal': self._seal(revision, clean, self.slots)}
         ssh_port_saved.write_private(self.path, state)
+        self.revision = revision
 
     def _report(self, row):
         with self.lock:

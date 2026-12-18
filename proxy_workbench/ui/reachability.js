@@ -46,14 +46,18 @@
     const variants = button('variants', () => update('issue', true));
     const details = node('ul', 'hint');
     details.id = 'reach-entries';
+    const history = node('section', 'hint');
+    history.id = 'reach-history';
+    const save = button('export', saveHistory);
     const refresh = button('refresh', () => update('status'));
     const revoke = button('revoke', () => update('revoke'));
     const copy = button('copy', copyLink);
     const feedback = node('span', 'hint');
     feedback.setAttribute('role', 'status');
     controls.append(issue, variants, refresh, revoke, copy, feedback);
-    panel.append(node('h3', '', label('name')), node('p', 'hint', label('hint')), status, details, qr, controls);
+    panel.append(node('h3', '', label('name')), node('p', 'hint', label('hint')), status, details, qr, controls, history);
 
+    let report = null;
     let configured = [], entries = [], previous = [], checking = false;
     let phase = 'idle', id = null, link = null, until = 0, interval = null;
     let poll, expiry, writing = false, reading = false, sequence = 0;
@@ -68,6 +72,7 @@
       clearTimeout(expiry);
       id = interval = null;
       until = 0;
+      report = null;
       entries = [];
       previous = [];
       checking = false;
@@ -82,7 +87,71 @@
       if (before === 'confirmed') return label('lost');
       return label(now === 'confirmed' ? 'restored' : 'previous', {result:label(before)});
     }
+    const outcomes = {confirmed:'confirmed', no_return:'noReturn', no_request:'noRequest'};
+    function sessionReport(result, rows) {
+      // Project onto a closed schema. Never export the owner response, check ID
+      // or link, even if the server adds new fields.
+      const {family, attempts} = result.session;
+      if (![null, 4, 6].includes(family) || rows.length < 2 ||
+          !Array.isArray(attempts) || attempts.length > 3 ||
+          (!attempts.length && !['expired','revoked'].includes(result.state))) throw new Error();
+      const ports = rows.map(({port}) => ({port, confirmed:0, no_return:0, no_request:0}));
+      let reports = 0;
+      const history = attempts.map(({rtt_ms, results}, i) => {
+        if (results === null && rtt_ms === null && i === attempts.length - 1 &&
+            ['pending','expired','revoked'].includes(result.state)) {
+          return {rtt_ms:null, results:null};
+        }
+        if (!Number.isSafeInteger(rtt_ms) || rtt_ms < 0 || rtt_ms > 20000 ||
+            !Array.isArray(results) || results.length !== ports.length || results[0] !== 'confirmed' ||
+            results.some(key => typeof key !== 'string' || !Object.hasOwn(outcomes, key))) throw new Error();
+        results.forEach((key, index) => ports[index][key]++);
+        reports++;
+        return {rtt_ms, results:[...results]};
+      });
+      return {family, state:result.state, started:attempts.length, reports,
+        missing:attempts.length - reports, ports, attempts:history};
+    }
+    function renderHistory() {
+      history.hidden = !report;
+      history.replaceChildren();
+      if (!report) return;
+      const family = report.family ? 'IPv' + report.family : label('unknownFamily');
+      history.append(node('h4', '', label('session', {family})), node('p', '', label('counts', report)));
+      const list = node('ol');
+      for (const {rtt_ms, results} of report.attempts) {
+        const item = node('li', '', results ? label('rtt', {ms:rtt_ms}) :
+          label(phase === 'pending' ? 'awaiting' : 'noReport'));
+        results?.forEach((key, i) => item.append(node('div', '', 'HTTPS ' + report.ports[i].port +
+          ' · ' + label(outcomes[key]))));
+        list.append(item);
+      }
+      history.append(list);
+      if (!report.started) history.append(node('p', '', label('noReport')));
+      for (const {port, confirmed, no_return, no_request} of report.ports) {
+        history.append(node('div', '', 'HTTPS ' + port + ' · ' +
+          label('portCounts', {confirmed, noReturn:no_return, noRequest:no_request})));
+      }
+      if (phase !== 'pending') {
+        save.disabled = writing || reading;
+        history.append(node('p', '', label('savedHint')), save);
+      }
+    }
+    function saveHistory() {
+      if (!report || phase === 'pending' || !open() || writing || reading) return;
+      try {
+        const file = new Blob([JSON.stringify(report, null, 2)], {type:'application/json'});
+        const download = node('a');
+        download.download = 'https-checks.json';
+        download.href = URL.createObjectURL(file);
+        setTimeout(() => URL.revokeObjectURL(download.href), 1000);
+        download.click();
+      } catch {
+        feedback.textContent = label('saveFailed');
+      }
+    }
     function render() {
+      renderHistory();
       const message = checking ? 'checking' : phase;
       status.dataset.state = message;
       const seconds = Math.max(0, Math.ceil((until - Date.now()) / 1000));
@@ -168,6 +237,7 @@
       }
       const cancelled = result.state === 'idle' && result.interrupted && pendingPorts;
       if (result.state !== 'pending' || id !== result.id) clear();
+      report = result.session ? sessionReport(result, rows) : null;
       entries = cancelled ? pendingPorts.map(port => ({port, state:'revoked'})) : rows;
       previous = prior ?? [];
       phase = cancelled ? 'interrupted' : result.state;
@@ -195,7 +265,8 @@
       if (action !== 'status') {
         if (action === 'revoke' && (!id || phase !== 'pending')) return;
         if (allPorts) {
-          if (!configured.length || !window.confirm(label('askVariants', {ports:configured.join(', ')}))) return;
+          if (!configured.length || !window.confirm(label('askVariants', {ports:configured.join(', ')}) +
+              ' ' + label('seriesNotice'))) return;
           body.confirm_variants = true;
         } else if (!window.confirm(label(action === 'issue' ? 'confirm' : 'askRevoke'))) return;
         if (action === 'revoke') body.id = id;

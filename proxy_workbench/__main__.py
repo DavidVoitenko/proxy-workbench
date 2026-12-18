@@ -147,6 +147,11 @@ def main(argv=None):
     if argv and argv[0] == '--wireguard-desktop':
         from .wireguard_port_panel import worker
         return worker(argv[1:])
+    if argv and argv[0] == '--android-usb-guard':
+        if not getattr(sys, 'frozen', False):
+            return 2
+        from .android_usb_forward import worker
+        return worker(argv[1:])
     if argv and argv[0] == '--wireguard-guard':
         if not getattr(sys, 'frozen', False):
             return 2

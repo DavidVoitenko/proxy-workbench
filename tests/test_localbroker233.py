@@ -82,7 +82,7 @@ class FileReport(unittest.TestCase):
     def test_invalid_tail_aborts_whole_report_before_saving(self):
         target = self.home / 'PRIVATE-output'
         valid = '<Proxy DE 0.01s [HTTP] 192.0.2.1:8080>'
-        for bad in ('prefix ' + valid, valid + ' other:80', valid[:-1], valid.replace('HTTP', 'HTTP: High'),
+        for bad in ('prefix ' + valid, valid + ' other:80', valid[:-1], valid.replace('HTTP', 'HTTP: Elite'),
                     valid.replace('HTTP', 'HTTP, HTTP'), valid.replace('HTTP', 'PRIVATE'),
                     valid.replace('192', 'https://192'), valid.replace('192', 'user:PRIVATE@192'),
                     valid.replace('8080', '99999'), valid.replace('0.01s', 'NaN')):

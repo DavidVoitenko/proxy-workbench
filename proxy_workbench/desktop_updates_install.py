@@ -199,10 +199,7 @@ def _handoff(data, catalog, state, pins, password, stopped):
         if schema is None:
             raise check.Refusal('database_required')
         check._check_schema(candidate, schema)
-        files = {name: transfer._read_regular_file(data / name, limit)[0]
-                 for name, limit in recovery._LIMITS.items()
-                 if name != db.DB_FILENAME and os.path.lexists(data / name)}
-        recovery._check_settings(files)
+        files = recovery._read_settings(data)
         files[db.DB_FILENAME] = recovery._snapshot(data / db.DB_FILENAME, schema)
         recheck()
         previous_gui = None if image else app_digest
@@ -349,6 +346,11 @@ def finish_mirror(stage, artifact):
     if ok:
         message = tr('Пакет скопирован. Откройте Desktop снова и проверьте каталог и локальный пакет.',
                      'Package copied. Reopen Desktop, choose Check catalog, then Verify local package.')
+    elif code in ('invalid_settings', 'credentials_detected'):
+        message = tr('Проверьте настройки, сохранённые представления и список запретов. '
+                     'После исправления снова проверьте кеш зеркал. Загружать пакет повторно не нужно.',
+                     'Check your settings, saved views and denylist. After fixing them, choose Check mirror cache '
+                     'again. You can reuse the downloaded package.')
     else:
         message = tr('Не удалось подготовить пакет. Проверьте кеш и базу данных.',
                      'Could not stage the package. Check the cache and database.')
