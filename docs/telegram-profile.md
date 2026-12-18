@@ -275,7 +275,7 @@ proxy-workbench telegram-profile --mtproto ./private/mtproto.json \
 ```
 
 `--confirm-network` allows a direct DNS lookup for each hostname and
-one TCP connection per selected server. The resolver can see hostnames.
+one TCP connection per selected server per pass. The resolver can see hostnames.
 The proxy sees your IP and may forward the initial exchange to Telegram
 data center 2. All address answers must be public. A changed file requires
 a fresh preview. Up to two checks run at once. Each check has a five-second
@@ -307,6 +307,44 @@ and the initial [`req_pq_multi` exchange](https://core.telegram.org/mtproto/auth
 The [loopback tests](../tests/test_telegram225.py) also use the
 [published response example](https://core.telegram.org/mtproto/samples-auth_key).
 They do not establish that any external server is reachable.
+
+### Check responders a second time before exporting
+
+Add `--recheck-passed` to `--check-mtproto` to require two matching replies
+in one run. Preview your [JSON](#export-your-own-mtproto-addresses) or
+[link file](#import-your-own-mtproto-links) first. Replace the tokens with
+those for the servers you own. Choose a new output path.
+
+```sh
+python -m proxy_workbench telegram-profile --mtproto-links ./private/links.txt \
+  --select TOKEN1 TOKEN2 --check-mtproto --recheck-passed \
+  --confirm --confirm-network --output ./private/twice.html --confirm-credentials
+```
+
+For JSON, substitute `--mtproto ./private/mtproto.json` for the link
+file option. For a report alone omit both `--output ./private/twice.html`
+and `--confirm-credentials`.
+
+The second pass starts after the first finishes. It performs a fresh lookup
+and connection only for first-pass successes, once per server. Failed checks
+are never retried. A 429 stops queued work in either pass and prevents a
+second pass if received in the first. In-flight checks can finish. An
+edit or replacement anywhere in the private list cancels the export.
+Measurements stay bound to the selected file during this run. Workbench
+does not save a history or reuse measurements from another run.
+
+In the JSON report, `checked` and `rechecked` count the servers checked
+in each pass. `passed` counts servers that answered correctly twice.
+For a first-pass success, `first_check` holds that measurement and the
+outer row describes the second attempt, including `not_started` when
+cancelled. Otherwise the row reports the initial failure or skipped check.
+Only double successes get `worst_latency_ms`, the higher of the two times.
+They come first, sorted by that value then by `file_row`.
+
+The private HTML includes only double successes in the same order, with
+the source row, both timings in UTC, setup link and QR code. Exit 1 can
+still leave a partial page. Check `written` before opening it. If no server
+passes both checks, no page is created. The page contains plaintext secrets.
 
 ## Choose a saved address
 

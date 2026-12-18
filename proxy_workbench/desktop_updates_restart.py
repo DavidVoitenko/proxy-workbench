@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 from . import desktop, desktop_updates as updates, desktop_updates_install as install
-from . import desktop_updates_receipt as receipt, desktop_updates_windows as win
+from . import desktop_updates_database as database, desktop_updates_receipt as receipt, desktop_updates_windows as win
 from . import update_preflight as check
 from .i18n import tr
 
@@ -41,7 +41,7 @@ def _spawn(path, *args, **extra):
     api.CloseHandle(process)
 
 
-def start(setup, fallback, key, recovery, package, gui, signer, previous):
+def start(setup, fallback, key, recovery, package, gui, signer, previous, evidence_sha256):
     """Pass one record through an anonymous pipe. Keep the setup handle open until acknowledged."""
     import _winapi as api
 
@@ -56,7 +56,8 @@ def start(setup, fallback, key, recovery, package, gui, signer, previous):
         stack.callback(api.CloseHandle, reader)
         try:
             raw = json.dumps(dict(setup=setup, ready=ready, key=key, recovery=recovery, package=package,
-                                  gui=gui, signer=signer, previous=previous)).encode('ascii')
+                                  gui=gui, signer=signer, previous=previous,
+                                  evidence_sha256=evidence_sha256)).encode('ascii')
             if len(raw) >= 4096 or api.WriteFile(writer, raw) != (len(raw), 0):
                 raise check.Refusal(_FAILED)
         finally:
@@ -154,6 +155,10 @@ def _restart(app, package, expected):
         if (key != expected['key'] or saved['previous'] != win.PRODUCT_VERSION
                 or saved['previous_gui_sha256'] != expected['previous'] or saved['signer'] != expected['signer']
                 or saved['recovery_sha256'] != expected['recovery']):
+            raise check.Refusal('invalid_receipt')
+        evidence = database.pin_file(record.parent, saved['database_v1'], expected['recovery'],
+                                     stack, install._pin, stamps)
+        if evidence != expected['evidence_sha256']:
             raise check.Refusal('invalid_receipt')
         target = check._verify_pointer(saved['pointer'], key, require_newer=True)
         if target.sha256 != expected['package'] or expected['gui'] == expected['previous']:

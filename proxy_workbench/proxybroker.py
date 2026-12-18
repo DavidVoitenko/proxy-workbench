@@ -38,6 +38,9 @@ _MAX_PAGE = 100
 _CURSOR = re.compile(r'q1[0-9a-f]{84}')  # 10-byte position and SHA-256 checksum
 _LOOPBACK = '127.0.0.1'
 _UNSET = object()
+_FILE_STREAMS = (io.TextIOWrapper, io.BufferedReader, io.BufferedRandom, io.FileIO)
+_ADDRESS_STREAMS = (io.StringIO, io.BytesIO, *_FILE_STREAMS)
+_PIPE_SECONDS = 3
 
 
 class BrokerError(ValueError):
@@ -496,15 +499,105 @@ def _read_bytes(file):
         raise BrokerError('invalid_file') from None
 
 
+def _pipe_block(fd, size):
+    if os.name == 'nt':
+        import _winapi
+        import msvcrt
+
+        # Windows select() only supports sockets. Peek before a single
+        # bounded raw read, including on 3.11 without nonblocking pipes.
+        try:
+            available, _ = _winapi.PeekNamedPipe(msvcrt.get_osfhandle(fd), 0)
+        except BrokenPipeError:
+            return b''
+        if not available:
+            return None
+        size = min(size, available)
+    try:
+        return os.read(fd, size)
+    except BlockingIOError:
+        return None
+
+
+def _pipe_text(stream):
+    """Yield None while waiting, then one complete ASCII filter at EOF."""
+    deadline = time.monotonic() + _PIPE_SECONDS
+    raw = bytearray()
+    while time.monotonic() < deadline:
+        fd = stream.fileno()
+        remaining = personal.MAX_INPUT + 1 - len(raw)
+        restore = os.name == 'posix' and os.get_blocking(fd)
+        if restore:
+            os.set_blocking(fd, False)
+        try:
+            block = _pipe_block(fd, min(65536, remaining))
+            if block == b'':
+                # A previous readline() can leave a prefix in both text and
+                # binary buffers. Only ask the wrapper to drain it at EOF.
+                prefix = stream.read(remaining)
+        finally:
+            # Never suspend the producer with a modified descriptor.
+            if restore:
+                os.set_blocking(fd, True)
+        if block is None:
+            yield None
+        elif not block:
+            if type(prefix) is bytes:
+                prefix = prefix.decode('ascii')
+            if type(prefix) is not str or not prefix.isascii() or len(prefix) >= remaining:
+                raise ValueError
+            yield prefix + raw.decode('ascii')
+            return
+        else:
+            raw.extend(block)
+            if len(raw) > personal.MAX_INPUT:
+                raise ValueError
+    raise ValueError
+
+
+def _is_pipe(stream):
+    if type(stream) not in _FILE_STREAMS:
+        return False
+    try:
+        binary = stream.buffer if type(stream) is io.TextIOWrapper else stream
+        raw = binary.raw if type(binary) in (io.BufferedReader, io.BufferedRandom) else binary
+        if type(raw) is not io.FileIO or not stream.readable():
+            raise ValueError
+        if type(stream) is io.TextIOWrapper and stream.errors != 'strict' and not (
+                stream is sys.stdin and stream.errors == 'surrogateescape'):
+            raise ValueError
+        info = os.fstat(stream.fileno())
+        if stat.S_ISFIFO(info.st_mode):
+            return True
+        if not stat.S_ISREG(info.st_mode) or info.st_size > personal.MAX_INPUT:
+            raise ValueError
+        return False
+    except (OSError, ValueError, TypeError):
+        raise BrokerError('invalid_filter') from None
+
+
+async def _async_input(data):
+    # Keep pipe waits cancellable. A worker left behind by to_thread could
+    # consume the caller's next input after broker.stop().
+    if not _is_pipe(data):
+        return data
+    try:
+        for text in _pipe_text(data):
+            if text is not None:
+                return text
+            await asyncio.sleep(0.01)
+    except (OSError, ValueError, TypeError):
+        raise BrokerError('invalid_filter') from None
+
+
 def _address_stream(stream):
     """Consume only bounded local input from the caller's current position."""
     try:
-        if type(stream) not in (io.StringIO, io.BytesIO):
-            info = os.fstat(stream.fileno())
-            if not stat.S_ISREG(info.st_mode) or info.st_size > personal.MAX_INPUT:
-                raise ValueError
-            if type(stream) is io.TextIOWrapper and stream.errors != 'strict':
-                raise ValueError
+        if _is_pipe(stream):
+            for text in _pipe_text(stream):
+                if text is not None:
+                    return text
+                time.sleep(0.01)
         text = stream.read(personal.MAX_INPUT + 1)
         if type(text) is bytes:
             text = text.decode('ascii')
@@ -524,7 +617,7 @@ def _addresses(data, *, required=None, verified=False, launch=False):
     """Legacy data only narrows a saved selection. Never treat it as a source."""
     if data is None:
         return None
-    if type(data) in (io.StringIO, io.BytesIO, io.TextIOWrapper, io.BufferedReader, io.BufferedRandom, io.FileIO):
+    if type(data) in _ADDRESS_STREAMS:
         data = _address_stream(data)
     if type(data) is str:
         if len(data) > personal.MAX_INPUT:
@@ -1391,7 +1484,8 @@ class Broker(_QueueProducer):
                 protocols = _protocols(types, strict, self._source, verified, self._verify_ssl)
                 regions = _codes(countries, countries=True)
                 maximum, _ = _latency_options(max_latency_ms, sort)
-                selection = await asyncio.to_thread(_addresses, data, required=protocols if strict else None,
+                inputs = await _async_input(data)
+                selection = await asyncio.to_thread(_addresses, inputs, required=protocols if strict else None,
                                                     verified=self._verify_ssl or verified)
                 reader = _CollectionReader(self._source)
                 try:
@@ -1401,7 +1495,7 @@ class Broker(_QueueProducer):
                 return None
             rows, next_cursor = await asyncio.to_thread(
                 _results, self.file, types, countries, limit, page_size, cursor, source=self._source,
-                max_latency_ms=max_latency_ms, sort=sort, data=data, strict=strict,
+                max_latency_ms=max_latency_ms, sort=sort, data=await _async_input(data), strict=strict,
                 providers=self._providers, details=True, verify_ssl=self._verify_ssl, judges=self._judges, dnsbl=zones)
             if destination:
                 # Publish before queue delivery, so an output failure releases no rows.
@@ -1650,7 +1744,8 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
                 verified = verified_types or self._judges is not None or zones is not None
                 protocols = _protocols(types, strict, source, verified, self._verify_ssl)
                 regions = _codes(countries, countries=True)
-                selection = await asyncio.to_thread(_addresses, data, required=protocols if strict else None,
+                inputs = await _async_input(data)
+                selection = await asyncio.to_thread(_addresses, inputs, required=protocols if strict else None,
                                                     verified=verified or self._verify_ssl)
                 maximum, fastest = _latency_options(max_latency_ms, sort)
                 destination = _destination(outfile, format)
@@ -1832,12 +1927,9 @@ def _input_data(args):
         raise BrokerError('invalid_arguments')
     try:
         if args.input_file[0] == '-':
-            if sys.stdin is None or sys.stdin.isatty():
+            if type(sys.stdin) not in _ADDRESS_STREAMS or sys.stdin.closed or sys.stdin.isatty():
                 raise BrokerError('invalid_file')
-            raw = getattr(sys.stdin, 'buffer', sys.stdin).read(personal.MAX_INPUT + 1)
-            if type(raw) is str:
-                raw = raw.encode('ascii')
-            return raw.decode('ascii')
+            return _address_stream(sys.stdin)
         return _read_bytes(args.input_file[0]).decode('ascii')
     except (UnicodeError, OSError):
         raise BrokerError('invalid_filter') from None

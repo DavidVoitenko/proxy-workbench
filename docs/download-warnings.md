@@ -166,3 +166,45 @@ You can list several Windows x64 files, including the CLI, GUI, installer, porta
 - The packet lists release filenames, sizes, digests, analysis timestamps, counts, recognized engines and categories. A `null` engine or link means the name is unrecognized or the channel is unavailable. Consult the original report and [VirusTotal guidance](https://docs.virustotal.com/docs/false-positive). Samples, local paths, keys and free text from reports are excluded. Packets require offline mode (`--reports`).
 
 Investigate with your security team. Only after review and owner approval, choose the channel for the detecting vendor. [Microsoft's software developer form](https://www.microsoft.com/en-us/wdsi/filesubmission), [Avast](https://www.avast.com/report-false-positive), [AVG](https://www.avg.com/en-ww/report-false-positive) and [ESET guidance](https://support.eset.com/en/kb141-submit-a-virus-website-or-potential-false-positive-sample-to-the-eset-lab) have their own requirements. Keep this packet private. The command sends nothing.
+
+### Черновик и повторная сверка
+
+Для одного файла Windows x64 и одного движка из списка выше укажите `Microsoft`, `Avast`, `AVG` или `ESET-NOD32` в точном написании. Используйте исходный полный отчёт из доверенного источника, сохранённый как `./reports/<sha256>.json`. Общий приватный JSON не заменяет этот отчёт. У выбранного движка должна быть отметка `suspicious` или `malicious` за последние семь дней. Подставьте тег, коммит и имя сборки, как при [подготовке приватного пакета](#приватный-пакет-для-разбора-предупреждения-windows).
+
+```sh
+python packaging/review_release_reports.py --reports ./reports --vendor Microsoft --vendor-draft ./private/request.txt --tag vVERSION --commit COMMIT --checksums ./dist/SHA256SUMS ./dist/proxy-workbench-VERSION-windows-x64-setup.exe
+```
+
+При `draft_written: true` сохраните новый TXT и исходный JSON без изменений. В закрытой части TXT указаны канал производителя и SHA-256 локального отчёта. После строки `----- Request text -----` идёт английский текст запроса на ручной анализ. Он содержит версию, имя, размер и SHA-256 сборки, ожидаемый состав по рецепту сборки, категорию, время анализа в UTC и ссылки на заявленный выпуск и коммит. Команда не распаковывает и не запускает файл. Сверьте происхождение и состав отдельно. После разбора со специалистом и решения владельца для обращения используйте только проверенный текст запроса. Не прикладывайте приватный пакет, TXT, исходный отчёт или образец.
+
+Перед обращением проверьте черновик следующей командой без `--follow-up-reports ./later`. Для сравнения после разбирательства сохраните новый полный отчёт по тому же SHA-256 в `./later` и выполните команду целиком.
+
+```sh
+python packaging/review_release_reports.py --reports ./reports --vendor Microsoft --check-draft ./private/request.txt --follow-up-reports ./later --tag vVERSION --commit COMMIT --checksums ./dist/SHA256SUMS ./dist/proxy-workbench-VERSION-windows-x64-setup.exe
+```
+
+- Код **1** сохраняет паузу выпуска даже при успешной записи или сверке. `draft_matched: true` означает побайтовое совпадение с заново сформированным черновиком. Для сверки допустим сохранённый исходный отчёт старше семи дней.
+- В `follow_up.status` значение `alert_persists` означает повторное срабатывание. `vendor_no_alert` означает `undetected` или `harmless` **только у выбранного движка**. Проверьте общие счётчики `follow_up.counts`. Другие предупреждения могут оставаться.
+- `no_report`, `stale_report`, `engine_missing` и `inconclusive` означают соответственно отсутствие повторного отчёта, анализ старше семи дней, отсутствие движка или отсутствие однозначного результата. Код **2** означает ошибку, например изменение черновика, несовпадение сумм или дату повторного анализа не позднее первой.
+- Оба действия локальные. Сверка не подтверждает подлинность JSON, решение поставщика или безопасность файла. Запросов, повторного сканирования и отправки нет.
+
+### Vendor draft and follow-up
+
+Select one Windows x64 file and exactly one detecting engine, spelled `Microsoft`, `Avast`, `AVG` or `ESET-NOD32`. Keep the full original trusted report as `./reports/<sha256>.json`. The combined private packet cannot substitute for it. The engine must have reported `suspicious` or `malicious` within the past seven days. Substitute the tag, commit and filename as in the [private packet instructions](#private-windows-alert-review-packet).
+
+```sh
+python packaging/review_release_reports.py --reports ./reports --vendor Microsoft --vendor-draft ./private/request.txt --tag vVERSION --commit COMMIT --checksums ./dist/SHA256SUMS ./dist/proxy-workbench-VERSION-windows-x64-setup.exe
+```
+
+When `draft_written` is true, preserve both the new TXT and the original JSON unchanged. The private header lists the vendor channel and the local report's SHA-256. The English request for manual review begins after `----- Request text -----`. It includes the version, filename, size, file SHA-256, expected contents from the build recipe, category, UTC analysis time and links to the declared release and commit. The tool never unpacks or runs the file. Check origin and contents separately. Only after investigation and owner approval, use the reviewed request text for any contact. Leave out the private packet, TXT file, original report and sample.
+
+Before contact, check the draft with the following command omitting `--follow-up-reports ./later`. To compare after investigation, save a later full report for the same SHA-256 in `./later` and run the complete command.
+
+```sh
+python packaging/review_release_reports.py --reports ./reports --vendor Microsoft --check-draft ./private/request.txt --follow-up-reports ./later --tag vVERSION --commit COMMIT --checksums ./dist/SHA256SUMS ./dist/proxy-workbench-VERSION-windows-x64-setup.exe
+```
+
+- Exit **1** keeps the release on hold even when creation or comparison succeeds. `draft_matched: true` means the regenerated draft matches byte for byte. The original report may have aged beyond seven days when checking an existing draft.
+- In `follow_up.status`, `alert_persists` means another detection. `vendor_no_alert` means `undetected` or `harmless` **for that engine only**. Check the overall `follow_up.counts` for other alerts.
+- `no_report`, `stale_report`, `engine_missing` and `inconclusive` indicate a missing follow-up report, analysis older than seven days, a missing engine or no conclusive result respectively. Exit **2** indicates an error such as an edited draft, a checksum mismatch or a follow-up analysis timestamp no later than the original.
+- Both actions are offline. A match cannot establish report authenticity, a vendor decision or file safety. The tool makes no requests, initiates no scans and sends nothing.

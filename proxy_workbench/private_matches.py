@@ -186,14 +186,24 @@ def _ranked_queue(conn, queue, condition, params, identity, now, poll, maximum, 
     poll_at = now if poll is not None else None
     # Compare the payload, as in _matches. An absent job_id means reused.
     fields = quick_find._latency_fields(poll_at, extra_keys=('job_id',))
+    # With intact membership, checking the observation and its deadline
+    # first saves three lookups per expired item. If ownership or country
+    # changed for many members, keep filtering those before reading JSON.
+    # The sample chooses only the join order, never the rows to admit.
+    members_sql = """CROSS JOIN endpoints e ON e.id=j.endpoint_id
+                     LEFT JOIN candidate_meta c ON c.proxy=e.canonical
+                     CROSS JOIN membership m ON m.endpoint_id=j.endpoint_id"""
+    results_sql = 'CROSS JOIN results r ON r.endpoint_id=j.endpoint_id'
+    dense = conn.execute(f"""SELECT 1 FROM (SELECT endpoint_id FROM job_item
+                             WHERE job_id=? AND state IN ('done','partial') LIMIT 16) j
+                             {members_sql} WHERE m.collection_id=? AND {condition}
+                             LIMIT 1 OFFSET 11""", (queue.id, *params)).fetchone()
+    first, second = (results_sql, members_sql) if dense else (members_sql, results_sql)
     rows = conn.execute(f"""
         SELECT e.canonical,c.country,{fields},
                CASE WHEN json_valid(r.payload) THEN (r.payload -> '$.job_id') IS json_quote(j.job_id) END,
                CASE WHEN json_valid(r.payload) THEN json_extract(r.payload,'$.network_id') IS ? END
-        FROM job_item j CROSS JOIN endpoints e ON e.id=j.endpoint_id
-        LEFT JOIN candidate_meta c ON c.proxy=e.canonical
-        CROSS JOIN membership m ON m.endpoint_id=j.endpoint_id
-        CROSS JOIN results r ON r.endpoint_id=j.endpoint_id
+        FROM job_item j {first} {second}
         WHERE j.job_id=? AND j.state IN ('done','partial')
           AND m.collection_id=? AND {condition}
           AND r.profile_id=? AND r.profile_revision=? AND r.access_id=? AND r.access_revision=1

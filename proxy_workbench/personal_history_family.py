@@ -127,16 +127,22 @@ def compare(row, network, started, now):
                              mismatches=mismatches, network=network, fresh=fresh)
 
 
-def site_matches(rows, field, started, now):
+def site_matches(rows, field, started, now, *, sequential=False):
     """Same-run observations only. A site's body never supplies exit evidence."""
     matches = dict(exit_ipv4=[], exit_ipv6=[], target_ipv6=[], both_ipv6=[])
     incomplete = False
     for row in rows:
         echo, site = row['echo'], row['ipv6']
         peer = echo.setdefault('exit_family', None)
-        site['target_family'] = 6 if site['result'] == 'passed' else None
+        if echo['result'] != 'passed' or echo.get('status') != 'passed':
+            peer = None
+        site['target_family'] = 6 if site['result'] == site.get('status') == 'passed' else None
         row['fresh'] = now - _MAX_GAP <= started <= now and all(
             side['result'] == 'missing' or started <= side['checked_at'] <= now for side in (site, echo))
+        # Desktop checks the echo first. The one-shot CLI can run the two requests concurrently.
+        if (sequential and echo['result'] != 'missing' and site['result'] != 'missing'
+                and echo['checked_at'] > site['checked_at']):
+            row['fresh'] = False
         if row['network'] != 'same' or not row['fresh']:
             incomplete = True
             continue
@@ -288,7 +294,8 @@ def paired_runs(connections, items):
                     compare(row, network, entry['started'], now)
         entry['rows'] = [rows[i] for i in sorted(rows)]
         if separate:
-            entry['matching_positions'], _ = site_matches(entry['rows'], 'position', entry['started'], now)
+            entry['matching_positions'], _ = site_matches(
+                entry['rows'], 'position', entry['started'], now, sequential=True)
             del entry['target_echo']
             continue
         entry['counts'] = dict(Counter(row['verdict'] for row in rows.values()))

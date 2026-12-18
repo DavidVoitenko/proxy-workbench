@@ -77,6 +77,60 @@ excludes its own UID for the encrypted transport. Ordinary DNS can be
 visible between your server and resolver. There is no always-on mode.
 Revocation or termination of the app can restore ordinary networking.
 
+## Mobile proxy over USB
+
+**Мобильный прокси по USB** is an independent foreground-only mode. It lets
+one client on your trusted computer reach a single HTTPS service you operate
+via your phone's current mobile network. You do not need a Trojan pool.
+Mobile data charges can apply. No IP rotation, tethering or root is involved.
+
+1. Use your own unlocked Android phone and a trusted computer with current
+   ADB platform-tools. Disconnect VPN first. The phone must already have
+   validated mobile data as its default network. A Wi-Fi default is refused.
+   Connect by USB, authorize USB debugging only for that computer and use
+   `adb devices -l` to identify the USB serial. Keep wireless debugging off.
+   Use a local-only ADB server and never expose the forward on the LAN.
+2. Tap **Мобильный прокси по USB**, enter the lowercase ASCII certificate
+   name and a public IPv4 you have independently verified for that service.
+   Tap **Проверить**, review both values and TCP port 443, then tap
+   **Подтверждаю и запускаю**. Keep the app open. It displays the phone's
+   temporary port and a fresh session password. Keep the password private.
+3. Replace `SERIAL` and `PHONE_PORT` with the USB serial and displayed port.
+
+   ```sh
+   adb -s SERIAL forward tcp:0 tcp:PHONE_PORT
+   ```
+
+   ADB prints the **computer's** port. Substitute it for `PC_PORT` below
+   and use your approved domain in place of `owned.example`. Enter the
+   displayed password at the prompt. Keep certificate checks enabled.
+
+   ```sh
+   curl -q --noproxy '' --proxy http://127.0.0.1:PC_PORT --proxy-basic \
+     --proxy-user workbench --max-time 20 https://owned.example/
+   ```
+
+4. Tap **Остановить**, remove this specific forward while connected,
+   and turn off USB debugging when done.
+
+   ```sh
+   adb -s SERIAL forward --remove tcp:PC_PORT
+   ```
+
+The phone listens only on IPv4 loopback. Other local apps could try that port.
+ADB handles the USB transport. The app cannot identify a USB cable from a
+loopback connection, so unplugging alone does not stop the listener. Closing
+the panel, leaving the app, a default network change, loss of mobile service,
+five minutes or 8 MiB of combined TLS traffic ends the session. A forward can
+outlive the session. Remove it to avoid forwarding to a reused phone port.
+
+The app accepts one authenticated CONNECT at a time, checks the first TLS
+ClientHello for the exact visible SNI and dials the approved IP directly.
+Clients with fragmented or encrypted ClientHello are unsupported. The client
+verifies the certificate. The proxy cannot inspect encrypted HTTP headers,
+paths or redirects. Use a service you control and avoid shared endpoints
+that route other domains internally.
+
 ## Verification scope
 
 A Linux ARM64 guest without an external adapter ran Workbench with two

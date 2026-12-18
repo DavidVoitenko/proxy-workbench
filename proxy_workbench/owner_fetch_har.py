@@ -482,13 +482,18 @@ def fixture_log(records):
                     'comment': _LOG_COMMENT, 'entries': rows}}
 
 
-def unpack_fixture_log(document):
-    """Recover single samples. Desktop must authenticate the chain before any use."""
+def fixture_proofs(records):
+    return [[sample['log'][FIXTURE_SCOPE_FIELD], recording_digest(sample), seal] for sample, seal in records]
+
+
+def unpack_fixture_log(document, *, approved_sha256=None):
+    """Verify against a supplied pin for review, or recover rows for Desktop authentication."""
     log = document['log']
     rows = log['entries']
     if (set(document) != {'log'} or set(log) != {'version', 'creator', 'comment', 'entries'}
             or log['comment'] != _LOG_COMMENT or type(rows) is not list
-            or not 1 <= len(rows) < MAX_FIXTURE_ENTRIES):
+            or not 1 <= len(rows) <= MAX_FIXTURE_ENTRIES
+            or approved_sha256 is None and len(rows) == MAX_FIXTURE_ENTRIES):
         raise ValueError('invalid_fixture_log')
     records = []
     for row in rows:
@@ -501,12 +506,12 @@ def unpack_fixture_log(document):
         sample = {'log': {'version': log['version'], 'creator': log['creator'],
                           'comment': _FIXTURE_COMMENT, SCOPE_FIELD: scope,
                           FIXTURE_SCOPE_FIELD: fixture, 'entries': [item]}}
-        # This checks the strict allowlist and layout only. The original pin
-        # and recording are authenticated by the Desktop seal, never this hash.
+        # Append and repeat can involve earlier pins. Only Desktop's seal can
+        # authenticate those rows. Read-only review requires an independent pin.
         text = item['response']['content']['text']
         if type(text) is not str:
             raise ValueError('invalid_fixture_body')
-        digest = hashlib.sha256(text.encode('ascii')).hexdigest()
+        digest = approved_sha256 if approved_sha256 is not None else hashlib.sha256(text.encode('ascii')).hexdigest()
         check_layout(sample, fixture_sha256=digest)
         records.append((sample, seal))
     return records

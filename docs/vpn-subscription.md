@@ -127,6 +127,36 @@ client. All clients must run on the Desktop computer because the measured
 server listens on loopback. HTTPS invitations and country routes are
 excluded. For one link, keep using `subscription-dns` above.
 
+### Use the Desktop panel
+
+1. [Measure and apply the signed revision](dns-lab.md#apply-a-signed-revision-in-desktop).
+   Keep the vault unlocked. Open **Sources → VPN setup → Device access**.
+   With at least two active local Clash or sing-box links for a single
+   exit each, choose **Review regional DNS for local subscriptions**.
+2. Match the country, revision, DoT or DoH transport and four SHA-256
+   fingerprints with your approved publication. Check the nickname, last
+   eight characters of the grant ID, format and credential decision for
+   each intended link. Choose 2–32 subscriptions with the same site rules
+   as the measured profile. A link already using this revision needs no
+   further approval and drops out of the list.
+3. For each sing-box subscription enter the exact installed core version
+   within the displayed range. Check its box to approve embedding the
+   public CA. Editing the version clears that approval. For each Clash
+   link confirm that Mihomo already trusts the CA. Choose **Apply DNS to
+   selected subscriptions** and confirm the list. Workbench checks every
+   profile and the signed revision before changing the group together.
+4. Keep the panel open. Refresh the original links in the local clients.
+   Choose **Check DNS profile delivery**. Repeat the check after any
+   missing updates. Only full responses since assignment count. A 304
+   alone leaves the file unsent. Verify import in each client separately.
+
+The check uses a temporary receipt held in this panel. Closing or
+reloading the panel clears it. Keep the original URLs private. After
+a vault lock or restart, measure again and issue fresh links. Bound links
+are excluded from automatic restoration.
+
+### Use the authenticated owner API
+
 1. Complete [Desktop measurement](#deliver-a-measured-regional-dns-revision-to-local-mihomo)
    once. Check the warning, signature fingerprint, resolver, TLS trust and
    Desktop binding for the new revision. Copy the five common approval
@@ -139,6 +169,12 @@ excluded. For one link, keep using `subscription-dns` above.
    check the installed version and authorize embedding the exact public CA
    as [described above](#deliver-a-measured-regional-dns-revision-to-local-sing-box).
    Mihomo must already trust the CA.
+   To recover the measured values, send `subscription-dns-review` with
+   just `action` and the current `delivery_revision` to this endpoint.
+   It returns `approval`, `transport`, `ca_sha256`, candidate grant `ids`
+   and `sing_box` version limits. This read makes no DNS requests, opens
+   no proxy credentials and grants no consent. Site rules and complete
+   profile compatibility are checked when you submit the selection.
 3. POST the following JSON to the same endpoint with `X-Workbench-Token`.
    Use the current `delivery.revision`, including `null` if returned.
    Confirm each selected link and the whole list.
@@ -217,8 +253,10 @@ the old observation `superseded`. Revoked and expired grants also lose
 their writes from the count. Repeat measurement and approval for a new
 release. Verify import in each app separately.
 
-Run `python -m unittest -v tests.test_dns230` for the offline owner API
-and loopback delivery checks.
+Run `python -m unittest -v tests.test_subscription231 tests.test_dns230`
+for the offline owner API and loopback delivery checks. With Playwright
+and local Chrome installed, set `PROXY_WORKBENCH_TEST_CHROME=1` to include
+the Desktop flow against a loopback DoH fixture.
 
 ### Repeat the two-client test
 

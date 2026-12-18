@@ -72,7 +72,7 @@ def _parse_selection(raw, public):
         raise VpnError(_BAD) from None
 
 
-def update(args):
+def update(args, *, check=None):
     """Fetch only for preview. Confirm the exact local pair or full set offline."""
     full = args.command == 'update-set'
     with_filter = full and args.with_filter
@@ -91,8 +91,7 @@ def update(args):
     if not args.preview:
         _require(args.mirror is None, 'preview_required')
         _require(_digest(approval), 'invalid_digest')
-    if args.mirror:
-        asset_catalog_mirrors.sources(args.mirror, assets=True)
+    sources = asset_catalog_mirrors.sources(args.mirror, assets=True) if args.mirror else ()
     cache, key, target = _locations(args.data, allow_missing_cache=True)
     public = pipx_mirror._key(cache, key)
     root = dist._local(cache / f'v{args.version}')
@@ -105,7 +104,8 @@ def update(args):
             _, history = country_db._paths(args.data)
             _require(args.version > country_db._latest(history, public)[0], 'version_not_newer')
         fetch = SimpleNamespace(command='fetch', preview=False, cache=cache, mirror=args.mirror, **pins)
-        fetched = catalog._fetch(fetch, required=required, resume=args.resume)
+        mirrors = catalog._Mirrors(sources, args.version, before_request=check)
+        fetched = catalog._fetch(fetch, required=required, resume=args.resume, mirrors=mirrors)
     dist._safe(cache.lstat(), directory=True)
     dist._safe(dist._local(root).lstat(), directory=True)
     verify = SimpleNamespace(command='update-set' if full else 'verify', directory=root,
@@ -113,7 +113,7 @@ def update(args):
                              preview=args.preview, recover_set=recovery,
                              select_bundles=None if full else approval, apply_set=approval if full else None,
                              data=target.parent if full else None, db=None, country=None, target=None, **pins)
-    result = catalog._verify(root, public, verify)
+    result = catalog._verify(root, public, verify, guard=check)
     if args.resume:
         result['reused_assets'] = fetched['reused_assets'] if fetched else sorted(result['assets'])
     return result

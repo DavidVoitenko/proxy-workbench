@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 import base64
-from contextlib import closing
+from contextlib import closing, suppress
 import hashlib
 import json
+import os
 import sqlite3
 
 from . import db, update_preflight as check, update_preflight_rehearsal as rehearsal
@@ -40,6 +41,11 @@ def _checksum(schema, rows, digest):
 # The outer database_v1 envelope is also read by the old GUI during
 # recovery. Version the new comparison inside it, including the checksum.
 _CONTENT = 'content-v1'
+_STREAM = 'fingerprints-v1'
+_WIDTH = hashlib.sha256().digest_size
+# One 32-byte fingerprint per row. A row and its required primary key
+# index occupy at least 16 bytes even for the shortest identifiers.
+_MAX_STREAM = 2 * records.MAX_DB_BYTES
 _SELECTOR = 8
 
 
@@ -119,12 +125,132 @@ def _preserved(members, encoded):
     return total.digest() == saved[end:]
 
 
-def snapshot(raw, digest):
+def _fingerprints(conn, digest):
+    # All three namespaces are distinct and members include their collection
+    # key. The entire old sequence must occur in order, even across additions.
+    for key, members in _contents(conn, digest):
+        yield bytes.fromhex(key)
+        if members is not None:
+            yield from members
+
+
+def _needs_file(conn):
+    # Upper bound on the inline JSON, including base64 padding, one list
+    # digest per collection and room for the signed header and envelope.
+    profiles, collections, members = conn.execute("""
+        SELECT (SELECT count(*) FROM profiles), count(*),
+               coalesce(sum((SELECT count(*) FROM membership WHERE collection_id=c.id)), 0)
+        FROM collections c WHERE kind='private'""").fetchone()
+    return 70 * profiles + 114 * collections + 12 * members + check.MAX_MANIFEST + 256 > records.MAX_MANIFEST_BYTES
+
+
+def _path(folder, digest):
+    if not records.SHA256_RE.fullmatch(digest):
+        raise check.Refusal('invalid_receipt')
+    path = vpn_distribution._local(folder / ('contents-' + digest))
+    vpn_distribution._safe(path.parent.lstat(), directory=True)
+    return path
+
+
+def _write_file(folder, directory, digest, schema, fingerprints):
+    """Write a new file only after approval. last.json publishes the reference last."""
+    from . import corporate_bundle, file_vault
+
+    path = _path(folder, digest)
+    total = hashlib.sha256()
+    size = 0
+    with corporate_bundle._directory(path.parent) as fd:
+        if not os.path.samestat(directory, os.fstat(fd) if fd is not None else path.parent.lstat()):
+            raise check.Refusal('changed_during_check')
+        target = path.name if fd is not None else path
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
+        with os.fdopen(os.open(target, flags, 0o600, dir_fd=fd), 'wb') as stream:
+            created = os.fstat(stream.fileno())
+            try:
+                for item in fingerprints:
+                    size += len(item)
+                    if size > _MAX_STREAM or stream.write(item) != _WIDTH:
+                        raise check.Refusal('database_not_verified')
+                    total.update(item)
+                stream.flush()
+                file_vault._durable_file(stream.fileno())
+            except Exception:
+                stream.close()
+                with suppress(OSError):
+                    if os.path.samestat(created, os.stat(target, dir_fd=fd, follow_symlinks=False)):
+                        os.unlink(target, dir_fd=fd)
+                raise
+        if fd is not None:
+            os.fsync(fd)
+        if not os.path.samestat(created, _path(folder, digest).lstat()):
+            raise check.Refusal('changed_during_check')
+    sha = total.hexdigest()
+    return dict(format=_STREAM, schema=schema, size=size, sha256=sha,
+                checksum=_checksum(schema, [size, sha], digest + _STREAM))
+
+
+def _validate_file(folder, baseline, digest):
+    if set(baseline) != {'format', 'schema', 'size', 'sha256', 'checksum'}:
+        raise check.Refusal('invalid_receipt')
+    schema, size, sha = baseline['schema'], baseline['size'], baseline['sha256']
+    if (type(schema) is not int or not 1 <= schema <= db.SCHEMA_VERSION
+            or type(size) is not int or not 0 < size <= _MAX_STREAM or size % _WIDTH
+            or not isinstance(sha, str) or not records.SHA256_RE.fullmatch(sha)
+            or baseline['checksum'] != _checksum(schema, [size, sha], digest + _STREAM)):
+        raise check.Refusal('invalid_receipt')
+    path = _path(folder, digest)
+    info = path.lstat()
+    vpn_distribution._safe(info)
+    if info.st_size != size:
+        raise check.Refusal('database_not_verified')
+    return path, check._file_stamp(info)
+
+
+def pin_file(folder, baseline, digest, stack, pin, stamps):
+    """Read back and protect the exact file through native dispatch."""
+    if isinstance(baseline, dict) and baseline.get('format') == _STREAM:
+        path, stamp = _validate_file(folder, baseline, digest)
+        stack.enter_context(pin(path))
+        with check._checked_open(path, stamp) as stream:
+            if check._digest(stream, baseline['size']) != baseline['sha256']:
+                raise check.Refusal('database_not_verified')
+        stamps[path] = stamp
+        return baseline['sha256']
+    return None
+
+
+def _compare_file(conn, folder, baseline, digest):
+    path, stamp = _validate_file(folder, baseline, digest)
+    live = _fingerprints(conn, digest)
+    total = hashlib.sha256()
+    changed = False
+    with check._checked_open(path, stamp) as stream:
+        for _ in range(baseline['size'] // _WIDTH):
+            item = stream.read(_WIDTH)
+            if len(item) != _WIDTH:
+                return 'unavailable'
+            total.update(item)
+            if not changed and item not in live:
+                changed = True
+        if total.hexdigest() != baseline['sha256']:
+            return 'unavailable'
+        # A same-size edit behind the reader can retain Windows timestamps.
+        stream.seek(0)
+        if check._digest(stream, baseline['size']) != baseline['sha256']:
+            return 'unavailable'
+    if _validate_file(folder, baseline, digest) != (path, stamp):
+        return 'unavailable'
+    return 'changed' if changed else 'ready'
+
+
+def snapshot(raw, digest, *, folder=None, directory=None):
     """Take evidence only from the decrypted, compared and rehearsed backup."""
     with closing(sqlite3.connect(':memory:')) as conn:
         conn.deserialize(raw)
         conn.execute('PRAGMA trusted_schema=OFF')
         schema, _ = db.read_header(conn)
+        if folder is not None and _needs_file(conn):
+            return _write_file(folder, directory, digest, schema, _fingerprints(conn, digest))
         rows = {}
         budget = records.MAX_MANIFEST_BYTES
         for key, members in _contents(conn, digest):
@@ -136,11 +262,15 @@ def snapshot(raw, digest):
     return dict(schema=schema, rows=rows, format=_CONTENT, sha256=_checksum(schema, rows, digest + _CONTENT))
 
 
-def _compare(conn, receipt):
+def _compare(conn, receipt, folder=None):
     rehearsal._check_current(conn)
     if 'database_v1' not in receipt:
         return 'legacy'
     baseline = receipt['database_v1']
+    if isinstance(baseline, dict) and baseline.get('format') == _STREAM:
+        if folder is None:
+            return 'unavailable'
+        return _compare_file(conn, folder, baseline, receipt['recovery_sha256'])
     required = {'schema', 'rows', 'sha256'}
     if not isinstance(baseline, dict) or set(baseline) not in (required, required | {'format'}):
         return 'unavailable'
@@ -206,7 +336,9 @@ def inspect(data, receipt):
             conn.row_factory = sqlite3.Row
             conn.execute('PRAGMA trusted_schema=OFF')
             conn.execute('BEGIN')
-            result = _compare(conn, receipt)
+            from .desktop_updates_receipt import DIRECTORY
+
+            result = _compare(conn, receipt, data / DIRECTORY)
             if _journals(path) != journals:
                 return 'unavailable'
             check._require_unchanged(vpn_distribution._local(path), stamp)

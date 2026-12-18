@@ -13,7 +13,8 @@ For a release containing GeoIP, use the [Desktop country database panel](#instal
 You can also [select a signed domain blocklist](#select-a-signed-domain-blocklist)
 or [select signed sources and checks](#select-signed-sources-and-checks)
 for explicit use in later commands. To approve all three files and GeoIP
-together, use [update-set with a domain filter](#include-the-signed-domain-filter). The `asset-catalog` commands never activate
+together, use [Desktop](#apply-a-signed-data-set-in-desktop) or
+[update-set with a domain filter](#include-the-signed-domain-filter). The `asset-catalog` commands never activate
 filters, add a trusted key, contact addresses declared inside data files,
 import source lists or run checks.
 
@@ -493,6 +494,58 @@ To cancel the update, use [full rollback](#restore-the-previous-complete-set)
 before making separate changes. Independent [bundle rollback](#roll-back-a-bundle-selection)
 and [GeoIP restore](#restore-the-previous-country-database) remain available
 for individual changes. Both version histories remain in force.
+
+### Apply a signed data set in Desktop
+
+1. Wait for checks to finish and pause other updates and external GeoIP
+   readers. Prepare `asset-publisher.pub` and `asset-mirrors.json` in the
+   current data folder using [step 1 of the mirror setup](#install-mihomo-in-desktop).
+   Get the key, release number and catalog SHA-256 independently. Use a
+   release containing sources, checks, GeoIP and a domain filter. A Mihomo
+   manifest is optional. Keep the same local settings even for offline use.
+2. In **Sources and your own lists → Signed data releases → Signed data
+   set**, choose **Review cached set offline** for an existing release in
+   `signed-assets/v8` (for version 8). To fetch missing files, choose
+   **Review approved mirrors**. Compare the publisher fingerprint,
+   catalog hash, version and ordered destinations before confirming
+   **Download or resume and verify**. This is the only network step.
+   Providers can see your IP address and requested paths. The whole
+   release goes into the private cache. If interrupted, repeat the mirror
+   review and confirm again to reuse complete verified files.
+3. Review the target version and expiry, previous selections, GeoIP
+   backup hash when present, counts and file hashes. Inspect the actual
+   sources, checks and filter rules in the local release. Save the
+   **first** `set_sha256` outside the workspace with the catalog hash,
+   version and publisher. Keep it even if a retry shows a different hash.
+4. Choose **Apply verified set** and confirm the release and plan hash.
+   Desktop runs the same offline checks as [update-set --with-filter](#include-the-signed-domain-filter).
+   New Workbench lookups use the installed GeoIP database. Restart
+   clients that loaded older ranges. Use `@signed` for the source and
+   check bundles and `--signed-filter` for the domain filter as shown
+   below. This step leaves Desktop source and check defaults unchanged.
+   It starts no checks or filtering and installs no other assets.
+
+Each confirmation is single-use and valid for up to two minutes. A new
+review replaces the pending one. Changing the trusted key, mirror list,
+release or local plan requires a fresh review. Closing the panel after
+confirmation does not stop an operation already in progress.
+
+**After a failed or uncertain confirmation**, keep readers paused. Leave
+the cache, selections and signed history in place. Review the same cached
+release offline. If already current, no more changes are needed. Otherwise
+check the remaining steps and approve the fresh plan to finish the switch.
+For a lost or damaged selection during an interrupted update, expand
+**Recover or roll back offline**, enter the first `set_sha256` and choose
+**Review selection recovery**. Confirm **Apply verified set** only after
+checking the saved selections. See [selection recovery](#recover-lost-bundle-history).
+
+**To undo the latest update**, keep the mirror settings for the release
+being undone. Enter its first `set_sha256` under **Recover or roll back
+offline** and choose **Review full rollback**. Check the previous release,
+hashes and counts. Confirm **Restore previous set**. If interrupted,
+repeat that rollback review. This requires an eligible previous complete
+set and both valid releases. The first installation has no rollback.
+The version floor stays in force. See [full rollback](#restore-the-previous-complete-set).
 
 ### Include the signed domain filter
 

@@ -27,7 +27,8 @@ public final class MainActivity extends Activity {
     private static final int PICK = 1, PREPARE = 2;
     private LinearLayout page;
     private TextView status;
-    private Button connect, stop, replace, forget;
+    private Button connect, stop, replace, forget, usb;
+    private UsbPanel mobile;
     private RadioGroup options;
     private Vault vault;
     private int pending = -1, lastActive = -1;
@@ -106,6 +107,9 @@ public final class MainActivity extends Activity {
             }).show());
         label("Проверка DNS по TCP через выбранный сервер при подключении и каждые 15 минут. "
             + "По умолчанию переключение вручную. После отказа всего пула повтор через 15 минут.", 14);
+        mobile = new UsbPanel(this);
+        usb = button("Мобильный прокси по USB", mobile::open);
+        label("Для одного своего HTTPS-сервиса. Отключите VPN и используйте мобильную сеть.", 14);
         label("Workbench VPN 0.1 · GPL-3.0 · Mihomo 1.19.35", 13);
         load();
     }
@@ -114,6 +118,11 @@ public final class MainActivity extends Activity {
         super.onStart();
         TunnelService.changed = this::refresh;
         refresh();
+    }
+
+    @Override protected void onPause() {
+        mobile.stop();
+        super.onPause();
     }
 
     @Override protected void onStop() {
@@ -143,6 +152,8 @@ public final class MainActivity extends Activity {
 
     private void refresh() {
         boolean up = TunnelService.active >= 0;
+        usb.setEnabled(!up && pending < 0);
+        if (!usb.isEnabled()) mobile.stop();
         backup.setVisibility(vault != null && vault.pool.nodes.size() > 1 ? View.VISIBLE : View.GONE);
         backup.setEnabled(!up && pending < 0);
         if (up) backup.setChecked(TunnelService.usesBackup);

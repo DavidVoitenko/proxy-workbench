@@ -150,8 +150,35 @@ The optional `--match-limit` sets a smaller goal for each read. The API
 allows up to 50 IDs and 1000 addresses in total. The client's response
 limit of 256 KiB also applies. Lower the goal or split large requests if
 needed. There are no event pages or cursor updates in this mode. Omit
-`--resume`, `--until-matches` and the two match checkpoint options.
-For continuous updates use `--batch-matches` instead.
+`--resume` and the two match checkpoint options. For continuous
+updates use `--batch-matches` instead.
+
+### Wait for every selected job
+
+Add `--until-matches N` to `--snapshot-matches` when your application
+needs N usable results from **each** job at the same time.
+
+```sh
+./run.sh watch-jobs --job "${first_id:?}" --job "${second_id:?}" \
+  --snapshot-matches --until-matches 5 --sort latency \
+  --max-latency-ms 150 --min-valid-seconds 120 --max-seconds 45
+```
+
+In Python use `await watch_jobs([first_id, second_id], snapshot_matches=True,
+until_matches=5, sort="latency", max_latency_ms=150, min_valid_seconds=120,
+max_seconds=45)`. The client requests one whole group at a time. A weak
+ETag lets the server wait for a change in any job. Until all jobs meet
+the goal together, nothing is printed. A result that disappeared from
+an earlier snapshot cannot complete the group. No events or cursors are
+read. A proxy can match more than one job.
+
+Choose N no larger than any job's approved goal. The number of IDs times
+N must not exceed 1000. Omit `--match-limit` or use the same N.
+Exit 4 means a terminal job has too few current matches. A shared time,
+request or byte budget ending first gives exit 3. Use only output with
+exit 0. If the output stream stalls until a measurement expires, the
+command reports `matches_expired` with exit 2. Discard the entire line.
+Check validity again when you use the results.
 
 ## Follow several private searches
 
@@ -187,9 +214,9 @@ delivers results. Finished jobs leave the watch after their results drain.
 All jobs share one deadline and all request, retry, byte and event limits.
 Allow at least one request per job for the first snapshots, plus requests
 for result pages and updates. Only measurements count toward `--max-events`
-and advance `--resume`. Restarting reads all selections afresh. Keep
-`--matches`, `--until-matches`, `--match-checkpoint` and `--resume-matches`
-for a single job.
+and advance `--resume`. Restarting reads all selections afresh.
+For a shared goal, switch to [a snapshot wait](#wait-for-every-selected-job).
+The two match checkpoint options require a single job with `--matches`.
 
 ## Stop after the first N current matches
 

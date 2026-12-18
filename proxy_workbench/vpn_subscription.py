@@ -578,6 +578,41 @@ class Subscriptions:
             served.describe_routes(grant)
             return dict(grant=grant, url=f'http://{HOST}:{port}/sub/{token}')
 
+    def _dns_candidate(self, served, measured):
+        if served is None or served.grant_id in self._https_only:
+            raise VpnError('not_active')
+        if (served.kind not in ('clash', 'sing-box') or served.country_plan is not None
+                or served.client is not None):
+            raise VpnError('invalid_kind')
+        if tuple(served.identities) != (measured.account,):
+            raise VpnError('confirmation_required')
+        old = served.regional_dns.measured if served.regional_dns else None
+        if old and (old.public_key != measured.public_key or old.country != measured.country
+                    or old.revision >= measured.revision):
+            raise VpnError('plan_changed')
+
+    def review_regional_dns(self):
+        """Owner-only hints. Never render a profile or read a proxy password during review."""
+        from . import vpn_subscription_dns
+        with self._lock:
+            if self._closed or self._desk.closed or not self._permits_delivery():
+                raise VpnError('not_active')
+            measured = vpn_subscription_dns.current_measurement(self._desk)
+            if measured is None:
+                raise VpnError('invalid_lab_profile')
+            ids = []
+            if self._served:
+                served = {item.grant_id: item for item in self._served.values()}
+                grants, now, rolled = _profile_grants(self._store, served)
+                for key, grant in grants.items():
+                    if not rolled and grant['state'] == 'active' and now < grant['expires_at']:
+                        with suppress(VpnError):
+                            self._dns_candidate(served[key], measured)
+                            ids.append(key)
+            return dict(approval=measured.approval(), transport=measured.transport,
+                        ca_sha256=measured.ca_sha256, ids=ids,
+                        sing_box=device_bundle_check.profile_limits('sing-box', typed_dns=True))
+
     def bind_regional_dns(self, grant_id, approval, *, confirm):
         """Opt one local device grant into one already measured revision."""
         key = vpn_grants._grant_id(grant_id)
@@ -615,19 +650,11 @@ class Subscriptions:
             planned = []
             for key, (kind, credentials, approval) in choices.items():
                 served = grants.get(key)
-                if served is None or key in self._https_only:
-                    raise VpnError('not_active')
-                if (served.kind not in ('clash', 'sing-box') or served.country_plan is not None
-                        or served.client is not None):
-                    raise VpnError('invalid_kind')
-                if (type(approval) is not dict or tuple(served.identities) != (measured.account,)
+                self._dns_candidate(served, measured)
+                if (type(approval) is not dict
                         or kind is not None and (served.kind != kind or served.credentials is not credentials)):
                     raise VpnError('confirmation_required')
                 binding = vpn_subscription_dns.approve(served.kind, measured, approval)
-                old = served.regional_dns.measured if served.regional_dns else None
-                if old and (old.public_key != measured.public_key or old.country != measured.country
-                            or old.revision >= measured.revision):
-                    raise VpnError('plan_changed')
                 row = self._store._active_grant(key)
                 served.check_members(vpn_grants._keys(row['selection']))
                 document = served.checked_policy(vpn_grants._checked_policy(row))
@@ -647,6 +674,7 @@ class Subscriptions:
             # An external grant command may have revoked an earlier member
             # while we checked the others. Compare all rows in one snapshot.
             with self._store._transaction(write=False) as conn:
+                vpn_subscription_dns.check_current(self._desk, measured)
                 now, rolled = self._store._tick(conn, write=False)
                 for served, _, _, row, _ in planned:
                     current = conn.execute('SELECT * FROM grants WHERE id=?', (served.grant_id,)).fetchone()

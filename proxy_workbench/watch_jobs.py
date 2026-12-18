@@ -58,7 +58,7 @@ def _parser():
     parser.add_argument('--max-latency-ms', type=float, metavar='MS',
                         help='with a matches mode, require measured latency at or below MS (0 < MS <= 600000)')
     parser.add_argument('--until-matches', type=int, metavar='N',
-                        help='with --matches, print only the first N current matches and exit (1 to 1000)')
+                        help='wait for N current matches per job with --matches or --snapshot-matches and exit (1 to 1000)')
     parser.add_argument('--min-valid-seconds', type=int, metavar='S',
                         help='with a matches mode, require more than S seconds left (0 to 86400)')
     parser.add_argument('--api-port', type=int, default=8765, help='local control API port')
@@ -663,18 +663,13 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, matches=Fal
                 await asyncio.sleep(delay)
 
 
-async def _snapshot_matches(reader, ids, sink, filters, minimum, limit, deadline):
-    """Validate the entire response before writing a single private JSON line."""
-    query = dict(filters, ids=','.join(ids), matches='true')
-    if minimum:
-        query['min_valid_seconds'] = minimum
-    if limit is not None:
-        query['match_limit'] = limit
-    raw, _ = await reader.get('jobs/progress', query)
+def _snapshot_rows(raw, ids, filters, minimum, limit):
+    """Validate every address in the batch before exposing any."""
     page = _decode(raw)
     rows = page.get('items')
     _require(type(rows) is list and len(ids) == page.get('requested') == len(rows))
     batch = []
+    terminal_shortfall = False
     for job, row in zip(ids, rows, strict=True):
         _require(type(row) is dict and row.get('id') == job)
         _require(row.get('status') == 200, 'job_unavailable')
@@ -682,24 +677,89 @@ async def _snapshot_matches(reader, ids, sink, filters, minimum, limit, deadline
         info = _counts(row)
         selection = _selection(row.get('matches'), job, min_valid_seconds=minimum, **filters)
         _require(selection['found'] + selection['missing'] <= (limit or 1000))
+        if info['state'] in jobs.TERMINAL_JOB_STATES and row['matches']['missing']:
+            terminal_shortfall = True
         batch.append(dict(selection, progress=info))
     stamp = batch[0]['as_of']
     _require(all(item['as_of'] == stamp for item in batch))
     _require(sum(item['found'] for item in batch) <= 1000)
+    return batch, terminal_shortfall
+
+
+def _deliver_snapshot(batch, sink, minimum, deadline, target, *, refill=False):
+    stamp = batch[0]['as_of']
+    if target:
+        _require(all(item['found'] + item['missing'] == target for item in batch), 'invalid_limit')
     while True:
-        line = _line(dict(type='matches.snapshot', as_of=stamp, jobs=batch))
+        ready = not target or all(item['found'] == target for item in batch)
+        line = _line(dict(type='matches.snapshot', as_of=stamp, jobs=batch)) if ready else None
         now = time.time()
         _require(now >= stamp, 'clock_rollback')
         _require(asyncio.get_running_loop().time() < deadline, 'time_limit')
         expired = False
+        expires = float('inf')
         for item in batch:
             live = [row for row in item['items'] if row['valid_until'] > now + minimum]
             if len(live) != item['found']:
                 expired = True
                 item.update(items=live, found=len(live), missing=item['missing'] + item['found'] - len(live),
                             reused=sum(row['reused'] for row in live))
+            if target and len(live) < target and item['progress']['state'] in jobs.TERMINAL_JOB_STATES:
+                if refill:
+                    # A completed job still has other rows behind the server
+                    # limit. A fresh read can promote one of those rows.
+                    return False, None
+                raise WatchError('match_shortfall')
+            for row in live:
+                expires = min(expires, row['valid_until'] - minimum)
+        if not ready:
+            return False, expires
         if not expired:
-            return _write(sink, line)
+            _write(sink, line)
+            if target:
+                _require(stamp <= time.time() < expires, 'matches_expired')
+            return True, expires
+
+
+async def _snapshot_matches(reader, ids, sink, filters, minimum, limit, deadline, *, target=None, wait_s=12):
+    """A single group validator, one snapshot per read, no cross-poll merging."""
+    query = dict(filters, ids=','.join(ids), matches='true')
+    if minimum:
+        query['min_valid_seconds'] = minimum
+    if limit is not None:
+        query['match_limit'] = limit
+    tag, stamp, expires = None, None, float('inf')
+    refilled = False
+    loop = asyncio.get_running_loop()
+    while True:
+        start = loop.time()
+        now = time.time()
+        if stamp is not None:
+            _require(stamp <= now, 'clock_rollback')
+        if now >= expires:
+            tag = None
+        params = dict(query, wait_s=min(wait_s, expires - now)) if tag else query
+        raw, tag = await reader.get('jobs/progress', params, etag=tag)
+        unchanged = raw is None
+        if not unchanged:
+            batch, terminal_shortfall = _snapshot_rows(raw, ids, filters, minimum, limit)
+            stamp = batch[0]['as_of']
+            # Only a group with all terminal jobs satisfied *at the server*
+            # can justify one extra read if an entry ages out in transit.
+            refill = target and not refilled and not terminal_shortfall
+            delivered, expires = _deliver_snapshot(batch, sink, minimum, deadline, target, refill=refill)
+            del raw, batch
+            if delivered:
+                return
+            if expires is None:
+                refilled = True
+                tag, expires = None, float('inf')
+                continue
+        _require(reader.requests > 0, 'request_limit')
+        if not tag or unchanged:
+            pause = min(.5 - (loop.time() - start), expires - time.time())
+            if pause > 0:
+                await asyncio.sleep(pause)
 
 
 async def _batch_watch(reader, ids, positions, save, output, mode, wait_s, minimum, deadline, filters):
@@ -753,8 +813,12 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
         _require(type(max_latency_ms) in (int, float) and 0 < max_latency_ms <= 600000, 'invalid_limit')
         filters['max_latency_ms'] = max_latency_ms
     if until_matches is not None:
-        _require(matches, 'invalid_arguments')
+        _require(matches or snapshot_matches, 'invalid_arguments')
         _require(type(until_matches) is int and 1 <= until_matches <= 1000, 'invalid_limit')
+        if snapshot_matches:
+            _require(match_limit is None or match_limit == until_matches, 'invalid_limit')
+            _require(until_matches * len(job_ids) <= 1000, 'invalid_limit')
+            match_limit = until_matches
     if min_valid_seconds is not None:
         _require(private, 'invalid_arguments')
         _require(type(min_valid_seconds) is int and 0 <= min_valid_seconds <= 86400, 'invalid_limit')
@@ -765,7 +829,7 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
     _require(format in ('summary', 'jsonl'), 'invalid_format')
     path = resume_matches if resume_matches is not None else match_checkpoint
     if path is not None:
-        _require(until_matches is not None and resume is None
+        _require(matches and until_matches is not None and resume is None
                  and (match_checkpoint is None or resume_matches is None), 'invalid_arguments')
     key = os.environ.get('PROXY_WORKBENCH_KEY', '')
     _require(re.fullmatch(r'[!-~]{1,4096}', key), 'key_required')
@@ -790,7 +854,7 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                     sink = output if output is not None else sys.stdout
                     if snapshot_matches:
                         return await _snapshot_matches(reader, ids, sink, filters, min_valid_seconds or 0,
-                                                       match_limit, timer.when())
+                                                       match_limit, timer.when(), target=until_matches, wait_s=wait_s)
                     if batch_matches:
                         return await _batch_watch(reader, ids, positions, save, sink, format, wait_s,
                                                   min_valid_seconds or 0, timer.when(), filters)

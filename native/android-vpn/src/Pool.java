@@ -65,6 +65,11 @@ final class Pool {
         if (!valid) throw new IllegalArgumentException("Invalid private pool");
     }
 
+    static boolean validDomain(String sni) {
+        return sni != null && sni.length() <= 253 && DOMAIN.matcher(sni).matches()
+            && !sni.endsWith(".local") && !sni.endsWith(".onion") && !sni.endsWith(".localhost");
+    }
+
     static String address(String ip) {
         String[] parts = ip.split("\\.", -1);
         require(parts.length == 4);
@@ -114,8 +119,7 @@ final class Pool {
                     require((item.equals("type=tcp") || item.equals("security=tls")) && fields.add(item));
                 }
             }
-            require(sni != null && sni.length() <= 253 && DOMAIN.matcher(sni).matches()
-                && !sni.endsWith(".local") && !sni.endsWith(".onion") && !sni.endsWith(".localhost"));
+            require(validDomain(sni));
             Node node = new Node(m, sni);
             require(seen.add(node.ip + ":" + node.port));
             nodes.add(node);

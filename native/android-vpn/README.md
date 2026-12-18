@@ -2,8 +2,9 @@
 
 Standalone GPL-3.0-only source project, package `org.proxyworkbench.vpn`.
 The Russian-language app is for arm64-v8a devices running Android 10 or later.
-It uses your own Trojan/TLS servers. It needs no desktop process, account,
-subscription service or local proxy port. No signed release is included.
+The VPN uses your own Trojan/TLS servers and needs no desktop process,
+account, subscription service or local proxy port. A separate, optional
+[USB mode](#mobile-proxy-over-usb) serves one approved HTTPS destination. No signed release is included.
 
 ## Build and test
 
@@ -37,7 +38,12 @@ key or debug keystore in this project.
 The script runs the input validator on the JVM and exercises descriptor
 passing, Mihomo configuration and an encrypted Trojan/DNS exchange on
 loopback. Incorrect server names and passwords must fail before recovery.
-It verifies the APK archive, manifest, native architecture and alignment.
+The JVM USB test produces a real ClientHello using SSLEngine and checks
+authenticated CONNECT, refusal before dialing, bidirectional bytes, stop,
+traffic limits and expiration against a local TCP fixture. It checks the
+numeric destination before substituting the fixture. No external server,
+test certificate or Android device is required for that test.
+The build verifies the APK archive, manifest, native architecture and alignment.
 These checks don't establish that Android has routed device traffic.
 
 ### Build a disposable test APK
@@ -151,7 +157,7 @@ The separate network checks below still require controlled endpoints.
 The app encrypts the stored pool with AES-256-GCM in the app's no-backup
 directory. It passes only the selected entry and TUN descriptor to its
 same-UID child over a one-use Unix socket. No SOCKS, HTTP, DNS or control
-port listens on the phone. The core has one match-all encrypted route.
+port listens on the phone in VPN mode. The core has one match-all encrypted route.
 DNS uses the configured resolver through the tunnel. After it exits the
 server, DNS on port 53 is unencrypted. Other apps may use their own DNS.
 
@@ -167,6 +173,28 @@ A refused page or application response is never a trigger. The service
 displays the current server number in its foreground notification.
 Stopping the service, losing permission or killing the app can restore ordinary networking.
 Always-on VPN and a device-wide kill switch are unsupported.
+
+## Mobile proxy over USB
+
+Follow the [phone and ADB steps](../../docs/personal-vpn-android.md#mobile-proxy-over-usb)
+for **Мобильный прокси по USB**. This is a separate, manually confirmed
+mode in MainActivity. Keep the panel visible, VPN disconnected and your
+own validated cellular connection as the default. No pool is required.
+`ACCESS_NETWORK_STATE` allows the app to inspect the active network and
+monitor changes. It binds each outgoing socket to that one Android Network.
+There is no fallback to Wi-Fi, network reconfiguration or background proxy.
+The one allowed destination is a reviewed domain and public IPv4 on port
+443. A random 32-byte session password protects the IPv4 loopback listener.
+A session lasts at most five minutes or 8 MiB combined in both directions.
+
+To check on your own device, cancel the review first. Verify that Wi-Fi as
+the default, an active VPN, an incorrect password and a different SNI cannot
+reach the service. Check the source in your server logs on an authorized
+request. Test **Остановить**, leaving the activity, losing mobile data and
+changing the default network during transfer. Verify the old port closes
+and no connection retries over Wi-Fi. Remove each ADB forward separately.
+The JVM test does not establish device behavior, USB forwarding, cellular
+binding, Android lifecycle or VPN exclusion. These checks remain outstanding.
 
 ## Device acceptance before distribution
 

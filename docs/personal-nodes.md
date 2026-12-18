@@ -16,7 +16,8 @@ link list, or a Clash or Mihomo list in
 The limit is 16 KiB for the file and 4,096 ASCII characters per link.
 [Desktop](#combine-several-private-files-in-desktop) and the
 [CLI](#combine-several-private-files-in-the-cli) can combine several
-local files within the same limits.
+local files within the same limits. The CLI can also
+[combine two to four personal HTTPS subscriptions](#combine-private-https-subscriptions-in-the-cli).
 On macOS and Linux, use a regular file owned by you
 with mode 0600 or 0400 and no extra hard links. On Windows use Python
 3.13 or later on a fixed drive, absolute local paths and an owner-only
@@ -234,7 +235,7 @@ passed row from Results or export a profile. Re-enter the paths and
 hostnames in Gateway after a reload. The results show only file and
 row numbers for the sources. Editing or replacing even a file containing
 only duplicates invalidates the review and stops a running port.
-A subscription requires a single source file.
+Desktop supports one subscription at a time.
 
 For **Android pool**, enter the combined row numbers of passed Trojan
 nodes in import order. For **Split TUN**, choose one passed row. Check
@@ -260,10 +261,10 @@ python -m proxy_workbench "$@"
 
 Read the preview first. Pass its exact approval with `--confirm-owner`
 and `--confirm "$APPROVAL"`. If you change the names, their order, the
-file or the action, obtain a fresh preview. The subscription source
-remains a single HTTPS address. To check the nodes in a pinned
+file or the action, obtain a fresh preview. To check the nodes in a pinned
 subscription, use the [two-step in-memory review](#check-and-resume-a-pinned-subscription-in-memory).
-Only the service selection uses multiple names.
+Each subscription has its own single publisher name. Keep the service
+names in `--target` separate from the publisher names.
 
 Each selected node must pass an HTTPS `HEAD /` request to each listed
 service on port 443. Workbench tries names in order. A transport or TLS
@@ -388,7 +389,8 @@ every file during a check or live port session. Start a fresh review
 after any change.
 
 Omit `--resumable` for an ordinary check, a separate `--serve` operation
-or a profile export. Subscriptions still require one source file.
+or a profile export. For subscriptions use
+[`--add-subscription`](#combine-private-https-subscriptions-in-the-cli) instead of `--add-conf`.
 
 ### Export selected rows from several files
 
@@ -748,6 +750,79 @@ receipt, even if the download fails. If that happens, start a new series.
 To use a passing row, [review a separate port operation](#open-one-passed-row-from-a-fresh-cli-check).
 This check cannot export a tunnel.
 
+### Combine private HTTPS subscriptions in the CLI
+
+Use this mode only for **two to four subscriptions you host**, your own
+encrypted nodes and your own HTTPS services. Store each full HTTPS URL
+in a separate [private .conf file](#prepare-a-private-list). Follow the
+[URL restrictions](#fetch-a-pinned-private-subscription) above. Obtain
+the SHA-256 of each exact response independently as 64 lowercase hex
+digits. Do not put the URL itself on the command line.
+
+Specify the first URL file, publisher and digest as usual. Append
+`--add-subscription PATH HOST SHA256` once per additional list. The
+hostname must exactly match the URL in that file. Distinct paths on
+one hostname work. A repeated URL or file is rejected. Keep this
+selection in the same order for all steps.
+
+```sh
+set -- node-port --data ./data --conf ./office-url.conf \
+  --subscription-host office.example.test --fetch-sha256 "${OFFICE_SHA256:?}" \
+  --add-subscription ./lab-url.conf lab.example.test "${LAB_SHA256:?}" \
+  --target status.example.test
+proxy-workbench "$@" --resumable
+```
+
+1. Read the offline `subscription_preview`. Verify `subscription_hosts`
+   in file order, `target`, the core and the number of direct requests.
+   Save its `confirm` privately as `GET_APPROVAL`. Each publisher will
+   see your direct IP. Approve one GET per list.
+
+   ```sh
+   proxy-workbench "$@" --resumable --confirm-owner --confirm-credentials --confirm "${GET_APPROVAL:?}"
+   ```
+
+2. Review the combined `rows`, protocols, `direct_gets` and maximum
+   HTTPS checks in `requests`. No nodes have been contacted. The first
+   occurrence sets the combined `row`. Its `source` and `source_row`
+   identify the subscription and original row, both starting at one.
+   `duplicates` lists later occurrences across subscriptions. Review
+   those locations too. Save the new `confirm` privately as `CHECK_APPROVAL`.
+
+   ```sh
+   proxy-workbench "$@" --resumable --confirm-owner --confirm-credentials --confirm "${CHECK_APPROVAL:?}"
+   ```
+
+3. Workbench fetches and verifies every list again before checking any
+   node. The total limit is **16 KiB and eight input rows before removing
+   duplicates**. One malformed list, duplicate within a list, denied
+   node or changed digest stops the entire operation. A failed download
+   consumes the approval. Lists and credentials stay in memory. Each
+   approved round leaves one empty replay marker in the data directory.
+
+For an interrupted check, repeat all three commands with
+`--resume "${RECEIPT:?}"` in place of `--resumable`. Check `completed`
+and the unfinished rows before the second approval. To
+[open a passed row](#open-one-passed-row-from-a-fresh-cli-check),
+use `--from-check "${CHECKED:?}" --serve 2 --seconds 600` instead,
+using a combined row from `available_rows`. The two operations share
+one receipt. The second round consumes it before the first GET.
+A refusal ends the series. A passed row must pass every service again
+before the authenticated loopback port opens.
+
+For a [separate port review](#open-a-local-port-from-a-subscription-without-saving-the-list)
+for one target, use `--serve 2 --seconds 600` in all three commands.
+Review the selected combined row and enter a fresh password at the
+final prompt. No periodic refresh or switching occurs while serving.
+
+The original five-minute approval deadline applies throughout the check,
+continuation and port opening. A change to any file, host, digest, order,
+network, core or local policy requires a fresh review. A running port
+monitors every URL file, even one contributing only duplicates, along
+with the network and local policy. Remote changes are checked only at
+approved downloads. This mode cannot mix in `--add-conf`, save a
+snapshot or export profiles.
+
 ## Send approved rows to Workbench VPN for Android
 
 Select **Android pool** after checking your private nodes in Desktop.
@@ -860,6 +935,11 @@ Stopping the client can also restore a direct route. This file is separate
 from the administrator-installed default-route service.
 
 ## Verification scope
+
+The [multiple subscription CLI tests](../tests/test_remote231.py)
+use a loopback HTTPS publisher and simulated downloads, core and probes.
+They cover separate approvals, combined limits, duplicates, continuation,
+selection, replay, refusal and changes before and during a live port.
 
 The [multi-file export tests](../tests/test_node230.py) check Android
 pool order, both local client formats and split routes through the CLI.

@@ -934,6 +934,27 @@
         removing = false;
       }
     }
+    function showProfileUpdates(output, result, chosen, dns = false) {
+      const text = (key, values) => uiLabel('deviceRefresh.' + key, values);
+      const rows = result.devices;
+      if (!Array.isArray(rows) || rows.length !== chosen.length ||
+          rows.some((row, i) => row.id !== chosen[i].point.id ||
+            (dns && row.revision !== chosen[i].point.revision) ||
+            (row.full && (row.full.revision !== chosen[i].point.revision ||
+             !(row.full.number > chosen[i].point.after))))) throw new Error();
+      const states = {waiting:text('waitNone'), started:text('started'), sent:text('sent'),
+        not_modified:text('noBody'), write_failed:text('write_failed'), refused:text('refused'),
+        superseded:dns ? title('dnsSuperseded') : text('previous'), revoked:title('grant_revoked'),
+        expired:title('grant_expired'), access_conflict:title('grant_access_changed')};
+      const count = rows.filter(r => r.full).length;
+      if (dns && (result.counts.full !== count || result.counts.total !== rows.length)) throw new Error();
+      output.replaceChildren(node('strong', '', text('waitCount', {count, total:rows.length})));
+      rows.forEach((row, i) => {
+        const status = Object.hasOwn(states, row.result) ? states[row.result] : title('grant_unavailable');
+        const previous = row.full && row.result !== 'sent' ? text('currentFile') : '';
+        output.append(hint([chosen[i].label, status, previous].filter(Boolean).join(' · ')));
+      });
+    }
     function profileUpdates(active) {
       const text = (key, values) => uiLabel('deviceRefresh.' + key, values);
       const candidates = active.filter(d => d.invitation === 'claimed' && d.profile_refresh);
@@ -964,22 +985,7 @@
         try {
           const result = await post({action:'wait-profiles', devices:chosen.map(c => c.point), timeout:3});
           if (current !== generation || !box.isConnected) return;
-          const rows = result.devices;
-          if (!Array.isArray(rows) || rows.length !== chosen.length ||
-              rows.some((row, i) => row.id !== chosen[i].point.id ||
-                (row.full && (row.full.revision !== chosen[i].point.revision ||
-                 !(row.full.number > chosen[i].point.after))))) throw new Error();
-          const states = {waiting:text('waitNone'), started:text('started'), sent:text('sent'),
-            not_modified:text('noBody'), write_failed:text('write_failed'), refused:text('refused'),
-            superseded:text('previous'), revoked:title('grant_revoked'), expired:title('grant_expired'),
-            access_conflict:title('grant_access_changed')};
-          const count = rows.filter(r => r.full).length;
-          output.replaceChildren(node('strong', '', text('waitCount', {count, total:rows.length})));
-          rows.forEach((row, i) => {
-            const status = Object.hasOwn(states, row.result) ? states[row.result] : title('grant_unavailable');
-            const previous = row.full && row.result !== 'sent' ? text('currentFile') : '';
-            output.append(hint([chosen[i].label, status, previous].filter(Boolean).join(' · ')));
-          });
+          showProfileUpdates(output, result, chosen);
         } catch {
           if (current === generation && box.isConnected) output.textContent = title('failed');
         } finally {
@@ -992,12 +998,129 @@
       devices.append(box);
       update();
     }
+    function regionalDns(active) {
+      const local = active.filter(d => !d.invitation && !d.grant.country_routed &&
+        ['clash', 'sing-box'].includes(d.kind) && d.grant.selection?.length === 1);
+      if (local.length < 2 || !status.delivery) return;
+      const panel = node('div'), receipts = node('div');
+      const live = () => current === generation && panel.isConnected;
+      const delivery_revision = status.delivery.revision;
+      const review = button(title('dnsReview'), async () => {
+        if (!live() || review.disabled) return;
+        review.disabled = true;
+        panel.replaceChildren(hint(uiLabel('personal.working')));
+        try {
+          const info = await post({action:'subscription-dns-review', delivery_revision});
+          if (!live()) return;
+          const eligible = local.filter(item => info.ids.includes(item.grant.id));
+          if (eligible.length < 2) panel.replaceChildren(hint(title('dnsTooFew')));
+          else choose(info, eligible);
+        } catch {
+          if (live()) panel.replaceChildren(hint(title('dnsUnavailable')));
+        } finally {
+          review.disabled = false;
+        }
+      });
+      devices.append(review, panel, receipts);
+
+      function choose({approval, transport, ca_sha256, sing_box:limits}, eligible) {
+        const summary = [approval.country, 'v' + approval.revision, transport === 'dot' ? 'DoT' : 'DoH'].join(' · ');
+        const box = node('fieldset', '', node('legend', '', summary), hint(title('dnsScope')));
+        for (const [name, hash] of [['regionPublisher',approval.publisher_sha256],
+          ['regionRelease',approval.release_sha256], ['pin',approval.binding_sha256], ['ca',ca_sha256]]) {
+          const code = node('code');
+          for (let i = 0; i < hash.length; i += 16) code.append(hash.slice(i, i + 16), node('wbr'));
+          box.append(node('p', 'hint', uiLabel('dnsGateway.' + name), ' ', code));
+        }
+        const choices = eligible.map(({grant, kind, credentials, device_name}) => {
+          const id = grant.id.slice(-8);
+          const label = [device_name, id, kind, uiLabel('deviceRefresh.' + (credentials ? 'credentials' : 'pinPublic')),
+            grant.destination_restricted ? title('domainRestricted') : ''].filter(Boolean).join(' · ');
+          const version = kind === 'sing-box' ? node('input') : null;
+          const consent = checkbox(label + ' · ' + title(version ? 'dnsEmbed' : 'dnsTrust'));
+          if (version) {
+            Object.assign(version, {type:'text', maxLength:11, autocomplete:'off', placeholder:'X.Y.Z'});
+            box.append(node('label', '', uiLabel('vpn.dnsVersion', {id, min:limits.profile_minimum_version,
+              max:limits.maximum_verified_version}), version));
+            version.addEventListener('input', () => { consent.input.checked = false; update(); });
+          }
+          box.append(consent.label);
+          return {label, input:consent.input, version, device:{id:grant.id, format:kind, credentials}};
+        });
+        const selected = () => choices.filter(c => c.input.checked);
+        const counter = hint('');
+        const number = v => v.split('.').reduce((total, part) => total * 1000 + Number(part), 0);
+        function update() {
+          for (const {input, version} of choices) {
+            if (version) input.disabled = !/^(?:0|[1-9][0-9]{0,2})(?:\.(?:0|[1-9][0-9]{0,2})){2}$/.test(version.value) ||
+              number(version.value) < number(limits.profile_minimum_version) ||
+              number(version.value) > number(limits.maximum_verified_version);
+          }
+          const count = selected().length;
+          counter.textContent = uiLabel('grantDesk.selected', {count, total:choices.length});
+          apply.disabled = count < 2 || count > 32;
+        }
+        const apply = button(title('dnsApply'), async () => {
+          if (!live() || !box.isConnected || apply.disabled || removing) return;
+          const chosen = selected();
+          const items = chosen.map(({device, version}) => ({...device, confirm:true,
+            ...(version ? {client_version:version.value, ca_sha256} : {})}));
+          const names = chosen.map(c => c.label + (c.version ? ' · ' + c.version.value : ''));
+          if (!confirm([title('dnsConfirm'), summary, ...names].join('\n'))) return;
+          removing = review.disabled = box.disabled = true;
+          counter.textContent = uiLabel('personal.working');
+          try {
+            const response = await post({action:'subscription-dns-batch', observe:true, confirm:true,
+              devices:items, approval, delivery_revision});
+            if (!live()) return;
+            const wait = response.wait;
+            if (response.dns_revision !== approval.revision || response.transport !== transport ||
+                wait.action !== 'wait-profiles' || wait.dns_revision !== approval.revision ||
+                wait.devices.length !== items.length || response.ids.length !== items.length ||
+                items.some(({id}, i) => response.ids[i] !== id || wait.devices[i].id !== id)) throw new Error();
+            delivery(summary, wait, chosen.map((c, i) => ({label:c.label, point:wait.devices[i]})));
+          } catch {
+            if (live()) panel.replaceChildren(hint(title('dnsFailed')));
+          } finally {
+            removing = review.disabled = false;
+          }
+        });
+        box.addEventListener('change', update);
+        box.append(counter, apply);
+        update();
+        panel.replaceChildren(box);
+      }
+
+      function delivery(summary, wait, chosen) {
+        const output = node('div');
+        output.setAttribute('role', 'status');
+        const check = button(title('dnsCheck'), async () => {
+          if (!live() || !check.isConnected || check.disabled) return;
+          check.disabled = true;
+          output.textContent = uiLabel('personal.working');
+          try {
+            const result = await post(wait);
+            if (!live() || !check.isConnected) return;
+            if (result.dns_revision !== wait.dns_revision) throw new Error();
+            showProfileUpdates(output, result, chosen, true);
+          } catch {
+            if (live()) output.textContent = title('dnsWaitFailed');
+          } finally {
+            check.disabled = false;
+          }
+        });
+        panel.replaceChildren();
+        receipts.append(node('fieldset', '', node('legend', '', summary), hint(title('dnsSent')),
+          ...chosen.map(c => hint(c.label)), check, output));
+      }
+    }
     function drawDevices(data) {
       devices.replaceChildren(node('h3', '', title('devices')), hint(title('localNote')));
       const active = data.served.filter(item => item.grant.state === 'active');
       if (!active.length) devices.append(hint(title('noDevices')));
       if (active.length) devices.append(hint(title('nameHint')));
       profileUpdates(active);
+      regionalDns(active);
       for (const {grant, kind, device_name, invitation, delivery, handoff, needs_attention} of active) {
         const expires = new Date(grant.expires_at * 1000).toLocaleString(lang);
         const cut = grant.id.slice(-8);

@@ -54,6 +54,7 @@
     family_site: 'family.siteInvalid',
     family_denied: 'trial.denied',
     family_stale: 'family.stale',
+    family_export_changed: 'family.exportChanged',
     invalid_denylist: 'blocklist.failed',
     vault_unavailable: 'personal.passwordStoreUnavailable',
     busy: 'personal.waitForTheCurrentCheckTo',
@@ -1966,7 +1967,67 @@
           save('delete', {});
         }
       }, 'danger');
-      function familyTable(output, report, positions, ...controls) {
+      function familyExport(output, report, selection, picker, byPosition) {
+        const panel = node('div');
+        output.append(panel);
+        const choices = report.rows.map(row => {
+          const box = input('checkbox');
+          box.setAttribute('aria-label', uiLabel('family.exportRow', {row:row.list_row}));
+          byPosition.get(row.position).cells[0].prepend(box);
+          return {box, row, item:byId.get(selection.ids[row.position - 1])};
+        });
+        function filter() {
+          const require = {exit_ipv6:'exit', target_ipv6:'site', both_ipv6:'both'}[picker.value];
+          const eligible = [];
+          for (const choice of choices) {
+            const {box, row} = choice;
+            box.checked = false;
+            box.hidden = !require || !row.export_tokens?.[require];
+            if (!box.hidden) eligible.push(choice);
+          }
+          if (!require) {
+            panel.replaceChildren(hint(uiLabel('family.exportHelp')));
+            return;
+          }
+          const all = input('checkbox'), count = hint('');
+          count.setAttribute('role', 'status');
+          const download = button(uiLabel('family.exportDownload'), () => {
+            const chosen = eligible.filter(c => c.box.checked);
+            if (!chosen.length) return;
+            const credentials = chosen.some(c => c.item.auth);
+            if (credentials && !confirm([uiLabel('family.site_' + picker.value),
+                uiLabel('family.rows') + ' · ' + chosen.map(c => c.row.list_row).join(', '),
+                uiLabel('personal.anyoneWithThisFileCanRead'), uiLabel('personal.downloadAnyway')].join('\n'))) return;
+            const body = {...selection, run:report.run, require, confirm_credentials:credentials,
+              select:chosen.map(c => c.row.export_tokens[require])};
+            run(() => post('family-export', body), result => {
+              saveText(result.content, result.filename);
+              status.textContent = uiLabel('family.exportDone', {count:chosen.length});
+            });
+          }, 'primary');
+          function update() {
+            const n = eligible.filter(c => c.box.checked).length;
+            all.checked = n > 0 && n === eligible.length;
+            all.indeterminate = n > 0 && !all.checked;
+            all.disabled = !eligible.length;
+            download.disabled = !n;
+            count.textContent = uiLabel('family.exportCount', {count:n, total:eligible.length});
+          }
+          all.onchange = () => {
+            for (const {box} of eligible) box.checked = all.checked;
+            update();
+          };
+          for (const {box} of eligible) box.onchange = update;
+          panel.replaceChildren(node('div', 'button-row', label(uiLabel('family.exportAll'), all), count, download));
+          if (eligible.length < report.matching_positions[picker.value].length)
+            panel.append(hint(uiLabel('family.exportBlocked')));
+          update();
+        }
+        picker.addEventListener('change', filter);
+        filter();
+      }
+      function familyTable(output, report, selection, ...controls) {
+        const positions = familyPositions(selection);
         const separate = report.site_echo;
         function attempt(probe, version) {
           const exit = probe.exit_family
@@ -2039,6 +2100,7 @@
             for (const [position, tr] of byPosition) tr.hidden = Boolean(allowed && !allowed.has(position));
           });
           output.append(label(uiLabel(separate ? 'family.siteFilter' : 'family.compare'), picker));
+          if (separate) familyExport(output, report, selection, picker, byPosition);
         }
         output.append(node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)));
       }
@@ -2064,7 +2126,7 @@
           output.replaceChildren();
           const report = runs.find(entry => entry.run === picker.value);
           if (!report.site_echo) output.append(hint(uiLabel('family.historyHelp')));
-          familyTable(output, report, familyPositions(selection));
+          familyTable(output, report, selection);
         }
         picker.addEventListener('change', show);
         edit.replaceChildren(label(uiLabel('family.history'), picker), output);
@@ -2170,11 +2232,10 @@
           clear();
           if (show.disabled) return;
           const selection = familySelection();
-          const positions = familyPositions(selection);
           const body = {...selection, ipv4_profile:ipv4.value, ipv6_profile:ipv6.value, window:period.value};
           run(() => post('family-report', body), report => {
             if (!area.contains(output)) return;
-            familyTable(output, report, positions, button(uiLabel('family.save'), () => compare(true)));
+            familyTable(output, report, selection, button(uiLabel('family.save'), () => compare(true)));
             if (save) saveText(JSON.stringify(report, null, 2), 'ipv4-ipv6.json');
           });
         }

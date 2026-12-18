@@ -1,7 +1,8 @@
-"""Owner-only signed release review and confirmed profile, GeoIP or core changes."""
+"""Owner-only signed release review and confirmed profile, data set, GeoIP or core changes."""
 from __future__ import annotations
 
 import base64
+import errno
 import json
 import re
 import secrets
@@ -52,6 +53,14 @@ def _pins(payload):
     return version, digest
 
 
+def _summary(kind, summary):
+    fields = ('countries', 'ipv4_ranges', 'ipv6_ranges') if kind == 'geoip' else _SUMMARY_FIELDS[kind]
+    row = {field: summary[field] for field in fields}
+    if kind == 'check_bundle':
+        row['types'] = len(summary['rule_types'])
+    return row
+
+
 def _review(payload):
     version, digest = _pins(payload)
     files = payload['files']
@@ -85,9 +94,7 @@ def _review(payload):
                                   maintainer=row['maintainer'], digest=row['digest'], targets=row['targets'])
                              for row in summary]
             continue
-        preview[kind] = {field: summary[field] for field in _SUMMARY_FIELDS[kind]}
-        if kind == 'check_bundle':
-            preview[kind]['types'] = len(summary['rule_types'])
+        preview[kind] = _summary(kind, summary)
     pipx_mirror.require_current(doc)
     report = dict(ok=True, code='catalog_verified', version=version, catalog_sha256=digest,
                   publisher=doc['publisher'], expires_at=doc['expires_at'], assets=assets, preview=preview)
@@ -163,7 +170,7 @@ def _geoip(app, payload):
                     valid_seconds=min(_TTL, result['expires_at'] - int(review.wall)))
 
 
-def _core_source(data):
+def _mirror_source(data):
     """The owner authorizes a particular catalog and an ordered set of public mirrors on disk."""
     from . import asset_catalog_bundles as bundles, vpn_distribution as dist
     from .asset_catalog_geoip import _stamp
@@ -186,18 +193,72 @@ def _core_source(data):
     return dict(plan, publisher=catalog._sha(public)), _stamp(cache.parent, folder=True)
 
 
-def _core(app, payload):
+def _data_set(args, check):
+    """Use the CLI transaction. Expose only counts, release pins and the combined approval."""
+    from . import asset_catalog_bundles as bundles, asset_catalog_restore
+
+    restore = args.command == 'restore-set'
+    if restore:
+        result = asset_catalog_restore.restore(args, check=check, require_filter=True)
+        target = result['previous']
+    else:
+        result = bundles.update(args, check=check)
+        target = dict(version=result['version'], catalog_sha256=result['catalog_sha256'])
+    report = dict(ok=True, code=result['code'], applied=result['applied'], **target)
+    if not args.preview:
+        return report, None
+
+    kinds = (*bundles._KINDS, 'geoip', 'filter')
+    geo = result['geoip']
+    report.update(publisher=result['publisher'], expires_at=result['expires_at'],
+                  assets={k: result['assets'][k] for k in kinds},
+                  preview={k: _summary(k, result['preview'][k]) for k in kinds},
+                  bundles=result['current'] if restore else result['bundles']['current'],
+                  filter=result['filter']['current'], previous_sha256=geo['previous_sha256'],
+                  resume=result.get('resume', False))
+    if restore:
+        report.update(current_sha256=geo['current_sha256'], highest_version=result['highest_version'])
+        return report, result['restore_sha256']
+    if args.resume:
+        report['reused'] = len(result['reused_assets'])
+    if result['code'] == 'set_current':
+        return report, None
+    report.update(set_sha256=result['set_sha256'], geoip_current=geo['code'] == 'geoip_current',
+                  metadata_only=geo.get('metadata_only', False))
+    return report, result['set_sha256']
+
+
+def _core(args, check):
     from . import asset_catalog_core
+
+    result = asset_catalog_core.update(args, check=check)
+    if not args.preview:
+        return dict(ok=True, code=result['code'], applied=True, current=result['current']), None
+    fields = ('ok', 'code', 'applied', 'version', 'catalog_sha256', 'publisher', 'expires_at',
+              'core', 'current', 'resume_offset')
+    return {key: result[key] for key in fields}, result['install_sha256']
+
+
+def _mirror(app, payload):
     from .asset_catalog_geoip import _stamp
 
     action = payload['action']
-    download = action == 'core-download'
-    install = action == 'core-install'
+    kind, operation = action.split('-', 1)
+    slot = f'_asset_{kind}_review'
+    busy = kind + '_busy'
+    download = operation == 'download'
+    install = operation in ('install', 'restore')
+    restore = operation in ('restore-plan', 'restore')
     confirmed = download or install
+    original = None
     if confirmed:
         _require(payload.keys() == {'action', 'confirm', 'ticket'} and payload['confirm'] is True
                  and type(payload['ticket']) is str and re.fullmatch('[a-f0-9]{64}', payload['ticket']),
                  'invalid_request')
+    elif operation in ('recover-plan', 'restore-plan'):
+        _require(payload.keys() == {'action', 'original_sha256'}, 'invalid_request')
+        original = payload['original_sha256']
+        _require(type(original) is str and re.fullmatch('[a-f0-9]{64}', original), 'invalid_digest')
     else:
         _require(payload.keys() == {'action'}, 'invalid_request')
 
@@ -206,19 +267,20 @@ def _core(app, payload):
                  and 0 <= time.time() - pending.wall < _TTL, 'install_plan_mismatch')
 
     with app.mutex:
-        _require(not getattr(app, '_asset_core_busy', False), 'core_busy')
+        _require(not getattr(app, '_asset_mirror_busy', False), busy)
         if confirmed:
-            pending = getattr(app, '_asset_core_review', None)
+            pending = getattr(app, slot, None)
             _require(pending and secrets.compare_digest(payload['ticket'], pending.ticket), 'install_plan_mismatch')
-        app._asset_core_review = None
+        setattr(app, slot, None)
         if confirmed:
             _require(pending.action == action, 'install_plan_mismatch')
+            original = pending.original
             fresh()
-        _require(not app.running(), 'core_busy')
-        app._asset_core_busy = True
+        _require(not app.running(), busy)
+        app._asset_mirror_busy = True
 
     try:
-        source = _core_source(app.data)
+        source = _mirror_source(app.data)
         if confirmed:
             _require(pending.source == source, 'install_plan_mismatch')
         plan, _ = source
@@ -226,40 +288,62 @@ def _core(app, payload):
         def check():
             if install:
                 fresh()
-            _require(not app.running(), 'core_busy')
-            _require(source == _core_source(app.data), 'changed_file')
+            _require(not app.running(), busy)
+            _require(source == _mirror_source(app.data), 'changed_file')
 
-        if action == 'core-plan':
-            report = dict(ok=True, code='core_mirrors', applied=False, **plan)
+        if operation == 'plan':
+            report = dict(ok=True, code=kind + '_mirrors', applied=False, **plan)
             pin = None
+            next_action = kind + '-download'
         else:
-            args = SimpleNamespace(command='update-core', data=app.data, preview=not install,
-                                   version=plan['version'], confirm_sha256=plan['catalog_sha256'],
-                                   mirror=plan['mirrors'] if download else None, resume=download,
-                                   install_core=pending.pin if install else None)
+            args = SimpleNamespace(data=app.data, preview=not install, version=plan['version'],
+                                   confirm_sha256=plan['catalog_sha256'],
+                                   mirror=plan['mirrors'] if download else None, resume=download)
+            next_action = kind + ('-restore' if restore else '-install')
+
+            approval = pending.pin if install else None
+            if kind == 'core':
+                args.command = 'update-core'
+                args.install_core = approval
+                evaluate = _core
+            elif restore:
+                args.command = 'restore-set'
+                args.original_sha256 = original
+                args.restore_sha256 = approval
+                evaluate = _data_set
+            else:
+                args.command = 'update-set'
+                args.with_filter = True
+                args.recover_set = original
+                args.apply_set = approval
+                evaluate = _data_set
+
             if install:
                 _stamp(app.data / 'workbench.lock')
                 with profile_gallery._desktop_lock(app):
-                    result = asset_catalog_core.update(args, check=check)
-                    return dict(ok=True, code=result['code'], applied=True, current=result['current'])
+                    try:
+                        return evaluate(args, check)[0]
+                    finally:
+                        if kind == 'set':
+                            # Even a failed commit can have replaced the database.
+                            app.geo_cache = (None, None)
             # Never hold the Desktop mutex across a network request. The catalog
             # writer serializes cache publication with offline CLI operations.
-            result = asset_catalog_core.update(args, check=check)
-            report = {key: result[key] for key in ('ok', 'code', 'applied', 'version', 'catalog_sha256',
-                                                   'publisher', 'expires_at', 'core', 'current', 'resume_offset')}
-            pin = result['install_sha256']
+            report, pin = evaluate(args, check)
 
         with app.mutex:
             check()
-            review = SimpleNamespace(action='core-install' if pin else 'core-download', source=source,
+            if report['code'] == 'set_current':
+                return report
+            review = SimpleNamespace(action=next_action, source=source, original=original,
                                      ticket=secrets.token_hex(32), pin=pin, mono=time.monotonic(), wall=time.time())
-            valid = min(_TTL, result['expires_at'] - int(review.wall)) if pin else _TTL
+            valid = min(_TTL, report['expires_at'] - int(review.wall)) if pin else _TTL
             _require(valid > 0, 'catalog_expired')
-            app._asset_core_review = review
+            setattr(app, slot, review)
             return dict(report, ticket=review.ticket, valid_seconds=valid)
     finally:
         with app.mutex:
-            app._asset_core_busy = False
+            app._asset_mirror_busy = False
 
 
 def _issue_ticket(app, action, pin, doc):
@@ -272,13 +356,20 @@ def _issue_ticket(app, action, pin, doc):
 def _handle(app, payload):
     fields = {'action', 'public_key', 'version', 'confirm_sha256', 'files'}
     action = payload.get('action') if type(payload) is dict else None
-    if action in ('core-plan', 'core-cache', 'core-download', 'core-install'):
+    if action in ('core-plan', 'core-cache', 'core-download', 'core-install',
+                  'set-plan', 'set-cache', 'set-download', 'set-install',
+                  'set-recover-plan', 'set-restore-plan', 'set-restore'):
+        kind = action.split('-', 1)[0]
         try:
-            return _core(app, payload)
-        except RuntimeError:
-            return dict(ok=False, code='core_busy')
+            return _mirror(app, payload)
+        except RuntimeError as exc:
+            # exclusive_lock also wraps storage errors raised after acquiring the lock.
+            cause = exc.__cause__
+            if isinstance(cause, OSError) and cause.errno not in (errno.EACCES, errno.EAGAIN, errno.EWOULDBLOCK):
+                return dict(ok=False, code=kind + '_unavailable')
+            return dict(ok=False, code=kind + '_busy')
         except OSError:
-            return dict(ok=False, code='core_unavailable')
+            return dict(ok=False, code=kind + '_unavailable')
     if action in ('geoip-plan', 'geoip-install', 'geoip-restore-plan', 'geoip-restore'):
         try:
             return _geoip(app, payload)

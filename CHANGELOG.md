@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Wait for enough current results in every selected job at once. Concurrent initial group reads can share the same scan. Deadline filtering can skip unnecessary lookups.
+- Check up to four private HTTPS subscriptions with individual pins, export selected IPv6 matches from Desktop, recheck MTProto responses before export and accept redirected lists in the ProxyBroker adapter.
+- Test one approved service from your own Android phone over USB. The Android client requires a foreground session, mobile data and a temporary password.
+- Apply or restore signed data sets in Desktop, assign measured DNS to multiple local clients and verify large private collections after an update.
+- Compare explicitly approved test JSON journals and prepare a private antivirus vendor report for manual review.
 - On Linux, bind a temporary authenticated port to each selected active USB modem for checking an approved HTTPS service. A lost binding stops that port.
 - Read a single scoped snapshot across private search jobs through the API or CLI. Reuse an unchanged group tag and limit results per job. Speed up dense collections of saved measurements.
 - Choose the service for a direct HTTPS comparison. Preview monthly SSH costs in Desktop and keep an optional diagnostic HAR journal for authorized requests.

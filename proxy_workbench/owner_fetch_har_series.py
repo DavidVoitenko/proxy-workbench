@@ -1,4 +1,4 @@
-"""Compare two non-overlapping periods of private, dated owner HARs offline."""
+"""Compare private dated owner HAR series or pinned JSON journals offline."""
 from __future__ import annotations
 
 from collections import defaultdict
@@ -35,6 +35,39 @@ def review_monitor(document):
         har_report_compare.analyze(sample, 'journal', {'owner.invalid'})
         samples.append(sample)
     return har.review_failures(samples)
+
+
+def fixture_samples(document, pin):
+    """Require one approved body and request scope throughout the entire export."""
+    if type(pin) is not str or not re.fullmatch('[a-f0-9]{64}', pin):
+        raise ValueError('invalid_fixture_pin')
+    records = har.unpack_fixture_log(document, approved_sha256=pin)
+    expected = None
+    seals = set()
+    samples = []
+    for sample, seal in records:
+        har_report_compare.analyze(sample, 'journal', {'owner.invalid'})
+        log = sample['log']
+        scope = log[har.SCOPE_FIELD], log[har.FIXTURE_SCOPE_FIELD], log['entries'][0]['request']['headers']
+        if seal in seals or expected is not None and scope != expected:
+            raise ValueError('inconsistent_fixture_log')
+        expected = scope
+        seals.add(seal)
+        samples.append(sample)
+    return samples
+
+
+def compare_fixture_logs(before, after):
+    # All rows in each validated log have the same request headers and exact
+    # pinned bytes. Compare the fields once and include every timing.
+    if set(map(har.recording_digest, before)).intersection(map(har.recording_digest, after)):
+        raise ValueError('overlapping_fixture_logs')
+    report = har.compare_fixtures(before[0], after[0])
+    report['kind'] = 'owner_fixture_log_compare'
+    for name, samples in (('before', before), ('after', after)):
+        stats, _, _, _ = _summary([sample['log']['entries'][0] for sample in samples])
+        report[name] = {key: stats[key] for key in ('samples', 'median_ms', 'p95_ms')}
+    return report
 
 
 def _load(paths, read):

@@ -69,12 +69,14 @@ def _lookup(digest, key):
         connection.close()
 
 
-def _load(directory, digest):
+def _load(directory, digest, *, watched=None):
     path = directory / (digest + '.json')
     try:
         before = files._stamp(path)
     except FileNotFoundError:
         return None
+    if watched is not None:
+        watched.setdefault(path, before)
     with files._checked_open(path, before) as stream:
         return stream.read(_MAX + 1)
 
@@ -99,7 +101,7 @@ def _alerts(results, counts):
     return alerts
 
 
-def _classify(raw, digest, size, now, *, packet=False):
+def _classify(raw, digest, size, now, *, packet=False, vendor=None):
     if raw is None:
         return {'status': 'no_report'}
     if not 0 < len(raw) <= _MAX:
@@ -128,9 +130,13 @@ def _classify(raw, digest, size, now, *, packet=False):
         status = 'no_alert_reported'
     summary = {'status': status, 'last_analysis_date': when,
                'counts': {field: counts[field] for field in _COUNTS}}
-    if packet:
-        summary.update(alerts=_alerts(attrs.get('last_analysis_results'), counts),
-                       stale=now - when > _MAX_AGE)
+    if packet or vendor is not None:
+        rows = attrs.get('last_analysis_results')
+        summary.update(alerts=_alerts(rows, counts), stale=now - when > _MAX_AGE)
+        if vendor is not None:
+            category = rows.get(vendor, {}).get('category')
+            summary['vendor_category'] = category if category in _COUNTS else (
+                'inconclusive' if vendor in rows else 'engine_missing')
     return summary
 
 
@@ -182,6 +188,18 @@ def _write_packet(target, tag, commit, identities, by_hash):
     return True
 
 
+def _check_directory(reports):
+    if (str(reports).startswith(('//', '\\\\')) or reports.is_symlink() or not reports.is_dir()
+            or getattr(reports.lstat(), 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+        raise Refused('reports_directory_required')
+
+
+def _identity(path):
+    stamp = files._stamp(path)
+    with files._checked_open(path, stamp) as stream:
+        return stamp, files._digest(stream, stamp[2])
+
+
 def review(paths, *, reports=None, lookup=False, packet=None, tag=None, commit=None, checksums=None):
     """Check all files before any network access. Recheck changes before returning."""
     if bool(lookup) == (reports is not None) or not 1 <= len(paths) <= 32:
@@ -201,19 +219,15 @@ def review(paths, *, reports=None, lookup=False, packet=None, tag=None, commit=N
         key = os.environ.get('PWB_VT_API_KEY', '')
         if not re.fullmatch(r'[!-~]{16,256}', key) or os.environ.get('SSLKEYLOGFILE'):
             raise Refused('private_key_input_required')
-    elif (str(reports).startswith(('//', '\\\\')) or reports.is_symlink() or not reports.is_dir()
-          or getattr(reports.lstat(), 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
-        raise Refused('reports_directory_required')
+    else:
+        _check_directory(reports)
     identities = {}
     seen = set()
     for path in paths:
         if not path.name.endswith(_TYPES) or path.name.casefold() in seen:
             raise Refused('invalid_selection')
         seen.add(path.name.casefold())
-        stamp = files._stamp(path)
-        with files._checked_open(path, stamp) as stream:
-            digest = files._digest(stream, stamp[2])
-        identities[path] = stamp, digest
+        identities[path] = _identity(path)
     listings = _check_windows_release(identities, tag, commit, checksums) if packet is not None else {}
     results = []
     by_hash = {}
@@ -234,6 +248,101 @@ def review(paths, *, reports=None, lookup=False, packet=None, tag=None, commit=N
                'files_uploaded': False, 'new_scan': False, 'safety_guaranteed': False}
     if packet is not None:
         outcome['packet_written'] = _write_packet(packet, tag, commit, identities, by_hash)
+    return outcome
+
+
+def _vendor_text(args, name, size, digest, original, report):
+    # The release recipe describes expected contents. Never unpack a flagged file.
+    contents = {
+        'gui.exe': 'PyInstaller desktop executable',
+        'cli.exe': 'PyInstaller command-line executable',
+        'setup.exe': 'Inno Setup per-user installer with GUI, CLI and portable-README.txt',
+        'portable.zip': 'portable ZIP with GUI, CLI and portable-README.txt',
+        'embedded.zip': 'ZIP with CPython, Proxy Workbench, dependencies and launchers',
+    }[name.rsplit('-', 1)[1]]
+    when = time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime(report['last_analysis_date']))
+    return (
+        'Private draft. Keep the release on hold. Review with a security specialist first.\n'
+        'Only the owner can approve contact. No sample is attached. Nothing has been sent.\n'
+        f'Vendor channel: {_CHANNELS[args.vendor]}\n'
+        f'Local report SHA-256: {hashlib.sha256(original).hexdigest()}\n\n'
+        '----- Request text -----\n'
+        f'Please perform a manual review of a possible false positive for Proxy Workbench {args.tag[1:]} (Windows x64).\n'
+        'The application checks user-selected HTTP and SOCKS proxies against configured services.\n'
+        f'In the VirusTotal v3 analysis on {when}, the {args.vendor} engine classified this file '
+        f'as {report["vendor_category"]}.\n'
+        f'File: {name}\nSize: {size} bytes\nSHA-256: {digest}\n'
+        f'Expected packaging from the build recipe: {contents}.\n'
+        f'Declared release: {origin.PROJECT_URL}/releases/tag/{args.tag}\n'
+        f'Declared source: {origin.PROJECT_URL}/commit/{args.commit}\n'
+        'The file matches the supplied checksum. Origin and publisher require separate verification.\n'
+        'Please confirm the reason for the detection and advise on next steps.\n'
+    ).encode('ascii')
+
+
+def _follow_up(directory, digest, size, now, vendor, before, watched):
+    _check_directory(directory)
+    raw = _load(directory, digest, watched=watched)
+    if raw is None:
+        return {'status': 'no_report'}
+    after = _classify(raw, digest, size, now, vendor=vendor)
+    if after['last_analysis_date'] <= before['last_analysis_date']:
+        raise Refused('newer_analysis_required')
+    category = after['vendor_category']
+    if after['stale']:
+        status = 'stale_report'
+    elif category in ('malicious', 'suspicious'):
+        status = 'alert_persists'
+    elif category in ('harmless', 'undetected'):
+        status = 'vendor_no_alert'
+    else:
+        status = category  # engine_missing or inconclusive
+    return {'status': status, 'vendor_category': category,
+            'last_analysis_date': after['last_analysis_date'], 'counts': after['counts']}
+
+
+def _vendor_review(args):
+    if (args.reports is None or args.release_group or args.review_packet or len(args.artifacts) != 1
+            or args.vendor not in _CHANNELS or not (args.vendor_draft or args.check_draft)
+            or (args.follow_up_reports and not args.check_draft)):
+        raise Refused('offline_vendor_review_required')
+    draft = corporate_bundle.local_path(args.vendor_draft or args.check_draft)
+    if draft.suffix != '.txt' or ':' in draft.name:
+        raise Refused('text_draft_required')
+    directory = corporate_bundle.local_path(args.reports)
+    _check_directory(directory)
+    path = corporate_bundle.local_path(args.artifacts[0])
+    listing = corporate_bundle.local_path(args.checksums) if args.checksums else None
+    stamp, digest = _identity(path)
+    listings = _check_windows_release({path: (stamp, digest)}, args.tag, args.commit, listing)
+    watched = {path: stamp, **{p: s for p, (s, _) in listings.items()}}
+    original = _load(directory, digest, watched=watched)
+    now = int(time.time())
+    report = _classify(original, digest, stamp[2], now, vendor=args.vendor)
+    if report.get('vendor_category') not in ('malicious', 'suspicious'):
+        raise Refused('matching_vendor_alert_required')
+    if args.vendor_draft and report['stale']:
+        raise Refused('recent_analysis_required')
+    content = _vendor_text(args, path.name, stamp[2], digest, original, report)
+    # Never turn a request or a changed vendor result into approval for release.
+    evidence = {k: report[k] for k in ('status', 'last_analysis_date', 'vendor_category', 'stale')}
+    outcome = {'accepted': False, 'mode': 'offline', 'files_uploaded': False, 'new_scan': False,
+               'safety_guaranteed': False, 'manual_review_required': True,
+               'files': [dict(sha256=digest, **evidence)]}
+    if args.check_draft:
+        watched[draft] = files._stamp(draft)
+        with files._checked_open(draft, watched[draft]) as stream:
+            if stream.read(len(content) + 1) != content:
+                raise Refused('draft_mismatch')
+        outcome['draft_matched'] = True
+        if args.follow_up_reports:
+            directory = corporate_bundle.local_path(args.follow_up_reports)
+            outcome['follow_up'] = _follow_up(directory, digest, stamp[2], now, args.vendor, report, watched)
+    for source, before in watched.items():
+        files._require_unchanged(source, before)
+    if args.vendor_draft:
+        corporate_bundle.publish_private_file(draft, content)
+        outcome['draft_written'] = True
     return outcome
 
 
@@ -307,13 +416,23 @@ def main(argv=None):
                         help='CI: record the accepted named package digests in GITHUB_OUTPUT')
     parser.add_argument('--review-packet', type=Path, metavar='NEW.json',
                         help='With --reports, save Windows alerts privately for manual review')
-    parser.add_argument('--tag', help='Declared release tag for the packet or staging check, e.g. v3.1.0')
-    parser.add_argument('--commit', help='Declared source commit for the packet or staging check (40 lowercase hex digits)')
-    parser.add_argument('--checksums', type=Path, help='Release checksum list for the packet (default: .sha256 sidecars)')
+    parser.add_argument('--vendor', help='Detecting engine for one Windows file: ' + ', '.join(_CHANNELS))
+    drafts = parser.add_mutually_exclusive_group()
+    drafts.add_argument('--vendor-draft', type=Path, metavar='NEW.txt',
+                        help='With --reports and --vendor, write a private request for manual review')
+    drafts.add_argument('--check-draft', type=Path, metavar='EXISTING.txt',
+                        help='Match the saved draft against the original local evidence')
+    parser.add_argument('--follow-up-reports', type=Path, metavar='DIR',
+                        help='With --check-draft, compare a later local report for the same engine and file')
+    parser.add_argument('--tag', help='Declared release tag, e.g. v3.1.0')
+    parser.add_argument('--commit', help='Declared source commit (40 lowercase hex digits)')
+    parser.add_argument('--checksums', type=Path, help='Release checksum list (default: .sha256 sidecars)')
     parser.add_argument('artifacts', nargs='+', type=Path)
     args = parser.parse_args(argv)
     try:
-        if args.verify_staged:
+        if args.vendor is not None or args.vendor_draft or args.check_draft or args.follow_up_reports:
+            outcome = _vendor_review(args)
+        elif args.verify_staged:
             if len(args.artifacts) != 1 or args.release_group or args.review_packet or args.checksums:
                 raise Refused('invalid_selection')
             outcome = _verify_staged(args.artifacts[0], args.tag, args.commit)

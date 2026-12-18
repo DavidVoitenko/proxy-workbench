@@ -615,6 +615,47 @@ def _mtproto_source(source):
     return _private_source(source)
 
 
+async def _check_mtproto(entries, current, repeat):
+    from . import telegram_probe
+
+    first = await telegram_probe.check(entries, current)
+    passed = [item for item, code, _, _ in first if code == 'response_received']
+    checked = sum(code != 'not_started' for _, code, _, _ in first)
+    status = dict(handshake_tested=True, checked=checked)
+    if repeat:
+        # Never repeat a failed request or start another round after a 429.
+        second = []
+        if passed and not any(code == 'rate_limited' for _, code, _, _ in first):
+            second = await telegram_probe.check(passed, current)
+        status['rechecked'] = sum(code != 'not_started' for _, code, _, _ in second)
+        by_row = {item.number: (code, delay, meta) for item, code, delay, meta in second}
+
+    rows = []
+    for item, code, delay, meta in first:
+        row = dict(file_row=item.number, result=code, latency_ms=delay, **meta)
+        if repeat and code == 'response_received':
+            result, latency, connection = by_row.get(item.number, ('not_started', None, dict(tcp_connected=False)))
+            row = dict(file_row=item.number, result=result, latency_ms=latency, first_check=row, **connection)
+            if result == 'response_received':
+                row['worst_latency_ms'] = max(delay, latency)
+        rows.append(row)
+    if repeat:
+        rows.sort(key=lambda row: (row.get('worst_latency_ms', float('inf')), row['file_row']))
+    status.update(rows=rows, passed=sum(row['result'] == 'response_received' for row in rows))
+    return status
+
+
+def _mtproto_details(row):
+    def timing(sample):
+        return f'{sample["latency_ms"]} ms · {_utc(sample["checked_at"])}'
+
+    if 'first_check' in row:
+        return (f'<p>Source row {row["file_row"]} · Worst latency {row["worst_latency_ms"]} ms<br>'
+                f'Initial MTProto reply · {timing(row["first_check"])}<br>'
+                f'Recheck · {timing(row)}</p>')
+    return f'<p>Initial MTProto reply · {timing(row)}</p>'
+
+
 def _mtproto_command(args):
     from . import workspace_transfer
     if args.passphrase_stdin:
@@ -647,18 +688,14 @@ def _mtproto_command(args):
         details = {}
         untested = 'the MTProto handshake, the Telegram app or calls'
         if args.check_mtproto:
-            from . import telegram_probe
-            results = asyncio.run(telegram_probe.check(selected, recheck))
-            selected = [item for item, code, _, _ in results if code == 'response_received']
-            status.update(handshake_tested=True, checked=sum(code != 'not_started' for _, code, _, _ in results),
-                          passed=len(selected),
-                          rows=[dict(file_row=item.number, result=code, latency_ms=delay, **connection)
-                                for item, code, delay, connection in results])
-            if not args.output or not selected:
+            status.update(asyncio.run(_check_mtproto(selected, recheck, args.recheck_passed)))
+            if not args.output or not status['passed']:
                 return dict(status, written=False)
             untested = 'Telegram identity, login or calls'
-            details = {item.number: f'<p>Initial MTProto reply · {delay} ms · {_utc(meta["checked_at"])}</p>'
-                       for item, _, delay, meta in results if delay is not None}
+            by_row = {item.number: item for item in selected}
+            successful = [row for row in status['rows'] if row['result'] == 'response_received']
+            selected = [by_row[row['file_row']] for row in successful]
+            details = {row['file_row']: _mtproto_details(row) for row in successful}
         sections = ''.join(_link_section(i, item.authority, item.link, details.get(item.number, ''))
                            for i, item in enumerate(selected, 1))
         content = _document('MTProto', sections, len(selected), 'MTProto secrets', untested)
@@ -695,8 +732,10 @@ def _parser() -> argparse.ArgumentParser:
                         help=f'Select 1–{MAX_BATCH} preview tokens. Offline MTProto export preserves selection order')
     parser.add_argument('--check-mtproto', action='store_true',
                         help='Ask selected owner MTProxies for one initial MTProto response and rank by latency')
+    parser.add_argument('--recheck-passed', action='store_true',
+                        help='With --check-mtproto, check responders once more and rank double successes by worst latency')
     parser.add_argument('--confirm-network', action='store_true',
-                        help='Allow DNS and one connection per selected MTProxy, revealing your network address')
+                        help='Allow DNS and one connection per MTProxy per check, revealing your network address')
     parser.add_argument('--passphrase-stdin', action='store_true', help='Read vault passphrase from a pipe')
     parser.add_argument('--confirm-credentials', action='store_true',
                         help='Allow plaintext credentials or MTProto secrets in selected links and QR codes')
@@ -712,7 +751,7 @@ def main(argv=None):
     try:
         args = _parser().parse_args(argv)
         if ((args.check_mtproto or args.confirm_network) and not (args.mtproto or args.mtproto_links)
-                or args.confirm_network and not args.check_mtproto):
+                or (args.confirm_network or args.recheck_passed) and not args.check_mtproto):
             raise ProfileError('invalid_arguments')
         if args.socks_links:
             if (len(args.socks_links) != 1 or not (args.file or args.data)

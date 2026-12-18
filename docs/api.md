@@ -699,6 +699,18 @@ workbench_api "$base/jobs/progress?ids=${first_id:?},${second_id:?}&matches=true
   a new read. A 304 retains the original `as_of`. An untagged response
   requires a fresh read. Do not reuse cached results after an access error.
 
+When several clients request the same group concurrently without a tag,
+the server can share the initial scan. The key, grants, job order and
+filters must match. Each client gets its own progress and result objects.
+A waiting reader rechecks the snapshot, visibility, access policy and
+remaining lifetime. A changed selection or an uncacheable response
+requires a new scan. A finished group is never retained as a result cache.
+
+When sorting a large queue by latency, the server can compare deadlines
+before loading country and membership records for expired items. A
+sample of up to 16 items determines lookup order only. The same checks
+of membership, observations, timing and scope apply to all candidates.
+
 For a command-line client see [one private snapshot](watch-jobs.md#take-one-private-snapshot).
 
 ### Wait for selected jobs to change

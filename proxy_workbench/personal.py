@@ -1861,9 +1861,16 @@ class PersonalDesk:
         if (self.listener and action in ('rotate', 'update', 'delete', 'check', 'family-check')
                 and any(active_listener(self.listener, item['id']) for item in items)):
             raise PersonalError('disconnect_first')
+        if action == 'family-export':
+            from . import ipv6_pair_export
+            return ipv6_pair_export.desktop_export(self, items, body)
         if action in ('family-check', 'family-history'):
             from . import personal_family_check
-            return personal_family_check.action(self, items, action, body)
+            result = personal_family_check.action(self, items, action, body)
+            if action == 'family-history':
+                from . import ipv6_pair_export
+                ipv6_pair_export.desktop_tokens(self, items, result['runs'])
+            return result
         if action == 'family-report':
             from . import personal_history_family
             return personal_history_family.report(self._db, items, body)

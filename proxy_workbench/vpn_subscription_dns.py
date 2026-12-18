@@ -72,24 +72,36 @@ def _check_release(data, measured):
         raise ValueError
 
 
-def current_measurement(desk, revision):
+def check_current(desk, measured):
+    """Under the desk and publication locks, including immediately before switching grants."""
+    try:
+        _check_release(desk.path.parent, measured)
+        if (desk._file is None or measured.unlock != desk._file.unlock_id
+                or measured != getattr(desk, '_dns_measured', None)
+                or dns_gateway_region._snapshot(desk.path.parent) != measured.stamp):
+            raise ValueError
+    except (OSError, ValueError, RuntimeError):
+        raise VpnError('invalid_lab_profile') from None
+
+
+def current_measurement(desk, revision=None):
     """Recheck once per batch without rendering, querying DNS or opening credentials."""
     if not desk.lock.acquire(blocking=False):
         raise VpnError('busy')
     try:
         measured = getattr(desk, '_dns_measured', None)
-        if (not measured or measured.revision != revision or desk._file is None
-                or measured.unlock != desk._file.unlock_id):
+        if not measured or revision is not None and measured.revision != revision:
             return None
         with ExitStack() as publication:
-            lock_publication(desk, publication)
-            _check_release(desk.path.parent, measured)
-            if dns_gateway_region._snapshot(desk.path.parent) == measured.stamp:
-                return measured
-    except VpnError:
-        raise VpnError('busy') from None
-    except (OSError, ValueError, RuntimeError):
-        return None
+            try:
+                lock_publication(desk, publication)
+            except VpnError:
+                raise VpnError('busy') from None
+            try:
+                check_current(desk, measured)
+            except VpnError:
+                return None
+            return measured
     finally:
         desk.lock.release()
 
@@ -137,9 +149,9 @@ def render_locked(desk, binding, body, *, credentials):
         _, port, saved_transport, _ = dns_lab_profile._load_selection(
             (target / 'device.yaml', target / 'gateway.json'), target / 'lab-ca.pem',
             confirm_credentials=False, expected_binding=measured.binding_sha256)
-        if saved_transport != transport or dns_gateway_region._snapshot(data) != measured.stamp:
+        if saved_transport != transport:
             raise ValueError
-        _check_release(data, measured)
+        check_current(desk, measured)
         if version is not None:
             return dns_lab_sing_box.with_dns(json.loads(body), version, port, transport, ca)
         return dns_lab_profile._client_bytes(document, endpoint, transport)

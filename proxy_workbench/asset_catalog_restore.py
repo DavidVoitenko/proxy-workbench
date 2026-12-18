@@ -216,17 +216,17 @@ def _release(cache, key, public, pin):
     return root, doc, inventory, report['preview']
 
 
-def restore(args):
+def restore(args, *, check=None, require_filter=False):
     _require(bundles._digest(args.original_sha256), 'invalid_digest')
     cache, key, selection = bundles._locations(args.data)
     target, history = country._paths(args.data)
     _require(_stamp(history, folder=True), 'set_recovery_unavailable')
     with (nullcontext() if args.preview else dist._writer(cache)):
         with (nullcontext() if args.preview else country._writer(target, country._stamps(target))) as writer:
-            return _restore(args, cache, key, selection, target, history, writer)
+            return _restore(args, cache, key, selection, target, history, writer, check, require_filter)
 
 
-def _restore(args, cache, key, selection, target, history, writer):
+def _restore(args, cache, key, selection, target, history, writer, check, require_filter):
     public = pipx_mirror._key(cache, key)
     highest, latest = country._latest(history, public, allow_pending=True)
     _require(highest == args.version, 'version_mismatch')
@@ -239,6 +239,7 @@ def _restore(args, cache, key, selection, target, history, writer):
     _require(saved, 'set_recovery_unavailable')
     previous = saved['active']
     combined = plan['action'] == 'update-set-v3'
+    _require(combined or not require_filter, 'incomplete_set')
     filter_path = selection.parent / 'signed-filter.json'
     if combined:
         _require(country._filter_plan(folder) == args.original_sha256.encode(), 'set_history_mismatch')
@@ -317,6 +318,8 @@ def _restore(args, cache, key, selection, target, history, writer):
     _require((state['sha256'] == new_hash or original_db) and (live_new or original_status), 'geoip_changed')
 
     def recheck():
+        if check is not None:
+            check()
         _require(identity == _stamp(selection.parent, folder=True)
                  and all(_stamp(path) == stamp for path, stamp in revisions.items())
                  and _sha(_read_bounded(checkpoint, 8192, 'invalid_set_history')) == args.original_sha256

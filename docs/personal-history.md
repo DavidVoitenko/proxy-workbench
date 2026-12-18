@@ -492,9 +492,27 @@ uncompressed HTTP 200.
    IPv6** or **Both IPv6 checks passed**. An IPv4 echo has a separate
    filter. The site may see a different exit. A successful page never
    supplies the echo result. The numbers refer to the current list rows.
-4. To read results again, mark the rows and open **Check site and IPv6
+4. With an IPv6 filter active, mark individual rows in the results or
+   choose **Select all eligible rows**. Choose **Download selected IPv6
+   matches (.txt)**. The file contains one proxy URL per line in list
+   order. If any chosen proxy uses a login, review the row numbers and
+   confirm the plaintext password warning. Cancel to keep the file from
+   being created. Treat the downloaded file as private.
+5. To read results again, mark the rows and open **Check site and IPv6
    exit** → **Paired check history**. Choose the run by time and short
-   code. Reading and filtering send no probes.
+   code. Reading, filtering and exporting send no probes.
+
+Changing the run or filter clears the download selection. The main list
+selection stays unchanged. The IPv4 filter is for review only. An IPv6
+echo alone can qualify even if the page failed or was interrupted. A
+successful page alone can qualify with an IPv4 or unknown exit. **Both
+IPv6 checks passed** requires both observations for the same access in
+the same run.
+
+Expired, unavailable, pending deletion, over-limit and locally denied
+proxies are excluded from the download. If evidence expires, the route
+changes, an access is replaced or local rules change during export,
+Desktop cancels the download. Reopen the history to review eligible rows.
 
 The [Desktop limits and retention rules](#check-both-families-in-desktop)
 apply. The short code covers both URL and address pairs. Only observations
@@ -509,6 +527,15 @@ four exact strings in that order in `confirm_owned` on start. In
 `family-history`, runs with `site_echo: true` contain `rows[].echo` and
 `rows[].ipv6`. The four filters in `matching_positions` use the keys below
 and one-based positions in the requested selection.
+
+For a local export, send the same ordered `ids` and `expected_accesses`
+from the history request to `POST /api/personal/family-export`. Include
+the chosen `run`, a `require` value of `exit`, `site` or `both` and a
+nonempty `select` array of distinct `rows[].export_tokens[require]`
+values in output order. Only eligible rows provide a token for that
+requirement. Set `confirm_credentials: true` only after approving export
+of any selected logins. The response contains `filename`, `content` and
+`skipped: 0`. A stale selection fails as a whole.
 
 #### CLI
 

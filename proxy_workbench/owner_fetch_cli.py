@@ -45,11 +45,11 @@ def _parser():
                         help='record one GET or refused CONNECT with observation time and normalized Retry-After')
     monitor = parser.add_mutually_exclusive_group()
     monitor.add_argument('--monitor', action='store_true',
-                         help='add this confirmed diagnostic to the Desktop journal, optional --output for this row')
+                         help='journal this diagnostic or pinned JSON GET on Desktop, optional --output for this row')
     monitor.add_argument('--export-monitor', action='store_true',
-                         help='save the Desktop diagnostic journal to --output without a GET')
+                         help='save the Desktop journal to --output without a GET, add --fixture-sha256 for JSON')
     monitor.add_argument('--clear-monitor', action='store_true',
-                         help='discard the in-memory Desktop journal without a GET')
+                         help='discard the diagnostic journal, or the JSON journal with --fixture-sha256, without a GET')
     parser.add_argument('--review-failures', metavar='HAR', nargs='+', action=_Selection,
                         help='offline only, review a journal or ordered diagnostic HARs and estimate the longest wait')
     parser.add_argument('--series-before', metavar='HAR', nargs='+', action=_Selection,
@@ -86,7 +86,7 @@ def _parser():
     parser.add_argument('--fixture-before', nargs=2, metavar=('HAR', 'SHA256'), action=_Selection,
                         help='compare verified test fields with an earlier private fixture and its approved pin')
     parser.add_argument('--fixture-after', nargs=2, metavar=('HAR', 'SHA256'), action=_Selection,
-                        help='offline only, compare this pinned HAR with --fixture-before without a GET')
+                        help='offline only, compare two pinned samples or two pinned journals with --fixture-before')
     journal = parser.add_mutually_exclusive_group()
     journal.add_argument('--fixture-log', action='store_true',
                          help='start a private HAR of verified GETs with --fixture-sha256')
@@ -180,12 +180,16 @@ def _header_token(path):
     return match[1].decode('ascii')
 
 
+def _monitor_limit(pin):
+    return owner_fetch_har.MAX_FIXTURE_ENTRIES if pin is not None else owner_fetch_har.MAX_TIMELINE_ENTRIES
+
+
 def _post(port, token, body):
     headers = {'X-Workbench-Fetch-Token': token, 'Accept-Encoding': 'identity'}
     url = f'http://127.0.0.1:{port}/api/fetch'
     limit = owner_fetch_har.MAX_HAR_BYTES
     if body.get('har_monitor') == 'export':
-        limit *= owner_fetch_har.MAX_TIMELINE_ENTRIES
+        limit *= _monitor_limit(body.get('fixture_sha256'))
     with httpx.stream('POST', url, headers=headers, json=body, timeout=15,
                       trust_env=False, follow_redirects=False) as response:
         delay = response.headers.get('retry-after')
@@ -252,14 +256,20 @@ def _sample(raw, *, timeline=False, entry=None, fixture_sha256=None, text_role=N
     return doc, har_report_compare.analyze(sample, 'recording', {'owner.invalid'})
 
 
-def _read_fixture(source):
+def _read_fixture(source, *, offline=False):
     path, pin = source
     try:
         if not re.fullmatch('[0-9a-f]{64}', pin):
             raise ValueError
-        document, _ = _sample(_read(path), fixture_sha256=pin)
-        if owner_fetch_har.FIXTURE_SCOPE_FIELD not in document['log']:
+        limit = owner_fetch_har.MAX_HAR_BYTES
+        raw = _read(path, limit * owner_fetch_har.MAX_FIXTURE_ENTRIES if offline else limit)
+        document = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+        if offline and owner_fetch_har.SCOPE_FIELD not in document['log']:
+            return series.fixture_samples(document, pin)
+        if len(raw) > limit or owner_fetch_har.FIXTURE_SCOPE_FIELD not in document['log']:
             raise ValueError
+        owner_fetch_har.check_layout(document, fixture_sha256=pin)
+        har_report_compare.analyze(document, 'recording', {'owner.invalid'})
         return document
     except (OSError, ValueError, TypeError, KeyError, RecursionError):
         raise _Error('expected a new private 0600 fixture recording with its approved SHA-256') from None
@@ -267,28 +277,29 @@ def _read_fixture(source):
 
 def _load_fixture_log(path, entry, body):
     records = []
-    proofs = []
     if path is not None:
         try:
             limit = owner_fetch_har.MAX_HAR_BYTES * owner_fetch_har.MAX_FIXTURE_ENTRIES
             doc = json.loads(_read(path, limit).decode('utf-8'), object_pairs_hook=unique_fields)
             records = owner_fetch_har.unpack_fixture_log(doc)
-            for sample, seal in records:
+            for sample, _ in records:
                 har_report_compare.analyze(sample, 'recording', {'owner.invalid'})
-                proofs.append([sample['log'][owner_fetch_har.FIXTURE_SCOPE_FIELD],
-                               owner_fetch_har.recording_digest(sample), seal])
         except (OSError, ValueError, KeyError, TypeError, RecursionError):
             raise _Error('expected a private 0600 fixture log with room for another entry') from None
     if entry is not None:
         if not 1 <= entry <= len(records):
             raise _Error('choose an existing fixture log entry, numbered from 1')
         body['repeat_entry'] = entry
-    body['fixture_log'] = proofs
+    body['fixture_log'] = owner_fetch_har.fixture_proofs(records)
     return records
 
 
 def _fixture_report(before, after):
     try:
+        if type(before) is list or type(after) is list:
+            if type(before) is not list or type(after) is not list:
+                raise ValueError
+            return series.compare_fixture_logs(before, after)
         return owner_fetch_har.compare_fixtures(before, after)
     except (ValueError, KeyError):
         raise _Error('use two distinct fixture recordings with matching page, group, signer and preset') from None
@@ -432,13 +443,17 @@ def _compare_series(args):
 
 
 def _monitor_control(args):
-    allowed = {'port', 'header_file', 'export_monitor', 'clear_monitor', 'output'}
+    allowed = {'port', 'header_file', 'export_monitor', 'clear_monitor', 'output', 'fixture_sha256'}
     group = os.getenv('PROXY_WORKBENCH_FETCH_GROUP', '')
     if (not args.header_file or not args.port or not 1 <= args.port <= 65535 or not owner_fetch._GROUP.fullmatch(group)
             or args.export_monitor != (args.output is not None)
             or any(value is not None and value is not False for key, value in vars(args).items() if key not in allowed)):
         raise _Error('check the group, use --port and --header-file with --export-monitor --output or --clear-monitor')
     body = dict(group=group, record_har=True, har_monitor='export' if args.export_monitor else 'clear')
+    if args.fixture_sha256 is not None:
+        if not re.fullmatch('[a-f0-9]{64}', args.fixture_sha256):
+            raise _Error('use the approved SHA-256 with 64 lowercase hex characters')
+        body['fixture_sha256'] = args.fixture_sha256
     token = _header_token(args.header_file)
     with ExitStack() as stack:
         if args.export_monitor:
@@ -453,11 +468,14 @@ def _monitor_control(args):
                 raise ValueError
             if args.clear_monitor:
                 if (set(document) != {'cleared'} or type(document['cleared']) is not int
-                        or not 0 <= document['cleared'] <= owner_fetch_har.MAX_TIMELINE_ENTRIES):
+                        or not 0 <= document['cleared'] <= _monitor_limit(args.fixture_sha256)):
                     raise ValueError
                 report = document
             else:
-                series.review_monitor(document)
+                if args.fixture_sha256 is not None:
+                    series.fixture_samples(document, args.fixture_sha256)
+                else:
+                    series.review_monitor(document)
                 report = dict(monitor_entries=len(document['log']['entries']))
         except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
             raise _Error('invalid Desktop journal, check the Desktop version') from None
@@ -499,7 +517,11 @@ def _run(args):
             return _monitor_control(args)
         except (OSError, ValueError, NotImplementedError):
             raise _Error('check the private journal destination and available space') from None
-    if args.monitor:
+    if args.monitor and args.fixture_sha256 is not None:
+        allowed = {'monitor', 'port', 'header_file', 'preset', 'country', 'confirm_get', 'output', 'fixture_sha256'}
+        if any(v is not None and v is not False for name, v in vars(args).items() if name not in allowed):
+            raise _Error('use --monitor with --fixture-sha256 for one approved JSON GET only')
+    elif args.monitor:
         args.diagnostics = True
     if args.diagnostics and any(value is not None and value is not False for name, value in vars(args).items()
                                 if name not in {'diagnostics', 'monitor', 'port', 'header_file', 'preset', 'country',
@@ -520,7 +542,8 @@ def _run(args):
                 value is not None and value is not False for name, value in vars(args).items()
                 if name not in ('fixture_before', 'fixture_after')):
             raise _Error('offline comparison requires only --fixture-before and --fixture-after')
-        report = _fixture_report(_read_fixture(args.fixture_before), _read_fixture(args.fixture_after))
+        report = _fixture_report(_read_fixture(args.fixture_before, offline=True),
+                                 _read_fixture(args.fixture_after, offline=True))
         print(json.dumps(report))
         return int(report['review_required'])
     if args.fixture_before is not None and args.fixture_sha256 is None:
@@ -638,7 +661,7 @@ def _run(args):
                 envelope = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
                 if (type(envelope) is not dict or set(envelope) != {'recording', 'monitor_entries'}
                         or type(envelope['monitor_entries']) is not int
-                        or not 1 <= envelope['monitor_entries'] <= owner_fetch_har.MAX_TIMELINE_ENTRIES):
+                        or not 1 <= envelope['monitor_entries'] <= _monitor_limit(args.fixture_sha256)):
                     raise ValueError
                 raw = json.dumps(envelope['recording']).encode('ascii')
             session = None
@@ -664,7 +687,8 @@ def _run(args):
                     raw = json.dumps(envelope['recording']).encode('ascii')
             document, after = _sample(raw, fixture_sha256=args.fixture_sha256 or args.text_sha256,
                                       text_role=text_role, diagnostics=args.diagnostics)
-            if journal and owner_fetch_har.FIXTURE_SCOPE_FIELD not in document['log']:
+            if ((journal or args.monitor and args.fixture_sha256 is not None)
+                    and owner_fetch_har.FIXTURE_SCOPE_FIELD not in document['log']):
                 raise ValueError
         except (ValueError, KeyError, TypeError, RecursionError):
             raise _Error('invalid Desktop HAR, check the Desktop version') from None

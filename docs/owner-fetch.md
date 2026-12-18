@@ -418,8 +418,9 @@ proxy-workbench owner-har --port 8765 --header-file "$header" \
   --preset health --country DE --monitor --confirm-get
 ~~~
 
-`--monitor` includes [diagnostics](#review-http-failures-offline). It
-adds one row to Desktop memory and prints the current `monitor_entries`
+By default `--monitor` includes [diagnostics](#review-http-failures-offline).
+For approved test JSON, see [Keep verified JSON in Desktop](#keep-verified-json-in-desktop).
+The diagnostic option adds one row to Desktop memory and prints the current `monitor_entries`
 count. An optional `--output single.har` saves just the new row separately.
 Exit 0 means success. Exit 1 includes recorded failures such as an
 interrupted response or a refused CONNECT. Honor the full `Retry-After`
@@ -1275,6 +1276,86 @@ headers, cookies or addresses are copied. Keep these recordings separate
 from timelines, sessions, ordinary `--before`, `--compare-group` and
 `--repeat`. Omit `--fixture-sha256` for an ordinary redacted HAR. Unset the
 pin and restart Desktop to revoke this extra permission.
+
+### Keep verified JSON in Desktop
+
+Use the [verified response setup](#record-a-verified-test-response) above,
+including the exact SHA-256, the named JSON preset and the service's
+`X-Workbench-HAR: fixture-v1` consent. To let Desktop retain those
+checks in memory, set all three permissions before starting Desktop.
+
+~~~sh
+export PROXY_WORKBENCH_FETCH_HAR=1
+export PROXY_WORKBENCH_FETCH_HAR_MONITOR=1
+export PROXY_WORKBENCH_FETCH_HAR_MONITOR_FIXTURE=1
+~~~
+
+In the client shell, use your approved pin. This example uses the 42 bytes
+above. Run the first `owner-har` command once per GET you authorize. Add
+`--output single.har` to that command to save just the new recording.
+
+~~~sh
+header="$HOME/wba-private/fetch.header"
+pin=828d2cfe4381b6da3978da5d7fa07ce1468563861111afa05a4a70dec1327efc
+proxy-workbench owner-har --port 8765 --header-file "$header" \
+  --preset health --country DE --confirm-get --monitor --fixture-sha256 "$pin"
+
+proxy-workbench owner-har --port 8765 --header-file "$header" \
+  --export-monitor --fixture-sha256 "$pin" --output first.har
+~~~
+
+Only complete, verified HTTP 200 responses enter this journal. A missing
+consent header, an extra cookie, a different body or a failed transfer adds
+no row. Honor the full `Retry-After`. Up to 32 rows can share one page,
+group, country selection, signing identity, preset and pin. A different
+scope or a full journal blocks the GET. Text comparisons retain their
+single-pair limit and cannot enter this journal.
+
+Export works with the group stopped or during a pause. The client checks
+each row against the pin and fixture layout before writing a new 0600 file.
+Inspect `log.entries` locally for the three approved headers on each side,
+verified test JSON and timings. To repeat a row while the file has room,
+use the [fixture log commands](#keep-and-repeat-several-verified-checks-in-one-har)
+with `--repeat-fixture first.har --entry 1`. Desktop authenticates the
+previous rows before opening a tunnel. A repeat writes a new file and
+leaves the in-memory journal unchanged.
+
+After reviewing the export, clear only the JSON journal with
+
+~~~sh
+proxy-workbench owner-har --port 8765 --header-file "$header" \
+  --clear-monitor --fixture-sha256 "$pin"
+~~~
+
+Export and clear send no GET. Omitting the pin selects the separate
+[diagnostic journal](#keep-a-diagnostic-journal-in-desktop). Both journals
+are shared by authorized clients and disappear on Desktop restart.
+Unset `PROXY_WORKBENCH_FETCH_HAR_MONITOR_FIXTURE` and restart to revoke
+JSON retention. These actions leave service pauses in force.
+
+Collect a separate series as `second.har`. If the planned test JSON has
+changed, [approve its new pin](#compare-verified-json-fields) before
+recording and use that pin as the last argument below. Compare offline with
+
+~~~sh
+proxy-workbench owner-har --fixture-before first.har "$pin" --fixture-after second.har "$pin"
+~~~
+
+Both logs must contain distinct recordings of the same configured request.
+The client checks every row against its file's approved pin. The report
+lists changed boolean fields and gives `samples`, `median_ms` and `p95_ms`
+for each file. Exit 1 signals field changes, exit 0 means the fields agree,
+and exit 2 means validation or comparison failed. Timings alone do not
+change the exit code. Offline comparison cannot verify Desktop's HMACs
+or establish chronology. Retain the original private files.
+
+For scripts, use authenticated `POST /api/fetch`. Add
+`"har_monitor":"append"` to a verified JSON recording request with
+`"record_har":true`, `fixture_sha256` and the named preset. Omit
+`har_diagnostics`. The response contains `recording` and `monitor_entries`.
+For export or clear, send only `group`, `"record_har":true`, `fixture_sha256`
+and `har_monitor` set to `export` or `clear`. The response is the complete
+fixture HAR or a `cleared` count. An empty export is refused.
 
 ### Keep and repeat several verified checks in one HAR
 

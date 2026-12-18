@@ -104,7 +104,7 @@ To repeat the release tests from this repository, set
 `examples` directory and run the following command.
 
 ```sh
-python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228
+python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231
 ```
 
 The tests check SHA-256 before running each example in temporary storage.
@@ -114,7 +114,10 @@ With the tagged source tree alongside `examples`, the writer test also
 checks the digest of `proxybroker/cli.py` and compares output bytes with
 the original `handle` and `outformat` functions for empty and populated queues.
 The custom report tests also compare parsed options with the release parser
-and run its unchanged `handle` with Workbench's `outformat`.
+and run its unchanged `handle` with Workbench's `outformat`. To also compare
+`--data -` with the original parser and queue loader, place the unmodified
+0.3.2 source distribution at `release.tar.gz` in the test directory. The
+pipe test verifies its SHA-256 before reading those functions.
 
 ## Keep a shared command prefix
 
@@ -412,18 +415,31 @@ or pass multiline text such as
 addresses or inline text. The adapter never opens a path supplied to
 `data=`.
 
-You can also pass an open regular file, `io.StringIO` or `io.BytesIO`.
-Use ASCII content and strict decoding. Each call reads from the current
-position through the end and leaves the stream open. Rewind it before
-reusing the same filter. An exhausted stream selects no rows. Custom
-readers and pipes are unsupported as direct arguments. In a script, use
-[`create_parser()`](#write-a-custom-queue-report) with `--data -` to turn
-redirected input into a bounded in-memory text stream.
+You can also pass redirected `sys.stdin`, an open pipe, a regular file,
+`io.StringIO` or `io.BytesIO`. Use ASCII content and strict decoding. Each
+call reads from the current position through EOF and leaves the stream
+open. Rewind a file before reusing the same filter. An exhausted stream
+selects no rows. Give the broker exclusive use of the reader until the call
+finishes. Custom readers, sockets and interactive input are refused.
 
 ```python
-with open("addresses.txt", encoding="ascii") as addresses:
-    await broker.find(types=[("HTTP", None), "HTTPS"], data=addresses)
+import sys
+
+await broker.find(types=[("HTTP", None), "HTTPS"], data=sys.stdin)
 ```
+
+For example, if `reader.py` passes `sys.stdin` directly as above, run
+`python -m proxy_workbench proxybroker run "$@" reader.py < addresses.txt`
+with the [private collection arguments](#read-a-private-collection-directly).
+Keep `-i -` off this launcher so the script receives the input.
+
+A pipe writer must close its end within **three seconds** of the start
+of reading. This is one deadline for the entire list, even if data keeps
+arriving. The same rule applies to CLI `-i -`, `--data -` and the
+[script parser](#write-a-custom-queue-report). Workbench waits for the
+full list before selecting any rows. A timeout returns `invalid_filter`.
+Use a regular file for a slower producer. Stopping the broker while it
+waits leaves no background reader. Supply a fresh list after interruption.
 
 In `types=`, pairs such as `("HTTP", None)` in a list and mappings such
 as `{"HTTP": None, "HTTPS": None}` mean the same as plain type names.

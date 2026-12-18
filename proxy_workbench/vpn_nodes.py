@@ -298,11 +298,13 @@ def parse(raw):
 
 def combine(files):
     """Validate each list independently and number the first occurrence of each normalized node."""
-    if not 2 <= len(files) <= MAX_NODES or sum(map(len, files)) > wireguard_profile.MAX_CONF_BYTES:
-        raise VpnError('invalid_node_list')
+    # Consume one file at a time so a rejected subscription stops later GETs.
     origins = {}
-    count = 0
+    count = size = source = 0
     for source, raw in enumerate(files, 1):
+        size += len(raw)
+        if source > MAX_NODES or size > wireguard_profile.MAX_CONF_BYTES:
+            raise VpnError('invalid_node_list')
         nodes = parse(raw)
         count += len(nodes)
         if count > MAX_NODES:
@@ -313,6 +315,8 @@ def combine(files):
                 origins[node].setdefault('duplicates', []).append(location)
             else:
                 origins[node] = location
+    if source < 2:
+        raise VpnError('invalid_node_list')
     return tuple(origins), tuple(origins.values())
 
 

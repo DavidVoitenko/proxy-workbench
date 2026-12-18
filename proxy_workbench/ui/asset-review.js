@@ -34,7 +34,8 @@
     ++revision;
     clearTimeout(expiry);
     root.replaceChildren(header(node('div', 'button-row',
-      button(text('open'), open), button(text('geoOpen'), openGeo), button(text('coreOpen'), openCore))));
+      button(text('open'), open), button(text('geoOpen'), openGeo),
+      button(text('setOpen'), () => openMirrors('set')), button(text('coreOpen'), () => openMirrors('core')))));
   }
 
   function digest(label, hex) {
@@ -47,9 +48,9 @@
       digest('catalog.json', data.catalog_sha256));
     for (const [kind, pin] of Object.entries(data.assets)) {
       const row = data.preview[kind];
-      const summary = kind === 'profile' ? text(row.entry_class) :
+      const summary = kind === 'geoip' ? text('geoRanges', row) : kind === 'profile' ? text(row.entry_class) :
         text(kind, kind === 'profile_bundle' ? {count:row.length} : row);
-      output.append(node('p', '', node('strong', '', kind + '.json'), ' · ', summary),
+      output.append(node('p', '', node('strong', '', kind === 'geoip' ? 'GeoIP' : kind + '.json'), ' · ', summary),
         digest(text('bytes', pin), pin.sha256));
     }
     return output;
@@ -85,43 +86,100 @@
     if (files.reduce((sum, file) => sum + file.size, 0) > 23 * 1024 * 1024) fail('release_too_large');
   }
 
-  function openCore() {
+  function setSummary(output, data, restore) {
+    const version = release => release ? 'v' + release.version : text('setNone');
+    output.append(hint(text('setBefore', {bundles:version(data.bundles), filter:version(data.filter)})));
+    if (restore) output.append(hint(text('setFloor', {highest:data.highest_version})));
+    if (data.resume) output.append(hint(text('setResume')));
+    if (data.geoip_current) output.append(hint(text('setGeoCurrent')));
+    if (data.metadata_only) output.append(hint(text('geoRepair')));
+    if (data.reused !== undefined) output.append(hint(text('setReused', data)));
+    output.append(report(data));
+    if (restore) output.append(digest(text('geoCurrent'), data.current_sha256));
+    if (data.previous_sha256) output.append(digest(text('geoPrevious'), data.previous_sha256));
+    if (data.set_sha256) {
+      output.append(digest('set_sha256', data.set_sha256), hint(text(data.resume ? 'setKeep' : 'setSave')));
+    }
+  }
+
+  function openMirrors(kind) {
+    const sets = kind === 'set';
     const status = hint(''), output = node('div');
     status.setAttribute('role', 'status');
-    const mirrors = button(text('corePlan'), () => review('core-plan'));
-    const cache = button(text('coreCache'), () => review('core-cache'));
-    const coreErrors = {
-      core_busy:'coreBusy', download_failed:'coreInterrupted', download_timeout:'coreInterrupted',
+    const mirrors = button(text('corePlan'), () => review('plan'));
+    const cache = button(text(kind + 'Cache'), () => review('cache'));
+    const controls = [mirrors, cache];
+    const original = input('text');
+    const issues = {
+      invalid_digest:'setBadPin', core_busy:'coreBusy', set_busy:'coreBusy', download_failed:'coreInterrupted', download_timeout:'coreInterrupted',
       download_refused:'coreRefused', mirror_plan_required:'coreConfig', invalid_mirror_plan:'coreConfig', invalid_mirrors:'coreConfig',
       public_key_missing:'coreConfig', invalid_public_key:'coreConfig',
-      install_plan_mismatch:'coreStale', changed_file:'coreStale', version_not_newer:'geoFloor',
-      core_pin_mismatch:'coreMismatch', platform_mismatch:'coreMismatch', version_mismatch:'coreMismatch',
+      install_plan_mismatch:kind + 'Stale', changed_file:kind + 'Stale', version_not_newer:'geoFloor',
+      core_pin_mismatch:'coreMismatch', platform_mismatch:'coreMismatch', version_mismatch:sets ? 'mismatch' : 'coreMismatch',
       archive_mismatch:'coreMismatch', binary_mismatch:'coreMismatch', mihomo_unavailable:'coreMismatch',
+      geoip_unavailable:'setIncomplete', source_bundle_unavailable:'setIncomplete', check_bundle_unavailable:'setIncomplete',
+      filter_unavailable:'setIncomplete', incomplete_set:'setIncomplete', set_history_mismatch:'setHistory',
+      set_already_restored:'setAlready', set_restore_pending:'setRollbackPending', set_recovery_unavailable:'setNoRecovery',
     };
     root.replaceChildren(header(button(uiLabel('personal.close'), close)),
-      node('h3', '', text('coreOpen')), hint(text('coreScope')),
-      node('div', 'button-row', mirrors, cache), status, output);
+      node('h3', '', text(kind + 'Open')), hint(text(kind + 'Scope')),
+      node('div', 'button-row', mirrors, cache));
+    if (sets) {
+      const recover = button(text('setRecover'), () => review('recover-plan'));
+      const rollback = button(text('setRollback'), () => review('restore-plan'));
+      controls.push(original, recover, rollback);
+      original.addEventListener('input', () => {
+        ++revision;
+        clearTimeout(expiry);
+        output.replaceChildren();
+        status.textContent = '';
+      });
+      root.append(node('details', '', node('summary', '', text('setHelp')), hint(text('setRecovery')),
+        field('setOriginal', original), node('div', 'button-row', recover, rollback)));
+    }
+    root.append(status, output);
 
-    async function review(action, ticket) {
+    async function review(operation, plan) {
       const request = ++revision;
       clearTimeout(expiry);
       output.replaceChildren();
       status.textContent = uiLabel('personal.working');
-      mirrors.disabled = cache.disabled = true;
-      const payload = ticket ? {action, ticket, confirm:true} : {action};
+      for (const control of controls) control.disabled = true;
+      const payload = {action:kind + '-' + operation};
+      const restore = operation === 'restore-plan' || operation === 'restore';
+      const applying = operation === 'install' || operation === 'restore';
+      if (plan) Object.assign(payload, {ticket:plan.ticket, confirm:true});
+      if (applying && plan.set_sha256) output.append(digest('set_sha256', plan.set_sha256));
       try {
+        if (operation === 'recover-plan' || operation === 'restore-plan') {
+          payload.original_sha256 = original.value.trim();
+          if (!/^[a-f0-9]{64}$/.test(payload.original_sha256)) fail('invalid_digest');
+        }
         const data = await api('/api/asset-review', payload, {timeoutMs:180000});
         if (request !== revision) return;
         if (!data?.ok) fail(data?.code);
-        if (action === 'core-install') {
-          if (!data.applied || data.code !== 'core_installed' || !data.current.ok) fail();
-          status.textContent = text('coreDone', data.current);
+        if (applying) {
+          if (sets) {
+            if (!data.applied || data.code !== (restore ? 'set_restored' : 'set_applied') ||
+                data.version !== plan.version || data.catalog_sha256 !== plan.catalog_sha256) fail();
+            status.textContent = text(restore ? 'setRestored' : 'setDone', data);
+            output.append(digest('catalog.json', data.catalog_sha256), hint(text('setUsage')));
+          } else {
+            if (!data.applied || data.code !== 'core_installed' || !data.current.ok) fail();
+            status.textContent = text('coreDone', data.current);
+          }
           return;
         }
-        const fetch = action === 'core-plan';
-        if (data.applied || !data.ticket || data.code !== (fetch ? 'core_mirrors' : 'core_planned')) fail();
-        output.append(digest(text('publisher'), data.publisher), digest('catalog.json', data.catalog_sha256));
-        let message;
+        if (sets && data.code === 'set_current' && !data.applied) {
+          status.textContent = text('setCurrent', data);
+          output.append(report(data), hint(text('setUsage')));
+          return;
+        }
+        const fetch = operation === 'plan';
+        const expected = restore ? 'set_restore_planned' : kind + (fetch ? '_mirrors' : '_planned');
+        if (data.applied || !data.ticket || data.code !== expected) fail();
+        let message, label;
+        if (fetch || !sets) output.append(digest(text('publisher'), data.publisher), digest('catalog.json', data.catalog_sha256));
         if (fetch) {
           status.textContent = text('coreExpected', data);
           for (const source of data.mirrors) {
@@ -130,6 +188,17 @@
             output.append(address);
           }
           message = [text('coreAsk', data), ...data.mirrors, data.catalog_sha256];
+          label = text('coreFetch');
+        } else if (sets) {
+          status.textContent = text('setReady', {version:data.version, expiry:new Date(data.expires_at * 1000).toISOString()});
+          setSummary(output, data, restore);
+          label = text(restore ? 'setUndo' : 'setInstall');
+          message = [text(restore ? 'setAskUndo' : 'setAsk', data), data.catalog_sha256];
+          if (payload.original_sha256) {
+            output.append(digest(text('setOriginal'), payload.original_sha256));
+            message.push(text('setOriginal'), payload.original_sha256);
+          }
+          if (data.set_sha256) message.push('set_sha256', data.set_sha256);
         } else {
           const {current, core} = data;
           status.textContent = text('coreReady', {version:data.version, offset:data.resume_offset,
@@ -140,25 +209,27 @@
             digest(core.archive + ' · ' + text('bytes', {size:core.archive_size}), core.archive_sha256),
             digest('Mihomo · ' + text('bytes', core), core.sha256));
           message = [text('coreAskInstall', core), before, core.target, 'SHA-256 · ' + core.sha256];
+          label = text('coreInstall');
         }
-        output.append(button(text(fetch ? 'coreFetch' : 'coreInstall'), () => {
+        output.append(button(label, () => {
           if (request === revision && confirm(message.join('\n'))) {
-            review(fetch ? 'core-download' : 'core-install', data.ticket);
+            review(fetch ? 'download' : restore ? 'restore' : 'install', data);
           }
         }));
         expiry = setTimeout(() => {
           if (request !== revision) return;
           ++revision;
           output.replaceChildren();
-          status.textContent = text('coreStale');
+          status.textContent = text(kind + 'Stale');
         }, data.valid_seconds * 1000);
       } catch (error) {
         if (request !== revision) return;
         const code = error?.code;
-        status.textContent = text(Object.hasOwn(coreErrors, code) ? coreErrors[code] :
-          Object.hasOwn(errors, code) ? errors[code] : 'coreFailed');
+        status.textContent = text(Object.hasOwn(issues, code) ? issues[code] :
+          Object.hasOwn(errors, code) ? errors[code] : kind + 'Failed');
+        if (sets && applying) output.append(hint(text(restore ? 'setRollbackPending' : 'setInterrupted')));
       } finally {
-        if (request === revision) mirrors.disabled = cache.disabled = false;
+        if (request === revision) for (const control of controls) control.disabled = false;
       }
     }
   }

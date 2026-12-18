@@ -199,6 +199,75 @@ def _export_site(args, path, transfer, output):
     return dict(exported=len(urls), started=preview['started'], require=args.require)
 
 
+def desktop_tokens(desk, items, runs):
+    """Attach mode-specific choices to the existing private history, without resolving credentials."""
+    if not any(run.get('site_echo') for run in runs):
+        return
+    try:
+        rules = _rules(desk.path.parent)
+    except (OSError, ValueError):
+        # Keep observations readable when the local policy cannot authorize export.
+        return
+    bindings = [[item['storage'], item['id'], item['revision'], item['proxy'], item['auth']] for item in items]
+    scope = reference_store._digest(json.dumps([bindings, rules.digest]))
+    for run in runs:
+        if not run.get('site_echo'):
+            continue
+        for item, row in zip(items, run['rows'], strict=True):
+            if (item['status'] in ('expired', 'delete_pending', 'unavailable') or item['over_limit']
+                    or rules.match(item['proxy'])):
+                continue
+            # A short destination code alone cannot identify a run or an access.
+            proof = [scope, run['run'], run['code'], run['started'], row['position'], row['echo'], row['ipv6']]
+            row['export_tokens'] = {
+                mode: reference_store._digest(json.dumps([proof, mode]))[:32]
+                for mode, key in _MATCHES.items() if row['position'] in run['matching_positions'][key]
+            }
+
+
+def desktop_export(desk, items, body):
+    """Release exactly the reviewed rows from one site + echo run, under the desk lock."""
+    from . import personal_history_family
+    mode, tokens = body.get('require'), body.get('select')
+    confirm = body.get('confirm_credentials', False)
+    if (body.keys() - {'confirm_credentials'} != {'ids', 'expected_accesses', 'run', 'require', 'select'}
+            or len(items) > MAX_ROWS or type(mode) is not str or mode not in _MATCHES
+            or type(confirm) is not bool or type(tokens) is not list or not 1 <= len(tokens) <= len(items)
+            or any(type(token) is not str for token in tokens) or len(set(tokens)) != len(tokens)):
+        raise personal.PersonalError('invalid_selection')
+
+    def selected(current):
+        runs = personal_history_family.paired_runs(desk._db, current)['runs']
+        run = next((r for r in runs if r['run'] == body['run'] and r.get('site_echo')), None)
+        if not run:
+            raise personal.PersonalError('family_export_changed')
+        desktop_tokens(desk, current, [run])
+        choices = {row['export_tokens'][mode]: item for item, row in zip(current, run['rows'], strict=True)
+                   if mode in row.get('export_tokens', {})}
+        if not choices.keys() >= set(tokens):
+            raise personal.PersonalError('family_export_changed')
+        chosen = [choices[token] for token in tokens]
+        if any(item['storage'] == 'file' for item in chosen):
+            try:
+                desk._file.require_current(desk._file.unlock_id)
+            except (OSError, file_vault.VaultError):
+                raise personal.PersonalError('vault_changed') from None
+        if not 0 <= time.time() - run['started'] <= personal_history_family._MAX_GAP:
+            raise personal.PersonalError('family_export_changed')
+        return chosen
+
+    chosen = selected(items)
+    if any(item['auth'] for item in chosen) and not confirm:
+        raise personal.PersonalError('confirmation_required')
+    result = desk.export(chosen, dict(include_credentials=confirm, confirm=confirm))
+    if result['skipped']:
+        raise personal.PersonalError('family_export_changed')
+    # Unlocking the keychain can take time. Re-read the selection, route, policy and evidence.
+    selected(desk._selected(body))
+    result['filename'] = f'my-proxies-ipv6-{mode}.txt'
+    return result
+
+
 def _validate_source(args):
     site_options = (args.input, args.echo, args.echo_ipv6)
     if args.checkpoint is not None:

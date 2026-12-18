@@ -202,7 +202,7 @@ def _handoff(data, catalog, state, pins, password, stopped):
         if (restored != files or restored_schema != schema or target != candidate.version
                 or rehearsal.rehearse_open(restored, schema).get('ready') is not True):
             raise check.Refusal('rehearsal_open_failed')
-        baseline = database.snapshot(restored[db.DB_FILENAME], digest)
+        backup_db = restored[db.DB_FILENAME]
         del saved, files, restored
         recheck()
         if image:
@@ -246,12 +246,18 @@ def _handoff(data, catalog, state, pins, password, stopped):
         recheck()
 
         def record():
+            nonlocal backup_db
+            folder = data / receipt.DIRECTORY
+            baseline = database.snapshot(backup_db, digest, folder=folder, directory=receipt_dir)
+            del backup_db
+            evidence = database.pin_file(folder, baseline, digest, stack, pin, stamps)
             publisher = state['developer_team' if image else 'certificate_sha256']
             path, stamp = receipt.save(data, receipt_dir, signed['entries'][package.name], publisher, digest,
                                        recheck, previous_gui=previous_gui, baseline=baseline)
             stack.enter_context(pin(path))
             stamps[path] = stamp
             recheck()
+            return evidence
 
         if image:
             team = state['developer_team']
@@ -264,12 +270,12 @@ def _handoff(data, catalog, state, pins, password, stopped):
         stack.enter_context(pin(fallback))
         stamps[fallback] = check._stamp(fallback)
         verify_copy()
-        record()
+        evidence_sha256 = record()
         verify_copy()
         if restart_gui:
             def watch(process):
                 restart.start(process, fallback, key, digest, candidate.sha256, restart_gui,
-                              state['certificate_sha256'], previous_gui)
+                              state['certificate_sha256'], previous_gui, evidence_sha256)
             return _launch(package, watch=watch)
         return _launch(package)
 

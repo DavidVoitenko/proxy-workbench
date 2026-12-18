@@ -227,6 +227,18 @@ This sends package SHA-256 digests and an API key to `www.virustotal.com`.
 The site sees the caller's IP address. The offline mode reads local JSON
 only. Neither mode uploads binaries.
 
+The [verified fixture journal](owner-fetch.md) can retain up to 32 copies
+of a known test JSON response and its approved headers in Desktop memory.
+This needs the separate `PROXY_WORKBENCH_FETCH_HAR_MONITOR_FIXTURE=1`
+setting and the exact test digest. Use synthetic test data only. Other
+authorized clients of that group can export the journal. A saved HAR
+remains on disk after the application closes.
+
+The optional [USB proxy on Android](personal-vpn-android.md) uses one
+authorized service and mobile data. ADB debugging grants access to the
+trusted computer. Remove its specific port forward after the session.
+Stop the proxy on the phone too. Disconnecting USB alone need not stop it.
+
 With `PROXY_WORKBENCH_FETCH_HAR_MONITOR=1` and HAR enabled, an
 [explicit Desktop journal](owner-fetch.md)
 retains up to 100 diagnostic entries in memory for the approved scope.

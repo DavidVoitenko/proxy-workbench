@@ -450,6 +450,12 @@ class Preview:
 
     def _action(self, body):
         action = body.get('action')
+        if action == 'subscription-dns-review':
+            if set(body) != {'action', 'delivery_revision'}:
+                raise VpnError('invalid_request')
+            if not self.delivery.matches_revision(body['delivery_revision']):
+                raise VpnError('preview_expired')
+            return self.subscriptions.review_regional_dns()
         if action == 'subscription-dns-batch':
             if set(body) - {'observe'} != {'action', 'devices', 'approval', 'confirm', 'delivery_revision'}:
                 raise VpnError('invalid_request')

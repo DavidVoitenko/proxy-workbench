@@ -188,12 +188,25 @@ def progress_summary(ids, visible):
 
 def progress_matches(service, call, ids, collections, pools):
     """One scoped database snapshot for progress and the selected private results."""
-    from . import collection_find, private_find_api
+    from . import private_find_api
 
     if call.principal.kind != 'api_key':
         raise apiv1.ApiError('E_AUTH_PERMISSION', status=403)
     for permission in ('jobs.read', 'read.results', 'read.results.detail'):
         apiv1.require_permission(call.principal, permission, service.clock())
+    def read(request, previous=None):
+        return _progress_matches(service, request, ids, collections, pools, previous)
+
+    # Conditional requests have their own wake-up and lifetime bounds. Only
+    # coalesce initial scans, under the same key, grants and exact ID order.
+    if type(call) is apiv1._MatchCall and not call.offered:
+        return private_find_api._parallel_read(service, call, read)
+    return read(call)
+
+
+def _progress_matches(service, call, ids, collections, pools, previous):
+    from . import collection_find, private_find_api
+
     options = {key: call.query[key] for key in ('sort', 'max_latency_ms', 'min_valid_seconds', 'match_limit')
                if key in call.query}
     minimum = options.get('min_valid_seconds', 0)
@@ -239,8 +252,23 @@ def progress_matches(service, call, ids, collections, pools):
         if len(unchanged) == len(selected):
             due = min(entry[2] for entry in unchanged)
             if time.monotonic() < due:
-                recheck = due if any(not job.terminal for _, job in selected) else 0
-                return apiv1.MatchRead(None, call.offered, recheck_at=recheck)
+                if previous is None:
+                    recheck = due if any(not job.terminal for _, job in selected) else 0
+                    return apiv1.MatchRead(None, call.offered, recheck_at=recheck)
+                # No HTTP validator was supplied by this reader. A successful
+                # internal validation needs a complete 200, detached from
+                # the first request, with this transaction's progress rows.
+                copied = []
+                for old in previous['items']:
+                    sample = old['matches']
+                    copied.append(dict(sample, items=[dict(item) for item in sample['items']]))
+                at = service.clock()
+                if all(sample['as_of'] <= at and all(item['valid_until'] > at + minimum
+                                                     for item in sample['items']) for sample in copied):
+                    for (row, _), sample in zip(selected, copied, strict=True):
+                        sample['as_of'] = at
+                        row['matches'] = sample
+                    return apiv1.MatchRead(result, previous.tag)
         stable = batch is not None and all(keys) and not unchanged
         at = service.clock()
         for row, job in selected:
@@ -261,7 +289,12 @@ def progress_matches(service, call, ids, collections, pools):
             saved = row['matches']
             if saved['as_of'] > at:
                 raise apiv1.ApiError('E_CONFLICT_REVISION', status=409)
+            count = saved['found']
             collection_find._current(saved, at, min_valid_seconds=minimum)
+            if saved['found'] < count:
+                # Crossing the cutoff during the final pass can reveal an
+                # unselected replacement. Never validate this short answer.
+                stable = False
             total += saved['found']
             for item in saved['items']:
                 until = min(until, item['valid_until'])
