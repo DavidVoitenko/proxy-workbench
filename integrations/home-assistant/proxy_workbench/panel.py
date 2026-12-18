@@ -45,12 +45,24 @@ def _unique(pairs):
 
 
 def _read(path, limit):
-    flags = os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW
+    before = os.lstat(path)
+    if (not stat.S_ISREG(before.st_mode) or not 0 < before.st_size <= limit
+            or getattr(before, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+        raise ValueError
+    flags = (os.O_RDONLY | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_NOFOLLOW', 0)
+             | getattr(os, 'O_BINARY', 0))
     with os.fdopen(os.open(path, flags), 'rb') as stream:
-        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+        opened = os.fstat(stream.fileno())
+        if (not stat.S_ISREG(opened.st_mode) or not os.path.samestat(before, opened)
+                or getattr(opened, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
             raise ValueError
         data = stream.read(limit + 1)
-        if not data or len(data) > limit:
+        final, after = os.fstat(stream.fileno()), os.lstat(path)
+        if (len(data) != before.st_size or not os.path.samestat(before, after)
+                or getattr(after, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+                or before.st_ctime_ns != after.st_ctime_ns or opened.st_ctime_ns != final.st_ctime_ns
+                or any(info.st_mtime_ns != before.st_mtime_ns or info.st_size != before.st_size
+                       for info in (opened, final, after))):
             raise ValueError
         return data
 
