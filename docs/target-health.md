@@ -7,8 +7,35 @@ No report changes request limits or admission.
 
 ## Explain a saved HTTPS queue
 
-**After 3.2.0, from source.** Copy the job ID from Jobs and run one command
-to read all services in that check's saved profile.
+**After 3.2.0, from source.** In Desktop open **Pools & Schedules → Jobs
+and their progress**. Choose **Explain HTTPS queue** on the row of a
+recent check. For a paused private job you can first switch to **Paused
+only**. A finished private check also works without pause protection.
+For a public job you can also open **Results → Local check failures**,
+select the job and choose **Explain HTTPS queue**. Filters on individual
+failures do not change the queue totals.
+
+Read the finding and suggested action first. The next lines show the
+share of the original queue that passed every service and how many entries
+still have no verdict. A timeout alone cannot locate a fault. Check the
+measurement ages and the separate counts for each service. A private run
+can show a successful check after a failure even if different entries were
+tested. Its provisional attempts are separate from the saved totals.
+A warning about the current state means the evidence is old or incomplete,
+or a comparison is missing. **Refresh** in Jobs reads the same saved job
+again. Neither button contacts any service, changes a verdict or resumes
+work. Close the panel or change the selection to clear the explanation.
+
+Desktop sends the selected row’s exact `job_id` and `collection_id` with
+`digest: true` to the authenticated local `POST /api/results/local-failures`
+endpoint. The response uses codes and counts without either ID. The
+private queue must still belong to that collection. A changed membership,
+access revision or archived collection makes the view unavailable. A
+displayed delay refers only to the selected job. Other service limits
+can still apply if you later choose to resume.
+
+For the CLI, copy the job ID from Jobs and run one command to read all
+services in that check's saved profile.
 
 ```sh
 python -m proxy_workbench service-evidence --data ./data --digest --job-id job-0123456789abcdef
