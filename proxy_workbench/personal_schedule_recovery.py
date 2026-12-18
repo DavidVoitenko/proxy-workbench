@@ -39,7 +39,7 @@ def _when(value):
 
 
 def restore(desk, plan):
-    """Only invoked after the owner has confirmed a matching new file plan."""
+    """Validate a checkpoint into a candidate. The caller decides whether to arm it."""
     conn = desk._db['file']
     if not personal_recovery._has(conn, 'private_schedule_tail'):
         return
@@ -67,7 +67,8 @@ def restore(desk, plan):
     except (ValueError, KeyError, TypeError, RecursionError):
         raise PersonalError('invalid_record') from None
     checked, passed = data['checked'], data['passed']
-    plan.update(tail=pending, requires_network=data['restricted'], failures=data['failures'],
+    plan.update(tail=pending, failures=data['failures'],
+                requires_network=data['restricted'] or plan.get('requires_network', False),
                 backoff_until=data['until'], last=dict(
                     at=data['at'], checked=checked, passed=passed, failed=checked - passed,
                     skipped=len(plan['ids']) - checked - len(pending), error=data['error']))
@@ -92,16 +93,6 @@ def update_hold(desk, plan):
         conn.execute('UPDATE private_schedule_tail SET payload=? WHERE selection=?',
                      (json.dumps(data, allow_nan=False), key))
         desk._save_file()
-
-
-def forget(desk, plan):
-    conn = desk._db.get('file')
-    if (conn is not None and plan['vault']() is desk._file
-            and personal_recovery._has(conn, 'private_schedule_tail')):
-        with conn:
-            removed = conn.execute('DELETE FROM private_schedule_tail WHERE selection=?', (_key(plan),)).rowcount
-        if removed:
-            desk._save_file()
 
 
 class ScheduledRun:
@@ -207,7 +198,7 @@ class ScheduledRun:
             until = deadline(plan, now, desk.progress) if error else now + plan['interval_min'] * 60
             self.persisted = True
             payload = dict(binding=_binding(plan), profile=plan['fingerprint'].hex(),
-                           pending=pending, restricted='network_limit' in plan,
+                           pending=pending, restricted='network_limit' in plan or plan.get('requires_network', False),
                            checked=checked, passed=passed, at=now, error=error,
                            failures=plan['failures'] + int(bool(error)), until=until)
             conn.execute('INSERT OR REPLACE INTO private_schedule_tail VALUES(?,?)',

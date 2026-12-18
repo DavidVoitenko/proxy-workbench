@@ -1,23 +1,34 @@
 # Repeating private checks
 
-`proxy_workbench.personal_schedule.Schedule` repeats one saved check profile on a fixed list of your own accesses. The timer runs inside Desktop and ends when the application closes. A plan requires an explicit, confirmed request. An interrupted check in the encrypted file can keep its unfinished entries and service delay across restarts.
+`proxy_workbench.personal_schedule.Schedule` repeats one saved check profile on a fixed list of your own accesses. The timer runs inside Desktop and ends when the application closes. A plan requires an explicit, confirmed request. File schedules keep their selections, unfinished entries and service delay across restarts.
 
 The schedule never contacts a proxy or a site itself. Each run calls the desk's ordinary `check` action, so the desk applies the denylist, the profile cooldown, quarantine and its own service backoff.
 
 ## In the desktop app
 
-Open **Sources → My proxies**. Save a profile under **Checks and profiles**, select up to 200 rows from its storage, then open **Schedules**. Choose an interval in minutes and **Create a schedule** next to the correct profile. Check the target and count before confirming. To stop a plan, use **Remove**. With the original vault open, removal also drops its unfinished queue. Recorded results and a site's Retry-After remain in effect. Closing a tab leaves the process running. Quitting the app stops all plans.
+Open **Sources → My proxies**. Save a profile under **Checks and profiles**, select up to 200 rows from its storage, then open **Schedules**. Choose an interval in minutes and **Create a schedule** next to the correct profile. Check the target and count before confirming. To stop a plan, use **Remove**. With the original vault open, removal also drops the saved plan and its unfinished queue. Recorded results and a site's Retry-After remain in effect. Closing a tab leaves the process running. Quitting the app stops all plans.
 
 In [Eco mode](eco.md), a due private plan waits on confirmed battery power. Plans that become due during the same minute share one wait and one power recheck. Switching Eco mode on leaves a running check alone. Switching it off preserves any wait already in progress. A normal “unknown” power reading allows the check. If the power probe itself raises an exception, the scheduler retries the probe in one minute without sending a check.
 
 Manual checks remain available. While a manual check is running, all due plans wait five minutes before trying again. A busy response from the shared queue during provider synchronization also defers all due plans together. The scheduler skips reading power and loading the access list during that wait. A completed scheduled run retains its own counters even if a manual check begins before the result is collected.
+
+## Restore a file schedule
+
+Confirming **Create a schedule** saves the full ordered selection, profile ID, rule and access fingerprints and interval in the encrypted file. The file can hold 20 schedules, including those waiting for confirmation. Desktop can have up to 20 active or paused timers in memory across both stores.
+
+1. After reopening Desktop, unlock the same file. Open **My proxies → Schedules** and look under **Saved schedules · timers off**. Each plan appears separately. Expand its selection to check the rows. Check the target, interval, unfinished count and any saved wait.
+2. **Restore selection** is optional. It clears filters, replaces the checked rows in the table and fills the schedule interval. This leaves the timer off.
+3. Choose **Resume** on the plan and confirm the target, count and interval. The timer always uses that plan’s complete original selection, regardless of the current table selection. Other plans remain off. Closing a confirmation leaves the timer off.
+4. A restricted schedule waits until you approve the network again under **Trusted networks**. Only the requirement for approval survives. Network identities, grants, keys and passwords are never copied into a schedule.
+
+**Delete saved plan** discards one inactive selection and its unfinished queue, including stale entries. Existing checks, history and service delays stay intact. Removing a paused timer after locking the original file only clears the in-memory timer. Unlock the original file to manage its saved selection.
 
 ## Contract
 
 ```python
 schedule = Schedule(desk, clock=time.time)   # desk is a PersonalDesk
 schedule.action({...})                       # one request, returns a status dict
-schedule.close()                             # drop all plans, stop the thread
+schedule.close()                             # drop timers, stop the thread
 ```
 
 `desk` provides a reentrant lock, per-job counters, worker identity and the ordinary list, check and stop actions. The keyword `background=False` disables the thread. The caller then drives runs with `run-due`, which is how the tests work. To simulate a clock correction, pass `clock` for calendar time and `monotonic` for elapsed seconds. With just one custom clock it drives both timelines.
@@ -25,7 +36,10 @@ schedule.close()                             # drop all plans, stop the thread
 | `action` | Fields | Effect |
 | --- | --- | --- |
 | `create` | `confirm: true`, `ids`, `storage`, `profile_id`, `interval_min` | Add one plan. The first run is due one interval later. |
-| `list` | none | Return the status of every plan. |
+| `list` | none | Return the status of timers in this process. |
+| `list` | `saved: true` | Also return `saved` for the open file. No timer is created. |
+| `create` | `confirm: true`, `saved` containing the reviewed token | Revalidate and arm one saved timer. |
+| `delete` | `confirm: true`, `saved` containing the reviewed token | Remove one inactive saved selection and queue. |
 | `delete` | `id` | Remove the plan. Only the worker started by this plan can be stopped. |
 | `run-due` | none | Finish a completed run, or start at most one due plan. |
 
@@ -37,12 +51,13 @@ Each successful call returns `plans` and `thread`. `create` also returns `create
 | `select_storage` | `storage` is neither `session` nor `file`. |
 | `invalid_interval` | `interval_min` is not an integer from 15 to 10080, or is shorter than the profile's own cooldown. |
 | `invalid_selection` | IDs are empty, duplicated, missing, expired, pending deletion, from another storage, or more than 200. Also an unknown profile or plan ID. |
-| `vault_locked` | The encrypted file is locked. |
+| `vault_locked`, `vault_changed` | The encrypted file is locked or changed on disk. |
+| `check_selection_changed` | The reviewed token, unfinished queue or saved membership no longer matches. Refresh the list. |
 | `plan_exists`, `plan_limit` | The same profile and IDs already have a plan, or 20 plans exist. |
 | `invalid_request` | Unknown action or extra fields. |
 | `unavailable` | The schedule is closed. |
 
-The plan keeps the IDs exactly as given. It never adds other accesses, even from the same provider or storage.
+A new plan keeps the IDs exactly as given. A matching saved plan keeps its original order. Neither adds other accesses, even from the same provider or storage.
 
 ## Before every run
 
@@ -56,7 +71,7 @@ The schedule reads the desk listing and pauses the plan instead of checking when
 | `revision_changed` | A password was rotated, or an access expired or became unavailable. |
 | `auth_failed` | The last result of a selected access is a rejected or missing login. |
 
-The reasons above keep a plan paused until removal. Unlocking the file, restoring the profile or fixing the login does not restart it. Delete it and create a new plan. If the file was relocked before the last result was collected, that result can still update the counters. The plan stays paused with no next run.
+A paused timer never restarts by itself. After relocking the file, a fresh confirmation of the matching saved selection replaces its old paused timer. For a changed selection, remove the stale plan and review a new one. If the file was relocked before the last result was collected, that result can still update the counters. The plan stays paused with no next run.
 
 ## Continuing a scheduled check
 
@@ -66,7 +81,9 @@ While the plan stays active, the next eligible run continues with the unfinished
 
 Session entries disappear on exit. For file entries, Desktop saves the eligible queue and provider limits in the encrypted file before the first request. During a long check the scheduler normally polls every two seconds. When progress changes, it saves results together with the unfinished queue, counters and earliest retry. If the file cannot be saved, the plan pauses and stops sending new requests.
 
-After a crash, unlock the same file, select the same accounts and confirm **Create a schedule** with the same profile and interval. Opening the file alone starts nothing. The restored queue keeps its original order, even if you selected the accounts in a different order. A request still in flight or a result not yet saved at the time of the crash may be sent again. If the interrupted check was restricted to a trusted network, approve that restriction again before it can continue.
+After a crash, [review and resume the saved schedule](#restore-a-file-schedule). A request still in flight or a result not yet saved at the time of the crash may be sent again.
+
+Older files may have an unfinished queue with only a digest of the full selection. To restore it, select the original accounts once and confirm **Create a schedule** with the original profile and interval. The queue retains its original dispatch order. This also saves the full selection for future restarts.
 
 The first attempt waits at least one new interval and until any longer saved delay expires. Once you confirm the restored plan, moving the clock forward cannot shorten this wait.
 
@@ -106,7 +123,9 @@ No thread exists until a plan is active. One daemon thread then wakes when a pla
 
 ## Status privacy
 
-The status contains the plan ID, storage, state, pause reason, interval, number of accesses, due times, failure count and the last result as counts and an error code. Active plans with unfinished work also report a `pending` count. Profile names, provider labels, notes, hosts, logins and target URLs are never included. Access IDs and the profile ID are included only for active plans whose storage is open: always for `session`, and for `file` only while the file is unlocked.
+The ordinary timer status contains the plan ID, storage, state, pause reason, interval, number of accesses, due times, failure count and the last result as counts and an error code. Active plans with unfinished work also report a `pending` count. Profile names, provider labels, notes, hosts, logins and target URLs are never included. A timer shows access IDs and the profile ID only while active and with its storage open. A file timer hides those IDs after relocking.
+
+The explicit `list` request with `saved: true` also returns inactive file schedules. Valid rows include ordered IDs, revisions, counts, interval, profile ID, any pending work and wait, and a flag for network approval. A stale selection carries a reason and omits the access IDs. The opaque review token binds that file unlock, selection and queue. Confirmation accepts no overrides. A locked file returns an empty saved list. The desktop joins this response with its current private listing to display names and addresses.
 
 ## Integration
 

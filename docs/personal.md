@@ -237,14 +237,25 @@ Consecutive failures double the delay up to seven days. A later Retry-After
 takes priority. Only unfinished eligible entries run again. After this cycle
 finishes, the full selection returns to its regular cadence.
 
-Closing Desktop stops all timers. Session queues disappear. For the encrypted
-file, unlock it, select the same accounts and confirm **Create a schedule**
-with the original profile and interval. The saved queue waits at least one
-new interval and respects the previous deadline. Renew any trusted network
-restriction. A changed profile, rotated login, revoked access or a newer
-measurement on a pending entry blocks continuation. Removing a schedule
-with the original file open clears its queue and keeps recorded results
-and the site's Retry-After. See [schedule rules](personal-schedule.md).
+Closing Desktop stops all timers. Session queues disappear. A file schedule
+keeps its selection in the encrypted file, even before its first run.
+
+1. Unlock the same file and open **My proxies → Schedules → Saved schedules**.
+   Check the profile, site, interval, selected rows, pending count and wait.
+2. To put the rows back in the table, choose **Restore selection**. This clears
+   filters and replaces your selection. The timer stays off.
+3. Choose **Resume** on the saved schedule and confirm. This uses the saved
+   selection even if the table has different rows checked. Each timer needs
+   separate confirmation. Renew any restriction under **Trusted networks**.
+
+The first run waits at least one new interval and respects the saved deadline.
+A changed profile, rotated login, revoked access or a newer measurement on a
+pending entry blocks continuation. **Delete saved plan** removes the selection
+and queue. Recorded results and the site's Retry-After stay in effect.
+
+Older queues lack the full selection. For these, select the same accounts
+once and confirm **Create a schedule** with the original profile and interval.
+See [schedule rules](personal-schedule.md).
 
 ## Continue an interrupted manual check
 
