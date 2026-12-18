@@ -77,7 +77,7 @@ _SUMMARY_COLUMNS = ('id', 'kind', 'state', 'profile_id', 'profile_revision', 'co
                     'created_at', 'started_at', 'finished_at')
 _ITEM_COLUMNS = ('job_id', 'item_id', 'endpoint_id', 'access_id', 'access_revision',
                  'state', 'observation_id', 'error_code')
-_EVENT_COLUMNS = ('job_id', 'seq', 'at', 'type', 'code', 'data_json')
+_EVENT_COLUMNS = ('seq', 'at', 'type', 'code', 'data_json')
 _CHECKPOINT_COLUMNS = ('job_id', 'name', 'at', 'state_json')
 
 JOB_STATES = ('created', 'queued', 'running', 'paused', 'succeeded', 'partial',
@@ -247,6 +247,8 @@ def _plain(value: Any) -> Any:
 
 def _freeze(value: Any) -> Any:
     """Deep-freeze a JSON-shaped value so a scope cannot change after creation."""
+    if type(value) is str:
+        return value
     if isinstance(value, Mapping):
         return MappingProxyType({str(key): _freeze(item) for key, item in value.items()})
     if isinstance(value, (list, tuple)):
@@ -552,15 +554,24 @@ class JobEvent:
     item_id: str | None = None
 
     def to_json(self) -> dict:
-        # Replay detection uses the stored payload. Subscribers need the
-        # action and sequence, never a writer's client-supplied key.
-        data = json.loads(_canonical(self.data))
-        data.pop('idempotency_key', None)
-        return {
-            'stream': stream_id(self.job_id), 'seq': self.seq, 'at': self.at, 'type': self.type,
-            'job_id': self.job_id, 'item_id': self.item_id, 'code': self.code,
-            'data': data,
-        }
+        return _event_json(self.job_id, self.seq, self.at, self.type, self.code, self.item_id,
+                           json.loads(_canonical(self.data)))
+
+
+def _event_json(job_id, seq, at, kind, code, item_id, data):
+    # The caller supplies a detached payload. Replay detection uses the
+    # stored key, but it must never reach subscribers.
+    data.pop('idempotency_key', None)
+    return {'stream': stream_id(job_id), 'seq': seq, 'at': at, 'type': kind,
+            'job_id': job_id, 'item_id': item_id, 'code': code, 'data': data}
+
+
+def _event_number(value):
+    # Preserve _canonical's allow_nan=False, including overflowing exponents.
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError('nonfinite event value')
+    return number
 
 
 @dataclass(frozen=True)
@@ -2060,13 +2071,21 @@ class JobStore:
 
     def result_events(self, job: Job, *, after_seq: int, limit: int):
         """Only committed observations still belonging to this job's live collection."""
+        return self._result_rows(job, after_seq, limit, probe=True)
+
+    def _result_rows(self, job, after_seq, limit, positions=(), *, probe=False):
         # Partial queue items yield no results. For a long tail with
         # few potentially matching items, rule out unrelated IDs before
         # seeking into the queue for each verdict. Probe only the indexes
         # and use the same snapshot for the bounded list and the joins.
         params = [job.collection_id, job.id, after_seq]
         shortlist = ''
-        if after_seq and self._conn.in_transaction:
+        if positions:
+            # Previously located sparse windows still undergo every live
+            # join. Only the event index seeks change.
+            shortlist = f"AND v.seq IN ({','.join('?' * len(positions))}) "
+            params.extend(positions)
+        elif probe and after_seq and self._conn.in_transaction:
             long_tail = self._conn.execute(
                 'SELECT 1 FROM job_event WHERE job_id=? AND seq > ? + 128 LIMIT 1', (job.id, after_seq)).fetchone()
             candidates = "FROM job_item WHERE job_id=? AND state IN ('done','unreachable')"
@@ -2193,6 +2212,14 @@ class JobStore:
                types: Sequence[str] | None = None) -> list[JobEvent]:
         """Events of a job with ``seq > after_seq`` (§5.7 resume rule)."""
         self._require_job(self._conn, job_id)
+        events = []
+        for seq, at, kind, code, raw in self._event_rows(job_id, after_seq, limit, types):
+            data = json.loads(raw or '{}')
+            events.append(JobEvent(job_id=job_id, seq=seq, at=at, type=kind, code=code,
+                                   data=MappingProxyType(data), item_id=data.get('item_id')))
+        return events
+
+    def _event_rows(self, job_id, after_seq, limit, types=None):
         params: list[Any] = [job_id, int(after_seq)]
         sql = f'SELECT {", ".join(_EVENT_COLUMNS)} FROM job_event WHERE job_id=? AND seq>?'
         if types:
@@ -2200,14 +2227,19 @@ class JobStore:
             params.extend(types)
         sql += ' ORDER BY seq LIMIT ?'
         params.append(int(limit))
-        events = []
-        for row in self._conn.execute(sql, params).fetchall():
-            values = dict(zip(_EVENT_COLUMNS, row))
-            data = json.loads(values['data_json'] or '{}')
-            events.append(JobEvent(job_id=job_id, seq=values['seq'], at=values['at'],
-                                   type=values['type'], code=values['code'],
-                                   data=MappingProxyType(data), item_id=data.get('item_id')))
-        return events
+        return self._conn.execute(sql, params).fetchall()
+
+    def _event_page(self, job: Job, after_seq: int, limit: int):
+        """For a job just authorized in this snapshot, decode each payload once."""
+        items = []
+        decoder = json.JSONDecoder(parse_float=_event_number, parse_constant=_event_number)
+        for seq, at, kind, code, raw in self._event_rows(job.id, after_seq, limit):
+            if isinstance(raw, bytes):  # Legacy BLOB with a JSON encoding marker.
+                data = json.loads(raw or '{}', parse_float=_event_number, parse_constant=_event_number)
+            else:
+                data = decoder.decode(raw or '{}')
+            items.append(_event_json(job.id, seq, at, kind, code, data.get('item_id'), data))
+        return items
 
     def emit(self, job_id: str, type: str, code: str = CODE_OK,
              data: Mapping[str, Any] | None = None, *, item_id: str | None = None) -> JobEvent:
