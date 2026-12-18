@@ -34,6 +34,7 @@ from urllib.parse import parse_qs as parse_qs, urlsplit as urlsplit
 # Keep the original module paths for scripts and the desktop client.
 # Runtime hooks such as sort_rows and cache limits are resolved at call time.
 from . import api_job_reads, api_pools, api_stability
+from .api_ranked_chunks import RankedChunks, same_scope
 from .api_page_rows import (
     _MAX_MASKS_PER_COLUMN as _MAX_MASKS_PER_COLUMN,
     _AgeBound as _AgeBound,
@@ -369,6 +370,8 @@ class Exports:
         self._eligible = bytearray()
         self._pointer = None
         self._verified_ranking = None
+        self._block_index = {}
+        self._failed_member = None
 
     def _current_pointer(self):
         """The parsed pointer and its manifest digest, decoded once per file version.
@@ -408,9 +411,23 @@ class Exports:
             self._cached = _ExportView((), (), status, float('-inf'), float('inf'))
         return self._cached
 
+    def _refuse_export(self, key, error):
+        view = self._refuse(key, error.code)
+        name = error.context.get('name')
+        # A companion can be restored without touching the pointer, ranking
+        # or status. Remember just the culprit while the view is unavailable.
+        if (error.code == 'E_STATE_SNAPSHOT_MANIFEST' and isinstance(name, str)
+                and name and name not in ('.', '..', 'ranked.json', 'status.json')
+                and name.isprintable() and Path(name).name == name):
+            member = self.directory / 'generations' / key[0] / name
+            self._failed_member = member, _member_stamp(member)
+        return view
+
     def _discard_rows(self):
         self.key = None
         self._verified_ranking = None
+        self._block_index = {}
+        self._failed_member = None
         self._cached = None
         self._deadlines = []
         self._eligible = bytearray()
@@ -453,11 +470,8 @@ class Exports:
         status = updated.as_dict()
         # Stability candidates depend on the scope as well as the bytes. A
         # different scope needs the full private fields from the original rows.
-        for field in ('kind', 'legacy', 'collection_id', 'profile', 'profile_revision',
-                      'network_id', 'request_profile_digest'):
-            old, new = self.status.get(field), status.get(field)
-            if type(old) is not type(new) or old != new:
-                return False
+        if not same_scope(self.status, status):
+            return False
         now = time.time()
         if not cached.since <= now < cached.until:
             return False
@@ -488,23 +502,32 @@ class Exports:
             else:
                 key = ('legacy-root', _root_stamp(self.directory))
 
+            if self._failed_member and key == self.key:
+                member, seen = self._failed_member
+                if _member_stamp(member) != seen:
+                    self._discard_rows()
             if key != self.key:
                 if generation and self._verified_ranking:
                     try:
                         if self._republished(manifest, key):
                             return self._cached
                     except exportsvc.ExportError as exc:
-                        return self._refuse(key, exc.code)
+                        return self._refuse_export(key, exc)
                     except (OSError, ValueError, TypeError, RecursionError):
                         return self._refuse(key, 'E_STATE_NO_SNAPSHOT')
                 # The old generation cannot be served again, even if the
-                # reload fails. Release it before decoding its replacement.
+                # reload fails. Drop its indexes before decoding the next one.
                 # Readers already serializing a page own their pinned view.
+                chunks = None
+                if generation and not self.generation:
+                    prior = bool(self._block_index and self._verified_ranking and self._cached)
+                    chunks = RankedChunks(self._block_index, self.rows.copy() if prior else (),
+                                          self.status, self._cached.stability_candidates if prior else b'')
                 self._discard_rows()
                 if generation:
                     try:
                         snapshot = exportsvc.load_snapshot(self.directory, generation=generation,
-                                                           verify=True, include_samples=False)
+                                                           verify=True, include_samples=False, _chunks=chunks)
                         # Keep just one private list. Replacing an entry below
                         # can then release the original row immediately.
                         records = list(snapshot.rows)
@@ -512,9 +535,11 @@ class Exports:
                         if (not self.generation and snapshot.kind == 'published' and not snapshot.status.legacy
                                 and status.get('generation') and not any('generation' in row for row in records)):
                             self._verified_ranking = _ranking_digest(snapshot.manifest)
+                            if self._verified_ranking:
+                                self._block_index = chunks.index
                         del snapshot
                     except exportsvc.ExportError as exc:
-                        return self._refuse(key, exc.code)
+                        return self._refuse_export(key, exc)
                     except (OSError, ValueError, TypeError, RecursionError):
                         return self._refuse(key, 'E_STATE_NO_SNAPSHOT')
                 else:
@@ -539,7 +564,7 @@ class Exports:
                 self.reader_state = 'ok' if generation else 'legacy'
                 self.key, self.detail, self._cached = key, None, None
                 try:
-                    self._refresh_time(time.time(), records)
+                    self._refresh_time(time.time(), records, chunks=chunks)
                 except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
                     return self._refuse(key, 'E_STATE_SNAPSHOT_SCHEMA')
             now = time.time()
@@ -550,14 +575,19 @@ class Exports:
                 return self._refuse(key, self.detail)
             return self._refresh_time(now)
 
-    def _refresh_time(self, now, records=None):
+    def _refresh_time(self, now, records=None, *, chunks=None):
         """Rebuild on a different generation or clock rollback, otherwise visit due rows only."""
         old = self._cached
         rebuild = old is None or now < old.since
+        reused = None
         if records is not None:
             # The public projection drops network and access identity.
             # Record eligibility while the original rows are still available.
-            candidates = api_stability.candidates(records, dict(self.status, reader_state=self.reader_state))
+            scope = dict(self.status, reader_state=self.reader_state)
+            if chunks is None:
+                candidates = api_stability.candidates(records, scope)
+            else:
+                candidates, reused = chunks.projection(records, scope)
             rows = records
         else:
             rows = self.rows.copy()
@@ -589,7 +619,7 @@ class Exports:
                 timing = time_state_of(row, now)
                 last_clock = clock
             state = timing['state']
-            if records is not None:
+            if records is not None and (reused is None or not reused[index]):
                 rows[index] = public_row(row, now, _timing=timing)
             else:
                 freshness = FRESHNESS_BY_STATE.get(state, 'unknown')
@@ -669,6 +699,14 @@ def _manifest_digest(pointer):
     if not isinstance(manifest, dict) or not manifest:
         return None
     return hashlib.sha256(json.dumps(manifest, sort_keys=True).encode('utf-8')).hexdigest()
+
+
+def _member_stamp(path):
+    try:
+        info = path.lstat()
+    except (OSError, ValueError):
+        return None
+    return info.st_dev, info.st_ino, info.st_ctime_ns, info.st_mtime_ns, info.st_size
 
 
 def _read_stamp(directory, generation):

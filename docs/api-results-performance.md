@@ -74,6 +74,48 @@ prefix. Keep the two original pointers and alternate them for each version.
 Run `python -B -m unittest tests.test_republication165` for expiry, metadata,
 file corruption and reissue checks.
 
+### When only some measurements change
+
+**After 3.2.0, from source.** Keep publishing the full ranking. The API
+checks the new manifest and the complete ranking, then uses unchanged
+portions of the previous public result when they start at the same row
+and their bytes have the same SHA-256. A changed portion goes through
+normal decoding. The new view has its own indexes and rechecks every
+deadline, including on clock rollback. No previous private measurement
+records are saved for this comparison.
+
+The optimization applies to the streaming reader for large, short-attempt
+rankings. A different measurement scope, row-specific generation labels
+in the prior ranking or a fallback to whole-document parsing prevents
+reuse. The in-memory index stops at 8,192 blocks. When the first four
+blocks all differ, the old rows are released immediately. If a companion
+file fails verification, the API refuses the publication. Restoring that
+file now triggers verification again, even if the pointer did not move.
+
+On Apple Silicon, paired loopback API processes served
+`GET /proxies?country=DE&limit=16` immediately after each switch between
+two publications of 30,000 synthetic results. The baseline was
+`d171b3fb`. Each row had two attempts, an individual measurement time,
+one of two countries and nested provider data. Each changed row had a
+different provider name. The request clock was fixed. Each column pair
+shows median milliseconds for two pairs of fresh processes, five switches
+per pair, alternating the first reader. Samples from two runs under
+different host loads are shown separately.
+
+| Rows changed | Before | After | Before, second run | After, second run |
+|---|---:|---:|---:|---:|
+| 30, one every thousand | 318.79 | 110.12 | 691.12 | 225.60 |
+| 300, one every hundred | 305.31 | 164.51 | 721.88 | 348.06 |
+| All 30,000 | 313.06 | 335.79 | 715.13 | 709.24 |
+
+The first run included internal timing counters. The second used the
+same 16 KiB block size without the counters. All paired responses agreed
+by checksum, including the first load. Whole replacements can take
+longer and used up to about 3 MiB more peak process memory in this
+comparison. Reordering many rows can also limit reuse. Run
+`python -B -m unittest tests.test_ranked_chunks170 tests.test_republication165`
+to check sparse updates, hidden access metadata, expiry and repair.
+
 ### Memory and time compared with `c37a9e2d`
 
 Each version served `GET /proxies?country=DE&limit=16` over loopback on

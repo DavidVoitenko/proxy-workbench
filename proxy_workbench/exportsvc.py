@@ -2132,7 +2132,7 @@ def _summary_records(raw: bytes, *, allow_short_rows: bool = False) -> list | No
     return json.loads(records.getvalue())
 
 
-def _short_summaries(stream, block: bytes, digest=None) -> list | None:
+def _short_summaries(stream, block: bytes, digest=None, *, chunks=None) -> list | None:
     """Decode and hash the same batches. Never commit a partial list.
 
     Each block ends at a literal array separator or the closing bracket.
@@ -2155,25 +2155,32 @@ def _short_summaries(stream, block: bytes, digest=None) -> list | None:
         if digest is not None:
             digest.update(block)
         end = -3 if last else -2
-        try:
-            batch = json.loads('[' + block[start:end].decode('utf-8') + ']')
-        except json.JSONDecodeError:
-            return None
-        for row in batch:
-            if type(row) is not dict:
+        batch = chunks.lookup(len(rows), memoryview(block)[start:end]) if chunks is not None else None
+        if batch is None:
+            try:
+                batch = json.loads('[' + block[start:end].decode('utf-8') + ']')
+            except json.JSONDecodeError:
                 return None
-            row.pop('samples', None)
+            for row in batch:
+                if type(row) is not dict:
+                    return None
+                row.pop('samples', None)
+        if chunks is not None:
+            chunks.record(len(rows), len(batch))
         rows.extend(batch)
         if last:
             return rows
         start = 0
-        block = stream.read(_SUMMARY_CHUNK)
+        block = stream.read(chunks.block_size if chunks is not None else _SUMMARY_CHUNK)
 
 
-def _read_ranked(path: Path, generation: str, *, include_samples: bool, verify: bool) -> tuple[list, str | None]:
+def _read_ranked(path: Path, generation: str, *, include_samples: bool, verify: bool,
+                 chunks=None) -> tuple[list, str | None]:
     """Return all rows and, for verified loads, the SHA-256 of their source bytes."""
     rows = None
     if include_samples or path.stat().st_size < _SUMMARY_MIN_BYTES:
+        if chunks is not None:
+            chunks.discard()
         raw = path.read_bytes()
     else:
         with path.open('rb') as stream:
@@ -2181,10 +2188,14 @@ def _read_ranked(path: Path, generation: str, *, include_samples: bool, verify: 
             short = _short_attempts(prefix)
             if short:
                 digest = hashlib.sha256() if verify else None
-                rows = _short_summaries(stream, prefix, digest)
+                rows = _short_summaries(stream, prefix, digest, chunks=chunks)
                 if rows is not None:
+                    if chunks is not None:
+                        chunks.done()
                     return rows, digest.hexdigest() if verify else None
             # Rewind the same descriptor. The fallback hashes its own bytes.
+            if chunks is not None:
+                chunks.discard()
             stream.seek(0)
             raw = stream.read()
         if not short:
@@ -2225,7 +2236,7 @@ def verify_republication(directory: Any, generation: str, ranked_sha256: str) ->
 
 
 def load_snapshot(directory: Any, generation: str | None = None, *, verify: bool = True,
-                  now: float | None = None, include_samples: bool = True) -> LoadedSnapshot:
+                  now: float | None = None, include_samples: bool = True, _chunks=None) -> LoadedSnapshot:
     """Read one generation, by name or by pointer, and refuse what cannot be trusted.
 
     A consumer passes the generation it bound to and keeps reading that one: a
@@ -2249,8 +2260,12 @@ def load_snapshot(directory: Any, generation: str | None = None, *, verify: bool
     directory_path = root / 'generations' / name
     try:
         status = _generation_status(directory_path, name)
+        # Only the API opts into pre-projected blocks. Other consumers always
+        # receive complete stored rows (optionally minus the attempts).
+        reuse = _chunks is not None and verify and not include_samples and _chunks.begin(status)
         rows, ranked_sha256 = _read_ranked(directory_path / 'ranked.json', name,
-                                           include_samples=include_samples, verify=verify)
+                                           include_samples=include_samples, verify=verify,
+                                           chunks=_chunks if reuse else None)
     except OSError as exc:
         raise ExportError('E_STATE_NO_SNAPSHOT', f'generation {name} is unreadable: {exc}') from None
     manifest = status.extra.get('manifest') or {}
