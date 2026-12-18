@@ -1086,6 +1086,58 @@ If verification fails, check the installed core, minimum and freshness
 of the original exits. After an interrupted session, check that the link
 is still active. Select **Refresh devices** before a new review.
 
+### Check the installed sing-box core from Desktop
+
+Use an activated personal **sing-box** invitation in the current session.
+Run Desktop as a regular user on ARM64 Linux with network namespaces or
+[macOS 26 or later on Apple silicon](ci-checks.md#матрица-сервера-и-клиентов).
+The check requires offline isolation. It never starts a VPN or downloads
+a program. The browser cannot supply a path, executable or hash.
+
+1. In **Sources → Device subscription updates**, find the device and
+   match its target and release with the table. Get the corresponding
+   archive from [SagerNet sing-box 1.14.9](https://github.com/SagerNet/sing-box/releases/tag/v1.14.9).
+   Extract it locally. Compare the SHA-256 of the **unpacked** `sing-box`
+   file with the value shown by Desktop. Use `shasum -a 256 sing-box` on
+   macOS or `sha256sum sing-box` on Linux.
+2. In your Workbench data directory (the directory passed to `--data`),
+   create `vpn-core` with permissions `700` if absent. Copy just that
+   executable to `vpn-core/sing-box` with permissions `500`. Both must
+   belong to you. Use regular local files without links. For a first
+   installation, run the commands below from the data directory after
+   checking the source and replacing the example path. Keep any existing
+   Mihomo installation and `active.json` intact.
+
+   ```sh
+   mkdir -p -m 700 vpn-core
+   install -m 500 /path/to/unpacked/sing-box vpn-core/sing-box
+   ```
+
+3. Choose **Review installed sing-box**. Desktop checks the local file
+   without executing it. Match the device ID, expiry, exit endings,
+   credential choice, SHA-256 and release. Verify that the device uses
+   the same release. The saved minimum stays in force (default `1.11.0`).
+   A minimum above `1.14.9` blocks this release.
+4. Choose **Verify and pin this profile** within two minutes only if
+   you trust this copy of sing-box with the entire profile, including
+   any credentials. Desktop verifies the release and runs `sing-box check`
+   with networking blocked. **Cancel preview** runs nothing.
+5. After **Pinned sing-box profile**, refresh the **same HTTPS URL** in
+   the app. Check the latest response in Desktop. Verification uses none
+   of the device’s download allowance and preserves its exits, routes,
+   limits, expiry and sharing permissions. It cannot confirm import on
+   the device.
+
+| Desktop target | Official archive |
+| --- | --- |
+| `darwin-arm64` | `sing-box-1.14.9-darwin-arm64.tar.gz` |
+| `linux-arm64` | `sing-box-1.14.9-linux-arm64.tar.gz` |
+
+A failed check keeps the previous settings and pin. If the installed file
+or exact profile changes after pinning, even a conditional refresh can
+return an empty `503`. Restore the approved selection or repeat the review
+and check. To remove the pin, revoke the link and issue a new invitation.
+
 ### Check a private executable from the owner API
 
 Use the in-process API for sing-box or Mihomo.
