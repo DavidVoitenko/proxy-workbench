@@ -261,6 +261,21 @@ Workbench. Revoking or replacing the link cancels the previous exchange.
 A network change or sleep cancels pending checks and closes the temporary
 listeners. Reopen VPN setup and confirm a fresh link after the change.
 
+#### Android WebView check
+
+In ReDroid 13, two Android WebView 125 windows displayed Desktop and the
+recipient page. The test decoded the QR directly from the Desktop window.
+With an untrusted certificate on the third port, Desktop showed **No valid
+request received before the report.** When the server received the request
+but its reply was lost, Desktop showed **Request received. Reply unconfirmed.**
+
+After the server accepted a report and its reply was lost, reloading the page
+and resending kept one report with its original elapsed time. Revoking the
+link before the first tap prevented the open page from starting a check.
+A separate three-round check confirmed all three ports in every report.
+The test used a private virtual network. Verify access on the recipient’s
+physical phone and network separately.
+
 ### Проверка нескольких портов с телефона
 
 Чтобы проверить два или три входа одного сервера, перед запуском укажите
@@ -383,6 +398,21 @@ Workbench очищают историю. Скачанные файлы оста�
 доступ из интернета. Даже три подтверждения показывают только доступность
 HTTPS из этого браузера. Подключение профиля VPN проверяйте отдельно.
 Проверка не меняет адрес сервера и не переключает выход.
+
+#### Проверка в Android WebView
+
+В ReDroid 13 интерфейс Desktop и страницу получателя открыли в двух окнах
+Android WebView 125. QR считали прямо с экрана Desktop. При недоверенном
+сертификате третьего порта результат в Desktop соответствовал сообщению
+**До получения отчёта корректный запрос не поступил.** При потере ответа
+после приёма запроса — **Запрос получен. Доставка ответа не подтверждена.**
+
+Когда сервер принял отчёт, но ответ потерялся, страницу перезагрузили и
+отправили отчёт повторно. В Desktop остался один отчёт с исходным временем.
+Если ссылку отзывали до первого нажатия, с открытой страницы уже нельзя
+было начать проверку. В отдельной серии из трёх попыток все три порта
+ответили каждый раз. Испытания шли в частной виртуальной сети. Доступ
+с физического телефона в сети получателя проверьте отдельно.
 
 ## Invite one device
 

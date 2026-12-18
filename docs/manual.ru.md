@@ -149,6 +149,8 @@ proxy-workbench
 
 **После 3.2.0b7 в исходниках.** В «Провайдерах» [подключите IPRoyal Residential](personal.ru.md#подключение-провайдера) по API-токену. Для Datacenter по-прежнему нужен локальный файл. Для сохранённого задания откройте «Результаты» и [сравните DNS и HTTPS](target-health.md#compare-a-job-with-saved-dns-replies) по двум локальным файлам. В терминале доступна та же сверка через `service-evidence --batch`. Чтобы узнать время ближайших запусков до сохранения расписания, используйте [`schedule preview`](schedule-cli.md).
 
+**После 3.2.0b7 в исходниках.** Если проверка прервалась, можно [сверить обрывы передачи с DNS](target-health.md#compare-saved-transfers-with-dns). Для [IPRoyal Residential](iproyal.md#if-a-residential-download-stops) предусмотрен один повтор чтения оборванной страницы в том же сеансе. В группе SSH [выберите тайм-ауты подключения](ssh-port.md#retry-selected-connection-timeouts-in-desktop) для повтора.
+
 **3.2.0b7.** [Proxy-Cheap и Proxy-Seller](provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) могут продолжить загрузку списка после обрыва, если открыт зашифрованный файл с аккаунтом и сервер поддерживает диапазоны байтов. В «Результатах» можно [сравнить два сохранённых обмена](owner-fetch.md#inspect-saved-exchanges-in-desktop) без повторных запросов.
 
 **Рабочая ветка.** В «Моих прокси» можно [проверить разрешённый HTTP-прокси через личный HTTPS-прокси](personal.ru.md#проверить-через-личный-https-прокси) для одного сервиса. Выбор действует только в этой панели. В Desktop также доступны [сравнение подписанных настроек стран](region-presets.md#import-a-signed-regional-update-in-desktop) и [сверка нескольких заявок Webshare](provider-replacement.md#check-selected-webshare-jobs-in-desktop).
@@ -676,6 +678,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 <a id="export"></a>
 
 ## Выгрузить результаты
+
+**В исходниках после 3.2.0b7** [передайте пул на Android](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop) после проверки до восьми своих HTTPS-сервисов. Каждый выбранный узел должен повторно пройти все цели. В сохранённой [серии HAR](owner-fetch.md#replay-one-entry-from-a-series) можно воспроизвести один ответ без сети. Команда [`region-presets prepare`](region-presets.md#prepare-a-country-for-checks-assets-and-dns-lab) сверяет параметры региона и DNS перед заменой зеркал.
 
 **После 3.2.0b7 в исходниках.** Есть [автономный повтор проверенного обмена HAR](owner-fetch.md#replay-one-exchange-offline) с записью в новый файл. В истории парных проверок можно [выбрать доступы с двумя подтверждениями IPv6](personal-history.md#download-rows-confirmed-in-the-last-two-runs). Нужны сопоставимые результаты текущего сеанса. Для одного сайта можно [выгрузить адреса с двумя успешными проверками по IPv4 и IPv6](personal-history.md#download-proxies-that-reached-the-same-site-twice-over-both-families). В Desktop [скачайте проверенный ответ HAR](owner-fetch.md#replay-and-download-in-desktop) в закрытую папку. Перед выдачей комплектов можно [сверить отдельную версию клиента у каждого получателя](device-bundle.md#check-different-upgrades-of-the-same-client).
 

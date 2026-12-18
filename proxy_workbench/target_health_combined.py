@@ -18,6 +18,53 @@ _DNS_GAPS = {
 }
 
 
+_TRANSFER_GAPS = {
+    'insufficient_control_times': 'Fewer than two distinct direct check times were recorded.',
+    'different_lengths': 'The interrupted reads do not fall within a common byte range.',
+    'direct_progress_unconfirmed': 'A longer, complete direct body was not confirmed for every job.',
+    'paths_not_comparable': 'The proxy lists could not be matched across jobs.',
+    'different_path': 'The interrupted path changed between jobs.',
+    'peer_progress_unconfirmed': 'The other paths did not all complete beyond the interrupted reads.',
+}
+
+
+def _transfer(report, records, gaps):
+    """Reuse the whole sequence, including controls outside the selected window."""
+    review = report['service_review']
+    if not review['windows'] or 'min_bytes' not in review['windows'][-1]:
+        return None
+    latest = review['windows'][-1]
+    series = review.get('sequence', latest)
+    fields = ('attempts', 'min_bytes', 'max_bytes', 'limit_bytes', 'tolerance_bytes', 'min_completed_bytes')
+    facts = {key: series[key] for key in fields if key in series}
+    facts.update(paths=report['total'], control_times=series['control_times'], jobs=series.get('jobs', len(latest['rows'])))
+    if series['finding'] != 'repeated_threshold':
+        if 'sequence' in review:
+            reason = series['finding']
+        elif latest['finding'] == 'unknown':
+            reason = latest['reasons'][0]
+            if reason.startswith('direct_'):
+                reason = 'direct_progress_unconfirmed'
+        else:
+            reason = 'insufficient_control_times'
+        gaps[reason] = _TRANSFER_GAPS[reason]
+    # The sequence refers to the service timeline's own row numbers. Refuse
+    # to remap them when a history gap truncated that timeline.
+    if review.get('stopped_at'):
+        return facts
+    group = [records[i - 1] for window in review['windows']
+             if window['start_offset_s'] >= series['start_offset_s'] for i in window['rows']]
+    if (not latest.get('selected') or len(group) != facts['jobs']
+            or not all(job.get('verified_read') for job in group)):
+        gaps['coverage'] = 'The saved HTTPS checks cannot be compared reliably.'
+    bodies = [job['control'].get('direct_body') for job in group]
+    if all(body and body['state'] == 'complete' for body in bodies):
+        facts['min_direct_bytes'] = min(body['bytes'] for body in bodies)
+    if facts.get('min_direct_bytes', 0) <= facts['max_bytes']:
+        gaps['direct_progress_unconfirmed'] = _TRANSFER_GAPS['direct_progress_unconfirmed']
+    return facts
+
+
 class BatchEvidence:
     """Keep the original timestamps and identities private until the comparison is complete."""
 
@@ -68,7 +115,9 @@ class BatchEvidence:
             gaps['event_unconfirmed'] = 'No DNS observation identifies the selected job.'
         return rows
 
-    def attach(self, report, selected, scope, config):
+    def attach(self, report, records, scope, config):
+        selected = records[-1] if records else None
+        transfer = None
         host = dns._name(self.approved['name'])
         targets = [i for i, target in enumerate(config['targets'])
                    if urlsplit(target['url']).scheme == 'https' and health._comparison_host(target['url']) == host]
@@ -77,6 +126,9 @@ class BatchEvidence:
         target = targets[0] if len(targets) == 1 else None
         if target is None:
             gaps['service_unconfirmed'] = 'The approved name must identify exactly one saved HTTPS service.'
+        elif target == 0 and (transfer := _transfer(report, records, gaps)):
+            if not report['service_review']['latest_window_fresh']:
+                gaps['service_expired'] = 'The service checks have expired.'
         else:
             service = report['https_comparisons'][target]
             direct, review = service['direct_comparison'], service['review']
@@ -101,8 +153,24 @@ class BatchEvidence:
         report['dns_review'] = self.review
         result = dict(target=target, dns_rows=rows, reasons=sorted(gaps), finding='unknown')
         report['combined_diagnosis'] = result
+        if transfer:
+            result['transfer'] = transfer
         if gaps:
             result['summary'] = ' '.join(dict.fromkeys(gaps.values()))
+            return
+
+        if transfer:
+            single = report['service_review']['finding'] == 'path_interruption'
+            if single:
+                result['failed_item'] = report['service_review']['failed_item']
+            where = f"only proxy path {result['failed_item']}" if single else 'every proxy path'
+            result.update(finding='path' if single else 'proxy_paths', stage='transfer', http_status=200,
+                          summary=f"Service 1 had approved A and AAAA replies in the selected job. "
+                                  f"Across {transfer['jobs']} jobs, reads on {where} stopped after "
+                                  f"{transfer['min_bytes']}–{transfer['max_bytes']} bytes. "
+                                  f"Direct responses completed with at least {transfer['min_direct_bytes']} bytes. "
+                                  "Other services passed. The cause remains unknown.",
+                          recommendation='Compare these byte counts with the saved service and gateway logs.')
             return
 
         # Use only the paired result for the selected event. An earlier job's
@@ -141,12 +209,14 @@ def desktop(conn, body):
         raise local_failures.LocalFailureError('invalid_evidence') from None
     report = target_health_batch.desktop(conn, dict(job_id=body['job_id'], batch=True), dns=dns)
     result = report['combined_diagnosis']
-    fields = ('finding', 'reasons', 'target', 'dns_rows', 'stage', 'http_status', 'failed_item')
+    fields = ('finding', 'reasons', 'target', 'dns_rows', 'stage', 'http_status', 'failed_item', 'transfer')
     reply = dict(combined_diagnosis={key: result[key] for key in fields if key in result})
     # A device-wide outage can prevent a direct HTTPS comparison entirely.
     # Keep that independent observation separate from the supplied DNS data.
     job = report['diagnosis']
-    if (job['finding'] in ('dns_failure', 'internet_connection') and job['latest_window_fresh']
-            and not report['service_review'].get('stopped_at')):
-        reply['network_finding'] = job['finding']
+    if job['latest_window_fresh'] and not report['service_review'].get('stopped_at'):
+        if job['finding'] in ('dns_failure', 'internet_connection'):
+            reply['network_finding'] = job['finding']
+        elif job['finding'] == 'path' and report['service_review']['finding'] == 'path':
+            reply['connection_failed_item'] = job['failed_item']
     return reply

@@ -59,7 +59,7 @@ def _parser():
     add('--serve', metavar='ROWS', action=once,
         help='Serve one checked row, or for one host try TCP nodes in order (2,1) before a single HTTPS check')
     add('--android-pool', action=once, metavar='ROWS',
-        help='Recheck the numbered private Trojan/TLS rows in the given order and save pool.txt, e.g. 2,1')
+        help='Recheck every target on each selected Trojan/TLS row in order and save pool.txt, e.g. 2,1')
     add('--confirm-device-pool', action='store_true',
         help='Approve exporting device VPN credentials without the desktop destination restrictions')
     add('--export-port', metavar='ROW', type=int, action=once, help='Check one node and export a private loopback client profile')
@@ -74,7 +74,7 @@ def _parser():
         help='Use an HTTPS list in memory with --fetch-sha256 and --resumable, --resume, --serve or a checked mixed pool')
     add('--add-subscription', dest='additional', action='append', nargs=3, metavar=('PATH', 'HOST', 'SHA256'),
         help='Append a private HTTPS URL .conf, exact hostname and response SHA-256 (up to four subscriptions). '
-             'With local files use --resumable, --resume or --from-check with --serve N or --android-pool (one target for Android)')
+             'With local files use --resumable, --resume or --from-check with --serve N or --android-pool')
     add('--confirm-route', action='store_true', help='Authorize the exact /32 routes in the exported file')
     add('--confirm-credentials', action='store_true', help='Allow private node credentials in the selected subscription or export')
     add('--port', type=int, action=once, help='Required local port for --export-port, optional for --serve')
@@ -299,7 +299,7 @@ def _sources(args):
 
 def _subscription(args, sources, emit, cancelled):
     """Review pinned lists in memory, then re-fetch them under separate node consent."""
-    from .node_port_resume import Continuation, _decode
+    from .node_port_resume import Continuation
 
     serving = args.serve is not None
     android = getattr(args, 'android_pool', None)
@@ -322,8 +322,6 @@ def _subscription(args, sources, emit, cancelled):
             _publisher(host)
     except ValueError:
         raise VpnError('invalid_target') from None
-    if mixed and android is not None and len(names) != 1:
-        raise VpnError('single_target_required')
     path = corporate_bundle.local_path(args.conf)
     if extra_files:
         raw, stamp, files = _collection(path, extra_files)
@@ -369,8 +367,7 @@ def _subscription(args, sources, emit, cancelled):
         selection = SimpleNamespace(target=target, data=args.data, from_check=args.from_check, serve=order[0])
         series = Continuation(selection, raw, source)
         for row in order[1:]:
-            if row > len(series.results) or _decode(series.results[row - 1])['result'] != 'passed':
-                raise VpnError('row_not_passed')
+            series.require_passed(row)
         if not hasattr(args, 'panel_source'):
             export = _destination(args)
     else:

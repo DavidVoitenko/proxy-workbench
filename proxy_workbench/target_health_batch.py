@@ -599,6 +599,8 @@ def _job(conn, scope, config, now, *, follow_up=None):
     report['https_comparison'], services = https.result(report)
     report['https_comparisons'] = services
     if evidence:
+        if 'interruption' in evidence:
+            evidence['verified_read'] = https.supports_transfer(report)
         evidence.update(https=services, https_end=max(window.end, https.latest or 0), https_expires=https.expires,
                         https_control_end=control_end, https_index=control_target,
                         https_paths=window.endpoints if window.rows == total == len(window.endpoints) else None,
@@ -694,6 +696,7 @@ def review(conn, scope, config, now, *, keys=None, desktop=False, dns=None):
     """Keep the original queue report. Optionally compare earlier complete jobs."""
     follow_up = _FollowUp(config['targets'])
     report, selected = _job(conn, scope, config, now, follow_up=follow_up)
+    records = []
     if not selected:
         pause = _service_pause(conn, scope, config, now)
         if pause:
@@ -702,10 +705,10 @@ def review(conn, scope, config, now, *, keys=None, desktop=False, dns=None):
             service['review'] = target_health_https.inconclusive('incomplete_interval')
         report['service_review'] = dict(report['diagnosis'], windows=[])
     else:
-        _compare_jobs(conn, scope, config, now, keys, desktop, report, selected)
+        records = _compare_jobs(conn, scope, config, now, keys, desktop, report, selected)
     report['follow_up'] = follow_up.result(report)
     if dns is not None:
-        dns.attach(report, selected, scope, config)
+        dns.attach(report, records, scope, config)
     return report
 
 
@@ -757,6 +760,7 @@ def _compare_jobs(conn, scope, config, now, keys, desktop, report, selected):
                 scoped['stopped_at'] = stopped
             scoped['diagnosis'] = target_health_diagnosis.with_connectivity(samples[-1]['diagnosis'], scoped)
             report['control_history'] = scoped
+    return records
 
 
 def _peers(conn, scope, config, now, row, at, direct):

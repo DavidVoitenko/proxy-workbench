@@ -1,6 +1,8 @@
 """Read the signed-in owner's IPRoyal Residential sub-users without changing their service."""
 from __future__ import annotations
 
+from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass, field
 import hashlib
 import math
@@ -34,36 +36,64 @@ def credentials(token, protocol):
     return token + '\n' + protocol
 
 
-def _check(cancelled, deadline):
-    if cancelled and cancelled():
-        raise personal.PersonalError('unavailable')
-    if time.monotonic() >= deadline:
-        raise personal.PersonalError('provider_limit')
+@dataclass
+class _Budget:
+    cancelled: Callable[[], bool] | None
+    deadline: float
+    remaining: int = provider_lists._LIMIT
+
+    def check(self):
+        if self.cancelled and self.cancelled():
+            raise personal.PersonalError('unavailable')
+        if time.monotonic() >= self.deadline:
+            raise personal.PersonalError('provider_limit')
 
 
-def _page(client, page, remaining, deadline, cancelled):
+def _page(client, page, budget, *, verify=None):
     # Build each URL ourselves. Provider-supplied links are never followed.
-    _check(cancelled, deadline)
-    with client.stream('GET', LIST, params={'page': page, 'per_page': _PAGE_SIZE}) as response:
-        if response.status_code in (401, 403):
-            raise personal.PersonalError('provider_key')
+    budget.check()
+    # A torn response may already have set a cookie before the retry.
+    client.cookies.clear()
+    headers = {'If-None-Match': verify[0]} if verify else {}
+    with client.stream('GET', LIST, params={'page': page, 'per_page': _PAGE_SIZE}, headers=headers) as response:
         provider_lists.check_rate_limit(response)
+        if response.status_code not in (200, 304):
+            # A close failure must not convert a refusal into a retry.
+            with suppress(httpx.HTTPError, httpx.StreamError, OSError):
+                response.close()
+            if response.status_code in (401, 403):
+                raise personal.PersonalError('provider_key')
+            if verify and response.status_code == 412:
+                raise provider_lists._invalid()
+            raise personal.PersonalError('provider_unavailable')
+        tag = provider_lists.strong_etag(response.headers)
+        if verify:
+            if (response.status_code != 304 or tag != verify[0]
+                    or provider_lists._list_length(response) not in (None, verify[1])
+                    or any(response.iter_bytes())):
+                raise provider_lists._invalid()
+            return
         if response.status_code != 200:
             raise personal.PersonalError('provider_unavailable')
         length = provider_lists._list_length(response)
-        if length is not None and length > remaining:
+        if length is not None and length > budget.remaining:
             raise personal.PersonalError('provider_limit')
         raw = bytearray()
         for part in response.iter_bytes():
-            _check(cancelled, deadline)
-            if len(raw) + len(part) > remaining:
+            budget.check()
+            # Charge bytes even if this body later breaks and is discarded.
+            budget.remaining -= len(part)
+            if budget.remaining < 0:
                 raise personal.PersonalError('provider_limit')
             raw.extend(part)
         if length is not None and length != len(raw):
             raise provider_lists._invalid()
-    # A session cookie must not become another credential for a later page.
-    client.cookies.clear()
-    return provider_lists._decode(raw.decode('utf-8-sig')), remaining - len(raw)
+    return provider_lists._decode(raw.decode('utf-8-sig')), (tag, len(raw))
+
+
+def _safe_tags(prefix, private):
+    # Never turn a credential echoed by the provider into a request header.
+    return all(tag and not any(value in tag for value in private) for tag, _ in prefix)
 
 
 def _records(document, page, prior):
@@ -114,17 +144,30 @@ def residential(value, *, transport=None, cancelled=None):
     token, _, protocol = value.partition('\n')
     credentials(token, protocol)
     headers = {'Authorization': 'Bearer ' + token, 'Accept': 'application/json', 'Accept-Encoding': 'identity'}
-    deadline, remaining = time.monotonic() + 30, provider_lists._LIMIT
+    budget = _Budget(cancelled, time.monotonic() + 30)
     identities, names, rows = set(), set(), []
+    prefix, private, retried = [], {token}, False
     prior = None
     try:
         with httpx.Client(transport=transport, headers=headers, timeout=6, trust_env=False,
                           follow_redirects=False) as client:
             for page in range(1, _MAX_PAGES + 1):
-                data, remaining = _page(client, page, remaining, deadline, cancelled)
+                try:
+                    data, validator = _page(client, page, budget)
+                except (httpx.ReadError, httpx.ReadTimeout, httpx.RemoteProtocolError):
+                    if retried or not prefix or not _safe_tags(prefix, private):
+                        raise
+                    # Count the failed GET and all prefix checks inside the
+                    # existing request limit. Never retry a second failure.
+                    total, size = prior
+                    if (total + size - 1) // size + page > _MAX_PAGES:
+                        raise
+                    retried = True
+                    data, validator = _page(client, page, budget)
                 records, prior, complete = _records(data, page, prior)
                 for record in records:
                     item = _account(record, token, protocol)
+                    private.update((record['hash'], record['username'], record['password']))
                     if item.identity in identities or item.entry.key in names:
                         raise provider_lists._invalid()
                     names.add(item.entry.key)
@@ -133,9 +176,18 @@ def residential(value, *, transport=None, cancelled=None):
                         rows.append(item)
                 if complete:
                     break
+                if not retried:
+                    prefix.append(validator)
             else:
                 raise personal.PersonalError('provider_limit')
-        _check(cancelled, deadline)
+            if retried:
+                # A page tag says nothing about the other pages. Verify
+                # every earlier page at its own URL after reading the tail.
+                if not _safe_tags(prefix, private):
+                    raise provider_lists._invalid()
+                for page, validator in enumerate(prefix, 1):
+                    _page(client, page, budget, verify=validator)
+        budget.check()
         if not rows:
             raise personal.PersonalError('provider_empty')
         return Inventory(rows, len(identities) - len(rows))

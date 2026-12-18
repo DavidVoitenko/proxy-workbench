@@ -1442,6 +1442,51 @@ Changing a selection or pin, switching to comparison or clearing the
 panel discards the replay option and any pending result. Verify a single
 exchange again to restore it.
 
+### Replay one entry from a series
+
+Use 2–32 distinct [saved exchanges](#record-and-review-one-exchange)
+from your own service. Each file holds one GET and is at most 4 KiB.
+Numbering starts at 1 in the order you add the files. The placeholder
+times cannot establish recording order. JSON and text may be mixed.
+Keep the original HAR digest and independently approved body digest
+for **each** file. A duplicate recording or a failed check anywhere in
+the series blocks the replay.
+
+1. In **Results → Inspect saved exchanges**, choose the first HAR and
+   fill in its two digests and body format. Leave comparison off.
+2. Click **Add exchange to series** for each additional HAR and supply its
+   details. **Remove last exchange** undoes the last addition.
+3. Click **Verify series**. Check the numbered table, choose **Entry to
+   replay** and inspect that response. Click **Replay offline and download**
+   and confirm the entry number, format and size. Cancellation keeps the
+   series available. Entry 2 downloads as **response-2.json** or **response-2.txt**.
+4. Check the entry number, HTTP status and SHA-256 verification in the
+   result. Changing the entry discards a pending download. Changing a file
+   or digest requires verifying the series again. **Clear** releases the series.
+
+Desktop rechecks the ordered set and selected number on each confirmed
+replay. The [single-download privacy and browser file rules](#replay-and-download-in-desktop)
+apply. One replay returns only the selected body, with its original line endings.
+
+For the CLI, repeat `--replay-series HAR HAR_SHA256 FORMAT BODY_SHA256`
+once per private file. Use `json` or `text` as the format. For example,
+with the four trusted values in shell variables, save the second response
+to a new private file with Desktop stopped.
+
+~~~sh
+proxy-workbench owner-har \
+  --replay-series first.har "$first_digest" json "$first_pin" \
+  --replay-series second.har "$second_digest" text "$second_pin" \
+  --entry 2 --confirm-replay --output response-2.txt
+~~~
+
+Exit 0 writes the exact bytes with mode 0600 and adds `entry` (2),
+`entries` (2) and `result` (`success`) to the
+[offline replay report](#replay-one-exchange-offline). Exit 2 indicates
+an invalid selection, missing confirmation, failed verification or file
+error. Existing files remain intact. Both interfaces use one in-memory
+GET and never contact the recorded service.
+
 ## Record a verified test response
 
 Use this option to check the language sent to a diagnostic page and

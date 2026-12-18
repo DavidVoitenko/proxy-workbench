@@ -17,6 +17,10 @@ The format follows Keep a Changelog and semantic versioning.
 - Save progress across CLI restarts for private node checks. Watch combined matches asynchronously and read annotated ProxyBroker reports.
 - Reuse verified assets after interrupted downloads. Check different client upgrades for individual recipients.
 - Download an approved HAR response from Desktop and filter private proxies using two completed IPv4 and IPv6 checks of the same site.
+- Show the first results earlier during streamed intake and reduce repeated cursor reads. Speed up overlapping search quotas and rare-country lookups with local GeoIP.
+- Recover a dropped IPRoyal Residential page when the server proves the earlier pages match. Retry selected SSH connection timeouts before GET.
+- Check all original services before exporting a private Android pool. Compare interrupted transfers with stored DNS evidence and replay one approved entry in an offline HAR series.
+- Review a signed region, local DNS binding and mirrors together before changing a mirror list.
 
 ## [3.2.0b7] Preview
 

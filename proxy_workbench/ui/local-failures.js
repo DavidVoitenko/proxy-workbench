@@ -399,7 +399,11 @@
     const label = evidenceLabel(code);
     return label.startsWith('workspace.') ? evidenceLabel('coverage') : label;
   }
-  function evidenceSummary({combined_diagnosis:result, network_finding}) {
+  function readRange(read) {
+    return batchLabel('readRange', {count:fmt(read.attempts), low:fmt(read.min_bytes),
+      high:fmt(read.max_bytes), limit:fmt(read.limit_bytes)});
+  }
+  function evidenceSummary({combined_diagnosis:result, network_finding, connection_failed_item}) {
     const area = node('section');
     area.dataset.combinedDiagnosis = result.finding;
     if (result.finding === 'unknown') {
@@ -408,6 +412,8 @@
         node('ul', '', ...Array.from(gaps, gap => node('li', '', gap))));
       if (['internet_connection', 'dns_failure'].includes(network_finding))
         area.append(node('p', 'hint', evidenceLabel(network_finding)));
+      if (connection_failed_item)
+        area.append(node('p', 'hint', text('item') + ' ' + fmt(connection_failed_item) + ' · ' + text('pairedConnection')));
     } else {
       if (result.reasons.length || !Object.hasOwn(httpsLabels, result.finding)) throw new Error();
       area.append(node('strong', '', evidenceLabel('matched', {number:fmt(result.target + 1)})),
@@ -418,6 +424,19 @@
       else if (result.finding === 'passed')
         area.append(node('p', '', 'HTTP ' + result.http_status + ' · ' + evidenceLabel('passed')));
       else addHttpsStage(area, result);
+    }
+    const read = result.transfer;
+    if (read) {
+      area.append(node('p', '', readRange(read)),
+        node('p', 'hint', evidenceLabel('transferCounts', {jobs:fmt(read.jobs), paths:fmt(read.paths),
+          controls:fmt(read.control_times), tolerance:fmt(read.tolerance_bytes)})));
+      if (read.min_direct_bytes != null)
+        area.append(node('p', '', evidenceLabel('directMinimum', {bytes:fmt(read.min_direct_bytes)})));
+      if (result.stage === 'transfer') {
+        if (read.min_completed_bytes != null)
+          area.append(node('p', '', evidenceLabel('peerMinimum', {bytes:fmt(read.min_completed_bytes)})));
+        area.append(node('p', '', evidenceLabel('transferRepeat')));
+      }
     }
     if (result.dns_rows.length)
       area.append(node('p', 'hint', evidenceLabel('rows', {rows:numbers(result.dns_rows)})));
@@ -645,8 +664,7 @@
         const read = row.interruption;
         if (read) {
           if (read.finding !== win.finding) item.append(node('div', '', batchSignal(read.finding)));
-          item.append(node('div', '', batchLabel('readRange', {count:fmt(read.attempts), low:fmt(read.min_bytes),
-            high:fmt(read.max_bytes), limit:fmt(read.limit_bytes)})));
+          item.append(node('div', '', readRange(read)));
           if (read.direct_body) item.append(directRead(read));
           else if (read.direct_status) item.append(node('div', 'hint', batchLabel('directStatus', {status:read.direct_status})));
         }

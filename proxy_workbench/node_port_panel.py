@@ -498,7 +498,9 @@ class Panel:
         try:
             profile = node_port._execute(args, emit=observe, cancelled=cancelled)
             with self.lock:
-                if cancelled():
+                # Mixed exports check the receipt deadline on every probe and
+                # retire the batch when probing starts. Local checks keep it.
+                if cancelled() or (android and not args.mixed and not self.batch.valid(app)):
                     raise VpnError('stale_review')
                 if not isinstance(profile, vpn_core.PrivateConfig):
                     return dict(ok=False, state='android_failed' if android else 'tun_failed')

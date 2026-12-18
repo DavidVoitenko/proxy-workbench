@@ -72,7 +72,7 @@ class CLI(unittest.TestCase):
         self.assertEqual(self.cli(expected=2)['code'], 'confirmation_used')
         self.mode = ['--from-check', done['checked_receipt'], '--android-pool', '3',
                      '--output', str(self.home / 'pool')]
-        self.assertEqual(self.cli(expected=2)['code'], 'single_target_required')
+        self.assertEqual(self.cli()['pool_rows'], [3])
         self.args[-1] = names[0]
         self.assertEqual(self.cli(expected=2)['code'], 'resume_changed')
         self.assertEqual(self.get.call_count, 8)
@@ -151,7 +151,7 @@ class Desktop(unittest.TestCase):
     check = desktop.MixedPanel.check
     review = desktop.MixedPanel.review
 
-    def test_cannot_export_or_switch_when_second_service_refuses_port(self):
+    def test_pool_needs_original_targets_and_refusal_retires_selection(self):
         desktop.MixedPanel.setUp(self)
         self.spec['target'] = _TARGET
         saved = self.check(self.review())
@@ -160,7 +160,7 @@ class Desktop(unittest.TestCase):
             self.assertNotIn(marker, json.dumps(saved))
         self.get.reset_mock()
         export = dict(batch=batch, sources=self.sources, rows='3')
-        self.assertEqual(self.request('android_preview', target=_TARGET, **export)['code'], 'single_target_required')
+        self.assertEqual(self.request('android_preview', target=_TARGET, **export)['pool_rows'], [3])
         self.assertEqual(self.request('android_preview', target=_NAMES[0], **export)['code'], 'resume_changed')
         self.get.assert_not_called()
         port = self.review('from_row', batch=batch, serve='2')
@@ -291,7 +291,7 @@ class Loopback(unittest.TestCase):
         approve(check)
         choices = button('Review this node in Gateway')
         expect(choices).to_have_count(2, timeout=15000)
-        expect(button('Android pool')).to_be_hidden()
+        expect(button('Android pool')).to_be_visible()
         self.assertEqual(self.origin.requests, [(name, None) for name in _NAMES] * 2)
         area.get_by_label('Your HTTPS hostname').fill(_NAMES[0])
         expect(button('Android pool')).to_be_hidden()

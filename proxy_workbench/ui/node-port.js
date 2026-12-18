@@ -142,11 +142,11 @@
     el('label', '', addressLabel, address), el('label', '', platformLabel, platform), previewTun, closeTun));
   const androidOpen = button(() => {
     if (busy || running() || !latest || latest.stale || !canAndroid()) return;
-    const available = latest.rows.filter(r => r.result === 'passed' && r.protocol === 'trojan');
-    if (!available.length) return;
+    const available = latest.rows.filter(androidCandidate);
     android = {batch:latest.batch};
     tun = null;
-    androidRows.value = available.map(r => r.row).join(',');
+    androidRows.placeholder = available.map(r => r.row).join(',');
+    androidRows.value = mixed() && multiple() ? '' : androidRows.placeholder;
     reset();
     androidRows.focus();
   });
@@ -204,9 +204,11 @@
   }
   let latest = null;
   const canExport = () => !latest?.subscription && latest?.can_select !== false && (latest?.files || 1) === 1 + (additional().add_conf?.length || 0);
-  const canAndroid = () => latest?.mixed
-    ? mixed() && latest.can_select && !multiple() && !latest.rows.some(row => row.checks)
-    : !subscription() && canExport();
+  const androidCandidate = row => row.protocol === 'trojan' && row.result === 'passed' &&
+    (row.checks?.length || 1) === target.value.split(',').length;
+  const canAndroid = () => latest?.rows.some(androidCandidate) && (latest.mixed
+    ? mixed() && latest.can_select
+    : !subscription() && canExport());
   include.addEventListener('change', () => {
     renderResultsRows();
     if (include.checked && !busy) request('status');
@@ -399,8 +401,7 @@
     filesHint.textContent = text(conflict ? 'singleFile' : 'filesHint');
     if (!token) fileSummary.replaceChildren();
     fileSummary.hidden = !fileSummary.childElementCount;
-    androidOpen.hidden = exporting || !!token || running() || !latest || latest.stale || !canAndroid() ||
-      !latest.rows.some(r => r.result === 'passed' && r.protocol === 'trojan');
+    androidOpen.hidden = exporting || !!token || running() || !latest || latest.stale || !canAndroid();
     androidOpen.textContent = text('androidOpen');
     androidOpen.disabled = busy;
     if (!android) androidFields.remove();

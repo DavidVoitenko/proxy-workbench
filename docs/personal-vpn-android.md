@@ -24,6 +24,12 @@ destination restrictions. When you allow the VPN, other apps can send
 traffic to any destination through the selected server. Use dedicated
 credentials and a secure local transfer.
 
+For [a mix of files and subscriptions](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop)
+you can check up to eight HTTPS services that you control. Keep their order
+when you export. Every selected row must pass all the services again before
+Workbench creates the file. One refusal stops the export. Workbench sends
+only the pool entries to the file. The service list stays on the computer.
+
 In the private node panel, run a check. Choose **Android pool**, review the
 passed Trojan rows, and enter their numbers in import order, e.g. `2,1`.
 Choose **Review Android pool**. Confirm ownership, credential export and

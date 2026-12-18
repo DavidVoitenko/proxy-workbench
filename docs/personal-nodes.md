@@ -845,7 +845,7 @@ own nodes, subscriptions and HTTPS services.
    steps again. **Fetch again and open checked port** rechecks every service
    on that row alone. Only if all pass can you [connect your application](#check-nodes-in-desktop)
    to the temporary loopback port. [Android pool](#export-a-checked-mix-of-files-and-subscriptions-in-desktop)
-   requires a mixed check with one service and passed Trojan rows.
+   lets you select Trojan/TLS rows that passed every listed service.
 
 Keep the same files, order, digests, service names, core, network and local
 policy. Re-enter the inputs after a reload. Each approval lasts up to
@@ -1150,9 +1150,9 @@ files contributing only duplicates. There is no background refresh.
 ## Send approved rows to Workbench VPN for Android
 
 Select **Android pool** after checking your private nodes in Desktop.
-Only passed Trojan rows can be selected. To prepare the same transfer
-in a terminal use `node-port --android-pool 2,1` with your existing
-files, target and a new private output folder. Follow the
+Choose only Trojan/TLS rows that passed all your services. For local
+files, use `node-port --android-pool 2,1` in a terminal with the same
+files, ordered targets and a new private output folder. Follow the
 [preview and approval steps](personal-vpn-android.md#export-from-workbench).
 The file contains plaintext credentials for a device VPN. It carries
 no per-service restrictions. Reordering the rows requires a new preview.
@@ -1160,13 +1160,13 @@ no per-service restrictions. Reordering the rows requires a new preview.
 ### Export a checked mix of files and subscriptions in Desktop
 
 1. Run the [mixed check](#mix-files-and-subscriptions-in-desktop) in
-   **Gateway → Personal nodes** with one HTTPS service. A check with
-   several services cannot be used for this export. Keep the same sources,
-   pins and target. Choose **Android pool** and enter the combined
-   numbers of passed Trojan rows in import order, for example `2,1`.
-   You can also choose passed rows from an interrupted check.
+   **Gateway → Personal nodes** with one to eight HTTPS services you
+   operate. Keep the same sources, pins and service order. Choose
+   **Android pool** and enter the combined numbers of Trojan/TLS rows
+   in import order, for example `2,1`. If the check was interrupted,
+   only rows that already passed every service are eligible.
 2. Choose **Review Android pool**. Verify the order, numbered files,
-   subscription hosts, SHA-256 values, service and direct GET count.
+   subscription hosts, SHA-256 values, services and direct GET count.
    Approve **Fetch lists for review** (**Fetch list for review** for
    one subscription). Each publisher sees your IP. This step checks
    the response digests and compatibility without contacting nodes.
@@ -1175,8 +1175,9 @@ no per-service restrictions. Reordering the rows requires a new preview.
    Separately confirm that Android can route other destinations and
    that `pool.txt` will contain readable passwords. Choose **Recheck
    and download pool.txt**. Desktop reads every source again and checks
-   the selected nodes in order. All must pass before the requesting
-   tab receives the file.
+   each selected node from the first service onward. For two nodes
+   and two services, review up to four HTTPS checks. If any check
+   fails, the tab receives no file.
 
 The first new node probe consumes the original check even if the export
 fails. Both approvals and the download must fit within the original
@@ -1186,10 +1187,10 @@ and delete the transfer copy.
 ### Export a checked mix of files and subscriptions from the CLI
 
 Complete the [mixed CLI check](#mix-files-and-subscriptions-in-the-cli)
-for one HTTPS service you operate. In the example above, use
-`--target status.example.test` from the first preview onward. Keep the
-same `"$@"` arguments. Save `checked_receipt` privately as `CHECKED` and
-choose compatible Trojan rows from `available_rows`. Replace `2,1` with
+for one to eight HTTPS services you operate. Keep the same `"$@"`
+arguments, including the exact `--target` order. Save `checked_receipt`
+privately as `CHECKED` and choose compatible Trojan/TLS rows from
+`available_rows`. Replace `2,1` with
 their combined numbers in the order you want on Android. Choose a new
 private output directory.
 
@@ -1198,15 +1199,17 @@ set -- "$@" --from-check "${CHECKED:?}" --android-pool 2,1 --output ./private-an
 proxy-workbench "$@"
 ```
 
-Verify the sources, target and `pool_rows`. Save the offline preview's
+Verify the sources, ordered targets and `pool_rows`. Save the offline preview's
 `confirm` as `GET_APPROVAL`. Approve one direct GET per subscription.
 
 ```sh
 proxy-workbench "$@" --confirm-owner --confirm-credentials --confirm "${GET_APPROVAL:?}"
 ```
 
-Check the selected rows, their source locations and duplicates. Save the
-new `confirm` as `POOL_APPROVAL`. Only proceed if you approve saving
+Check the selected rows, their source locations and duplicates. The
+example with two rows and two services should show `requests` of 4,
+plus one `direct_gets` request per subscription. Save the new `confirm`
+as `POOL_APPROVAL`. Only proceed if you approve saving
 plaintext VPN credentials without destination restrictions.
 
 ```sh
@@ -1215,9 +1218,10 @@ proxy-workbench "$@" --confirm-owner --confirm-credentials \
 ```
 
 Workbench reads all sources again, checks every response digest and
-retests the selected rows in order against the approved service. Only
-if all pass does it write `private-android/pool.txt`. The file contains
-only the selected node links. The first new probe consumes the receipt
+retests every service on each selected node in order. Only if all pass
+does it write `private-android/pool.txt`. It includes just the selected
+Trojan/TLS entries, without subscription URLs, source paths, service
+lists or routes. The first new probe consumes the receipt
 for export, continuation and port selection. The original five-minute
 deadline applies through publication.
 
@@ -1336,8 +1340,15 @@ and Chrome each resume at the second service and recheck both names
 before opening a port on the selected Trojan row. HTTP CONNECT and
 SOCKS5 clients receive HTTP 204 through the Desktop port. The test
 fixture uses loopback addresses and a disposable CA. Simulated cases
-cover eight names, changed responses, refusal, replay and the single
-service limit for mixed Android exports.
+cover eight names, changed responses, refusal, replay and the requirement
+to keep the original service list for a mixed Android export.
+
+The [multi-service Android export tests](../tests/test_mobile244.py)
+use the same loopback setup. The CLI and Chrome recheck two services on
+the selected Trojan/TLS row. They verify the exact transfer file and
+withhold it when the second service returns HTTP 429. Simulated checks
+cover eight services, incomplete rows, timeouts and expiry. The tests
+end at file delivery on the computer.
 
 The [sing-box import tests](../tests/test_group240.py) compare all six
 types with Clash rows and exported outbounds. They check the same mixed

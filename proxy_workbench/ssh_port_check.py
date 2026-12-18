@@ -12,6 +12,7 @@ _RESULTS = {
     'failed',
     'blocked',
     'timeout',
+    'connect_timeout',
     'target_unavailable',
     'auth_failed',
     'tls',
@@ -35,6 +36,7 @@ def valid(row):
         and row['result'] in _RESULTS
         and (status is None or type(status) is int and 100 <= status <= 599)
         and (row['result'] != 'passed' or status == 200)
+        and (row['result'] != 'connect_timeout' or status is None and row['bytes'] == 0)
         and type(row['ms']) is int
         and 0 <= row['ms'] <= 86400000
         and type(row['bytes']) is int
@@ -51,11 +53,17 @@ async def measure(plan, port, password, current):
     host = plan['label'] or plan['address']
     url = f'https://{host}:{plan["service"]}/'
 
-    tls_failed = False
+    tls_failed = connecting = False
 
     async def trace(event, info):
         # HTTPX may wrap TLS failures as ConnectError. Keep only the stage.
-        nonlocal tls_failed
+        nonlocal tls_failed, connecting
+        # A read timeout can lose the entire sample, including its status.
+        # Require positive evidence of a dial or TLS handshake before GET.
+        if event.endswith(('.connect_tcp.started', '.start_tls.started')):
+            connecting = True
+        elif event.endswith(('.connect_tcp.complete', '.start_tls.complete', '.send_request_headers.started')):
+            connecting = False
         if event.endswith('.start_tls.failed'):
             tls_failed = True
         if event.endswith('.connect_tcp.started') and (
@@ -112,6 +120,9 @@ async def measure(plan, port, password, current):
         result = 'timeout'
     except (ValueError, OSError, RuntimeError):
         result = 'failed'
+    if (result == 'timeout' and connecting and not sample.get('headers_sent')
+            and sample.get('status') is None and not sample.get('bytes')):
+        result = 'connect_timeout'
     return {
         'result': result,
         'status': sample.get('status'),

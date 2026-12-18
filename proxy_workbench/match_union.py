@@ -18,20 +18,60 @@ def _reserve(batch, min_per_job, ranked):
             if len(owners) == required:
                 return owners
 
-    def assign(job, visited):
-        # A path visits each job at most once, even for a quota of 1000.
-        visited.add(job)
-        for row in candidates[job]:
+    # The snapshot has at most 1000 rows. Give each occurrence a bit in
+    # original candidate order, so visiting an owner can skip all copies
+    # of its addresses in every list without rescanning long prefixes.
+    addresses = []
+    positions = {}
+    slots = {}
+    for job, rows in candidates.items():
+        start = len(addresses)
+        for row in rows:
             address = row['proxy']
+            positions[address] = positions.get(address, 0) | (1 << len(addresses))
+            addresses.append(address)
+        size = len(addresses) - start
+        if size < min_per_job:
+            return None
+        slots[job] = ((1 << size) - 1) << start
+    if len(positions) < required:
+        return None
+
+    held = dict.fromkeys(candidates, 0)
+    for address, job in owners.items():
+        held[job] |= positions[address]
+
+    def assign(job):
+        path = []
+        blocked = held[job]
+        while True:
+            available = slots[job] & ~blocked
+            if not available:
+                if not path:
+                    return False
+                # A failed branch stays visited for the rest of this search.
+                job, _, _ = path.pop()
+                continue
+            # The lowest remaining bit is the next edge in the same DFS.
+            address = addresses[(available & -available).bit_length() - 1]
             owner = owners.get(address)
-            if owner is None or (owner not in visited and assign(owner, visited)):
-                owners[address] = job
-                return True
-        return False
+            path.append((job, address, owner))
+            if owner is None:
+                break
+            job = owner
+            blocked |= held[job]
+
+        # Commit only a complete path, starting with the free address.
+        for job, address, owner in reversed(path):
+            if owner is not None:
+                held[owner] &= ~positions[address]
+            held[job] |= positions[address]
+            owners[address] = job
+        return True
 
     for job, count in needed.items():
         for _ in range(count):
-            if not assign(job, set()):
+            if not assign(job):
                 return None
     return owners
 

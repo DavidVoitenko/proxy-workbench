@@ -24,16 +24,20 @@ _KEEP_POSSIBLY_REUSED = r"""
              ELSE 1 END"""
 
 
+def _country_filter(countries, geo):
+    # Legacy values need Python strip/upper and possibly a GeoIP lookup.
+    marks = ','.join('?' * len(countries))
+    fallback = ' OR c.country IS NULL' if geo else ''
+    return f"(c.country NOT GLOB '[A-Z][A-Z]' OR c.country IN ({marks}){fallback})"
+
+
 def _member_query(conn, job, geo):
     flags = job.scope.filters
     conditions = [quick_find._owned_member_sql(conn)]
     params = [job.collection_id]
     countries = flags['countries']
     if countries:
-        # Legacy values need Python strip/upper and possibly a GeoIP lookup.
-        marks = ','.join('?' * len(countries))
-        fallback = ' OR c.country IS NULL' if geo else ''
-        conditions.append(f"(c.country NOT GLOB '[A-Z][A-Z]' OR c.country IN ({marks}){fallback})")
+        conditions.append(_country_filter(countries, geo))
         params.extend(countries)
     protocol = flags['protocol']
     if protocol not in (None, 'all'):
@@ -43,28 +47,67 @@ def _member_query(conn, job, geo):
     return ' AND '.join(conditions), params
 
 
-def _rare_members(conn, queue, countries, condition, params):
+def _geo_range(conn, queue, countries):
+    # The country index omits every address without a declaration. When
+    # the job covers much of the workspace, scan the canonical index
+    # first and keep every possible GeoIP match, including gaps. Rowids
+    # identify addresses only inside this read transaction.
+    if not conn.execute('SELECT 1 FROM candidate_meta LIMIT 1 OFFSET 255').fetchone():
+        return None
+    total, = conn.execute('SELECT count(*) FROM (SELECT 1 FROM endpoints LIMIT 16385)').fetchone()
+    if total > 16384 or not conn.execute(
+            "SELECT 1 FROM job_item WHERE job_id=? AND state IN ('done','partial') LIMIT 1 OFFSET ?",
+            (queue.id, max(255, total // 2 - 1))).fetchone():
+        return None
+    rows = conn.execute(f"""SELECT e.rowid FROM endpoints e LEFT JOIN candidate_meta c ON c.proxy=e.canonical
+                            WHERE {_country_filter(countries, True)} LIMIT 257""", countries)
+    ids = tuple(row[0] for row in rows)
+    if len(ids) > 256:
+        return None
+    where = f"e.rowid IN ({','.join('?' * len(ids))})" if ids else '0'
+    return f'endpoints e {_MEMBER_JOINS}', where, ids
+
+
+def _rare_members(conn, queue, countries, condition, params, geo, *, keyed=False):
     """Reject unrelated job items before visiting addresses and measurements."""
     # The ranked query binds seven extra values (two job IDs, network,
-    # measurement key and deadline) in addition to both country predicates.
-    if len(countries) + len(params) + 7 > conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER):
+    # measurement key and deadline) in addition to the range and filters.
+    available = conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - len(params) - 7
+    if len(countries) > available:
         return None
-    # Only build a list when the entire country range, including
-    # noncanonical labels, is at most a quarter of the completed queue.
-    if not conn.execute("SELECT 1 FROM job_item WHERE job_id=? AND state IN ('done','partial') "
-                        "LIMIT 1 OFFSET 1023", (queue.id,)).fetchone():
-        return None
+    # A missing index or a wide bucket needs no further queue probe.
     rare = quick_find._rare_country_range(conn, countries, 'c.proxy IS NOT NULL', (), 64)
     if rare is None:
         return None
     source, _, where, values = rare
+    if geo:
+        # The index is only a cost estimate here, never an exclusion.
+        possible = _geo_range(conn, queue, countries)
+        if possible is None:
+            return None
+        source, where, values = possible
+        if len(values) > available:
+            return None
+    elif not keyed and not conn.execute(
+            "SELECT 1 FROM job_item WHERE job_id=? AND state IN ('done','partial') LIMIT 1 OFFSET 255",
+            (queue.id,)).fetchone():
+        return None
+    # An empty collection range cannot match even a legacy item. Avoid
+    # walking the job for an empty IN list. Otherwise point lookups need
+    # the item-key check already made for the canonical prefix.
     bindings = (queue.id, *values, *params)
+    scope = f"{where} AND m.collection_id=?"
+    if keyed or not conn.execute(f"SELECT 1 FROM {source} WHERE {scope} LIMIT 1", (*values, params[0])).fetchone():
+        tables = f'{source} CROSS JOIN job_item j ON j.item_id=e.id AND j.endpoint_id=e.id'
+        filters = f"j.job_id=? AND j.state IN ('done','partial') AND {scope} AND {condition}"
+        return tables, filters, bindings
     # Legacy queues can have several item IDs for one endpoint. Filter on
     # endpoint_id and keep every original item for observation checks.
-    tables = """job_item j CROSS JOIN endpoints e ON e.id=j.endpoint_id
-                CROSS JOIN candidate_meta c ON c.proxy=e.canonical"""
+    join = 'LEFT' if geo else 'CROSS'
+    tables = f"""job_item j CROSS JOIN endpoints e ON e.id=j.endpoint_id
+                 {join} JOIN candidate_meta c ON c.proxy=e.canonical"""
     filters = f"""j.job_id=? AND j.state IN ('done','partial') AND j.endpoint_id IN (
-                   SELECT e.id FROM {source} WHERE {where} AND m.collection_id=? AND {condition})"""
+                   SELECT e.id FROM {source} WHERE {scope} AND {condition})"""
     return tables, filters, bindings
 
 
@@ -110,7 +153,7 @@ def _shortlist(conn, queue, bindings, valid_after, poll_at, maximum):
     return '', tail, bindings + selected
 
 
-def _member_rows(conn, queue, condition, params, limit, filled, prefilter=None, countries=()):
+def _member_rows(conn, queue, condition, params, limit, filled, prefilter=None, countries=(), geo=None):
     """Walk a short canonical prefix first on large, endpoint-keyed queues."""
     columns = 'j.endpoint_id,e.canonical,c.country,j.observation_id'
     filters = f"""
@@ -149,8 +192,8 @@ def _member_rows(conn, queue, condition, params, limit, filled, prefilter=None, 
             bindings += (edge[0],)
     # Keep the early exit for a reused prefix. Only probe the country
     # index if more addresses are needed and no result shortlist won.
-    if countries and plan is None:
-        rare = _rare_members(conn, queue, countries, condition, params)
+    if countries and plan is None and (large or limit > 64):
+        rare = _rare_members(conn, queue, countries, condition, params, geo, keyed=bool(edge))
         if rare is not None:
             tables, predicate, values = rare
             if edge:
@@ -472,7 +515,7 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sor
                                            current=current):
         return None
     condition, params = _member_query(wb.conn, job, geo)
-    countries = () if geo else job.scope.filters['countries']
+    countries = job.scope.filters['countries']
     # The cutoff affects only expiry. Future observations and access policy
     # are evaluated against the actual snapshot time, not the requested TTL.
     valid_after = now + min_valid_seconds
@@ -518,7 +561,7 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sor
         prefilter = None
         if current and min_valid_seconds and not fastest and sqlite3.sqlite_version_info >= (3, 38):
             prefilter = (valid_after, now if poll is not None else None, max_latency_ms)
-        rows = _member_rows(wb.conn, queue, condition, params, limit, filled, prefilter, countries)
+        rows = _member_rows(wb.conn, queue, condition, params, limit, filled, prefilter, countries, geo)
         for selected, window in _windows(wb.conn, queue, geo, valid_after, filled, rows, current,
                                          first=limit if current and not fastest else 64,
                                          maximum=None if fastest else max_latency_ms,
@@ -541,7 +584,7 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sor
                     and wb.conn.execute("SELECT 1 FROM job_item WHERE job_id=? AND state IN ('done','partial') "
                                         "LIMIT 1 OFFSET ?", (queue.id, max(32, 2 * limit) - 1)).fetchone()):
                 target = min(want, limit)
-                rare = _rare_members(wb.conn, queue, countries, condition, params) if countries else None
+                rare = _rare_members(wb.conn, queue, countries, condition, params, geo) if countries else None
                 hints = _ranked_queue(wb.conn, queue, condition, params, identity, now, poll, max_latency_ms,
                                       valid_after, target, rare)
                 if hints is not None:

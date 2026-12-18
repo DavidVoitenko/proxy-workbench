@@ -42,7 +42,7 @@ carries the Bearer token. Workbench constructs each page URL itself,
 requests 20 rows per page and discards any returned cookies. It never
 uses a reply to choose an API or proxy destination.
 
-Limits per read are 1,000 rows including exhausted accounts, 50 pages,
+Limits per read are 1,000 rows including exhausted accounts, 50 requests,
 4 MiB and a 30-second budget. Workbench verifies page bounds, totals,
 unique sub-user hashes, usernames and nonnegative traffic readings. It
 uses the provider's sub-user hash as the identity, independently of the
@@ -50,9 +50,27 @@ legacy numeric ID. Only a digest of that identity is kept in the index.
 A provider pause covers both protocol choices for the same token in
 this app session. See [delays and the calendar](provider-adapters.md#provider-refresh-calendar).
 
+### If a Residential download stops
+
+During a preview or refresh, Workbench can retry one interrupted page
+after the first. It discards the broken response and requests that page
+in full. This requires a safe, strong ETag from every preceding page and
+room for the retry and all checks within the same limits. Even bytes from
+the interrupted response count toward the limit.
+
+After reading the remaining pages, Workbench sends a conditional GET for
+each earlier page. Each must return HTTP 304 with its original strong ETag.
+The check covers individual pages. It cannot guarantee that the provider
+froze the entire list during the read. If a check fails, the connection
+breaks again or the provider requests a pause, saved logins stay unchanged.
+Once any pause ends, choose **Preview list** or **Refresh IPRoyal Residential**
+again to start from page one. No partial pages survive the operation.
+
 The [integration checks](../tests/test_royal241.py) use synthetic accounts.
 A [loopback HTTPS test](../tests/test_royal_tls241.py) exercises two pages,
-a cookie and an interrupted response. Live service access was not tested.
+a cookie and an interrupted response. The [recovery tests](../tests/test_iproyal244.py)
+exercise conditional reads over loopback HTTPS and the Desktop controls.
+Live service access and support for strong ETags were not tested.
 
 ## IPRoyal Datacenter
 

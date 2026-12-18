@@ -1556,14 +1556,18 @@ service while others passed points to the service or its gateway.
 With incomplete evidence the panel lists the gaps and withholds advice.
 If independent saved checks also show a recent connection loss or DNS
 failure across all paths, the panel reports that separately. This
-network observation comes from the saved jobs alone.
+network observation comes from the saved jobs alone. When only one proxy
+failed to connect to every service and all peers and the direct check
+passed, its original queue number appears separately.
 
 The authenticated Desktop endpoint is `POST /api/results/service-evidence`.
 Send the complete `job_id` from the local job list, `dns_history` and
 `dns_approved`. The latter two fields are the original JSON texts.
 The endpoint accepts no file paths or URLs. Its response contains
 `combined_diagnosis` with codes and numeric details and, when available,
-a separate `network_finding`. The interface supplies the localized
+a separate `network_finding` or `connection_failed_item`. In the CLI, read
+`diagnosis.finding` and, for a single connection failure, `diagnosis.failed_item`.
+The interface supplies the localized
 explanation. The response omits identifiers, names, addresses, absolute
 times and raw records.
 
@@ -1593,7 +1597,8 @@ The combined finding requires all of the following.
 
 - The approved name identifies exactly one HTTPS service in the saved
   profile. Its own direct check and the repeated proxy attempts give a
-  consistent [HTTPS comparison](#compare-https-paths-for-each-service).
+  consistent [HTTPS comparison](#compare-https-paths-for-each-service)
+  or meet the [transfer criteria](#compare-saved-transfers-with-dns) below.
 - Each DNS entry for that job falls between the first saved measurement
   and the end of its direct check, inclusive. Another job or an unlabelled
   entry in that interval makes the association uncertain.
@@ -1611,6 +1616,32 @@ batch and DNS findings keep their separate scopes. They cannot establish
 which IP a connection used or why a DNS answer differed. The command
 accepts original DNS history only for this comparison. It sends no
 request and cannot be combined with direct-check options.
+
+#### Compare saved transfers with DNS
+
+Use the same files and command for an interrupted HTTPS download from
+your own first service. Desktop shows the byte range and the number of
+checks. In the CLI, look for `combined_diagnosis.stage` equal to `transfer`.
+A `proxy_paths` finding means all proxy paths repeatedly stopped within
+the same range. For `path`, only the path at `failed_item` in the selected
+queue stopped repeatedly. All other paths completed longer responses.
+
+The DNS comparison covers the selected job only. The read history uses
+the existing [repeat criteria](#did-the-same-download-stop-at-the-same-byte-count-again)
+across the entire sequence. It requires the same set of at least three
+distinct proxy hosts, two or more attempts per service, other services
+passing and at least two distinct direct check times. Every job must
+also have a saved [direct body check](#measure-a-direct-response-body-once)
+that completed with HTTP 200 beyond the **largest** interrupted read in
+the sequence. The latest window must still be fresh.
+
+For example, for twelve reads stopping at 500–505 bytes across two jobs,
+a complete 700-byte direct response in each job supports the comparison.
+One direct body of 505 bytes or a status alone leaves the finding
+`unknown`. Read `transfer.min_bytes`, `max_bytes`, `tolerance_bytes`,
+`limit_bytes` and, when available, `min_direct_bytes`. These counts may
+still appear when DNS records disagree or the spread exceeds the tolerance.
+They describe observed reads and cannot establish why a transfer stopped.
 
 ### Import a DNS Lab comparison
 

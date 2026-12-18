@@ -8,7 +8,8 @@ A preset cannot supply a target, proxy, resolver address, tunnel, route,
 header or command. An optional [DNS Lab reference](#dns-lab-reference)
 can name a locally approved DoT or DoH selection for a separate lab run.
 A country can also recommend [asset mirrors](#choose-asset-mirrors-by-country).
-Changing the local download order needs separate approval.
+Changing the local download order requires explicit approval, either on its
+own or [together with the check and DNS Lab settings](#prepare-a-country-for-checks-assets-and-dns-lab).
 
 ## Review and install
 
@@ -56,8 +57,8 @@ python -m proxy_workbench.region_presets select --data ./data --public-key "$PUB
 shape as `show`. It never persists an active country. The caller should compare
 the revision with the one reviewed, stop on a change and apply only the five
 values under `options` to a scan. If present, `dns_lab` appears alongside
-`options`. Only [DNS Lab](dns-lab.md#run-a-regional-dns-selection) uses that
-reference, with its own approval. The warning is plain display text. Never evaluate it
+`options`. To query that selection, [run DNS Lab](dns-lab.md#run-a-regional-dns-selection)
+with its own approval. The warning is plain display text. Never evaluate it
 as code or pass it to a shell. The command writes one JSON object to stdout.
 Exit 0 means success. Exit 2 returns a fixed error such as
 `{"error":"revision_not_newer"}`.
@@ -67,6 +68,57 @@ for review and `region_presets.select(data, country, public_key, confirmed=True,
 language="en")` for use. Refusals raise `PresetError` with a fixed `.code`.
 No country, language or profile fallback is applied. The optional `now`
 argument exists for deterministic tests.
+
+## Prepare a country for checks, assets and DNS Lab
+
+Use `prepare` when one installed country includes both `asset_mirrors` and
+`dns_lab`. First [provision the asset plan](#choose-asset-mirrors-by-country)
+with a different publisher key. Keep the signed file's SHA-256 from the
+operator in `RELEASE_SHA`. For the example below, revision 7 names `office`.
+Use the original device export, saved selection and CA from your
+[DNS Lab comparison](dns-lab.md#run-a-regional-dns-selection). Set
+`OFFICE_BINDING` to the trusted digest you kept at that time. A digest read
+from an untrusted copy of the selection cannot establish prior approval.
+
+```sh
+proxy-workbench region-presets prepare --data ./data --public-key "$PUBLIC_KEY" \
+  --country DE --revision 7 --sha256 "$RELEASE_SHA" \
+  --local-profile office personal-device.yaml selected-dns.json "$OFFICE_BINDING" \
+  --ca-file lab-ca.pem
+```
+
+The offline preview writes nothing. For a private device export containing a
+login, add `--confirm-credentials` to both commands. Use `--language ru` on
+both to read the signed warning in Russian. Review the country, revision,
+expiry, warning, both publisher fingerprints and the three effects.
+
+- `options` returns the five check settings for the caller. No active country
+  is saved and no scan starts.
+- `dns_lab` identifies the signed name and transport. Workbench verifies the
+  local binding to the device, loopback endpoint, transport and CA. This
+  does not measure availability or change the profile. A later DNS Lab run
+  still requires its own approval.
+- Compare `previous_mirrors` with `plan.mirrors`. Approval replaces the
+  **entire** asset mirror order while retaining `plan.version` and
+  `plan.catalog_sha256`. An identical list stays in place.
+
+To accept all three together, set `PREVIEW_SHA` to this `preview_sha256`.
+
+```sh
+proxy-workbench region-presets prepare --data ./data --public-key "$PUBLIC_KEY" \
+  --country DE --revision 7 --sha256 "$RELEASE_SHA" \
+  --local-profile office personal-device.yaml selected-dns.json "$OFFICE_BINDING" \
+  --ca-file lab-ca.pem --confirm-plan "$PREVIEW_SHA"
+```
+
+Use the returned settings only on `applied` or `unchanged`. Workbench
+rechecks the signed release, asset pins and DNS inputs under the regional
+install lock. The only persistent setting it changes is `asset-mirrors.json`.
+If validation or staging fails, the original plan remains in place. For
+`plan_changed`, review the inputs again. For `lab_binding_mismatch`, check
+the original local approval. Once the atomic replacement succeeds, a
+`directory_sync_failed` warning means you should verify it after restart.
+No download, DNS request, VPN activation or system network change occurs.
 
 ## Choose asset mirrors by country
 

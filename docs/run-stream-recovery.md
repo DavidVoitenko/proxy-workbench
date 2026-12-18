@@ -48,6 +48,29 @@
 откатывается. После продолжения уже записанный источник повторно не читается.
 Лимит адресов общий для всей очереди, включая добавленные позже списки.
 
+## Когда видны первые результаты
+
+Во время потокового задания службы первые результаты можно увидеть через
+`GET /v1/jobs/{id}?progress=true`, пока следующие списки ещё загружаются.
+Служба сохраняет результаты при достижении одной и четырёх завершённых
+проверок на всё задание. Если несколько ответов пришли одновременно,
+они могут появиться вместе. При возобновлении уже завершённые проверки
+входят в этот счёт. Затем действуют обычные правила записи партиями.
+
+При загрузке каждого списка программа объединяет до 256 строк в одну
+команду вставки SQLite и учитывает предел параметров текущего соединения.
+Повтор адреса в списке попадает в статистику дублей. Если один адрес
+пришёл из двух списков, сохраняются обе связи с источниками. В очереди
+адрес занимает одно место.
+
+В [локальной проверке](../tests/test_flow244.py) отдельное соединение
+увидело первый и четвёртый результаты до ответа второго источника.
+В сравнении на двух тестовых списках с 24 580 строками и 4100 разными
+адресами медиана времени до первого сохранённого результата сократилась
+с 1,37 до 0,57 секунды, до четвёртого — с 1,37 до 0,69 секунды.
+В каждой версии было пять запусков с имитацией обмена и 28 проверками
+по фильтру HTTP. Время всего задания почти не изменилось.
+
 ## Что сохраняется
 
 - `collection`: стоимость сбора (`requests`, `bytes`, `added`),
@@ -339,7 +362,7 @@ CLI сверяет оставшиеся адреса со следующими �
 ## Проверка
 
 ```sh
-python -m unittest tests.test_source243 tests.test_source242 tests.test_stream238 tests.test_queue234 tests.test_run_resume140
+python -m unittest tests.test_flow244 tests.test_source243 tests.test_source242 tests.test_stream238 tests.test_queue234 tests.test_run_resume140
 python -m unittest tests.test_run_stream_recovery tests.test_recovery227 tests.test_resume_recovery_127 tests.test_pipeline_find_pause tests.test_run_resume_129
 python -m unittest tests.test_run_feed_recovery130 tests.test_run_queue_cost131 tests.test_run_resume_cost131
 python -m unittest tests.test_run_unstable_resume131 tests.test_run_protocol_resume132 tests.test_run_batch_limit133 tests.test_run_start134 tests.test_run_eta135 tests.test_cli_run_eta136

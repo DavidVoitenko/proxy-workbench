@@ -267,6 +267,23 @@ def _exchange_selection(item):
                            item['text_sha256' if plain else 'fixture_sha256'], plain=plain)
 
 
+def review_exchange_series(items):
+    """Check every original and body before returning any numbered report."""
+    if type(items) is not list or not 2 <= len(items) <= har.MAX_FIXTURE_ENTRIES:
+        raise ValueError
+    reports = []
+    seen = set()
+    for item in items:
+        scope, report = _exchange_selection(item)
+        # Whitespace or object key order must not give a duplicate another number.
+        identity = har.recording_digest([scope, report])
+        if identity in seen:
+            raise ValueError
+        seen.add(identity)
+        reports.append(report)
+    return reports
+
+
 REPLAY_URL = 'https://replay.invalid/'
 
 
@@ -310,10 +327,23 @@ def replay_once(transport: httpx.MockTransport):
 
 def desktop_replay(payload):
     """Accept content only. A replay never opens a file or contacts the recorded endpoint."""
-    if (type(payload) is not dict or set(payload) != {'mode', 'before', 'confirm_replay'}
-            or payload['mode'] != 'replay' or payload['confirm_replay'] is not True):
+    if (type(payload) is not dict or payload.get('mode') != 'replay'
+            or payload.get('confirm_replay') is not True):
         raise ValueError
-    _, report = _exchange_selection(payload['before'])
+    if set(payload) == {'mode', 'before', 'confirm_replay'}:
+        _, report = _exchange_selection(payload['before'])
+    elif set(payload) == {'mode', 'series', 'entry', 'selection_sha256', 'confirm_replay'}:
+        items, entry = payload['series'], payload['entry']
+        reports = review_exchange_series(items)
+        if type(entry) is not int or not 1 <= entry <= len(reports):
+            raise ValueError
+        # Bind the confirmed position to the entire ordered list of original HAR pins.
+        selection = ''.join(item['har_sha256'] for item in items) + ':' + str(entry)
+        if payload['selection_sha256'] != hashlib.sha256(selection.encode('ascii')).hexdigest():
+            raise ValueError
+        report = reports[entry - 1]
+    else:
+        raise ValueError
     return replay_once(_replay_transport(report))
 
 
@@ -328,6 +358,8 @@ def _desktop_exchange(payload):
 
 def desktop(payload):
     """Inspect a saved series or compare two, without the live fetch service."""
+    if type(payload) is dict and set(payload) == {'mode', 'series'} and payload['mode'] == 'exchange':
+        return dict(kind='owner_exchange_series', entries=review_exchange_series(payload['series']))
     if (type(payload) is dict and payload.get('mode') == 'exchange'
             and set(payload) in ({'mode', 'before'}, {'mode', 'before', 'after'})):
         return _desktop_exchange(payload)

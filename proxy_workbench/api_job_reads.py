@@ -39,6 +39,7 @@ class ProgressVersion:
         self._closed = False
         self._pending_reads = {}
         self._counts = {}
+        self._result_gaps = {}
         self._version = None
 
     def queue_progress(self, path, version, store, job):
@@ -76,6 +77,35 @@ class ProgressVersion:
                None if pools is None else frozenset(pools))
         return self._shared_read(key, read)
 
+    def result_window(self, path, version, store, job, after, size):
+        """Skip only a previously scanned empty prefix of this exact snapshot."""
+        key = job.id, after
+        start = after
+        if version is not None:
+            with self._lock:
+                saved = self._result_gaps.get(key) if self._version == version else None
+            # The first sample precedes BEGIN and the job lookup pinned
+            # this snapshot. Membership can change without a new job event.
+            if saved is not None:
+                if self.sample(path) == version:
+                    start = saved
+                else:
+                    version = None
+        rows = store.result_events(job, after_seq=start, limit=size)
+        end = None if len(rows) == size else store.last_seq(job.id)
+        if version is not None and start == after:
+            # A partial item has a verdict but no observation. Remember
+            # only long gaps before the first SQL row, never its contents
+            # or the result of any subsequent Python validation.
+            stop = rows[0][0] - 1 if rows else end
+            if stop - after >= 128 and self.sample(path) == version:
+                with self._lock:
+                    if self._version == version:
+                        if len(self._result_gaps) >= 32 and key not in self._result_gaps:
+                            self._result_gaps.pop(next(iter(self._result_gaps)))
+                        self._result_gaps[key] = stop
+        return rows, end
+
     def result_hints(self, path, version, store, job, batch, history):
         """Join only a matching in-flight history scan, never the result rows."""
         # The job and live results have already been checked in this
@@ -109,6 +139,7 @@ class ProgressVersion:
 
     def _reset(self):
         self._counts.clear()
+        self._result_gaps.clear()
         self._version = None
         if self._conn is not None:
             self._cleanup()
@@ -142,6 +173,7 @@ class ProgressVersion:
                 version = self._epoch, row[0]
                 if self._version != version:
                     self._counts.clear()
+                    self._result_gaps.clear()
                     self._version = version
                 return version
             except (OSError, sqlite3.Error):
@@ -542,13 +574,13 @@ def results(service, call):
             # Bound payload materialization even for long sample histories.
             size = min(32, remaining)
             version = None
-            if call.query.get('history') and service._reuse_stream_reader:
+            resume = after == call.query.get('cursor_seq')
+            if service._reuse_stream_reader and (resume or call.query.get('history')):
                 version = service._progress_version.sample(service.db_path)
             with service._job_reader(stream=True) as store:
                 job = service._read_job(store, call, job_id)
-                rows = store.result_events(job, after_seq=after, limit=size)
-                # A full window resumes directly from its last row.
-                end = None if len(rows) == size else store.last_seq(job_id)
+                rows, end = service._progress_version.result_window(
+                    service.db_path, version if resume else None, store, job, after, size)
                 batch = []
                 history = []
                 for seq, at, item, state, address, measured_in, raw in rows:

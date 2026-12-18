@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 
 from . import asset_catalog as catalog, asset_catalog_bundles as bundles
 from . import asset_catalog_filter as filters, asset_catalog_geoip as geoip
@@ -35,11 +36,34 @@ def _check_pins(data, owner):
     _require(version != highest or digest == _sha(_json(record)), 'catalog_mismatch')
 
 
-def _review(args, data, path, reviewed):
+def _dns_approval(args, reference):
+    """Check the owner's saved binding offline, without exposing local files or endpoint."""
+    from . import dns_lab, dns_lab_profile
+
+    _require(reference, 'dns_reference_unavailable')
+    name, device, selection, binding = args.local_profile
+    _require(name == reference['profile'], 'dns_profile_unapproved')
+    _require(re.fullmatch('[a-fA-F0-9]{64}', binding), 'invalid_local_profile')
+    paths = [dist._local(files.local_path(p)) for p in (device, selection, args.ca_file)]
+    stamps = [_stamp(p) for p in paths]
+    try:
+        _, _, transport, _ = dns_lab_profile._load_selection(
+            paths[:2], paths[2], expected_binding=binding.lower(), confirm_credentials=args.confirm_credentials)
+    except dns_lab.LabInputError as error:
+        raise presets.PresetError(error.code) from None
+    _require(transport == reference['transport'], 'dns_transport_mismatch')
+    # The binding covers device and CA bytes, endpoint and transport. Bind
+    # the exact selection file too, including changes to its encoding.
+    raw = _read_bounded(paths[1], 1024, 'invalid_lab_profile')
+    _require(all(stamps) and stamps == [_stamp(p) for p in paths], 'changed_file')
+    return _sha(_json([list(map(str, paths)), stamps, binding.lower(), _sha(raw), args.confirm_credentials]))
+
+
+def _review(args, data, path, reviewed, joint):
     revision, expected = reviewed or (None, None)
     tracked = [data / region_options.PUBLIC_KEY, data / 'asset-publisher.pub']
     if reviewed:
-        # Invalidate Desktop approval even on a byte-identical file replacement.
+        # Invalidate approval even on a byte-identical file replacement.
         tracked.append(presets._directory(data) / presets._release_name(revision, expected))
     stamps = [_stamp(p) for p in tracked]
     key = region_options._publisher(data, args.public_key)
@@ -52,34 +76,57 @@ def _review(args, data, path, reviewed):
     owner, identity = panel._mirror_source(data)
     _check_pins(data, owner)
     raw = _read_bounded(path, 2048, 'invalid_mirror_plan')
-    _require(stamp and stamp == _stamp(path) and stamps == [_stamp(p) for p in tracked], 'changed_file')
     new = dict(version=owner['version'], catalog_sha256=owner['catalog_sha256'], mirrors=item['asset_mirrors'])
     result = dict(country=code, revision=release['revision'], release_sha256=digest,
                   publisher_sha256=_sha(bytes.fromhex(key)), expires_at=release['expires_at'],
                   warning=item['warning'][args.language], asset_publisher_sha256=owner['publisher'],
                   previous_sha256=_sha(raw), plan=new, changed=owner['mirrors'] != new['mirrors'])
     if reviewed:
-        # Only the Desktop owner dialog needs the full current destinations.
         result['previous_mirrors'] = owner['mirrors']
-    approval = _sha(_json(['region-asset-mirrors-v1', str(data), identity, stamp, stamps, args.language, result]))
+    scope = 'region-asset-mirrors-v1'
+    if joint:
+        _require(result['publisher_sha256'] != owner['publisher'], 'publisher_keys_must_differ')
+        dns = _dns_approval(args, item.get('dns_lab'))
+        scope = ['region-prepare-v1', dns]
+        result.update(options=item['options'], dns_lab=item['dns_lab'],
+                      effects=dict(check='return_options_only', dns_lab='verify_binding_only',
+                                   asset_mirrors='replace_all' if result['changed'] else 'keep', network='none'))
+        _require(presets._latest(presets._directory(data)) == tracked[-1], 'revision_changed')
+        presets._current(release, presets._clock(None))
+    _require(stamp and stamp == _stamp(path) and stamps == [_stamp(p) for p in tracked], 'changed_file')
+    approval = _sha(_json([scope, str(data), identity, stamp, stamps, args.language, result]))
     return result, approval, identity, stamp
 
 
+def prepare(args):
+    """Approve one installed country's complete offline plan in a single transaction."""
+    if not 1 <= args.revision <= presets._MAX_REVISION or not re.fullmatch('[a-fA-F0-9]{64}', args.sha256):
+        raise presets.PresetError('invalid_arguments')
+    args.language = args.language or 'en'
+    return _run(args, (args.revision, args.sha256.lower()), args.confirm_plan, joint=True)
+
+
 def run(args, *, reviewed=None):
+    if args.confirm_mirrors is not None and len(args.confirm_mirrors) != 1:
+        raise presets.PresetError('invalid_arguments')
+    confirmation = args.confirm_mirrors[0] if args.confirm_mirrors else None
+    return _run(args, reviewed, confirmation, joint=False)
+
+
+def _run(args, reviewed, confirmation, *, joint):
     """The regional install lock also serializes reviewed mirror changes."""
     try:
         data = dist._local(files.local_path(args.data))
         path = data / 'asset-mirrors.json'
         _require(_stamp(data, folder=True), 'data_required')
         folder = dist._local(presets._directory(data))
-        if args.confirm_mirrors is None:
-            result, approval, _, _ = _review(args, data, path, reviewed)
+        if confirmation is None:
+            result, approval, _, _ = _review(args, data, path, reviewed, joint)
             return dict(result, status='preview', preview_sha256=approval)
 
-        _require(len(args.confirm_mirrors) == 1, 'invalid_arguments')
         with presets._install_lock(folder, blocking=False), files._directory(data) as fd:
-            result, approval, identity, stamp = _review(args, data, path, reviewed)
-            _require(args.confirm_mirrors[0].lower() == approval, 'plan_changed')
+            result, approval, identity, stamp = _review(args, data, path, reviewed, joint)
+            _require(confirmation.lower() == approval, 'plan_changed')
             if not result['changed']:
                 return dict(result, status='unchanged')
             if fd is not None:
@@ -87,7 +134,7 @@ def run(args, *, reviewed=None):
                 _require(identity == (info.st_dev, info.st_ino), 'changed_file')
 
             def recheck():
-                _require(_review(args, data, path, reviewed)[1] == approval, 'plan_changed')
+                _require(_review(args, data, path, reviewed, joint)[1] == approval, 'plan_changed')
 
             geoip._replace((fd, identity), path, _json(result['plan']), stamp, recheck)
             try:

@@ -1337,6 +1337,20 @@ def _write_local_candidates(db, batch, collection_id, origin, stamp, meta_has_so
     return added
 
 
+def _insert_feed_rows(db, statement, width, rows, conflict=''):
+    """Group bound rows within the current collection transaction, in feed order."""
+    size = min(256, db.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) // width)
+    if not size:
+        raise sqlite3.OperationalError('SQLite variable limit too small')
+    marks = '(' + ','.join('?' * width) + ')'
+    pending = iter(rows)
+    written = 0
+    while group := list(islice(pending, size)):
+        sql = statement + ' VALUES ' + ','.join([marks] * len(group)) + conflict
+        written += db.execute(sql, [value for row in group for value in row]).rowcount
+    return written
+
+
 async def collect_to_size(db, collection_id, sources, inputs, *, want=0, max_items=None,
                           collector=None, on_checkpoint=None, **options):
     """Top up an existing collection. Resolve feeds only if more members are needed."""
@@ -1713,6 +1727,10 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         # whatever the flag says: only a list the user handed over locally does.
         if source == 'local' and seen is None:
             proxy = parse_local(raw)
+        elif seen is not None and raw in seen['values']:
+            # Only an exact canonical spelling already accepted from this
+            # feed can skip parsing. Denials and row counts still apply.
+            proxy = raw
         else:
             proxy = normalize(raw) if public_only else normalize_custom(raw)
         if not proxy:
@@ -1761,7 +1779,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         # link, country claim and legacy candidate, even for manual members.
         unchecked = [key for key in ids if key not in known_members] if known_members else ids
         existing = set()
-        size = 500 if max_items is None else min(500, db.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER))
+        size = min(500, db.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER))
         for start in range(0, len(unchecked), size):
             chunk = unchecked[start:start + size]
             existing.update(row[0] for row in db.execute(
@@ -1785,8 +1803,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         # is the scope, and the legacy ``candidates`` row keeps the old readers
         # working.
         unverified = [row for row in rows if row[1] not in known_members] if known_members else rows
-        db.executemany('INSERT OR IGNORE INTO endpoints(id, canonical) VALUES (?,?)',
-                       [(endpoint, proxy) for proxy, endpoint, *_ in unverified])
+        _insert_feed_rows(db, 'INSERT OR IGNORE INTO endpoints(id, canonical)', 2,
+                          ((endpoint, proxy) for proxy, endpoint, *_ in unverified))
         if country_columns:
             # A publisher's country claim is written when there is one; a list
             # without countries leaves what an earlier source or import said.
@@ -1795,19 +1813,17 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             db.executemany(f'UPDATE endpoints SET {assignments} WHERE id = ?',
                            [[country if name == 'country' else values[name] for name in country_columns]
                             + [endpoint] for _proxy, endpoint, country, *_ in rows if country])
-        db.executemany('INSERT OR IGNORE INTO candidates(proxy, endpoint_id) VALUES (?, ?)',
-                       [(proxy, endpoint) for proxy, endpoint, *_ in rows])
-        before_membership = db.total_changes
-        # ``db.add_member``, set-based.
-        db.executemany('INSERT OR IGNORE INTO membership(collection_id, endpoint_id, added_at, origin)'
-                       ' VALUES (?,?,?,?)', [(collection_id, endpoint, stamps.get(endpoint, stamp), origin)
-                                             for _proxy, endpoint, *_ in unverified])
-        collection_budget['items'] += db.total_changes - before_membership
+        _insert_feed_rows(db, 'INSERT OR IGNORE INTO candidates(proxy, endpoint_id)', 2,
+                          ((proxy, endpoint) for proxy, endpoint, *_ in rows))
+        collection_budget['items'] += _insert_feed_rows(
+            db, 'INSERT OR IGNORE INTO membership(collection_id, endpoint_id, added_at, origin)', 4,
+            ((collection_id, endpoint, stamps.get(endpoint, stamp), origin)
+             for _proxy, endpoint, *_ in unverified))
         sourced = [row for row in rows if row[3]]
         if sourced:
             # How many lists offer an address: rare ones are less crowded and tend to live longer.
-            db.executemany('INSERT OR IGNORE INTO candidate_seen(proxy, source, endpoint_id) VALUES (?, ?, ?)',
-                           [(proxy, source, endpoint) for proxy, endpoint, _country, source, _seen in sourced])
+            _insert_feed_rows(db, 'INSERT OR IGNORE INTO candidate_seen(proxy, source, endpoint_id)', 3,
+                              ((proxy, source, endpoint) for proxy, endpoint, _country, source, _seen in sourced))
 
             def source_links(replay):
                 for _proxy, endpoint, _country, source, seen in sourced:
@@ -1815,25 +1831,24 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         observed = stamps.get(endpoint, stamp)
                         yield collection_id, endpoint, source, origin, observed, observed
 
-            db.executemany('INSERT OR REPLACE INTO membership_source(collection_id, endpoint_id, source_id,'
-                           ' origin, added_at, last_seen_at) VALUES (?,?,?,?,?,?)'
-                           ' ON CONFLICT(collection_id, endpoint_id, source_id) DO UPDATE SET'
-                           ' last_seen_at=excluded.last_seen_at', source_links(False))
+            links = 'membership_source(collection_id, endpoint_id, source_id, origin, added_at, last_seen_at)'
+            _insert_feed_rows(db, 'INSERT OR REPLACE INTO ' + links, 6, source_links(False),
+                              ' ON CONFLICT(collection_id, endpoint_id, source_id) DO UPDATE SET'
+                              ' last_seen_at=excluded.last_seen_at')
             # A replayed generation (a 304) restores what is missing and leaves
             # the rest as it was: nothing was seen again, so nothing is dated.
-            db.executemany('INSERT OR IGNORE INTO membership_source(collection_id, endpoint_id, source_id,'
-                           ' origin, added_at, last_seen_at) VALUES (?,?,?,?,?,?)', source_links(True))
+            _insert_feed_rows(db, 'INSERT OR IGNORE INTO ' + links, 6, source_links(True))
         # ``record_candidate_meta``, set-based.
         if meta_has_source:
-            db.executemany('''INSERT INTO candidate_meta(proxy, country, source) VALUES (?, ?, ?)
-                ON CONFLICT(proxy) DO UPDATE SET country=COALESCE(excluded.country, candidate_meta.country),
-                source=COALESCE(candidate_meta.source, excluded.source)''',
-                           [(proxy, country, source) for proxy, _endpoint, country, source, _seen in rows
-                            if country or source])
+            _insert_feed_rows(
+                db, 'INSERT INTO candidate_meta(proxy, country, source)', 3,
+                ((proxy, country, source) for proxy, _endpoint, country, source, _seen in rows if country or source),
+                ' ON CONFLICT(proxy) DO UPDATE SET country=COALESCE(excluded.country, candidate_meta.country),'
+                ' source=COALESCE(candidate_meta.source, excluded.source)')
         else:
-            db.executemany('''INSERT INTO candidate_meta(proxy, country) VALUES (?, ?)
-                ON CONFLICT(proxy) DO UPDATE SET country=COALESCE(excluded.country, candidate_meta.country)''',
-                           [(proxy, country) for proxy, _endpoint, country, *_ in rows if country])
+            _insert_feed_rows(db, 'INSERT INTO candidate_meta(proxy, country)', 2,
+                              ((proxy, country) for proxy, _endpoint, country, *_ in rows if country),
+                              ' ON CONFLICT(proxy) DO UPDATE SET country=COALESCE(excluded.country, candidate_meta.country)')
 
     def commit():
         nonlocal pending_writes, goal_reached
@@ -5602,6 +5617,13 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     # first new verdict is written.
     completed = initial
     committed = initial
+    # Publish the first verdict and a small group even when a steady
+    # stream never goes idle. Count across batches, including resumed
+    # observations. A last result already commits in the finalizer.
+    early_commits = []
+    if _batches is not None and _batches.single_job:
+        previous_checks = _batches.summary.get('checked', 0)
+        early_commits = [n - previous_checks for n in (4, 1) if initial < n - previous_checks < total]
     dirty_batch = asyncio.Event() if job_store is not None and job_id else None
 
     def save_check_cost(counters):
@@ -5618,6 +5640,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             _batches.collect_cost()
         db.commit()
         committed = completed
+        while early_commits and committed >= early_commits[-1]:
+            early_commits.pop()
         if dirty_batch is not None:
             dirty_batch.clear()
         last_commit = time.monotonic()
@@ -6261,7 +6285,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                     # The stage has now settled its reservation and the
                     # pipeline has credited this result toward the goal.
                     if (on_checkpoint is not None and db.in_transaction
-                            and (completed - committed >= 1000 or time.monotonic() - last_commit >= 1)):
+                            and ((early_commits and completed >= early_commits[-1])
+                                 or completed - committed >= 1000 or time.monotonic() - last_commit >= 1)):
                         commit_results(run_counters())
             finally:
                 # The chain is over, so the live report is over with it.  Left

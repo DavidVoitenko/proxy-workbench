@@ -66,7 +66,7 @@ def _parser():
                         help='allowed increase in median successful transfer time for series, in ms (default 0)')
     parser.add_argument('--preset', help='named preset configured on Desktop')
     parser.add_argument('--country', help='two-letter uppercase group filter, if set')
-    parser.add_argument('--output', help='new private HAR, or a new private response body with --replay-exchange')
+    parser.add_argument('--output', help='new private HAR, or a new private response body for offline replay')
     parser.add_argument('--save-session', metavar='FILE', action=_Selection,
                         help='save a new private session file alongside one successful HAR')
     parser.add_argument('--session-file', metavar='FILE', action=_Selection,
@@ -106,12 +106,16 @@ def _parser():
                         help='offline only, inspect one exchange with its file digest and approved body pin')
     parser.add_argument('--replay-exchange', nargs=2, metavar=('HAR', 'HAR_SHA256'), action=_Selection,
                         help='offline only, replay one pinned exchange to --output with --confirm-replay')
+    parser.add_argument('--replay-series', nargs=4, action='append',
+                        metavar=('HAR', 'HAR_SHA256', 'FORMAT', 'BODY_SHA256'),
+                        help='offline only, repeat for 2 to 32 exchanges (FORMAT json or text), '
+                             'use --entry N --confirm-replay --output FILE')
     parser.add_argument('--confirm-replay', action='store_true',
                         help='authorize one offline replay of the approved test response')
     parser.add_argument('--compare-group', metavar='ID', action=_Selection,
                         help='record the primary group, or with --repeat test the separately approved group once')
     parser.add_argument('--entry', type=int, metavar='N', action=_Selection,
-                        help='select one timeline or fixture log entry, numbered from 1')
+                        help='select one timeline, fixture log or replay series entry, numbered from 1')
     parser.add_argument('--timeline', action='store_true',
                         help='save local UTC start times and extend the timeline from --before in a new file')
     parser.add_argument('--confirm-get', action='store_true',
@@ -529,24 +533,49 @@ def replay_transport(path, har_sha256, *, fixture_sha256=None, text_sha256=None,
     return series._replay_transport(report)
 
 
+def _series_entry(items, entry):
+    if not 2 <= len(items) <= owner_fetch_har.MAX_FIXTURE_ENTRIES or not 1 <= entry <= len(items):
+        raise ValueError
+    originals = []
+    for path, digest, format_name, pin in items:
+        field = {'json': 'fixture_sha256', 'text': 'text_sha256'}[format_name]
+        originals.append({'har': _read(path).decode('utf-8'), 'har_sha256': digest, field: pin})
+    return series.review_exchange_series(originals)[entry - 1]
+
+
 def _replay_exchange(args):
     if not args.confirm_replay or not args.output:
         raise _Error('offline replay requires --confirm-replay and a new --output file')
+    selected = {}
     try:
-        transport = replay_transport(*args.replay_exchange, fixture_sha256=args.fixture_sha256,
-                                     text_sha256=args.text_sha256, confirm_replay=args.confirm_replay)
-        response = series.replay_once(transport)
+        if args.replay_series is not None:
+            report = _series_entry(args.replay_series, args.entry)
+            selected.update(entry=args.entry, entries=len(args.replay_series), result=report['result'])
+        else:
+            report = _verified_exchange(*args.replay_exchange, args.fixture_sha256, args.text_sha256)
         with ExitStack() as stack:
-            web_bot_keys._publish(*_destination(stack, args.output), response.content)
-    except (OSError, ValueError, NotImplementedError, httpx.HTTPError):
-        raise _Error('offline replay failed, check the private exchange, both SHA-256 values and output') from None
+            destination = _destination(stack, args.output)
+            response = series.replay_once(series._replay_transport(report))
+            content = report['response']['content']
+            if (response.status_code != report['status'] or response.headers.get('content-type') != content['mimeType']
+                    or response.content != content['text'].encode('ascii')):
+                raise ValueError
+            web_bot_keys._publish(*destination, response.content)
+    except (OSError, ValueError, KeyError, TypeError, RecursionError, OverflowError, NotImplementedError, httpx.HTTPError):
+        raise _Error('offline replay failed, check each private exchange, both SHA-256 values and output') from None
     print(json.dumps(dict(kind='offline_replay', status=response.status_code,
                           content_type=response.headers['content-type'], bytes=len(response.content),
-                          body_sha256=hashlib.sha256(response.content).hexdigest())))
+                          body_sha256=hashlib.sha256(response.content).hexdigest(), **selected)))
     return 0
 
 
 def _run(args):
+    if args.replay_series is not None:
+        allowed = {'replay_series', 'entry', 'confirm_replay', 'output'}
+        if args.entry is None or any(v is not None and v is not False
+                                     for name, v in vars(args).items() if name not in allowed):
+            raise _Error('use --replay-series only with --entry N --confirm-replay --output FILE')
+        return _replay_exchange(args)
     if args.exchange or args.review_exchange is not None or args.replay_exchange is not None or args.confirm_replay:
         allowed = {'fixture_sha256', 'text_sha256'}
         if args.exchange:

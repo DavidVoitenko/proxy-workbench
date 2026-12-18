@@ -1,4 +1,4 @@
-"""One-use receipts for continuing a private check or selecting one passed row."""
+"""One-use receipts for continuing a private check or selecting passed rows."""
 from __future__ import annotations
 
 from contextlib import suppress
@@ -162,15 +162,17 @@ class Continuation:
                     self.prefix = prefix
             if selection is not None:
                 # Reject unmeasured or unsuccessful choices before a subscription GET.
-                row = args.serve
-                if type(row) is not int or not 1 <= row <= len(self.results):
-                    raise VpnError('row_not_passed')
-                checked = _decode(self.results[row - 1], self.services)
-                if checked['result'] != 'passed':
-                    raise VpnError('row_not_passed')
-                self.selected_check = dict(row=row, **checked)
+                self.selected_check = self.require_passed(args.serve)
         if nodes is not None:
             self.load_nodes(nodes)
+
+    def require_passed(self, row):
+        if type(row) is not int or not 1 <= row <= len(self.results):
+            raise VpnError('row_not_passed')
+        checked = _decode(self.results[row - 1], self.services)
+        if checked['result'] != 'passed':
+            raise VpnError('row_not_passed')
+        return dict(row=row, **checked)
 
     def load_nodes(self, nodes):
         # A subscription receipt is authenticated before GET. Only the exact
@@ -181,8 +183,8 @@ class Continuation:
                 or complete != (len(self.results) == self.total)):
             raise VpnError('resume_changed')
         if self.selected_check:
-            # The port rechecks one row. Batch results must never be counted
-            # among its new measurements or shift the selected index.
+            # A port or Android pool rechecks the selected rows from service 1.
+            # Prior measurements must never shift the selected indices.
             return
         self.previous = [dict(row=i, protocol=nodes[i - 1].kind, **_decode(value, self.services))
                          for i, value in enumerate(self.results, 1)]

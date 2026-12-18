@@ -28,6 +28,19 @@ class _Review:
     pin: dict
     identity_binding: str
 
+    @property
+    def binding(self):
+        return ssh_port_saved.digest([self.selection, self.pin, self.identity_binding])
+
+
+@dataclass(frozen=True, repr=False)
+class Retry:
+    session: str
+    selected: tuple
+    pins: dict
+    previous: dict
+    revision: str | None
+
 
 def _matches(saved, pin):
     return saved is not None and saved == dict(pin, https=saved['https'])
@@ -80,7 +93,7 @@ def _read_profiles(profiles, bookmarks, seed, checkpoint, *, connect_attempts=1)
 
 
 def review(profiles, deadline, bookmarks, confirm=None, *, checkpoint=None, workers=2, quote=None,
-           connect_attempts=1):
+           connect_attempts=1, retry=None):
     """Return a preview/refusal, or private worker records on an exact confirmation."""
     issued, nonce = int(time.time()), secrets.token_hex(16)
     if confirm is not None:
@@ -106,6 +119,16 @@ def review(profiles, deadline, bookmarks, confirm=None, *, checkpoint=None, work
         scope.append(checkpoint.inspect(_REQUEST, bindings, reviews, rows))
     if quote is not None:
         scope.append(['monthly_cost', cost])
+    if retry:
+        # Check the entire original group, including profiles that will
+        # receive no traffic. Bind the subset to this exact closed run.
+        _require(tuple(profiles) == tuple(retry.pins)
+                 and all(r.binding == retry.pins[r.selection[0]] for r in reviews)
+                 and (not checkpoint or checkpoint.revision == retry.revision), 'review_changed')
+        scope.append(['retry', retry.session, retry.selected])
+        rows = [row for row in rows if row['profile'] in retry.selected]
+        _require(tuple(row['profile'] for row in rows) == retry.selected
+                 and all(row.get('action', 'check') == 'check' for row in rows), 'review_changed')
     digest = ssh_port_saved.digest(scope)
     ticket = f'sb1.{issued}.{nonce}.{digest}'
     if confirm is None:

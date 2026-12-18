@@ -149,6 +149,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 **Source changes after 3.2.0b7.** In **Providers**, [connect IPRoyal Residential](iproyal.md#connect-iproyal-residential-by-api) by API token. The Datacenter adapter still uses your local export. For a saved job, go to **Results → Local check failures** and [compare DNS and HTTPS](target-health.md#compare-a-job-with-saved-dns-replies) using your two local files. The same comparison is available with `service-evidence --batch`. To check the next run times before saving a plan, use [`schedule preview`](schedule-cli.md).
 
+**Source changes after 3.2.0b7.** If a check stops, [compare incomplete transfers with DNS](target-health.md#compare-saved-transfers-with-dns). [IPRoyal Residential](iproyal.md#if-a-residential-download-stops) may retry one interrupted page during the same read. For an SSH group, [review selected connection timeouts](ssh-port.md#retry-selected-connection-timeouts-in-desktop) before retrying.
+
 **3.2.0b7.** [Proxy-Cheap and Proxy-Seller](provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) can resume an interrupted list when the account is saved in the unlocked encrypted file and the response supports byte ranges. In **Results**, [inspect two saved exchanges](owner-fetch.md#inspect-saved-exchanges-in-desktop) without repeating a request.
 
 **Source checkout.** In **My proxies**, [test an authorized HTTP proxy through a personal HTTPS proxy](personal.md#check-through-a-personal-https-proxy) for one service. The setting applies only to that route. In Desktop you can also [compare a signed regional file](region-presets.md#import-a-signed-regional-update-in-desktop) or [check selected Webshare jobs](provider-replacement.md#check-selected-webshare-jobs-in-desktop).
@@ -678,6 +680,8 @@ To read fresh results without starting another check, use [the saved matches end
 <a id="export"></a>
 
 ## Export results
+
+**In source builds after 3.2.0b7**, [prepare an Android pool](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop) with up to eight HTTPS services. Each chosen node must pass them all again. For saved exchanges, [replay one entry from a series](owner-fetch.md#replay-one-entry-from-a-series) offline. Use [`region-presets prepare`](region-presets.md#prepare-a-country-for-checks-assets-and-dns-lab) to review regional checks and DNS before replacing the mirror list.
 
 **Source changes after 3.2.0b7.** In **Paired check history**, [filter the latest two IPv6 runs](personal-history.md#download-rows-confirmed-in-the-last-two-runs) for each login. The comparison needs matching measurements in this session. You can also [replay a verified HAR exchange offline](owner-fetch.md#replay-one-exchange-offline) into a new file. For a single site, [export matches confirmed twice over both IP families](personal-history.md#download-proxies-that-reached-the-same-site-twice-over-both-families). [Download a verified response in Desktop](owner-fetch.md#replay-and-download-in-desktop) to a private folder. For a group of recipients, [check a separate client version for each](device-bundle.md#check-different-upgrades-of-the-same-client).
 

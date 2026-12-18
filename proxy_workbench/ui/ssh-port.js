@@ -87,7 +87,9 @@
   const batchReport = node('div'), batchFacts = node('div');
   batchReport.id = 'ssh-batch-report';
   batchReport.setAttribute('role', 'status');
-  let batch;
+  const retries = new Set(), retryReview = button(() => request('batch-retry-preview'));
+  retryReview.id = 'ssh-batch-retry';
+  let batch, retrySession;
   const running = () => batch?.state === 'running' || batch?.state === 'stopping';
   const dialog = node('dialog'), heading = node('h2'), scope = node('p');
   heading.id = 'ssh-port-review';
@@ -139,7 +141,7 @@
     if (!row) return '';
     if (row.result === 'checking') return uiLabel('notice.checking');
     const key = {
-      passed: 'attempt.state.passed', blocked: 'personal.blocked', timeout: 'personal.timedOut',
+      connect_timeout: 'sshPort.connectTimeout', passed: 'attempt.state.passed', blocked: 'personal.blocked', timeout: 'personal.timedOut',
       target_unavailable: 'personal.targetUnavailable', auth_failed: 'personal.wrongLoginOrPassword',
       tls: 'attempt.kind.tls', size_rule: 'attempt.kind.size_rule'
     }[row.result] || 'personal.checkFailed';
@@ -151,7 +153,20 @@
   const earlier = row => label('progressEarlier', {
     time: new Date(row.checked_at * 1000).toLocaleString(document.documentElement.lang || undefined)
   });
+  function retryProfiles() {
+    return (batch?.retryable || []).filter(name => retries.has(name));
+  }
+  function updateRetry() {
+    const count = retryProfiles().length;
+    retryReview.textContent = label('retryReview', {count});
+    retryReview.disabled = Boolean(busy || running() || active || lan() || !count);
+  }
   function matchesSelection(row) {
+    if (row.retry_session) {
+      const names = retryProfiles();
+      return batch?.session === row.retry_session && names.length > 0 && names.length === row.profiles.length &&
+        row.profiles.every((r, i) => r.profile === names[i]);
+    }
     const names = [...selected];
     return Boolean(row.monthly_cost) === Boolean(quote.files.length) &&
       row.deadline === Number(deadline.value) && row.profiles.length === names.length &&
@@ -198,6 +213,10 @@
     batchStop.disabled = busy || batch?.state === 'stopping';
     batchStop.textContent = label('batchStop');
     batchReport.replaceChildren();
+    if (retrySession !== batch?.session) {
+      retries.clear();
+      retrySession = batch?.session;
+    }
     batchReport.hidden = (!personal && !live) || lan() || !batch;
     if (batchReport.hidden) return;
     if (batch.code === 'incomplete_quote') {
@@ -217,6 +236,13 @@
       info.textContent = [label('progressName'), batch.checkpoint || batch.resume, message && label(message)].filter(Boolean).join(' · ');
       batchReport.append(info);
     }
+    const allowRetry = state === 'finished' && batch.retryable?.length &&
+      results.every(row => saved.some(item => item.profile === row.profile && !item.changed));
+    if (allowRetry) {
+      const hint = node('p', 'hint');
+      hint.textContent = label('retryHint');
+      batchReport.append(hint);
+    }
     for (const row of results) {
       const line = node('p', 'hint');
       const issue = {cleanup_unconfirmed: 'batchCleanup', deadline: 'batchDeadlineReached',
@@ -225,13 +251,34 @@
       const detail = row.result === 'previously_passed' ? earlier(row) : issue ? label(issue) :
         row.checked_at ? measurement(row) : label(windows ? 'windowsInvalid' : 'invalid');
       line.textContent = [row.profile, detail, row.checked_at && !issue ? '' : row.result, row.cause].filter(Boolean).join(' · ');
-      if (state === 'finished' && batch.can_connect && ['passed', 'previously_passed'].includes(row.result)) {
+      if (batch.retried?.length && !batch.retried.includes(row.profile) && row.result !== 'previously_passed') {
+        line.append(' · ' + label('retryEarlier'));
+      }
+      if (allowRetry && batch.retryable.includes(row.profile)) {
+        const choice = node('label', 'check-label'), choose = node('input');
+        choose.type = 'checkbox';
+        choose.value = row.profile;
+        choose.checked = retries.has(row.profile);
+        choose.disabled = Boolean(busy || active);
+        choose.addEventListener('change', () => {
+          if (choose.checked) retries.add(row.profile);
+          else retries.delete(row.profile);
+          updateRetry();
+        });
+        choice.append(choose, label('retrySelect', row));
+        line.append(' ', choice);
+      }
+      if (state === 'finished' && batch.connectable?.includes(row.profile)) {
         const connect = button(() => reviewSaved(row.profile, 'batch-connect-preview'));
         connect.textContent = label('batchConnect', row);
         connect.disabled = Boolean(busy || active || !saved.some(r => r.profile === row.profile && !r.changed));
         line.append(' ', connect);
       }
       batchReport.append(line);
+    }
+    if (allowRetry) {
+      updateRetry();
+      batchReport.append(retryReview);
     }
   }
   function showQuote(container, cost) {
@@ -262,7 +309,7 @@
   }
   function renderReview() {
     const many = Boolean(review.profiles);
-    heading.textContent = many ? label('batchHeading', {count: review.profiles.length}) : label('heading', review);
+    heading.textContent = many ? label(review.retry_session ? 'retryHeading' : 'batchHeading', {count: review.profiles.length}) : label('heading', review);
     change.hidden = !review.changed;
     change.textContent = review.changed ? label('changed') : '';
     batchFacts.replaceChildren();
@@ -274,13 +321,13 @@
         name.textContent = [row.profile, row.action === 'previously_passed' ? earlier(row) :
           row.action === 'check' ? label('progressPending') : ''].filter(Boolean).join(' · ');
         detail.textContent = [row.user + '@' + row.server + ':' + row.ssh_port + ' · ' + lifetime.format(row.seconds),
-          row.allow, 'Ed25519 · ' + row.fingerprint].join('\n');
+          row.allow, 'Ed25519 · ' + row.fingerprint, row.estimate && label('batchEstimate', row.estimate)].filter(Boolean).join('\n');
         batchFacts.append(name, detail);
       }
       if (review.monthly_cost) showQuote(batchFacts, review.monthly_cost);
       const progress = review.resume || review.checkpoint;
       scope.textContent = [progress && label(review.resume ? 'progressResume' : 'progressSave'), progress,
-        label(review.resume ? 'progressScope' : 'batchScope', {seconds: review.deadline})].filter(Boolean).join(' · ');
+        label(review.resume && !review.retry_session ? 'progressScope' : 'batchScope', {seconds: review.deadline})].filter(Boolean).join(' · ');
     } else {
       const values = [review.user + '@' + review.server + ':' + review.ssh_port, review.allow, review.fingerprint];
       facts.forEach(({caption, value, key}, index) => {
@@ -401,7 +448,11 @@
     if (action === 'batch-poll') action = 'status';
     else if (action === 'status' && personal && !lan()) action = 'saved';
     const fromBatch = action === 'batch-connect-preview';
+    const retryPreview = action === 'batch-retry-preview';
+    const retryApply = action === 'batch-apply' && review?.retry_session;
+    if (retryPreview && (!personal || retryReview.disabled || !retryProfiles().length)) return;
     const generation = epoch, payload = {action}, previewing = fromBatch || action === 'preview' || action === 'save-preview';
+    if (retryPreview) Object.assign(payload, {session: batch.session, profiles: retryProfiles()});
     if (fromBatch) {
       if (!personal || !batch?.can_connect || running() || active || lan()) return;
       payload.session = batch.session;
@@ -435,7 +486,7 @@
     busy = true;
     render();
     try {
-      if (action === 'batch-preview' || action === 'batch-apply') {
+      if (action === 'batch-preview' || (action === 'batch-apply' && !retryApply)) {
         batch = null;
         const file = quote.files[0];
         if (file) payload.quote_base64 = await readQuote(file);
@@ -453,7 +504,7 @@
       if (row.batch || ['status', 'saved', 'forget', 'batch-preview', 'save-preview', 'preview'].includes(action)) {
         batch = row.batch;
       }
-      if (action === 'batch-apply') { selected.clear(); quote.value = ''; }
+      if (action === 'batch-apply' && !retryApply) { selected.clear(); quote.value = ''; }
       if (row.saved) {
         saved = row.saved;
         for (const name of selected) if (!saved.some(r => r.profile === name && !r.changed)) selected.delete(name);
@@ -465,12 +516,12 @@
         select.replaceChildren(...row.profiles.map(name => new Option(name, name)));
         select.value = row.profiles[0] || '';
         if (!select.value) note = windows ? 'sshPort.windowsEmpty' : 'sshPort.empty';
-      } else if (previewing || action === 'batch-preview') {
+      } else if (previewing || action === 'batch-preview' || retryPreview) {
         if (reload || lan()) return;
         if (previewing) {
           if (row.profile !== select.value || Boolean(row.saving) !== personal) return;
           if (row.check_https !== Boolean(payload.check_https) || Boolean(row.receipt) !== fromBatch) throw new Error();
-        } else if (!personal || !matchesSelection(row)) return;
+        } else if (!personal || Boolean(row.retry_session) !== retryPreview || !matchesSelection(row)) return;
         review = row;
         render();
         dialog.showModal();

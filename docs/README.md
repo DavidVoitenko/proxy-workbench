@@ -10,6 +10,8 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | --- | --- |
 | Install the desktop app and verify a download | [Quick start](guide.md#-quick-start) · [Signatures and checksums](signing.md) |
 | Import your own proxies and connect Webshare, Proxy-Cheap, Proxy-Seller, IPRoyal or Decodo Residential | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
+| Deal with interrupted checks | [IPRoyal list](iproyal.md#if-a-residential-download-stops) · [Selected SSH timeouts](ssh-port.md#retry-selected-connection-timeouts-in-desktop) · [Transfer evidence](target-health.md#compare-saved-transfers-with-dns) |
+| Prepare data for other devices | [Review regional settings](region-presets.md#prepare-a-country-for-checks-assets-and-dns-lab) · [Check an Android selection](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop) · [Verify a phone report](vpn-share-tls.md#android-webview-check) |
 | Continue a private search | [Named node checkpoint](personal-nodes.md#resume-a-named-cli-check) · [Stream combined matches](watch-jobs.md#watch-a-typed-union-in-python) · [Reuse an annotated report](proxybroker.md#reuse-a-saved-text-report) |
 | Confirm and export | [IPv4 and IPv6 on two runs](personal-history.md#download-proxies-that-reached-the-same-site-twice-over-both-families) · [Verified HAR download](owner-fetch.md#replay-and-download-in-desktop) · [Individual client versions](device-bundle.md#check-different-upgrades-of-the-same-client) |
 | Plan and resume a check | [Schedule preview](schedule-cli.md) · [Resume a feed](run-stream-recovery.md) · [Read combined matches in Python](watch-jobs.md#read-a-typed-union-in-python) |

@@ -229,7 +229,9 @@ class Comparison:
                 # Siblings need only be successful 2xx controls. Different
                 # accepted statuses need not match for this older comparison.
                 for sample in row['samples']:
-                    if sample['target'] != index:
+                    # A paired transfer also needs a clean tunnel on the
+                    # interrupted path. _path only classifies complete replies.
+                    if sample['target'] != index or signals[index] in ('passed', 'repeated_interruption'):
                         _check_tunnel(sample, row['proxy'], targets[sample['target']])
                         if not 200 <= sample['status'] < 300:
                             raise ValueError
@@ -250,6 +252,11 @@ class Comparison:
         if (self.config['attempts'] < 2 or total < TARGET_OUTAGE_HOSTS
                 or window['endpoint_hosts'] != total or window['hosts_capped']):
             return 'insufficient_coverage'
+
+    def supports_transfer(self, report):
+        """The body comparison supplies the read errors and successful peers."""
+        return (not self.index and not self._coverage(report) and not self.reason and not self.direct_reason
+                and self.paired_rows == report['total'] and self.direct == ('none', 200))
 
     def result(self, report):
         reason = self._coverage(report)
