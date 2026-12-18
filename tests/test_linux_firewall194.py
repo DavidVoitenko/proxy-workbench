@@ -58,7 +58,7 @@ class Firewall(unittest.TestCase):
         self.now = self.enterContext(patch.object(firewall, '_now', return_value=123456789))
         self.routes = dict(ready=True, core='running', guard_unit='active', interface='present',
                            ipv4='tun', ipv6='tun', firewall_verified=False)
-        self.enterContext(patch.object(status, '_snapshot', side_effect=lambda: self.routes.copy()))
+        self.enterContext(patch.object(status, '_snapshot', side_effect=lambda **_: self.routes.copy()))
         self.dump = _DUMP
         self.invocation = 'b' * 32
         self.run = self.enterContext(patch.object(subprocess, 'run', side_effect=self.respond))

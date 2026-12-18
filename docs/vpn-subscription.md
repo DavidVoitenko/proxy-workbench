@@ -220,6 +220,7 @@ It does not exercise a client's background schedule.
    shows the latest successful response and its exits separately from
    the latest full write. A browser check can also request this URL.
    The server cannot tell whether an app imported or used the file.
+   For the last complete write of each file, [compare the settings revision in VPN setup](#check-which-file-was-sent).
 
 The new settings belong to that activated URL in this session. They
 preserve the grant, original approvals, expiry, format, credential
@@ -236,6 +237,45 @@ Every original account must remain eligible, including unchecked ones.
 The server never runs probes on demand or adds another account from the
 pool. Incomparable check histories can prevent saving a ranked selection.
 Repeat the same checks in **My proxies** or choose a fixed subset.
+
+## Check which file was sent
+
+Open **Sources → VPN setup → Refresh**. Under **Device access**, match
+the ending of the activated device ID. Check **Active settings** and
+**Profile outside the invitation page**. After an edit, refresh the remote
+subscription in the app and select **Refresh** again in VPN setup.
+
+- A full write shows its local time, settings revision and exit codes.
+  For example, a write at r2 with active settings r3 means the server
+  has yet to send the whole profile with r3. Check the exit codes against
+  VPN setup. Automatic ranking can change the exits between requests
+  within one revision.
+- A request in progress, refusal, interrupted response or **HTTP 304**
+  leaves the last complete write in place. The request has its own time
+  and revision. A change to the suggested interval can produce a 304
+  with the new interval and no file. A client with a valid cached copy
+  may already have the right bytes.
+- The invitation page check and the Mihomo startup YAML have separate
+  entries when requested. The startup file contains a private provider
+  link. Look for a subsequent profile request to check the exit list.
+  Workbench uses the request headers to separate these files. It cannot
+  identify the requester or confirm receipt, import or connection.
+  Check those on the device.
+
+After **Replace a lost or retired device**, choose **Check file delivery**
+beside the new device ID. This reads the new link's status without clearing
+the invitation or consuming a download. If activation is pending, ask the
+recipient to activate it and check again. The new link starts with no
+deliveries, even for an identical selection. After leaving the replacement
+panel, use **VPN setup** with the new ID.
+
+The authenticated Desktop status response includes `devices.served[].handoff`
+only for activated links in this session. It carries the active settings
+revision and up to four entries under `files` for `profile`, `page_profile`,
+`startup` and `page_startup`. Each entry tracks the latest attempt and
+its last complete write in `full`. A missing entry or null `full` means
+no complete write for that variant. The summary stays in memory. Reading
+it sends no request to the phone or to the exits.
 
 ## Check an import in Hiddify
 

@@ -267,6 +267,73 @@ use [har-compare](#record-one-private-har).
   `0600` and a single link. Use local paths without symlinks or `..` in
   directories you own that others cannot write to.
 
+## Review HTTP failures offline
+
+To distinguish a refused tunnel from an HTTP failure on your signed
+page, use the [local recording setup](#record-and-compare-with-the-local-client)
+and add `--diagnostics` for each separately authorized recording. Use a new
+filename each time. Stop on refusal and honor the entire `Retry-After`.
+
+~~~sh
+proxy-workbench owner-har --port 8765 --header-file "$HOME/wba-private/fetch.header" \
+  --preset health --country DE --confirm-get --diagnostics --output first.har
+~~~
+
+For a local script, add `"record_har":true,"har_diagnostics":true,"preset":"health"`
+to the usual [POST](#call-from-another-local-shell). The mode requires a
+named preset, zero retries and the existing HAR permission. Use it alone
+without a timeline, repeat, comparison, session, fixture, receipt or IP lookup.
+Desktop returns HTTP 200 for a recording, including a confirmed CONNECT
+refusal. The client saves a private HAR and exits 1 for a failed recording.
+
+- `source: "proxy"` means the group listener refused CONNECT. No signed
+  GET went through. The status is the one the listener returned, which
+  can differ from an upstream status. The HAR shows CONNECT with unknown
+  header sizes and no TLS phase.
+- `source: "service"` means the status arrived inside the verified TLS
+  tunnel in response to the GET. Even a 407 or 502 here came through
+  that tunnel. Check `diagnosis` and `result` together. A 200 can still
+  have a transfer error. Status 0 gives `source: "unknown"` when the GET
+  was sent but no final response was available.
+- A local Desktop refusal such as HTTP 429 `service_pause`, a changed
+  listener or a failed TLS handshake produces no recording. Check standard
+  error for the wait. The client makes no automatic retry.
+
+For 429 and 503 the HAR response contains one normalized `Retry-After`
+in whole seconds, matching Desktop's HTTP header. It includes a minimum
+of 60 seconds and the longest valid wait. The original header values are
+discarded. The usual [persistent pause](#wait-after-a-service-refusal)
+applies to the service. A CONNECT wait is advisory for the group and does
+not change the service's stored deadline. Honor both. The HAR records
+`_observedAt` as Desktop's recording time in Unix seconds rounded up.
+The start date and URL remain placeholders. No address, password,
+session data, signature, cookie, body or other header is saved.
+
+Review one to 100 existing diagnostic HARs in order with Desktop stopped
+or running. This command uses only the files and local clock.
+
+~~~sh
+proxy-workbench owner-har --review-failures first.har second.har
+~~~
+
+`recordings` and `failures` use numbers starting at 1. `changes` lists
+differences from the preceding recording in source, status, result and
+wait. `remaining_seconds` estimates each source's longest outstanding
+wait across **all** recordings. Follow the larger value in `retry_after`.
+For example, 90 seconds remaining for the group and 45 for the service
+means wait at least 90 seconds. `recorded_pause` is `active`, `elapsed` or
+`unobserved`. Later extensions and missing files can change the required
+wait. Always follow any longer current instruction. Review never changes
+a pause, opens a connection or schedules a request.
+
+Exit 0 means no failures or changes. Exit 1 flags a failure or change,
+including a past refusal. Exit 2 means invalid input. Use distinct
+original 0600 files with the same page, group, country selection, agent,
+key, preset and Desktop comparison key. The diagnostic scope tag checks
+compatibility and cannot authenticate edited files. For timing details,
+use [har-compare](#record-one-private-har) with two diagnostic HARs.
+It treats a switch between CONNECT and GET as a removed and an added request.
+
 ## Look up the latest delivery in a private session
 
 Use a session to check which running group listener delivered your last
@@ -752,6 +819,8 @@ startup permission returns 403. Unset the variable and restart to revoke it.
   incomplete body. Status 0 means the client did not receive a valid
   final header block after sending the GET. A failure before sending the
   GET or a changed group returns the usual error without a recording.
+  The separate [diagnostic mode](#review-http-failures-offline) can also
+  record an explicit HTTP refusal of CONNECT.
   Service pauses still apply.
 - Timings are in milliseconds. `connect` includes the connection to the
   group, tunnel setup and TLS handshake. `ssl` measures that handshake

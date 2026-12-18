@@ -17,7 +17,11 @@ The [offline release verifier](signing.md) reads `https://slsa.dev/provenance/v1
 [Scheduled private GitHub export](export-events.md) is optional. Its local preview and workflow generator send nothing. A separately installed job sends selected, checked HTTP and SOCKS5 addresses, ports and measurement times to `api.github.com` with the job token. Anyone with repository read access can copy them. Expiration and revocation stop new uploads. History and copies remain. Never put `approval.json`, the selection file or Workbench data in the repository.
 
 An [MTProto export](telegram-profile.md) puts the selected server secrets
-into unencrypted links and QR codes. The export itself makes no network requests.
+into unencrypted links and QR codes. The normal export makes no network requests. With
+`--check-mtproto --confirm --confirm-network`, Workbench resolves the
+selected hostnames and contacts each approved proxy directly. The proxy
+sees the client IP and may forward the initial handshake to Telegram.
+No Telegram account, phone number or chat data is used.
 A [local port from a pinned subscription](personal-nodes.md) requires two
 separately approved direct downloads. The publisher sees both requests.
 The list is not saved by this mode. The temporary application password is
@@ -104,6 +108,13 @@ Browser and desktop requests can each disclose their IP to your observer.
 The recent error list stays in the current tab for up to 15 minutes.
 
 ## Local files and optional features
+
+The [IPv6 site and echo checkpoint](personal-history.md) contains local
+measurement progress and input fingerprints. Protect it like the source
+list. The optional [failure HAR](owner-fetch.md) records the response stage
+and retry timing. The [update receipt](update-preflight.md) includes
+salted fingerprints of profile revisions and private collection IDs
+along with collection counts. These are local records.
 
 The optional [direct body measurement](target-health.md) resolves the first
 service and `example.com`, opens TCP to `1.1.1.1:443` and sends a direct HTTPS

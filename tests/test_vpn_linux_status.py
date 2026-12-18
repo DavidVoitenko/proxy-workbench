@@ -68,14 +68,16 @@ class LinuxStatus(unittest.TestCase):
     def test_only_fixed_local_reads(self):
         self.assertEqual(self.check(0), dict(ready=True, core='running', guard_unit='active',
                                              interface='present', ipv4='tun', ipv6='tun',
-                                             firewall_verified=False))
+                                             firewall_verified=False, recovery=dict(
+                                                 outcome='unknown', timeline=[], leak_evidence='unknown')))
         show = ('systemctl', '--system', '--no-pager', '--no-ask-password', 'show', '--all',
                 '--property=LoadState,ActiveState,SubState,MainPID')
+        core = (*show[:-1], show[-1] + ',InvocationID,NRestarts,StatusText,Result', CORE)
         self.assertEqual([call.args[0] for call in self.run.call_args_list], [
-            (*show, CORE), (*show, GUARD),
+            core, (*show, GUARD),
             ('ip', '-j', '-4', 'route', 'get', '192.0.2.1'),
             ('ip', '-j', '-6', 'route', 'get', '2001:db8::1'),
-            (*show, GUARD), (*show, CORE)])
+            (*show, GUARD), core])
         for call in self.run.call_args_list:
             self.assertEqual(call.kwargs, dict(env={'PATH': '/usr/sbin:/usr/bin:/sbin:/bin',
                                                     'LC_ALL': 'C', 'SYSTEMD_COLORS': '0'},

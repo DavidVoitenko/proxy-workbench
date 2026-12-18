@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import heapq
+import math
 from itertools import islice
 from os.path import commonprefix
 
@@ -132,7 +133,31 @@ def _windows(conn, job, geo, now, filled, rows, current):
             yield selected, (','.join('?' * len(endpoints)), endpoints)
 
 
-def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None):
+def _legacy_selection(wb, queue, identity, policy, now, selected, window):
+    # An old results key permits several observations for the same endpoint.
+    # Existence of a matching older observation cannot authorize a newer one
+    # from another job. Verify the same recency winner the reader will admit.
+    latest = engine._scoped_measurements(wb.conn, identity.profile_id, identity, engine.PUBLIC_ACCESS, policy,
+                                         frozen=selected, compact=True, window=window, fresh_at=now)
+    bindings = [(endpoint, observation, address) for address, _, endpoint, observation in latest]
+    if not bindings:
+        return {}
+    marks = ','.join(['(?,?,?)'] * len(bindings))
+    rows = wb.conn.execute(f"""
+        WITH latest(endpoint,obs,address) AS (VALUES {marks})
+        SELECT address FROM latest l JOIN job_item j ON j.endpoint_id=l.endpoint
+        WHERE j.job_id=? AND j.state IN ('done','partial') AND j.observation_id IS l.obs""",
+        (*[value for row in bindings for value in row], queue.id))
+    return {address: selected[address] for address, in rows}
+
+
+def order(sort):
+    if sort == 'latency':
+        return lambda item: (item.get('latency_ms', math.inf), not item['reused'], item['proxy'])
+    return lambda item: (not item['reused'], item['proxy'])
+
+
+def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sort=None, max_latency_ms=None):
     """Share only request-local policy and schema checks across verified queues."""
     identity = core.Scope(job.collection_id, job.profile_id, job.profile_revision, engine.snapshot_network(config))
     policy, denylist = quick_find._policy(wb, config, minimum)
@@ -140,19 +165,31 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None):
     if poll is not None and poll.unchanged(wb, identity, policy, minimum, geo, denylist, 0, current=current):
         return None
     condition, params = _member_query(wb.conn, job, geo)
+    fastest = sort == 'latency'
+    timing = fastest or max_latency_ms is not None
 
     def admitted(queue, limit):
         count = reused = 0
         rows = _member_rows(wb.conn, queue, condition, params, limit)
-        for selected, window in _windows(wb.conn, queue, geo, now, lambda: count >= limit, rows, current):
+
+        # A faster observation may appear anywhere, even after a full
+        # page of reused addresses. The default order can still stop early.
+        def filled():
+            return not fastest and count >= limit
+
+        for selected, window in _windows(wb.conn, queue, geo, now, filled, rows, current):
+            if timing and not current:
+                selected = _legacy_selection(wb, queue, identity, policy, now, selected, window)
             for row in quick_find._matches(wb, identity, selected, policy, denylist, minimum, now, window, queue.id,
-                                           poll=poll):
+                                           poll=poll, include_latency=timing):
+                if max_latency_ms is not None and row.get('latency_ms', math.inf) > max_latency_ms:
+                    continue
                 count += 1
                 reused += row['reused']
                 yield row
             # Reused results come first. Always complete the last address
             # window because measurements within it arrive by endpoint ID.
-            if reused >= limit:
+            if not fastest and reused >= limit:
                 break
 
     def iterate():
@@ -162,7 +199,7 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None):
             # A successor may have been approved only for the remaining shortfall.
             # Applying the global limit already covers all full-size queues.
             if limit < want:
-                rows = heapq.nsmallest(limit, rows, key=lambda item: (not item['reused'], item['proxy']))
+                rows = heapq.nsmallest(limit, rows, key=order(sort))
             yield from rows
 
     return iterate()

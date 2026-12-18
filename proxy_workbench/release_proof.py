@@ -1,4 +1,4 @@
-"""Save verified GitHub release evidence or check all or one of its assets offline."""
+"""Save verified GitHub release evidence or check selected or all assets offline."""
 from __future__ import annotations
 
 import argparse
@@ -21,10 +21,14 @@ class InvalidProof(Exception):
     pass
 
 
-def inventory(folder, names, *, exact):
+def check_folder(folder):
     if (str(folder).startswith(('//', '\\\\')) or folder.is_symlink() or not folder.is_dir()
             or getattr(folder, 'is_junction', lambda: False)()):
         raise origin.VerificationError('local_files')
+
+
+def inventory(folder, names, *, exact):
+    check_folder(folder)
     entries = {p.name for p in folder.iterdir()}
     if not names <= entries or (exact and names != entries):
         raise origin.VerificationError('local_files')
@@ -93,11 +97,18 @@ def verify(args):
     if not origin.COMMIT.fullmatch(args.commit):
         raise origin.VerificationError('invalid_target')
     saving = args.action == 'save'
-    if args.file is not None and (saving or args.file.name not in assets):
-        raise origin.VerificationError('local_files')
-    folder = (args.file.parent if args.file else args.directory).absolute()
-    names = ({args.file.name} if args.file else assets) | {origin.INDEX}
-    stamps = inventory(folder, names, exact=args.file is None)
+    if args.file:
+        folder = args.file[0].parent.absolute()
+        selected = {path.name for path in args.file}
+        # Never silently replace a requested path with a same-named sibling.
+        if (saving or len(selected) != len(args.file) or not selected <= assets
+                or any(str(path.parent.absolute()) != str(folder) for path in args.file)):
+            raise origin.VerificationError('local_files')
+    else:
+        folder = args.directory.absolute()
+        selected = assets
+    names = selected | {origin.INDEX}
+    stamps = inventory(folder, names, exact=not args.file)
     if str(args.proof).startswith(('//', '\\\\')) or args.proof.parent.samefile(folder):
         raise InvalidProof(tr('Сохраните доказательство вне папки загрузок.',
                               'Keep the proof outside the downloads.'))
@@ -142,7 +153,13 @@ def verify(args):
             raise origin.VerificationError('changed')
     else:
         files._require_unchanged(args.proof, proof_stamp)
-    if inventory(folder, names, exact=args.file is None) != stamps:
+    if args.file:
+        # Unselected entries do not affect this result. Recheck every selected
+        # file and the shared index without listing the downloads a second time.
+        check_folder(folder)
+        for path, stamp in stamps.items():
+            files._require_unchanged(path, stamp)
+    elif inventory(folder, names, exact=True) != stamps:
         raise origin.VerificationError('changed')
     if saving:
         raw = json.dumps(proof, sort_keys=True, separators=(',', ':')).encode('utf-8')
@@ -170,8 +187,8 @@ def main(argv=None, *, prog=None):
     for action, description in [
         ('save', tr('Онлайн через авторизованный gh. Сохраните выданный SHA-256 отдельно.',
                     'Online with authenticated gh. Retain the printed SHA-256 independently.')),
-        ('check', tr('Офлайн через gh. Проверить весь выпуск или один файл и SHA256SUMS.',
-                     'Offline with gh. Check the entire release or one file and SHA256SUMS.')),
+        ('check', tr('Офлайн через gh. Проверить весь выпуск или выбранные файлы и SHA256SUMS.',
+                     'Offline with gh. Check the entire release or selected files and SHA256SUMS.')),
     ]:
         command = actions.add_parser(action, description=description, help=description, allow_abbrev=False)
         command.add_argument('tag', metavar='vVERSION')
@@ -180,9 +197,9 @@ def main(argv=None, *, prog=None):
             'все аттестованные файлы с SHA256SUMS, без updates.json и посторонних файлов',
             'all attested files including SHA256SUMS, excluding updates.json and other extras'))
         if action == 'check':
-            target.add_argument('--file', type=Path, action=_Once, metavar='FILE', help=tr(
-                'путь к одному файлу выпуска с исходным именем рядом с SHA256SUMS',
-                'path to one release asset with its original name and SHA256SUMS alongside'))
+            target.add_argument('--file', type=Path, action='append', metavar='FILE', help=tr(
+                'повторите для каждого файла выпуска с исходным именем в одной папке с SHA256SUMS',
+                'repeat for each release asset with its original name in the same folder as SHA256SUMS'))
         else:
             command.set_defaults(file=None)
         command.add_argument('--commit', required=True, action=_Once, type=str.lower, help=tr(
@@ -197,12 +214,15 @@ def main(argv=None, *, prog=None):
                 'independently retained SHA-256 printed by save (64 hex digits)'))
         command.add_argument('--json', action='store_true', help=tr('отчёт JSON', 'print JSON report'))
     args = parser.parse_args(argv)
+    if args.file and len(set(args.file)) != len(args.file):
+        parser.error(tr('Повтор пути в --file', 'Duplicate --file path'))
     if args.action == 'check' and not re.fullmatch('[a-f0-9]{64}', args.proof_sha256):
         parser.error(tr('Укажите SHA-256 из 64 шестнадцатеричных цифр.', 'Supply a 64-digit SHA-256.'))
 
     report = dict(action=args.action, offline=args.action == 'check', repository=origin.REPOSITORY,
                   workflow=origin.WORKFLOW, publisher_verified=False, malware_scan_performed=False,
-                  scope='file' if args.file else 'release', ok=False, verified_files=[])
+                  scope='release' if not args.file else 'file' if len(args.file) == 1 else 'files',
+                  ok=False, verified_files=[])
     try:
         pin, verified = verify(args)
         report.update(ok=True, code='verified', tag=args.tag, commit=args.commit, proof_sha256=pin,
@@ -214,8 +234,8 @@ def main(argv=None, *, prog=None):
         if error.code == 'invalid_target':
             message = tr('Нужны тег vX.Y.Z и полный хеш коммита.', 'Supply a vX.Y.Z tag and full commit hash.')
         elif error.code == 'local_files' and args.file:
-            message = tr('Нужен файл выпуска с исходным именем и SHA256SUMS в той же папке.',
-                         'Use the original asset name with SHA256SUMS in the same folder.')
+            message = tr('Укажите разные файлы одного выпуска с исходными именами в одной папке с SHA256SUMS.',
+                         'Use distinct original filenames from one release in the same folder as SHA256SUMS.')
         elif error.code == 'local_files':
             message = tr('Нужна отдельная папка со всеми аттестованными файлами, включая SHA256SUMS.',
                          'Use a dedicated folder with exactly the attested files including SHA256SUMS.')
@@ -236,7 +256,8 @@ def main(argv=None, *, prog=None):
             print('Proof SHA-256', report['proof_sha256'])
         if args.file:
             print(tr('Проверены только {} и SHA256SUMS для {} ({})',
-                     'Verified only {} and SHA256SUMS for {} ({})').format(args.file.name, args.tag, args.commit))
+                     'Verified only {} and SHA256SUMS for {} ({})').format(
+                         ', '.join(path.name for path in args.file), args.tag, args.commit))
         else:
             print(tr('Проверено файлов: {} для {} ({})', '{} files verified for {} ({})').format(
                 len(report['verified_files']), args.tag, args.commit))

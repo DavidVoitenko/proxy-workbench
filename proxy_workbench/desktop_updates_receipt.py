@@ -9,7 +9,7 @@ import re
 import secrets
 
 from . import desktop, desktop_updates_macos, desktop_updates_windows
-from . import update_preflight as check, vpn_distribution
+from . import update_preflight as check, vpn_distribution, workspace_records as records
 from .branding import PRODUCT_VERSION
 
 DIRECTORY = '.desktop-install'
@@ -27,7 +27,25 @@ def prepare(data):
     return info
 
 
-def save(data, directory, pointer, signer, digest, recheck, *, previous_gui=None):
+def read(path):
+    """Allow the local inventory to grow without relaxing signed manifest limits."""
+    from . import workspace_transfer as transfer
+
+    try:
+        raw, info = transfer._read_regular_file(path, records.MAX_MANIFEST_BYTES)
+        vpn_distribution._safe(info)
+        record = records.strict_json_loads(raw, limit=records.MAX_MANIFEST_BYTES)
+    except records.WorkspaceTransferError:
+        raise check.Refusal('invalid_receipt') from None
+    if not isinstance(record, dict):
+        raise check.Refusal('invalid_receipt')
+    header = {k: v for k, v in record.items() if k != 'database_v1'}
+    if len(json.dumps(header, separators=(',', ':'))) > check.MAX_MANIFEST:
+        raise check.Refusal('invalid_receipt')
+    return check._file_stamp(info), record
+
+
+def save(data, directory, pointer, signer, digest, recheck, *, previous_gui=None, baseline=None):
     """Atomically replace only our local record, then read it back before dispatch."""
     from . import corporate_bundle, workspace_transfer as transfer
 
@@ -35,8 +53,10 @@ def save(data, directory, pointer, signer, digest, recheck, *, previous_gui=None
     record = dict(previous=PRODUCT_VERSION, pointer=pointer, signer=signer, recovery_sha256=digest)
     if previous_gui is not None:
         record['previous_gui_sha256'] = previous_gui
+    if baseline is not None:
+        record['database_v1'] = baseline
     raw = json.dumps(record, separators=(',', ':')).encode('ascii')
-    if len(raw) > check.MAX_MANIFEST:
+    if len(raw) > records.MAX_MANIFEST_BYTES:
         raise check.Refusal('receipt_too_large')
     if os.path.lexists(path):
         vpn_distribution._safe(path.lstat())
@@ -60,7 +80,7 @@ def save(data, directory, pointer, signer, digest, recheck, *, previous_gui=None
                 if name in created and os.path.samestat(created[name], os.stat(tmp, dir_fd=fd, follow_symlinks=False)):
                     os.unlink(tmp, dir_fd=fd)
             raise
-    raw_saved, info = transfer._read_regular_file(path, check.MAX_MANIFEST)
+    raw_saved, info = transfer._read_regular_file(path, records.MAX_MANIFEST_BYTES)
     if raw_saved != raw or not os.path.samestat(created[name], info):
         raise check.Refusal('changed_during_check')
     return path, check._file_stamp(info)
@@ -77,9 +97,9 @@ def inspect(data):
 
     vpn_distribution._safe(path.parent.lstat(), directory=True)
     vpn_distribution._safe(info)
-    stamp, receipt = check._read_pointer(path)
+    stamp, receipt = read(path)
     required = {'previous', 'pointer', 'signer', 'recovery_sha256'}
-    if (not isinstance(receipt, dict) or set(receipt) not in (required, required | {'previous_gui_sha256'})
+    if (not required <= receipt.keys() <= required | {'previous_gui_sha256', 'database_v1'}
             or not all(isinstance(receipt[k], str) for k in ('previous', 'signer', 'recovery_sha256'))
             or not recovery._PROGRAM_VERSION.fullmatch(receipt['previous'])
             or not _DIGEST.fullmatch(receipt['recovery_sha256'])):
@@ -100,7 +120,7 @@ def inspect(data):
 
     def recheck():
         # Windows timestamps can survive a same-length edit during a native probe.
-        if (check._read_pointer(vpn_distribution._local(path)) != (stamp, receipt)
+        if (read(vpn_distribution._local(path)) != (stamp, receipt)
                 or updates._read_key(key_path) != (key_stamp, key)):
             raise check.Refusal('changed_during_check')
 
@@ -118,7 +138,11 @@ def inspect(data):
     if publisher != signer:
         return dict(result, code='publisher_mismatch'), None
     if PRODUCT_VERSION == target.version:
-        return dict(result, code='installed'), None
+        from . import desktop_updates_database as database
+
+        status = database.inspect(data, receipt)
+        recheck()
+        return dict(result, code='installed', database=status), None
     if PRODUCT_VERSION != receipt['previous']:
         return dict(result, code='version_mismatch'), None
     running_gui = None if mac else app[2]

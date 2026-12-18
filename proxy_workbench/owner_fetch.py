@@ -211,6 +211,13 @@ class _Transfer:
                     raise OwnerFetchError('fetch_failed')
             if self.capture is not None:
                 self.capture.trace(event, info)
+                if (event == 'http11.receive_response_headers.complete' and self.capture.proxy_refused
+                        and self.capture.status in (429, 503)):
+                    # A gateway wait belongs to the listener, not the HTTPS origin.
+                    headers = httpx.Headers(info['return_value'][3])
+                    now = time.time()
+                    until = sourcedesk.retry_after_from_response(headers, now=now)
+                    self.capture.proxy_delay = max(60, math.ceil((until or now) - now))
             if self.observe_tls is not None and event == 'proxy.start_tls.complete':
                 check()
                 self.observe_tls(info.get('return_value'))
@@ -638,13 +645,14 @@ class OwnerFetch:
         return reply
 
     def submit_http(self, body, groups):
-        """Keep the local Retry-After separate from the JSON body and private HAR."""
+        """Return the local Retry-After alongside the reply, also normalized in diagnostic HARs."""
         if type(body) is dict and ('feedback' in body or 'include_upstream' in body or set(body) == {'client_session'}):
             return self._feedback(body)
         if (type(body) is not dict or set(body) - {
                 'url', 'group', 'country', 'retries', 'include_exit_ip', 'record_har', 'preset',
                 'request_receipt', 'repeat_scope', 'compare_group', 'repeat_digest', 'fixture_sha256', 'text_sha256',
-                'save_session', 'client_session', 'delivery_id', 'compare_exit', 'fixture_log', 'repeat_entry'}
+                'save_session', 'client_session', 'delivery_id', 'compare_exit', 'fixture_log', 'repeat_entry',
+                'har_diagnostics'}
                 or type(body.get('request_receipt', False)) is not bool
                 or ('preset' in body and (type(body['preset']) is not str or not _LABEL.fullmatch(body['preset'])))
                 or type(body.get('record_har', False)) is not bool
@@ -656,6 +664,10 @@ class OwnerFetch:
         retries = body.get('retries', 0)
         include_exit_ip = body.get('include_exit_ip', False)
         record_har = body.get('record_har', False)
+        diagnostics = 'har_diagnostics' in body
+        if diagnostics and (body['har_diagnostics'] is not True or not record_har or 'preset' not in body
+                            or {'save_session', 'repeat_scope', 'compare_group', 'fixture_sha256'} & body.keys()):
+            raise OwnerFetchError('invalid_request')
         receipt = body.get('request_receipt', False)
         session = 'save_session' in body
         continuing = 'client_session' in body
@@ -769,6 +781,8 @@ class OwnerFetch:
             if record_har:
                 scope = (target, group, country, agent, signer._id, preset_name,
                          preset.scope_fields() if preset is not None else None)
+                if diagnostics:
+                    scope += ('diagnostics-v1',)
                 if paired:
                     if any(_route(origin, b) is None for b in bindings) or bindings[0].port == bindings[1].port:
                         raise OwnerFetchError('group_changed')
@@ -776,6 +790,7 @@ class OwnerFetch:
                     scope += (other, bindings[0].route_binding, bindings[1].route_binding, nonce)
                 capture = self._capture(*scope, paired=paired, fixture_sha256=fixture_sha256,
                                         fixture_log=fixture_log, repeat_entry=repeat_entry, text_role=text_role)
+                capture.diagnostics = diagnostics
                 # Compare the approved request before opening a tunnel. Never derive it from a HAR.
                 if 'repeat_scope' in body and not hmac.compare_digest(capture.scope, body['repeat_scope']):
                     raise OwnerFetchError('scope_refused')
@@ -829,13 +844,14 @@ class OwnerFetch:
                     self._interruptions.append((time.monotonic(), route))
                 if fixture_sha256 is not None:
                     raise
-                # A failed transfer can be reported only after the signed GET
-                # was sent and the group still matches. Never invent an entry.
+                # Require a sent GET or a confirmed CONNECT refusal on this binding.
                 if capture is None or capture.sent is None or exc.code not in owner_fetch_har.TRANSFER_ERRORS:
                     raise
                 _check_bound(current)
                 capture.finish()
-                return capture.document(exc.code), retry_after
+                if capture.proxy_refused:
+                    return capture.document(retry_after=capture.proxy_delay), capture.proxy_delay
+                return capture.document(exc.code, retry_after=retry_after), retry_after
             if not current():
                 raise OwnerFetchError('group_changed', attempts=result.get('attempts'), retry_after=retry_after)
             if receipt and retry_after is None:
@@ -843,7 +859,7 @@ class OwnerFetch:
                 result = dict(result, receipt=token)
             if capture is not None:
                 tag = result.get('exit_tag')
-                result = capture.document()
+                result = capture.document(retry_after=retry_after)
                 if fixture_log is not None:
                     digest = owner_fetch_har.recording_digest(result)
                     result = dict(recording=result, fixture_seal=capture.seal_recording(digest))

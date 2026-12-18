@@ -47,9 +47,11 @@ def handle(desk, body):
 
     port = body.get('port')
     multi = 'profiles' in body
+    mode = body.keys() & {'remember', 'resume'}
     fields = {'line', 'country', 'proof'}
     requested = body.get('profiles') if multi else [{k: body.get(k) for k in fields}]
-    if (body.keys() != {'action', 'confirm', 'port', 'batch'} | ({'profiles'} if multi else fields)
+    if (mode and (not multi or len(mode) != 1)
+            or body.keys() != {'action', 'confirm', 'port', 'batch'} | mode | ({'profiles'} if multi else fields)
             or type(port) is not int or not 1024 <= port <= 65535
             or type(requested) is not list or multi and not 2 <= len(requested) <= 8
             or any(type(p) is not dict or p.keys() != fields or type(p['line']) is not int
@@ -68,7 +70,13 @@ def handle(desk, body):
     rows = group.rows(desk, batch)
     if multi:
         from . import scrapoxy_saved
-        if not group.reopened or batch.storage != 'file' or scrapoxy_saved.read(desk)[0] != group.matches:
+        if not group.reopened or batch.storage != 'file':
+            raise personal.PersonalError('scrapoxy_stale')
+        matches, slot, clients = scrapoxy_saved.read(desk)
+        if matches != group.matches or any(body[key] != slot for key in mode):
+            raise personal.PersonalError('scrapoxy_stale')
+        if 'resume' in body and clients != dict(port=port, profiles=[
+                dict(line=p['line'], country=p['country']) for p in requested]):
             raise personal.PersonalError('scrapoxy_stale')
     eligible = {entry['line']: entry for entry in choices(group, rows)}
     indexed = dict(zip(group.matches, rows, strict=True))
@@ -105,6 +113,8 @@ def handle(desk, body):
         if multi:
             listener.check_profiles = {p['token']: p for p in group.profiles(desk)
                                        if p['spec'].get('exit_lookup') is True}
+            if 'remember' in body:
+                scrapoxy_saved.remember_clients(desk, port, selected)
             return dict(port=port, binding=listener.scrapoxy_binding, profiles=[
                 dict(line=p.line, username=p.username, password=p.route.token)
                 for p in listener.scrapoxy_members.values()])

@@ -15,6 +15,10 @@ The installers below are for **3.1.0**. Features marked **source checkout** requ
 
 ## Install Proxy Workbench
 
+**Source checkout.** To check several [files from one release](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/signing.md#repeat-the-check-offline), repeat `--file PATH` in the offline command. Keep the files and `SHA256SUMS` in one folder. After restart, [check your workspace separately](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#check-the-running-app-after-an-update). Counts cannot rule out replaced records.
+
+**Source checkout.** To [restore the previous signed set](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#restore-the-previous-complete-set), stop other readers, run `asset-catalog restore-set` with `--preview` and confirm the fresh digest. Keep both releases available.
+
 Choose your platform on the [3.1.0 release page](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0). On Windows choose the x64 installer or extract the entire portable ZIP. On Mac choose the DMG for Apple Silicon or Intel according to **About This Mac**.
 
 > These installers are unsigned. Compare the SHA-256 with a trusted value for the same file. If it differs or is unavailable, do not open the file. [Download warnings](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/download-warnings.md#if-your-system-warns-about-a-download)
@@ -113,6 +117,10 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 <a id="check"></a>
 
 ## First check
+
+**Source checkout.** To [resume a site and echo pair](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#resume-a-site-and-echo-check), start `ipv6-pair site` with `--checkpoint morning`. Within an hour use `--resume morning` with the same settings and renewed confirmation. Completed measurements stay in place.
+
+**Source checkout.** To [check your own MTProto servers](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#check-your-own-mtproto-servers), preview `telegram-profile --mtproto FILE`, then add `--select TOKEN --check-mtproto --confirm --confirm-network`. This reveals your IP and checks the first reply only.
 
 **Source checkout.** In **My proxies**, [check a site and an IPv6 exit](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-a-site-and-a-separate-ipv6-echo) for up to 20 selected rows. Confirm both destinations. A successful echo does not prove that the site responded. For [certificate errors](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/error-messages.md), verify the name, clock and trust chain before retrying.
 
@@ -285,6 +293,10 @@ For regular checks, [save the pair in a personal profile](https://github.com/Dav
 
 ## Connect an application
 
+**Source checkout.** In [Personal nodes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#open-a-subscription-port-in-desktop), select **Open a port from an HTTPS subscription**. Approve the initial download, review the rows and approve the second download and port. For a family subscription, [check the last complete file write](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#check-which-file-was-sent) separately from the device’s import.
+
+**Source checkout.** To [resume saved client assignments](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#resume-saved-clients-after-a-restart), confirm the port, logins and countries again. Give each client its new password. To investigate a Linux tunnel restart, see [`vpn-policy linux-status`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-status.md#read-the-recovery-timeline).
+
 Open **Gateway**, start the local listener and copy its displayed address. Enter it in your application's proxy settings. Typical values are `http://127.0.0.1:8899` and `socks5h://127.0.0.1:8899`. Use the actual port shown in the app. Keep LAN access off unless you explicitly intend to share access.
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
@@ -438,6 +450,10 @@ In the [browser extension](https://github.com/DavidVoitenko/proxy-workbench/blob
 <a id="api"></a>
 
 ## Read the local API
+
+**Source checkout.** For a private search in progress, use [`watch-jobs --matches --sort latency --max-latency-ms 150`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#select-by-measured-latency). The same controls work in [the API](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#poll-the-results-of-a-private-job). They change the returned list, leaving the job running with its original goal.
+
+**Source checkout.** On your own signed requests, add `--diagnostics` when recording. Use [`owner-har --review-failures first.har second.har`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#review-http-failures-offline) offline to distinguish proxy refusal from service responses and see the latest retry deadline.
 
 In **API Keys**, issue a read key for the collection you need. Supply it via the environment. The API port is separate from the gateway port. The example uses the default on a POSIX shell and keeps the key out of the URL and command arguments.
 

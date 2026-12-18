@@ -15,6 +15,10 @@ description: Установка, первая проверка личного с
 
 ## Установка Proxy Workbench
 
+**Рабочая ветка.** Для проверки нескольких [файлов одного выпуска](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/signing.md#repeat-the-check-offline) повторите `--file ПУТЬ` в автономной команде. Держите файлы и `SHA256SUMS` в одной папке. После перезапуска [проверьте состояние базы](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#check-the-running-app-after-an-update). Сравнение количества записей не исключает замену данных.
+
+**Рабочая ветка.** Для [возврата предыдущего подписанного набора](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/asset-catalog.md#restore-the-previous-complete-set) остановите другие процессы чтения, вызовите `asset-catalog restore-set` с `--preview` и подтвердите новый хеш. Нужны оба выпуска.
+
 Откройте [страницу выпуска 3.1.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0). В Windows выберите установщик x64 или распакуйте весь переносной ZIP. На Mac откройте «Об этом Mac» и выберите DMG для Apple Silicon или Intel.
 
 > Установщики не подписаны издателем. Сравните SHA-256 с доверенным значением для того же файла. Если оно отсутствует или не совпадает, не открывайте файл. [Предупреждения при загрузке](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/download-warnings.md)
@@ -113,6 +117,10 @@ proxy-workbench
 <a id="check"></a>
 
 ## Первая проверка
+
+**Рабочая ветка.** Чтобы [продолжить проверку сайта и эхо](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#resume-a-site-and-echo-check), начните `ipv6-pair site` с `--checkpoint morning`. В течение часа укажите `--resume morning` с прежними параметрами и новым подтверждением. Выполненные измерения сохраняются.
+
+**Рабочая ветка.** Для [проверки своих серверов MTProto](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/telegram-profile.md#check-your-own-mtproto-servers) выполните предпросмотр `telegram-profile --mtproto ФАЙЛ` и добавьте `--select TOKEN --check-mtproto --confirm --confirm-network`. Сервер увидит ваш IP. Проверяется только первый ответ.
 
 **Рабочая ветка.** В «Моих прокси» выберите до 20 строк, нажмите [«Проверить сайт и выход по IPv6»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-history.md#check-a-site-and-a-separate-ipv6-echo) и подтвердите оба адреса. Успешный ответ эхо-сервиса не доказывает доступность сайта. При [ошибке сертификата](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/error-messages.md) проверьте имя, часы и цепочку доверия.
 
@@ -285,6 +293,10 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Подключить приложение к шлюзу
 
+**Рабочая ветка.** В разделе [«Мои узлы»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/personal-nodes.md#open-a-subscription-port-in-desktop) выберите «Открыть порт по HTTPS-подписке». Подтвердите первую загрузку, сверьте строки, подтвердите повторную загрузку и открытие порта. Для семейной подписки [проверяйте время полной отправки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#check-which-file-was-sent) отдельно от импорта на самом устройстве.
+
+**Рабочая ветка.** Для [возобновления работы клиентов](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#возобновление-работы-клиентов-после-перезапуска) подтвердите порт, привязки и страны заново. Передайте клиентам новые пароли. Для разбора перезапуска туннеля Linux используйте [`vpn-policy linux-status`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-linux-status.md#read-the-recovery-timeline).
+
 Откройте «Шлюз», включите локальный порт и скопируйте адрес. Укажите его в настройках прокси нужной программы. Обычно это `http://127.0.0.1:8899` или `socks5h://127.0.0.1:8899`. Используйте порт, который показывает приложение. Оставьте доступ из локальной сети выключенным, если вам не нужно подключать другие устройства.
 
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
@@ -436,6 +448,10 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 <a id="api"></a>
 
 ## Получить результаты через локальный API
+
+**Рабочая ветка.** Во время частного поиска укажите [`watch-jobs --matches --sort latency --max-latency-ms 150`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/watch-jobs.md#select-by-measured-latency). Те же параметры доступны в [API](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#poll-the-results-of-a-private-job). Меняется выдача, задание продолжает работать с исходной целью.
+
+**Рабочая ветка.** Для своих подписанных запросов добавьте `--diagnostics` при записи. Затем вызовите [`owner-har --review-failures first.har second.har`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/owner-fetch.md#review-http-failures-offline) без сети, чтобы отличить отказ прокси от ответа сервиса и определить самый поздний срок ожидания.
 
 В «Ключах API» создайте ключ с правом чтения нужной коллекции. Передайте его через переменную окружения. Порты API и шлюза различаются. В этом примере для оболочки POSIX используется стандартный порт. Ключ не попадает в URL или аргументы программы.
 

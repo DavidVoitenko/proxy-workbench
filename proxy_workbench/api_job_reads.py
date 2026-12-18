@@ -197,7 +197,9 @@ def _detail(service, call, version, poll):
         answer = _job_dict(job)
         if call.query.get('matches'):
             from . import private_find_api
-            answer['matches'] = private_find_api.matches(service, store, job, poll=poll)
+            answer['matches'] = private_find_api.matches(
+                service, store, job, poll=poll, sort=call.query.get('sort'),
+                max_latency_ms=call.query.get('max_latency_ms'))
             if answer['matches'] is None:
                 if job.terminal:
                     poll.recheck_at = 0

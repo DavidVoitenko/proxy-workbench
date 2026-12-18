@@ -82,7 +82,7 @@ def _units():
     guard = unit(status._GUARD)
     if 'Wants' not in core or 'BoundBy' not in guard:
         raise VpnError('unavailable')
-    installed = dict(files=stamps)
+    installed = dict(files=stamps, invocation=core['InvocationID'])
     shared = status._HOME in core['Wants'].split()
     if shared != (status._HOME in guard['BoundBy'].split()):
         # Without the whole unit set the start decision cannot name its scope.
@@ -181,6 +181,10 @@ class Panel:
         proc = status._read('systemctl', '--system', '--no-ask-password', '--no-block', *_COMMANDS[action])
         if proc is None or proc.returncode:
             raise VpnError('unavailable')
+        if action == 'stop' and isinstance(installed, dict):
+            # Only a confirmed, successfully queued stop is a manual request.
+            from .vpn_linux_recovery import record_stop
+            record_stop(installed.get('invocation'))
         return dict(queued=action)
 
 

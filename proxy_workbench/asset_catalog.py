@@ -565,9 +565,9 @@ def _parser():
     mirror_help = ('approve gcs:BUCKET, s3:BUCKET, https://HOST/PATH or jsdelivr:OWNER/REPO@COMMIT '
                    '(40 lowercase hex digits) in priority order')
     commands = parser.add_subparsers(dest='command', required=True)
-    for action in ('create', 'verify', 'fetch', 'restore-geoip', 'update-bundles', 'update-set', 'update-core'):
+    for action in ('create', 'verify', 'fetch', 'restore-geoip', 'restore-set', 'update-bundles', 'update-set', 'update-core'):
         cmd = commands.add_parser(action, allow_abbrev=False)
-        if action not in ('update-bundles', 'update-set', 'update-core'):
+        if action not in ('restore-set', 'update-bundles', 'update-set', 'update-core'):
             cmd.add_argument('--public-key-file', type=Path, required=True, help='trusted external Ed25519 hex file')
         cmd.add_argument('--version', type=_version, required=True, help='exact positive release number')
         if action != 'create':
@@ -627,7 +627,10 @@ def _parser():
             else:
                 choice.add_argument('--select-bundles', metavar='SHA256',
                                     help='offline activation with select_sha256 from the reviewed pair')
-        elif action == 'restore-geoip':
+        elif action in ('restore-geoip', 'restore-set'):
+            if action == 'restore-set':
+                cmd.add_argument('--original-sha256', required=True,
+                                 help='first set_sha256 of the update to undo, saved outside the workspace')
             cmd.add_argument('--data', type=Path, required=True, help='existing Workbench data folder')
             choice = cmd.add_mutually_exclusive_group(required=True)
             choice.add_argument('--preview', action='store_true', help='plan recovery from the last local backup')
@@ -686,12 +689,16 @@ def main(argv=None):
             elif args.command in ('update-bundles', 'update-set'):
                 from . import asset_catalog_bundles
                 result = asset_catalog_bundles.update(args)
-            elif args.command == 'restore-geoip':
-                from . import asset_catalog_geoip
+            elif args.command in ('restore-geoip', 'restore-set'):
                 _require(args.confirm_sha256 is not None, 'catalog_pin_required')
                 if args.restore_sha256 is not None:
                     _require(re.fullmatch('[a-f0-9]{64}', args.restore_sha256), 'invalid_digest')
-                result = asset_catalog_geoip.restore(args)
+                if args.command == 'restore-set':
+                    from . import asset_catalog_restore
+                    result = asset_catalog_restore.restore(args)
+                else:
+                    from . import asset_catalog_geoip
+                    result = asset_catalog_geoip.restore(args)
             elif args.command == 'fetch':
                 result = _fetch(args)
             else:

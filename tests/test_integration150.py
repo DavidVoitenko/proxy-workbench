@@ -135,7 +135,11 @@ class IntegratedCommands(unittest.TestCase):
     def test_completion_keeps_values_in_their_parser_scope(self):
         _, table = completion._grammar(dict(profiles=['Fast'], collections=['Public'], pools=['Europe']))
         self.assertEqual(table['after/asset-catalog'], [
-            'create', 'fetch', 'restore-geoip', 'update-bundles', 'update-core', 'update-set', 'verify'])
+            'create', 'fetch', 'restore-geoip', 'restore-set', 'update-bundles', 'update-core', 'update-set', 'verify'])
+        self.assertIn('--restore-sha256', table['flags/asset-catalog/restore-set'])
+        self.assertIn('--check-mtproto', table['flags/telegram-profile'])
+        self.assertIn('--max-latency-ms', table['flags/watch-jobs'])
+        self.assertIn('--diagnostics', table['flags/owner-har'])
         self.assertEqual(table['value/asset-catalog/create/--asset'], [
             'check_bundle', 'filter', 'geodata', 'geoip', 'mihomo', 'profile', 'profile_bundle', 'source_bundle'])
         actions = {'update-bundles': '--select-bundles', 'update-core': '--install-core', 'update-set': '--apply-set'}

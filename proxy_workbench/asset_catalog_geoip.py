@@ -36,10 +36,10 @@ def _paths(data):
     return target, target.parent / '.signed-country'
 
 
-def _latest(history, public):
+def _history_version(history, *, allow_pending=False):
     """Use a separate installation floor even for a release supplied without fetch."""
     if not _stamp(history, folder=True):
-        return 0, None
+        return 0
     dist._safe(history.lstat(), directory=True)
     highest = 0
     for path in history.iterdir():
@@ -48,6 +48,14 @@ def _latest(history, public):
         _require(re.fullmatch('v[1-9][0-9]{0,14}', path.name), 'invalid_geoip_history')
         dist._safe(path.lstat(), directory=True)
         highest = max(highest, int(path.name[1:]))
+    if highest and not allow_pending:
+        folder = history / f'v{highest}'
+        _require(not _stamp(folder / 'set-restore') or _stamp(folder / 'set-restored'), 'set_restore_pending')
+    return highest
+
+
+def _latest(history, public, *, allow_pending=False):
+    highest = _history_version(history, allow_pending=allow_pending)
     if not highest:
         return 0, None
     doc = catalog._catalog(history / f'v{highest}', public, highest, current=False)
@@ -242,6 +250,14 @@ def install(args, public, doc, signature, raw, unchanged, *, allow_current=False
         # A repair must not make an older install look fresh.
         metadata = _json(dict(kind=geo.COUNTRY_DATABASE, version=f'catalog-v{args.version}',
                               installed_at=min(time.time(), stamp[3] / 1e9) if finish_status else time.time()))
+        if _stamp(folder / 'set-plan.json'):
+            # Keep the exact status across interrupted installations and detect later edits.
+            saved = folder / 'set-status'
+            if _stamp(saved):
+                metadata = _read_bounded(saved, 4096, 'invalid_geoip_history')
+                _require(_installed_status(metadata, args.version), 'invalid_geoip_history')
+            else:
+                files.publish_private_file(saved, metadata)
         _replace(writer, geo.meta_path(target), metadata, state['metadata'], check_live)
     return dict(result, code='geoip_installed', applied=True, highest_version=args.version)
 

@@ -235,6 +235,29 @@ job, even if the collection has grown.
   Read progress alone during ordinary polling and request matches when
   you need the actual list. An empty list can still have work pending.
 
+To read the fastest current addresses at or below 150 ms, run
+
+```sh
+workbench_api "$base/jobs/${job_id:?}?progress=true&matches=true&sort=latency&max_latency_ms=150" | jq .matches
+```
+
+Both options require `matches=true` on a private search. Use either alone
+or combine them. Each item includes `latency_ms` when the accepted observation
+has a finite, nonnegative timing.
+
+- `sort=latency` orders measured items from fastest to slowest, followed by
+  unknown timings. Ties keep the usual order of reused items first, then
+  new ones, with addresses sorted within each group.
+- `max_latency_ms` takes a positive number up to 600000, including fractions.
+  It excludes unknown timings and values above the limit. Used alone it
+  preserves the usual order.
+
+Selection runs before each queue's approved limit and the original
+`want`. The worker continues under its original rules. A job can reach
+its goal while the filtered list still has a shortfall. Progress and the
+measurement stream cover the original queue. Keep the same latency options
+when polling with an ETag.
+
 ### Poll the results of a private job
 
 Call `GET /v1/jobs/{id}?progress=true&matches=true` again with the exact
@@ -389,8 +412,8 @@ submitting the same continuation again.
 Progress refers to the new queue. With `read.results.detail`, `matches`
 includes current results from this job and all its predecessors. Each
 request uses one database snapshot, resolves the saved profile once and
-loads the local GeoIP file once if country filtering needs it. Reused
-matches come first, then new ones, in address order within each group.
+loads the local GeoIP file once if country filtering needs it. By default
+reused matches come first, then new ones, in address order within each group.
 Each queue keeps its approved goal and the combined list is capped at
 the original `want`. Results that expire during selection drop out of the
 list and its counts. Request `matches` again to refresh a short list.

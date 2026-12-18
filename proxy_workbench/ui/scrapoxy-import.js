@@ -154,6 +154,8 @@
       if (code === 'vault_unavailable') return text('savedLocked');
       if (['scrapoxy_stale','check_selection_changed','invalid_selection'].includes(code)) return text('groupStale');
       if (code === 'scrapoxy_port_busy') return text('portBusy');
+      if (code === 'budget_exhausted') return personal('budgetExceeded');
+      if (code === 'blocked') return personal('blocked');
       if (code === 'expired') return personal('expired');
       if (code === 'interval_active') return personal('skipCount');
       if (code === 'invalid_target') return personal('enterAnHttpOrHttpsAddress');
@@ -358,22 +360,40 @@
             const review = await post({action:'review-group', batch:plan.batch});
             if (!active()) return;
             plan.approval = review.approval;
+            plan.slot = review.slot;
+            plan.clients = review.clients;
             ports(review.exits);
           }
           function ports(exits) {
             gateway.replaceChildren(hint(text('portCheck')));
+            const name = e => personal('line') + ' ' + e.line + ' · ' + e.country;
+            const assignment = e => 'workbench-' + e.line + ' · ' + name(e);
+            if (plan.clients) {
+              const saved = plan.clients;
+              const ready = saved.profiles.map(p => exits.find(e => e.line === p.line && e.country === p.country));
+              const resume = button(text('resumeClients'), () => {
+                if (!resume.disabled) startPort(ready, saved.port, {resume:plan.slot});
+              });
+              resume.disabled = !ready.every(Boolean);
+              gateway.append(hint(text('resumeHelp')), node('code','','127.0.0.1:' + saved.port));
+              saved.profiles.forEach((p, i) => gateway.append(hint(assignment(p) +
+                (ready[i] ? '' : ' · ' + text('resumeBlocked')))));
+              gateway.append(resume);
+            }
             if (!exits.length) return;
             const account = node('select');
             account.autocomplete = 'off';
             for (const exit of exits) {
-              account.append(new Option(personal('line') + ' ' + exit.line + ' · ' + exit.country, exit.line));
+              account.append(new Option(name(exit), exit.line));
             }
             if (exits.some(exit => exit.line === lastLine)) account.value = String(lastLine);
             const multi = node('input'), checks = node('div'), single = node('div');
             multi.type = 'checkbox';
             multi.autocomplete = 'off';
             single.append(hint(text('portHelp')), label(text('portAccount'),account));
-            const boxes = [];
+            const boxes = [], remember = node('input');
+            remember.type = 'checkbox';
+            remember.autocomplete = 'off';
             const chosen = () => exits.filter((_, i) => boxes[i]?.checked);
             if (opened && exits.length > 1) {
               gateway.append(node('label','check-label',multi,node('span','',text('multi'))));
@@ -385,6 +405,8 @@
                 boxes.push(box);
                 checks.append(node('label','check-label',box,node('span','',option.text)));
               }
+              checks.append(node('label','check-label',remember,node('span','',text('saveClients'))),
+                hint(text('saveClientsHelp')));
             }
             function updateSelection() {
               const count = chosen().length;
@@ -395,14 +417,24 @@
             }
             multi.addEventListener('change', updateSelection);
             checks.addEventListener('change', updateSelection);
-            const launch = button(text('portStart'), async () => {
-              if (!active() || !port.reportValidity()) return;
+            const launch = button(text('portStart'), () => {
+              if (launch.disabled || !port.reportValidity()) return;
               const selected = multi.checked ? chosen() : [exits[account.selectedIndex]];
-              const selection = multi.checked ? {profiles:selected} : selected[0];
-              const number = port.valueAsNumber;
-              const names = selected.map(e => personal('line') + ' ' + e.line + ' · ' + e.country);
-              if (!confirm([text('portStart'), store, ...names, '127.0.0.1:' + number,
-                  text(multi.checked ? 'multiHelp' : 'portHelp'), text('own')].join('\n'))) return;
+              startPort(selected, port.valueAsNumber, multi.checked && remember.checked ? {remember:plan.slot} : {});
+            });
+            updateSelection();
+            gateway.append(single, checks, label(text('portNumber'),port), launch);
+
+            async function startPort(selected, number, mode) {
+              if (!active() || summary.inert) return;
+              const multiple = selected.length > 1;
+              const selection = multiple ? {profiles:selected, ...mode} : selected[0];
+              const names = selected.map(name);
+              if (!confirm([text(mode.resume ? 'resumeClients' : 'portStart'), store,
+                  ...selected.map(multiple ? assignment : name), '127.0.0.1:' + number,
+                  text(multiple ? 'multiHelp' : 'portHelp'),
+                  ...(mode.remember ? [text('saveClientsHelp')] : mode.resume ? [text('resumeHelp')] : []),
+                  text('own')].join('\n'))) return;
               summary.inert = file.disabled = true;
               notice.textContent = personal('working');
               try {
@@ -413,7 +445,7 @@
                 clearTimeout(expiration);
                 ticket = recompare = null;
                 summary.replaceChildren(group);
-                notice.textContent = '';
+                notice.textContent = mode.remember ? text('clientsSaved') : '';
                 lastLine = selection.line;
                 start.disabled = true;
                 showPort(names, info, selected);
@@ -422,9 +454,7 @@
               } finally {
                 summary.inert = file.disabled = false;
               }
-            });
-            updateSelection();
-            gateway.append(single, checks, label(text('portNumber'),port), launch);
+            }
           }
           function showPort(names, info, selected) {
             gateway.replaceChildren(hint(store), node('code','','127.0.0.1:' + info.port));

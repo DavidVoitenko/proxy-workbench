@@ -144,7 +144,7 @@ def submit(workbench, call, *, service=None):
     return receipt
 
 
-def matches(service, store, job, *, poll=None):
+def matches(service, store, job, *, poll=None, sort=None, max_latency_ms=None):
     """The response is a current verdict, never a copy of a stale job result."""
     if (job.kind not in ('run', 'recheck') or not job.scope.filters.get('find_request')
             or job.scope.filters.get('no_sources') is not True):
@@ -152,7 +152,8 @@ def matches(service, store, job, *, poll=None):
     try:
         # A robots decision can change without a database commit.
         robots = job.scope.filters.get('require_robots')
-        result = private_find_advance.matches(service, store, job, poll=None if robots else poll)
+        result = private_find_advance.matches(service, store, job, poll=None if robots else poll,
+                                              sort=sort, max_latency_ms=max_latency_ms)
         if robots:
             from . import mcp_robots
             wb = engine.Workbench(service.data, conn=store._conn)

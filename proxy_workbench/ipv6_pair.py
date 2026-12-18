@@ -91,9 +91,12 @@ class _PairRun(personal._PrivateCheckRun):
         self.started.add(asyncio.current_task())
 
 
-async def _check(row, key, store, endpoint, access, config, limiter, rules):
+async def _check(row, key, store, endpoint, access, config, limiter, rules, *, address=None):
     try:
-        result = await personal_check.check_one(store, access, endpoint, config, limiter, rules)
+        if address is None:
+            result = await personal_check.check_one(store, access, endpoint, config, limiter, rules)
+        else:
+            result = await personal_check._single(store, access, endpoint, config, limiter, rules, address=address)
     except asyncio.CancelledError:
         if asyncio.current_task() in limiter.started:
             row[key] = family.outcome('interrupted', time.time())
@@ -158,15 +161,18 @@ def _denylist(data):
     return rules
 
 
-def _execute(entries, configs, rules, columns):
+def _execute(entries, configs, rules, columns, *, checkpoint=None):
     rows = [dict(line=i, **{key: dict(result='missing') for key in columns}) for i in range(1, len(entries) + 1)]
+    if checkpoint:
+        rows = checkpoint.load(rows)
     with closing(personal._connect(':memory:')) as conn, closing(secrets.SessionVault()) as vault:
         store = secrets.AccessStore(conn, vault)
         ids, _ = personal._import_endpoints(store, entries)
         jobs = [(item.endpoint, store.create(ids[item.endpoint.canonical], item.endpoint.scheme,
                                              username=item.username, password=item.password)) for item in entries]
         try:
-            stop = asyncio.run(_measure(rows, store, jobs, configs, rules, columns))
+            measure = checkpoint.measure if checkpoint else _measure
+            stop = asyncio.run(measure(rows, store, jobs, configs, rules, columns))
         except KeyboardInterrupt:
             stop = 'interrupted'
     limits = dict(requests=len(configs) * len(rows), starts_per_second=RATE, seconds=DEADLINE,

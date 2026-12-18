@@ -5,7 +5,9 @@ from datetime import datetime, timezone
 import hashlib
 import hmac
 import json
+import math
 import re
+import time
 from time import monotonic_ns
 from weakref import WeakMethod
 
@@ -27,6 +29,8 @@ PLACEHOLDER = 'https://owner.invalid/'
 SCOPE_FIELD = '_workbenchOwnerScope'
 FIXTURE_SCOPE_FIELD = '_workbenchFixtureScope'
 COMMENT = 'Signed GET. URL and date are placeholders. Wait includes response headers.'
+DIAGNOSTIC_COMMENT = ('Signed GET or refused CONNECT. URL and start date are placeholders. '
+                      'Retry-After is the normalized wait in seconds.')
 TRANSFER_ERRORS = frozenset({'timeout', 'fetch_failed', 'unsupported_encoding',
                              'incomplete_body', 'invalid_length', 'too_large'})
 
@@ -163,6 +167,10 @@ class Capture:
         self.scope = scope
         self.paired = paired
         self.session = False
+        self.diagnostics = False
+        self._connect_send = self._connect_sent = None
+        self.proxy_refused = False
+        self.proxy_delay = None
         self.start = self.tls = self.secure = self.send = self.sent = self.headers = self.end = None
         self.request_size = -1
         self._wire = _ResponseBytes()
@@ -173,6 +181,20 @@ class Capture:
     def trace(self, event, info):
         if event == 'connection.connect_tcp.started':
             self.start = monotonic_ns()
+        elif self.diagnostics and event == 'http11.send_request_headers.started' and info['request'].method == b'CONNECT':
+            self._connect_send = monotonic_ns()
+        elif self._connect_send is not None and event == 'http11.send_request_body.complete':
+            self._connect_sent = monotonic_ns()
+        elif self._connect_sent is not None and event == 'http11.receive_response_headers.complete':
+            version, status, _, _ = info['return_value']
+            if 300 <= status <= 599:
+                # Never attribute a gateway's HTTP response to an unsent GET.
+                self.proxy_refused = True
+                self.send, self.sent = self._connect_send, self._connect_sent
+                self.headers = self.end = monotonic_ns()
+                self.status = status
+                self.version = {b'HTTP/1.0': 'HTTP/1.0', b'HTTP/1.1': 'HTTP/1.1'}.get(version, '')
+            self._connect_send = self._connect_sent = None
         elif event == 'proxy.start_tls.started':
             self.tls = monotonic_ns()
         elif event == 'proxy.start_tls.complete':
@@ -200,7 +222,7 @@ class Capture:
         if self.end is None:
             self.end = monotonic_ns()
 
-    def document(self, error=None):
+    def document(self, error=None, *, retry_after=None):
         if (None in (self.start, self.send, self.sent, self.end)
                 or (error is not None and error not in TRANSFER_ERRORS)
                 or (error is None and not self.status)):
@@ -213,9 +235,11 @@ class Capture:
             'wait': _ms(self.sent, self.headers if self.headers is not None else self.end),
             'receive': _ms(self.headers, self.end) if self.headers is not None else 0,
         }
-        return self._document(outcome, _ms(self.start, self.end), timings)
+        return self._document(outcome, _ms(self.start, self.end), timings,
+                              observed=math.ceil(time.time()) if self.diagnostics else None,
+                              retry_after=retry_after)
 
-    def _document(self, outcome, duration, timings):
+    def _document(self, outcome, duration, timings, *, observed=None, retry_after=None):
         size = self.received if outcome == 'success' else -1
         entry = {
             'startedDateTime': PLACEHOLDER_DATE,
@@ -239,6 +263,23 @@ class Capture:
             'comment': COMMENT, SCOPE_FIELD: self.scope,
             'entries': [entry],
         }}
+        if self.diagnostics:
+            if type(observed) is not int or not 0 < observed < 10**12:
+                raise ValueError('invalid_observation')
+            document['log']['comment'] = DIAGNOSTIC_COMMENT
+            entry['_observedAt'] = observed
+            if self.proxy_refused:
+                if (not 300 <= self.status <= 599 or self.received or self.request_size != -1
+                        or self._wire.total != -1 or timings['ssl'] != -1 or timings['receive'] != 0
+                        or outcome != result_for_status(self.status)):
+                    raise ValueError('invalid_connect')
+                entry['request']['method'] = 'CONNECT'
+            if self.status in (429, 503):
+                if type(retry_after) is not int or not 60 <= retry_after < 10**12:
+                    raise ValueError('invalid_pause')
+                entry['response']['headers'] = [dict(name='Retry-After', value=str(retry_after))]
+            elif retry_after is not None:
+                raise ValueError('unexpected_pause')
         if self.fixture_sha256 is not None:
             if not self.fixture or self.status != 200 or outcome != 'success' or not self.version:
                 raise ValueError('missing_fixture')
@@ -271,7 +312,7 @@ class Capture:
         return document
 
 
-def check_layout(document, *, fixture_sha256=None, text_role=None):
+def check_layout(document, *, fixture_sha256=None, text_role=None, diagnostics=False):
     """Match the recorder's fixed fields exactly before saving a Desktop reply.
 
     The comparison reader checks scope, result, status and byte counts. Here
@@ -309,9 +350,68 @@ def check_layout(document, *, fixture_sha256=None, text_role=None):
                    for value in (duration, timings['connect'], timings['send'], timings['wait'],
                                  timings['receive'], timings['ssl'] if timings['ssl'] != -1 else 0))):
         raise ValueError('invalid_timings')
-    expected = capture._document(entry['_result'], duration, timings)
+    observed = retry_after = None
+    if diagnostics:
+        capture.diagnostics = True
+        capture.proxy_refused = entry['request']['method'] == 'CONNECT'
+        observed = entry['_observedAt']
+        if capture.status in (429, 503):
+            header, = response['headers']
+            if not re.fullmatch('[1-9][0-9]{0,11}', header['value']):
+                raise ValueError('invalid_pause')
+            retry_after = int(header['value'])
+    expected = capture._document(entry['_result'], duration, timings, observed=observed, retry_after=retry_after)
     if json.dumps(document, sort_keys=True, allow_nan=False) != json.dumps(expected, sort_keys=True):
         raise ValueError('invalid_layout')
+
+
+def diagnosis(entry):
+    """Summarize a validated recording without inferring which upstream caused a failure."""
+    response = entry['response']
+    status = response['status']
+    source = 'proxy' if entry['request']['method'] == 'CONNECT' else 'service' if status else 'unknown'
+    reason = {
+        401: 'unauthorized', 403: 'forbidden', 404: 'not_found', 407: 'proxy_authentication_required',
+        408: 'request_timeout', 429: 'too_many_requests', 451: 'unavailable_for_legal_reasons',
+        500: 'internal_server_error', 502: 'bad_gateway', 503: 'service_unavailable', 504: 'gateway_timeout',
+    }.get(status, entry['_result'])
+    return dict(source=source, diagnosis=reason,
+                retry_after=int(response['headers'][0]['value']) if response['headers'] else 0)
+
+
+def review_failures(recordings):
+    """Compare private diagnostic HARs in the supplied order, retaining every deadline."""
+    rows, changes, failures = [], [], []
+    seen = set()
+    deadlines = dict(proxy=0, service=0)
+    scope = None
+    stamp = 0
+    for number, document in enumerate(recordings, 1):
+        log = document['log']
+        item, = log['entries']
+        digest = recording_digest(document)
+        if (scope is not None and scope != log[SCOPE_FIELD] or digest in seen or item['_observedAt'] < stamp):
+            raise ValueError('incompatible_recordings')
+        seen.add(digest)
+        scope, stamp = log[SCOPE_FIELD], item['_observedAt']
+        row = dict(recording=number, status=item['response']['status'], result=item['_result'], **diagnosis(item))
+        if row['result'] != 'success':
+            failures.append(number)
+        if rows:
+            changed = [key for key in ('source', 'status', 'result', 'retry_after') if row[key] != rows[-1][key]]
+            if changed:
+                changes.append(dict(recording=number, fields=changed))
+        if row['retry_after']:
+            source = row['source']
+            deadlines[source] = max(deadlines[source], stamp + row['retry_after'])
+        rows.append(row)
+    now = math.floor(time.time())
+    remaining = {key: max(0, deadline - now) for key, deadline in deadlines.items()}
+    wait = max(remaining.values())
+    state = 'active' if wait else 'elapsed' if any(deadlines.values()) else 'unobserved'
+    return dict(schema=1, kind='owner_failure_review', recordings=rows, changes=changes, failures=failures,
+                recorded_pause=state, retry_after=wait, remaining_seconds=remaining,
+                review_required=bool(failures or changes or wait))
 
 
 def compare_fixtures(before, after):

@@ -645,8 +645,10 @@ def _handler(share):
                     return super()._reply(409)
             sent = super()._reply(status, *args, **kwargs)
             # Called under the subscription lock for successful writes. Keep
-            # only the last result outside the invitation page's own GET.
-            if sent and status in (200, 304) and 'X-PWB-Invite-Check' not in self.headers:
+            # only ordinary profile replies. Neither a page check nor a startup
+            # file containing a provider URL delivers the exit list to an app.
+            if (sent and status in (200, 304) and 'X-PWB-Invite-Check' not in self.headers
+                    and vpn_subscription._MIHOMO_HEADER not in self.headers):
                 token = vpn_subscription._PATH.fullmatch(self.path).group(1)
                 served = owner._served.get(vpn_subscription._digest(token))
                 if served and served.grant_id in share._claims:

@@ -149,7 +149,7 @@ def _restart(app, package, expected):
             for path, stamp in stamps.items():
                 check._require_unchanged(path, stamp)
 
-        _, saved = check._read_pointer(record)
+        _, saved = receipt.read(record)
         _, key = updates._read_key(key_path)
         if (key != expected['key'] or saved['previous'] != win.PRODUCT_VERSION
                 or saved['previous_gui_sha256'] != expected['previous'] or saved['signer'] != expected['signer']

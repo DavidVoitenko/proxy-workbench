@@ -80,6 +80,30 @@ use the same request, time and byte limits but never advance the cursor.
 Restarting with `--matches` requests a new snapshot even when all earlier
 measurements have been delivered. In Python use `matches=True`.
 
+### Select by measured latency
+
+With `--matches`, add `--sort latency` to see the fastest current addresses
+first. Unknown timings follow measured ones. Within a tie the API lists
+reused items first and sorts each group by address. Use
+`--max-latency-ms 150` to require a measured latency of at most 150 ms.
+The limit accepts fractions and must be greater than zero and at most
+600000. Either option includes `latency_ms` when available.
+
+Both options work independently and with `--until-matches`. The API applies
+them to eligible measurements before each queue limit and the original
+search goal. They leave the worker's stopping rule, progress and the
+`check.result` stream unchanged. For example, to take the first two
+qualifying addresses as soon as both are available, run
+
+```sh
+./run.sh watch-jobs --job "${job_id:?}" --matches --until-matches 2 \
+  --sort latency --max-latency-ms 150 --min-valid-seconds 60
+```
+
+In Python pass `sort="latency"` and `max_latency_ms=150` alongside
+`matches=True`. A later check may yield a faster address after the reader
+has exited.
+
 ## Stop after the first N current matches
 
 Use `--matches --until-matches N` with one private job to get a single

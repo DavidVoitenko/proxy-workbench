@@ -128,6 +128,23 @@ def _changes(cache, public, active, doc):
                        after=doc['assets'][kind]['sha256']) for kind in _KINDS}
 
 
+def _checkpoint(path, public, checkpoint, digest, catalog_pin):
+    dist._safe(checkpoint.lstat())
+    raw = _read_bounded(checkpoint, 8192, 'invalid_set_history')
+    _require(_sha(raw) == digest, 'set_history_mismatch')
+    try:
+        plan = json.loads(raw.decode('ascii'), object_pairs_hook=dist._unique)
+        _require(type(plan) is dict and _json(plan) == raw and plan.get('action') == 'update-set-v2'
+                 and plan.get('catalog') == catalog_pin and plan.get('publisher') == _sha(public)
+                 and plan.get('workspace') == list(_stamp(path.parent, folder=True)), 'set_history_mismatch')
+        saved = _parse_selection(_json(plan.get('before')), public)
+    except VpnError:
+        raise
+    except (ValueError, RecursionError):
+        raise VpnError('invalid_set_history') from None
+    return plan, saved
+
+
 def _set_selection(path, public, folder, args):
     """Only the independently saved original approval authenticates lost local history."""
     checkpoint = folder / 'set-plan.json'
@@ -137,19 +154,7 @@ def _set_selection(path, public, folder, args):
         return state
     _require(_stamp(checkpoint) and not _stamp(folder / 'set-applied')
              and not _stamp(folder / 'restored'), 'set_recovery_unavailable')
-    dist._safe(checkpoint.lstat())
-    raw = _read_bounded(checkpoint, 8192, 'invalid_set_history')
-    _require(_sha(raw) == args.recover_set, 'set_history_mismatch')
-    try:
-        plan = json.loads(raw.decode('ascii'), object_pairs_hook=dist._unique)
-        _require(type(plan) is dict and _json(plan) == raw and plan.get('action') == 'update-set-v2'
-                 and plan.get('catalog') == args.confirm_sha256 and plan.get('publisher') == _sha(public)
-                 and plan.get('workspace') == list(_stamp(path.parent, folder=True)), 'set_history_mismatch')
-        saved = _parse_selection(_json(plan.get('before')), public)
-    except VpnError:
-        raise
-    except (ValueError, RecursionError):
-        raise VpnError('invalid_set_history') from None
+    _, saved = _checkpoint(path, public, checkpoint, args.recover_set, args.confirm_sha256)
     try:
         live = _read(path, public)
     except VpnError as exc:
@@ -182,6 +187,10 @@ def update_set(args, public, doc, signature, raw, unchanged):
             _require(args.preview, 'version_not_newer')
             return dict(report, code='set_current')
         before = load(selection, public)
+        if before is not None and geo_pin is not None and pair_pin is not None:
+            meta = country_db.geo.meta_path(target)
+            geo['previous_status_sha256'] = _sha(_read_bounded(meta, 4096, 'invalid_geoip_metadata')
+                                                 if _stamp(meta) else b'{}')
         plan = _json(dict(action='update-set-v2', catalog=args.confirm_sha256, publisher=_sha(public),
                           workspace=_stamp(selection.parent, folder=True), recovery=args.recover_set,
                           selection=_stamp(selection), before=before, pair=pair, pair_pin=pair_pin,
@@ -226,6 +235,8 @@ def update_set(args, public, doc, signature, raw, unchanged):
 
 def select(args, public, doc, unchanged, *, cache_locked=False, load=_read):
     cache, key, target = _locations(args.bundles)
+    _, history = country_db._paths(target.parent)
+    country_db._history_version(history)
     root = cache / f'v{args.version}'
     _require(dist._local(args.directory) == root and dist._local(args.public_key_file) == key,
              'bundle_location_mismatch')
@@ -244,6 +255,7 @@ def select(args, public, doc, unchanged, *, cache_locked=False, load=_read):
     candidate = dict(version=args.version, catalog_sha256=args.confirm_sha256)
 
     def recheck():
+        country_db._history_version(history)
         _require((cache, key, target) == _locations(target.parent)
                  and _stamp(target.parent, folder=True) == identity and before == _stamp(target)
                  and state == load(target, public), 'changed_file')
@@ -290,6 +302,8 @@ def _verified(options, kinds, *, capture=None):
     root = cache / f"v{active['version']}"
 
     def guard():
+        from .asset_catalog_restore import check_active
+        check_active(target.parent, public, state)
         _require(_locations(target.parent) == (cache, key, target) and state == _read(target, public),
                  'bundle_selection_changed')
         dist._safe(dist._local(root).lstat(), directory=True)

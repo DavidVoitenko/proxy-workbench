@@ -30,9 +30,38 @@ def read(desk):
                     or type(revision) is not int or revision < 1 or len(matches) >= personal.MAX_ROWS):
                 raise personal.PersonalError('invalid_record')
             matches[line] = key, revision
+    clients = None
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='scrapoxy_clients'").fetchone():
+        rows = conn.execute(
+            'SELECT line, country, port FROM scrapoxy_clients ORDER BY line LIMIT 9').fetchall()
+        if rows:
+            if (not 2 <= len(rows) <= 8 or len({line for line, _, _ in rows}) != len(rows)
+                    or any(type(line) is not int or line not in matches
+                           or type(country) is not str or not re.fullmatch('[A-Z]{2}', country) or country == 'ZZ'
+                           or type(port) is not int or not 1024 <= port <= 65535 or port != rows[0][2]
+                           for line, country, port in rows)):
+                raise personal.PersonalError('invalid_record')
+            clients = dict(port=rows[0][2], profiles=[dict(line=n, country=c) for n, c, _ in rows])
     # Compare-and-swap is scoped to this unlock. No persistent comparison token.
-    slot = hmac.digest(desk._file.unlock_id, json.dumps(list(matches.items())).encode('ascii'), 'sha256')
-    return matches, slot.hex()
+    slot = hmac.digest(desk._file.unlock_id, json.dumps([list(matches.items()), clients]).encode('ascii'), 'sha256')
+    return matches, slot.hex(), clients
+
+
+def remember_clients(desk, port, selected):
+    """Called only for a successfully bound protected group, under the desk lock."""
+    conn = current(desk)
+    try:
+        with conn:
+            conn.execute('BEGIN IMMEDIATE')
+            conn.execute('''CREATE TABLE IF NOT EXISTS scrapoxy_clients(
+                line INTEGER PRIMARY KEY REFERENCES scrapoxy_group(line) ON DELETE CASCADE,
+                country TEXT NOT NULL, port INTEGER NOT NULL)''')
+            conn.execute('DELETE FROM scrapoxy_clients')
+            conn.executemany('INSERT INTO scrapoxy_clients(line, country, port) VALUES(?,?,?)',
+                             ((line, row['country'], port) for line, row in selected.items()))
+    except sqlite3.Error:
+        raise personal.PersonalError('vault_write') from None
+    desk._save_file()
 
 
 def write(desk, payload, batch=None):
@@ -40,7 +69,7 @@ def write(desk, payload, batch=None):
         raise personal.PersonalError('confirmation_required')
     if desk.running or desk.sync.busy or desk.listener is not None:
         raise personal.PersonalError('busy' if desk.listener is None else 'disconnect_first')
-    previous, slot = read(desk)
+    previous, slot, clients = read(desk)
     if payload['slot'] != slot:
         raise personal.PersonalError('scrapoxy_changed')
     if batch is not None:
@@ -52,12 +81,14 @@ def write(desk, payload, batch=None):
     elif not previous:
         raise personal.PersonalError('scrapoxy_empty')
     conn = current(desk)
-    # No foreign keys or cascading deletes. A missing account must invalidate
+    # No foreign keys to accounts. A missing account must invalidate
     # the whole selection instead of silently narrowing it at the next unlock.
     try:
         conn.execute('BEGIN IMMEDIATE')
         conn.execute('''CREATE TABLE IF NOT EXISTS scrapoxy_group(
             line INTEGER PRIMARY KEY, id TEXT UNIQUE NOT NULL, revision INTEGER NOT NULL)''')
+        if clients:
+            conn.execute('DELETE FROM scrapoxy_clients')
         conn.execute('DELETE FROM scrapoxy_group')
         if batch is not None:
             conn.executemany('INSERT INTO scrapoxy_group(line, id, revision) VALUES(?,?,?)',

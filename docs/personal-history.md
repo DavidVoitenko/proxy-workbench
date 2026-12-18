@@ -549,6 +549,43 @@ Exit code 0 means every line matched both conditions. Code 1 means a complete
 check saw an IPv4 peer or a site failure. Incomplete results take precedence
 with code 3. Setup errors give 2 and Ctrl+C gives 130.
 
+##### Resume a site and echo check
+
+1. Add `--checkpoint morning` to the command above. Pick a new name
+   starting with a lowercase ASCII letter, followed by up to 31 lowercase
+   letters, digits, underscores or hyphens. A checkpoint runs the echo
+   first and saves each result before starting the next GET.
+2. Press Ctrl+C once to pause, or let the command stop at its deadline
+   or a service refusal. Check `progress.remaining` for the number of
+   unfinished GETs. Honor any service pause. If `progress.retry_at` is
+   present and non-null, it gives the earliest restart time in Unix seconds.
+3. Within one hour of the first start, repeat the whole command, replacing
+   `--checkpoint morning` with `--resume morning`. Repeat both ownership
+   and trust confirmations. Keep the same data directory, URLs, pins,
+   order, proxy addresses, logins and passwords. The command checks the
+   local denylist again. It also works in a new terminal process.
+
+Only missing and interrupted sides run again. A recorded HTTP failure
+(including a refusal) remains a result. For example, after the first echo
+finishes in a three-line batch, five GETs remain. The report keeps all three
+lines in order and shows `progress.reused` as 1. Resuming a completed batch
+reads the report without sending requests. Use a new name for a fresh run.
+Without either option the command keeps no checkpoint.
+
+A checkpoint needs a verifiable local route. Changed input, route addresses
+or damaged state prevent reuse. If a proxy hostname resolves to another
+address for a partial line, the command stops before connecting. It also
+compares the actual local and proxy socket addresses across the two GETs.
+A mismatch stops the run and excludes mixed observations from the filters.
+These checks cannot distinguish networks that reuse all the same addresses.
+
+Keep the data directory private. The command stores sealed progress in
+`ipv6-site-morning.json` beside a writer lock. It derives the key from
+the original inputs and local route information. Anyone able to reproduce
+those values could read the checkpoint. The file contains no raw addresses,
+credentials, URLs or response bodies. Remove the JSON file when you no
+longer need it and the command has exited.
+
 ### Check one IPv6 destination by domain
 
 Use `ipv6-pair domain` in a terminal when you operate an HTTPS site and

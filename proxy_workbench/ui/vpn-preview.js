@@ -27,6 +27,33 @@
     return {input, label:node('label', 'check-label', input, node('span', '', text))};
   }
   const hint = text => node('p', 'hint', text);
+  window.pwbDeviceHandoff = function(cut, {revision, files}) {
+    const label = (key, values) => uiLabel('deviceRefresh.' + key, values);
+    const when = item => 'r' + item.revision + ' · ' +
+      (Number.isSafeInteger(item.at) ? new Date(item.at * 1000).toLocaleString(lang) : '—');
+    const summary = node('div', '', node('strong', '', cut + ' · ' + label('activeRevision', {revision})));
+    const variants = [
+      ['profile', label('profileRequest')],
+      ['page_profile', label('pageRequest')],
+      ['startup', label('startupRequest')],
+      ['page_startup', label('pageRequest') + ' · ' + label('startupRequest')]
+    ];
+    for (const [key, name] of variants) {
+      const attempt = files[key];
+      if (!attempt && key !== 'profile') continue;
+      const parts = [name];
+      if (attempt && attempt.result !== 'sent') {
+        parts.push(label(attempt.result === 'not_modified' ? 'noBody' : attempt.result), when(attempt));
+      }
+      const full = attempt?.full;
+      if (full) {
+        parts.push(label(full.current ? 'currentFile' : 'olderFile'), when(full));
+        if (full.members?.length) parts.push(full.members.join(', '));
+      } else parts.push(label('noFile'));
+      summary.append(hint(parts.join(' · ')));
+    }
+    return summary;
+  };
   function appEditor(changed, save) {
     const presets = [
       [uiLabel('appRules.games'), ['steam.exe', 'cs2.exe', 'dota2.exe', 'Discord.exe']],
@@ -912,7 +939,7 @@
       const active = data.served.filter(item => item.grant.state === 'active');
       if (!active.length) devices.append(hint(title('noDevices')));
       if (active.length) devices.append(hint(title('nameHint')));
-      for (const {grant, kind, device_name, invitation, delivery, needs_attention} of active) {
+      for (const {grant, kind, device_name, invitation, delivery, handoff, needs_attention} of active) {
         const expires = new Date(grant.expires_at * 1000).toLocaleString(lang);
         const cut = grant.id.slice(-8);
         const ttl = node('input');
@@ -939,6 +966,7 @@
           ...(directField ? [node('label', '', title('directRenew') + ' · ' + cut, directField)] : []),
           button(title('renew') + ' · ' + cut, () => renew(grant, ttl, directField)),
           button(title('revoke') + ' · ' + cut, () => revoke(grant.id))));
+        if (invitation === 'claimed' && handoff) devices.append(window.pwbDeviceHandoff(cut, handoff));
         if (invitation === 'claimed' && window.pwbInviteDelivery) {
           devices.append(hint(cut + ' · ' + window.pwbInviteDelivery(delivery)));
         }

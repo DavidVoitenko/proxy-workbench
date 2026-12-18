@@ -30,8 +30,11 @@ import json
 import os
 from pathlib import Path
 import re
+import socket
 import stat
 import subprocess
+from subprocess import SubprocessError
+import sys
 import time
 from time import monotonic as awake
 
@@ -48,6 +51,30 @@ HOME = None
 
 def now():
     return time.clock_gettime(time.CLOCK_BOOTTIME)
+
+
+# Re-publish the complete bounded history after every change. STATUS is
+# advisory only. Failure to notify must never affect fencing or recovery.
+history = []
+
+
+def event(reason):
+    history.append('%d:%s' % (int(now() * 1000), reason))
+    payload = 'PWB1 ' + os.environ.get('INVOCATION_ID', '') + ' ' + ','.join(history)
+    try:
+        print(payload, file=sys.stderr, flush=True)
+    except OSError:
+        pass
+    address = os.environ.get('NOTIFY_SOCKET')
+    if address:
+        try:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sock:
+                sock.setblocking(False)
+                if address.startswith('@'):
+                    address = '\0' + address[1:]
+                sock.sendto(('STATUS=' + payload).encode('ascii'), address)
+        except (OSError, ValueError):
+            pass
 
 
 def suspend_count():
@@ -188,15 +215,32 @@ def invocation(name, initial=False):
     return token
 
 
+def guard_id(expected=None):
+    try:
+        token = invocation(GUARD)
+        if expected is not None and expected != token:
+            raise ValueError
+        return token
+    except (OSError, ValueError, SubprocessError):
+        event('guard_error')
+        raise
+
+
 def check(session, initial=False):
     files, guard = session
-    if installed() != files or invocation(GUARD) != guard:
+    if installed() != files:
         raise ValueError
+    guard_id(guard)
     query('/usr/bin/sha256sum', '--strict', '--status', '-c', BASE / 'core.sha256', timeout=10)
-    raw = query('/usr/sbin/nft', '-n', 'list', 'table', 'inet', TABLE)
+    try:
+        raw = query('/usr/sbin/nft', '-n', 'list', 'table', 'inet', TABLE)
+    except (OSError, ValueError, SubprocessError):
+        event('guard_error')
+        raise
     lines = [re.sub(r'counter packets [0-9]+ bytes [0-9]+ ', 'counter ', line.strip())
              for line in raw.splitlines() if line.strip()]
     if hashlib.sha256('\n'.join(lines).encode('ascii')).hexdigest() != EXPECTED:
+        event('guard_mismatch')
         raise ValueError
     invocation(CORE, initial)
     if installed() != files:
@@ -209,7 +253,12 @@ def stop(child):
         child.wait(timeout=10)
 
 
+portal_detected = False
+
+
 def network():
+    global portal_detected
+    portal_detected = False
     if PORTAL:
         return managed_network()
     wan = uplink()
@@ -217,12 +266,14 @@ def network():
 
 
 def supervise():
-    session = installed(), invocation(GUARD)
+    history.clear()
+    session = installed(), guard_id()
     check(session, initial=True)
     suspends = suspend_count()
     previous = network()
     if not previous:
         if PORTAL:
+            event('portal' if portal_detected else 'network_unavailable')
             raise SystemExit('TUN start blocked. Check the uplink and NetworkManager connectivity locally.')
         raise ValueError
     if PORTAL:
@@ -233,6 +284,8 @@ def supervise():
     child = subprocess.Popen(START)
     if HOME:
         query('/usr/bin/python3', '-I', '-S', '-B', BASE / 'ready.py', timeout=15)
+    outage = False
+    event('started')
     attempts = 0
     healthy = now()
     pending = None
@@ -245,8 +298,9 @@ def supervise():
         current = network()
         offset = now() - awake()
         completed = suspend_count()
-        if offset - sleep_offset >= 1 or (
-                completed is not None and suspends is not None and completed != suspends):
+        woke = offset - sleep_offset >= 1 or (
+                completed is not None and suspends is not None and completed != suspends)
+        if woke:
             disconnected, pending = True, None
         if completed is not None:
             suspends = completed
@@ -257,6 +311,20 @@ def supervise():
             continue
         # Fence the old core on the first observation. Waiting for the
         # new route to settle first could leave it running on a portal.
+        if not outage:
+            exit_status = child.poll()
+            if exit_status is not None:
+                cause = 'core_crash' if exit_status else 'core_exit'
+            elif portal_detected:
+                cause = 'portal'
+            elif woke:
+                cause = 'wake'
+            elif current is None:
+                cause = 'network_unavailable'
+            elif current != previous:
+                cause = 'network_change'
+            else:
+                cause = 'route_loss'
         if not HOME:
             running = child.poll() is None
             stop(child)
@@ -264,9 +332,13 @@ def supervise():
                 print('TUN paused. Waiting for full NetworkManager connectivity.', flush=True)
         elif sharing is None:
             sharing = pause_home(child)
+        if not outage:
+            event(cause)
+            outage = True
         if HOME and current is not None and current != previous:
             raise ValueError
         if now() - healthy > 120 or attempts >= 3:
+            event('exhausted' if attempts >= 3 else 'expired')
             raise SystemExit('TUN recovery expired or exhausted. Review and start locally.')
         # Never replace the core on a single observation.
         if current is None:
@@ -301,6 +373,8 @@ def supervise():
         if HOME:
             restore_home(session, sharing, current, child)
             sharing = None
+        event('recovered_changed' if previous != current else 'recovered')
+        outage = False
         print('TUN recovered after uplink change' if previous != current else 'TUN recovered', flush=True)
         previous, pending, healthy = current, None, now()
         disconnected = False
@@ -310,6 +384,6 @@ _MAIN = r'''
 if __name__ == '__main__':
     try:
         supervise()
-    except (OSError, ValueError, subprocess.SubprocessError):
+    except (OSError, ValueError, SubprocessError):
         raise SystemExit('TUN recovery unavailable. Check the installed pair and uplink locally.')
 '''

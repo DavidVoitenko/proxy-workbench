@@ -371,8 +371,10 @@ def _combined(app, conn, chain, *, now=None):
     return _results(app, conn, chain[-1], now=now, history=chain)
 
 
-def _results(app, conn, job, *, now=None, history=None, want=None, poll=None):
+def _results(app, conn, job, *, now=None, history=None, want=None, poll=None, sort=None, max_latency_ms=None):
     """The caller validates each queue in history against the same approved scope."""
+    from . import private_matches
+
     flags = job.scope.filters
     if want is None:
         want = flags['want']
@@ -395,18 +397,20 @@ def _results(app, conn, job, *, now=None, history=None, want=None, poll=None):
     # finished queue without retaining every matching address in Python.
     desktop_read = flags.get('desktop_find') is True and flags.get('no_sources') is True
     if conn.in_transaction and (history is not None or desktop_read or (flags.get('find_request') and now is not None)):
-        from . import private_matches
         now = time.time() if now is None else now
         queues = (job,) if history is None else history
-        accepted = private_matches.accepted(wb, job, queues, config, minimum, now, geo, want, poll=poll)
+        accepted = private_matches.accepted(wb, job, queues, config, minimum, now, geo, want, poll=poll,
+                                            sort=sort, max_latency_ms=max_latency_ms)
         if accepted is None:
             return None
     else:
+        if sort is not None or max_latency_ms is not None:
+            raise Refusal('changed')
         _, _, selected = quick_find._selection(conn, job.collection_id, flags['protocol'], countries, geo,
                                                owned_only=True, finished_job=job)
         now = time.time() if now is None else now
         accepted = quick_find._accepted(wb, job, selected, config, minimum, now)
-    items = heapq.nsmallest(want, accepted, key=lambda item: (not item['reused'], item['proxy']))
+    items = heapq.nsmallest(want, accepted, key=private_matches.order(sort))
     return dict(items=items, as_of=now, found=len(items), missing=want - len(items),
                 reused=sum(item['reused'] for item in items))
 

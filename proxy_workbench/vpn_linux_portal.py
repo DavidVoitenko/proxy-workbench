@@ -26,6 +26,12 @@ def managed_network():
             raise ValueError
         return data
 
+    def full(path, interface, key):
+        global portal_detected
+        value = get(path, interface, key, 'u')
+        portal_detected = value == 2
+        return value == 4
+
     def manager():
         return read('s', 'call', BUS, '/org/freedesktop/DBus', BUS, 'GetNameOwner', 's', NM)
 
@@ -64,13 +70,13 @@ def managed_network():
         elif kind != '802-3-ethernet':
             return None
         # A global FULL result can hide a portal on one address family.
-        if (get(ROOT, NM, 'Connectivity', 'u') != 4
+        if (not full(ROOT, NM, 'Connectivity')
                 or get(path, device, 'Interface', 's') != wan[0]
                 or get(path, device, 'State', 'u') != 100
                 or get(path, device, 'ActiveConnection', 'o') != primary
-                or get(path, device, 'Ip4Connectivity', 'u') != 4
+                or not full(path, device, 'Ip4Connectivity')
                 or get(primary, active, 'Default6', 'b') != (wan[4] is not None)
-                or (wan[4] is not None and get(path, device, 'Ip6Connectivity', 'u') != 4)
+                or (wan[4] is not None and not full(path, device, 'Ip6Connectivity'))
                 or (ap and get(path, device + '.Wireless', 'ActiveAccessPoint', 'o') != ap)
                 or get(ROOT, NM, 'PrimaryConnection', 'o') != primary or manager() != owner
                 or uplink() != wan):

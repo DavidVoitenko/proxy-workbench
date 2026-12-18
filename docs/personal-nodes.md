@@ -396,6 +396,46 @@ matching supported file is saved as `new-list/nodes.conf`. No connections
 to nodes occur during download. Inspect the new list before selecting it
 for checks. A later update needs a fresh review and its own output folder.
 
+### Open a subscription port in Desktop
+
+In **Gateway → Personal nodes**, disable gateway LAN access and choose
+**Open a port from an HTTPS subscription**. Use only a subscription,
+nodes and a target HTTPS service you operate.
+
+1. Enter the full path to the private `source.conf` described above.
+   Keep the URL in that file. In **Subscription hostname**, enter just
+   the publisher's lowercase name. Enter the independently obtained
+   SHA-256 as 64 lowercase hexadecimal digits. **Your HTTPS hostname**
+   is the single target service that must accept `HEAD /` on port 443.
+2. Enter one row number or up to eight distinct numbers in priority
+   order, such as `2,1`. Only the final candidate can use Hysteria 2
+   or TUIC. Set the lifetime in seconds and choose **Review subscription**.
+   Check the file, both hostnames, digest, order, lifetime and core.
+   This preview sends no traffic.
+3. Within one minute, confirm ownership and choose **Fetch list for review**.
+   This authorizes one direct HTTPS GET. The publisher sees your IP.
+   Desktop verifies the exact response and shows the selected rows
+   and protocols in the requesting tab. No nodes are contacted yet.
+4. Check the selection. Within one minute of this new review, confirm
+   separately and choose **Fetch again and open checked port**. This
+   authorizes one more direct GET and a fresh digest check before
+   [node selection](#choose-an-available-node-before-opening-one-port).
+   At most one HTTPS HEAD is sent. A 2xx reply opens the port. Use
+   **Show temporary password** in this tab and follow the
+   [application setup steps](#check-nodes-in-desktop).
+
+Editing a field, cancelling, changing networks or losing the review
+requires a new preview. A failed download consumes its approval. Cancel
+stops further work after any in-flight request returns. Both approvals
+and opening the port must fit within five minutes of the first preview.
+The port lifetime starts when it opens. Choose **Close port** to stop it
+early. Reloading leaves a live port running and loses the password.
+
+The list and its credentials stay in memory. Desktop saves no snapshot,
+performs no periodic fetch and offers no profile export or continuation
+from these results. The private URL file remains on disk. Each approved
+download leaves an empty one-use marker in the Desktop data directory.
+
 ### Open a local port from a subscription without saving the list
 
 From a checkout, the CLI can serve a [single row or an ordered selection](#choose-an-available-node-before-opening-one-port)
@@ -606,6 +646,13 @@ Stopping the client can also restore a direct route. This file is separate
 from the administrator-installed default-route service.
 
 ## Verification scope
+
+The [Desktop subscription tests](../tests/test_subdesktop225.py) use
+Chrome, a loopback TLS publisher and the pinned Mac cores. They exercise
+two separate approvals, exactly two downloads, a failed first candidate,
+one successful target check, authenticated HTTP CONNECT, reload and
+closure. Simulated tests cover cancellation during either GET, replay,
+changed bytes, expiry and network changes.
 
 The [ordered port tests](../tests/test_node223.py) exercise a closed first
 node, a working alternative and an unused third candidate on macOS ARM64.

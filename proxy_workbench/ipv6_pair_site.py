@@ -23,15 +23,23 @@ def _parser():
                         help='Repeat the two URLs and addresses you control in this order')
     parser.add_argument('--trust-proxies', action='store_true', required=True,
                         help='Confirm trust and permission for both GETs through every access')
+    progress = parser.add_mutually_exclusive_group()
+    progress.add_argument('--checkpoint', metavar='NAME',
+                          help='Save each side under --data (new name, e.g. morning)')
+    progress.add_argument('--resume', metavar='NAME',
+                          help='Continue with the same selection, network and confirmations within one hour')
     return parser
 
 
 def _check(args):
     if args.confirm_owned != [args.target, args.ipv6, args.echo, args.echo_ipv6]:
         raise ReferenceError('confirmation_mismatch')
-    _, entries, rules = pair._inputs(args)
+    data, entries, rules = pair._inputs(args)
     configs = configs_for(args.target, args.ipv6, args.echo, args.echo_ipv6, rules,
                           {entry.endpoint.host for entry in entries})
+    if args.checkpoint is not None or args.resume is not None:
+        from . import ipv6_pair_checkpoint
+        return ipv6_pair_checkpoint.execute(args, data, entries, configs, rules)
     return pair._execute(entries, configs, rules, ('echo', 'ipv6'))
 
 
@@ -60,11 +68,14 @@ def run(argv):
     args = _parser().parse_args(argv)
     started = time.time()
     report = _check(args)
-    current = personal_check_ipv6.route_tag(None)
+    if 'progress' in report:
+        started = report['progress']['started']
+    else:
+        current = personal_check_ipv6.route_tag(None)
+        for row in report['rows']:
+            tag = row.pop('_route', None)
+            row['network'] = 'same' if tag == current else 'changed' if tag is not None else 'unverified'
     now = time.time()
-    for row in report['rows']:
-        tag = row.pop('_route', None)
-        row['network'] = 'same' if tag == current else 'changed' if tag is not None else 'unverified'
     matches, incomplete = personal_history_family.site_matches(report['rows'], 'line', started, now)
     insufficient = incomplete or bool(report['stop_reason'])
     report['matching_lines'] = matches

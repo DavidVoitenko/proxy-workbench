@@ -55,8 +55,9 @@ def _owner_capture(document, entries, domains, name):
     log = document['log']
     raw = log['entries']
     timeline = log.get('comment') == owner.TIMELINE_COMMENT
+    diagnostics = log.get('comment') == owner.DIAGNOSTIC_COMMENT
     if owner.SCOPE_FIELD not in log:
-        if timeline or log.get('comment') == owner.COMMENT or any(
+        if timeline or diagnostics or log.get('comment') == owner.COMMENT or any(
                 entry.url == owner.PLACEHOLDER and '_result' in raw[entry.source_index] for entry in entries):
             raise rr.InputError(f'{name}: missing signed GET scope, record again')
         return None, None
@@ -68,34 +69,41 @@ def _owner_capture(document, entries, domains, name):
         raise invalid
     if domains != {'owner.invalid'}:
         raise rr.InputError('use --domain owner.invalid for signed GET recordings')
-    if timeline:
+    if timeline or diagnostics:
         try:
-            owner.check_timeline(document)
+            if diagnostics:
+                owner.check_layout(document, diagnostics=True)
+            else:
+                owner.check_timeline(document)
         except (ValueError, KeyError, TypeError, RecursionError):
             raise invalid from None
-    return scope, [_owner_metrics(item, invalid) for item in raw]
+    return scope, [_owner_metrics(item, invalid, diagnostics) for item in raw]
 
 
-def _owner_metrics(item, invalid):
+def _owner_metrics(item, invalid, diagnostics):
     request, response = item['request'], item['response']
     status = response['status']
     result = item.get('_result')
     received = response.get('_receivedBytes')
     sent = request.get('headersSize')
     size = response.get('bodySize')
-    if (request.get('method') != 'GET' or request['url'] != owner.PLACEHOLDER
+    proxy = diagnostics and request.get('method') == 'CONNECT'
+    if (not proxy and request.get('method') != 'GET' or request['url'] != owner.PLACEHOLDER
             or status != 0 and not 100 <= status <= 599
             or type(result) is not str
             or result not in owner.TRANSFER_ERRORS and (not status or result != owner.result_for_status(status))
             or type(received) is not int or not 0 <= received <= 2**53 - 1
-            or type(sent) is not int or not 0 < sent <= 2**53 - 1
+            or type(sent) is not int or not proxy and not 0 < sent <= 2**53 - 1
             or type(size) is not int or size != (received if result == 'success' else -1)):
         raise invalid
     try:
         sizes = owner.response_sizes(response)
     except (KeyError, ValueError):
         raise invalid from None
-    return dict(result=result, request_header_bytes=sent, received_bytes=received, body_bytes=size, **sizes)
+    metrics = dict(result=result, request_header_bytes=sent, received_bytes=received, body_bytes=size, **sizes)
+    if diagnostics:
+        metrics.update(owner.diagnosis(item))
+    return metrics
 
 
 def _load(path, name, domains, max_bytes, max_steps):
@@ -236,6 +244,9 @@ def compare_samples(earlier, later, max_rows=DEFAULT_ROWS):
     last, right, after_set, after_scope = later
     if before_scope != after_scope:
         raise rr.InputError('incompatible signed GET recordings, check page, group, signer and request preset')
+    if before_scope and left and right and (
+            next(iter(left.values())).owner_metrics.keys() != next(iter(right.values())).owner_metrics.keys()):
+        raise rr.InputError('incompatible signed GET recording modes')
     if before_set != after_set:
         raise rr.InputError('incompatible aliases, export both regional runs together using har-export --after')
     totals, rows = _changes(left, right, max_rows)

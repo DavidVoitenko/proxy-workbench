@@ -180,6 +180,26 @@
    заново откройте группу и подтвердите новый выбор. После закрытия панели
    остановить весь порт можно в **Моих прокси**.
 
+### Возобновление работы клиентов после перезапуска
+
+1. При запуске группы из 2–8 строк включите **Сохранить порт и привязки
+   клиентов**. Сверьте локальные логины, строки, страны и порт в окне
+   подтверждения. После успешного запуска Desktop запишет в зашифрованный
+   файл порт, номера выбранных строк и ожидаемые страны. Клиентские пароли
+   в файл не попадают. Запуск без флажка оставляет прежние привязки.
+2. После остановки шлюза или перезапуска Desktop откройте тот же
+   зашифрованный файл и нажмите **Открыть сохранённую группу Scrapoxy**.
+   Сверьте список логинов и адрес. Если хотя бы одна строка недоступна
+   или её страна не подтверждена свежим замером, кнопка возобновления
+   недоступна. Повторите проверку группы с профилем определения страны.
+3. Нажмите **Возобновить работу клиентов** и подтвердите весь список.
+   Автоматического запуска нет. Desktop повторно проверит допуски и
+   лимиты. При отказе одной строки или занятом порте ни один клиент
+   не запустится. После запуска откройте каждый новый пароль один раз
+   и обновите его в соответствующем клиенте. Порт и логины прежние.
+4. Для замены привязок остановите шлюз и запустите новый состав с тем же
+   флажком. Замена или удаление сохранённой группы сбрасывает привязки.
+
 ### Проверка новых записей
 
 Если добавлены новые записи, нажмите **Выбрать новые записи для проверки**.
@@ -557,6 +577,28 @@ the protocol.
    can go undetected. To accept a different country or account, stop the
    gateway, reopen the group and confirm a new selection. If you close the
    panel, you can still stop the entire port in **My proxies**.
+
+### Resume saved clients after a restart
+
+1. When starting a group of 2–8 records, enable **Save port and client
+   assignments**. Check the local usernames, lines, countries and port
+   before confirming. After a successful start, Desktop stores the port,
+   selected line numbers and expected countries in the encrypted file.
+   Client passwords stay out of the file. Starting without this option
+   leaves previous assignments intact.
+2. After stopping the gateway or restarting Desktop, unlock the same file
+   and choose **Open saved Scrapoxy group**. Review the usernames and
+   address. If any record is unavailable or lacks a recent check confirming
+   its saved country, the resume button is disabled. Check the group again
+   with a profile that includes exit country lookup.
+3. Choose **Resume saved clients** and confirm the entire list. The gateway
+   never starts automatically. Desktop checks eligibility and limits again.
+   One rejected account or an occupied port prevents the whole group from
+   starting. Reveal each new password once and update the corresponding
+   client. Keep the same port and usernames.
+4. To replace assignments, stop the gateway and start a new selection
+   with the same option enabled. Replacing or forgetting the saved group
+   clears its assignments.
 
 ### Check the newly added accounts
 

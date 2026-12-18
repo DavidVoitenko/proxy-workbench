@@ -10,7 +10,7 @@ import threading
 import time
 
 from . import db, desktop_updates as updates, desktop_updates_macos as mac, desktop_updates_windows as win
-from . import desktop_updates_receipt as receipt
+from . import desktop_updates_database as database, desktop_updates_receipt as receipt
 from . import update_preflight as check, update_preflight_recovery as recovery
 from . import update_preflight_rehearsal as rehearsal, workspace_transfer as transfer
 from .branding import PRODUCT_NAME, PRODUCT_VERSION
@@ -202,6 +202,7 @@ def _handoff(data, catalog, state, pins, password, stopped):
         if (restored != files or restored_schema != schema or target != candidate.version
                 or rehearsal.rehearse_open(restored, schema).get('ready') is not True):
             raise check.Refusal('rehearsal_open_failed')
+        baseline = database.snapshot(restored[db.DB_FILENAME], digest)
         del saved, files, restored
         recheck()
         if image:
@@ -247,7 +248,7 @@ def _handoff(data, catalog, state, pins, password, stopped):
         def record():
             publisher = state['developer_team' if image else 'certificate_sha256']
             path, stamp = receipt.save(data, receipt_dir, signed['entries'][package.name], publisher, digest,
-                                       recheck, previous_gui=previous_gui)
+                                       recheck, previous_gui=previous_gui, baseline=baseline)
             stack.enter_context(pin(path))
             stamps[path] = stamp
             recheck()

@@ -183,14 +183,22 @@ After final approval and the last package checks, Desktop saves a private receip
 
 If Desktop is still closed, launch the verified installed, non-portable app with the same data folder. Open **How it works → Version notifications → Signed desktop catalog**, even if daily checks are off. Desktop verifies the selected release pointer again with `update-publisher.pub`. It checks the running app's signature, compares the Developer ID team or Authenticode certificate with the one recorded at approval, and checks the exact version. Windows uses the version embedded in the signed one-file GUI and needs the SDK and PowerShell. macOS checks the live process and its signed bundle metadata. System tools may contact certificate services. On Windows this startup check and the recovery steps below work even if you moved the setup file or it became damaged. Leave that file closed. A new installation attempt requires all the package checks again.
 
+Once the version and publisher match, look for a separate database result. Desktop reads the main database in the background, checks the current schema, SQLite integrity and foreign keys, and compares the profile revisions and private collections against the verified recovery point. It accepts completed migrations, additional profiles, new collections and more entries. This check never creates, migrates or restores the database. It runs once per startup. Reopen Desktop to check again.
+
 | Result | Next step |
 | --- | --- |
-| Update verified | The expected version and publisher are running. Check your data before discarding the backup. |
+| Database passed integrity checks | Desktop found the saved profile revision IDs and private collection IDs, including archived rows. Each private collection has at least as many members as before. Check the contents and settings before discarding the backup. |
+| A profile or collection is missing, or a collection has fewer entries | Keep the backup. Check the data folder and any intentional deletions since approval. If the loss is unexpected, stop writing to this folder and follow the recovery steps. |
+| Database missing | Keep the backup and verify that you opened the original data folder before adding anything. |
+| Could not verify the database | Keep the backup. Close other writers and reopen Desktop. A damaged database, incomplete migration or damaged comparison record can prevent verification. If the warning persists, use the recovery plan. |
+| Older receipt without a snapshot | The version and publisher checks still apply. Check profiles and private collections manually. |
 | Previous version | Check whether setup finished or whether you launched the old copy. Desktop never reopens the installer automatically. |
 | Version or publisher mismatch | Stop and independently verify the app and release. Keep both versions and the backup separate. |
 | Signature or receipt could not be verified | Check the original public key, app and system verification tools. Keep the separately recorded recovery details. |
 
 **How to recover data** shows the manual procedure and, for a validated receipt, the previous version and recorded SHA-256. If the previous version is running and its publisher matches, you can [restore a separate copy in Desktop](#restore-a-separate-copy-in-desktop). The app check itself never restores data.
+
+Desktop builds the comparison record from the decrypted, verified backup before handoff. It saves the schema version, SHA-256 fingerprints of profile revision and private collection identifiers salted with the recovery point digest, and membership counts in the private receipt. A checksum ties this record to the recovery point digest. The panel receives only the database result. The comparison excludes addresses, member identities, names, profile settings, passwords and paths. It cannot detect a replacement member when the count stays the same, or edits to profile contents under the same ID and revision.
 
 The last receipt remains until the next approved handoff and is checked afresh at startup. It contains the signed package description, previous version, platform signer ID, encrypted recovery point digest and, on Windows, the previous GUI's SHA-256. Only the package description carries the publisher's Ed25519 signature. Protect the local folder and keep the independent recovery record. No passphrase, local path, consent token or launch command is stored. The receipt cannot authorize another installation or restore.
 

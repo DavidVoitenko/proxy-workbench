@@ -236,6 +236,8 @@ def _subscription(args, emit, cancelled):
         details.update(serve_rows=list(order), host=_LOCAL, port=args.port or 0, seconds=args.seconds or 600,
                        protocols=['http-connect', 'socks5'])
     if args.confirm is None:
+        if hasattr(args, 'panel_source'):
+            args.panel_source = (str(path), stamp)
         emit(ok=True, state='subscription_preview', requests=1, connections_to_nodes=0,
              confirm=token, **details)
         return None
@@ -444,7 +446,8 @@ def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None
         if args.fetch_sha256 is not None and getattr(args, 'subscription_host', None) is None:
             return _fetch(args, emit)
         if cancelled is not None:
-            if cancelled() or (args.serve and args.confirm and not password):
+            reviewing_list = getattr(args, 'subscription_host', None) and (args.confirm or '').startswith('ng1.')
+            if cancelled() or (args.serve and args.confirm and not password and not reviewing_list):
                 raise VpnError('interrupted')
             return _run(args, runtime, emit, cancelled, password, [])
         with wireguard_port._signals() as stop:

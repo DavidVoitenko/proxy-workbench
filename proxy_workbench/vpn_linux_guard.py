@@ -71,7 +71,7 @@ RestartMaxDelaySec=8s"""
         command = f'/usr/bin/python3 -I -S -B {base}/resume.py'
         # An automatic systemd restart would discard the supervisor's
         # invocation binding, outage deadline and retry budget.
-        restart = 'Restart=no'
+        restart = 'Restart=no\nNotifyAccess=main'
     service = f"""[Unit]
 Description=Proxy Workbench personal TUN
 Requires=proxy-workbench-guard.service
@@ -104,6 +104,8 @@ ExecStartPre=/usr/bin/sha256sum --strict --status -c {base}/core.sha256
 ExecStartPre={binary} -t -d /run/proxy-workbench-tun -f {base}/personal-default-tun.yaml
 ExecStart={command}
 ExecStartPost=/usr/bin/python3 -I -S -B {base}/ready.py
+ExecStartPost=-/usr/bin/echo PWB1 ready
+ExecStopPost=-/usr/bin/echo PWB1 stopped ${{SERVICE_RESULT}} ${{EXIT_CODE}} ${{EXIT_STATUS}}
 TimeoutStartSec=30
 TimeoutStopSec=15
 {restart}

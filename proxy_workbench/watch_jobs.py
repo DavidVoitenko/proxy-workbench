@@ -43,6 +43,10 @@ def _parser():
                         help='existing check job ID, repeat up to 50 times')
     parser.add_argument('--matches', action='store_true',
                         help='also print current private addresses for one private_find job')
+    parser.add_argument('--sort', choices=('latency',),
+                        help='with --matches, show lower measured latencies first and unknown timings last')
+    parser.add_argument('--max-latency-ms', type=float, metavar='MS',
+                        help='with --matches, require measured latency at or below MS (0 < MS <= 600000)')
     parser.add_argument('--until-matches', type=int, metavar='N',
                         help='with --matches, print only the first N current matches and exit (1 to 1000)')
     parser.add_argument('--min-valid-seconds', type=int, metavar='S',
@@ -190,7 +194,7 @@ def _timestamp(value):
     return type(value) in (float, int) and 0 <= value < 2**53
 
 
-def _matches(detail, job):
+def _matches(detail, job, *, sort=None, max_latency_ms=None):
     """Validate a private snapshot before emitting any part of it."""
     from .proxytool import normalize_custom
 
@@ -219,8 +223,18 @@ def _matches(detail, job):
                  and _timestamp(checked) and _timestamp(until) and checked <= at < until
                  and type(row.get('reused')) is bool)
         seen.add(address)
-        items.append(dict(proxy=address, country=country, checked_at=checked, valid_until=until,
-                          reused=row['reused']))
+        item = dict(proxy=address, country=country, checked_at=checked, valid_until=until, reused=row['reused'])
+        if sort or max_latency_ms is not None:
+            if 'latency_ms' in row:
+                ms = row['latency_ms']
+                _require(type(ms) in (float, int) and 0 <= ms <= sys.float_info.max)
+                item['latency_ms'] = ms
+            if max_latency_ms is not None:
+                _require(item.get('latency_ms', float('inf')) <= max_latency_ms)
+        items.append(item)
+    if sort == 'latency':
+        from .private_matches import order
+        _require(items == sorted(items, key=order(sort)))
     _require(sum(item['reused'] for item in items) == reused)
     # A reply can outlive a measurement in transit.
     now = time.time()
@@ -345,15 +359,15 @@ def _emit(output, item):
     _write(output, _line(item))
 
 
-def _private_snapshot(raw, job, position):
+def _private_snapshot(raw, job, position, **filters):
     detail = _decode(raw)
     info = _counts(detail)
     _require(info['last_seq'] >= position, 'cursor_ahead')
-    return info, _matches(detail, job)
+    return info, _matches(detail, job, **filters)
 
 
-def _private_progress(raw, job, position, output, previous):
-    info, selection = _private_snapshot(raw, job, position)
+def _private_progress(raw, job, position, output, previous, **filters):
+    info, selection = _private_snapshot(raw, job, position, **filters)
     # A fresh read can change as_of alone. Retain only a fingerprint between polls.
     digest = apiv1.digest_of((selection['items'], selection['missing']))
     if digest != previous:
@@ -361,9 +375,9 @@ def _private_progress(raw, job, position, output, previous):
     return {job: info}, digest
 
 
-def _deliver_matches(raw, job, position, output, target, minimum, deadline):
+def _deliver_matches(raw, job, position, output, target, minimum, deadline, **filters):
     """Deliver exactly one complete selection, never a union of earlier snapshots."""
-    info, selection = _private_snapshot(raw, job, position)
+    info, selection = _private_snapshot(raw, job, position, **filters)
     _require(target <= selection['found'] + selection['missing'], 'invalid_limit')
 
     def cutoff():
@@ -394,12 +408,12 @@ def _deliver_matches(raw, job, position, output, target, minimum, deadline):
 
 
 async def _watch(reader, ids, positions, save, output, mode, wait_s, remaining, matches=False,
-                 until_matches=None, min_valid_seconds=0, deadline=None):
+                 until_matches=None, min_valid_seconds=0, deadline=None, **filters):
     previous, tag = {}, None
     last_selection = None
     while True:
         if matches:
-            query = {'progress': 'true', 'matches': 'true'}
+            query = {'progress': 'true', 'matches': 'true', **filters}
             if tag:
                 query['wait_s'] = wait_s
             started = asyncio.get_running_loop().time()
@@ -410,13 +424,14 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, remaining, 
             raw, tag = await reader.get('jobs/progress', query, etag=tag)
         if raw is not None and until_matches is not None:
             result = _deliver_matches(raw, ids[0], positions[ids[0]], output,
-                                      until_matches, min_valid_seconds, deadline)
+                                      until_matches, min_valid_seconds, deadline, **filters)
             del raw
             if result is not None:
                 return result
         elif raw is not None:
             if matches:
-                progress, last_selection = _private_progress(raw, ids[0], positions[ids[0]], output, last_selection)
+                progress, last_selection = _private_progress(raw, ids[0], positions[ids[0]], output, last_selection,
+                                                             **filters)
                 del raw
             else:
                 progress = _progress(raw, ids)
@@ -488,13 +503,21 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, remaining, 
 
 async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, format='summary', wait_s=12, max_seconds=300,
                      max_requests=120, max_events=1000, max_bytes=8 * 1024**2, retries=3, output=None,
-                     until_matches=None, min_valid_seconds=None):
+                     until_matches=None, min_valid_seconds=None, sort=None, max_latency_ms=None):
     """Stream results or, with matches and until_matches, write and return one complete private selection."""
     _require(isinstance(job_ids, (list, tuple)) and 1 <= len(job_ids) <= apiv1.BATCH_LIMIT
              and all(type(job) is str and apiv1.ID_PATTERN.fullmatch(job) and job not in ('.', '..')
                      and not job.startswith(('pwk_', 'pwg_')) for job in job_ids)
              and len(set(job_ids)) == len(job_ids), 'invalid_jobs')
     _require(type(matches) is bool and (not matches or len(job_ids) == 1), 'invalid_jobs')
+    filters = {}
+    if sort is not None:
+        _require(matches and type(sort) is str and sort == 'latency', 'invalid_arguments')
+        filters['sort'] = sort
+    if max_latency_ms is not None:
+        _require(matches, 'invalid_arguments')
+        _require(type(max_latency_ms) in (int, float) and 0 < max_latency_ms <= 600000, 'invalid_limit')
+        filters['max_latency_ms'] = max_latency_ms
     if until_matches is not None:
         _require(matches, 'invalid_arguments')
         _require(type(until_matches) is int and 1 <= until_matches <= 1000, 'invalid_limit')
@@ -519,7 +542,7 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                     reader = _Reader(client, max_requests, max_bytes, retries)
                     return await _watch(reader, ids, positions, save, output if output is not None else sys.stdout,
                                         format, wait_s, max_events, matches, until_matches, min_valid_seconds or 0,
-                                        timer.when())
+                                        timer.when(), **filters)
     except TimeoutError:
         raise WatchError('time_limit') from None
     except (OSError, RuntimeError, TypeError, ValueError):

@@ -1271,6 +1271,20 @@ class Route:
             notes.append('With matches=true, validators depend on current permissions and measurement validity. '
                          'Omit eta for conditional match reads. With matches=true and progress=true, wait_s '
                          'allows a conditional GET to wait for a change or an expiry on an active job.')
+            notes.append('Only with matches=true on a private search, sort=latency puts measured items first, '
+                         'fastest first, preserving reused and address order on ties. Positive max_latency_ms '
+                         'requires a timing at or below the limit. Both apply before each queue and overall goal')
+            filters = next(p for p in parameters if p['name'] == 'filter')['schema']['properties']
+            filters['max_latency_ms']['exclusiveMinimum'] = 0
+            count = {'type': 'integer', 'minimum': 0}
+            fields = dict(proxy={'type': 'string'}, country={'type': ['string', 'null']},
+                          checked_at={'type': 'number'}, valid_until={'type': 'number'}, reused={'type': 'boolean'})
+            item = {'type': 'object', 'required': list(fields),
+                    'properties': dict(fields, latency_ms={'type': 'number', 'minimum': 0})}
+            snapshot = dict(as_of={'type': 'number'}, found=count, missing=count, reused=count,
+                            items={'type': 'array', 'maxItems': 1000, 'items': item})
+            out['responses']['200']['content']['application/json']['schema']['properties'] = {
+                'matches': {'type': 'object', 'required': list(snapshot), 'properties': snapshot}}
         if self.operation == 'collections.matches':
             notes.append('Requires an API key with collections.read, read.results and read.results.detail. '
                          'Current saved private results only. A shortfall never creates a job or makes a network request')
@@ -1741,6 +1755,7 @@ ROUTES = (
                  Field('wait_s', 'float', minimum=0, maximum=PROGRESS_WAIT_MAX)), tags=('jobs',)),
     Route('GET', '/v1/jobs/{id}', 'jobs.get', 'jobs.read', 'one job with progress and scope',
           query=(Field('progress', 'bool'), Field('eta', 'bool'), Field('matches', 'bool'),
+                 Field('sort', choices=('latency',)), Field('max_latency_ms', 'float', minimum=0, maximum=600000),
                  Field('wait_s', 'float', minimum=0, maximum=PROGRESS_WAIT_MAX)), tags=('jobs',)),
     Route('POST', '/v1/jobs/{id}/pause', 'jobs.pause', 'jobs.control', 'pause a job',
           mutating=True, body=(), tags=('jobs',)),
@@ -2600,6 +2615,9 @@ class ApiV1:
                 return self._wait_progress(request, route, call, extra_headers)
             result = self._key_call(route, call, principal) \
                 if route.operation in KEY_METHODS else self.service.invoke(route.operation, call)
+            if route.operation == 'jobs.get' and ('sort' in query or 'max_latency_ms' in query):
+                # A full ranking can outlive the grants checked at the start.
+                self._check_job_grants(request, route, principal)
             if route.operation == 'collections.matches':
                 # A private ranking may have waited for another request. A
                 # rotated secret or reduced scope must not receive those rows.
@@ -2645,21 +2663,24 @@ class ApiV1:
             self.stats['jobs_submitted'] += 1
         return response
 
+    def _check_job_grants(self, request, route, original, *, same_scope=True):
+        latest, _ = self._authenticate(request, route)
+        require_permission(latest, route.permission, self.clock())
+        if latest.key_id != original.key_id:
+            raise ApiError('E_AUTH_INVALID', status=401)
+        if route.operation == 'jobs.get':
+            for permission in ('read.results', 'read.results.detail'):
+                require_permission(latest, permission, self.clock())
+        if same_scope and (latest.kind, latest.collections, latest.pools) != (
+                original.kind, original.collections, original.pools):
+            raise ApiError('E_AUTH_PERMISSION', status=403)
+        return latest
+
     def _wait_progress(self, request, route, call, headers):
         """One bounded conditional GET. Every snapshot owns a short read transaction."""
         deadline = time.monotonic() + min(call.query['wait_s'], self.config.request_timeout_s)
         stamp = getattr(self.service, 'progress_stamp', None)
         private = route.operation == 'jobs.get'
-
-        def refresh():
-            principal, _ = self._authenticate(request, route)
-            require_permission(principal, route.permission, self.clock())
-            if principal.key_id != call.principal.key_id:
-                raise ApiError('E_AUTH_INVALID', status=401)
-            if private:
-                for permission in ('read.results', 'read.results.detail'):
-                    require_permission(principal, permission, self.clock())
-            return principal
 
         def snapshot():
             result = self.service.invoke(route.operation, call)
@@ -2678,10 +2699,7 @@ class ApiV1:
         def checked(response):
             # A read may outlive its grants. Discard these bytes if access
             # changed mid-read, including on an initial private ETag miss.
-            latest = refresh()
-            if (latest.kind, latest.collections, latest.pools) != (
-                    call.principal.kind, call.principal.collections, call.principal.pools):
-                raise ApiError('E_AUTH_PERMISSION', status=403)
+            self._check_job_grants(request, route, call.principal)
             return response
 
         # Sample before reading to avoid sleeping through a commit made
@@ -2708,7 +2726,8 @@ class ApiV1:
                     continue
                 previous = current
                 # Never reuse the first caller's collection or pool grants.
-                call = replace(call, principal=refresh())
+                latest = self._check_job_grants(request, route, call.principal, same_scope=False)
+                call = replace(call, principal=latest)
                 response, recheck = snapshot()
                 if response.status != 304:
                     return checked(response)
@@ -2810,6 +2829,15 @@ class ApiV1:
         extra = ('token',) if route.legacy_token else ()
         query = parse_query_fields(route.query, request.query, extra=extra)
         query.pop('token', None)
+        if route.operation == 'jobs.get' and ('sort' in query or 'max_latency_ms' in query):
+            values = parse_qs(request.query, keep_blank_values=True)
+            for name in ('sort', 'max_latency_ms', 'matches'):
+                if len(values.get(name, ())) > 1:
+                    raise field_error(name, 'supply at most once')
+            if not query.get('matches'):
+                raise field_error('matches', 'sort and max_latency_ms require matches=true')
+            if query.get('max_latency_ms') == 0:
+                raise field_error('max_latency_ms', 'must be positive')
         if route.operation == 'jobs.progress' or (route.operation == 'jobs.get' and 'wait_s' in query):
             values = parse_qs(request.query, keep_blank_values=True)
             if len(values.get('wait_s', ())) > 1:

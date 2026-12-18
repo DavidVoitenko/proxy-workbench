@@ -28,18 +28,25 @@
   Object.assign(orderRows, {placeholder:'2,1', maxLength:64});
   const orderMode = new Option('', 'ordered');
   mode.add(orderMode);
-  const fields = [path, target, mode, orderRows, seconds];
+  const subscriptionMode = new Option('', 'subscription');
+  mode.add(subscriptionMode);
+  const publisher = el('input'), pin = el('input');
+  Object.assign(publisher, {placeholder:'profiles.example.test', maxLength:253});
+  pin.pattern = '[0-9a-f]{64}';
+  const fields = [path, target, mode, publisher, pin, orderRows, seconds];
   const targetsHint = el('p', 'hint');
   const multiple = () => target.value.includes(',');
   const captions = fields.map(() => el('span', 'hint'));
   let tun = null, android = null;
   const ordered = () => !tun && !android && mode.value === 'ordered';
+  const subscription = () => !tun && !android && mode.value === 'subscription';
   const androidRows = el('input');
   Object.assign(androidRows, {maxLength:15, autocomplete:'off', required:true, spellcheck:false});
   androidRows.addEventListener('input', reset);
   const selection = () => android ? {path:path.value, target:target.value, batch:android.batch, rows:androidRows.value} : tun ? {path:path.value, target:target.value, ...tun,
     route_ip:address.value, platform:platform.value} : {path:path.value, target:target.value,
-    serve:ordered() ? orderRows.value : Number(mode.value), seconds:Number(seconds.value)};
+    ...(subscription() ? {subscription_host:publisher.value, fetch_sha256:pin.value} : {}),
+    serve:ordered() || subscription() ? orderRows.value : Number(mode.value), seconds:Number(seconds.value)};
   const form = el('div', 'button-row', ...fields.map((field, i) => {
     field.autocomplete = 'off';
     field.spellcheck = false;
@@ -48,7 +55,7 @@
     field.addEventListener('change', reset);
     return el('label', '', captions[i], field);
   }));
-  const review = button(() => request('preview'), true);
+  const review = button(() => request(subscription() ? 'subscription_preview' : 'preview'), true);
   const refresh = button(() => request('status'));
   const retry = button(() => reviewSaved(null));
   const erase = button(() => request('clear'));
@@ -89,10 +96,13 @@
   const androidFields = el('div', '', androidHint, el('div', 'button-row',
     el('label', '', androidLabel, androidRows), androidReview, androidClose));
   const approved = () => consent.checked && (!(tun || android) || (routeConsent.checked && keyConsent.checked));
-  const run = button(() => request(android ? 'android_download' : tun ? 'tun_download' : 'apply'), true);
+  const run = button(() => request(current.subscription
+    ? (current.fetch_only ? 'subscription_fetch' : 'subscription_open')
+    : android ? 'android_download' : tun ? 'tun_download' : 'apply'), true);
   const cancel = button(reset);
   const orderSummary = el('p');
-  const approval = el('div', '', summary, orderSummary, el('label', 'check-label', consent, agreement),
+  const subscriptionSummary = el('p', 'mono');
+  const approval = el('div', '', summary, subscriptionSummary, orderSummary, el('label', 'check-label', consent, agreement),
     extra, el('div', 'button-row', run, cancel));
   status.setAttribute('role','status');
   panel.append(title, intro, targetsHint, form, el('div', 'button-row', review, refresh, retry, stop, reveal, password, erase, androidOpen),
@@ -127,9 +137,14 @@
     renderResultsRows();
     if (include.checked && !busy) request('status');
   });
-  const running = () => ['checking','listening','stopping'].includes(current.state);
+  const running = () => ['fetching','checking','listening','stopping'].includes(current.state);
+  function discard() {
+    if (token && current.subscription)
+      api('/api/node-port', {action:'discard', confirmation:token}).catch(() => {});
+  }
   function reset() {
     clearTimeout(expired);
+    discard();
     token = chosen = '';
     for (const check of checks) check.checked = false;
     summary.textContent = '';
@@ -149,14 +164,17 @@
       if (['invalid_destination','route_conflict'].includes(current.code)) return text(multiple() ? 'groupInvalid' : 'tunInvalid');
       if (current.code === 'lan_enabled') return shared('lan');
       if (['not_installed','binary_mismatch'].includes(current.code)) return shared('core');
-      if (['stale_review','review_changed','review_expired'].includes(current.code)) return shared('changed');
+      if (['stale_review','review_changed','review_expired','network_changed','profile_changed'].includes(current.code))
+        return shared('changed');
       if (current.code === 'cleanup_unconfirmed') return shared('unknown');
+      if (subscription() || current.code?.includes('subscription')) return text('subscriptionFailed');
       return text('invalid');
     }
     if (current.state === 'listening')
       return (current.active_row ? text('orderActive', {row:current.active_row}) + ' · ' : '') +
         text('ready', {port:current.port, time:new Date(current.expires * 1000).toLocaleTimeString(lang)}) +
         (secret ? '' : ' ' + shared('lost'));
+    if (current.state === 'fetching') return text('subscriptionFetching');
     if (current.state === 'checking') return text('checking', {
       done:current.rows?.length || 0, total:current.total
     });
@@ -219,7 +237,7 @@
         if (name === 'col-latency' && Number.isFinite(row.elapsed_ms))
           td.textContent = fmt(row.elapsed_ms) + ' ' + uiLabel('personal.ms');
         if (name === 'col-age') td.textContent = new Date(row.checked_at * 1000).toLocaleTimeString(lang);
-        if (name === 'col-actions' && row.result === 'passed' && !latest.stale) {
+        if (name === 'col-actions' && row.result === 'passed' && !latest.stale && !latest.subscription) {
           const open = button(() => reviewSaved(row.row));
           open.classList.add('chip');
           open.textContent = text('openReview');
@@ -234,18 +252,24 @@
   function render() {
     title.textContent = text('title');
     intro.textContent = text('intro');
-    intro.hidden = ordered() || !!current.active_row;
-    targetsHint.textContent = text(ordered() || current.active_row ? 'orderHint' : 'targetsHint');
-    for (const [i, name] of [shared('path'), text('target'), shared('mode'), text('orderRows'), shared('seconds')].entries())
+    intro.hidden = subscription() || ordered() || !!current.active_row;
+    targetsHint.textContent = text(subscription() ? 'subscriptionHint' : ordered() || current.active_row ? 'orderHint' : 'targetsHint');
+    for (const [i, name] of [shared('path'), text('target'), shared('mode'), text('subscriptionHost'),
+      text('subscriptionPin'), text('orderRows'), shared('seconds')].entries())
       captions[i].textContent = name;
     for (let row = 0; row <= 8; row++)
       mode.options[row].textContent = row ? text('serve', {row}) : text('action');
     orderMode.textContent = text('ordered');
+    subscriptionMode.textContent = text('subscription');
+    form.className = subscription() ? 'field-grid two' : 'button-row';
+    path.placeholder = subscription() ? '/…/source.conf' : '/…/nodes.conf';
     for (const field of fields) field.disabled = busy || running();
-    orderRows.parentElement.hidden = !ordered();
-    if (!ordered()) orderRows.disabled = true;
+    for (const field of [publisher, pin, orderRows]) {
+      field.parentElement.hidden = !subscription() && !(field === orderRows && ordered());
+      if (field.parentElement.hidden) field.disabled = true;
+    }
     const exporting = !!(tun || android);
-    androidOpen.hidden = exporting || !!token || running() || !latest || latest.stale ||
+    androidOpen.hidden = exporting || subscription() || !!token || running() || !latest || latest.stale || latest.subscription ||
       !latest.rows.some(r => r.result === 'passed' && r.protocol === 'trojan');
     androidOpen.textContent = text('androidOpen');
     androidOpen.disabled = busy;
@@ -274,13 +298,13 @@
     extra.hidden = !exporting;
     review.hidden = refresh.hidden = exporting;
     if (mode.value === '0') seconds.value = '600';
-    review.textContent = text('review');
+    review.textContent = text(subscription() ? 'subscriptionReview' : 'review');
     review.disabled = busy || running();
     refresh.textContent = shared('refresh');
     refresh.disabled = busy;
-    stop.textContent = current.state === 'checking' ? t('common.cancel') : shared('stop');
+    stop.textContent = ['checking','fetching'].includes(current.state) ? t('common.cancel') : shared('stop');
     retry.textContent = text('retry');
-    retry.hidden = exporting || running() || !latest?.resume || Boolean(token);
+    retry.hidden = exporting || subscription() || running() || !latest?.resume || Boolean(token);
     retry.disabled = busy;
     erase.textContent = text('clear');
     erase.hidden = exporting || !latest || running() || Boolean(token);
@@ -288,12 +312,18 @@
     stop.hidden = !running();
     stop.disabled = current.state === 'stopping' || busy;
     approval.hidden = !token;
+    subscriptionSummary.hidden = !token || !current.subscription;
+    subscriptionSummary.textContent = subscriptionSummary.hidden ? '' : text('subscriptionScope', {
+      host:publisher.value, pin:pin.value, order:orderRows.value.split(',').join(' → '), seconds:seconds.value
+    });
     orderSummary.hidden = !token || current.selection !== 'first_reachable';
     orderSummary.textContent = orderSummary.hidden ? '' : text('orderReview', {
       order:current.rows.map(r => r.row).join(' → '), count:current.max_tcp_checks, seconds:current.seconds
     });
-    agreement.textContent = text(multiple() ? 'groupConfirm' : 'confirm');
-    run.textContent = android ? text('androidDownload') : tun ? text('tunDownload') : mode.selectedOptions[0].textContent;
+    agreement.textContent = current.subscription ? text(current.fetch_only ? 'subscriptionConsent' : 'subscriptionPortConsent')
+      : text(multiple() ? 'groupConfirm' : 'confirm');
+    run.textContent = current.subscription ? text(current.fetch_only ? 'subscriptionFetch' : 'subscriptionOpen')
+      : android ? text('androidDownload') : tun ? text('tunDownload') : mode.selectedOptions[0].textContent;
     cancel.textContent = t('common.cancel');
     for (const check of checks) check.disabled = busy;
     run.disabled = !token || !approved() || busy;
@@ -315,7 +345,7 @@
       const result = row.result ? verdict(row) : '—';
       const latency = Number.isFinite(row.elapsed_ms) ? fmt(row.elapsed_ms) + ' ' + uiLabel('personal.ms') : '—';
       const tr = el('tr', '', ...[row.row, nodeProtocol(row), result, latency].map(x => el('td', '', String(x))));
-      if (!exporting && !token && !running() && row.result === 'passed' && latest && !latest.stale)
+      if (!exporting && !token && !running() && row.result === 'passed' && latest && !latest.stale && !latest.subscription && !subscription())
         tr.lastElementChild.append(' ', tunButton(row.row));
       body.append(tr);
     }
@@ -331,21 +361,22 @@
     } else if (action === 'tun_preview') {
       if (!tun || running() || ![path, target, address].every(f => f.reportValidity())) return;
       Object.assign(body, selected);
-    } else if (['preview','from_row','resume'].includes(action)) {
+    } else if (['preview','subscription_preview','from_row','resume'].includes(action)) {
       if (running() || !fields.every(f => f.reportValidity())) return;
       Object.assign(body, selected);
-      if (action !== 'preview') body.batch = latest.batch;
+      if (action === 'from_row' || action === 'resume') body.batch = latest.batch;
     } else if (action === 'clear') {
       if (!latest || running()) return;
       body.batch = latest.batch;
-    } else if (['apply', 'tun_download', 'android_download'].includes(action)) {
+    } else if (['apply', 'subscription_fetch', 'subscription_open', 'tun_download', 'android_download'].includes(action)) {
       if (!token || !approved() || chosen !== JSON.stringify(selected)) return;
+      if (current.subscription) body.confirm_credentials = true;
       if (action === 'android_download') Object.assign(body, {confirm_device_pool:true, confirm_credentials:true});
       if (action === 'tun_download') Object.assign(body, {confirm_route:true, confirm_credentials:true});
       Object.assign(body, {confirmation:token, confirm:true});
     } else if (action === 'status' && claim) body.claim = claim;
     else if (action === 'stop') body.session = current.session;
-    if (action === 'status') tun = android = null;
+    if (action === 'status') { discard(); tun = android = null; }
     busy = true;
     clearTimeout(poll);
     clearTimeout(expired);
@@ -372,13 +403,22 @@
         latest = null;
         include.checked = false;
       }
-      if (action === 'status' || action === 'apply' || result.state === 'checked') {
+      if (action === 'status' || action === 'apply' || action === 'subscription_open' || result.state === 'checked') {
         const snapshot = await api('/api/node-port', {action:'results'});
         latest = snapshot.results || null;
       }
       if (result.state === 'preview') {
+        if (result.subscription && (JSON.stringify(selected) !== JSON.stringify(selection())
+            || (!result.fetch_only && chosen !== JSON.stringify(selected)))) {
+          api('/api/node-port', {action:'discard', confirmation:result.confirmation}).catch(() => {});
+          current = {state:'error', code:'stale_review'};
+          claim = chosen = '';
+          return;
+        }
+        claim = '';
         chosen = JSON.stringify(selected);
         token = result.confirmation;
+        delete result.confirmation;
         const routes = result.route?.split(',');
         const services = selected.target.split(',').map((name, n) =>
           name + ':443' + (routes ? ' → ' + routes[n] : ''));
@@ -388,16 +428,20 @@
         expired = setTimeout(reset, 60000);
       } else {
         summary.textContent = '';
+        if (result.state !== 'fetching') chosen = '';
         if (result.session !== current.session || result.state !== 'listening') {
           visible = false;
           secret = '';
         }
         if (result.active_row) {
-          mode.value = 'ordered';
+          mode.value = result.subscription ? 'subscription' : 'ordered';
           orderRows.value = result.rows.concat(result.untried).map(r => r.row).join(',');
           seconds.value = String(result.seconds);
         }
-        if (result.claim) claim = result.claim;
+        if (result.claim) {
+          claim = result.claim;
+          delete result.claim;
+        }
         if (result.password) {
           secret = result.password;
           delete result.password;
@@ -422,7 +466,12 @@
   window.addEventListener('pagehide', () => {
     clearTimeout(poll);
     clearTimeout(expired);
+    discard();
     token = chosen = claim = secret = '';
+    publisher.value = pin.value = path.value = target.value = '';
+    summary.textContent = subscriptionSummary.textContent = '';
+    approval.hidden = true;
+    current = {};
     tun = android = null;
     androidRows.value = orderRows.value = address.value = '';
     visible = false;

@@ -8444,6 +8444,19 @@
                 "matches": {
                   "type": "boolean"
                 },
+                "sort": {
+                  "type": "string",
+                  "enum": [
+                    "latency"
+                  ],
+                  "maxLength": 4096
+                },
+                "max_latency_ms": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 600000,
+                  "exclusiveMinimum": 0
+                },
                 "wait_s": {
                   "type": "number",
                   "minimum": 0,
@@ -8469,7 +8482,74 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "matches": {
+                      "type": "object",
+                      "required": [
+                        "as_of",
+                        "found",
+                        "missing",
+                        "reused",
+                        "items"
+                      ],
+                      "properties": {
+                        "as_of": {
+                          "type": "number"
+                        },
+                        "found": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "missing": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "reused": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "items": {
+                          "type": "array",
+                          "maxItems": 1000,
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "proxy",
+                              "country",
+                              "checked_at",
+                              "valid_until",
+                              "reused"
+                            ],
+                            "properties": {
+                              "proxy": {
+                                "type": "string"
+                              },
+                              "country": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "checked_at": {
+                                "type": "number"
+                              },
+                              "valid_until": {
+                                "type": "number"
+                              },
+                              "reused": {
+                                "type": "boolean"
+                              },
+                              "latency_ms": {
+                                "type": "number",
+                                "minimum": 0
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -8533,7 +8613,7 @@
             "bearerKey": []
           }
         ],
-        "description": "With matches=true, validators depend on current permissions and measurement validity. Omit eta for conditional match reads. With matches=true and progress=true, wait_s allows a conditional GET to wait for a change or an expiry on an active job."
+        "description": "With matches=true, validators depend on current permissions and measurement validity. Omit eta for conditional match reads. With matches=true and progress=true, wait_s allows a conditional GET to wait for a change or an expiry on an active job.. Only with matches=true on a private search, sort=latency puts measured items first, fastest first, preserving reused and address order on ties. Positive max_latency_ms requires a timing at or below the limit. Both apply before each queue and overall goal"
       }
     },
     "/v1/jobs/{id}/pause": {

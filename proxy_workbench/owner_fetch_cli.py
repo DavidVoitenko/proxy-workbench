@@ -39,6 +39,10 @@ def _parser():
                         help='save a private review receipt with --save-session or --report-unavailable')
     parser.add_argument('--review-session', metavar='FILE', nargs='+', action=_Selection,
                         help='offline only, check private receipts from the first request in order')
+    parser.add_argument('--diagnostics', action='store_true',
+                        help='record one GET or refused CONNECT with observation time and normalized Retry-After')
+    parser.add_argument('--review-failures', metavar='HAR', nargs='+', action=_Selection,
+                        help='offline only, compare diagnostic HARs in order and estimate the longest wait')
     parser.add_argument('--preset', help='named preset configured on Desktop')
     parser.add_argument('--country', help='two-letter uppercase group filter, if set')
     parser.add_argument('--output', help='new private HAR file, required for a GET')
@@ -97,6 +101,8 @@ def _request(args):
     except ValueError:
         raise _Error('check PROXY_WORKBENCH_FETCH_URL') from None
     body = dict(url=url, group=group, preset=args.preset, record_har=True, retries=0)
+    if args.diagnostics:
+        body['har_diagnostics'] = True
     if args.fixture_sha256 is not None:
         if (args.compare_group is not None or args.timeline
                 or not re.fullmatch('[0-9a-f]{64}', args.fixture_sha256)):
@@ -179,7 +185,7 @@ def _post(port, token, body):
         return raw, int(delay or 0)
 
 
-def _sample(raw, *, timeline=False, entry=None, fixture_sha256=None, text_role=None):
+def _sample(raw, *, timeline=False, entry=None, fixture_sha256=None, text_role=None, diagnostics=False):
     doc = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
     if timeline:
         log = doc['log']
@@ -191,6 +197,11 @@ def _sample(raw, *, timeline=False, entry=None, fixture_sha256=None, text_role=N
             raise _Error('choose an existing timeline entry, numbered from 1')
         row = log['entries'][-1 if entry is None else entry - 1]
         sample = owner_fetch_har.timeline_sample(log, row)
+    elif diagnostics:
+        if doc['log']['comment'] != owner_fetch_har.DIAGNOSTIC_COMMENT:
+            raise ValueError
+        # analyze validates the entire diagnostic layout, including CONNECT.
+        sample = doc
     else:
         owner_fetch_har.check_layout(doc, fixture_sha256=fixture_sha256, text_role=text_role)
         sample = doc
@@ -340,6 +351,22 @@ def _destination(stack, path):
 
 
 def _run(args):
+    if args.review_failures is not None:
+        if (not 1 <= len(args.review_failures) <= owner_fetch_har.MAX_TIMELINE_ENTRIES or any(
+                value is not None and value is not False for name, value in vars(args).items()
+                if name != 'review_failures')):
+            raise _Error('use --review-failures alone with 1 to 100 private diagnostic HARs')
+        try:
+            report = owner_fetch_har.review_failures(
+                _sample(_read(path), diagnostics=True)[0] for path in args.review_failures)
+        except (OSError, ValueError, TypeError, KeyError, RecursionError):
+            raise _Error('check private 0600 diagnostic HARs, order, duplicates and matching scope') from None
+        print(json.dumps(report))
+        return int(report['review_required'])
+    if args.diagnostics and any(value is not None and value is not False for name, value in vars(args).items()
+                                if name not in {'diagnostics', 'port', 'header_file', 'preset', 'country',
+                                                'confirm_get', 'output'}):
+        raise _Error('use --diagnostics with a single recording only')
     if args.review_session is not None:
         if any(value is not None and value is not False for name, value in vars(args).items()
                if name != 'review_session'):
@@ -487,13 +514,17 @@ def _run(args):
                     session = dict(client_session=token, delivery_id=card['delivery_id'])
                     raw = json.dumps(envelope['recording']).encode('ascii')
             document, after = _sample(raw, fixture_sha256=args.fixture_sha256 or args.text_sha256,
-                                      text_role=text_role)
+                                      text_role=text_role, diagnostics=args.diagnostics)
             if journal and owner_fetch_har.FIXTURE_SCOPE_FIELD not in document['log']:
                 raise ValueError
         except (ValueError, KeyError, TypeError, RecursionError):
             raise _Error('invalid Desktop HAR, check the Desktop version') from None
         item = document['log']['entries'][0]
         report = _summary(item)
+        if args.diagnostics:
+            report.update(owner_fetch_har.diagnosis(item))
+            if report['retry_after'] != delay:
+                raise _Error('inconsistent Desktop pause, stop requests and check the service')
         review = item['_result'] != 'success' or bool(delay)
         if args.save_session is not None:
             if review:

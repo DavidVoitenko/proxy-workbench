@@ -45,7 +45,7 @@ from __future__ import annotations
 
 from collections import deque
 from contextlib import ExitStack, nullcontext, suppress
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 import hashlib
 import hmac
 import json
@@ -229,6 +229,26 @@ class RefreshReport:
     kind: str
     last: dict | None = None
     checked_version: str | None = None
+    # Up to four fixed combinations of representation and request source.
+    # Keep the successful write independent of the last attempt, including 304.
+    transfers: dict = field(default_factory=dict)
+
+    def transfer(self, variant, revision, result, stamp, rows=None):
+        full = self.transfers.get(variant, {}).get('full')
+        if result == 'sent':
+            full = dict(revision=revision, at=stamp)
+            if variant == 'profile':
+                full['members'] = tuple(row['id'][-10:] for row in rows)
+        self.transfers[variant] = dict(revision=revision, result=result, at=stamp, full=full)
+
+    def handoff(self, revision):
+        files = {}
+        for variant, attempt in self.transfers.items():
+            full = attempt['full']
+            if full:
+                full = dict(full, current=full['revision'] == revision)
+            files[variant] = dict(attempt, full=full)
+        return dict(revision=revision, files=files)
 
     def record(self, refresh, client, status, reason, stamp):
         version = client.version if client else None
@@ -727,7 +747,11 @@ class Subscriptions:
                     item = served.get(row['id'])
                     if item is not None and row['state'] == 'active':
                         item.describe_routes(row)
-                        grants.append(dict(grant=row, kind=item.kind, credentials=item.credentials))
+                        device = dict(grant=row, kind=item.kind, credentials=item.credentials)
+                        report = self._refresh_reports.get(item.grant_id)
+                        if report is not None:
+                            device['handoff'] = report.handoff(item.refresh.revision)
+                        grants.append(device)
             port = self._server.server_address[1] if self._server is not None else None
             return dict(listening=port is not None, port=port, closed=self._closed, store=store,
                         rate_limited=self._limited(), served=grants)
@@ -1135,11 +1159,22 @@ class Subscriptions:
             refresh, client = served.refresh, served.client
             report = self._refresh_reports.get(served.grant_id)
 
-            def observe(status, reason):
+            variant = 'startup' if startup else 'profile'
+            if 'X-PWB-Invite-Check' in handler.headers:
+                variant = 'page_' + variant
+
+            def transfer(result, rows=None):
                 if report is not None:
                     stamp = None
                     with suppress(Exception):
                         stamp = int(self._store._now())
+                    report.transfer(variant, refresh.revision, result, stamp, rows)
+                    return stamp
+
+            def observe(status, reason, rows=None):
+                if report is not None:
+                    result = reason if reason in ('sent', 'not_modified', 'write_failed') else 'refused'
+                    stamp = transfer(result, rows)
                     report.record(refresh, client, status, reason, stamp)
 
             if limited:
@@ -1150,6 +1185,7 @@ class Subscriptions:
             except VpnError:
                 self._fail()
                 return handler._reply(404)
+            transfer('started')
 
         try:
             grant, body, rows, pending = self._profile(match.group(1), served, refresh, client, receipt is not None)
@@ -1210,6 +1246,7 @@ class Subscriptions:
                 if 'X-PWB-Invite-Check' in handler.headers and (
                         not self._invite_current(share, served, handler.client_address[0])
                         or not hmac.compare_digest(handler.headers['If-Match'], tag)):
+                    transfer('refused')
                     return handler._reply(412)
                 proof = self._profile_proof(rows, body)
                 if receipt is None:
@@ -1219,12 +1256,13 @@ class Subscriptions:
                                                      self._clock(), self._monotonic())
                 elif not receipt.current(self, refresh) or not hmac.compare_digest(proof, receipt.profile):
                     self._fail()
+                    transfer('refused')
                     return handler._reply(404)
             sent = handler._reply(304 if unchanged else 200, b'' if unchanged else body, _TYPES[served.kind],
                                   metadata=metadata, traffic=traffic, tag=tag, hours=refresh.hours,
                                   exits=len(rows))
             event = 'not_modified' if unchanged else 'sent'
-            observe((304 if unchanged else 200) if sent else None, event if sent else 'write_failed')
+            observe((304 if unchanged else 200) if sent else None, event if sent else 'write_failed', rows)
             self._record(served, event if sent else 'write_failed', None if startup else rows)
             return sent
 

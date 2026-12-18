@@ -24,7 +24,7 @@ class Installation(unittest.TestCase):
         self.assertFalse(self.path.exists())
         return case
 
-    def restart(self, current, expected):
+    def restart(self, current, expected, *, panel=None):
         case = self.case
         # The receipt is self-contained even after a user clears the daily cache.
         cache = case.home / updates.STATE_NAME
@@ -51,6 +51,8 @@ class Installation(unittest.TestCase):
             self.assertFalse(hasattr(host, '_finish_update'))
             self.assertEqual((result.get('installation') or {}).get('code'), expected, result)
             self.assertNotIn(str(case.home), json.dumps(result))
+            if panel:
+                panel(server)
             return result.get('installation')
 
     def test_windows_approval_and_restart(self):
@@ -75,7 +77,7 @@ class Installation(unittest.TestCase):
         self.restart(previous, 'previous')
         self.restart('1.0.1', 'version_mismatch')
         result = self.restart(VERSION, 'installed')
-        self.assertEqual(result, dict(code='installed', previous=previous, expected=VERSION, current=VERSION,
+        self.assertEqual(result, dict(code='installed', database='ready', previous=previous, expected=VERSION, current=VERSION,
                                       recovery_sha256=desktop.sha256_file(case.point())))
         self.assertEqual(case.commands[-2], [str(case.tool), 'verify', '/pa', str(case.host)])
         self.assertFalse(case.run.call_args.kwargs['env']['PWB_SETUP'])
@@ -144,7 +146,7 @@ for (const [code, label] of Object.entries({
     setAttribute(){}, addEventListener(){}});
   const settings = node('div');
   const header = node('div');
-  pwbDesktopUpdates({data:{code:'unchecked', installation:{code}}, settings, header,
+  pwbDesktopUpdates({data:{code:'unchecked', installation:{code, database:'ready'}}, settings, header,
     button:text => node('button', text), node, update:() => assert.fail()});
   assert.ok(settings.children.some(n => n.text === 'signedUpdate.' + label));
   assert.ok(JSON.stringify(settings).includes('signedUpdate.installRecoveryHint'));

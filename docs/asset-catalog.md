@@ -397,7 +397,8 @@ verified and cached. The command leaves profiles and domain filters alone.
    rules, `bundles.current`, `bundles.bundle_changes`, `geoip.previous_sha256`
    and `preview.geoip` range counts. Keep the report outside the cache.
    Copy `set_sha256` into `SET_SHA256`. Save this **original** digest
-   separately for [selection recovery](#recover-lost-bundle-history).
+   separately for [selection recovery](#recover-lost-bundle-history) or
+   [full rollback](#restore-the-previous-complete-set).
    Confirm once, offline.
 
    ```sh
@@ -421,9 +422,59 @@ of `bundles_current` means that part is already in place. Review the
 remaining changes and approve the fresh `set_sha256`. `set_current`
 means all three are in place and no confirmation is needed.
 
-Both version histories remain in force. Recovery to earlier releases
-uses the separate [bundle rollback](#roll-back-a-bundle-selection)
-and [GeoIP restore](#restore-the-previous-country-database) procedures.
+To cancel the update, use [full rollback](#restore-the-previous-complete-set)
+before making separate changes. Independent [bundle rollback](#roll-back-a-bundle-selection)
+and [GeoIP restore](#restore-the-previous-country-database) remain available
+for individual changes. Both version histories remain in force.
+
+### Restore the previous complete set
+
+Use `restore-set` offline to undo the latest confirmed `update-set`,
+including an installation interrupted after it saved the GeoIP backup
+and original plan. The previous selection and GeoIP must belong to one
+signed release. A first installation, mixed versions or subsequent
+individual changes can leave no eligible set.
+
+1. Pause checks and updates. Keep both complete release directories,
+   `asset-publisher.pub`, `signed-bundles.json` and `geoip/.signed-country`
+   in the original workspace. Both releases must still be valid. Use
+   the version and manifest hash of the update **being undone** (8 here).
+   Set `ORIGINAL_SHA256` to its first `set_sha256` saved independently
+   before installation. Never copy a digest from local recovery files.
+
+   ```sh
+   proxy-workbench asset-catalog restore-set --data "$DATA" --version 8 \
+     --confirm-sha256 "$CATALOG_SHA256" --original-sha256 "$ORIGINAL_SHA256" --preview
+   ```
+
+2. Expect `set_restore_planned`. Check `publisher`, `current`, `previous`,
+   expiry, asset hashes, counts and `geoip.previous_sha256` against your
+   independent records. During interrupted installation, `current` can
+   still show the previous pair or be `null` if the selection was lost
+   after GeoIP publication. Stop here to leave everything unchanged.
+   To proceed, copy `restore_sha256` to `RESTORE_SHA256`.
+
+   ```sh
+   proxy-workbench asset-catalog restore-set --data "$DATA" --version 8 \
+     --confirm-sha256 "$CATALOG_SHA256" --original-sha256 "$ORIGINAL_SHA256" \
+     --restore-sha256 "$RESTORE_SHA256"
+   ```
+
+3. Expect `set_restored` with the previous release in `current`. Check
+   both [bundle previews](#select-signed-sources-and-checks). Restart
+   clients that had loaded the country database. The original GeoIP
+   installation time is retained. Both histories keep version 8 as
+   their minimum, so the next update must exceed 8.
+
+Confirmation locks both writers, rechecks the signatures, files, backup
+and live revisions, then records the restore before replacing files.
+The final marker makes the whole set available to `@signed`. Individual
+files change separately, so keep other GeoIP readers paused. If interrupted,
+`set_restore_pending` blocks signed use and independent changes. Repeat the
+same preview, check `resume` and approve the new digest. A completed restore
+reports `set_already_restored` on retry. On an unexpected change, expiry
+or failed verification, keep checks paused and use a trusted independent
+backup if needed. Never remove markers or edit history to force a retry.
 
 ### Recover lost bundle history
 

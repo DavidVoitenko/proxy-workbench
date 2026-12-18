@@ -35,7 +35,12 @@ A successful default check looks like this.
   "interface": "present",
   "ipv4": "tun",
   "ipv6": "tun",
-  "firewall_verified": false
+  "firewall_verified": false,
+  "recovery": {
+    "outcome": "unknown",
+    "timeline": [],
+    "leak_evidence": "unknown"
+  }
 }
 ```
 
@@ -45,6 +50,81 @@ after it exited.** Rules could have changed since then. Without `--verify-firewa
 interface and two routes. Each lookup covers one destination for this user.
 It cannot establish that traffic reaches the exit, DNS works or other traffic
 stays inside the tunnel.
+
+## Read the recovery timeline
+
+Every `linux-status` invocation includes `recovery`. The latest outcome and
+the timeline concern the current local service run. Neither changes
+`ready`, `firewall_verified` or the exit code. A working route can coexist
+with unavailable history. An empty list means there is no usable incident
+to display. It cannot establish uninterrupted service.
+
+For example, after NetworkManager reported a captive portal the supervisor
+observed a three-second gap and completed its checks on the same uplink.
+
+```json
+{
+  "outcome": "recovered",
+  "timeline": [
+    {
+      "cause": "portal",
+      "start_ms": 2000,
+      "duration_ms": 3000,
+      "outcome": "recovered",
+      "uplink_changed": false,
+      "guard_check": "matched_at_recovery"
+    }
+  ],
+  "leak_evidence": "unknown"
+}
+```
+
+Read the entries from oldest to newest. `cause` identifies the first
+observation. `reason`, when present, explains what prevented recovery.
+
+| Observation | Meaning |
+| --- | --- |
+| `core_crash`, `core_exit` | The core ended unexpectedly with an error or signal, or exited cleanly while supervised. |
+| `network_change`, `network_unavailable` | The uplink identity changed, or the required route or connectivity reading was unavailable. An interrupted check can produce the latter. |
+| `portal`, `wake`, `route_loss` | NetworkManager explicitly reported a portal, the supervisor detected a wake, or a home TUN route check failed. |
+| `guard_error`, `guard_mismatch` | A guard check failed or the installed live table differed from the reviewed one. Inspect locally before restarting. |
+| `expired`, `exhausted`, `start_limit` | The recovery deadline passed, the supervisor used its attempts, or systemd refused a further restart. |
+| `manual_stop` | Desktop queued a confirmed stop for this invocation under the checking user's account and the service is stopped. A direct console stop can remain `unknown`. |
+
+A `recovered` interval ends at successful local route recovery. A
+`blocked` entry records a failed prerequisite or limit. A confirmed
+manual stop gives `stopped`. With an open gap or incomplete evidence,
+the outcome can be `unknown`. A missing start or duration is `null`.
+The timings measure local observations. They cannot measure the exact
+duration of an application outage.
+
+- With [network recovery](vpn-linux-tun.md#recover-after-a-network-change),
+  the supervisor sends a bounded history to systemd. A running supervisor
+  normally needs no journal access for this report. `start_ms` counts from
+  the initial supervisor start marker. `duration_ms` runs from observing
+  the stopped core to successful replacement checks, using the Linux boot
+  clock including suspend between markers. `uplink_changed` compares
+  the recovered link with the previous one.
+- For plain systemd restarts, the command matches the restart count with
+  adjacent stop and route-ready records. Times are relative to the first
+  route-ready marker in this run. The journal's monotonic clock excludes
+  time in suspend. Incomplete or inconsistent sequences cannot supply a
+  recovery measurement.
+- The fallback reads at most 64 matching records from the current boot
+  with `journalctl`. It rechecks the service invocation and omits journal
+  messages, invocation IDs, network names and addresses from the result.
+  Missing permissions, discarded unit state or older installations can
+  leave the history unknown. Keep using the ordinary user. To update the
+  markers, review and reinstall the [generated service pair](vpn-linux-tun.md#prepare-a-reviewed-linux-service-pair)
+  including the new supervisor when enabled.
+
+**Protection during a gap remains unproven.** `matched_at_recovery`
+records a supervisor check of the rules during recovery. A present-day
+administrator snapshot has its own fields below. Neither observes traffic
+throughout the interval. `leak_evidence` stays `unknown` because this command
+does no traffic capture. Use [independent observations](vpn-leaks.md) to
+investigate leaks. The [offline timeline tests](../tests/test_linux225.py)
+exercise the generated supervisor and CLI with simulated local replies.
 
 ## Verify a recent firewall snapshot
 

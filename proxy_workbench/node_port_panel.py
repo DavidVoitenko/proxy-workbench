@@ -16,7 +16,9 @@ def _error(exc):
     allowed = {'not_installed', 'binary_mismatch', 'review_changed', 'review_expired', 'invalid_row',
                'quic_last_required', 'single_target_required', 'invalid_node_list', 'invalid_target', 'private_conf_required', 'disabled', 'lan_enabled',
                'invalid_request', 'busy', 'invalid_android_selection', 'incompatible_android_pool', 'cleanup_unconfirmed', 'stale_review', 'listener_unverified',
-               'profile_changed', 'local_policy', 'invalid_destination', 'route_conflict'}
+               'profile_changed', 'local_policy', 'invalid_destination', 'route_conflict',
+               'invalid_subscription', 'subscription_changed', 'subscription_failed',
+               'network_changed', 'network_unavailable'}
     code = getattr(exc, 'code', None)
     return dict(ok=False, state='error', code=code if code in allowed else 'unavailable')
 
@@ -24,11 +26,12 @@ def _error(exc):
 class _Batch:
     """Last reviewed selection, in RAM only. Browser rows carry no paths or logins."""
 
-    def __init__(self, source, binding, total):
+    def __init__(self, source, binding, total, subscription=False):
         self.id = secrets.token_hex(16)
         self.source = source
         self.binding = binding
         self.total = total
+        self.subscription = subscription
         self.rows = []
         self.interrupted = False
         self.stale = False
@@ -46,6 +49,7 @@ class _Batch:
     def view(self, app):
         valid = self.valid(app)
         return dict(batch=self.id, total=self.total, rows=list(self.rows), stale=not valid,
+                    **({'subscription': True} if self.subscription else {}),
                     interrupted=self.interrupted, resume=valid and self.interrupted
                     and len(self.rows) < self.total and not any(
                         r['result'] == 'target_refused' for r in self.rows))
@@ -86,7 +90,29 @@ class Panel:
         except VpnError:
             return True
 
-    def _run(self, app, args, binding, session):
+    def _preview(self, args, result, binding):
+        rows = result.get('rows', [])
+        args.reviewed_total = len(rows) + args.resume_after
+        args.confirm = result['confirm']
+        args.confirm_owner = args.confirm_credentials = False
+        handle = secrets.token_hex(32)
+        self.review = (handle, args, *binding, time.monotonic() + 60)
+        extra = {}
+        if args.subscription_host:
+            extra.update(subscription=True, fetch_only=result['state'] == 'subscription_preview')
+        if 'selection' in result:
+            args.candidates = [dict(item) for item in rows]
+            extra.update({key: result[key] for key in ('selection', 'max_tcp_checks', 'seconds', 'protocols')})
+        if ('selection' in result or args.android_pool is not None or ',' in args.target
+                or args.subscription_host and rows):
+            extra.update(requests=result['requests'])
+        if args.android_pool is not None:
+            extra.update(client='android', destination_rules_included=False)
+        if args.tun is not None:
+            extra.update(route=result['route'], platform=result['platform'])
+        return dict(ok=True, state='preview', rows=rows, core=result['core'], confirmation=handle, **extra)
+
+    def _run(self, app, args, binding, session, fetching):
         ordered = isinstance(args.serve, tuple)
 
         def cancelled():
@@ -115,16 +141,24 @@ class Panel:
                     if not ordered:
                         row['ok'] = all(r['result'] == 'passed' for r in self.batch.rows)
                 if row['state'] == 'listening':
-                    if selection:
+                    if ordered:
                         selection.update(active_row=row['active_row'], protocols=row['protocols'], seconds=row['seconds'])
+                    if args.subscription_host:
+                        selection.update(subscription=True, seconds=row['seconds'])
+                        if not ordered:
+                            selection.update(active_row=args.serve, untried=[])
                     self.status = dict(ok=True, state='listening', session=session, port=row['ports'][0],
                                        expires=int(time.time()) + row['seconds'], rows=row['rows'], **selection)
                 else:
                     self.status = row
 
         failure = None
+        result = {}
         try:
-            node_port._execute(args, emit=emit, cancelled=cancelled, password=self.password)
+            node_port._execute(args, emit=result.update if fetching else emit,
+                               cancelled=cancelled, password=self.password)
+            if fetching and result.get('state') != 'preview':
+                raise VpnError('subscription_failed')
         except Exception as exc:
             failure = _error(exc)
         finally:
@@ -140,6 +174,11 @@ class Panel:
                     self.status = dict(ok=True, state='closed')
                 elif failure:
                     self.status = failure
+                elif fetching:
+                    # Keep the next review out of shared status. The initiating
+                    # tab can claim it once, even if another tab polls first.
+                    args.pending = (self.claim, session, self._preview(args, result, binding))
+                    self.status = dict(ok=True, state='closed')
                 self.password = self.claim = self.job = self.binding = None
 
     def request(self, app, body):
@@ -151,6 +190,14 @@ class Panel:
                 return dict(ok=True, results=self.batch.view(app) if self.batch else None)
             if action == 'status' and set(body) in ({'action'}, {'action', 'claim'}):
                 claim = body.get('claim')
+                pending = getattr(self.review[1], 'pending', None) if self.review else None
+                if (pending and type(claim) is str and claim.isascii()
+                        and secrets.compare_digest(claim, pending[0])):
+                    self.review[1].pending = None
+                    if time.monotonic() >= self.review[4] or self._cancelled(app, self.review[2:4]):
+                        self.review = None
+                        raise VpnError('stale_review')
+                    return pending[2]
                 if self.status['state'] == 'listening':
                     try:
                         gateway, revision = self._current(app)
@@ -166,8 +213,20 @@ class Panel:
                     password, self.password, self.claim = self.password, None, None
                     return dict(self.status, password=password)
                 return dict(self.status)
+            if action == 'discard' and set(body) == {'action', 'confirmation'}:
+                if self.review and body['confirmation'] == self.review[0]:
+                    self.review = None
+                return dict(ok=True, state='closed')
+            # A delayed duplicate GET approval must not consume the next
+            # review, which may already be waiting for its tab to claim it.
+            if (self.review and action == 'subscription_fetch'
+                    and self.review[1].subscription_host and body.get('confirmation') != self.review[0]):
+                raise VpnError('stale_review')
             review, self.review = self.review, None
             if action == 'stop' and set(body) == {'action', 'session'}:
+                pending = getattr(review[1], 'pending', None) if review else None
+                if pending and body['session'] == pending[1]:
+                    return dict(self.status)
                 if not self.job or body['session'] != self.status.get('session') or not body['session']:
                     raise VpnError('stale_review')
                 self.stop.set()
@@ -188,8 +247,10 @@ class Panel:
             fields = {'action', 'path', 'target', 'serve', 'seconds'}
             tun = action == 'tun_preview'
             android = action == 'android_preview'
+            subscription = action == 'subscription_preview'
             if ((android and set(body) == {'action', 'path', 'target', 'rows', 'batch'})
                     or (tun and set(body) == {'action', 'path', 'target', 'row', 'batch', 'route_ip', 'platform'})
+                    or (subscription and set(body) == fields | {'subscription_host', 'fetch_sha256'})
                     or (action == 'preview' and set(body) == fields)
                     or (action in ('resume', 'from_row') and set(body) == fields | {'batch'})):
                 path, target = body['path'], body['target']
@@ -199,7 +260,13 @@ class Panel:
                 else:
                     row, seconds = (body['row'], None) if tun else (body['serve'], body['seconds'])
                 ordered = action == 'preview' and type(row) is str
-                if ordered:
+                if subscription:
+                    if (type(row) is not str or type(body['subscription_host']) is not str
+                            or type(body['fetch_sha256']) is not str):
+                        raise VpnError('invalid_subscription')
+                    row = node_port._serve_rows(row)
+                    ordered = isinstance(row, tuple)
+                elif ordered:
                     row = node_port._serve_rows(row)
                     if not isinstance(row, tuple):
                         raise VpnError('invalid_row')
@@ -214,13 +281,14 @@ class Panel:
                                        confirm_owner=False, password_stdin=False,
                                        route_ip=body.get('route_ip'), platform=body.get('platform'),
                                        tun=row if tun else None, output=None, confirm_route=False, confirm_credentials=False,
-                                       fetch_sha256=None, android_pool=body.get('rows') if android else None,
+                                       fetch_sha256=body.get('fetch_sha256'), subscription_host=body.get('subscription_host'),
+                                       resume=None, android_pool=body.get('rows') if android else None,
                                        confirm_device_pool=False)
                 args.panel_source = None
                 args.resume_after = 0
-                if action != 'preview':
+                if action not in ('preview', 'subscription_preview'):
                     batch = self.batch
-                    if not batch or body['batch'] != batch.id or not batch.valid(app):
+                    if not batch or batch.subscription or body['batch'] != batch.id or not batch.valid(app):
                         raise VpnError('stale_review')
                     if android:
                         passed = {item['row'] for item in batch.rows
@@ -236,25 +304,17 @@ class Panel:
                     args.panel_source = batch.source
                 result = {}
                 node_port._execute(args, emit=result.update, cancelled=lambda: False)
-                args.reviewed_total = len(result['rows']) + args.resume_after
-                selection = {}
-                if ordered:
-                    args.candidates = [dict(item) for item in result['rows']]
-                    selection = {key: result[key] for key in ('selection', 'max_tcp_checks', 'seconds', 'protocols')}
-                args.confirm = result['confirm']
-                handle = secrets.token_hex(32)
-                self.review = (handle, args, gateway, generation, time.monotonic() + 60)
-                return dict(ok=True, state='preview', rows=result['rows'], core=result['core'], confirmation=handle,
-                            **selection,
-                            **(dict(requests=result['requests']) if ordered or android or ',' in target else {}),
-                            **(dict(client='android', destination_rules_included=False) if android else {}),
-                            **(dict(route=result['route'], platform=result['platform']) if tun else {}))
+                return self._preview(args, result, (gateway, generation))
             android = action == 'android_download'
             download = android or action == 'tun_download'
+            fetching = action == 'subscription_fetch'
+            subscription = fetching or action == 'subscription_open'
             approvals = {'confirm'}
+            if subscription:
+                approvals.add('confirm_credentials')
             if download:
                 approvals.update(('confirm_device_pool' if android else 'confirm_route', 'confirm_credentials'))
-            if (action not in ('apply', 'tun_download', 'android_download')
+            if (action not in ('apply', 'tun_download', 'android_download', 'subscription_fetch', 'subscription_open')
                     or set(body) != {'action', 'confirmation'} | approvals
                     or any(body[key] is not True for key in approvals)):
                 raise VpnError('invalid_request')
@@ -263,14 +323,18 @@ class Panel:
                     or generation != review[3] or time.monotonic() >= review[4]):
                 raise VpnError('stale_review')
             args = review[1]
+            if (subscription != (args.subscription_host is not None)
+                    or fetching != args.confirm.startswith('ng1.') or getattr(args, 'pending', None)):
+                raise VpnError('invalid_request')
             if android != (args.android_pool is not None) or (action == 'tun_download') != (args.tun is not None):
                 raise VpnError('invalid_request')
             args.confirm_owner = True
+            args.confirm_credentials = subscription
             self.stop.clear()
             session = secrets.token_hex(16)
             binding = (gateway, generation)
             if not download:
-                return self._start(app, args, binding, session)
+                return self._start(app, args, binding, session, fetching)
             if not self.batch or not self.batch.valid(app) or self.batch.source != args.panel_source:
                 raise VpnError('stale_review')
             args.confirm_route = not android
@@ -303,17 +367,21 @@ class Panel:
                 self.status = previous
                 self.job = None
 
-    def _start(self, app, args, binding, session):
-        self.password = secrets.token_urlsafe(32) if args.serve else None
+    def _start(self, app, args, binding, session, fetching):
+        self.password = secrets.token_urlsafe(32) if args.serve and not fetching else None
         self.claim = secrets.token_hex(32) if args.serve else None
         self.binding = binding
-        if args.resume_after:
-            self.batch.interrupted = False
+        if fetching:
+            self.status = dict(ok=True, state='fetching', session=session)
         else:
-            self.batch = _Batch(args.panel_source, self.binding, args.reviewed_total)
-        self.status = dict(ok=True, state='checking', session=session,
-                           total=self.batch.total, rows=list(self.batch.rows))
-        self.job = threading.Thread(target=self._run, args=(app, args, self.binding, session),
+            if args.resume_after:
+                self.batch.interrupted = False
+            else:
+                self.batch = _Batch(args.panel_source, self.binding, args.reviewed_total,
+                                    subscription=args.subscription_host is not None)
+            self.status = dict(ok=True, state='checking', session=session,
+                               total=self.batch.total, rows=list(self.batch.rows))
+        self.job = threading.Thread(target=self._run, args=(app, args, self.binding, session, fetching),
                                     daemon=True, name='personal-node')
         try:
             self.job.start()

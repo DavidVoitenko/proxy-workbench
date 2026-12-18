@@ -168,7 +168,16 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
     const outcome = node('p', label(keys[installation.code] || 'installInvalid', installation));
     outcome.setAttribute('role', 'status');
     settings.append(outcome);
-    if (!['checking', 'installed'].includes(installation.code)) {
+    if (installation.code === 'installed') {
+      const results = {
+        ready: 'installDataReady', changed: 'installDataChanged', missing: 'installDataMissing',
+        legacy: 'installDataLegacy', unavailable: 'installDataUnavailable'
+      };
+      const database = node('p', label(results[installation.database] || 'installDataUnavailable'));
+      database.setAttribute('role', 'status');
+      settings.append(database);
+    }
+    if (installation.code !== 'checking' && (installation.code !== 'installed' || installation.database !== 'ready')) {
       header.hidden = false;
       header.append(button(label('installAttention'), () => {
         showTab('help');

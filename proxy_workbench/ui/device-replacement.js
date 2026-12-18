@@ -13,8 +13,8 @@
     return element;
   }
   const hint = text => node('p', 'hint', text);
-  function button(key, action) {
-    const control = node('button', 'button light', label(key));
+  function button(key, action, values) {
+    const control = node('button', 'button light', label(key, values));
     control.type = 'button';
     control.addEventListener('click', action);
     return control;
@@ -154,6 +154,33 @@
       message.textContent = failure(error);
     }
   }
+  function checkDelivery(id, tag) {
+    // Refresh the new grant by full ID without reloading the one-time invitation.
+    const report = node('div');
+    report.setAttribute('role', 'status');
+    const check = button('checkFile', async () => {
+      if (!current(tag) || check.disabled) return;
+      check.disabled = true;
+      report.replaceChildren(label('working'));
+      try {
+        const status = await api('/api/personal/vpn-preview', {action:'status'}, {timeoutMs:30000});
+        if (!current(tag)) return;
+        if (status.devices.store !== 'ok') throw new Error();
+        const device = status.devices.served.find(item => item.grant.id === id);
+        if (!device) report.replaceChildren(label('not_active'));
+        else if (device.invitation === 'pending') report.replaceChildren(label('pending'));
+        else if (device.invitation === 'claimed' && device.handoff) {
+          report.replaceChildren(window.pwbDeviceHandoff(short(id), device.handoff),
+            hint(window.pwbInviteDelivery(device.delivery)));
+        } else report.replaceChildren(label('error'));
+      } catch (error) {
+        if (current(tag)) report.replaceChildren(failure(error));
+      } finally {
+        check.disabled = false;
+      }
+    }, {device:short(id)});
+    form.append(check, report);
+  }
   async function apply(value, deadline, accept) {
     if (pending || value !== plan || !accept.checked || !panel.open) return;
     if (!window.confirm(label('confirm', {id:short(value.id)}))) return;
@@ -180,6 +207,7 @@
       dispose = window.pwbDeviceInvite(output, result.invitation, result.minutes,
         {format:result.kind, expiresAt:result.expires_at, credentials:false});
       shown = true;
+      checkDelivery(result.id, tag);
       busy(false);
       message.textContent = label('done', {old:short(value.id), device:short(result.id)});
     } catch (error) {

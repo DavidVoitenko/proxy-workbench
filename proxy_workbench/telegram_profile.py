@@ -1,7 +1,8 @@
-"""Export your own SOCKS5 or MTProto addresses as a private offline Telegram setup page."""
+"""Export private Telegram settings offline or check your own MTProto endpoints by explicit request."""
 from __future__ import annotations
 
 import argparse
+import asyncio
 import base64
 from contextlib import ExitStack, closing
 from dataclasses import dataclass, field
@@ -315,12 +316,16 @@ def _from_vault(desk, selected, target, parent):
 
 
 def _check_selection(args, source, token_pattern):
-    if (len(source) != 1 or args.batch or len(args.output or ()) != int(bool(args.select))
+    checking = args.check_mtproto
+    export = bool(args.select) and (not checking or bool(args.output))
+    if (checking and (not args.select or not export and args.confirm_credentials)
+            or len(source) != 1 or args.batch or len(args.output or ()) != int(export)
             or not args.select and (args.confirm or args.confirm_credentials)
             or len(args.select) > MAX_BATCH or len(set(args.select)) != len(args.select)
             or any(not re.fullmatch(token_pattern, token) for token in args.select)):
         raise ProfileError('invalid_arguments')
-    if args.select and not (args.confirm and args.confirm_credentials):
+    if args.select and (not args.confirm or checking and not args.confirm_network
+                        or export and not args.confirm_credentials):
         raise ProfileError('confirmation_required')
 
 
@@ -365,8 +370,14 @@ def _vault_command(args):
 
 @dataclass(frozen=True)
 class _MTProto:
-    authority: str
+    number: int
+    endpoint: Endpoint = field(repr=False)
+    secret: bytes = field(repr=False)
     link: str = field(repr=False)
+
+    @property
+    def authority(self):
+        return self.endpoint.authority
 
 
 def _mtproto_rows(raw, stamp):
@@ -389,10 +400,10 @@ def _mtproto_rows(raw, stamp):
             if (server, port) in seen:
                 raise ProfileError('duplicate_endpoint')
             seen.add((server, port))
-            authority = f'[{server}]:{port}' if ':' in server else f'{server}:{port}'
+            endpoint = Endpoint('mtproto', server, port, getattr(host, 'version', None))
             link = _link('proxy', dict(server=server, port=port, secret=secret.lower()))
             token = 'mt-' + hashlib.sha256(binding + bytes([number])).hexdigest()[:32]
-            rows[token] = _MTProto(authority, link)
+            rows[token] = _MTProto(number, endpoint, bytes.fromhex(secret), link)
         return rows
     except ProfileError:
         raise
@@ -439,24 +450,40 @@ def _mtproto_command(args):
             return dict(status, rows=[dict(file_row=i, token=token) for i, token in enumerate(rows, 1)])
         if not set(args.select) <= rows.keys():
             raise ProfileError('selection_changed')
-        target, parent = _private_path(args.output[0])
-        if target.suffix.lower() != '.html':
-            raise ProfileError('html_required')
-        if target.exists():
-            raise ProfileError('output_exists')
-        sections = ''.join(_link_section(i, rows[token].authority, rows[token].link)
-                           for i, token in enumerate(args.select, 1))
-        content = _document('MTProto', sections, len(args.select), 'MTProto secrets',
-                            'the MTProto handshake, the Telegram app or calls')
+        if args.output:
+            target, parent = _private_path(args.output[0])
+            if target.suffix.lower() != '.html':
+                raise ProfileError('html_required')
+            if target.exists():
+                raise ProfileError('output_exists')
 
         def recheck():
             if _mtproto_source(source) != snapshot:
                 raise ProfileError('source_changed')
-            if not os.path.samestat(_private_path(target)[1], parent):
+            if args.output and not os.path.samestat(_private_path(target)[1], parent):
                 raise ProfileError('unsafe_path')
 
+        selected = [rows[token] for token in args.select]
+        details = {}
+        untested = 'the MTProto handshake, the Telegram app or calls'
+        if args.check_mtproto:
+            from . import telegram_probe
+            results = asyncio.run(telegram_probe.check(selected, recheck))
+            selected = [item for item, code, _, _ in results if code == 'response_received']
+            status.update(handshake_tested=True, checked=sum(code != 'not_started' for _, code, _, _ in results),
+                          passed=len(selected),
+                          rows=[dict(file_row=item.number, result=code, latency_ms=delay, **connection)
+                                for item, code, delay, connection in results])
+            if not args.output or not selected:
+                return dict(status, written=False)
+            untested = 'Telegram identity, login or calls'
+            details = {item.number: f'<p>Initial MTProto reply · {delay} ms · {_utc(meta["checked_at"])}</p>'
+                       for item, _, delay, meta in results if delay is not None}
+        sections = ''.join(_link_section(i, item.authority, item.link, details.get(item.number, ''))
+                           for i, item in enumerate(selected, 1))
+        content = _document('MTProto', sections, len(selected), 'MTProto secrets', untested)
         workspace_transfer._publish_file(target, content, parent, recheck)
-        return dict(status, written=True, format='html', count=len(args.select))
+        return dict(status, written=True, format='html', count=len(selected))
     except ProfileError:
         raise
     except workspace_transfer.WorkspaceTransferError as exc:
@@ -482,6 +509,10 @@ def _parser() -> argparse.ArgumentParser:
                         help='Preview your private MTProto JSON file offline (no handshake or app test)')
     parser.add_argument('--select', nargs='+', action='extend', default=[], metavar='TOKEN',
                         help=f'Export 1–{MAX_BATCH} preview tokens from --data by latency or --mtproto in selection order')
+    parser.add_argument('--check-mtproto', action='store_true',
+                        help='Ask selected owner MTProxies for one initial MTProto response and rank by latency')
+    parser.add_argument('--confirm-network', action='store_true',
+                        help='Allow DNS and one connection per selected MTProxy, revealing your network address')
     parser.add_argument('--passphrase-stdin', action='store_true', help='Read vault passphrase from a pipe')
     parser.add_argument('--confirm-credentials', action='store_true',
                         help='Allow plaintext credentials or MTProto secrets in selected links and QR codes')
@@ -496,6 +527,9 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv=None):
     try:
         args = _parser().parse_args(argv)
+        if ((args.check_mtproto or args.confirm_network) and not args.mtproto
+                or args.confirm_network and not args.check_mtproto):
+            raise ProfileError('invalid_arguments')
         if args.data:
             result = _vault_command(args)
         elif args.mtproto:
@@ -509,6 +543,8 @@ def main(argv=None):
         print(json.dumps(dict(error=str(error))), file=sys.stderr)
         return 2
     print(json.dumps(result))
+    if args.check_mtproto and result['passed'] < len(args.select):
+        return 1
     return 0
 
 

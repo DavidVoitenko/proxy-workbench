@@ -4,8 +4,9 @@ Save a private HTML page with a setup link and QR code for each address
 you own. For SOCKS5, choose a Fresh JSON download for addresses without
 credentials or the [encrypted personal file](storage.md) for addresses with
 a username and password. For [MTProto](#export-your-own-mtproto-addresses),
-use a separate private JSON file. The exporter works offline. It never
-fetches lists, contacts servers, opens Telegram or changes settings.
+use a separate private JSON file. The default export is offline. A separate [initial MTProto
+check](#check-your-own-mtproto-servers) contacts only selected servers
+after explicit confirmation. Neither mode opens Telegram or changes settings.
 
 ## Prepare and export
 
@@ -142,6 +143,53 @@ selection. Workbench checks the source again before saving the page.
 The `tg://proxy` links carry `server`, `port` and `secret`. Both commands
 report `handshake_tested: false` and `telegram_tested: false`. The export
 provides no evidence that the server works with your device.
+
+## Check your own MTProto servers
+
+This optional command initiates the first MTProto exchange through a
+server you control. It is separate from the offline export. Start by
+[previewing your private file](#export-your-own-mtproto-addresses).
+Use only the tokens of servers you own and are authorized to test.
+Keep the file and the command output private.
+
+```sh
+proxy-workbench telegram-profile --mtproto ./private/mtproto.json \
+  --select TOKEN1 TOKEN2 --check-mtproto --confirm --confirm-network
+```
+
+`--confirm-network` allows a direct DNS lookup for each hostname and
+one TCP connection per selected server. The resolver can see hostnames.
+The proxy sees your IP and may forward the initial exchange to Telegram
+data center 2. All address answers must be public. A changed file requires
+a fresh preview. Up to two checks run at once. Each check has a five-second
+deadline. A blocking OS resolver can take longer to finish. A 429 stops new
+checks. A connection already in progress can finish.
+
+Results identify rows by `file_row`. `tcp_connected` reports the TCP
+connection separately. `response_received` means the first reply has the
+expected structure and matches the random nonce in the request. The CLI
+stops there. It neither establishes an authorization key nor signs in.
+A matching response does **not** authenticate Telegram. A server could
+fabricate it. `telegram_tested` remains false. `handshake_tested` denotes
+the initial check only. Inspect each result for timeouts, incomplete
+responses, refusals and unstarted rows. The timing includes DNS and
+connection setup. Each run is independent.
+
+To create one page from just the responding servers, include
+`--output ./private/checked.html --confirm-credentials` in the same check.
+Successful entries appear in increasing measured latency, with the input
+row breaking ties. The links and QR codes contain the original plaintext
+secrets. Exit 0 means all selected servers responded correctly. Exit 1
+means at least one did not. Inspect `written` and `count` before using
+a partial file. When none respond, nothing is written. Exit 2 reports an
+input, approval, storage or other command error.
+
+Only plain 16-byte secrets are supported. The check follows Telegram's
+[transport specification](https://core.telegram.org/mtproto/mtproto-transports)
+and the initial [`req_pq_multi` exchange](https://core.telegram.org/mtproto/auth_key).
+The [loopback tests](../tests/test_telegram225.py) also use the
+[published response example](https://core.telegram.org/mtproto/samples-auth_key).
+They do not establish that any external server is reachable.
 
 ## Choose a saved address
 

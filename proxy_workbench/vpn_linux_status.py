@@ -29,17 +29,25 @@ def _read(*command):
     return process
 
 
-def _unit(name):
+def _unit(name, details=None):
     """Keep the PID private so a restart during route lookup invalidates success."""
+    properties = _PROPERTIES
+    if details is not None:
+        details.clear()
+        properties += ',InvocationID,NRestarts,StatusText,Result'
     process = _read('systemctl', '--system', '--no-pager', '--no-ask-password',
-                    'show', '--all', '--property=' + _PROPERTIES, name)
+                    'show', '--all', '--property=' + properties, name)
     if process is None:
         return 'unknown', None
     try:
-        lines = process.stdout.decode('ascii').splitlines()
+        lines = (line.decode('ascii', errors='replace' if line.startswith(b'StatusText=') else 'strict')
+                 for line in process.stdout.splitlines())
         values = unique_fields(line.split('=', 1) for line in lines)
     except ValueError:
         return 'unknown', None
+    if details is not None:
+        for key in ('InvocationID', 'NRestarts', 'StatusText', 'Result'):
+            details[key] = values.pop(key, '')
     if values.get('LoadState') == 'not-found' and process.returncode in (0, 4):
         return 'missing', None
     if process.returncode or set(values) != set(_PROPERTIES.split(',')):
@@ -96,8 +104,9 @@ def _route(family, destination):
     return 'tun' if row['dev'] == _INTERFACE else 'other'
 
 
-def _snapshot():
-    core, pid = _unit(_CORE)
+def _snapshot(*, history=False):
+    details = {} if history else None
+    core, pid = _unit(_CORE, details)
     guard, _ = _unit(_GUARD)
     ipv4 = _route('-4', '192.0.2.1')
     ipv6 = _route('-6', '2001:db8::1')
@@ -109,12 +118,16 @@ def _snapshot():
     paths_ok = interface == 'present' and ipv4 == ipv6 == 'tun'
     if paths_ok and core == 'running' and guard == 'active':
         guard, _ = _unit(_GUARD)
-        core, current = _unit(_CORE)
+        core, current = _unit(_CORE, details)
         if core == 'running' and current != pid:
             core = 'restarting'
     ready = paths_ok and core == 'running' and guard == 'active'
-    return dict(ready=ready, core=core, guard_unit=guard, interface=interface,
-                ipv4=ipv4, ipv6=ipv6, firewall_verified=False)
+    report = dict(ready=ready, core=core, guard_unit=guard, interface=interface,
+                  ipv4=ipv4, ipv6=ipv6, firewall_verified=False)
+    if history:
+        from . import vpn_linux_recovery
+        report['recovery'] = vpn_linux_recovery.summary(core, details, _read, _unit, _CORE, os.getuid())
+    return report
 
 
 def main(argv=None):
@@ -125,6 +138,7 @@ def main(argv=None):
               'By default the firewall is unchecked. --verify-firewall also requires a matching\n'
               'administrator snapshot of the nftables guard at most 30 seconds old.\n'
               '--home also requires the dedicated home forwarding service to be active.\n'
+              'Includes local recovery events when available. Missing history leaves readiness unchanged.\n'
               'No live firewall guarantee or connectivity test.')
         return 0
     if len(set(args)) != len(args) or set(args) - {'--verify-firewall', '--home'}:
@@ -134,7 +148,7 @@ def main(argv=None):
     elif os.geteuid() == 0 or os.getuid() != os.geteuid() or os.getgid() != os.getegid():
         error = 'ordinary_user_required'
     else:
-        report = _snapshot()
+        report = _snapshot(history=True)
         if '--home' in args:
             home, _ = _unit(_HOME)
             report.update(home_unit=home, ready=report['ready'] and home == 'active')

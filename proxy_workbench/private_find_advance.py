@@ -53,17 +53,16 @@ def _chain(store, job, marker):
             raise conflict()
 
 
-def matches(service, store, job, *, poll=None):
+def matches(service, store, job, *, poll=None, sort=None, max_latency_ms=None):
     now = service.clock()
     marker = _marker(store, job.id)
     try:
-        if 'previous' in marker:
-            result = collection_find._results(service, store._conn, job, now=now,
-                                              history=_chain(store, job, marker), want=marker.get('want'), poll=poll)
-        elif job.scope.filters.get('find_parent') is not None:
+        history = _chain(store, job, marker) if 'previous' in marker else None
+        if history is None and job.scope.filters.get('find_parent') is not None:
             raise conflict()
-        else:
-            result = collection_find._results(service, store._conn, job, now=now, poll=poll)
+        result = collection_find._results(service, store._conn, job, now=now, poll=poll,
+                                          history=history, want=marker.get('want') if history is not None else None,
+                                          sort=sort, max_latency_ms=max_latency_ms)
     except jobs.JobNotFound:
         raise conflict() from None
     if result is None:

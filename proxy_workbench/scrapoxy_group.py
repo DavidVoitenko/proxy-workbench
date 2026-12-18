@@ -161,7 +161,7 @@ def group_action(desk, payload):
             raise personal.PersonalError('invalid_request')
         if desk.running or desk.sync.busy:
             raise personal.PersonalError('busy')
-        matches, slot = scrapoxy_saved.read(desk)
+        matches, slot, clients = scrapoxy_saved.read(desk)
         if not matches:
             raise personal.PersonalError('scrapoxy_empty')
         batch = migration._Batch('file', {}, group=Group(matches, None))
@@ -206,7 +206,11 @@ def group_action(desk, payload):
         group.approval = secrets.token_hex(32)
         extra = {}
         if batch.storage == 'file':
-            extra.update(slot=scrapoxy_saved.read(desk)[1], reopened=group.reopened)
+            if action != 'open-group':
+                matches, slot, clients = scrapoxy_saved.read(desk)
+            extra.update(slot=slot, reopened=group.reopened)
+            if group.reopened and clients and group.matches == matches:
+                extra.update(clients=clients)
         return dict(**extra, batch=batch.token, approval=group.approval, storage=batch.storage,
                     lines=list(group.matches), profiles=list(group.profiles(desk)), exits=list(choices(group, rows)),
                     expired=[n for n, r in zip(group.matches, rows, strict=True) if r['status'] == 'expired'])
