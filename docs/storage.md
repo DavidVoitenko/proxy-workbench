@@ -22,6 +22,17 @@ journal entry retains the original date, application version and backup
 path. New migrations record the new backup. A missing entry for the
 starting version is filled during the upgrade.
 
+**Concurrent startup from source.** If several Workbench processes start
+with the same local data folder, one creates or upgrades the database.
+The others wait up to 60 seconds and then check the schema again. A new
+installation needs no backup. A successful upgrade takes one verified
+snapshot of the original database. If a process times out, let the first
+startup finish and retry. There is no startup lock file to remove.
+
+After an interrupted upgrade, keep the original backup. The next startup
+checks the last committed version and can take another snapshot before
+continuing. Close Workbench before replacing or moving a database.
+
 To [try an upgrade before opening the original](doctor.md#plan-an-upgrade-of-a-stopped-database),
 run `doctor --migration-plan --data ./work` from the new version while the
 profile is stopped. For a full rehearsal of the database upgrade, add
