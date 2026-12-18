@@ -18,7 +18,7 @@ def _error(exc):
                'quic_last_required', 'single_target_required', 'invalid_node_list', 'invalid_target', 'private_conf_required', 'disabled', 'lan_enabled',
                'duplicate_node_file', 'invalid_request', 'busy', 'invalid_android_selection', 'incompatible_android_pool',
                'cleanup_unconfirmed', 'stale_review', 'listener_unverified',
-               'profile_changed', 'local_policy', 'invalid_destination', 'route_conflict',
+               'profile_changed', 'local_policy', 'invalid_destination', 'route_conflict', 'invalid_tun_selection',
                'invalid_subscription', 'invalid_node_sources', 'subscription_changed', 'subscription_failed',
                'resume_changed', 'confirmation_used', 'row_not_passed',
                'checkpoint_exists', 'checkpoint_missing', 'checkpoint_changed', 'invalid_checkpoint',
@@ -159,12 +159,15 @@ class Panel:
             extra.update(partial=result['partial'], expires_at=result['expires_at'])
         if args.direct_gets:
             extra.update(subscription=True, fetch_only=result['state'] == 'subscription_preview',
-                         direct_gets=args.direct_gets, check_only=args.serve is None and args.android_pool is None,
+                         direct_gets=args.direct_gets,
+                         check_only=args.serve is None and args.android_pool is None and args.tun is None,
                          expires_at=result['expires_at'])
             if args.mixed:
                 extra.update(mixed=True)
             if args.android_pool is not None:
                 extra.update(pool_rows=result['pool_rows'])
+            if args.tun is not None:
+                extra.update(selected_check=result['selected_check'])
         if args.panel_row:
             extra.update(selection='checked_row', selected_check=result.get('selected_check', args.panel_row),
                          seconds=args.seconds)
@@ -361,7 +364,7 @@ class Panel:
             android = action == 'android_preview'
             mixed = 'sources' in body
             subscription = action == 'subscription_preview' or (android and mixed) or (
-                action in ('resume', 'from_row') and (mixed or 'subscription_host' in body))
+                action in ('resume', 'from_row', 'tun_preview') and (mixed or 'subscription_host' in body))
             add_subscription = ()
             if mixed:
                 if not subscription or add_conf or 'add_subscription' in body:
@@ -413,12 +416,15 @@ class Panel:
                 if subscription:
                     if not mixed and (add_conf or type(host) is not str or type(digest) is not str):
                         raise VpnError('invalid_subscription')
-                    if type(row) is str:
+                    if tun:
+                        if type(row) is not int or not 1 <= row <= node_port.vpn_nodes.MAX_NODES:
+                            raise VpnError('invalid_row')
+                    elif type(row) is str:
                         row = node_port._serve_rows(row)
                         ordered = isinstance(row, tuple)
                     elif type(row) is not int or row != 0:
                         raise VpnError('invalid_subscription')
-                    if mixed and (ordered or (action == 'from_row') != bool(row)):
+                    if mixed and (ordered or (action in ('from_row', 'tun_preview')) != bool(row)):
                         raise VpnError('invalid_row')
                 elif ordered:
                     row = node_port._serve_rows(row)
@@ -485,7 +491,7 @@ class Panel:
                         if action == 'resume' and row == 0 and batch.interrupted:
                             args.resume = batch.receipt
                             args.resume_after = len(batch.rows)
-                        elif android or (action == 'from_row' and type(row) is int and row):
+                        elif android or tun or (action == 'from_row' and type(row) is int and row):
                             args.from_check = batch.receipt
                         else:
                             raise VpnError('invalid_row')
@@ -565,7 +571,7 @@ class Panel:
             return self._cancelled(app, binding)
 
         def observe(**event):
-            # Only a new probe spends a mixed or named check. A cancelled download
+            # Only a new probe spends a subscription or named check. A cancelled download
             # before this point can still be reviewed with fresh approvals.
             if event['state'] == 'claimed':
                 with self.lock:
@@ -576,11 +582,11 @@ class Panel:
         try:
             profile = node_port._execute(args, emit=observe, cancelled=cancelled)
             with self.lock:
-                # Mixed and named exports retire their batch at the first probe.
+                # Subscription and named exports retire their batch at the first probe.
                 # Unnamed local Android checks still need a valid batch here.
                 if cancelled() or (android and not args.mixed and not args.named and not self.batch.valid(app)):
                     raise VpnError('stale_review')
-                if args.named:
+                if args.named or args.direct_gets:
                     args.series.check()
                 if not isinstance(profile, vpn_core.PrivateConfig):
                     return dict(ok=False, state='android_failed' if android else 'tun_failed')

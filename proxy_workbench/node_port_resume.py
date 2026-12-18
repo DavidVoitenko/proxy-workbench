@@ -188,7 +188,7 @@ class Continuation:
                 or complete != (len(self.results) == self.total)):
             raise VpnError('resume_changed')
         if self.selected_check:
-            # A port or Android pool rechecks the selected rows from service 1.
+            # A port or export rechecks the selected rows from service 1.
             # Prior measurements must never shift the selected indices.
             return
         self.previous = [dict(row=i, protocol=nodes[i - 1].kind, **_decode(value, self.services))

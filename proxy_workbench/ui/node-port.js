@@ -54,9 +54,9 @@
   const captions = fields.map(() => el('span', 'hint'));
   let tun = null, android = null;
   const ordered = () => !tun && !android && mode.value === 'ordered';
-  const mixed = () => !tun && mode.value === 'mixed_check';
+  const mixed = () => mode.value === 'mixed_check';
   const checkingLists = () => mixed() || mode.value === 'subscription_check';
-  const subscription = () => mixed() || (!tun && !android && (mode.value === 'subscription_check' || mode.value === 'subscription'));
+  const subscription = () => checkingLists() || mode.value === 'subscription';
   const remoteLists = [], mixedLists = [], listFields = el('div'), listHint = el('p', 'hint');
   const lists = () => mixed() ? mixedLists : remoteLists;
   const listCount = () => Number(!mixed() || firstRemote.checked) + lists().filter(item => item.remote).length;
@@ -91,17 +91,18 @@
   androidRows.addEventListener('input', reset);
   function selection() {
     const extraLists = lists().map(list => list.inputs.map(f => f.value));
+    const source = {target:target.value};
     if (mixed()) {
       const first = firstRemote.checked ? [path.value, publisher.value, pin.value] : [path.value];
-      const source = {sources:[first, ...extraLists], target:target.value};
-      if (android) return {...source, ...android, rows:androidRows.value};
-      return {...source, serve:mixedRow || 0, seconds:Number(seconds.value)};
+      source.sources = [first, ...extraLists];
+    } else {
+      source.path = path.value;
+      Object.assign(source, subscription() ? {subscription_host:publisher.value, fetch_sha256:pin.value} : additional());
+      if (subscription() && extraLists.length) source.add_subscription = extraLists;
     }
-    const source = {path:path.value, target:target.value,
-      ...(subscription() ? {subscription_host:publisher.value, fetch_sha256:pin.value} : additional())};
-    if (subscription() && extraLists.length) source.add_subscription = extraLists;
     if (android) return {...source, ...android, rows:androidRows.value};
     if (tun) return {...source, ...tun, route_ip:address.value, platform:platform.value};
+    if (mixed()) return {...source, serve:mixedRow || 0, seconds:Number(seconds.value)};
     return {...source, serve:checkingLists() ? 0 : ordered() || subscription() ? orderRows.value : Number(mode.value), seconds:Number(seconds.value)};
   }
   const form = el('div', 'button-row', ...fields.map((field, i) => {
@@ -170,8 +171,9 @@
   const run = button(() => {
     if (current.fetch_only) return request('subscription_fetch');
     if (android) return request('android_download');
+    if (tun) return request('tun_download');
     if (current.subscription) return request(current.check_only ? 'subscription_check' : 'subscription_open');
-    return request(tun ? 'tun_download' : 'apply');
+    return request('apply');
   }, true);
   const cancel = button(reset);
   let sortByTime = false, verifyPort = false;
@@ -240,7 +242,9 @@
     const time = row => row.result === 'passed' && Number.isFinite(row.elapsed_ms) ? row.elapsed_ms : Infinity;
     return [...latest.rows].sort((a, b) => time(a) - time(b) || a.row - b.row);
   }
-  const canExport = () => !latest?.subscription && latest?.can_select !== false && (latest?.files || 1) === 1 + (additional().add_conf?.length || 0);
+  const canExport = () => latest?.can_select !== false && (latest?.subscription
+    ? checkingLists() && !!latest.mixed === mixed() && (mixed() || !moreFiles.value) && (latest.files || 1) === 1 + lists().length
+    : !subscription() && (latest?.files || 1) === 1 + (additional().add_conf?.length || 0));
   const androidCandidate = row => row.protocol === 'trojan' && row.result === 'passed' &&
     (row.checks?.length || 1) === target.value.split(',').length;
   const canAndroid = () => latest?.rows.some(androidCandidate) && (latest.mixed
@@ -288,7 +292,7 @@
         return text('orderHint');
       if (['invalid_android_selection', 'incompatible_android_pool'].includes(current.code))
         return text('androidInvalid');
-      if (['invalid_destination','route_conflict'].includes(current.code)) return text(multiple() ? 'groupInvalid' : 'tunInvalid');
+      if (['invalid_destination','route_conflict','invalid_tun_selection'].includes(current.code)) return text(multiple() ? 'groupInvalid' : 'tunInvalid');
       if (current.code === 'lan_enabled') return shared('lan');
       if (['not_installed','binary_mismatch'].includes(current.code)) return shared('core');
       if (['stale_review','review_changed','review_expired','network_changed','profile_changed'].includes(current.code))
@@ -509,7 +513,7 @@
       const scope = [text('listGets', {count:current.direct_gets,
         time:new Date(current.expires_at * 1000).toLocaleTimeString(lang)})];
       if (current.pool_rows) scope.push(text('poolOrder', {order:current.pool_rows.join(' → ')}));
-      else if (current.check_only) scope.push(text('checksOnly'));
+      else if (current.check_only || current.route) scope.push(text('checksOnly'));
       else scope.push(text(!current.mixed && current.direct_gets === 1 ? 'subscriptionScope' : 'listPort', {
         host:publisher.value, pin:pin.value, order:current.mixed ? current.selected_check.row : orderRows.value.split(',').join(' → '),
         seconds:seconds.value
@@ -526,9 +530,9 @@
     if (current.subscription && current.fetch_only) {
       agreement.textContent = text(several ? 'listsConsent' : 'subscriptionConsent');
       run.textContent = text(several ? 'listsFetch' : 'subscriptionFetch');
-    } else if (current.subscription && android) {
+    } else if (current.subscription && exporting) {
       agreement.textContent = text('listsCheckConsent');
-      run.textContent = text('androidDownload');
+      run.textContent = text(android ? 'androidDownload' : 'tunDownload');
     } else if (current.subscription) {
       agreement.textContent = text(current.check_only ? 'listsCheckConsent' :
         several || multiple() ? 'listsPortConsent' : 'subscriptionPortConsent');
@@ -558,7 +562,7 @@
       const result = row.result ? verdict(row) : '—';
       const latency = Number.isFinite(row.elapsed_ms) ? fmt(row.elapsed_ms) + ' ' + uiLabel('personal.ms') : '—';
       const tr = el('tr', '', ...[row.row, nodeProtocol(row), result, latency].map(x => el('td', '', String(x))));
-      if (!exporting && !token && !running() && row.result === 'passed' && latest && !latest.stale && canExport() && !subscription())
+      if (!exporting && !token && !running() && row.result === 'passed' && latest && !latest.stale && canExport())
         tr.lastElementChild.append(' ', tunButton(row.row));
       if (choosing && row.result === 'passed') {
         const open = button(() => reviewSaved(row.row));
@@ -577,13 +581,11 @@
     if (action === 'tun_preview' && !canExport()) return;
     const selected = selection(), selectedKey = selectionKey(selected);
     const body = {action};
-    if (action === 'android_preview') {
-      if (!android || !canAndroid() || running() || ![path, target, androidRows].every(f => f.reportValidity())
-          || mixed() && (![publisher, pin].every(f => f.reportValidity())
+    if (action === 'android_preview' || action === 'tun_preview') {
+      if ((action === 'android_preview' ? !android || !canAndroid() : !tun) || running()
+          || ![path, target, android ? androidRows : address].every(f => f.reportValidity())
+          || subscription() && (![publisher, pin].every(f => f.reportValidity())
             || !lists().every(list => list.inputs.every(f => f.reportValidity())))) return;
-      Object.assign(body, selected);
-    } else if (action === 'tun_preview') {
-      if (!tun || running() || ![path, target, address].every(f => f.reportValidity())) return;
       Object.assign(body, selected);
     } else if (['preview','subscription_preview','from_row','resume'].includes(action)) {
       if (running() || !fields.every(f => f.reportValidity())
@@ -634,7 +636,8 @@
       }
       if (action === 'status' || action === 'apply' || action === 'subscription_open' || action === 'subscription_check'
           || (action === 'android_download' && selected.sources) || result.state === 'checked'
-          || result.state === 'restored' || (latest?.named && ['android_download','tun_download'].includes(action))) {
+          || result.state === 'restored' || (action === 'tun_download' && latest?.subscription)
+          || (latest?.named && ['android_download','tun_download'].includes(action))) {
         const snapshot = await api('/api/node-port', {action:'results'});
         latest = snapshot.results || null;
         if (action === 'android_download' && latest?.stale) android = null;
@@ -658,7 +661,7 @@
         if (result.mixed) {
           for (const [file, host, digest] of selected.sources)
             fileSummary.append(el('li', '', el('bdi', '', file), host ? ' · ' + host + ' · SHA-256 ' + digest : ' · ' + text('localSource')));
-        } else if (result.subscription && (result.check_only || selected.add_subscription)) {
+        } else if (result.subscription && (result.check_only || result.route || selected.add_subscription)) {
           const sources = [[selected.path, selected.subscription_host, selected.fetch_sha256], ...(selected.add_subscription || [])];
           for (const [file, host, digest] of sources)
             fileSummary.append(el('li', '', el('bdi', '', file), ' · ' + host + ' · SHA-256 ' + digest));
