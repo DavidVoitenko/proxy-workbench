@@ -29,6 +29,7 @@ DEFAULT_MINUTES = INTERVAL // 60
 MIN_MINUTES = 15
 MAX_MINUTES = 1440
 STORES = ('session', 'system', 'file')
+_FILE_LISTS = ('proxycheap', 'proxyseller', oxy.SOURCE)
 _RETRY_CODES = frozenset({'provider_unavailable', 'provider_rate', 'provider_format', 'provider_limit', 'provider_empty'})
 _FETCH_CODES = frozenset({
     'provider_format', 'provider_key', 'provider_limit', 'provider_empty', 'provider_rate',
@@ -391,7 +392,7 @@ def _apply(store, plan, *, stamp, token=None, automatic=False, credential=None, 
                              (now, next_sync, source))
                 if _has_reviews(conn):
                     conn.execute('DELETE FROM provider_review WHERE source=?', (source,))
-                if source in ('proxycheap', 'proxyseller') and vault.name == 'file':
+                if source in _FILE_LISTS and vault.name == 'file':
                     provider_sync_pages.clear_list_retry(conn, source)
             if plan.usage_gb is not None:
                 # The last successful reading shares the account transaction.
@@ -1073,7 +1074,7 @@ class Sync:
                     if payload.username != source or not payload.matches(payload.password):
                         raise personal.PersonalError('provider_conflict')
                     key = payload.password
-                    if storage == 'file' and source in ('proxycheap', 'proxyseller'):
+                    if storage == 'file' and source in _FILE_LISTS:
                         if _account(conn, source) != account:
                             raise personal.PersonalError('provider_conflict')
                         list_proof, resuming_list, list_prefix = provider_sync_pages.begin_list(store, account, payload)
@@ -1132,7 +1133,7 @@ class Sync:
                            provider_decodo.decodo, provider_iproyal.iproyal, royal.residential, oxy.oxylabs):
                 options['cancelled'] = stop_reading
             if decodo_retry or (list_proof is not None and adapter in (
-                    provider_lists.proxycheap, provider_lists.proxyseller)):
+                    provider_lists.proxycheap, provider_lists.proxyseller, oxy.oxylabs)):
                 def checkpoint_list_state(prefix=None, *, save=True):
                     nonlocal stamp
                     with self._writing(storage):

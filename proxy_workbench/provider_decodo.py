@@ -1,10 +1,8 @@
 """Read one owner's Decodo Residential sub-user. No account or traffic mutations."""
 from __future__ import annotations
 
-import codecs
 import hashlib
 import hmac
-import json
 import math
 import re
 import time
@@ -56,41 +54,11 @@ class GatewayRetry:
 
 
 def _interrupted(raw, total, tag, retry, credentials):
-    """Only skip records ending in a comma, even across a torn UTF-8 character."""
-    from . import providers
-
-    previous = retry.prefix
-    text = codecs.getincrementaldecoder('utf-8' if previous else 'utf-8-sig')().decode(raw)
-    if previous:
-        start, pos = previous.offset, 0
-    else:
-        start = len(codecs.BOM_UTF8) if raw.startswith(codecs.BOM_UTF8) else 0
-        opening = re.match(r'[ \r\n\t]*\[', text)
-        if not opening:
-            return
-        pos = opening.end()
-    decoder = json.JSONDecoder(object_pairs_hook=providers._object, parse_constant=lists._reject_constant)
-    space = re.compile(r'[ \r\n\t]*')
-    rows = []
-    while True:
-        try:
-            row, end = decoder.raw_decode(text, space.match(text, pos).end())
-        except json.JSONDecodeError:
-            break
-        end = space.match(text, end).end()
-        if text[end:end + 1] != ',':
-            break
-        if not isinstance(row, dict):
-            raise lists._invalid()
-        rows.append(row)
-        if len(rows) >= personal.MAX_ROWS:
-            raise personal.PersonalError('provider_limit')
-        pos = end + 1
+    rows, offset = lists._array_prefix(raw, retry.prefix.offset if retry.prefix else 0)
     if rows:
         ids, names, reading = _scan(rows, credentials[1], retry)
         if len(ids) >= personal.MAX_ROWS:
             raise personal.PersonalError('provider_limit')
-        offset = start + len(text[:pos].encode())
         retry.prefix = UserPrefix(tag, total, offset, sorted(ids), sorted(names), reading)
         retry.pending = False
 

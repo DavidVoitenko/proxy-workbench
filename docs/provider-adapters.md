@@ -15,7 +15,7 @@ does not send an API key, contact the dashboard or count as a remote sync.
 | [Decodo Residential](#decodo-residential) | API key, exact proxy username and proxy password | One selected active sub-user, the default HTTPS gateway and reported traffic. |
 | [Proxy-Seller](https://docs.proxy-seller.com/api-v2/actions-with-proxies-2/retrieve-active-proxy) | API key or [local JSON](personal-import.md) | Active v2 entries with an HTTP port, login and password. A local file requires no key. |
 
-**Preview list** is a read operation initiated by the user. The app supplies credentials only to the selected provider host, never to a location supplied by an earlier page. A sync never orders proxies or buys bandwidth. Responses are bounded to 1,000 records, 4 MiB and a 30-second budget. Duplicate records, empty usable lists, unrecognized data and failed pages leave saved accounts in place. Workbench rejects unsolicited ranges, including a `Content-Range` header on HTTP 200. HTTP 206 can complete a requested download for [Proxy-Cheap or Proxy-Seller](#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) or [Decodo](#resume-an-interrupted-decodo-user-list). Pending and expired Proxy-Cheap rows are excluded. Automatic refresh waits for any open review in the same storage mode to finish.
+**Preview list** is a read operation initiated by the user. The app supplies credentials only to the selected provider host, never to a location supplied by an earlier page. A sync never orders proxies or buys bandwidth. Responses are bounded to 1,000 records, 4 MiB and a 30-second budget. Duplicate records, empty usable lists, unrecognized data and failed pages leave saved accounts in place. Workbench rejects unsolicited ranges, including a `Content-Range` header on HTTP 200. HTTP 206 can complete a requested download for [Proxy-Cheap or Proxy-Seller](#resume-an-interrupted-proxy-cheap-or-proxy-seller-list), [Decodo](#resume-an-interrupted-decodo-user-list) or, in a source checkout, [Oxylabs](oxylabs.md#resume-an-interrupted-oxylabs-list). Pending and expired Proxy-Cheap rows are excluded. Automatic refresh waits for any open review in the same storage mode to finish.
 
 All six remote providers can ask Workbench to pause manual and automatic refreshes.
 
@@ -340,6 +340,8 @@ After an interrupted or incomplete download, reopen the calendar and choose
 confirmation. Each confirmed retry starts a new batch. With a compatible
 encrypted file checkpoint, Webshare can resume an interrupted page.
 Proxy-Cheap, Proxy-Seller and Decodo can resume an interrupted list.
+In a source checkout, [Oxylabs](oxylabs.md#resume-an-interrupted-oxylabs-list)
+can resume the selected IP list after checking the full account index.
 Other downloads restart from the beginning. The last successful list remains available
 until the full response passes validation. Removing a managed ID still
 requires separate review.
