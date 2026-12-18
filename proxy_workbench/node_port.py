@@ -51,6 +51,8 @@ def _parser():
     add('--add-conf', dest='additional', action='append', metavar='PATH',
         help='Append a private local .conf for checks, --serve or exports. Repeat for up to eight input rows total')
     add('--target', required=True, action=once, help='One to eight comma-separated HTTPS hostnames you operate, port 443')
+    add('--prepare-next', action='store_true',
+        help='Check one local file only. Prepare up to two private cores together, keeping HTTPS checks in order')
     add('--resumable', action='store_true', help='Issue a receipt to continue a check or select one passed row')
     add('--checkpoint', action=once, metavar='NAME',
         help='Save signed progress under --data after each service for --resume NAME')
@@ -639,6 +641,8 @@ def _review(args, *, claimed=None):
         scope.extend([series.scope, series.receipt])
     if getattr(args, 'verify_port', False):
         scope.append('verify-application-port-v1')
+    if getattr(args, 'prepare_next', False):
+        scope.append('prepare-next-v1')
     token = _approval(args, raw, scope)
     if series and not claimed:
         series.bind(token, expected=getattr(args, 'panel_saved', None))
@@ -714,6 +718,11 @@ def _probe(target, port, password, tls_context, address=None):
     return dict(result=result, http_status=status, elapsed_ms=round((time.monotonic() - started) * 1000))
 
 
+def _interrupted_check(args, code):
+    return (code in ('interrupted', 'core_stopped', 'core_start_failed', 'core_timeout')
+            or getattr(args, 'prepare_next', False) and code == 'listener_unverified')
+
+
 def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None):
     if sys.platform == 'win32':
         from . import wireguard_port_windows as runtime
@@ -733,6 +742,11 @@ def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None
         raise VpnError('unsupported_platform')
     with platform:
         sources = _sources(args)
+        if getattr(args, 'prepare_next', False) and (
+                len(sources) != 1 or sources[0][1:] != (None, None)
+                or any(getattr(args, field, None) is not None for field in
+                       ('serve', 'tun', 'export_port', 'android_pool', 'from_check'))):
+            raise VpnError('invalid_arguments')
         if len(sources) > 1:
             if sys.platform == 'win32':
                 for value, _, _ in sources[1:]:
@@ -752,7 +766,7 @@ def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None
                 series = getattr(args, 'series', None)
                 if (series and (rows or series.partial) and not args.serve and not args.tun
                         and getattr(args, 'android_pool', None) is None
-                        and exc.code in ('interrupted', 'core_stopped', 'core_start_failed', 'core_timeout')):
+                        and _interrupted_check(args, exc.code)):
                     emit(state='interrupted', **series.report(rows))
                 raise
         with wireguard_port._signals() as stop:
@@ -761,9 +775,13 @@ def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None
                 return _run(args, runtime, emit, lambda: bool(stop), None, rows, sources)
             except VpnError as exc:
                 series = getattr(args, 'series', None)
+                if getattr(args, 'prepare_next', False) and rows and exc.code == 'cleanup_unconfirmed':
+                    # Preserve known outcomes, especially a refusal, but do
+                    # not offer a continuation after uncertain shutdown.
+                    emit(ok=False, code=exc.code, rows=rows)
+                    return 2
                 if (not (rows or series and series.partial) or args.serve or args.tun or args.export_port
-                        or args.android_pool or exc.code not in
-                        ('interrupted', 'core_stopped', 'core_start_failed', 'core_timeout')):
+                        or args.android_pool or not _interrupted_check(args, exc.code)):
                     raise
                 emit(ok=False, state='interrupted', code=exc.code, rows=rows,
                      **(series.report(rows) if series else {}))
@@ -794,6 +812,7 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
         port_info = dict(selection='checked_row', protocols=['http-connect', 'socks5'])
     names = vpn_nodes.hostnames(args.target)
     addresses = vpn_nodes.route_addresses(args.route_ip, names) if args.route_ip else (None,) * len(names)
+    prepare_next = getattr(args, 'prepare_next', False)
     if args.confirm is None:
         if args.password_stdin:
             raise VpnError('review_required')
@@ -802,6 +821,7 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
             return 0
         requests = 1 if ordered else len(selected) * len(names) - (len(series.prefix) if series else 0)
         emit(ok=True, state='preview', core=pin[2], target=args.target, requests=requests,
+             **(dict(prepare_next=True) if prepare_next else {}),
              **(series.preview() if series else {}),
              rows=[dict(row=i, protocol=n.kind) for i, n in selected],
              port=args.port or 0, seconds=seconds, confirm=token, **port_info,
@@ -852,8 +872,11 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
                 or _policy(args.data, selected, args.target, args.route_ip, publishers, parse_rules=parse_rules) != policy):
             raise VpnError('profile_changed')
 
+    def stopped():
+        return cancelled() or not still_running()
+
     def current(*, listening=False):
-        if cancelled() or not still_running():
+        if stopped():
             raise VpnError('interrupted')
         verify_inputs(listening=listening)
 
@@ -881,13 +904,23 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
     verify_port = getattr(args, 'verify_port', False)
     reserve_port = ordered or selecting or verify_port or bool(publishers and extra_files and secret)
     preflight = bool(secret) and (len(names) > 1 or reserve_port)
-    with runtime.verified_core(*pin) as core, (_reserve(args.port) if reserve_port else nullcontext()) as reserved:
+
+    @contextmanager
+    def open_one(tool, node):
+        password = secret if secret and not preflight else secrets.token_urlsafe(32)
+        listen_port = args.port if args.serve and not preflight else None
+        with _listener(runtime, tool, node, args.target, listen_port, password, args.route_ip) as (child, port):
+            yield child, port, password
+
+    from .node_port_pipeline import prepare_listeners
+    with (runtime.verified_core(*pin) as core,
+          (_reserve(args.port) if reserve_port else nullcontext()) as reserved,
+          (prepare_listeners(runtime, pin, core, selected, open_one, stopped)
+           if prepare_next and len(selected) > 1 else nullcontext()) as prepared):
         attempts = _first_reachable(selected, rows, current) if ordered else selected
-        for index, node in attempts:
+        for position, (index, node) in enumerate(attempts):
             current()
-            password = secret if secret and not preflight else secrets.token_urlsafe(32)
-            listen_port = args.port if args.serve and not preflight else None
-            with _listener(runtime, core, node, args.target, listen_port, password, args.route_ip) as (child, port):
+            with (prepared(position) if prepared else open_one(core, node)) as (child, port, password):
                 current()
                 if series and not rows:
                     if not publishers:
@@ -916,6 +949,8 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
                     if saving:
                         series.before_probe()
                         current()
+                    if prepare_next and stopped():
+                        raise VpnError('interrupted')
                     checks.append(_probe(name, port, password, tls_context, address))
                     if checks[-1]['result'] != 'passed':
                         break
