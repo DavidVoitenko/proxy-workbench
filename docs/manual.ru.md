@@ -147,6 +147,8 @@ proxy-workbench
 
 ## Первая проверка
 
+**После 3.2.0b7 в исходниках.** По расписанию [списки разных провайдеров](provider-adapters.md#when-several-schedules-are-due) читаются параллельно. В «Источниках» [сверьте два показания трафика для каждого доступа](provider-invoice.md#compare-two-provider-counters) с журналом шлюза.
+
 **После 3.2.0b7 в исходниках.** В «Провайдерах» [подключите IPRoyal Residential](personal.ru.md#подключение-провайдера) по API-токену. Для Datacenter по-прежнему нужен локальный файл. Для сохранённого задания откройте «Результаты» и [сравните DNS и HTTPS](target-health.md#compare-a-job-with-saved-dns-replies) по двум локальным файлам. В терминале доступна та же сверка через `service-evidence --batch`. Чтобы узнать время ближайших запусков до сохранения расписания, используйте [`schedule preview`](schedule-cli.md).
 
 **После 3.2.0b7 в исходниках.** Если проверка прервалась, можно [сверить обрывы передачи с DNS](target-health.md#compare-saved-transfers-with-dns). Для [IPRoyal Residential](iproyal.md#if-a-residential-download-stops) предусмотрен один повтор чтения оборванной страницы в том же сеансе. В группе SSH [выберите тайм-ауты подключения](ssh-port.md#retry-selected-connection-timeouts-in-desktop) для повтора.
@@ -350,6 +352,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Подключить приложение к шлюзу
 
+**После 3.2.0b7 в исходниках.** Для [восстановления именованной проверки в Desktop](personal-nodes.md#resume-a-named-check-in-desktop) укажите прежние файлы и цели, затем подтвердите доступ. В настройках VPN нажмите «Обновить» и [«Сверить исходные выходы»](vpn-personal.md#review-a-subscriptions-original-exits) у подписки. Проверьте выбранные записи в «Моих прокси». В [sing-box для Android](vpn-subscription.md#refresh-a-remote-profile-in-sing-box-for-android) задайте интервал в приложении. Отзыв ссылки не удаляет прежнюю загрузку. В Linux можно [приостановить один порт модема](trusted-networks.md#resume-a-reviewed-port-after-a-brief-interruption) при кратковременном обрыве.
+
 **После 3.2.0b7 в исходниках.** При [продолжении проверки узла](personal-nodes.md#resume-at-the-next-service) работа начинается с первого неподтверждённого сервиса. Можно [проверять до восьми своих сервисов по файлам и подпискам вместе](personal-nodes.md#mix-files-and-subscriptions-in-desktop). Перед открытием порта все цели проверяются заново. Чтобы использовать [один профиль из проверенной группы SSH](ssh-port.md#open-one-port-from-a-finished-group), просмотрите параметры и подтвердите подключение. В отдельном Android-клиенте можно [выбрать приложения на один сеанс](personal-vpn-android.md#choose-apps-for-one-session). Остальные приложения используют обычную сеть. После восстановления связи [отложенные запросы DNS](personal-vpn-android.md#verification-scope) могут дойти через одобренный сервер даже после тайм-аута. Если Android сообщает, что сетью по умолчанию стал сам VPN, Workbench [проверяет доступную сеть](personal-vpn-android.md#on-the-phone) перед подключением. В терминале [сохраните ход работы](personal-nodes.md#resume-a-named-cli-check) через `--checkpoint morning` и продолжите через `--resume morning` в пределах исходных пяти минут.
 
 **3.2.0b7.** В «Личных узлах» доступен импорт [списка выходов sing-box](personal-nodes.md#import-a-sing-box-json-list). На [Android](personal-vpn-android.md#switch-servers-without-disconnecting) выберите сервер и подтвердите переход. При неудачной проверке трафик блокируется до ручного повтора или отключения.
@@ -536,6 +540,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Получить результаты через локальный API
 
+**После 3.2.0b7 в исходниках.** Запрос [`GET /v1/results?stable_only=true`](api.md#list-stable-proxies) отбирает адреса по истории успешных проверок. Нужны оба разрешения на чтение результатов. В скриптах ProxyBroker [найдите запись последней выдачи по адресу](proxybroker.md#look-up-a-queued-result-by-address).
+
 **После 3.2.0b7 в исходниках.** Для получения общих результатов нескольких поисков из Python используйте [`read_match_union`](watch-jobs.md#read-a-typed-union-in-python). Если [сбор и проверка](run-stream-recovery.md) прервались при закрытии полностью сохранённого списка, повторная загрузка ему не нужна. В ProxyBroker добавлен [фильтр сохранённых HTTP-измерений](proxybroker.md#filter-by-saved-http-level). Уровень относится к предыдущей проверке на вашем эхо-сервисе. Чтобы отслеживать выдачу до выполнения квот или завершения заданий, используйте [`watch_match_union`](watch-jobs.md#watch-a-typed-union-in-python). Из [отчёта ProxyBroker](proxybroker.md#reuse-a-saved-text-report) можно взять адреса без старых оценок.
 
 **3.2.0b7.** Команда `region-presets asset-mirrors` показывает [зеркала для выбранной страны](region-presets.md#choose-asset-mirrors-by-country). Применение подписанной рекомендации нужно подтвердить отдельно. Затем сверьте новый план загрузки.
@@ -679,7 +685,7 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 ## Выгрузить результаты
 
-**В исходниках после 3.2.0b7** [передайте пул на Android](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop) после проверки до восьми своих HTTPS-сервисов. Каждый выбранный узел должен повторно пройти все цели. В сохранённой [серии HAR](owner-fetch.md#replay-one-entry-from-a-series) можно воспроизвести один ответ без сети. Команда [`region-presets prepare`](region-presets.md#prepare-a-country-for-checks-assets-and-dns-lab) сверяет параметры региона и DNS перед заменой зеркал.
+**В исходниках после 3.2.0b7** для выгрузки локальных портов можно [задать порядок столбцов по заголовку CSV](group-csv.md#настройка-по-заголовку-csv-из-клиента). Для экспорта [передайте пул на Android](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop) после проверки до восьми своих HTTPS-сервисов. Каждый выбранный узел должен повторно пройти все цели. В сохранённой [серии HAR](owner-fetch.md#replay-one-entry-from-a-series) можно воспроизвести один ответ без сети. Команда [`region-presets prepare`](region-presets.md#prepare-a-country-for-checks-assets-and-dns-lab) сверяет параметры региона и DNS перед заменой зеркал.
 
 **После 3.2.0b7 в исходниках.** Есть [автономный повтор проверенного обмена HAR](owner-fetch.md#replay-one-exchange-offline) с записью в новый файл. В истории парных проверок можно [выбрать доступы с двумя подтверждениями IPv6](personal-history.md#download-rows-confirmed-in-the-last-two-runs). Нужны сопоставимые результаты текущего сеанса. Для одного сайта можно [выгрузить адреса с двумя успешными проверками по IPv4 и IPv6](personal-history.md#download-proxies-that-reached-the-same-site-twice-over-both-families). В Desktop [скачайте проверенный ответ HAR](owner-fetch.md#replay-and-download-in-desktop) в закрытую папку. Перед выдачей комплектов можно [сверить отдельную версию клиента у каждого получателя](device-bundle.md#check-different-upgrades-of-the-same-client).
 

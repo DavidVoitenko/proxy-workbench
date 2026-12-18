@@ -21,6 +21,10 @@ The format follows Keep a Changelog and semantic versioning.
 - Recover a dropped IPRoyal Residential page when the server proves the earlier pages match. Retry selected SSH connection timeouts before GET.
 - Check all original services before exporting a private Android pool. Compare interrupted transfers with stored DNS evidence and replay one approved entry in an offline HAR series.
 - Review a signed region, local DNS binding and mirrors together before changing a mirror list.
+- Filter published results by confirmed history with `stable_only=true`. Reduce unnecessary decoding in collection searches and speed up the first read after a long gap in a running job.
+- Read due provider lists in parallel. Compare two cumulative traffic readings for each personal login. Reuse the latest ProxyBroker results by address.
+- Resume named node checks in Desktop. Review the original exits of a device subscription and see when their oldest check expires.
+- Read a CSV header from a local client. Preserve Mac architecture coverage across cask upgrades. Allow a reviewed Linux modem port to pause briefly and resume only on the original connection.
 
 ## [3.2.0b7] Preview
 

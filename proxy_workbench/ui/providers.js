@@ -107,7 +107,8 @@
     root.replaceChildren(button(uiLabel('provider.providersWebshare') + ' · Proxy-Cheap · Proxy-Seller · Decodo · IPRoyal Datacenter', () => open()),
       button(uiLabel('provider.calendar'), calendar), button(uiLabel('provider.limits'), limits),
       button(uiLabel('allowance.title'), allowance), button(uiLabel('ledger.title'), ledger),
-      button(uiLabel('invoice.title'), () => invoice()), button(uiLabel('quotaWatch.title'), () => quotaWatch()));
+      button(uiLabel('invoice.title'), () => invoice()), button(uiLabel('invoice.counters'), () => invoice('session', '', true)),
+      button(uiLabel('quotaWatch.title'), () => quotaWatch()));
   }
   const quotaText = (key, values) => uiLabel('quotaWatch.' + key, values);
   const quotaRead = payload => api('/api/provider-ledger', payload);
@@ -453,7 +454,7 @@
     const digits = String(n).padStart(10,'0');
     return (digits.slice(0,-9) + '.' + digits.slice(-9)).replace(/0+$/, '').replace(/\.$/, '');
   }
-  function invoice(initialStorage = 'session', initialProvider = '') {
+  function invoice(initialStorage = 'session', initialProvider = '', counters = false) {
     const current = ++turn;
     discard();
     const text = (key, vars) => uiLabel('invoice.' + key, vars);
@@ -461,7 +462,7 @@
     const status = hint(''), file = el('input'), provider = el('input'), from = el('input'), until = el('input');
     const store = el('select'), delimiter = el('select'), unit = el('select'), decimal = el('select');
     const reference = el('select'), volume = el('select'), amount = el('select'), time = el('select');
-    const currency = el('select'), match = button(text('map'), mapAccounts);
+    const currency = el('select'), match = button(text(counters ? 'loadCounters' : 'map'), mapAccounts);
     let rows = [], sequence = 0;
     const active = id => current === turn && id === sequence;
     const choices = (select, values) => values.forEach(v => select.add(new Option(v,v)));
@@ -491,31 +492,37 @@
     }
     bar.className = 'card-title';
     fields.className = columns.className = 'field-grid two';
-    bar.append(el('h2', text('title')), button(uiLabel('personal.close'), reset));
+    bar.append(el('h2', text(counters ? 'counters' : 'title')), button(uiLabel('personal.close'), reset));
     fields.append(label(uiLabel('provider.storage'), store), label(uiLabel('personal.provider'), provider),
-      label(uiLabel('meter.from'), from), label(uiLabel('meter.until'), until),
-      label(text('file'), file), label(text('separator'), delimiter));
+      label(uiLabel('meter.from'), from), label(uiLabel('meter.until'), until));
+    if (!counters) fields.append(label(text('file'), file), label(text('separator'), delimiter));
     columns.append(label(text('reference'), reference), label(text('usage'), volume),
       label(text('unit'), unit), label(text('decimal'), decimal), label(text('amount'), amount),
       label(text('currency'), currency), label(text('time'), time));
     status.setAttribute('role','status');
-    root.replaceChildren(bar, hint(text('help')), fields, hint(text('timeHint')), columns, match, status, mapping, output);
+    if (counters) {
+      fields.append(label(text('unit'), unit), label(text('decimal'), decimal), label(text('separator'), delimiter));
+      root.replaceChildren(bar, hint(text('counterHelp')), fields, match, status, mapping, output);
+    } else {
+      root.replaceChildren(bar, hint(text('help')), fields, hint(text('timeHint')), columns, match, status, mapping, output);
+    }
     function invalidate() {
       sequence++;
       status.textContent = '';
       mapping.replaceChildren();
       output.replaceChildren();
-      match.disabled = !rows.length;
+      match.disabled = !counters && !rows.length;
       currency.disabled = !amount.value;
     }
     function problem(code, line) {
-      const known = ['invalid_file','invalid_mapping','invalid_number','invalid_time','empty_window'];
+      const known = ['invalid_file','invalid_mapping','invalid_number','invalid_time','empty_window',
+        'counter_mapping','unit_mismatch','counter_reset','history_gap','login_changed','unassigned'];
       const message = code === 'vault_locked' ? uiLabel('provider.unlockThePasswordStore') :
-        text(known.includes(code) ? code : 'failed');
+        ['session_overlap','unfinished_session','unverified_session'].includes(code) ? uiLabel('meter.' + code) :
+        text(known.includes(code) ? code : counters ? 'counterFailed' : 'failed');
       status.textContent = line ? text('row', {row:line}) + ' · ' + message : message;
     }
-    // Keep the original file, headers and external account references in the tab.
-    // Only the four explicitly projected fields are sent to the local reader.
+    // Keep files, headers and external references in the tab. Counter files need exact IDs and units.
     function parse(raw, sep) {
       if (raw.includes('\0')) throw new Error();
       const records = [];
@@ -530,7 +537,7 @@
         } else if (c === sep || c === '\r' || c === '\n' || c === undefined) {
           if (c === '\r' && raw[i + 1] === '\n') i++;
           if (c !== sep && !row.length && !value && !closed) continue;
-          row.push(value.trim());
+          row.push(counters ? value : value.trim());
           value = '';
           closed = false;
           if (row.length > 64) throw new Error();
@@ -579,14 +586,14 @@
         const result = await api('/api/provider-invoice', body);
         if (!active(id)) return;
         if (result.ok === true) return result;
-        problem(result.code, result.row);
+        problem(result.code, counters ? null : result.row);
       } catch { if (active(id)) problem('failed'); }
     }
     async function mapAccounts() {
       invalidate();
-      if (!rows.length || !provider.reportValidity()) return;
+      if ((!counters && !rows.length) || !provider.reportValidity()) return;
       const selected = [reference.value, volume.value, amount.value, time.value].filter(Boolean);
-      if (!reference.value || !volume.value || new Set(selected).size !== selected.length) {
+      if (!counters && (!reference.value || !volume.value || new Set(selected).size !== selected.length)) {
         problem('invalid_mapping');
         return;
       }
@@ -604,6 +611,7 @@
       match.disabled = false;
       if (!view) return;
       status.textContent = '';
+      if (counters) return editCounters(view.accounts, base, id);
       const known = new Set(), aliases = new Map(), list = el('datalist');
       list.id = 'invoice-account-ids';
       for (const account of view.accounts) {
@@ -656,23 +664,109 @@
       });
       mapping.append(links, compare);
     }
+    function editCounters(accounts, base, id) {
+      if (!accounts.length || accounts.some(a => !a.entry_code)) return problem('counter_mapping');
+      const inputs = new Map(), imports = el('div'), wrap = el('div'), table = el('table');
+      const sides = ['start', 'end'];
+      const clear = () => { output.replaceChildren(); status.textContent = ''; };
+      const valid = value => /^[0-9]{1,16}(?:[.,][0-9]{1,12})?$/.test(value);
+      wrap.className = 'table-wrap';
+      imports.className = 'field-grid two';
+      table.setAttribute('aria-label', text('loadCounters'));
+      const head = table.createTHead().insertRow(), body = table.createTBody();
+      head.append(el('th', uiLabel('ledger.account')), el('th', text('start')), el('th', text('end')));
+      for (const account of accounts) {
+        const row = body.insertRow(), cells = {};
+        row.insertCell().textContent = '#' + account.number + ' · personal-' + account.entry_code + ' · ' + account.account_id;
+        inputs.set(account.account_id, cells);
+        for (const side of sides) {
+          const input = cells[side] = el('input');
+          input.autocomplete = 'off';
+          input.inputMode = 'decimal';
+          input.setAttribute('aria-label', text(side) + ' #' + account.number);
+          input.oninput = clear;
+          row.insertCell().append(input);
+        }
+      }
+      for (const side of sides) {
+        const picker = file.cloneNode();
+        const at = String(base[side]), utc = new Date(base[side] * 1000).toISOString().replace('.000Z', 'Z');
+        imports.append(label(text(side) + ' · CSV · ' + utc, picker));
+        picker.onchange = async () => {
+          if (!active(id) || !picker.files[0]) return;
+          clear();
+          mapping.inert = true;
+          for (const pair of inputs.values()) pair[side].value = '';
+          try {
+            const source = picker.files[0];
+            if (source.size > 256 * 1024) throw new Error();
+            const raw = new TextDecoder('utf-8', {fatal:true}).decode(await source.arrayBuffer());
+            if (!active(id)) return;
+            const [header, ...rows] = parse(raw, delimiter.value);
+            if (header.length !== 4 || header.join(',') !== 'account_id,at,unit,used') throw new Error();
+            const values = new Map();
+            for (const [i, [code, when, symbol, value]] of rows.entries()) {
+              if (!inputs.has(code) || values.has(code)) return problem('counter_mapping', i + 2);
+              if (when !== at && when !== utc) return problem('invalid_time', i + 2);
+              if (symbol !== unit.value) return problem('unit_mismatch', i + 2);
+              if (!valid(value)) return problem('invalid_number', i + 2);
+              values.set(code, value);
+            }
+            if (values.size !== inputs.size) return problem('counter_mapping');
+            for (const [code, value] of values) inputs.get(code)[side].value = value;
+          } catch { if (active(id)) problem('invalid_file'); }
+          finally { picker.value = ''; mapping.inert = false; }
+        };
+      }
+      const compare = button(text('compare'), async () => {
+        if (!active(id) || mapping.inert) return;
+        clear();
+        const rows = [];
+        for (const [code, pair] of inputs) {
+          for (const side of sides) {
+            const input = pair[side];
+            if (!valid(input.value)) {
+              input.focus();
+              return problem('invalid_number');
+            }
+            rows.push([code, String(base[side]), unit.value, input.value]);
+          }
+        }
+        status.textContent = uiLabel('provider.loading');
+        mapping.inert = true;
+        const result = await request({...base, action:'readings', rows, unit:unit.value, decimal:decimal.value}, id);
+        mapping.inert = false;
+        if (active(id) && result) show(result);
+      });
+      wrap.append(table);
+      mapping.append(hint(text('counterCsv')), imports, wrap, compare);
+    }
     function show(data) {
       const report = data.report, sums = report.totals;
       const number = value => Number.isSafeInteger(value) ? value.toLocaleString(lang) : '—';
       const price = value => value == null ? '—' : value + ' ' + report.currency;
       const local = new Map(data.accounts.map(a => [a.number, accountName(a)]));
-      const summary = ['rows','excluded','compared','different','missing_invoice','missing_history'];
+      const summary = counters ? ['different'] : ['rows','excluded','compared','different','missing_invoice','missing_history'];
       status.textContent = summary.map(k => text(k) + ' ' + number(k === 'rows' ? sums.lines : sums[k])).join(' · ');
       const wrap = el('div'), table = el('table');
       wrap.className = 'table-wrap';
-      table.setAttribute('aria-label', text('title'));
-      const headers = [uiLabel('ledger.account'), uiLabel('personal.status'), text('rows'), text('billed'),
+      table.setAttribute('aria-label', text(counters ? 'counters' : 'title'));
+      const headers = counters ? [uiLabel('ledger.account'), text('start') + ' (B)', text('end') + ' (B)',
+        text('change'), text('measured'), text('difference'), uiLabel('meter.failedBytes'), uiLabel('meter.sessions')] :
+        [uiLabel('ledger.account'), uiLabel('personal.status'), text('rows'), text('billed'),
         text('measured'), text('delta'), text('amount')];
       const head = table.createTHead().insertRow();
       for (const name of headers) head.append(el('th', name));
       const body = table.createTBody();
       for (const item of report.accounts) {
         const row = body.insertRow();
+        if (counters) {
+          row.insertCell().textContent = local.get(item.number);
+          for (const value of [item.provider_start_bytes, item.provider_end_bytes, item.provider_change_bytes,
+            item.gateway_bytes, item.provider_minus_gateway_bytes, item.failed_bytes, item.sessions])
+            row.insertCell().textContent = number(value);
+          continue;
+        }
         const reasons = item.reasons.filter(r => ['history_start','no_sessions','session_overlap',
           'unfinished_session','unverified_session'].includes(r)).map(r => uiLabel('meter.' + r));
         const explanation = [text(item.state), ...reasons].join(' · ');
@@ -680,7 +774,9 @@
           number(item.measured_bytes), number(item.difference_bytes), price(item.amount)]) row.insertCell().textContent = value;
       }
       wrap.append(table);
-      const lines = [text('billed') + ' ' + number(sums.billed_bytes), text('measured') + ' ' + number(sums.measured_bytes),
+      const lines = counters ? [text('change') + ' ' + number(sums.provider_change_bytes),
+        text('measured') + ' ' + number(sums.gateway_bytes), text('difference') + ' ' + number(sums.provider_minus_gateway_bytes)] :
+        [text('billed') + ' ' + number(sums.billed_bytes), text('measured') + ' ' + number(sums.measured_bytes),
         text('delta') + ' ' + number(sums.difference_bytes), text('unmatched') + ' ' + sums.unmatched_lines +
         ' (' + number(sums.unmatched_bytes) + ' B)', uiLabel('ledger.unassigned') + ' ' + number(sums.unassigned_bytes) + ' B'];
       if (report.currency) lines.push(text('amount') + ' ' + price(sums.amount), text('missingAmount') + ' ' + sums.missing_amounts);
@@ -688,17 +784,18 @@
         if (turn !== current || !download.isConnected) return;
         const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], {type:'application/json'}));
         const link = el('a');
-        link.download = 'provider-invoice.json';
+        link.download = counters ? 'provider-readings.json' : 'provider-invoice.json';
         link.href = url;
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       });
-      output.replaceChildren(hint(lines.join(' · ')), wrap, hint(text('caution')), download);
+      output.replaceChildren(hint(lines.join(' · ')), wrap, hint(text(counters ? 'counterCaution' : 'caution')), download);
+      if (counters) return;
       if (!report.complete) output.prepend(hint(text('incomplete')));
       if (report.unassigned_state !== 'no_data') output.prepend(hint(uiLabel('ledger.unassignedNote')));
     }
     columns.hidden = true;
-    file.onchange = delimiter.onchange = read;
+    file.onchange = delimiter.onchange = counters ? invalidate : read;
     for (const field of [store,provider,from,until,reference,volume,amount,time,unit,decimal,currency]) {
       field.addEventListener('input', invalidate);
     }
@@ -738,6 +835,7 @@
     bar.className = 'card-title';
     bar.append(el('h2', text('title')), refresh,
       button(uiLabel('invoice.title'), () => invoice(store.value, provider.value.trim())),
+      button(uiLabel('invoice.counters'), () => invoice(store.value, provider.value.trim(), true)),
       button(uiLabel('personal.close'), reset));
     fields.className = 'field-grid two';
     fields.append(label(uiLabel('provider.storage'), store), label(uiLabel('personal.provider'), provider),

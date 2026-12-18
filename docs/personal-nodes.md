@@ -273,8 +273,9 @@ original destination hostname through the proxy. The rules restrict TCP
 to the reviewed names on port 443. Other hosts and UDP are rejected. The port
 does not inspect application TLS. Keep HTTPS and certificate checks enabled
 in your client. The port is separate from the main gateway. Desktop keeps
-the latest check in memory and shows no server credentials or addresses
-in the result rows.
+the latest check in memory by default. To keep progress across restarts,
+[choose a check name](#resume-a-named-check-in-desktop). Result rows
+omit server credentials and addresses.
 
 ### Combine several private files in Desktop
 
@@ -366,7 +367,7 @@ may finish while cancellation is in progress.
 
 - In **Gateway → Personal nodes**, choose **Review unfinished rows**.
   Check the row, next service number, deadline and remaining request
-  count. Confirm ownership again. Desktop keeps progress in memory
+  count. Confirm ownership again. An unnamed Desktop check stays in memory
   until you clear the results, replace the batch or quit.
 - In the CLI, start the full check with [`--resumable`](#continue-a-cli-check).
   For automatic local saving use a [named check](#resume-a-named-cli-check).
@@ -384,6 +385,42 @@ stops the entire batch. Only a row that passed every service becomes
 available for selection. Opening a port or exporting a profile always
 requires fresh checks of every service on the chosen node.
 
+### Resume a named check in Desktop
+
+1. In **Gateway → Personal nodes**, select **Check all nodes**, the HTTPS
+   subscription check or the mixed check. Enter your sources and 1–8
+   service names in order. Under **Check name (optional)**, enter a fresh
+   public label such as `morning`. Use 1–32 lowercase ASCII letters, digits,
+   underscores or hyphens, beginning with a letter. Keep secrets out of it.
+2. Choose **Review and save progress**. Check the inputs and deadline,
+   then approve the check. For subscriptions, approve the initial direct
+   download separately. The first preview starts a five-minute window.
+   Workbench saves signed progress as service results arrive.
+3. After a stop or restart, use the same Desktop data directory. Select
+   the same check mode and re-enter the name, paths, subscription hosts,
+   SHA-256 values and service names in their original order. Choose
+   **Review saved check**. For subscriptions, approve a fresh download
+   to verify the lists. No previous approval carries over.
+4. For unfinished checks, review the completed rows, next service and
+   remaining request count. Approve the remaining checks, including the
+   second download for subscriptions. For example, after service 1 of 2
+   on row 1 of 2, up to three requests remain. The original deadline
+   stays in effect.
+5. A finished check restores its results without a new node request.
+   Only then can you choose a passed row for a port or a supported
+   export. Review the selection and approve fresh checks of every service
+   on each selected row. These actions share one use of the saved check.
+
+Desktop and the [CLI](#resume-a-named-cli-check) use the same label,
+private progress file and one-use markers. For example, you can continue
+an unfinished Desktop check with `--resume morning` using the same
+`--data`. Keep the files, order, network, installed core, Workbench version
+and local policy unchanged. The progress file contains signed results,
+timing and a random identifier. It omits approvals, passwords, file paths,
+addresses, URLs and source contents. Desktop does not restore a live port
+or an old password. A refusal, an uncertain in-flight result or an expired
+or unverifiable file requires a fresh check under a new name.
+
 ## See live results and continue a stopped check
 
 During a batch, **Gateway → Personal nodes** shows each completed
@@ -400,7 +437,8 @@ denylist, start a new review.
 
 In **Results**, select **Include my latest node checks**. The private
 rows appear in the same table as ordinary proxies. They show the protocol,
-response, elapsed time when available and local check time. Counts, page
+response, elapsed time when available and local check time. Rows restored
+from disk have no individual check time. Counts, page
 selection, sorting, filters and bulk exports of public addresses stay
 separate. To open a passed row, choose **Review this node in Gateway**.
 The hosts and paths must still match. Re-enter them if you reloaded the tab.
@@ -409,8 +447,9 @@ of that row. A new check replaces the previous batch in memory.
 
 Choose **Clear node results** in Gateway when the job and port are
 stopped. This removes the in-memory results without editing your private
-file. Quitting Desktop clears the session. Previously approved TUN files
-remain independent.
+file. Quitting Desktop clears the session. Both actions leave named
+progress files and one-use markers on disk. Previously approved TUN
+files remain independent.
 
 ## Use the CLI
 
@@ -804,8 +843,8 @@ download round for either action consumes it. A service refusal ends
 the series. Changing a source, network, core or local policy requires
 a fresh check. A running port monitors even files contributing only
 duplicates. Remote contents are checked only at approved downloads.
-Desktop keeps results and continuation data in memory. These checks
-cannot export profiles or save a list snapshot.
+Desktop keeps progress in memory unless you [name the check](#resume-a-named-check-in-desktop).
+Subscription-only checks cannot export profiles or save a list snapshot.
 
 ### Mix files and subscriptions in Desktop
 
@@ -851,7 +890,8 @@ Keep the same files, order, digests, service names, core, network and local
 policy. Re-enter the inputs after a reload. Each approval lasts up to
 one minute within the original five-minute window. If a download is
 cancelled before the next probe, review again with fresh approvals.
-Completed rows remain available. The first new probe consumes the shared
+Completed rows remain visible. For named checks, finish all rows before
+selecting one for a port or Android pool. The first new probe consumes the shared
 opportunity to continue, open a port or export the Android pool. A live
 port monitors every input file, even one contributing only duplicates.
 Desktop does no background refresh. Split TUN export requires local node files.
@@ -1327,6 +1367,14 @@ Stopping the client can also restore a direct route. This file is separate
 from the administrator-installed default-route service.
 
 ## Verification scope
+
+The [named Desktop tests](../tests/test_checkpoint245.py) cover a CLI
+handoff, changed inputs, expiry, replay, an uncertain result, four
+subscriptions and eight services. On macOS, Chrome uses a loopback
+publisher and two services. The test recreates the owner panel twice
+with the same data directory, continues a mixed check at service 2,
+then restores the completed rows and downloads the selected Android
+pool after fresh approvals and a full recheck.
 
 The [named CLI tests](../tests/test_node243.py) restart a synthetic check
 after a process exits without printing its receipt. They cover a changed

@@ -9695,6 +9695,9 @@
                 "include_age": {
                   "type": "boolean"
                 },
+                "stable_only": {
+                  "type": "boolean"
+                },
                 "collection_id": {
                   "type": "string",
                   "maxLength": 128
@@ -9823,7 +9826,7 @@
             "bearerKey": []
           }
         ],
-        "description": "deprecated compatibility path: ?token= is accepted for reads only"
+        "description": "deprecated compatibility path: ?token= is accepted for reads only. extra permission needed: stable_only requires read.results.detail"
       }
     },
     "/v1/results/random": {

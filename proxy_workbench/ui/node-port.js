@@ -116,6 +116,16 @@
     mixedRow = 0;
     request(subscription() ? 'subscription_preview' : 'preview');
   }, true);
+  const checkpoint = el('input'), checkpointLabel = el('span', 'hint'), checkpointHint = el('p', 'hint');
+  Object.assign(checkpoint, {maxLength:32, autocomplete:'off', spellcheck:false, placeholder:'morning'});
+  checkpoint.addEventListener('input', reset);
+  checkpoint.addEventListener('change', reset);
+  const restore = button(() => {
+    mixedRow = 0;
+    request(subscription() ? 'subscription_preview' : 'preview', true);
+  });
+  const checkpointFields = el('div', '', el('div', 'button-row',
+    el('label', '', checkpointLabel, checkpoint), restore), checkpointHint);
   const refresh = button(() => request('status'));
   const retry = button(() => reviewSaved(null));
   const erase = button(() => request('clear'));
@@ -169,7 +179,7 @@
   const approval = el('div', '', fileSummary, summary, subscriptionSummary, orderSummary, el('label', 'check-label', consent, agreement),
     extra, el('div', 'button-row', run, cancel));
   status.setAttribute('role','status');
-  panel.append(title, intro, targetsHint, form, subscriptions, fileField, filesHint, el('div', 'button-row', review, refresh, retry, stop, reveal, password, erase, androidOpen),
+  panel.append(title, intro, targetsHint, form, subscriptions, fileField, filesHint, checkpointFields, el('div', 'button-row', review, refresh, retry, stop, reveal, password, erase, androidOpen),
     approval, status, output);
   if ($('gateway-traffic')) $('gateway-traffic').before(panel);
   else page.append(panel);
@@ -215,7 +225,7 @@
   });
   const running = () => ['fetching','checking','listening','stopping'].includes(current.state);
   function discard() {
-    if (token && (current.subscription || current.rows?.some(r => r.source)))
+    if (token && (current.named || current.subscription || current.rows?.some(r => r.source)))
       api('/api/node-port', {action:'discard', confirmation:token}).catch(() => {});
   }
   function reset() {
@@ -238,6 +248,10 @@
     if (current.state === 'exported') return text('tunDone');
     if (current.state === 'tun_failed') return text('tunFailed');
     if (current.state === 'error') {
+      if (current.code === 'checkpoint_exists') return text('checkpointExists');
+      if (['checkpoint_missing','checkpoint_changed','invalid_checkpoint'].includes(current.code) ||
+          checkpoint.value && ['resume_changed','confirmation_used','review_expired'].includes(current.code))
+        return text('checkpointInvalid');
       if (current.code === 'resume_changed' && !subscription()) return shared('changed');
       if (['subscription_changed', 'resume_changed'].includes(current.code) ||
           subscription() && ['review_changed', 'profile_changed'].includes(current.code)) return text('listsChanged');
@@ -270,6 +284,7 @@
     if (!token && latest?.interrupted)
       return text('interrupted', {done:latest.rows.length, total:latest.total}) +
         (latest.partial ? ' · ' + nextService(latest) : '');
+    if (current.state === 'restored') return text('checkpointRestored');
     if (current.state === 'closed') return text('closed');
     if (current.rows?.some(row => row.result === 'target_refused')) return text('refused');
     if (current.state === 'checked' && current.selection === 'first_reachable') return text('orderFailed');
@@ -329,7 +344,7 @@
         if (name === 'col-proxy') td.textContent = nodeProtocol(row) + ' · ' + code;
         if (name === 'col-latency' && Number.isFinite(row.elapsed_ms))
           td.textContent = fmt(row.elapsed_ms) + ' ' + uiLabel('personal.ms');
-        if (name === 'col-age') td.textContent = new Date(row.checked_at * 1000).toLocaleTimeString(lang);
+        if (name === 'col-age' && row.checked_at) td.textContent = new Date(row.checked_at * 1000).toLocaleTimeString(lang);
         if (name === 'col-actions' && row.result === 'passed' && !latest.stale && latest.can_select !== false) {
           const open = button(() => reviewSaved(row.row));
           open.classList.add('chip');
@@ -435,6 +450,13 @@
     review.textContent = text(mixed() ? 'reviewSources' : subscription() ? 'subscriptionReview' : 'review');
     review.disabled = busy || running() || conflict ||
       (mixed() && (!listCount() || listCount() === lists().length + 1));
+    checkpointFields.hidden = exporting || (mode.value !== '0' && !checkingLists());
+    checkpoint.disabled = checkpointFields.hidden || busy || running();
+    checkpointLabel.textContent = text('checkpointName');
+    checkpointHint.textContent = text('checkpointHint');
+    restore.textContent = text('checkpointRestore');
+    restore.disabled = review.disabled || !checkpoint.value;
+    if (!checkpointFields.hidden && checkpoint.value) review.textContent = text('checkpointSave');
     refresh.textContent = shared('refresh');
     refresh.disabled = busy;
     stop.textContent = ['checking','fetching'].includes(current.state) ? t('common.cancel') : shared('stop');
@@ -504,7 +526,7 @@
       const tr = el('tr', '', ...[row.row, nodeProtocol(row), result, latency].map(x => el('td', '', String(x))));
       if (!exporting && !token && !running() && row.result === 'passed' && latest && !latest.stale && canExport() && !subscription())
         tr.lastElementChild.append(' ', tunButton(row.row));
-      if (!exporting && !token && !running() && row.result === 'passed' && latest?.subscription && latest.can_select) {
+      if (!exporting && !token && !running() && row.result === 'passed' && (latest?.subscription || latest?.named) && latest.can_select) {
         const open = button(() => reviewSaved(row.row));
         open.textContent = text('openReview');
         open.disabled = busy;
@@ -514,11 +536,12 @@
     }
     output.append(table);
   }
-  async function request(action) {
+  const selectionKey = value => JSON.stringify([value, checkpoint.value]);
+  async function request(action, restoring = false) {
     if (busy) return;
     if (moreFiles.value && subscription() && !mixed() && ['subscription_preview','from_row','resume'].includes(action)) return;
     if (action === 'tun_preview' && !canExport()) return;
-    const selected = selection();
+    const selected = selection(), selectedKey = selectionKey(selected);
     const body = {action};
     if (action === 'android_preview') {
       if (!android || !canAndroid() || running() || ![path, target, androidRows].every(f => f.reportValidity())
@@ -533,11 +556,13 @@
           || subscription() && !lists().every(list => list.inputs.every(f => f.reportValidity()))) return;
       Object.assign(body, selected);
       if (action === 'from_row' || action === 'resume') body.batch = latest.batch;
+      else if (!checkpointFields.hidden && checkpoint.value)
+        body[restoring ? 'resume' : 'checkpoint'] = checkpoint.value;
     } else if (action === 'clear') {
       if (!latest || running()) return;
       body.batch = latest.batch;
     } else if (['apply', 'subscription_fetch', 'subscription_open', 'subscription_check', 'tun_download', 'android_download'].includes(action)) {
-      if (!token || !approved() || chosen !== JSON.stringify(selected)) return;
+      if (!token || !approved() || chosen !== selectedKey) return;
       if (current.subscription) body.confirm_credentials = true;
       if (action === 'android_download') Object.assign(body, {confirm_device_pool:true, confirm_credentials:true});
       if (action === 'tun_download') Object.assign(body, {confirm_route:true, confirm_credentials:true});
@@ -556,7 +581,7 @@
       const result = await api('/api/node-port', body);
       if (['tun_download','android_download'].includes(action) && result.ok) {
         const mobile = action === 'android_download';
-        if (!(mobile ? android : tun) || chosen !== JSON.stringify(selection()) || !result.profile ||
+        if (!(mobile ? android : tun) || chosen !== selectionKey(selection()) || !result.profile ||
             result.state !== (mobile ? 'android_exported' : 'exported')) throw new Error();
         const file = new Blob([result.profile], {type:'application/octet-stream'});
         delete result.profile;
@@ -572,21 +597,23 @@
         include.checked = false;
       }
       if (action === 'status' || action === 'apply' || action === 'subscription_open' || action === 'subscription_check'
-          || (action === 'android_download' && selected.sources) || result.state === 'checked') {
+          || (action === 'android_download' && selected.sources) || result.state === 'checked'
+          || result.state === 'restored' || (latest?.named && ['android_download','tun_download'].includes(action))) {
         const snapshot = await api('/api/node-port', {action:'results'});
         latest = snapshot.results || null;
         if (action === 'android_download' && latest?.stale) android = null;
+        if (action === 'tun_download' && latest?.stale) tun = null;
       }
       if (result.state === 'preview') {
-        if (result.subscription && (JSON.stringify(selected) !== JSON.stringify(selection())
-            || (!result.fetch_only && chosen !== JSON.stringify(selected)))) {
+        if ((result.subscription || result.named) && (selectedKey !== selectionKey(selection())
+            || (result.subscription && !result.fetch_only && chosen !== selectedKey))) {
           api('/api/node-port', {action:'discard', confirmation:result.confirmation}).catch(() => {});
           current = {state:'error', code:'stale_review'};
           claim = chosen = '';
           return;
         }
         claim = '';
-        chosen = JSON.stringify(selected);
+        chosen = selectedKey;
         token = result.confirmation;
         delete result.confirmation;
         const routes = result.route?.split(',');
@@ -607,7 +634,11 @@
         if (result.route) summary.textContent += ' · TCP 443 · ' + result.platform;
         if (result.requests && result.selection !== 'first_reachable') summary.textContent += ' · ' + text('requests', {count:result.requests});
         if (result.partial) summary.textContent += ' · ' + nextService(result);
-        expired = setTimeout(reset, result.partial ? Math.min(60000, result.expires_at * 1000 - Date.now()) : 60000);
+        if (result.named && !result.subscription) {
+          if (result.completed?.length) summary.textContent += ' · ' + text('listSkip', {rows:result.completed.map(row => row.row).join(', ')});
+          summary.textContent += ' · ' + text('checkpointDeadline', {time:new Date(result.expires_at * 1000).toLocaleTimeString(lang)});
+        }
+        expired = setTimeout(reset, result.expires_at ? Math.min(60000, result.expires_at * 1000 - Date.now()) : 60000);
       } else {
         summary.textContent = '';
         if (result.state !== 'fetching') chosen = '';
@@ -653,7 +684,7 @@
     mixedRow = mixedLists.length = remoteLists.length = 0;
     firstRemote.checked = false;
     listFields.replaceChildren();
-    publisher.value = pin.value = path.value = moreFiles.value = target.value = '';
+    checkpoint.value = publisher.value = pin.value = path.value = moreFiles.value = target.value = '';
     fileSummary.replaceChildren();
     summary.textContent = subscriptionSummary.textContent = '';
     approval.hidden = true;

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 import hashlib
 import hmac
@@ -10,6 +11,8 @@ import secrets
 import sqlite3
 import threading
 import time
+
+import httpx
 
 from . import db, personal, provider_decodo, provider_iproyal, provider_lists, provider_sync_pages, providers
 from . import provider_iproyal_residential as royal
@@ -465,6 +468,18 @@ class _Batch:
                     review=self.review, failed=self.failed, skipped=self.skipped)
 
 
+@dataclass
+class _ScheduledReads:
+    deadline: float
+    stamps: dict
+
+    def check_time(self):
+        # Use the adapters' transport timeout path so interrupted encrypted
+        # downloads can still save an eligible prefix.
+        if time.monotonic() >= self.deadline:
+            raise httpx.ReadTimeout('deadline')
+
+
 class Sync:
     def __init__(self, desk, *, transport=None):
         self.desk = desk
@@ -472,6 +487,7 @@ class Sync:
         self.preview = self.expiry = self.timer = None
         self.busy = False
         self._batch = None
+        self._scheduled_reads = None
         self._selection_nonce = secrets.token_bytes(32)
         self._pages = {}
         self._decodo_retries = {}
@@ -521,6 +537,15 @@ class Sync:
             at = max(at, now + self.preview.deadline - time.monotonic())
         return at
 
+    def _scheduled(self, now):
+        for storage, conn in self.desk._db.items():
+            for account in _accounts(conn):
+                source = account['source']
+                if (source in LABELS and account['automatic'] == 1 and _timestamp(account['next_sync'])
+                        and type(account['interval_minutes']) is int
+                        and MIN_MINUTES <= account['interval_minutes'] <= MAX_MINUTES):
+                    yield self._due(account, storage, now), storage, source, account
+
     def _schedule(self):
         if self.timer:
             self.timer.cancel()
@@ -528,35 +553,86 @@ class Sync:
         if self.desk.closed or self.busy:
             return
         now = time.time()
-        due = []
-        for storage, conn in self.desk._db.items():
-            for account in _accounts(conn):
-                source = account['source']
-                if (source in LABELS and account['automatic'] == 1 and _timestamp(account['next_sync'])
-                        and type(account['interval_minutes']) is int
-                        and MIN_MINUTES <= account['interval_minutes'] <= MAX_MINUTES):
-                    due.append((self._due(account, storage, now), storage, source))
-        if due:
-            at, storage, source = min(due)
+        at = min((item[0] for item in self._scheduled(now)), default=None)
+        if at is not None:
             delay = min(MAX_MINUTES * 60, max(2, at - now))
-            self.timer = threading.Timer(delay, self._tick, args=(storage, source))
+            self.timer = threading.Timer(delay, self._tick, args=())
             self.timer.daemon = True
             self.timer.start()
 
-    def _tick(self, storage, source=SOURCE):
+    def _tick(self):
         with self.desk.lock:
             if self.desk.closed or threading.current_thread() is not self.timer:
                 return
             self.timer = None
+            if self.busy:
+                return
+            now = time.time()
+            # The timer can wake long after its original deadline. Take at
+            # most one account per provider, even across storage modes, so
+            # a shared API key cannot race its own Retry-After.
+            due = {}
+            for at, mode, name, account in sorted(self._scheduled(now)):
+                if at <= now:
+                    due.setdefault(name, (mode, account))
+            group = None
+            if len(due) > 1 and not self.desk.running:
+                stores = {self.desk._db[mode] for mode, _ in due.values()}
+                group = _ScheduledReads(time.monotonic() + 30, {conn: _stamp(conn) for conn in stores})
+                self._scheduled_reads = group
+                self.busy = True
+
+        def refresh(mode, name, account):
+            try:
+                self._fetch(mode, None, scheduled=True, source=name, expected=account, group=group)
+            except Exception:
+                # No exception from the HTTP stack or vault may reach stderr.
+                pass
+
+        workers = []
         try:
-            self._fetch(storage, None, scheduled=True, source=source)
-        except Exception:
-            # No exception from the HTTP stack or vault may reach stderr.
-            pass
+            if not due:
+                return
+            name = next(iter(due))
+            mode, account = due.pop(name)
+            if group:
+                for other, (store, expected) in due.items():
+                    worker = threading.Thread(target=refresh, args=(store, other, expected), daemon=True)
+                    try:
+                        worker.start()
+                    except RuntimeError:
+                        # Leave the untouched account due for the next tick.
+                        continue
+                    workers.append(worker)
+            refresh(mode, name, account)
         finally:
+            for worker in workers:
+                worker.join()
             with self.desk.lock:
+                if group:
+                    self._scheduled_reads = None
+                    self.busy = False
                 if not self.desk.closed and not self.timer:
                     self._schedule()
+
+    @contextmanager
+    def _writing(self, storage):
+        with self.desk.lock:
+            group = self._scheduled_reads
+            conn = self.desk._db.get(storage)
+            if not group or conn not in group.stamps:
+                yield
+                return
+            # Only credit changes made inside this locked provider operation.
+            # Preserve the original PRAGMA data_version and any mismatch in
+            # total_changes from a non-provider write between operations.
+            before = conn.total_changes
+            try:
+                yield
+            finally:
+                if self.desk._db.get(storage) is conn:
+                    total, version = group.stamps[conn]
+                    group.stamps[conn] = total + (conn.total_changes - before), version
 
     def _discard_pages(self, storage):
         pages = self._pages.pop(storage, None)
@@ -616,7 +692,7 @@ class Sync:
         if (source != SOURCE or set(body) != {'source', 'storage', 'progress_id', 'confirm'}
                 or body['confirm'] is not True or type(body['progress_id']) is not str):
             raise personal.PersonalError('invalid_request')
-        with self.desk.lock:
+        with self._writing(storage):
             pages = self._pages.get(storage)
             account = _account(self.desk._db.get(storage), source)
             current = account and self._page_status(storage, source, account['ref'])
@@ -885,7 +961,8 @@ class Sync:
         if self.desk.listener and any(k == self.desk.listener.access_id for k, _ in plan.remove):
             raise personal.PersonalError('disconnect_first')
 
-    def _fetch(self, storage, key, *, scheduled=False, source=SOURCE, batch=None, expected=None, progress_id=None):
+    def _fetch(self, storage, key, *, scheduled=False, source=SOURCE, batch=None, expected=None, progress_id=None,
+               group=None):
         with self.desk.lock:
             if self.desk.closed:
                 raise personal.PersonalError('unavailable')
@@ -899,6 +976,11 @@ class Sync:
                 if (batch is not self._batch or batch.cancel.is_set() or self.desk.running
                         or account != expected or not eligible(account, storage, now)):
                     return
+            elif group:
+                if (self.desk.running or account != expected or self._due(account, storage, now) > now
+                        or conn not in group.stamps or _stamp(conn) != group.stamps[conn]):
+                    return
+                group.check_time()
             elif scheduled and (self.busy or not account or not account['automatic']
                                 or self._due(account, storage, now) > now):
                 return
@@ -931,13 +1013,16 @@ class Sync:
         pages = decodo_retry = list_proof = list_prefix = None
         resuming_list = False
         try:
-            with self.desk.lock:
+            with self._writing(storage):
                 if self.desk.closed:
                     raise personal.PersonalError('unavailable')
                 store = self.desk._store(storage)
                 conn = store.conn
-                if batch and (store.vault.locked or getattr(store.vault, 'expired', False)):
+                if (batch or group) and (store.vault.locked or getattr(store.vault, 'expired', False)):
                     raise personal.PersonalError('vault_unavailable')
+                if group and (conn not in group.stamps or _stamp(conn) != group.stamps[conn]
+                              or _account(conn, source) != expected):
+                    return
                 _setup(conn)
                 _cleanup(store)
                 if account:
@@ -959,6 +1044,8 @@ class Sync:
                     if not account and preview_storage is None:
                         self._pauses[pause_key] = (pause_until, storage)
                     raise personal.PersonalError('provider_rate')
+                if group and (_account(conn, source) != expected or self._due(account, storage, now) > now):
+                    return
                 if batch and (batch.cancel.is_set() or _account(conn, source) != expected
                               or not eligible(account, storage, time.time())):
                     return
@@ -986,17 +1073,28 @@ class Sync:
                             decodo_retry = provider_decodo.GatewayRetry(binding)
             # Do not keep the GUI lock while waiting for an external service.
             options = {'data': self.desk.path.parent} if source == 'iproyal' else {'transport': self.transport}
+
+            def is_cancelled():
+                return (self.desk.closed or (batch is not None and batch.cancel.is_set())
+                        or (pages is not None and pages.cancel.is_set()))
+
+            def stop_reading():
+                if is_cancelled():
+                    return True
+                if group:
+                    group.check_time()
+                return False
+
             if adapter in (providers.webshare, provider_lists.proxycheap, provider_lists.proxyseller,
                            provider_decodo.decodo, provider_iproyal.iproyal, royal.residential):
-                options['cancelled'] = lambda: (self.desk.closed or (batch is not None and batch.cancel.is_set())
-                                                or (pages is not None and pages.cancel.is_set()))
+                options['cancelled'] = stop_reading
             if decodo_retry or (list_proof is not None and adapter in (
                     provider_lists.proxycheap, provider_lists.proxyseller)):
                 def checkpoint_list_state(prefix=None, *, save=True):
                     nonlocal stamp
-                    with self.desk.lock:
-                        if (options['cancelled']() or self.desk._db.get(storage) is not conn
-                                or _stamp(conn) != stamp):
+                    with self._writing(storage):
+                        if (is_cancelled() or self.desk._db.get(storage) is not conn
+                                or _stamp(conn) != (group.stamps[conn] if group else stamp)):
                             raise personal.PersonalError('preview_expired')
                         if store.vault.get(account['ref']) != payload:
                             raise personal.PersonalError('provider_conflict')
@@ -1020,8 +1118,8 @@ class Sync:
                 if storage == 'file':
                     def checkpoint():
                         nonlocal stamp
-                        with self.desk.lock:
-                            if options['cancelled']() or _stamp(conn) != stamp:
+                        with self._writing(storage):
+                            if is_cancelled() or _stamp(conn) != (group.stamps[conn] if group else stamp):
                                 raise personal.PersonalError('preview_expired')
                             if store.vault.get(account['ref']) != payload:
                                 raise personal.PersonalError('provider_conflict')
@@ -1030,16 +1128,21 @@ class Sync:
                             self.desk._save_file()
 
                     pages.checkpoint = checkpoint
-            contacted = True
             try:
+                if group:
+                    group.check_time()
+                contacted = True
                 rows = adapter(key, **options)
             finally:
                 if pages:
                     pages.checkpoint = None
-            with self.desk.lock:
+            with self._writing(storage):
                 if (batch and batch.cancel.is_set()) or (pages and pages.cancel.is_set()):
                     raise personal.PersonalError('unavailable')
-                if self.desk.closed or _stamp(conn) != stamp:
+                if group:
+                    group.check_time()
+                    stamp = group.stamps[conn]
+                if self.desk.closed or self.desk._db.get(storage) is not conn or _stamp(conn) != stamp:
                     raise personal.PersonalError('preview_expired')
                 if pages and self._pages.get(storage) is pages:
                     del self._pages[storage]
@@ -1101,7 +1204,7 @@ class Sync:
                         stamp = _stamp(conn)
                 if account and not review:
                     _apply(store, plan, stamp=stamp, credential=payload, source=source)
-                    if batch:
+                    if batch or group:
                         return summary
                     return dict(self._status(storage, source), busy=False, **summary)
                 self._forget()
@@ -1119,7 +1222,7 @@ class Sync:
                 return dict(ticket=ticket, review=bool(review), **summary)
         except Exception as exc:
             code = _failure(exc)
-            with self.desk.lock:
+            with self._writing(storage):
                 if storage == 'file' and self.desk._db.get(storage) is not conn:
                     # A failed seal relocks the file. Do not write to a closed
                     # connection or a later unlock from this in-flight fetch.
@@ -1215,11 +1318,11 @@ class Sync:
             raise personal.PersonalError(code) from None
         finally:
             with self.desk.lock:
-                if batch is None:
+                if batch is None and not group:
                     self.busy = False
-                if storage == 'file' and not self.desk.closed:
+                if storage == 'file' and not self.desk.closed and self.desk._db.get(storage) is conn:
                     self.desk._save_file()
-                if batch is None:
+                if batch is None and not group:
                     self._schedule()
 
     def _configure(self, conn, source, account, body):

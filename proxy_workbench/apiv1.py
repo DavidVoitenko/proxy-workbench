@@ -1827,9 +1827,9 @@ ROUTES = (
     # --- results ------------------------------------------------------------
     Route('GET', '/v1/results', 'results.list', 'read.results',
           'results of one scope with cursor pagination, filters and sort', paginated=True,
-          legacy_token=True,
+          legacy_token=True, sensitive=(('stable_only', 'read.results.detail'),),
           query=PAGE_QUERY + sort_fields() + (
-              Field('include_age', 'bool'),
+              Field('include_age', 'bool'), Field('stable_only', 'bool'),
               COLLECTION_FIELD, Field('profile_id', 'string', max_len=128),
               Field('profile_revision', 'int', minimum=1), Field('generation', 'string', max_len=128),
               Field('protocol', 'string', choices=canon_protocols(), default='all'),
@@ -2660,7 +2660,8 @@ class ApiV1:
                 return self._wait_progress(request, route, call, extra_headers)
             result = self._key_call(route, call, principal) \
                 if route.operation in KEY_METHODS else self.service.invoke(route.operation, call)
-            if route.operation in ('jobs.get', 'jobs.progress') and query.get('matches'):
+            if (route.operation in ('jobs.get', 'jobs.progress') and query.get('matches')
+                    or route.operation == 'results.list' and query.get('stable_only')):
                 # Both a scan and a wait for another reader can outlive the
                 # grants checked at entry. Verify this request's secret again.
                 self._check_job_grants(request, route, principal)
@@ -2875,6 +2876,9 @@ class ApiV1:
         extra = ('token',) if route.legacy_token else ()
         query = parse_query_fields(route.query, request.query, extra=extra)
         query.pop('token', None)
+        if route.operation == 'results.list' and 'stable_only' in query:
+            if len(parse_qs(request.query, keep_blank_values=True)['stable_only']) != 1:
+                raise field_error('stable_only', 'supply at most once')
         if route.operation in ('jobs.get', 'jobs.progress'):
             selection = ('sort', 'max_latency_ms', 'min_valid_seconds', 'match_limit', 'until_unique', 'min_per_job')
             values = parse_qs(request.query, keep_blank_values=True)

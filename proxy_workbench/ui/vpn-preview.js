@@ -1320,6 +1320,35 @@
       form.append(compare, result);
       return panel;
     }
+    function reviewExits(grant, cut) {
+      const review = button(title('reviewExits') + ' · ' + cut, async () => {
+        if (removing || current !== generation || !review.isConnected || review.disabled) return;
+        review.disabled = true;
+        try {
+          const latest = await post({action:'status'});
+          if (current !== generation || !review.isConnected || document.hidden) return;
+          const original = latest.devices.served.find(row => row.grant.id === grant.id)?.grant;
+          const same = original?.state === 'active' && original.expires_at === grant.expires_at &&
+            original.selection.length === grant.selection.length && original.selection.every((row, i) => {
+              const key = grant.selection[i];
+              return row.id === key.id && row.revision === key.revision && row.storage === key.storage;
+            });
+          if (!same) {
+            drawDevices(latest.devices);
+            message.textContent = title('exitsChanged');
+            return;
+          }
+          // The handoff only preselects personal entries. The user reviews
+          // the destination and starts a normal private check separately.
+          document.dispatchEvent(new CustomEvent('pwb:review-vpn-exits', {detail:original.selection}));
+        } catch {
+          if (current === generation && review.isConnected) message.textContent = title('failed');
+        } finally {
+          review.disabled = false;
+        }
+      });
+      return review;
+    }
     function drawDevices(data) {
       checkClients = null;
       devices.replaceChildren(node('h3', '', title('devices')), hint(title('localNote')));
@@ -1352,7 +1381,7 @@
       }
       profileUpdates(active);
       regionalDns(active);
-      for (const {grant, kind, device_name, invitation, delivery, handoff, needs_attention} of active) {
+      for (const {grant, kind, device_name, invitation, delivery, handoff, needs_attention, exit_checks} of active) {
         const expires = new Date(grant.expires_at * 1000).toLocaleString(lang);
         const cut = grant.id.slice(-8);
         const ttl = node('input');
@@ -1379,6 +1408,16 @@
           ...(directField ? [node('label', '', title('directRenew') + ' · ' + cut, directField)] : []),
           button(title('renew') + ' · ' + cut, () => renew(grant, ttl, directField)),
           button(title('revoke') + ' · ' + cut, () => revoke(grant.id))));
+        if (grant.selection?.length) {
+          const actions = node('div', 'button-row', reviewExits(grant, cut));
+          if (exit_checks) {
+            const text = exit_checks.unavailable ?
+              uiLabel('vpn.exitCheckUnavailable', {count:exit_checks.unavailable, total:grant.selection.length}) :
+              uiLabel('vpn.exitCheckWindow', {time:new Date(exit_checks.earliest_expiry * 1000).toLocaleString(lang)});
+            actions.append(hint(text));
+          }
+          devices.append(actions);
+        }
         if (invitation === 'claimed' && handoff) devices.append(window.pwbDeviceHandoff(cut, handoff));
         if (invitation === 'claimed' && window.pwbInviteDelivery) {
           devices.append(hint(cut + ' · ' + window.pwbInviteDelivery(delivery)));

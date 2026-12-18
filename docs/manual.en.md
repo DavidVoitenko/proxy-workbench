@@ -147,6 +147,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 ## First check
 
+**Source changes after 3.2.0b7.** [Scheduled providers](provider-adapters.md#when-several-schedules-are-due) can read their lists concurrently. Under **Sources**, [compare two traffic readings per login](provider-invoice.md#compare-two-provider-counters) with the local gateway log.
+
 **Source changes after 3.2.0b7.** In **Providers**, [connect IPRoyal Residential](iproyal.md#connect-iproyal-residential-by-api) by API token. The Datacenter adapter still uses your local export. For a saved job, go to **Results → Local check failures** and [compare DNS and HTTPS](target-health.md#compare-a-job-with-saved-dns-replies) using your two local files. The same comparison is available with `service-evidence --batch`. To check the next run times before saving a plan, use [`schedule preview`](schedule-cli.md).
 
 **Source changes after 3.2.0b7.** If a check stops, [compare incomplete transfers with DNS](target-health.md#compare-saved-transfers-with-dns). [IPRoyal Residential](iproyal.md#if-a-residential-download-stops) may retry one interrupted page during the same read. For an SSH group, [review selected connection timeouts](ssh-port.md#retry-selected-connection-timeouts-in-desktop) before retrying.
@@ -350,6 +352,8 @@ For regular checks, [save the pair in a personal profile](integrity.md#check-a-s
 
 ## Connect an application
 
+**Source changes after 3.2.0b7.** [Resume a named check in Desktop](personal-nodes.md#resume-a-named-check-in-desktop) with the original inputs and new approvals. For a device subscription, open **VPN setup → Refresh → [Review original exits](vpn-personal.md#review-a-subscriptions-original-exits)**. Check the preselected entries in **My proxies**. [For sing-box on Android](vpn-subscription.md#refresh-a-remote-profile-in-sing-box-for-android), set the interval in the app. Revoking the link leaves previous downloads on the device. On Linux you can [pause one reviewed modem port](trusted-networks.md#resume-a-reviewed-port-after-a-brief-interruption) during a short outage.
+
 **Source changes after 3.2.0b7.** [Continue a node check](personal-nodes.md#resume-at-the-next-service) at the next unconfirmed service. You can [check up to eight services with files and subscriptions together](personal-nodes.md#mix-files-and-subscriptions-in-desktop). The port still needs a fresh check. To use [one profile from a finished SSH group](ssh-port.md#open-one-port-from-a-finished-group), review it again and approve the connection. In the separate Android app, [choose the apps covered for this session](personal-vpn-android.md#choose-apps-for-one-session). Other apps use normal networking. After recovery, [queued DNS requests](personal-vpn-android.md#verification-scope) can reach the approved server even if the original request timed out. If Android reports the VPN itself as the default, Workbench now checks the [underlying network](personal-vpn-android.md#on-the-phone) before connecting. In the CLI, [save progress with `--checkpoint morning`](personal-nodes.md#resume-a-named-cli-check) and continue with `--resume morning` within the original five minutes.
 
 **3.2.0b7.** Import [a sing-box outbound list](personal-nodes.md#import-a-sing-box-json-list) in Personal nodes. On [Android](personal-vpn-android.md#switch-servers-without-disconnecting), select a server and confirm the switch. If its check fails, traffic stays blocked until manual recovery or disconnection.
@@ -538,6 +542,8 @@ In the [browser extension](browser-extension.md#optional-manual-ip-measurement),
 
 ## Read the local API
 
+**Source changes after 3.2.0b7.** Use [`GET /v1/results?stable_only=true`](api.md#list-stable-proxies) with both result permissions to list entries with a stable history. For ProxyBroker scripts, [look up the most recent selection by address](proxybroker.md#look-up-a-queued-result-by-address).
+
 **Source changes after 3.2.0b7.** [Filter saved HTTP judge measurements](proxybroker.md#filter-by-saved-http-level) in ProxyBroker. The level describes a previous check of your own echo endpoint. Use [`read_match_union`](watch-jobs.md#read-a-typed-union-in-python) to read combined matches from Python. If a [streaming check is interrupted](run-stream-recovery.md) while closing a fully saved feed, resume skips that feed. Use [`watch_match_union`](watch-jobs.md#watch-a-typed-union-in-python) for updates until the quota is met or the jobs finish. [Import saved ProxyBroker text](proxybroker.md#reuse-a-saved-text-report) to select addresses independently of old verdicts.
 
 **3.2.0b7.** To [review a country's asset mirrors](region-presets.md#choose-asset-mirrors-by-country), use `region-presets asset-mirrors`. The signed recommendation needs a separate confirmation. Review the new download plan afterwards.
@@ -681,7 +687,7 @@ To read fresh results without starting another check, use [the saved matches end
 
 ## Export results
 
-**In source builds after 3.2.0b7**, [prepare an Android pool](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop) with up to eight HTTPS services. Each chosen node must pass them all again. For saved exchanges, [replay one entry from a series](owner-fetch.md#replay-one-entry-from-a-series) offline. Use [`region-presets prepare`](region-presets.md#prepare-a-country-for-checks-assets-and-dns-lab) to review regional checks and DNS before replacing the mirror list.
+**In source builds after 3.2.0b7**, [use a CSV header from your client](group-csv.md#use-a-clients-csv-header) to set the local port column order. You can [prepare an Android pool](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop) with up to eight HTTPS services. Each chosen node must pass them all again. For saved exchanges, [replay one entry from a series](owner-fetch.md#replay-one-entry-from-a-series) offline. Use [`region-presets prepare`](region-presets.md#prepare-a-country-for-checks-assets-and-dns-lab) to review regional checks and DNS before replacing the mirror list.
 
 **Source changes after 3.2.0b7.** In **Paired check history**, [filter the latest two IPv6 runs](personal-history.md#download-rows-confirmed-in-the-last-two-runs) for each login. The comparison needs matching measurements in this session. You can also [replay a verified HAR exchange offline](owner-fetch.md#replay-one-exchange-offline) into a new file. For a single site, [export matches confirmed twice over both IP families](personal-history.md#download-proxies-that-reached-the-same-site-twice-over-both-families). [Download a verified response in Desktop](owner-fetch.md#replay-and-download-in-desktop) to a private folder. For a group of recipients, [check a separate client version for each](device-bundle.md#check-different-upgrades-of-the-same-client).
 

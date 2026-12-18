@@ -253,7 +253,7 @@ def detail(conn, row, config, status, access, now):
     return history['checks'], summary
 
 
-def stable_addresses(conn, config, status, access, now):
+def stable_addresses(conn, config, status, access, now, *, collections=None, pools=None):
     """Return proxy -> (result timestamp, exclusive rating deadline) in endpoint order.
 
     The caller pins a read transaction and passes the current publication's
@@ -268,20 +268,32 @@ def stable_addresses(conn, config, status, access, now):
     # At least five observations for this endpoint must be possible in the
     # last week. This cheap indexed check avoids loading entire result payloads
     # for newly seen addresses. A final scope and evidence check follows.
-    query = """
+    visible = ''
+    bindings = {}
+    if collections is not None or pools is not None:
+        # Apply the observations route's job guard before both retention
+        # limits and scoring. Hidden jobs cannot add a pass or cause overflow.
+        from .jobs import scope_sql
+        clauses, values = scope_sql(collections, pools)
+        visible = ' AND EXISTS (SELECT 1 FROM job j WHERE j.id=h.job_id AND ' + ' AND '.join(clauses) + ')'
+        for index, value in enumerate(values):
+            name = f'job_scope_{index}'
+            visible = visible.replace('?', ':' + name, 1)
+            bindings[name] = value
+    query = f"""
         SELECT r.endpoint_id, r.proxy, r.checked_at, CAST(r.payload AS BLOB)
         FROM results r
         WHERE r.profile_id=:profile_id AND r.profile=:profile_id AND r.profile_revision=:profile_revision
           AND r.access_id=:access_id AND r.access_revision=:access_revision
           AND r.checked_at>:day AND r.checked_at<=:now
           AND EXISTS (SELECT 1 FROM observations h WHERE h.endpoint_id=r.endpoint_id
-                      AND h.started_at>:week AND h.started_at<=r.checked_at LIMIT 1 OFFSET 4)
+                      AND h.started_at>:week AND h.started_at<=r.checked_at {visible} LIMIT 1 OFFSET 4)
           AND NOT EXISTS (SELECT 1 FROM observations h WHERE h.endpoint_id=r.endpoint_id
-                          AND h.started_at>0 AND h.started_at<=r.checked_at LIMIT 1 OFFSET :candidates)
+                          AND h.started_at>0 AND h.started_at<=r.checked_at {visible} LIMIT 1 OFFSET :candidates)
           AND length(CAST(r.payload AS BLOB))<=:cap
     """
     parameters = dict(scope, day=now - quality.DAY, week=now - 7 * quality.DAY,
-                      now=now, cap=quality.VERDICT_LIMIT, candidates=quality.HISTORY_CANDIDATES)
+                      now=now, cap=quality.VERDICT_LIMIT, candidates=quality.HISTORY_CANDIDATES, **bindings)
     candidates = {}
     try:
         for endpoint, proxy, at, payload in conn.execute(query, parameters):
@@ -303,12 +315,12 @@ def stable_addresses(conn, config, status, access, now):
 
         # Use the endpoint/time index to stream all candidate histories in one
         # statement. Keep only the selected keys and scalar cutoffs in memory.
-        sql = """
+        sql = f"""
             SELECT endpoint_id, started_at, CASE
                 WHEN profile_id IS NOT :profile_id OR profile_revision IS NOT :profile_revision THEN X''
                 WHEN length(CAST(verdict AS BLOB))<=:cap THEN CAST(verdict AS BLOB) END
-            FROM observations
-            WHERE endpoint_id IN (SELECT value FROM json_each(:ids)) AND started_at>0 AND started_at<=:now
+            FROM observations h
+            WHERE endpoint_id IN (SELECT value FROM json_each(:ids)) AND started_at>0 AND started_at<=:now {visible}
             ORDER BY endpoint_id, started_at DESC
         """
         parameters['ids'] = json.dumps(list(candidates))

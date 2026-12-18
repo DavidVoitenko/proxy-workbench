@@ -384,7 +384,7 @@ def _subscription(args, sources, emit, cancelled):
         scope.extend(['serve-checked-v1', args.serve, args.port, args.seconds])
     token = (_approval(args, raw, ['fetch', scope], 'ng1') if review
              else _approval(args, raw, ['check', scope]))
-    series.bind(token)
+    series.bind(token, expected=getattr(args, 'panel_saved', None))
     details = dict(core=pin[2], target=target, direct=True, credentials=True, expires_at=series.issued + 300)
     if extra_files:
         details.update(subscription_hosts=list(publishers))
@@ -460,6 +460,8 @@ def _subscription(args, sources, emit, cancelled):
                        max_tcp_checks=sum(node.kind not in _QUIC for _, node in selected))
     pending = selected[len(series.previous):]
     if review:
+        if getattr(args, 'panel_restore', False):
+            args.series = series
         # Keep the first preview's clock. A GET approval must never start a node.
         _, issued, nonce, _ = token.split('.')
         confirm = _token(raw, ['check', scope], int(issued), nonce)
@@ -473,7 +475,7 @@ def _subscription(args, sources, emit, cancelled):
     return path, stamp, pin, pending, token, export, policy, nodes
 
 
-def _review(args):
+def _review(args, *, claimed=None):
     try:
         target = args.target
         names = vpn_nodes.hostnames(target)
@@ -528,17 +530,29 @@ def _review(args):
         elif args.output is not None:
             raise VpnError('invalid_tun_selection')
     # Both interfaces derive the prefix from verified results, never a user offset.
-    series = None
-    if (getattr(args, 'resumable', False) or getattr(args, 'resume', None) is not None
-            or getattr(args, 'from_check', None) is not None):
+    series = claimed
+    if claimed:
+        # Revalidate a Desktop export after its one-use claim. The original
+        # approval below still binds the source, selection and destination.
+        claimed.check()
+    elif (getattr(args, 'resumable', False) or getattr(args, 'resume', None) is not None
+          or getattr(args, 'from_check', None) is not None or getattr(args, 'panel_export', None)):
         from .node_port_resume import Continuation
         source = [str(binary), version, digest, str(path), stamp, target, policy]
-        series = Continuation(args, raw, source, nodes)
+        if getattr(args, 'panel_export', None):
+            # A named local TUN or Android export shares the port's single
+            # claim and must authenticate every choice before the first HEAD.
+            choice = SimpleNamespace(target=target, data=args.data, from_check=args.panel_export, serve=selected[0][0])
+            series = Continuation(choice, raw, source, nodes)
+            for number, _ in selected[1:]:
+                series.require_passed(number)
+        else:
+            series = Continuation(args, raw, source, nodes)
         args.series = series
         args.resume_after = len(series.previous)
     after = getattr(args, 'resume_after', 0)
     if after:
-        if row is not None or not 0 < after < len(selected):
+        if row is not None or after > len(selected) or (after == len(selected) and not getattr(args, 'panel_restore', False)):
             raise VpnError('stale_review')
         selected = selected[after:]
     if hasattr(args, 'panel_source'):
@@ -556,8 +570,8 @@ def _review(args):
     if series:
         scope.extend([series.scope, series.receipt])
     token = _approval(args, raw, scope)
-    if series:
-        series.bind(token)
+    if series and not claimed:
+        series.bind(token, expected=getattr(args, 'panel_saved', None))
     return path, stamp, core, selected, token, export, policy, nodes
 
 
@@ -666,7 +680,8 @@ def _execute(args, *, emit=wireguard_port._output, cancelled=None, password=None
                 return _run(args, runtime, emit, cancelled, password, rows, sources)
             except VpnError as exc:
                 series = getattr(args, 'series', None)
-                if (series and (rows or series.partial) and not args.serve and getattr(args, 'android_pool', None) is None
+                if (series and (rows or series.partial) and not args.serve and not args.tun
+                        and getattr(args, 'android_pool', None) is None
                         and exc.code in ('interrupted', 'core_stopped', 'core_start_failed', 'core_timeout')):
                     emit(state='interrupted', **series.report(rows))
                 raise
@@ -761,7 +776,8 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
 
     # A graceful stop may arrive while HEAD is in flight. Verify the result
     # against the same inputs before saving, even if cancellation is pending.
-    saving = series and series.checkpoint and not secret and android is None
+    checking = series and not args.serve and args.tun is None and android is None
+    saving = checking and series.checkpoint
 
     def hold(child, port):
         wall = time.time() + seconds
@@ -792,6 +808,8 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
                 if series and not rows:
                     if not publishers:
                         series.claim()
+                        if getattr(args, 'panel_export', None):
+                            emit(state='claimed')
                     current()
                     rows.extend(series.previous)
                     if publishers and len(publishers) < len(sources) and series.receipt:
@@ -817,7 +835,7 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
                     checks.append(_probe(name, port, password, tls_context, address))
                     if checks[-1]['result'] != 'passed':
                         break
-                    if series and not secret and android is None and len(checks) < len(names):
+                    if checking and len(checks) < len(names):
                         series.save_prefix(index, checks)
                         if saving:
                             verify_inputs()
@@ -854,10 +872,10 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
                 with _listener(runtime, core, node, args.target, number, secret, None) as (child, port):
                     current()
                     hold(child, port)
-    if series and not args.serve and android is None:
+    if checking:
         # Listener shutdown can outlast the remaining approval window.
         current()
-    total = series.total if series and not args.serve and android is None else len(selected)
+    total = series.total if checking else len(selected)
     success = (rows[-1]['result'] == 'passed' if ordered else
                len(rows) == total and all(row['result'] == 'passed' for row in rows))
 
@@ -870,7 +888,7 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
             # the approved local inputs and core without an unapproved third GET.
             if vpn_distribution.resolve_pinned(Path(args.data)) != pin or android_pool.select(android, nodes) != selected:
                 raise VpnError('review_changed')
-        elif _review(args)[3] != selected:
+        elif _review(args, claimed=series)[3] != selected:
             raise VpnError('review_changed')
         current()
 
@@ -908,7 +926,7 @@ def _run(args, runtime, emit, cancelled, supplied, rows, sources):
         emit(ok=True, state='closed')
     else:
         emit(ok=success, state='checked', rows=rows, skipped=total - len(rows),
-             **(series.report(rows) if series and not args.serve and android is None else {}))
+             **(series.report(rows) if checking else {}))
     return 0 if success else 1
 
 

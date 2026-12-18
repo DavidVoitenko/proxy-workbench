@@ -44,7 +44,9 @@ a saved echo from your own judge. Add [`--lvl`](#filter-by-saved-http-level) to
 select a measured HTTP level. Public providers, live judge requests,
 DNS blocklist lookups and POST checks remain unsupported.
 Use [`find --dnsbl`](#filter-by-saved-dnsbl-answers) to require previously
-recorded clear answers. The adapter rejects `--post`.
+recorded clear answers. The adapter rejects `--post` and `post=True`.
+Saved certificate verification binds a GET to the service URL. A POST
+in a target definition alone cannot prove a verified transfer.
 Use [`--verify-ssl`](#require-verified-service-certificates)
 with a private collection to select saved HTTPS checks. For `serve`, see
 [TCP settings](#choose-the-tcp-queue-and-http-request-mode).
@@ -108,7 +110,7 @@ To repeat the release tests from this repository, set
 `examples` directory and run the following command.
 
 ```sh
-python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231 tests.test_localbroker233 tests.test_broker239 tests.test_broker241 tests.test_broker243
+python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231 tests.test_localbroker233 tests.test_broker239 tests.test_broker241 tests.test_broker243 tests.test_broker245
 ```
 
 The tests check SHA-256 before running each example in temporary storage.
@@ -128,6 +130,9 @@ with that line as its address filter.
 The JSON input test checks the digests of `proxybroker/proxy.py` and
 `proxybroker/cli.py`, then reads an array written by the release's
 `Proxy.as_json`, `handle` and `outformat` functions.
+The [address index](#look-up-a-queued-result-by-address) test checks the
+digest of `proxybroker/api.py` and compares the keys and values with the
+release's `Broker._is_unique`.
 
 ## Keep a shared command prefix
 
@@ -758,6 +763,7 @@ For a file or collection, use the following queue operations.
   The launcher can [match any verified protocol](#match-any-verified-protocol-in-an-existing-script)
   instead. Use `strict=True` to [require all requested protocols](#require-verified-protocols).
 - Read through the final `None` and await the producer to catch errors.
+  You can then [look up a result by address](#look-up-a-queued-result-by-address).
   Calling `broker.stop()` on the producer loop withdraws pending results
   from an active queue and leaves one `None` per consumer. Already consumed items
   remain with the application. Check `checked_at <= time.time() < valid_until`
@@ -1025,6 +1031,29 @@ anonymity level is known. `proxy.geo.code` is the endpoint country or
 `None`. It does not certify the exit country. By default, `proxy.as_json()` returns
 a dictionary with host, port, scheme, country, avg_resp_time, checked_at
 and valid_until. Recheck the deadline before using an item held in a queue.
+
+### Look up a queued result by address
+
+Both Python imports expose `broker.unique_proxies` after a successful
+`find` or `grab`. For example, after the queue consumer and producer finish,
+look up the first record for an address using its host and integer port.
+
+```python
+record = broker.unique_proxies.get(("192.0.2.1", 8080))
+if record is not None:
+    print(record.geo.code, sorted(record.types))
+```
+
+Each read returns a new dictionary of still-fresh results delivered by
+the latest call or page. The broker keeps up to 1,000 entries. If several
+schemes share a host and port, the first delivered record wins. Its expiry
+removes the address from subsequent reads. The queue still delivers each
+selected URI separately and `show_stats()` counts all delivered rows.
+Protocol evidence stays with its own record.
+
+The dictionary is empty while a selection runs, after failure or cancellation
+and after the temporary import closes. A copy you already hold can outlive
+the selection. Keep it private and recheck validity before use.
 
 ## Stream a collection to several consumers
 

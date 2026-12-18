@@ -21,6 +21,7 @@ import time
 from types import ModuleType, SimpleNamespace
 from typing import NamedTuple
 from urllib.parse import urlsplit
+from weakref import WeakSet
 
 from . import __version__, core, corporate_bundle, geo, personal
 from .backup_guard import contains_credential
@@ -1466,8 +1467,18 @@ class _QueueProducer:
                 or personal and consumers != 1):
             raise BrokerError('invalid_consumers')
         self._consumers = consumers
+        self._by_address = {}
+
+    @property
+    def unique_proxies(self):
+        """First delivered row per host and port in the last completed selection."""
+        if self._stats is None:
+            return {}
+        now = time.time()
+        return {key: row for key, row in self._by_address.items() if row.checked_at <= now < row.valid_until}
 
     def _withdraw(self):
+        self._by_address.clear()
         # Only the dedicated queue's pending items belong to this producer.
         # A marker that has already reached its consumer must not be repeated.
         while not self.queue.empty():
@@ -1484,6 +1495,7 @@ class _QueueProducer:
         if self._producer is not None or not self.queue.empty():
             raise BrokerError('queue_busy')
         self._stats = None
+        self._by_address.clear()
         self._counts = _summary(())
         self._sent = 0
 
@@ -1514,6 +1526,9 @@ class _QueueProducer:
         counts = self._counts
         for row in rows:
             if await _put_fresh(self.queue, row):
+                # 0.3.2 keys ignore the scheme. Keep the queue URI-based and
+                # never merge protocol evidence from different measurements.
+                self._by_address.setdefault((row.host, row.port), row)
                 counts['selected'] += 1
                 counts['by_scheme'][row.scheme] += 1
                 counts['by_country'][row.geo.code or 'unknown'] += 1
@@ -1824,6 +1839,7 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
                              and (ceiling is None or row.avg_resp_time is not None and row.avg_resp_time <= ceiling))
     module = ModuleType('proxybroker')
     active = set()
+    brokers = WeakSet()
 
     class Broker(_QueueProducer):
         def __init__(self, queue=None, timeout=8, max_conn=200, max_tries=3, judges=None, providers=None,
@@ -1854,6 +1870,7 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
             self._loop = loop
             self._producer = None
             self._server = None
+            brokers.add(self)
 
         def _check_call(self):
             if self._producer is not None or self._server is not None or not self.queue.empty():
@@ -1863,6 +1880,7 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
                     self.queue.put_nowait(None)
                 raise BrokerError('scope_closed')
             if self._loop is not None and self._loop is not asyncio.get_running_loop():
+                self._by_address.clear()
                 for _ in range(self._consumers):
                     self.queue.put_nowait(None)
                 raise BrokerError('wrong_loop')
@@ -2049,6 +2067,8 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
                     monitors.callback(broker.stop)
         finally:
             snapshot = ()
+            for broker in brokers:
+                broker._by_address.clear()
             for name, item in reversed(modules.items()):
                 if sys.modules.get(name) is item:
                     del sys.modules[name]

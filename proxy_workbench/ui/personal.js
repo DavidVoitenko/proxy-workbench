@@ -455,6 +455,7 @@
 
   function list(area, status, run, active, initialSelection = null) {
     showingList = true;
+    const fromSubscription = !!initialSelection?.exits;
     const selected = new Set(), target = input('url'), echo = input('checkbox');
     const pinIPv6 = input('checkbox'), pinAddress = input('text');
     pinIPv6.id = 'personal-ipv6-pin';
@@ -963,7 +964,8 @@
       clearTimeout(udpHistoryTimer);
       ++pollVersion;
       const {summary, running, progress} = data;
-      const requested = initialSelection;
+      const exits = initialSelection?.exits;
+      const requested = exits ? null : initialSelection;
       initialSelection = null;
       if (requested) {
         const found = data.items.filter(item => item.id === requested.id);
@@ -1044,6 +1046,19 @@
       const visibleIds = new Set(ids);
       const activeId = data.listener?.id;
       const checkable = items.filter(item => item.id !== activeId && item.id !== data.listener?.via_exit_id && !['expired', 'delete_pending'].includes(item.status)).map(item => item.id);
+      if (exits) {
+        const members = new Map(exits.map(row => [row.id, row]));
+        const matched = data.items.filter(row => members.has(row.id));
+        const eligible = new Set(checkable);
+        if (matched.length !== members.size || new Set(matched.map(row => row.id)).size !== members.size ||
+            matched.some(row => !eligible.has(row.id) || row.status === 'unavailable' ||
+              row.storage !== members.get(row.id).storage || row.revision !== members.get(row.id).revision)) {
+          status.textContent = uiLabel('vpn.exitsChanged');
+          return;
+        }
+        for (const id of members.keys()) selected.add(id);
+        status.textContent = uiLabel('vpn.exitsSelected', {count:members.size});
+      }
       if (failed?.length) {
         selected.clear();
         for (const id of failed) selected.add(id);
@@ -1690,6 +1705,9 @@
           return;
         }
         const request = remaining ? {...fields, token:remaining.token, confirm:true} : {ids:chosen, ...fields};
+        if (!remaining && fromSubscription) {
+          request.expected_accesses = chosen.map(id => [byId.get(id).storage, byId.get(id).revision]);
+        }
         if (!remaining && keep.checked) {
           const batch = new Set(chosen);
           const stores = new Set(items.filter(item => batch.has(item.id)).map(item => item.storage));
@@ -2774,6 +2792,13 @@
           edit.append(hint(uiLabel('family.stale')));
         else familyHistory(selection, report ? [report] : []);
       }
+      if (exits) {
+        requestAnimationFrame(() => {
+          if (!active() || !area.contains(target)) return;
+          target.scrollIntoView({block:'center', inline:'nearest'});
+          target.focus({preventScroll:true});
+        });
+      }
       if (requested) {
         const checkbox = boxes[ids.indexOf(requested.id)];
         const canEdit = requested.edit && !running && !change.disabled;
@@ -2879,6 +2904,15 @@
         !/^acc_[a-f0-9]{24}$/.test(id) || !Number.isSafeInteger(revision) || revision < 1) return;
     openPanel((area, status, run, active) => list(area, status, run, active,
       {id, revision, storage:'system', replacement:true}));
+  });
+  document.addEventListener('pwb:review-vpn-exits', event => {
+    const rows = event.detail;
+    if (currentTab !== 'sources' || document.hidden || !Array.isArray(rows) || !rows.length || rows.length > 30 ||
+        rows.some(row => typeof row?.id !== 'string' || !/^acc_[a-f0-9]{24}$/.test(row.id) ||
+          !['session','system','file'].includes(row.storage) || !Number.isSafeInteger(row.revision) || row.revision < 1) ||
+        new Set(rows.map(row => row.id)).size !== rows.length) return;
+    const exits = rows.map(({id, revision, storage}) => ({id, revision, storage}));
+    openPanel((area, status, run, active) => list(area, status, run, active, {exits}));
   });
   document.addEventListener('pwb:renewal-open', event => {
     const item = event.detail;

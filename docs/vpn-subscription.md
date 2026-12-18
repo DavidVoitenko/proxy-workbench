@@ -581,6 +581,61 @@ and contacts neither the devices nor the exits.
 Run `python -m unittest -v tests.test_delivery228` for the offline
 Desktop and loopback HTTPS checks.
 
+## Refresh a remote profile in sing-box for Android
+
+1. Install [sing-box for Android (SFA)](https://sing-box.sagernet.org/en/docs/clients/android/).
+   For a first check, issue a [private HTTPS invitation](vpn-share-tls.md#invite-one-device)
+   for **sing-box** and two checked HTTPS exits. Keep Desktop running.
+   The phone must already trust the listener's certificate issuer. Stop if
+   the browser or app reports a certificate error.
+2. Scan the invitation QR with the phone camera. On the page, choose
+   **Android**, then **Activate invitation → Check subscription → Open in
+   sing-box**. Confirm the app, profile name **Proxy Workbench** and
+   server address.
+3. In **New Profile**, check **Remote**. For scheduled downloads, enable
+   **Auto Update** and set the interval in minutes in SFA. Tap **Create**.
+   The app downloads its own copy after the page check.
+4. [Save just one of the original exits](#refresh-an-activated-device).
+   In SFA, tap **Update** beside **Remote Configuration** in **Edit
+   Profile** or wait for the next scheduled download. Check the saved
+   profile and the latest request in Desktop.
+5. To stop future downloads, revoke the device in **VPN setup**. Remove
+   the saved profile in SFA separately. A failed update can leave the last
+   downloaded configuration on the phone.
+
+**Check freshness before a scheduled download.** Workbench requires a
+[successful check less than 15 minutes old](vpn-personal.md#eligibility-and-invalidation)
+for every initially approved exit, including any removed from later
+profiles. A phone refresh does not run those checks. A late or failed
+[Desktop check](personal-schedule.md#in-the-desktop-app) can therefore
+cause a 404 even before the subscription deadline. If this happens,
+repeat the checks and issue a new invitation.
+
+### What the Android test covered
+
+The official [SFA 1.14.10 ARM64 release](https://github.com/SagerNet/sing-box/releases/tag/v1.14.10)
+ran in ReDroid 13 with no external network. ZXing decoded the invitation
+from a rendered QR image. Android WebView loaded the real invitation page
+over private HTTPS and passed its import link to SFA. The app saved the
+exact JSON sent by Workbench, first with two synthetic HTTPS exits and
+then with one at the same URL. A second manual update sent no
+`If-None-Match` and received another 200. The interval shown in the app
+stayed at 60 minutes when the server suggested four hours.
+
+In a separate run, **Auto Update** was set to SFA's 15-minute minimum.
+With SFA open, the app fetched the same URL about 15 minutes after import
+and saved the one-exit file. The test refreshed both synthetic check
+results after nine minutes. It left the client timer and clocks unchanged.
+
+After revocation, with the HTTPS listener still running, SFA displayed
+**HTTP 404 Not Found** and retained the one-exit file. A physical camera,
+a phone's power management and VPN traffic were outside the test scope.
+The [sing-box export](vpn-devices.md#formats-and-compatibility) contains
+no TUN inbound.
+
+Run `python -m unittest -v tests.test_subscription244` to repeat the
+server checks over loopback HTTPS. This command does not run Android.
+
 ## Check an import in Hiddify
 
 After adding the remote URL, check the exit names or addresses inside the

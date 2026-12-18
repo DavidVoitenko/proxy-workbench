@@ -1,6 +1,6 @@
 # Provider adapter contract
 
-Under **Sources → Providers**, pick a provider and storage mode first. Each storage mode can hold one account each for Webshare, Proxy-Cheap, Proxy-Seller, Decodo Residential and IPRoyal Residential. A single import or refresh runs at a time. Activating a second provider leaves the first provider’s key, rows and schedule in place.
+Under **Sources → Providers**, pick a provider and storage mode first. Each storage mode can hold one account each for Webshare, Proxy-Cheap, Proxy-Seller, Decodo Residential and IPRoyal Residential. Manual imports and refreshes run one at a time. Activating a second provider leaves the first provider’s key, rows and schedule in place.
 
 The [IPRoyal Datacenter adapter](iproyal.md#connect-a-local-export) reads a
 private file you maintain. It has its own schedule and confirmation. It
@@ -249,6 +249,24 @@ optional integer `interval_minutes`. An interval-only change preserves
 the automatic setting. The status and connected calendar rows report the
 saved value. Saving changed settings invalidates earlier batch selections
 and clears that account's previous retry offer.
+
+### When several schedules are due
+
+**Source checkout.** If several providers are due when the computer wakes,
+Workbench reads their lists in parallel. Open **Sources → Provider refresh
+calendar** to check each result. A completed list can update while another
+provider is still responding. Manual changes stay unavailable until the
+scheduled reads finish.
+
+Workbench starts at most one read per provider across all storage modes.
+Additional accounts with the same provider wait for a later timer check,
+so a pause for a shared API key applies before another request goes out.
+Each account keeps its interval, review requirements and provider delays.
+An open review defers reads in that store. The encrypted file must be unlocked.
+
+Concurrent reads share a 30-second budget. A request already in progress
+can take longer to return. A late list cannot replace saved entries.
+Closing Workbench stops further pages and discards uncommitted results.
 
 ## Provider refresh calendar
 

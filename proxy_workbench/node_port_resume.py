@@ -147,7 +147,8 @@ class Continuation:
                     self.receipt = self.checkpoint.saved[0]
         if self.receipt is not None:
             match = _RECEIPT.fullmatch(self.receipt)
-            if (not match or selection is None and self.receipt.startswith('nc1.')
+            restoring = self.checkpoint and getattr(args, 'panel_restore', False)
+            if (not match or selection is None and not restoring and self.receipt.startswith('nc1.')
                     or not hmac.compare_digest(self._sign(self.receipt.rsplit('.', 1)[0]), match[4])):
                 raise VpnError('resume_changed')
             self.issued, self.nonce = int(match[1]), match[2]
@@ -202,7 +203,9 @@ class Continuation:
         binding = json.dumps([self.scope, payload]).encode()
         return hmac.digest(self.key, binding, 'sha256').hex()
 
-    def bind(self, approval):
+    def bind(self, approval, *, expected=None):
+        if expected is not None and (not self.checkpoint or self.checkpoint.saved != expected):
+            raise VpnError('checkpoint_changed')
         if self.receipt is None:
             _, issued, self.nonce, _ = approval.split('.')
             self.issued = int(issued)

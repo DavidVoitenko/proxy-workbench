@@ -43,7 +43,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from . import anonymity
 from .local_network import LocalHTTPServer as LocalHTTPServer
-from . import api_job_reads
+from . import api_job_reads, api_stability
 from .api_result_index import ResultIndex
 from .api_page_rows import (
     _MAX_MASKS_PER_COLUMN as _MAX_MASKS_PER_COLUMN,
@@ -335,6 +335,8 @@ class _ExportView:
         # A token cannot alias a newer view, even when Python reuses a row id.
         # Holding just the token in an ETag cache never retains the publication.
         self.page_epoch = object()
+        self.stability_candidates = b''
+        self.stability_cache = None
 
     def retain_indexes(self, previous, removed):
         """Dropping rows cannot change the relative order of the survivors."""
@@ -1410,6 +1412,12 @@ class Exports:
                 _apply_set_state(status, fresh, rows, now=now)
             status.update(reader_state=self.reader_state, reader_detail=self.detail, available=len(fresh))
         current = _ExportView(tuple(rows), fresh, status, now, until)
+        if records is not None:
+            # Public rows omit network and credential identity. Keep only a
+            # byte of eligibility per position, never the private fields.
+            current.stability_candidates = api_stability.candidates(records, status)
+        elif old is not None:
+            current.stability_candidates = old.stability_candidates
         if shrinking and fresh:
             current.retain_indexes(old, removed)
         self._cached = current
@@ -2008,13 +2016,16 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
 
     # -- results -----------------------------------------------------------
 
-    def _result_page(self, call, rows, status, *, now, limit=None, epoch=None):
+    def _result_page(self, call, rows, status, *, now, limit=None, epoch=None, stability=None):
         limit = min(int(limit or call.query.get('limit') or 100), 1000)
         # The cursor is the only way a caller can ask for the next page; the
         # page used to be read from an ``offset`` no route declares, so
         # following ``next_cursor`` returned the first page again forever.
         offset = self._offset(call)
         stream_id = f'generation:{status.get("generation") or "none"}'
+        if stability is not None:
+            stream_id += ':stable:' + stability
+            epoch = (epoch, stability)
         page = self.page(rows, stream_id, offset, limit)
         with_age = call.query.get('include_age') is not False
         if epoch is not None and status.get('reader_state') == 'ok' and call.path:
@@ -2334,7 +2345,12 @@ class WorkbenchService(CollectionOperationsMixin, SourceOperationsMixin, apiv1.S
 
     def _op_results_list(self, call):
         rows, view, now = self._selected_rows(call)
-        return self._result_page(call, rows, view.status, now=now, epoch=view.page_epoch)
+        stability = None
+        if call.query.get('stable_only'):
+            rows, stability = api_stability.select(
+                self, view, rows, now, _scope_values(call.principal, 'collections'),
+                _scope_values(call.principal, 'pools'))
+        return self._result_page(call, rows, view.status, now=now, epoch=view.page_epoch, stability=stability)
 
     def _op_results_random(self, call):
         rows, view, now = self._selected_rows(call)

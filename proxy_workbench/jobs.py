@@ -2052,6 +2052,21 @@ class JobStore:
 
     def result_events(self, job: Job, *, after_seq: int, limit: int):
         """Only committed observations still belonging to this job's live collection."""
+        # Partial queue items yield no results. For a long tail with
+        # few potentially matching items, rule out unrelated IDs before
+        # seeking into the queue for each verdict. Probe only the indexes
+        # and use the same snapshot for the bounded list and the joins.
+        params = [job.collection_id, job.id, after_seq]
+        shortlist = ''
+        if after_seq and self._conn.in_transaction:
+            long_tail = self._conn.execute(
+                'SELECT 1 FROM job_event WHERE job_id=? AND seq > ? + 128 LIMIT 1', (job.id, after_seq)).fetchone()
+            candidates = "FROM job_item WHERE job_id=? AND state IN ('done','unreachable')"
+            if long_tail and self._has_queue_index() and not self._conn.execute(
+                    f'SELECT 1 {candidates} LIMIT 1 OFFSET 32', (job.id,)).fetchone():
+                shortlist = f"AND json_extract(v.data_json,'$.item_id') IN (SELECT item_id {candidates}) "
+                params.append(job.id)
+
         # LIMIT 1 keeps SQLite from flattening EXISTS into a late join.
         # Check the live, nonempty collection once before the ordered
         # event scan. Skip removed items before fetching observations.
@@ -2065,9 +2080,9 @@ class JobStore:
             "WHERE c.id=? AND c.archived_at IS NULL "
             "AND EXISTS (SELECT 1 FROM membership WHERE collection_id=c.id LIMIT 1) "
             "AND v.job_id=? AND v.seq>? AND v.type='item.verdict' "
-            "AND i.state IN ('done','unreachable') AND o.profile_id=? AND o.profile_revision=? "
+            f"{shortlist}AND i.state IN ('done','unreachable') AND o.profile_id=? AND o.profile_revision=? "
             "ORDER BY v.seq LIMIT ?",
-            (job.collection_id, job.id, after_seq, job.scope.profile_id, job.scope.profile_revision, limit)
+            (*params, job.scope.profile_id, job.scope.profile_revision, limit)
         ).fetchall()
 
     def recheck_hint(self, job: Job, endpoint: str, verdict: Mapping[str, Any]) -> dict:

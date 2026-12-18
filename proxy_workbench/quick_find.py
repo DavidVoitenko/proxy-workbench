@@ -256,7 +256,26 @@ _KEEP_POSSIBLY_PASSING = """
              ELSE 1 END"""
 
 
-def _cached_rows(conn, identity, window, fields, *, valid_after=None, skip_failed=False, ceiling=None):
+# Both failed and short-lived observations can be skipped only when their
+# check is in the past. A future check still invalidates a conditional read.
+# Compare positive integer parts to the previous second. Exponents, escaped
+# or repeated keys and the boundary second need the exact token reader.
+_KEEP_POSSIBLY_MATCHING = r"""
+    AND CASE WHEN typeof(r.payload)='text' AND json_valid(r.payload)
+                  AND r.payload NOT GLOB '*\*'
+                  AND ((r.payload NOT GLOB '*valid_until"*valid_until"*'
+                        AND CAST(r.payload -> '$.valid_until' AS INTEGER) BETWEEN 1 AND ?
+                        AND (r.payload -> '$.valid_until') NOT GLOB '*[eE]*')
+                       OR (r.payload NOT GLOB '*check_passed"*check_passed"*'
+                           AND json_type(r.payload, '$.check_passed')='false'))
+                  AND r.payload NOT GLOB '*checked_at"*checked_at"*'
+                  AND CAST(r.payload -> '$.checked_at' AS INTEGER) BETWEEN 1 AND ?
+                  AND (r.payload -> '$.checked_at') NOT GLOB '*[eE]*'
+             THEN 0 ELSE 1 END"""
+
+
+def _cached_rows(conn, identity, window, fields, *, valid_after=None, skip_failed=False, ceiling=None,
+                 poll_bounds=None):
     """Use the same result scope for deadline hints and full measurements."""
     # Only a bounded table whose entire matching key range was verified
     # in this transaction can be read in storage order.
@@ -273,9 +292,11 @@ def _cached_rows(conn, identity, window, fields, *, valid_after=None, skip_faile
     if valid_after is not None:
         sql += engine._KEEP_POSSIBLY_FRESH
         params += (valid_after - 1,)
-    # Polls still need the time state of future observations on rejected rows.
     if skip_failed:
         sql += _KEEP_POSSIBLY_PASSING
+    elif poll_bounds is not None:
+        sql += _KEEP_POSSIBLY_MATCHING
+        params += poll_bounds
     if ceiling is not None:
         # The job reader uses this same conservative check on the payload,
         # including the observation time needed for conditional requests.
@@ -287,7 +308,7 @@ def _cached_rows(conn, identity, window, fields, *, valid_after=None, skip_faile
     return rows
 
 
-def _hint_rows(conn, identity, members, started, timeout, fields, *, skip_failed, ceiling=None):
+def _hint_rows(conn, identity, members, started, timeout, fields, *, poll_at, valid_after, ceiling=None):
     page_size = 400
     ids = list(members)
     full_scan = False
@@ -310,30 +331,39 @@ def _hint_rows(conn, identity, members, started, timeout, fields, *, skip_failed
             ids = [endpoint for endpoint in measured if endpoint in members]
         elif bounded and all(endpoint in members for endpoint in measured):
             full_scan = True
-    if ceiling is not None:
-        # Reserve five scope parameters and two bounds. A full scan can
-        # still work on connections that cannot bind a 32-address probe.
-        available = conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - 7
-        if len(ids) < page_size or available < 32:
-            ceiling = None
-    if ceiling is not None:
+    poll_bounds = None
+    # Reserve five scope parameters and at most two bounds. A full scan
+    # can still work on connections that cannot bind a 32-address probe.
+    available = conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - 7
+    if len(ids) < page_size or available < 32:
+        ceiling = None
+    elif ceiling is not None or poll_at is not None:
         if time.monotonic() - started >= timeout:
             raise Refusal('deadline')
-        # A permissive ceiling would just add JSON work to every row. Sample
-        # across the approved prefix, even when the fastest rows cluster at
-        # one end. This only chooses a query plan, never a set of winners.
+        # Only enable selective JSON filters. Sample across the approved
+        # prefix, even when the winners cluster at one end. This only
+        # chooses a query plan, never a set of winners.
         sample = ids[::len(ids) // 32][:32]
         probe = (','.join('?' * len(sample)), sample)
-        survivors = _cached_rows(conn, identity, probe, '1', ceiling=ceiling).fetchmany(9)
-        if len(survivors) > 8:
+
+        def selective(**options):
+            survivors = _cached_rows(conn, identity, probe, '1', **options).fetchmany(9)
+            return len(survivors) <= 8
+
+        if ceiling is not None and not selective(ceiling=ceiling):
             ceiling = None
+        if ceiling is None and poll_at is not None:
+            bounds = int(valid_after) - 1, int(poll_at) - 1
+            if selective(poll_bounds=bounds):
+                poll_bounds = bounds
         page_size = min(page_size, available)
+    filters = dict(skip_failed=poll_at is None, poll_bounds=poll_bounds, ceiling=ceiling)
     if full_scan:
         # No extra key can contribute a hint, even beyond --max-items.
         # Keep one cursor for all pages instead of rebuilding IN lists.
         if time.monotonic() - started >= timeout:
             raise Refusal('deadline')
-        rows = _cached_rows(conn, identity, None, fields, skip_failed=skip_failed, ceiling=ceiling)
+        rows = _cached_rows(conn, identity, None, fields, **filters)
         for count, row in enumerate(rows, 1):
             if count % page_size == 0 and time.monotonic() - started >= timeout:
                 raise Refusal('deadline')
@@ -344,7 +374,7 @@ def _hint_rows(conn, identity, members, started, timeout, fields, *, skip_failed
             raise Refusal('deadline')
         page = ids[start:start + page_size]
         window = (','.join('?' * len(page)), page)
-        yield from _cached_rows(conn, identity, window, fields, skip_failed=skip_failed, ceiling=ceiling)
+        yield from _cached_rows(conn, identity, window, fields, **filters)
 
 
 def _time_hint(token, raw=None, key=None):
@@ -370,7 +400,8 @@ def _deadline_order(conn, identity, members, valid_after, started, timeout, *, p
     else:
         fields += ', NULL'
     ranked = []
-    rows = _hint_rows(conn, identity, members, started, timeout, fields, skip_failed=poll_at is None)
+    rows = _hint_rows(conn, identity, members, started, timeout, fields, poll_at=poll_at,
+                      valid_after=valid_after)
     for endpoint, raw, token, observed in rows:
         until = _time_hint(token, raw, b'"valid_until"')
         if poll_at is not None and until is not None:
@@ -450,7 +481,7 @@ def _latency_order(conn, identity, members, valid_after, started, timeout, *, po
         # minimum-validity cutoff. A future check could invalidate the tag.
         ceiling = max_latency_ms, int(valid_after if poll_at is None else poll_at) - 1
     rows = _hint_rows(conn, identity, members, started, timeout, _latency_fields(poll_at),
-                      skip_failed=poll_at is None, ceiling=ceiling)
+                      poll_at=poll_at, valid_after=valid_after, ceiling=ceiling)
     for endpoint, token, timing, observed in rows:
         bound = _latency_bound(token, timing, observed, valid_after, poll_at, max_latency_ms)
         if bound is not None:

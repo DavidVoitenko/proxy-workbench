@@ -550,7 +550,26 @@
     return panel;
   }
 
-  function csvSettings() {
+  // The writer accepts only ASCII cells without quotes, delimiters or newlines.
+  // Re-read the actual download and compare each cell to the confirmed API rows.
+  async function checkCsv(blob, fields, headings, separator, rows) {
+    try {
+      const text = await blob.text();
+      if (text.length !== blob.size || !text.endsWith('\r\n')) return false;
+      const lines = text.slice(0, -2).split('\r\n');
+      const matches = (line, values) => {
+        const cells = line.split(separator);
+        return cells.length === values.length && cells.every((cell, i) => cell === values[i]);
+      };
+      if (headings && !matches(lines.shift(), headings)) return false;
+      return lines.length === rows.length &&
+        rows.every((row, i) => matches(lines[i], fields.map(key => String(row[key]))));
+    } catch {
+      return false;
+    }
+  }
+
+  function csvSettings(refresh) {
     const names = ['host', 'port', 'scheme', 'name', 'country'];
     const choices = [['', uiLabel('group.csvOmit')], ...names.map(name => [name, name])];
     const columns = names.map((name, i) => options(choices, i < 3 ? name : ''));
@@ -560,23 +579,101 @@
     header.type = 'checkbox';
     header.checked = true;
     const preview = node('pre');
-    const panel = node('div', '', node('div', 'field-grid two',
+    const sample = node('textarea', 'mono-textarea');
+    sample.rows = 2;
+    sample.spellcheck = false;
+    sample.placeholder = 'Port;IP;Protocol';
+    const file = node('input');
+    file.type = 'file';
+    file.accept = '.csv,.tsv,text/csv,text/tab-separated-values';
+    let titles = new Map();
+    let issue = '';
+    const apply = button(uiLabel('group.csvApply'), () => {
+      issue = applySample(sample.value);
+      sample.value = '';
+      refresh();
+    });
+    const reset = button(uiLabel('group.csvReset'), () => {
+      titles.clear();
+      sample.value = '';
+      issue = '';
+      refresh();
+    });
+    const template = node('details', '', node('summary', '', uiLabel('group.csvSample')),
+      node('p', 'hint', uiLabel('group.csvSampleHint')), field(uiLabel('group.csvPaste'), sample),
+      node('div', 'button-row', apply, reset), field(uiLabel('group.csvFile'), file));
+    const panel = node('div', '', template, node('div', 'field-grid two',
       ...columns.map((select, i) => field(uiLabel('group.csvColumn', {n:i + 1}), select)),
       field(uiLabel('group.csvDelimiter'), delimiter)),
       node('label', 'check-label', header, uiLabel('group.csvHeader')), preview);
-    for (const control of [...columns, delimiter, header]) control.autocomplete = 'off';
+    for (const control of [...columns, delimiter, header, file, sample]) control.autocomplete = 'off';
+
+    function validFields(fields) {
+      return fields.includes('host') && fields.includes('port') && new Set(fields).size === fields.length &&
+        fields.every(key => names.includes(key));
+    }
+
+    function applySample(text) {
+      if (text.length > 1024 || new TextEncoder().encode(text).length > 1024) return uiLabel('group.csvSampleSize');
+      const line = text.replace(/^\uFEFF/, '').replace(/\r?\n$/, '');
+      if (!line || /[\r\n]/.test(line)) return uiLabel('group.csvSampleRows');
+      const separators = [...delimiters.keys()].filter(key => line.includes(key));
+      if (separators.length !== 1) return uiLabel('group.csvSampleDelimiter');
+      // Only known column labels can be retained, even in quoted headers.
+      const labels = line.split(separators[0]).map(cell => cell.replace(/^"([A-Za-z]+)"$/, '$1'));
+      const fields = labels.map(label => {
+        if (!/^[A-Za-z]+$/.test(label)) return '';
+        const key = label.toLowerCase();
+        return key === 'ip' ? 'host' : key === 'protocol' ? 'scheme' : key;
+      });
+      if (!validFields(fields)) return uiLabel('group.csvSampleFields');
+      titles = new Map(fields.map((key, i) => [key, labels[i]]));
+      columns.forEach((select, i) => { select.value = fields[i] || ''; });
+      delimiter.value = separators[0];
+      header.checked = true;
+      return '';
+    }
+
+    sample.addEventListener('input', () => {
+      issue = sample.value ? uiLabel('group.csvPending') : '';
+      refresh();
+    });
+    file.addEventListener('change', async () => {
+      const chosen = file.files[0];
+      file.value = '';
+      if (!chosen) return;
+      panel.inert = true;
+      sample.value = '';
+      issue = t('common.busy');
+      refresh();
+      try {
+        if (chosen.size > 1024) throw Error();
+        const bytes = await chosen.arrayBuffer();
+        const text = new TextDecoder('utf-8', {fatal:true, ignoreBOM:true}).decode(bytes);
+        issue = applySample(text);
+      } catch {
+        issue = uiLabel('group.csvSampleSize');
+      } finally {
+        panel.inert = false;
+        refresh();
+      }
+    });
 
     function prepare(picked, result) {
       preview.textContent = '';
+      if (issue) {
+        result.textContent = issue;
+        return null;
+      }
       const order = columns.map(select => select.value);
       const fields = order.filter(Boolean);
       const separator = delimiter.value;
-      const headings = header.checked;
-      if (!delimiters.has(separator) || !fields.includes('host') || !fields.includes('port') ||
-          new Set(fields).size !== fields.length || fields.some((key, i) => key !== order[i] || !names.includes(key))) {
+      const headings = header.checked ? fields.map(key => titles.get(key) || key) : null;
+      if (!delimiters.has(separator) || !validFields(fields) || fields.some((key, i) => key !== order[i])) {
         result.textContent = uiLabel('group.csvInvalid');
         return null;
       }
+      if (headings) preview.textContent = headings.join(separator);
       if (fields.includes('country')) {
         const missing = picked.filter(item => !item.country);
         if (missing.length) {
@@ -589,7 +686,7 @@
       // Only fixed ASCII tokens, numeric ports, generic aliases and two-letter
       // country codes can reach this writer. No free text or CSV metacharacters.
       const render = rows => {
-        const lines = headings ? [fields.join(separator)] : [];
+        const lines = headings ? [headings.join(separator)] : [];
         for (const {port, country} of rows) {
           const values = {port, country, host:'127.0.0.1', scheme:'http', name:'Local ' + port};
           lines.push(fields.map(key => values[key]).join(separator));
@@ -597,10 +694,11 @@
         return lines.join('\r\n') + '\r\n';
       };
       preview.textContent = render([{port:picked[0].selection.port, country:picked[0].country}]);
-      return rows => {
+      return async rows => {
         if (rows.some((row, i) => row.country !== picked[i].country) ||
             new Set(rows.map(row => row.port)).size !== rows.length) throw Error();
-        return new Blob([render(rows)], {type:'text/csv;charset=utf-8'});
+        const blob = new Blob([render(rows)], {type:'text/csv;charset=utf-8'});
+        return await checkCsv(blob, fields, headings, separator, rows) ? blob : null;
       };
     }
     return {panel, prepare};
@@ -626,7 +724,7 @@
       includeExit.type = 'checkbox';
       includeExit.name = 'include_exit';
       includeExit.autocomplete = 'off';
-      const csv = csvMode ? csvSettings() : null;
+      const csv = csvMode ? csvSettings(refresh) : null;
       const selected = () => items.filter(item => item.check.checked);
       const save = button(csv ? uiLabel('group.csvSave') : uiLabel('group.browserSave'), async () => {
         const picked = selected();
@@ -663,7 +761,13 @@
             return {id, name, country, host, port, scheme, exit_ip};
           });
           if (csv) {
-            await saveAsFallback(toCsv(groups), 'workbench-group-ports.csv');
+            const blob = await toCsv(groups);
+            if (!current()) return;
+            if (!blob) {
+              result.textContent = uiLabel('group.csvReadError');
+              return;
+            }
+            await saveAsFallback(blob, 'workbench-group-ports.csv');
           } else {
             await saveAsFallback(new Blob([JSON.stringify({schema:doc.schema, groups}, null, 2) + '\n'],
               {type:'application/json'}), 'workbench-browser-groups.json');
@@ -691,11 +795,14 @@
       } else if (items.length) {
         list.append(node('label', 'check-label', includeExit, uiLabel('group.browserExit')));
       }
-      list.addEventListener('change', () => {
+      function refresh() {
+        if (!current() || list.inert) return;
         save.disabled = csv ? !csv.prepare(selected(), result) : !selected().length;
-      });
+      }
+      list.addEventListener('change', refresh);
       const waiting = document.activeElement === close;
-      view.replaceChildren(node('h3', '', title), result, list, node('div', 'button-row', save, close));
+      view.replaceChildren(node('h3', '', title), ...(csv ? [list, result] : [result, list]),
+        node('div', 'button-row', save, close));
       if (waiting) (items[0]?.check || close).focus();
     } catch {
       if (current()) result.textContent = stale();

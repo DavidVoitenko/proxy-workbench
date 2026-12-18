@@ -22,6 +22,7 @@ submit jobs. The key must cover the selected collection.
 | Submit a job | `jobs.submit` |
 | Read progress or job events | `jobs.read` |
 | Pause, resume, cancel or retry | `jobs.control` |
+| Filter published results by confirmed stability | `read.results` and `read.results.detail` |
 | Stream individual results | `jobs.read`, `read.results` and `read.results.detail` |
 
 For an older application that reads a private HTTP collection through
@@ -1136,6 +1137,40 @@ atomically. On a local synthetic set of 2,000 rows, one reader's check
 dropped from about 70 µs to about 22 µs. With eight concurrent readers,
 throughput rose from about 4,000 to about 14,000 checks per second.
 `tests/test_publication_cost.py` checks the number of parses and loads.
+
+### List stable proxies
+
+Use `stable_only=true` on `GET /v1/results` with a key that has both
+`read.results` and `read.results.detail`. For example, list the fastest
+stable HTTP proxies in the current publication.
+
+```sh
+workbench_api -G "$base/results" --data-urlencode stable_only=true \
+  --data-urlencode protocol=http --data-urlencode sort=speed \
+  --data-urlencode include_age=false --data-urlencode limit=50
+```
+
+Workbench checks the last 10 confirmed outcomes within seven days, up
+to the published measurement time. At least five must be available,
+at least 80% must have passed, and the latest confirmed outcome must
+be a success less than 24 hours old. A check counts once across all
+targets and retries. Only a verified transfer counts as a pass. Definite
+proxy refusals and authentication failures count as failures. An outage
+at the target or an inconclusive attempt contributes neither.
+
+The filter uses local history for the exact published collection,
+profile revision, network and credential-free access. Scoped keys can
+use only observations attached to visible jobs. Missing history,
+ambiguous timestamps or a changed measurement can leave a proxy out.
+The server performs no new checks. Other filters, freshness and sorting
+still apply before pagination. `sort=stability` alone orders by latency
+jitter. Omitting `stable_only` or setting it to `false` skips the history
+read and needs only `read.results`.
+
+Keep the same filters when following `next_cursor`. If membership changes
+on any page, the ETag changes and an old cursor returns 409. Restart from
+the first page. A weekly cutoff or an expiring success can change the
+list even without a new publication.
 
 ### Poll results without downloading an unchanged page
 

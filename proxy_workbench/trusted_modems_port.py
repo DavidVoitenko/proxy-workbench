@@ -23,6 +23,7 @@ from .vpn_exits import VpnError
 
 
 _LOCAL = '127.0.0.1'
+_PATH_LOSS = {'mobile_path_mismatch', 'mobile_path_unavailable', 'network_ambiguous', 'manager_unavailable'}
 _AUTH = (b'HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm="proxy-workbench"\r\n'
          b'Connection: close\r\nContent-Length: 0\r\n\r\n')
 
@@ -41,11 +42,16 @@ def _ports(ports, slots):
     if type(ports) is not dict or ports.keys() != set(map(str, slots)):
         raise ValueError
     tokens, numbers = set(), set()
+    required = {'token', 'review', 'port', 'seconds', 'max_bytes'}
     for spec in ports.values():
-        if (type(spec) is not dict or spec.keys() != {'token', 'review', 'port', 'seconds', 'max_bytes'}
+        if (type(spec) is not dict or spec.keys() - {'resume_seconds'} != required
                 or not _limits(spec['port'], spec['seconds'], spec['max_bytes'])
                 or not _token(spec['token']) or spec['token'] in tokens or spec['port'] in numbers):
             raise ValueError
+        if 'resume_seconds' in spec:
+            window = spec['resume_seconds']
+            if type(window) is not int or not 1 <= window <= spec['seconds']:
+                raise ValueError
         _validate_review(spec['review'])
         tokens.add(spec['token'])
         if spec['port']:
@@ -270,6 +276,10 @@ async def _hello(reader, host):
     return header + raw
 
 
+class _Paused(Exception):
+    """End this connection while the observer checks for the original path."""
+
+
 class _Port:
     def __init__(self, slot, host, address, spec):
         self.slot, self.host, self.address = slot, host, address
@@ -279,6 +289,8 @@ class _Port:
         self.checking = asyncio.Lock()
         self.server = None
         self.ready = False
+        self.resume_seconds = spec.get('resume_seconds')
+        self.paused = asyncio.Event()
         self.stop = asyncio.Event()
         self.failure = None
         self.clients = {}
@@ -295,10 +307,18 @@ class _Port:
         # Other modems and their deadlines must not wait for its system bus.
         async with self.checking:
             self.require_active()
+            if self.paused.is_set():
+                raise _Paused
             if fresh or time.monotonic() >= self.next_read:
                 try:
                     await asyncio.to_thread(_route, self.slot, self.address, self.route)
                 except VpnError as exc:
+                    if self.resume_seconds and exc.code in _PATH_LOSS:
+                        self.pause_reason = exc.code
+                        self.pause_deadline = time.monotonic() + self.resume_seconds
+                        self.pause_wall = time.time() + self.resume_seconds
+                        self.paused.set()
+                        raise _Paused from None
                     self.failure = exc
                     self.stop.set()
                     raise
@@ -341,6 +361,8 @@ class _Port:
                 for task in tasks:
                     task.cancel()
                 await asyncio.gather(*tasks, return_exceptions=True)
+        except _Paused:
+            pass
         except VpnError as exc:
             self.failure = exc
             self.stop.set()
@@ -355,14 +377,14 @@ class _Port:
                 self.stop.set()
             for channel in (remote, writer):
                 if channel is not None:
-                    if self.stop.is_set() or self.remaining() <= 0:
+                    if self.stop.is_set() or self.paused.is_set() or self.remaining() <= 0:
                         channel.transport.abort()
                     else:
                         channel.close()
 
     def accept(self, reader, writer):
-        if (not self.ready or len(self.clients) >= 4 or self.stop.is_set() or self.remaining() <= 0
-                or (writer.get_extra_info('peername') or ('',))[0] != _LOCAL):
+        if (not self.ready or self.paused.is_set() or self.stop.is_set() or self.remaining() <= 0
+                or len(self.clients) >= 4 or (writer.get_extra_info('peername') or ('',))[0] != _LOCAL):
             writer.close()
             return
         task = asyncio.create_task(self.client(reader, writer))
@@ -385,35 +407,86 @@ class _Port:
         self.wall = time.time() + self.seconds
         self.next_read = time.monotonic() + 2
         self.ready = True
-        return dict(port=self.number, seconds=self.seconds, max_bytes=self.maximum)
+        details = dict(port=self.number, seconds=self.seconds, max_bytes=self.maximum)
+        if self.resume_seconds:
+            details['resume_seconds'] = self.resume_seconds
+        return details
+
+    async def disconnect(self):
+        # Cancellation can precede the first step of client(), before its
+        # finally clause can close this socket.
+        for task, writer in self.clients.items():
+            writer.transport.abort()
+            task.cancel()
+        await asyncio.gather(*self.clients, return_exceptions=True)
 
     async def close(self):
         self.stop.set()
         if self.server is not None:
             self.server.close()
-            # Cancellation can precede the very first step of client().
-            # Its finally clause then never runs, so close this side here.
-            for task, writer in self.clients.items():
-                writer.transport.abort()
-                task.cancel()
-            await asyncio.gather(*self.clients, return_exceptions=True)
+            await self.disconnect()
             await self.server.wait_closed()
             self.server = None
 
-    async def observe(self):
+    def require_window(self):
+        self.require_active()
+        if time.time() >= self.pause_wall or time.monotonic() >= self.pause_deadline:
+            raise TimeoutError
+
+    async def recover(self, report):
+        # Keep the loopback number reserved but reject every new client.
+        # Neither the original route nor the clock or allowance is replaced.
+        await self.disconnect()
+        self.require_active()
+        details = dict(selected=self.slot, port=self.number, used_bytes=self.budget.snapshot()['used_bytes'])
+        report(state='paused', reason=self.pause_reason, resume_seconds=self.resume_seconds, **details)
+        try:
+            async with asyncio.timeout(self.pause_deadline - time.monotonic()):
+                while True:
+                    await asyncio.sleep(min(2, self.resume_seconds / 2))
+                    self.require_window()
+                    try:
+                        await asyncio.to_thread(_route, self.slot, self.address, self.route)
+                    except VpnError as exc:
+                        if exc.code not in _PATH_LOSS:
+                            raise
+                        continue
+                    # A fresh, verified binding is necessary even if no client
+                    # has tried to dial. This probe never connects.
+                    self.require_window()
+                    with _bound(self.route):
+                        pass
+                    self.require_window()
+                    self.next_read = time.monotonic() + 2
+                    self.paused.clear()
+                    report(state='resumed', **details)
+                    return
+        except TimeoutError:
+            raise VpnError('mobile_resume_timeout') from None
+
+    async def observe(self, report):
         try:
             while not self.stop.is_set():
-                await asyncio.sleep(2)
-                await self.check()
-        except (TrafficLimit, VpnError):
+                try:
+                    await asyncio.wait_for(self.paused.wait(), 2)
+                except TimeoutError:
+                    try:
+                        await self.check()
+                    except _Paused:
+                        pass
+                if self.paused.is_set():
+                    await self.recover(report)
+        except TrafficLimit:
             pass
+        except VpnError as exc:
+            self.failure = exc
         except Exception:
             self.failure = VpnError('mobile_port_unavailable')
         finally:
             self.stop.set()
 
     async def serve(self, report, group):
-        observer = asyncio.create_task(self.observe())
+        observer = asyncio.create_task(self.observe(report))
         try:
             await asyncio.wait_for(self.stop.wait(), max(0, self.remaining()))
             reason = 'signal'
@@ -421,8 +494,8 @@ class _Port:
             reason = 'expired'
         finally:
             observer.cancel()
-            await self.close()
             await asyncio.gather(observer, return_exceptions=True)
+            await self.close()
         if self.failure:
             if not group:
                 raise self.failure

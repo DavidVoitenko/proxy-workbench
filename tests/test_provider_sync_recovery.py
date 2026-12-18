@@ -1,7 +1,6 @@
 """Prove Webshare refresh and confirmation boundaries without a live provider."""
 from contextlib import closing
 from dataclasses import replace
-import json
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -21,12 +20,14 @@ HOST = '192.0.2.23'
 
 
 def adapter_token(source):
-    from proxy_workbench import provider_decodo, provider_lists
+    from proxy_workbench import provider_decodo, provider_iproyal_residential, provider_lists
 
     if source == 'proxycheap':
         return provider_lists.credentials(KEY, 'secret')
     if source == 'decodo':
         return provider_decodo.credentials(KEY, 'fixture_user', PASSWORD)
+    if source == provider_iproyal_residential.SOURCE:
+        return provider_iproyal_residential.credentials(KEY, 'http')
     return KEY
 
 

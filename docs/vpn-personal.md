@@ -5,6 +5,37 @@ to the [private exit model](vpn-foundation.md). It works only with saved
 personal checks. It does not import public results, probe an endpoint, start
 a process or change a system setting.
 
+## Review a subscription’s original exits
+
+**Source checkout after 3.2.0b7.** Open **Sources → VPN setup** and
+choose **Refresh**. Under each active subscription, look at the expiry
+time of its oldest eligible check or the number of unavailable exits.
+The device can request a smaller list, but every original entry must
+still qualify when the server checks the grant. The [Android client’s update timer](vpn-subscription.md#refresh-a-remote-profile-in-sing-box-for-android)
+does not run checks in Desktop. Extending the subscription lifetime
+does not extend a measurement.
+
+1. Choose **Review original exits** next to the device ID. Workbench reads
+   the current grant again, checks the IDs, storage and revisions in
+   **My proxies**, and preselects only those entries. It makes no request
+   to a proxy or an external service.
+2. Review the target and select **Check selected**. The ordinary manual
+   check uses the target and traffic budget you chose. Start it only for
+   a service you control. A changed revision cancels the request.
+3. Refresh **VPN setup** after the check and read the new expiry. If an
+   entry was removed, locked, replaced or is in use, correct that problem
+   before reviewing again. The app does not substitute another entry.
+   A revoked grant must be issued again.
+
+The authenticated `status` response of `POST /api/personal/vpn-preview`
+includes `exit_checks` for served grants. `unavailable` counts original
+access revisions missing from the eligible list. When it is zero,
+`earliest_expiry` is the earliest check deadline in Unix seconds. Otherwise
+the deadline is null. The current age limit is 15 minutes. This is a
+snapshot. Expiry, quota, credential, policy and connection checks still
+apply to every delivery. Rechecking an entry never renews a grant or proves
+that a device imported the updated file.
+
 ## Integration
 
 Keep one pool per desk. Call its synchronous methods from the local application.

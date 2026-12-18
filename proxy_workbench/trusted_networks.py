@@ -689,7 +689,8 @@ def _parser():
     modems.add_argument('--preflight', type=int, nargs='+', action='extend', metavar='SLOT',
                         help='check routes and socket binding without connecting or opening listeners')
     modems.add_argument('--start-ports', type=int, nargs='+', action='extend', metavar='SLOT',
-                        help='serve reviewed Linux USB slots together (private JSON with per-slot credentials and limits)')
+                        help='serve reviewed Linux USB slots together (private JSON with per-slot credentials, '
+                             'limits and optional resume_seconds)')
     modems.add_argument('--require-review', action='store_true',
                         help='require a matching preflight review on stdin before starting a port or rechecking')
     modems.add_argument('--diagnostic-port', type=int, help='Linux loopback CONNECT port, 0 for automatic')
