@@ -351,6 +351,31 @@ Closing the browser tab does not stop the check. Quitting from the menu bar (or 
 
 **Scope and limits:** free proxy addresses can disappear or change without notice; a passing check applies to the targets and time measured, not every site or future connection. Country lookup needs the optional offline database, and anonymity classification needs a judge endpoint. The local gateway handles TCP through HTTP or SOCKS5; it does not support SOCKS5 UDP ASSOCIATE. Docker runs without the browser GUI.
 
+### Start from source after an update
+
+In the updated source folder, run `./Start.command --version` on macOS,
+`./run.sh --version` on Linux or `Start.bat --version` in Windows Command
+Prompt. This checks startup without opening the app. Omit `--version` to
+start normally.
+
+The launcher needs Python 3.11 or newer. It checks the packages pinned in
+`requirements.txt`, including SOCKS support and the native cryptography
+module. If they load at the required versions, startup skips pip even when
+`.venv/.dependencies-ready` is missing or outdated. Otherwise the launcher
+asks the environment’s pip to install the affected packages and their
+required dependencies. It reinstalls only packages that still fail the check.
+
+For offline repair, set `PIP_NO_INDEX=1` and set `PIP_FIND_LINKS` to a
+local wheel directory for your Python version, system and processor. Use a
+`file://` URI with spaces encoded as `%20` if needed. Keep both settings
+in the terminal where you run the launcher. If a wheel is missing, add it
+and retry. The launcher checks imports again before starting the app.
+
+If the environment’s Python or pip is broken, close the app, rename
+`.venv` to an unused name and run the launcher again with Python 3.11+
+installed. Keep the old environment until the new one works. Leave
+`data/` in place.
+
 ## 🧭 How it works
 
 ```mermaid
