@@ -129,6 +129,36 @@ use the same request, time and byte limits but never advance the cursor.
 Restarting with `--matches` requests a new snapshot even when all earlier
 measurements have been delivered. In Python use `matches=True`.
 
+### Select stable addresses from saved checks
+
+Add `--stable-only` to `--matches`, `--batch-matches` or `--snapshot-matches`.
+For example, to take two distinct stable addresses from two private jobs,
+run
+
+```sh
+./run.sh watch-jobs --job job-001 --job job-002 --snapshot-matches \
+  --stable-only --until-unique 2 --min-per-job 1 --sort latency
+```
+
+Only finished members of the approved queues can qualify. The API uses
+saved checks visible to your key for the same private collection, profile
+revision, network and access. It requires at least five confirmed checks
+in the last seven days, at least 80% passes among the latest ten and
+a latest confirmed result that passed less than 24 hours ago. Missing
+or ambiguous evidence can leave a shortfall. No new checks run.
+
+The filter applies before each queue goal, `--match-limit` and any union.
+It leaves progress and measurement events unchanged. A filtered selection
+includes `stable_only: true`. If present, `history_until` is the exclusive
+Unix time to refresh the selection, even an empty one. A past failure
+can age out and change the list. Check each measurement's `valid_until`
+separately. Only that deadline uses `--min-valid-seconds`.
+
+Use the same filter when resuming a saved wait. If the rating expires
+during delivery, discard the output marked by `matches_expired` and
+request a fresh snapshot. In Python pass `stable_only=True` to `watch_jobs`
+with a matches mode.
+
 ### Select by measured latency
 
 With either address option, add `--sort latency` to see the fastest

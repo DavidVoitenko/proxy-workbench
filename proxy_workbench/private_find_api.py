@@ -145,7 +145,7 @@ def submit(workbench, call, *, service=None):
 
 
 def matches(service, store, job, *, poll=None, sort=None, max_latency_ms=None, min_valid_seconds=0,
-            match_limit=None):
+            match_limit=None, stable_principal=None):
     """The response is a current verdict, never a copy of a stale job result."""
     if (job.kind not in ('run', 'recheck') or not job.scope.filters.get('find_request')
             or job.scope.filters.get('no_sources') is not True):
@@ -155,7 +155,8 @@ def matches(service, store, job, *, poll=None, sort=None, max_latency_ms=None, m
         robots = job.scope.filters.get('require_robots')
         result = private_find_advance.matches(service, store, job, poll=None if robots else poll,
                                               sort=sort, max_latency_ms=max_latency_ms,
-                                              min_valid_seconds=min_valid_seconds, match_limit=match_limit)
+                                              min_valid_seconds=min_valid_seconds, match_limit=match_limit,
+                                              stable_principal=stable_principal)
         if robots:
             from . import mcp_robots
             wb = engine.Workbench(service.data, conn=store._conn)
@@ -236,7 +237,8 @@ class _MatchPoll:
         until = min((item['valid_until'] for item in selection['items']), default=float('inf'))
         if self.call.query.get('stable_only'):
             # Stable reads store absolute time boundaries, independent of the requested TTL margin.
-            until = min(self.history_until, until - self.call.query.get('min_valid_seconds', 0))
+            until = min(selection.get('history_until', self.history_until),
+                        until - self.call.query.get('min_valid_seconds', 0))
         return self.tagged(result, self.key, selection['as_of'], until)
 
     def tagged(self, result, key, at, until):

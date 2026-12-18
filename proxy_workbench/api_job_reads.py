@@ -292,6 +292,11 @@ def _union_page(page, query):
                      found=found, missing=target - found, reused=0, items=[])
     else:
         union['ready'] = True
+    if query.get('stable_only'):
+        union['stable_only'] = True
+        cutoffs = [entry['history_until'] for entry in selections if 'history_until' in entry]
+        if cutoffs:
+            union['history_until'] = min(cutoffs)
     result = dict(page, items=progress, union=union)
     return apiv1.MatchRead(result, page.tag) if type(page) is apiv1.MatchRead else result
 
@@ -301,6 +306,8 @@ def _progress_matches(service, call, ids, collections, pools, previous):
 
     options = {key: call.query[key] for key in ('sort', 'max_latency_ms', 'min_valid_seconds', 'match_limit')
                if key in call.query}
+    if call.query.get('stable_only'):
+        options['stable_principal'] = call.principal
     if 'until_unique' in call.query:
         options.setdefault('match_limit', call.query['until_unique'])
     minimum = options.get('min_valid_seconds', 0)
@@ -371,8 +378,8 @@ def _progress_matches(service, call, ids, collections, pools, previous):
                     sample = old['matches']
                     copied.append(dict(sample, items=[dict(item) for item in sample['items']]))
                 at = service.clock()
-                if all(sample['as_of'] <= at and all(item['valid_until'] > at + minimum
-                                                     for item in sample['items']) for sample in copied):
+                if all(sample['as_of'] <= at < sample.get('history_until', float('inf'))
+                       and all(item['valid_until'] > at + minimum for item in sample['items']) for sample in copied):
                     for (row, _), sample in zip(selected, copied, strict=True):
                         sample['as_of'] = at
                         row['matches'] = sample
@@ -385,18 +392,24 @@ def _progress_matches(service, call, ids, collections, pools, previous):
             if saved is not None:
                 if saved['as_of'] > at:
                     raise apiv1.ApiError('E_CONFLICT_REVISION', status=409)
-                if all(entry['valid_until'] > at + minimum for entry in saved['items']):
+                if (at < saved.get('history_until', float('inf'))
+                        and all(entry['valid_until'] > at + minimum for entry in saved['items'])):
                     continue
             stable = False
             row['matches'] = private_find_api.matches(service, store, job, **options)
         check_deadline()
         at = service.clock()
-        until = float('inf')
+        history_until = until = float('inf')
         total = 0
         for row, _ in selected:
             saved = row['matches']
             if saved['as_of'] > at:
                 raise apiv1.ApiError('E_CONFLICT_REVISION', status=409)
+            history_until = min(history_until, saved.get('history_until', float('inf')))
+            if at >= history_until:
+                # A second crossing during refill cannot be repaired by
+                # dropping an item. A previously excluded address may win.
+                raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
             count = saved['found']
             collection_find._current(saved, at, min_valid_seconds=minimum)
             if saved['found'] < count:
@@ -409,6 +422,8 @@ def _progress_matches(service, call, ids, collections, pools, previous):
         if total > 1000:
             raise apiv1.field_error('match_limit', 'request at most 1000 matches across all jobs')
         if stable:
+            if call.query.get('stable_only'):
+                until = min(history_until, until - minimum)
             return batch.tagged(result, tuple(keys), at, until)
         return result
 
@@ -418,6 +433,8 @@ def detail(service, call, version=None):
 
     if not call.query.get('matches'):
         return _detail(service, call, version, None)
+    if call.query.get('stable_only') and call.principal.kind != 'api_key':
+        raise apiv1.ApiError('E_AUTH_PERMISSION', status=403)
     for permission in ('read.results', 'read.results.detail'):
         apiv1.require_permission(call.principal, permission, service.clock())
     if type(call) is not apiv1._MatchCall:
@@ -452,7 +469,8 @@ def _detail(service, call, version, poll, previous=None):
             answer['matches'] = private_find_api.matches(
                 service, store, job, poll=poll, sort=call.query.get('sort'),
                 max_latency_ms=call.query.get('max_latency_ms'),
-                min_valid_seconds=call.query.get('min_valid_seconds', 0))
+                min_valid_seconds=call.query.get('min_valid_seconds', 0),
+                stable_principal=call.principal if call.query.get('stable_only') else None)
             if answer['matches'] is None:
                 if previous is None:
                     if job.terminal:

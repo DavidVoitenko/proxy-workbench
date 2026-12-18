@@ -107,6 +107,8 @@ def _parser():
                        help='print one private snapshot for all selected jobs and exit')
     parser.add_argument('--match-limit', type=int, metavar='N',
                         help='with --snapshot-matches, cap each job at N selections (1 to 1000)')
+    parser.add_argument('--stable-only', action='store_true',
+                        help='with a matches mode, require a stable rating from visible saved checks')
     parser.add_argument('--sort', choices=('latency',),
                         help='with a matches mode, show lower measured latencies first and unknown timings last')
     parser.add_argument('--max-latency-ms', type=float, metavar='MS',
@@ -363,7 +365,7 @@ def _timestamp(value):
     return type(value) in (float, int) and 0 <= value < 2**53
 
 
-def _matches(detail, job, *, sort=None, max_latency_ms=None, min_valid_seconds=0):
+def _matches(detail, job, **filters):
     """Validate a private snapshot before emitting any part of it."""
     _require(detail.get('id') == job and detail.get('kind') in ('run', 'recheck'))
     scope = detail.get('scope')
@@ -373,8 +375,7 @@ def _matches(detail, job, *, sort=None, max_latency_ms=None, min_valid_seconds=0
              and flags['find_request'], 'unsupported_job')
     _require(all(detail.get(k) and detail[k] == scope.get(k)
                  for k in ('collection_id', 'profile_id', 'profile_revision')))
-    return _selection(detail.get('matches'), job, sort=sort, max_latency_ms=max_latency_ms,
-                      min_valid_seconds=min_valid_seconds)
+    return _selection(detail.get('matches'), job, **filters)
 
 
 def _match_items(rows, at, reused, *, sort=None, max_latency_ms=None):
@@ -407,7 +408,21 @@ def _match_items(rows, at, reused, *, sort=None, max_latency_ms=None):
     return items
 
 
-def _selection(snapshot, job, *, sort=None, max_latency_ms=None, min_valid_seconds=0):
+def _rating_fields(snapshot, stable_only):
+    if not stable_only:
+        return {}
+    # Never accept an ordinary list from a listener that ignored the filter.
+    _require(snapshot.get('stable_only') is True)
+    fields = dict(stable_only=True)
+    if snapshot['found'] or 'history_until' in snapshot:
+        until = snapshot.get('history_until')
+        _require(_timestamp(until) and snapshot['as_of'] < until)
+        _require(time.time() < until, 'matches_expired')
+        fields['history_until'] = until
+    return fields
+
+
+def _selection(snapshot, job, *, sort=None, max_latency_ms=None, min_valid_seconds=0, stable_only=False):
     _require(isinstance(snapshot, dict))
     rows, at = snapshot.get('items'), snapshot.get('as_of')
     found, missing, reused = (snapshot.get(k) for k in ('found', 'missing', 'reused'))
@@ -419,7 +434,8 @@ def _selection(snapshot, job, *, sort=None, max_latency_ms=None, min_valid_secon
     _require(at <= now, 'clock_rollback')
     current = [item for item in items if now + min_valid_seconds < item['valid_until']]
     return dict(type='matches', job_id=job, as_of=at, items=current, found=len(current),
-                missing=found + missing - len(current), reused=sum(item['reused'] for item in current))
+                missing=found + missing - len(current), reused=sum(item['reused'] for item in current),
+                **_rating_fields(snapshot, stable_only))
 
 
 def _events(raw, job, after):
@@ -791,7 +807,7 @@ def _private_progress(raw, job, position, output, previous, *, deadline=None, mi
     # A fresh read can change as_of alone. Retain no addresses between polls.
     while True:
         items = selection['items']
-        digest = apiv1.digest_of((items, selection['missing']))
+        digest = apiv1.digest_of((items, selection['missing'], selection.get('history_until')))
         line = _line(selection) if digest != previous else None
         expires = min((item['valid_until'] - min_valid_seconds for item in items), default=float('inf'))
         if deadline is not None:
@@ -804,6 +820,9 @@ def _private_progress(raw, job, position, output, previous, *, deadline=None, mi
                 selection.update(items=live, found=len(live), missing=selection['missing'] + len(items) - len(live),
                                  reused=sum(item['reused'] for item in live))
                 continue
+        if 'history_until' in selection:
+            _require(time.time() < selection['history_until'], 'matches_expired')
+            expires = min(expires, selection['history_until'])
         if line is not None:
             _write(output, line)
         return {job: info}, digest, expires
@@ -820,6 +839,7 @@ def _deliver_matches(raw, job, position, output, target, minimum, deadline, chec
         _require(asyncio.get_running_loop().time() < deadline, 'time_limit')
         now = time.time()
         _require(selection['as_of'] <= now, 'clock_rollback')
+        _require(now < selection.get('history_until', math.inf), 'matches_expired')
         return now + minimum
 
     items = selection['items']
@@ -865,7 +885,7 @@ async def _watch(reader, ids, positions, save, output, mode, wait_s, matches=Fal
             # Never park all slots in long polls while other jobs are queued.
             # Also force a fresh snapshot if the local cutoff passed on a 304.
             wait = wait_s
-            if reader.slots and tag:
+            if (reader.slots or filters.get('stable_only')) and tag:
                 wait = min(wait, expires - time.time())
                 if wait <= 0:
                     tag = None
@@ -988,15 +1008,16 @@ def _union_rows(page, batch, filters, minimum, limit, target, min_per_job):
     _require(type(ready) is bool and type(rows) is list and _timestamp(stamp)
              and all(map(_number, (found, missing, reused))) and found + missing == target)
     _require(stamp <= time.time(), 'clock_rollback')
+    rating = _rating_fields(union, filters.get('stable_only'))
     groups = {entry['job_id']: entry for entry in batch}
     for entry in batch:
-        entry.update(as_of=stamp, items=[], found=0, missing=0)
+        entry.update(as_of=stamp, items=[], found=0, missing=0, **rating)
     if not ready:
         # A quota conflict alone can prevent selection even with N distinct candidates.
         _require(not rows and not reused and (missing or min_per_job))
         return []
     _require(not missing and len(rows) == target)
-    items = _match_items(rows, stamp, reused, **filters)
+    items = _match_items(rows, stamp, reused, sort=filters.get('sort'), max_latency_ms=filters.get('max_latency_ms'))
     for row, item in zip(rows, items, strict=True):
         job = row.get('job_id')
         _require(type(job) is str and job in groups and 'country' in row
@@ -1041,6 +1062,7 @@ def _snapshot_rows(raw, ids, filters, minimum, limit, *, unique=False, union_tar
 def _deliver_snapshot(batch, sink, minimum, deadline, target, *, refill=False, checkpoint=None,
                       unique=False, sort=None, aged=False, min_per_job=0, compact=False):
     stamp = batch[0]['as_of']
+    history_until = min(item.get('history_until', math.inf) for item in batch)
 
     def checked_time():
         if checkpoint:
@@ -1048,11 +1070,14 @@ def _deliver_snapshot(batch, sink, minimum, deadline, target, *, refill=False, c
         _require(asyncio.get_running_loop().time() < deadline, 'time_limit')
         now = time.time()
         _require(now >= stamp, 'clock_rollback')
+        _require(now < history_until, 'matches_expired')
         return now
 
     while True:
         if unique:
             record = _unique_matches(batch, target, sort, min_per_job)
+            if record and batch[0].get('stable_only'):
+                record.update(stable_only=True, history_until=history_until)
         elif not target or all(item['found'] == target for item in batch):
             record = dict(type='matches.snapshot', as_of=stamp, jobs=batch)
         else:
@@ -1060,7 +1085,7 @@ def _deliver_snapshot(batch, sink, minimum, deadline, target, *, refill=False, c
         line = _line(record) if record else None
         now = checked_time()
         expired = False
-        expires = float('inf')
+        expires = history_until
         for item in batch:
             live = [row for row in item['items'] if row['valid_until'] > now + minimum]
             if len(live) != item['found']:
@@ -1465,7 +1490,8 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                      max_requests=120, max_events=1000, max_bytes=8 * 1024**2, retries=3, output=None,
                      until_matches=None, min_valid_seconds=None, sort=None, max_latency_ms=None,
                      match_checkpoint=None, resume_matches=None, batch_matches=False,
-                     snapshot_matches=False, match_limit=None, until_unique=None, min_per_job=None, eta=False):
+                     snapshot_matches=False, match_limit=None, until_unique=None, min_per_job=None, eta=False,
+                     stable_only=False):
     """Watch forecasts, stream events or explicitly select private addresses."""
     ids = _job_ids(job_ids)
     _require(type(eta) is bool, 'invalid_arguments')
@@ -1478,9 +1504,13 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
              'invalid_arguments')
     if match_limit is not None:
         _require(snapshot_matches and type(match_limit) is int and 1 <= match_limit <= 1000, 'invalid_limit')
+    _require(type(stable_only) is bool, 'invalid_arguments')
     if not (matches or batch_matches or snapshot_matches):
-        _require(sort is None and max_latency_ms is None and min_valid_seconds is None, 'invalid_arguments')
+        _require(sort is None and max_latency_ms is None and min_valid_seconds is None and not stable_only,
+                 'invalid_arguments')
     filters = _match_filters(sort, max_latency_ms, 0 if min_valid_seconds is None else min_valid_seconds)
+    if stable_only:
+        filters['stable_only'] = True
     if until_unique is not None:
         _require(snapshot_matches and until_matches is None, 'invalid_arguments')
         match_limit = _union_limit(ids, until_unique, match_limit, min_per_job)
@@ -1511,6 +1541,8 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                 file = stack.enter_context(_private_file(path))
                 options = [ids, api_port, format, wait_s, max_events, until_matches, min_valid_seconds or 0,
                            sort, float(max_latency_ms) if max_latency_ms is not None else None]
+                if stable_only:
+                    options.append('stable-only')
                 if until_unique is not None:
                     options.extend(['until-unique', until_unique, match_limit])
                 if min_per_job is not None:

@@ -550,13 +550,20 @@ def _short_pages(conn, queues, condition, params, identity, valid_after, poll_at
             yield queue, pages.get(queue.id)
 
 
+def result_scope(job, config):
+    return core.Scope(job.collection_id, job.profile_id, job.profile_revision, engine.snapshot_network(config))
+
+
 def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sort=None, max_latency_ms=None,
-             min_valid_seconds=0):
+             min_valid_seconds=0, ratings=None):
     """Share only request-local policy and schema checks across verified queues."""
-    identity = core.Scope(job.collection_id, job.profile_id, job.profile_revision, engine.snapshot_network(config))
+    identity = result_scope(job, config)
     policy, denylist = quick_find._policy(wb, config, minimum)
     current = tuple(db.primary_key(wb.conn, 'results')) == db.RESULTS_KEY
-    if poll is not None and poll.unchanged(wb, identity, policy, minimum, geo, denylist, min_valid_seconds,
+    # Stable validators already include the measurement margin as an absolute
+    # cutoff. Subtracting it from the independent rating window would age it twice.
+    margin = min_valid_seconds if ratings is None else 0
+    if poll is not None and poll.unchanged(wb, identity, policy, minimum, geo, denylist, margin,
                                            current=current):
         return None
     condition, params = _member_query(wb.conn, job, geo)
@@ -567,7 +574,8 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sor
     fastest = sort == 'latency'
     timing = fastest or max_latency_ms is not None
 
-    admissions = getattr(poll, 'admissions', None) if current else None
+    # A shared projection omits the lifetime evidence needed for a rating.
+    admissions = getattr(poll, 'admissions', None) if current and ratings is None else None
     if admissions is not None and denylist is not None:
         # Only the built-in empty list has a provably inert callback. A
         # local rule file can change between jobs without a database commit.
@@ -577,8 +585,16 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sor
             admissions = None
 
     def matches(queue, selected, window):
-        for row in quick_find._matches(wb, identity, selected, policy, denylist, minimum, now, window, queue.id,
-                                       poll=poll, include_latency=timing, admissions=admissions):
+        rows = quick_find._matches(wb, identity, selected, policy, denylist, minimum, now, window, queue.id,
+                                   poll=poll, include_latency=timing, admissions=admissions, ratings=ratings)
+        if ratings is not None:
+            # One bounded page of admitted winners. Rate before counting,
+            # truncating or deciding a latency shortlist is sufficient.
+            rows = list(rows)
+            stable = ratings.select(window[1])
+            rows = [row for row in rows if db.endpoint_id(row['proxy']) in stable]
+            stable.clear()
+        for row in rows:
             if row['valid_until'] <= valid_after:
                 continue
             if max_latency_ms is None or row.get('latency_ms', math.inf) <= max_latency_ms:
@@ -621,7 +637,7 @@ def accepted(wb, job, queues, config, minimum, now, geo, want, *, poll=None, sor
                                          first=limit if current and not fastest else 64,
                                          maximum=None if fastest else max_latency_ms,
                                          poll_at=now if poll is not None else None):
-            if (timing or min_valid_seconds) and not current:
+            if (timing or min_valid_seconds or ratings is not None) and not current:
                 selected = _legacy_selection(wb, queue, identity, policy, now, selected, window)
             for row in matches(queue, selected, window):
                 count += 1

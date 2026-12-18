@@ -53,8 +53,29 @@ def _chain(store, job, marker):
             raise conflict()
 
 
+def _approved(store, queues, principal):
+    """Check each frozen private input before rating any of its saved members."""
+    for queue in queues:
+        scope = queue.scope
+        if (queue.profile_id, queue.profile_revision) != (scope.profile_id, scope.profile_revision):
+            raise conflict()
+        pool = scope.filters.get('pool_id')
+        if principal.pools and pool is not None and pool not in principal.pools:
+            raise conflict()
+        cap = queue.scope.budgets.get('max_items', 5000)
+        if type(cap) is not int or not 1 <= cap <= 5000:
+            raise conflict()
+        rows = store._conn.execute("""SELECT item_id,endpoint_id,access_id,access_revision
+                                      FROM job_item WHERE job_id=? ORDER BY rowid LIMIT ?""", (queue.id, cap + 1))
+        rows.row_factory = None
+        digest, size = jobs._digest_rows(queue.kind, queue.scope, rows)
+        if digest != queue.input_digest or size > cap:
+            raise conflict()
+        yield queue
+
+
 def matches(service, store, job, *, poll=None, sort=None, max_latency_ms=None, min_valid_seconds=0,
-            match_limit=None):
+            match_limit=None, stable_principal=None):
     marker = _marker(store, job.id)
 
     def select(at, validator):
@@ -67,9 +88,12 @@ def matches(service, store, job, *, poll=None, sort=None, max_latency_ms=None, m
                 if type(want) is not int or not 1 <= want <= 1000:
                     raise conflict()
                 want = min(want, match_limit)
+            if stable_principal is not None:
+                history = _approved(store, (job,) if history is None else history, stable_principal)
             return collection_find._results(
                 service, store._conn, job, now=at, poll=validator, history=history, want=want,
-                sort=sort, max_latency_ms=max_latency_ms, min_valid_seconds=min_valid_seconds)
+                sort=sort, max_latency_ms=max_latency_ms, min_valid_seconds=min_valid_seconds,
+                stable_principal=stable_principal)
         except jobs.JobNotFound:
             raise conflict() from None
 
@@ -79,15 +103,22 @@ def matches(service, store, job, *, poll=None, sort=None, max_latency_ms=None, m
         return None
     size = result['found']
     at = service.clock()
+    if stable_principal is not None and at < now:
+        raise conflict()
     current = collection_find._current(result, at, min_valid_seconds=min_valid_seconds)
-    if at < now or current['found'] != size:
+    if at < now or current['found'] != size or at >= current.get('history_until', math.inf):
         if poll is not None:
             poll.stable = False
-        # A latency winner can expire during ranking even without a TTL
-        # margin. Refill a filtered list once in the same snapshot. Never
-        # turn a clock rollback into an approval or start another check.
-        if at > now and (min_valid_seconds or max_latency_ms is not None or sort == 'latency'):
-            return collection_find._current(select(at, None), service.clock(), min_valid_seconds=min_valid_seconds)
+        # Even an empty list can gain a winner when an old refusal ages out.
+        # Refill a filtered list once on the pinned snapshot. A second rating
+        # change during the read cannot be fixed by dropping expired items.
+        if at > now and (stable_principal is not None or min_valid_seconds
+                         or max_latency_ms is not None or sort == 'latency'):
+            current = select(at, None)
+            stamp = service.clock()
+            if stable_principal is not None and not at <= stamp < current.get('history_until', math.inf):
+                raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
+            return collection_find._current(current, stamp, min_valid_seconds=min_valid_seconds)
     return current
 
 
