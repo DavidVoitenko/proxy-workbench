@@ -154,6 +154,7 @@ def _plan(args, windows=None, *, review_seed=None, connect_attempts=1):
         values += ('windows-stdio',)
     if hasattr(args, 'host_review'):
         values += ('temporary-host-v1', args.host_review)
+        plan['receipt_key'] = hmac.digest(binding, b'workbench-ssh-host-receipt-v1', 'sha256')
     if getattr(args, 'check_https', False):
         values += ('GET / HTTPS 200',)
     if connect_attempts > 1:

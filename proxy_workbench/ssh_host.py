@@ -10,6 +10,7 @@ import html
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import shlex
 import threading
@@ -39,6 +40,14 @@ class _HostParser(ssh_port._Parser):
                 options.ssh_port = 22
             if options.seconds is None:
                 options.seconds = 600
+        launch = (options.core_archive, options.tls_name, options.output, options.port, options.https_port)
+        if options.check_closure is not None:
+            _require(len(options.check_closure) == 1 and all(v is None for v in launch))
+            _require(not (options.check_nodes or options.confirm_credentials or options.confirm_deploy))
+            options.check_closure = options.check_closure[0]
+            options.port = 0
+        else:
+            _require(all(launch) and not options.confirm_check)
         return options
 
 
@@ -52,14 +61,18 @@ def parser():
         manual.add_argument('--' + name, metavar=label, help='required without --saved')
     manual.add_argument('--ssh-port', type=int, help='default 22')
     manual.add_argument('--seconds', type=int, help='30–3600, default 600')
+    result.add_argument('--check-closure', action='append', metavar='RECEIPT',
+                        help='check only one prior session with the same SSH profile, without hosting')
+    result.add_argument('--confirm-check', action='store_true', help='approve the read-only closure check')
+    launch = result.add_argument_group('Required for hosting (omit with --check-closure)')
     for name, label in (('core-archive', 'TAR_GZ'), ('tls-name', 'HOSTNAME'), ('output', 'NEW_DIR')):
-        result.add_argument('--' + name, metavar=label, required=True)
-    result.add_argument('--port', required=True, type=int, help='same port for UDP and TCP on the Linux host')
-    result.add_argument('--https-port', required=True, type=int, help='separate HTTPS subscription port')
+        launch.add_argument('--' + name, metavar=label)
+    launch.add_argument('--port', type=int, help='same port for UDP and TCP on the Linux host')
+    launch.add_argument('--https-port', type=int, help='separate HTTPS subscription port')
     result.add_argument('--check-nodes', action='store_true',
                         help='also authorize one HTTPS HEAD / per node through installed Mihomo before export')
     result.add_argument('--data', type=Path)
-    result.add_argument('--confirm-owner', action='store_true', help='approve this host and the one HTTPS service')
+    result.add_argument('--confirm-owner', action='store_true', help='approve the reviewed account and requested action')
     result.add_argument('--confirm-deploy', action='store_true', help='transfer and run the verified core over SSH')
     result.add_argument('--confirm-credentials', action='store_true', help='publish credentials in private client files')
     result.add_argument('--confirm', metavar='REVIEW')
@@ -79,9 +92,11 @@ def _archive(value):
 
 def _policy(args):
     deny = proxytool.load_local_denylist(args.data)
-    host, _, target = args.allow.partition('=')
-    peers = [(args.server, args.ssh_port), (host, 443), (target.partition(':')[0], 443)]
-    peers += [(name, port) for name in (args.tls_name, args.server) for port in (args.port, args.https_port)]
+    peers = [(args.server, args.ssh_port)]
+    if not args.check_closure:
+        host, _, target = args.allow.partition('=')
+        peers += [(host, 443), (target.partition(':')[0], 443)]
+        peers += [(name, port) for name in (args.tls_name, args.server) for port in (args.port, args.https_port)]
     _require(not deny.error and not deny.invalid and not any(
         deny.match(f'https://{name}:{port}') for name, port in peers), 'local_policy')
     return deny.digest
@@ -142,6 +157,8 @@ def _command(args, plan, folder):
         command = [ssh_port._SSH, '-F', '/dev/null', *options, args.server]
     # Only the fixed program enters the remote command. No paths, service
     # names, credentials or options supplied by the user are shell fragments.
+    if args.check_closure:
+        return [*command, 'exec /usr/bin/python3 -I -B -u -c ' + shlex.quote(ssh_host_worker.CHECK_CLOSURE)]
     return [*command, 'exec /usr/bin/python3 -I -u -c ' + shlex.quote(ssh_host_worker.PROGRAM)]
 
 
@@ -198,22 +215,99 @@ def _check_nodes(data, folder, raw, site, expected, stop):
     return dict(checks=rows, preferred_row=next(row['row'] for row in rows if row['result'] == 'passed'))
 
 
-async def _session(args, plan, arch, blob, output, parent, folder, policy):
-    settings, raw = _settings(args, plan, arch)
-    files = _files(settings, raw)
+def _receipt(args, plan, session):
+    # The receipt identifies one execution. It cannot authorize SSH or be
+    # reused as a launch/inspection review, even for this same profile.
+    scope = [session, args.server, args.ssh_port, args.user, plan['fingerprint'],
+             args.saved, args.allow, args.seconds]
+    tag = hmac.digest(plan['receipt_key'], json.dumps(scope).encode(), 'sha256').hex()
+    return f'hc1.{session}.{tag}'
+
+
+def _validate(args, plan, policy):
+    _require(ssh_port._same(plan) and _policy(args) == policy, 'review_changed')
+
+
+async def _spawn(args, plan, folder, policy):
     command = _command(args, plan, folder)
     windows = plan['windows']
-
-    def validate():
-        _require(ssh_port._same(plan) and _policy(args) == policy, 'review_changed')
-
-    validate()
+    _validate(args, plan, policy)
     options = (dict(cwd=str(windows.exe.parent), creationflags=0x08000000,
                     env={'SystemRoot': str(windows.exe.parents[2])}) if windows else
                dict(cwd=folder, env={'HOME': str(folder), 'PATH': '/usr/bin:/bin'}, start_new_session=True))
-    proc = await asyncio.create_subprocess_exec(*command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                                stderr=subprocess.DEVNULL, close_fds=True, limit=4096, **options)
-    ready = closed = False
+    return await asyncio.create_subprocess_exec(*command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                                 stderr=subprocess.DEVNULL, close_fds=True, limit=4096, **options)
+
+
+async def _kill(proc):
+    if proc.returncode is None:
+        with suppress(ProcessLookupError):
+            proc.kill()
+        with suppress(TimeoutError):
+            await asyncio.wait_for(proc.wait(), 2)
+
+
+async def _inspect(args, plan, folder, policy, session):
+    proc = await _spawn(args, plan, folder, policy)
+    try:
+        async with asyncio.timeout(18):
+            _validate(args, plan, policy)
+            proc.stdin.write(session.encode('ascii'))
+            await proc.stdin.drain()
+            proc.stdin.close()
+            expected = f'closed {session}\n'.encode('ascii')
+            _require(await proc.stdout.readline() == expected and not await proc.stdout.read(1)
+                     and await proc.wait() == 0, 'cleanup_unconfirmed')
+            _validate(args, plan, policy)
+    except VpnError:
+        raise
+    except (OSError, ValueError):
+        raise VpnError('cleanup_unconfirmed') from None
+    finally:
+        await _kill(proc)
+
+
+def _check_closure(args, windows, saved_profile):
+    match = re.fullmatch(r'hc1\.([a-f0-9]{32})\.[a-f0-9]{64}', args.check_closure)
+    _require(match, 'invalid_receipt')
+    session = match[1]
+    policy = _policy(args)
+    args.host_review = ('check-closure-v1', args.check_closure, args.saved,
+                        str(args.data.resolve()), policy, saved_profile[1:] if args.saved else None,
+                        hashlib.sha256(ssh_host_worker.CHECK_CLOSURE.encode()).hexdigest())
+    plan = _profile_plan(args, windows, saved_profile)
+    _require(hmac.compare_digest(_receipt(args, plan, session), args.check_closure), 'invalid_receipt')
+    if args.confirm is None:
+        _require(not (args.confirm_check or args.confirm_owner))
+        print(json.dumps(dict(state='preview', action='check_closure', session=session,
+                              host_fingerprint=plan['fingerprint'], server=args.server, user=args.user,
+                              ssh_port=args.ssh_port, **({'profile': args.saved} if args.saved else {}),
+                              read_only=True, confirm=plan['review'], system_routes=False)))
+        return 0
+    _require(args.confirm_owner and args.confirm_check, 'confirmation_required')
+    try:
+        with tempfile.TemporaryDirectory(prefix='pwb-ssh-host-') as temp:
+            asyncio.run(_inspect(args, plan, Path(temp).resolve(), policy, session))
+    except KeyboardInterrupt:
+        print(json.dumps(dict(state='interrupted', cleanup_confirmed=False, system_routes=False)))
+        return 130
+    print(json.dumps(dict(state='closed', session=session, cleanup_confirmed=True,
+                          read_only=True, system_routes=False)))
+    return 0
+
+
+async def _session(args, plan, arch, blob, output, parent, folder, policy):
+    settings, raw = _settings(args, plan, arch)
+    session = settings['session'] = secrets.token_hex(16)
+    receipt = _receipt(args, plan, session)
+    files = _files(settings, raw)
+
+    def validate():
+        _validate(args, plan, policy)
+
+    proc = await _spawn(args, plan, folder, policy)
+    transferred = False
+    closed = None
     try:
         async with asyncio.timeout(120):
             validate()
@@ -222,10 +316,13 @@ async def _session(args, plan, arch, blob, output, parent, folder, policy):
                 # The remote worker cannot launch the core with a partial archive.
                 if args.saved and start:
                     _require(ssh_port._same(plan), 'review_changed')
+                transferred = start + 256 * 1024 >= len(blob)
                 proc.stdin.write(blob[start:start + 256 * 1024])
                 await proc.stdin.drain()
-            _require(await proc.stdout.readline() == b'ready\n', 'host_start_failed')
-        ready = True
+            line = await proc.stdout.readline()
+            if line != b'ready\n':
+                closed = line == b'closed\n'
+                raise VpnError('host_start_failed')
         start = time.monotonic()
         validate()
         try:
@@ -248,7 +345,7 @@ async def _session(args, plan, arch, blob, output, parent, folder, policy):
                 stop.set()
         live()
         device_bundle._publish(output, parent, files, live)
-        print(json.dumps(dict(state='serving', nodes=2, seconds=args.seconds, **checks,
+        print(json.dumps(dict(state='serving', nodes=2, seconds=args.seconds, receipt=receipt, **checks,
                               subscription_sha256=hashlib.sha256(settings['body'].encode('ascii')).hexdigest(),
                               system_routes=False)), flush=True)
         async with asyncio.timeout(args.seconds + 12):
@@ -259,25 +356,27 @@ async def _session(args, plan, arch, blob, output, parent, folder, policy):
                     validate()
                     continue
                 closed = line == b'closed\n'
-                _require(closed and await proc.wait() == 0, 'host_disconnected')
                 break
-        print(json.dumps(dict(state='closed', system_routes=False)), flush=True)
     finally:
-        proc.stdin.close()
         try:
+            proc.stdin.close()
             async with asyncio.timeout(8):
-                if ready and not closed:
+                if transferred and closed is None:
                     closed = await proc.stdout.readline() == b'closed\n'
+                if closed:
+                    closed = len(await proc.stdout.read(1)) == 0
                 status = await proc.wait()
-        except (OSError, TimeoutError, ValueError):
-            if proc.returncode is None:
-                with suppress(ProcessLookupError):
-                    proc.kill()
-                with suppress(TimeoutError):
-                    await asyncio.wait_for(proc.wait(), 2)
-            raise VpnError('cleanup_unconfirmed') from None
-        if ready and (not closed or status):
+        except (OSError, ValueError):
+            await _kill(proc)
+            status = -1
+        if transferred and (not closed or status):
+            print(json.dumps(dict(state='cleanup_unconfirmed', receipt=receipt, cleanup_confirmed=False,
+                                  system_routes=False)), flush=True)
             raise VpnError('cleanup_unconfirmed')
+        if transferred:
+            args.closed_session = session
+    print(json.dumps(dict(state='closed', session=session, cleanup_confirmed=True,
+                          system_routes=False)), flush=True)
 
 
 def _saved_profile(args, windows):
@@ -295,10 +394,22 @@ def _saved_profile(args, windows):
     return saved, stamps, (str(bookmarks.path), stamp)
 
 
+def _profile_plan(args, windows, saved_profile):
+    plan = ssh_port._plan(args, windows)
+    if saved_profile:
+        saved, stamps, bookmark = saved_profile
+        plan['stamps'] += stamps
+        _require(saved == dict(ssh_port_saved.binding(args, plan), https=saved['https']), 'review_changed')
+        plan['stamps'] += (bookmark,)
+        _require(ssh_port._same(plan), 'review_changed')
+    return plan
+
+
 def _run(args, windows=None):
     args.data = args.data or paths.default_data()
-    if args.saved:
-        saved, stamps, bookmark = _saved_profile(args, windows)
+    saved_profile = _saved_profile(args, windows) if args.saved else None
+    if args.check_closure is not None:
+        return _check_closure(args, windows, saved_profile)
     _require(30 <= args.seconds <= 3600 and 1024 <= args.port <= 65535 and 1024 <= args.https_port <= 65535
              and len({args.ssh_port, args.port, args.https_port}) == 3)
     _require(len(args.tls_name) <= 140 and vpn_nodes.hostname(args.tls_name) == args.tls_name)
@@ -313,12 +424,10 @@ def _run(args, windows=None):
                         str(args.data.resolve()), service_check, args.tls_name, args.https_port,
                         hashlib.sha256(ssh_host_worker.PROGRAM.encode()).hexdigest())
     if args.saved:
-        args.host_review += ('saved-host-v1', args.saved, stamps, bookmark, archive_stamp)
-    plan = ssh_port._plan(args, windows)
+        args.host_review += ('saved-host-v1', args.saved, *saved_profile[1:], archive_stamp)
+    plan = _profile_plan(args, windows, saved_profile)
     if args.saved:
-        plan['stamps'] += stamps
-        _require(saved == dict(ssh_port_saved.binding(args, plan), https=saved['https']), 'review_changed')
-        plan['stamps'] += (bookmark, (str(path), archive_stamp))
+        plan['stamps'] += ((str(path), archive_stamp),)
         _require(ssh_port._same(plan), 'review_changed')
     _require(plan['address'] != args.server and plan['service'] == 443, 'invalid_destination')
     if args.confirm is None:
@@ -337,7 +446,9 @@ def _run(args, windows=None):
         with tempfile.TemporaryDirectory(prefix='pwb-ssh-host-') as temp:
             asyncio.run(_session(args, plan, arch, blob, output, parent, Path(temp).resolve(), policy))
     except KeyboardInterrupt:
-        print(json.dumps(dict(state='interrupted', system_routes=False)), flush=True)
+        session = getattr(args, 'closed_session', None)
+        print(json.dumps(dict(state='interrupted', cleanup_confirmed=session is not None,
+                              session=session, system_routes=False)), flush=True)
         return 130
     return 0
 

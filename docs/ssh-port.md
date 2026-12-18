@@ -826,14 +826,69 @@ can reveal the server, destination and user. The application does not
 print the generated passwords or the full URL. The server operator can
 read them and see the service traffic metadata.
 
-Press Ctrl+C to stop. The remote worker stops its core on SSH input
-closure or expiry, then removes the temporary directory. A network failure
-can delay this until the remote deadline. For `cleanup_unconfirmed`, check
-the dedicated account, listening ports and `session-` directories directly
-before starting again. A crashed supervisor or power loss can leave files
-behind. Local files and previously downloaded profiles are not erased.
-Revoke their use by stopping the server, remove old copies and use a
-fresh output directory and a new review for a new session.
+Keep the `receipt` from the `serving` message private. It identifies this
+one execution and grants no access. Press Ctrl+C to stop. The remote
+worker stops its core on SSH input closure or expiry, closes HTTPS and
+removes its own temporary files and directory. It then leaves an empty
+0600 file named `.closed-SESSION` in the private `.proxy-workbench-host`
+directory. The session ID is the middle field of the receipt. Each
+successful cleanup leaves one such file for later verification.
+
+Look for `cleanup_confirmed: true` in the `closed` message or in
+`interrupted` after Ctrl+C (exit 130). A network failure can delay
+shutdown until the remote deadline. A lost acknowledgement produces
+`cleanup_unconfirmed` (exit 2) with the receipt on standard output,
+including when the complete upload may have arrived before startup
+was acknowledged. Local files and downloaded profiles remain. Stop
+using them, remove old copies and choose a new output directory and
+review for each new session.
+
+### Verify one host session after a disconnect
+
+Use the original login, identity, pinned Ed25519 key and SSH profile.
+Set `RECEIPT` to the full `hc1.…` value from this run. For a saved
+profile, replace `files` with its original name.
+
+```sh
+set -- ssh-port host --saved files --data "${DATA:?}" --check-closure "${RECEIPT:?}"
+proxy-workbench "$@"
+```
+
+For manual hosting use the same manual profile, including any custom
+`--ssh-port` and `--seconds`, in place of `--saved files`.
+
+```sh
+set -- ssh-port host --server "${SERVER_IP:?}" --user "${SSH_USER:?}" \
+  --identity "${IDENTITY:?}" --server-key "${SERVER_KEY:?}" --seconds 600 \
+  --allow "${SERVICE_NAME:?}=${SERVICE_IP:?}:443" --data "${DATA:?}" \
+  --check-closure "${RECEIPT:?}"
+proxy-workbench "$@"
+```
+
+The preview is offline. Verify `action` is `check_closure`, `read_only`
+is true and the session ID, address, login, SSH port and host fingerprint
+match your records. Set `REVIEW` to this preview's new `confirm` value.
+Within five minutes, authorize one read-only SSH command.
+
+```sh
+proxy-workbench "$@" --confirm-owner --confirm-check --confirm "${REVIEW:?}"
+```
+
+A successful check returns `closed`, the session ID and
+`cleanup_confirmed: true`. The command checks only the metadata of the
+private host folder, this session's empty completion file and absence of
+its session directory. It never searches processes or ports, reads
+server credentials, starts a core, stops a process or deletes files.
+Use a trusted dedicated account. Anyone controlling it can alter its files.
+
+A running session, a lost completion file, leftover directory, broken SSH
+connection or unexpected reply cannot confirm closure. For
+`cleanup_unconfirmed`, allow the original deadline to pass and repeat the
+review and check. For `invalid_receipt`, verify the exact receipt and
+original profile. If the receipt was lost, the CLI was killed before it
+printed one, or closure remains uncertain, ask the server administrator to
+verify this session before relaunching. Keep its completion file for as
+long as you need to repeat the check.
 
 ### What the hosting check covered
 
@@ -850,8 +905,14 @@ In a separate run the guest rejected UDP to the service port. With
 HTTP 204. The subscription still worked. After the operator selected
 row 2, both HTTP CONNECT and SOCKS5 clients received 204.
 
-The Windows
-command was checked with simulated interfaces. A public VPS, real carrier
+A loopback-only Linux ARM64 guest ran three sessions on the same ports
+with temporary keys, OpenSSH and sing-box. A running session did not pass
+the check. Ctrl+C confirmed shutdown. Killing the local SSH client lost
+the acknowledgement, then the separate check confirmed that session's
+cleanup. An unexpected file in the third workspace remained untouched
+and prevented confirmation.
+
+The Windows command was checked with simulated interfaces. A public VPS, real carrier
 network and phone import were not tested.
 
 ## Failure and verification scope

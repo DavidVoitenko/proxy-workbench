@@ -12,26 +12,12 @@ ARCHIVES = {
     'amd64': (32066841, '24cadd90f6907ea0c5786a7dd61a3bfc1aa6b6fd0c4455fcf8737b57f6018f33'),
 }
 
-PROGRAM = f'VERSION = {VERSION!r}\nARCHIVES = {ARCHIVES!r}\n' + r'''
-import contextlib
-import ctypes
-import hashlib
-import hmac
-import io
-import json
+_SESSION = r'''
 import os
 from pathlib import Path
-import platform
-import select
-import signal
-import socket
-import ssl
+import re
 import stat
-import subprocess
 import sys
-import tarfile
-import tempfile
-import time
 
 
 def require(ok):
@@ -39,30 +25,112 @@ def require(ok):
         raise ValueError()
 
 
-def owned(path, directory=False):
+def session_paths(session):
+    require(sys.platform == 'linux' and os.getuid() == os.geteuid() != 0)
+    require(re.fullmatch('[a-f0-9]{32}', session))
+    root = Path.home() / '.proxy-workbench-host'
+    require(root.resolve(strict=True) == root)
+    info = root.lstat()
+    require(stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid() and not info.st_mode & 0o7077)
+    return root, root / ('session-' + session), root / ('.closed-' + session)
+
+
+def absent(path):
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return True
+    return False
+'''
+
+# Separate read-only command. No directory listing, credential reads or PID lookup.
+CHECK_CLOSURE = _SESSION + r'''
+try:
+    session = sys.stdin.buffer.read(33).decode('ascii')
+    _, folder, marker = session_paths(session)
+    info = marker.lstat()
+    require(stat.S_ISREG(info.st_mode) and stat.S_IMODE(info.st_mode) == 0o600)
+    require(info.st_uid == os.getuid() and info.st_nlink == 1 and info.st_size == 0)
+    require(absent(folder))
+    print('closed ' + session, flush=True)
+except Exception:
+    sys.exit(1)
+'''
+
+PROGRAM = _SESSION + f'VERSION = {VERSION!r}\nARCHIVES = {ARCHIVES!r}\n' + r'''
+import contextlib
+import ctypes
+import hashlib
+import hmac
+import io
+import json
+import platform
+import select
+import signal
+import socket
+import ssl
+import subprocess
+import tarfile
+import time
+
+
+def owned(path):
     info = path.lstat()
     require(info.st_uid == os.getuid() and not info.st_mode & 0o7077)
-    if directory:
-        require(stat.S_ISDIR(info.st_mode))
-    else:
-        require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and 0 < info.st_size <= 65536)
+    require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and 0 < info.st_size <= 65536)
 
 
-def install(arch, binary):
+@contextlib.contextmanager
+def workspace(folder):
+    # Keep the identities pinned. An unexpected entry prevents rmdir, and
+    # a replacement must never be treated as our own configuration or binary.
+    folder.mkdir(mode=0o700)
+    directory = os.open(folder, os.O_DIRECTORY | os.O_NOFOLLOW)
+    with contextlib.ExitStack() as stack:
+        stack.callback(os.close, directory)
+        files = {}
+
+        @contextlib.contextmanager
+        def create(name):
+            fd = os.open(name, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600, dir_fd=directory)
+            with os.fdopen(fd, 'wb') as stream:
+                pin = os.open(name, os.O_PATH | os.O_NOFOLLOW, dir_fd=directory)
+                stack.callback(os.close, pin)
+                require(os.path.samestat(os.fstat(fd), os.fstat(pin)))
+                files[name] = pin
+                yield stream
+
+        try:
+            yield create
+        finally:
+            signal.alarm(0)
+            require(os.path.samestat(folder.lstat(), os.fstat(directory)))
+            for name, pin in files.items():
+                info = os.stat(name, dir_fd=directory, follow_symlinks=False)
+                require(os.path.samestat(info, os.fstat(pin)) and info.st_nlink == 1)
+                os.unlink(name, dir_fd=directory)
+            folder.rmdir()
+
+
+def archive(arch):
     size, digest = ARCHIVES[arch]
     raw = sys.stdin.buffer.read(size)
     require(len(raw) == size and hashlib.sha256(raw).hexdigest() == digest)
+    return raw
+
+
+def install(arch, create, raw):
     with tarfile.open(fileobj=io.BytesIO(raw), mode='r:gz') as tar:
         member = tar.getmember('sing-box-' + VERSION + '-linux-' + arch + '/sing-box')
         require(member.isfile() and 0 < member.size <= 128 * 1024**2)
-        with tar.extractfile(member) as source, binary.open('xb') as dest:
+        with tar.extractfile(member) as source, create('sing-box') as dest:
             while True:
                 chunk = source.read(512 * 1024)
                 if not chunk:
                     break
                 dest.write(chunk)
             require(dest.tell() == member.size)
-    binary.chmod(0o700)
+            os.fchmod(dest.fileno(), 0o700)
 
 
 def terminate_on_disconnect():
@@ -133,12 +201,12 @@ def config(root, value):
     ]))
 
 
-def serve(folder, root, settings):
+def serve(folder, root, settings, create):
     binary = folder / 'sing-box'
-    install(settings['arch'], binary)
     name, port = settings['server'], settings['port']
     profile = folder / 'server.json'
-    profile.write_text(json.dumps(config(root, settings)))
+    with create('server.json') as dest:
+        dest.write(json.dumps(config(root, settings)).encode())
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     tls.load_cert_chain(str(root / 'fullchain.pem'), str(root / 'key.pem'), password='')
     env = dict(HOME=str(folder), TMPDIR=str(folder), PATH='/usr/bin:/bin')
@@ -146,6 +214,9 @@ def serve(folder, root, settings):
                  stderr=subprocess.DEVNULL)
     subprocess.run([binary, 'check', '-c', profile], check=True, timeout=8, **flags)
     with socket.socket() as listener:
+        # On Linux a just-closed subscription can leave TCP in TIME_WAIT.
+        # Keep the exact address and never share another active listener.
+        listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         listener.bind((name, settings['https_port']))
         listener.listen(8)
         listener.settimeout(1)
@@ -167,8 +238,13 @@ def serve(folder, root, settings):
                 if listener in ready:
                     with contextlib.suppress(OSError):
                         reply(listener.accept()[0], tls, settings)
+        except (BrokenPipeError, TimeoutError):
+            # SSH hangup or the hard deadline. Still reap before attesting.
+            pass
         finally:
             signal.alarm(0)
+            for sig in (signal.SIGHUP, signal.SIGTERM):
+                signal.signal(sig, signal.SIG_IGN)
             if child.poll() is None:
                 child.terminate()
                 try:
@@ -184,16 +260,22 @@ def main():
     for sig in (signal.SIGALRM, signal.SIGHUP, signal.SIGTERM):
         signal.signal(sig, stop)
     signal.alarm(120)
-    root = Path.home() / '.proxy-workbench-host'
-    require(root.resolve(strict=True) == root)
-    owned(root, True)
+    settings = json.loads(sys.stdin.buffer.readline(16384))
+    root, folder, marker = session_paths(settings['session'])
+    require(absent(marker))
     for filename in ('fullchain.pem', 'key.pem'):
         owned(root / filename)
     arch = {'aarch64':'arm64', 'x86_64':'amd64'}[platform.machine()]
-    settings = json.loads(sys.stdin.buffer.readline(16384))
     require(arch == settings['arch'] and 30 <= settings['seconds'] <= 3600)
-    with tempfile.TemporaryDirectory(prefix='session-', dir=root) as name:
-        serve(Path(name), root, settings)
+    raw = archive(arch)
+    with workspace(folder) as create:
+        install(arch, create, raw)
+        del raw
+        serve(folder, root, settings, create)
+    # This zero-byte receipt exists only after the core is reaped, the
+    # subscription socket closed and this exact workspace removed.
+    with marker.open('xb'):
+        pass
     print('closed', flush=True)
 
 
