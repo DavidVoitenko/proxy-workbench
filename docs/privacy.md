@@ -180,9 +180,12 @@ downloaded file or the client cache.
 
 The optional blocklist command contacts `adguardteam.github.io` only with
 `domain-blocklist preset --download`. This is a direct HTTPS request and the
-list provider can see your network address. The family help page links to
-`sing-box.sagernet.org` for client information. Following that link opens a
-third-party website. `service.example` is a placeholder for your own server,
+list provider can see your network address. The family invitation and
+printed guide can link to `sing-box.sagernet.org`, `hiddify.com` or
+`github.com` for client installation. Opening a link contacts the publisher
+from your browser and can disclose your IP address. The page uses fixed
+installation URLs without the private invitation or subscription token.
+`service.example` is a placeholder for your own server,
 never a preconfigured observer. Network observations require explicit consent.
 Browser and desktop requests can each disclose their IP to your observer.
 The recent error list stays in the current tab for up to 15 minutes.
