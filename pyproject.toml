@@ -63,6 +63,7 @@ proxy_workbench = [
   "openapi.json", "source-catalog.json", "sources.json", "vpn-cores.json",
   "data/exit-regions.json", "data/service_sets.json",
   "ui/api-keys.js",
+  "ui/country-combobox.js",
   "ui/index.html", "ui/style.css",
   "ui/asset-review.js", "ui/allowlist-from-usage.js", "ui/attempt-report.js", "ui/network-trust.js",
   "ui/collection-find.js", "ui/desktop-batch.js", "ui/scrapoxy-import.js", "ui/archive-panel.js",
