@@ -9,8 +9,8 @@ header or command. An optional [DNS Lab reference](#dns-lab-reference)
 can name a locally approved DoT or DoH selection for a separate lab run.
 A country can also recommend [asset mirrors](#choose-asset-mirrors-by-country).
 For [subscriptions you select](vpn-subscription.md#follow-signed-regional-updates),
-it can restrict existing site rules on activated HTTPS links or select
-an approved DNS Lab profile for clients on this computer.
+it can restrict existing site rules and [exit protocols](#limit-exit-protocols)
+on approved links or select an approved DNS Lab profile for clients on this computer.
 Changing the local download order requires explicit approval, either on its
 own or [together with the check and DNS Lab settings](#prepare-a-country-for-checks-assets-and-dns-lab).
 
@@ -475,8 +475,9 @@ needed. Desktop never starts a check during import.
    countries. Match the last eight characters of each grant ID, country,
    format and last prepared revision. The preview leaves subscriptions
    untouched and makes no requests to clients or DNS servers.
-   - For HTTPS, check the positions of additional blocks in the original
-     site list. The comparison uses the restrictions already accepted for
+   - For signed rules on HTTPS and local links, check the positions of
+     additional site blocks, destination ports and allowed exit protocols.
+     The comparison uses the restrictions already accepted for
      the whole approved group, including devices that skipped a refresh.
    - For local DNS, measure and approve the new revision after installation,
      even when the transport stays the same. Keep the approved account,
@@ -713,7 +714,8 @@ alone does not verify the protocol used by the site.
    ```
 
 4. [Enable signed updates](vpn-subscription.md#follow-signed-regional-updates)
-   only for activated HTTPS links with identical approved site rules.
+   for activated HTTPS links with identical approved site rules. Local
+   links also need a signed [protocol list](#limit-exit-protocols).
    Existing followers check the installed release on their next refresh.
    Check the resulting full profile in each client. An imported copy can
    survive revocation.
@@ -724,6 +726,52 @@ group, even on a device that missed the last refresh. Installation can
 still succeed for the rest of the catalog. A paused link returns an empty
 `503` without an ETag. Publish a newer compatible release to resume.
 To broaden permissions, revoke the affected links and approve new ones.
+
+#### Limit exit protocols
+
+Add `allowed_protocols` inside a country's `subscription_rules`. This example
+blocks the first of three approved sites and requires every selected proxy
+to use HTTPS, regardless of the destination port.
+
+```json
+{"subscription_rules":{"count":3,"block":[1],"allowed_protocols":["https"]}}
+```
+
+Use an array of unique, lowercase strings in this order, omitting any
+protocols you wish to exclude.
+
+```json
+["http","https","socks5","socks5h"]
+```
+
+An empty array stops profile delivery for existing followers. Unknown
+names, duplicates, extra fields or a different order invalidate the entire
+package. Keep `count` and `block` even for a protocol-only change. The
+signed list checks the owner's original proxy schemes. Clash and sing-box
+both represent SOCKS5H as SOCKS5, so the file cannot guarantee where DNS
+resolution takes place. HTTPS invitations still require HTTPS proxies.
+An explicit nonempty `allowed_ports` list also requires HTTPS on every exit.
+
+1. [Sign the release](#operator-format) and run the [local preview and
+   confirmation](#limit-tcp-destination-ports). In
+   `changes.DE.subscription_rules`, check `before`, `after` and
+   `denied_protocols`. For the example, the excluded protocols are
+   `["http","socks5","socks5h"]`. Adding a protocol or dropping the field
+   sets `would_relax` when compared with an installed limit.
+2. In Desktop, **Review signed file** shows the effect on active followers.
+   A link with even one excluded exit will pause. Cancel before installation
+   if that is unintended. **Install package** also shows the change in
+   permitted protocols. Only the owner can [enroll existing links](vpn-subscription.md#follow-signed-regional-updates).
+3. Keep the same or a smaller list in later revisions. Once a client
+   encounters a valid narrowing on refresh, the entire approved group
+   retains that limit, even if the request had to stop. A later package
+   cannot reallow an excluded protocol for those links. To change the
+   selection or widen access, revoke the affected links and approve new ones.
+
+Omitting the field leaves legacy packages unchanged. It cannot enroll
+local links in signed site rules or remove a previously accepted protocol
+limit. Older Workbench versions that reject new fields require a compatible
+release before using this option.
 
 ### Asset mirror recommendations
 

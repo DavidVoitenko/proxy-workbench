@@ -71,7 +71,7 @@
     return raw;
   }
   // Called from the installed country review, separate from first-time opt-in.
-  window.pwbRegionalAdvance = function(review, deviceLabel, fullText, restrictions, ports) {
+  window.pwbRegionalAdvance = function(review, deviceLabel, fullText, restrictions, ports, protocols) {
     const {release, following} = review;
     const label = (key, values) => uiLabel('regionDelivery.' + key, values);
     const panel = node('fieldset', '', node('legend', '', label('compare')), hint(label('impact.scope')));
@@ -109,8 +109,14 @@
         if (row.accepted_ports !== undefined || row.rules?.allowed_ports !== undefined) {
           line.append(hint(uiLabel('regionOptions.current') + ' · ' + ports(row.accepted_ports)));
         }
+        if (row.exit_protocols) {
+          line.append(hint(protocols(row.exit_protocols, true)),
+            hint(uiLabel('regionOptions.current') + ' · ' + protocols(row.accepted_protocols)));
+          if (row.rules && row.rules.allowed_protocols === undefined)
+            line.append(hint(uiLabel('regionOptions.proposed') + ' · ' + protocols()));
+        }
         if (row.rules) line.append(hint(restrictions(row.rules)));
-        if (row.added && (row.added.length || row.allowed_ports === undefined))
+        if (row.added && (row.added.length || row.allowed_ports === undefined && row.allowed_protocols === undefined))
           line.append(hint(label('impact.' + (row.added.length ? 'restrict' : 'unchanged'),
           {positions:row.added.join(', ')})));
       } else if (row.profile) {
