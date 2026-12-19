@@ -1144,7 +1144,7 @@ def _parser():
                         help='separate owner approvals for --dns-history or a DNS --file')
     source.add_argument('--data', action=_Once, metavar='DIR', help='read local job history')
     parser.add_argument('--job-id', action=_Once,
-                        help='one recent finished public job (default: latest) or a private HTTPS queue with --digest')
+                        help='one recent finished public job (default: latest), or a private job with --digest or --private-control')
     parser.add_argument('--item', action=_Once, type=int, help='one queue position, starting at 1')
     parser.add_argument('--digest', action=_Once, nargs=0,
                         help='explain a saved HTTPS queue offline, including private checks, searches and stored-only '
@@ -1164,7 +1164,11 @@ def _parser():
     direct.add_argument('--direct-service', action=_Once, metavar='URL',
                         help='confirm the exact saved HTTPS URL for one status check on a failed item or an approved recovery')
     parser.add_argument('--service', action=_Once, type=int, metavar='N',
-                        help='profile service number, starting at 1 (required only with --direct-service)')
+                        help='profile service number, starting at 1, for --direct-service or --private-control')
+    parser.add_argument('--private-control', action=_Once, metavar='COLLECTION',
+                        help='review one private queue and service offline, or read its saved direct comparison')
+    parser.add_argument('--confirm-comparison', action=_Once, metavar='SHA256',
+                        help='approve the reviewed private comparison with --direct-service, --confirm-owner and --confirm-direct')
     parser.add_argument('--confirm-recovery', action=_Once, nargs=0,
                         help='allow one --direct-service check after a shared HTTP failure and path recovery in this profile')
     parser.add_argument('--confirm-owner', action=_Once, nargs=0,
@@ -1412,6 +1416,15 @@ def main(argv=None):
                 or (args.control is None) != (args.control_at is None)
                 or args.control is not None and not (args.item and args.job_id and _timestamp(args.control_at))):
             raise ValueError
+        if args.private_control is not None or args.confirm_comparison is not None:
+            from . import local_failures, private_service_control
+            try:
+                report = private_service_control.run(args)
+            except local_failures.LocalFailureError as exc:
+                error = exc.code
+                raise
+            print(json.dumps(report, sort_keys=True))
+            return 0
         if (args.direct_body is not None or args.direct_service is not None or args.service is not None
                 or args.confirm_owner or args.confirm_direct or args.confirm_recovery):
             from . import local_failures, target_health_direct

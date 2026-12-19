@@ -339,9 +339,7 @@ def read(directory, job_id, position, *, recovery=False):
 
 def desktop_target(conn, key, position, now, index=0, *, confirm_recovery=False):
     """Select a recent failure, or an explicitly requested recovery. Use the stored target only."""
-    from urllib.parse import urlsplit
-    from . import browser_check, proxytool, target_health as health
-    from .workload_proxy import FORBIDDEN_HOSTS
+    from . import proxytool, target_health as health
     from .jobrunner import _sample_profile_digest
 
     if conn is None or db.read_header(conn) != (db.SCHEMA_VERSION, db.APPLICATION_ID):
@@ -389,6 +387,20 @@ def desktop_target(conn, key, position, now, index=0, *, confirm_recovery=False)
     elif (not reports[index]['complete'] or not any(s['target'] == index and not s['ok']
                                                    and local_failures._eligible(s) for s in row['samples'])):
         raise local_failures.LocalFailureError('control_first')
+    checked_url(config, index)
+    material = [scope, position, index, finished, selected[3], selected[8], config, row]
+    if recovery is not None:
+        material.append(recovery)
+    binding = _sample_profile_digest(material)
+    return scope, config, binding, until
+
+
+def checked_url(config, index):
+    from urllib.parse import urlsplit
+
+    from . import browser_check
+    from .workload_proxy import FORBIDDEN_HOSTS
+
     try:
         # Match the CLI's selected GET and allow only an unambiguous,
         # displayable HTTPS path without credentials or hidden parameters.
@@ -405,11 +417,7 @@ def desktop_target(conn, key, position, now, index=0, *, confirm_recovery=False)
             raise ValueError
     except (ValueError, KeyError, TypeError):
         raise local_failures.LocalFailureError('control_target') from None
-    material = [scope, position, index, finished, selected[3], selected[8], config, row]
-    if recovery is not None:
-        material.append(recovery)
-    binding = _sample_profile_digest(material)
-    return scope, config, binding, until
+    return url
 
 
 def _lookup(host, timeout):
@@ -465,17 +473,14 @@ async def _direct_status(url, address, limits, remaining, body):
     return status
 
 
-def run_desktop_control(config, remaining, verify, *, body=None, index=0):
-    from dataclasses import replace
+def single_address(target, timeout):
     from urllib.parse import urlsplit
+
     from .allowlist_from_usage_limits import _public_address
-    from .corporate_pac_status import _run
     from .workload_proxy import FORBIDDEN_HOSTS
 
-    limits = diagnostics.ControlLimits(max_redirects=0, request_profile=config['request_profile'])
-    target = config['targets'][index]
     host = urlsplit(target['url']).hostname
-    rows = _lookup(host, min(remaining(), limits.connect_timeout_s))
+    rows = _lookup(host, timeout)
     if not rows:
         raise local_failures.LocalFailureError('control_dns')
     try:
@@ -484,6 +489,16 @@ def run_desktop_control(config, remaining, verify, *, body=None, index=0):
             raise ValueError
     except ValueError:
         raise local_failures.LocalFailureError('control_address') from None
+    return address
+
+
+def run_desktop_control(config, remaining, verify, *, body=None, index=0):
+    from dataclasses import replace
+    from .corporate_pac_status import _run
+
+    limits = diagnostics.ControlLimits(max_redirects=0, request_profile=config['request_profile'])
+    target = config['targets'][index]
+    address = single_address(target, min(remaining(), limits.connect_timeout_s))
 
     # check_control turns checker exceptions into evidence. A failed
     # authorization must abort the whole operation instead.

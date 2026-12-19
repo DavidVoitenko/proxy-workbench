@@ -1,0 +1,244 @@
+"""An owner's one-time comparison of a failed private HTTPS service with a direct GET."""
+from __future__ import annotations
+
+import json
+import re
+import sqlite3
+import time
+from contextlib import closing, contextmanager
+from pathlib import Path
+
+import httpx
+
+from . import db, diagnostics, jobrunner, jobs, maintenance, outage_retry, proxytool
+from . import target_health as health
+from . import target_health_digest as digest
+from . import target_health_history as history
+from . import target_health_private as private
+from .corporate_pac_status import _run
+from .local_failures import LocalFailureError
+from .route_policy import unique_fields
+
+_NAME = 'private_service_control_v1'
+_LIMIT = proxytool.TARGET_OUTAGE_WINDOW_S
+
+
+def _selection(conn, folder, args, now):
+    """Treat the full original private queue as the unit of comparison."""
+    key, index = args.job_id, args.service - 1
+    if db.read_header(conn) != (db.SCHEMA_VERSION, db.APPLICATION_ID) or key not in outage_retry._recent(conn):
+        raise LocalFailureError('control_unavailable')
+    path = folder / 'denylist.txt'
+    if path.is_symlink() or path.exists() and not path.is_file():
+        raise ValueError
+    rules = proxytool.load_local_denylist(folder)
+    scope, config, interruption, search, job = digest._private(conn, key, folder, now, rules)
+    if job.collection_id != args.private_control or interruption or search:
+        raise LocalFailureError('control_unavailable')
+    period = private.Period(conn, job, config, rules)
+    _, report, _ = digest.measure(conn, scope, config, now, None, None, period, None)
+    return _validate(conn, folder, scope, job, config, period, report, rules, index)
+
+
+def _validate(conn, folder, scope, job, config, period, report, rules, index):
+    if (job.kind not in ('check', 'recheck')
+            or job.state != 'succeeded' or 'region' in job.scope.filters
+            or not 0 <= index < len(config['targets']) or config['attempts'] < 2):
+        raise LocalFailureError('control_unavailable')
+    digest._current_members(conn, job, rules)
+    target = config['targets'][index]
+    url = history.checked_url(config, index)
+    if (rules.match(url) or target['statuses'] != [200] or target.get('contains') or target.get('sha256')
+            or any(t.get('method') != 'GET' or t.get('headers') for t in config['targets'])):
+        raise LocalFailureError('control_target')
+    if (not period.complete(report) or len(period.targets) < 2 or period.end > job.finished_at
+            or not period.failures[index] or any(rows for i, rows in enumerate(period.failures) if i != index)
+            or len(set(period.failures[index].values())) != 1):
+        raise LocalFailureError('control_first')
+    failure = next(iter(period.failures[index].values()))
+    # An HTTP rate limit, challenge or pending service pause must not invite another request.
+    if failure[0] == 'http' and failure[1] == 500:
+        code = 500
+    elif period.timeout_service(report) == index + 1:
+        code = None
+    else:
+        raise LocalFailureError('control_first')
+    until = min(period.first + _LIMIT, period.expires)
+    entries = conn.execute("""SELECT i.observation_id,o.started_at,o.finished_at,o.verdict
+        FROM job_item i JOIN observations o ON o.id=i.observation_id AND o.job_id=i.job_id
+        WHERE i.job_id=? ORDER BY i.rowid""", (job.id,))
+    identity = jobrunner._sample_profile_digest([
+        _NAME, str(folder), scope, job.created_at, job.finished_at, job.scope.to_json(),
+        config, index, period.access, [jobrunner._sample_profile_digest(list(row)) for row in entries],
+    ])
+    view = {'service': index + 1, 'paths': len(period.positions), 'failed_paths': len(period.failures[index]),
+            'path_status': code, 'path_result': 'timeout' if code is None else 'http_error'}
+    return job, config, identity, until, view
+
+
+def _available(conn, job, now, until):
+    if not now < until:
+        raise LocalFailureError('control_expired')
+    if conn.execute("""SELECT 1 FROM job WHERE profile_id=? AND id<>?
+                       AND (state IN ('queued','running','paused') OR created_at>=?) LIMIT 1""",
+                    (job.profile_id, job.id, job.created_at)).fetchone():
+        raise LocalFailureError('control_changed')
+    saved = outage_retry._execution(conn, job.id)
+    previous = outage_retry._later_delay(conn, job, 0, None)
+    if (saved.get('next_attempt_at') or saved.get('stop_reason') in ('rate_limited', 'target_unavailable')
+            or previous is not None and previous > now):
+        raise LocalFailureError('control_pause')
+
+
+def _receipt(conn, key):
+    row = conn.execute("""SELECT at,CASE WHEN length(CAST(state_json AS BLOB))<=1024 THEN state_json END
+                          FROM checkpoint WHERE job_id=? AND name=?""", (key, _NAME)).fetchone()
+    if row is None:
+        return None
+    value = json.loads(row[1], object_pairs_hook=unique_fields)
+    if type(value) is not dict or value.get('started') != row[0]:
+        raise LocalFailureError('control_changed')
+    return value
+
+
+def _fact(identity, service, started, end=None, status=None):
+    observed = {'service': service, 'started': started, 'finished': end, 'status': status}
+    return dict(observed, binding=jobrunner._sample_profile_digest([identity, observed]))
+
+
+def _describe(selection, saved, now):
+    job, _, identity, until, view = selection
+    if (saved != _fact(identity, view['service'], saved['started'], saved['finished'], saved['status'])
+            or not health._timestamp(saved['started']) or saved['started'] > now
+            or not job.finished_at <= saved['started'] < until
+            or saved['finished'] is None and saved['status'] is not None):
+        raise LocalFailureError('control_changed')
+    status = saved['status']
+    end = saved['finished']
+    if (end is not None and (not health._timestamp(end) or not saved['started'] <= end < until or end > now)
+            or status is not None and (type(status) is not int or not 100 <= status <= 599)):
+        raise LocalFailureError('control_changed')
+    if end is None:
+        finding = 'unconfirmed'
+    elif status is None:
+        finding = 'no_response'
+    elif status == 200:
+        finding = 'direct_passed'
+    elif status == 429:
+        finding = 'direct_limited'
+    elif status == view['path_status']:
+        finding = 'same_response'
+    else:
+        finding = 'different_response'
+    return dict(view, state='recorded', direct_status=status, finding=finding, fresh=end is not None and now < until)
+
+
+def attach(conn, folder, scope, job, config, period, report, rules, result, now):
+    """Add separate evidence to the owner's local digest only, without re-reading the whole queue."""
+    try:
+        saved = _receipt(conn, job.id)
+        if saved is None:
+            return
+        if type(saved['service']) is not int:
+            raise ValueError
+        selection = _validate(conn, folder.absolute(), scope, job, config, period, report, rules, saved['service'] - 1)
+        result['private_comparison'] = _describe(selection, saved, now)
+    except (ValueError, KeyError, TypeError, RecursionError, AttributeError, IndexError, OSError, OverflowError):
+        result['private_comparison'] = {'state': 'unavailable'}
+
+
+@contextmanager
+def _write(folder):
+    # The unique checkpoint is durable before DNS. A lost reply or crash
+    # cannot authorize a second GET. Never migrate, create or replace a DB.
+    path = folder / db.DB_FILENAME
+    if folder.is_symlink() or path.is_symlink() or not path.is_file():
+        raise ValueError
+    with (maintenance.exclusive_lock(folder / 'workbench.lock'),
+          closing(sqlite3.connect(path.as_uri() + '?mode=rw', uri=True, timeout=1)) as conn, conn):
+        conn.row_factory = sqlite3.Row
+        conn.execute('PRAGMA trusted_schema=OFF')
+        conn.execute('PRAGMA foreign_keys=ON')
+        conn.execute('BEGIN IMMEDIATE')
+        yield conn
+
+
+def _approve(conn, folder, args, now, expected=None):
+    selection = _selection(conn, folder, args, now)
+    job, cfg, identity, until, _ = selection
+    if identity != args.confirm_comparison or cfg['targets'][args.service - 1]['url'] != args.direct_service:
+        raise LocalFailureError('control_changed')
+    if _receipt(conn, job.id) != expected:
+        raise LocalFailureError('control_exists' if expected is None else 'control_changed')
+    _available(conn, job, now, until)
+    return selection
+
+
+def _compare(folder, args):
+    with _write(folder) as conn:
+        started, origin = time.time(), time.monotonic()
+        job, config, identity, until, _ = _approve(conn, folder, args, started)
+        reserved = _fact(identity, args.service, started)
+        conn.execute('INSERT INTO checkpoint(job_id,name,at,state_json) VALUES(?,?,?,?)',
+                     (job.id, _NAME, started, json.dumps(reserved)))
+
+    def remaining():
+        now = time.time()
+        left = until - max(now, started + (time.monotonic() - origin))
+        if now < started or left <= 0:
+            raise LocalFailureError('control_expired')
+        return left
+
+    # Only the approved target is resolved. No third-party connectivity
+    # probes, fallback resolver, redirects or retry after ambiguous I/O.
+    target = config['targets'][args.service - 1]
+    limits = diagnostics.ControlLimits(max_redirects=0, request_profile=config['request_profile'])
+    address = history.single_address(target, min(remaining(), limits.connect_timeout_s))
+    with history.journal(folder) as conn:
+        _approve(conn, folder, args, time.time(), reserved)
+    remaining()
+    try:
+        status = _run(history._direct_status(target['url'], address, limits, remaining, None))
+    except (TimeoutError, httpx.HTTPError, OSError):
+        status = None
+    with _write(folder) as conn:
+        remaining()
+        finished = time.time()
+        actual = _approve(conn, folder, args, finished, reserved)
+        saved = _fact(identity, args.service, started, finished, status)
+        result = _describe(actual, saved, finished)
+        conn.execute('UPDATE checkpoint SET state_json=? WHERE job_id=? AND name=?',
+                     (json.dumps(saved), job.id, _NAME))
+        return result
+
+
+def run(args):
+    """Preview and result retrieval are offline. The network operation has a separate approval."""
+    if (not args.data or not args.private_control or not outage_retry._JOB.fullmatch(args.job_id or '')
+            or args.service is None or not 1 <= args.service <= 20 or len(args.private_control) > 128
+            or any(value is not None for value in (args.item, args.digest, args.batch, args.direct_body,
+                   args.control, args.controls, args.recovery, args.confirm_recovery, args.dns_history, args.dns_approved))):
+        raise ValueError
+    approve = (args.direct_service, args.confirm_direct, args.confirm_owner, args.confirm_comparison)
+    if any(v is not None for v in approve) and (
+            not all(approve) or not re.fullmatch('[a-f0-9]{64}', args.confirm_comparison)):
+        raise ValueError
+    folder = Path(health._local_path(args.data)).absolute()
+    try:
+        if args.confirm_comparison:
+            return _compare(folder, args)
+        with history.journal(folder) as conn:
+            now = time.time()
+            selection = _selection(conn, folder, args, now)
+            job, _, identity, until, view = selection
+            saved = _receipt(conn, job.id)
+            if saved is not None:
+                return _describe(selection, saved, now)
+            _available(conn, job, now, until)
+            return dict(view, state='preview', comparison_sha256=identity, expires_at=until,
+                        disclosure='One direct DNS lookup and HTTPS GET to your service can expose your IP.')
+    except LocalFailureError:
+        raise
+    except (ValueError, KeyError, TypeError, RecursionError, AttributeError, IndexError, OSError, RuntimeError,
+            OverflowError, sqlite3.Error, db.DbError, jobs.JobError):
+        raise LocalFailureError('control_unavailable') from None

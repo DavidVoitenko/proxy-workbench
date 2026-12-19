@@ -213,6 +213,9 @@ def read(directory, key, now, *, collection_id=None, recurrence=False):
                 periods = _private_history(conn, directory, now, private_keys, rules, job, period, report)
                 private.attach(result, periods, now, include_recurrence=collection_id is None,
                                desktop_recurrence=recurrence)
+                if collection_id is None and not interruption and search is None:
+                    from . import private_service_control
+                    private_service_control.attach(conn, directory, scope, job, config, period, report, rules, result, now)
             if collection_id is not None and interruption:
                 latest = interruption['windows'][-1]
                 result['last_run_offset_s'] = latest['offset']
