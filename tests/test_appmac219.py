@@ -89,8 +89,7 @@ class AppMac(unittest.TestCase):
         self.save(vpn_app_routes.render([owner], ['curl'], include_credentials=True, confirm=True).to_bytes())
         self.cli('curl', code='invalid_profile')
 
-    @unittest.skipUnless(sys.platform == 'darwin' and ARCHIVE, 'requires pinned local macOS Mihomo archive')
-    def test_desktop_profiles_cli_curl_and_nc_get_verified_https_only_through_the_exit(self):
+    def desktop_exit(self):
         root = issue('Temporary service root')
         leaf = issue(HOST, root, is_ca=False)
         self.ca.write_bytes(pem(root))
@@ -116,6 +115,11 @@ class AppMac(unittest.TestCase):
                                                 'passed', 25., now))
         conn.execute("UPDATE personal SET checked_at=?,status='passed',latency_ms=25 WHERE id=?", (now, item['id']))
         selection = [{key: item[key] for key in ('id', 'storage', 'revision')}]
+        return exit_server, client, selection
+
+    @unittest.skipUnless(sys.platform == 'darwin' and ARCHIVE, 'requires pinned local macOS Mihomo archive')
+    def test_desktop_profiles_cli_curl_and_nc_get_verified_https_only_through_the_exit(self):
+        exit_server, client, selection = self.desktop_exit()
         unrelated = self.home / 'wrong-ca.pem'
         unrelated.write_bytes(pem(issue('Unrelated root')))
         for app, other, blocked in [('curl', 'nc', ['nc']), ('nc', 'curl', [])]:
@@ -161,3 +165,57 @@ class AppMac(unittest.TestCase):
             self.cli(app, credentials=False, code=('tunnel_failed', 'client_failed', 'unverified_client'))
             with self.assertRaises(BlockingIOError):
                 self.trap.accept()
+
+    @unittest.skipUnless(sys.platform == 'darwin' and ARCHIVE, 'requires pinned local macOS Mihomo archive')
+    def test_plan_selects_exact_clients_paths_and_ports_and_stops_after_first_failure(self):
+        server, client, selection = self.desktop_exit()
+        response = client.post(desktop.URL, json=dict(
+            action='app-export', format='clash', selection=selection, confirm=True, apps=['curl', 'nc'],
+            blocked_apps=[], direct_apps=[], confirm_direct=False, include_credentials=False,
+            confirm_credentials=False))
+        self.assertEqual(response.status_code, 200)
+        self.save(response.json()['content'].encode())
+        second = self.enterContext(socket.socket())
+        second.bind((HOST, 0))
+        second.listen()
+        second.setblocking(False)
+        other = second.getsockname()[1]
+        plan = self.home / 'requests.json'
+        plan.touch(mode=0o600)
+        raw = json.dumps(dict(
+            profile_sha256=self.digest, ca_sha256=hashlib.sha256(self.ca.read_bytes()).hexdigest(),
+            requests=dict(
+                unused=dict(app='curl', target=HOST, port=self.port, path='/unselected'),
+                ready=dict(app='nc', target=HOST, port=other, path='/ready'),
+                health=dict(app='curl', target=HOST, port=self.port, path='/health')))).encode()
+        plan.write_bytes(raw)
+        cmd = [sys.executable, '-B', '-m', 'proxy_workbench', 'app-routes', 'run-mac-plan',
+               '--profile', str(self.profile), '--sha256', self.digest, '--data', str(self.data),
+               '--plan', str(plan), '--plan-sha256', hashlib.sha256(raw).hexdigest(),
+               '--ca-file', str(self.ca), '--confirm-owner', '--confirm-credentials',
+               '--select', 'health', '--select', 'ready']
+        first, last = secrets.token_bytes(32), secrets.token_bytes(16)
+        for fail in (False, True):
+            server.answers[:] = [(200, first), (302 if fail else 201, last)]
+            extra = ['--select', 'unused'] if fail else []
+            result = subprocess.run(cmd + extra, input=self.uri + '\n', capture_output=True, text=True, timeout=60)
+            self.assertEqual(result.stderr, '')
+            self.assertEqual(result.returncode, 2 if fail else 0, result.stdout)
+            expected = [dict(app='curl', status=200, bytes=len(first), body_sha256=hashlib.sha256(first).hexdigest())]
+            if fail:
+                report = json.loads(result.stdout)
+                self.assertIn(report['code'], ('client_failed', 'unverified_client'))
+                self.assertEqual(report, dict(ok=False, code=report['code'], failed_index=2, results=expected))
+            else:
+                expected.append(dict(app='nc', status=201, bytes=len(last), body_sha256=hashlib.sha256(last).hexdigest()))
+                self.assertEqual(json.loads(result.stdout), dict(ok=True, results=expected))
+            self.assertEqual([name for name, _ in server.tunnels], [f'{HOST}:{self.port}', f'{HOST}:{other}'])
+            self.assertEqual([(path, headers['Host']) for path, headers in server.requests],
+                             [('/health', f'{HOST}:{self.port}'), ('/ready', f'{HOST}:{other}')])
+            self.assertTrue(all('Proxy-Authorization' not in headers for _, headers in server.requests))
+            for trap in (self.trap, second):
+                with self.assertRaises(BlockingIOError):
+                    trap.accept()
+            self.assertEqual(plan.read_bytes(), raw)
+            server.tunnels.clear()
+            server.requests.clear()
