@@ -156,6 +156,44 @@ An incomplete, changed or unverifiable queue in that scope ends the
 comparison. Reused observations and provisional requests cannot fill
 a gap. A continued job still counts once. Its run counters stay separate.
 
+#### Did the same failure return?
+
+In the private CLI digest, read `services[].history.recurrence` for the
+service in question. The ordinary `services[].history.finding` describes
+consecutive jobs. After a pass, `recurrence.finding` can show
+`recurrence` even when the consecutive trend is `unknown`.
+
+For example, `1 → 0 → 1` means that one path failed, every path passed,
+then one path failed again. Check the last entry in `episodes`.
+
+- With `first_job: 3` and `returned_from: 1`, the same path and result
+  returned after the first episode's `recovered_job: 2`. For a single
+  path, `failed_item` always refers to its position in the **selected**
+  queue, even if an earlier queue used a different order.
+- With `finding` equal to `different_failure`, the new failure has no
+  matching recovered episode. The last episode's `changes` lists the
+  differences from the previous recovered episode. Check `paths` for
+  changed entries, `scope` for a change between one path, one service
+  and all services, or `result` for a change in HTTP status, TLS failure,
+  transport code or stage. Raw transport markers stay private.
+
+Job numbers start at 1 in the same oldest-first order as `failed_paths`.
+One episode spans `first_job` through `last_job` without a full pass.
+`recovered_job` marks the first subsequent job where **every** path
+passed for that service. A return links to the first job of the most
+recent matching recovered episode. `recoveries` and `recurrences` count
+these links across the comparison. A changed or ambiguous pattern within
+an episode has `scope` equal to `mixed`. It counts toward neither total
+and prevents links across it.
+
+The other findings are `passed` throughout, `first_failure` without an
+earlier comparable recovery, `recovered` after a full pass and `unknown`
+for mixed or insufficient evidence. With fewer than two comparable jobs,
+`evidence` is `insufficient_jobs` and the episode list is absent.
+Otherwise `proxy_paths` covers fresh observations and `historical` means
+at least one job is stale. Neither establishes the cause, continuous
+downtime or recovery of the direct internet connection.
+
 ## Pause a private check when connectivity changes
 
 Open **Results → Retry after a service interruption**. Select **Pause new

@@ -205,7 +205,7 @@ def read(directory, key, now, *, collection_id=None):
             result, report, observations = measure(conn, scope, config, now, keys, search, period, interruption)
             if period:
                 periods = _private_history(conn, directory, now, private_keys, rules, job, period, report)
-                private.attach(result, periods, now)
+                private.attach(result, periods, now, include_recurrence=collection_id is None)
             if collection_id is not None and interruption:
                 latest = interruption['windows'][-1]
                 result['last_run_offset_s'] = latest['offset']

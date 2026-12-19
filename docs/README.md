@@ -89,6 +89,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Control access to saved jobs | [Collection and pool boundaries](api.md#list-jobs-for-a-status-dashboard) · [Reuse a JSON queue page](proxybroker.md#reuse-a-saved-json-report) |
 | Read an existing private Xray or V2Ray configuration | [Import the TCP and TLS outbounds](personal-nodes.md#import-an-xray-or-v2ray-json-list) |
 | Determine what changed between IPv6 checks | [Compare two runs without repeating a request](personal-history.md#compare-two-site-and-echo-checkpoints) |
+| Explain a repeated HTTPS failure | [Identify the same paths across saved private jobs](target-health.md#did-the-same-failure-return) |
 | Check a personal subscription | [Export split routes](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli) · [Linux test with private publishers](personal-nodes.md#linux-test-with-private-publishers) |
 | Investigate an interrupted write | [Check private records](update-preflight.md#check-what-happened-to-private-data) · [Check a saved GitHub branch](export-events.md#recover-a-lost-github-branch-reply) |
 | Upload a TXT without manual splitting | [Stage the files, resume and obtain IDs](api.md#stage-files-from-the-terminal) · [When the next result appears](run-stream-recovery.md#когда-видны-первые-результаты) |
