@@ -77,9 +77,13 @@ def _service(stream, args):
         public_ipv4(data['address'])
         fields = data.keys() - {'host', 'address'}
         if args.start_ports:
-            if fields != {'ports'}:
+            if fields - {'group_max_bytes'} != {'ports'}:
                 raise ValueError
             _ports(data['ports'], args.start_ports)
+            if 'group_max_bytes' in data:
+                cap = data['group_max_bytes']
+                if type(cap) is not int or not 1 <= cap <= sum(row['max_bytes'] for row in data['ports'].values()):
+                    raise ValueError
             return data
         if checking:
             if not fields and not args.require_review:
@@ -284,8 +288,30 @@ class _Paused(Exception):
     """End this connection while the observer checks for the original path."""
 
 
+class _GroupBudget:
+    """One foreground run. Only its asyncio loop touches this allowance."""
+
+    def __init__(self, maximum):
+        self.maximum = self.remaining = maximum
+        self.stops = []
+
+    def write(self, transfer, writer, data):
+        # No await between clipping, the per-port write and charging exactly
+        # what that write accepted. Neither direction can spend the same byte.
+        if not self.remaining:
+            raise TrafficLimit
+        self.remaining -= transfer.write(writer, data[:self.remaining])
+        if not self.remaining:
+            for stop in self.stops:
+                stop.set()  # Includes idle listeners and ports waiting to recover.
+
+    def snapshot(self):
+        return dict(max_bytes=self.maximum, used_bytes=self.maximum - self.remaining,
+                    remaining_bytes=self.remaining)
+
+
 class _Port:
-    def __init__(self, slot, host, address, spec, watch=False):
+    def __init__(self, slot, host, address, spec, watch=False, shared=None):
         self.watch = watch
         self.losses = _PATH_LOSS | _WATCH_LOSS if watch else _PATH_LOSS
         self.slot, self.host, self.address = slot, host, address
@@ -298,6 +324,9 @@ class _Port:
         self.resume_seconds = spec.get('resume_seconds')
         self.paused = asyncio.Event()
         self.stop = asyncio.Event()
+        self.shared = shared
+        if shared is not None:
+            shared.stops.append(self.stop)
         self.failure = None
         self.clients = {}
 
@@ -336,10 +365,16 @@ class _Port:
                 self.next_read = time.monotonic() + 2
                 self.require_active()
 
+    def forward(self, transfer, writer, data):
+        if self.shared is None:
+            transfer.write(writer, data)
+        else:
+            self.shared.write(transfer, writer, data)
+
     async def copy(self, reader, writer, transfer):
         while data := await asyncio.wait_for(reader.read(16384), 30):
             await self.check()
-            transfer.write(writer, data)
+            self.forward(transfer, writer, data)
             await writer.drain()
         writer.write_eof()
 
@@ -362,7 +397,7 @@ class _Port:
                 await writer.drain()
                 hello = await _hello(reader, self.host)
             await self.check()
-            transfer.write(remote, hello)
+            self.forward(transfer, remote, hello)
             await remote.drain()
             tasks = (asyncio.create_task(self.copy(reader, remote, transfer)),
                      asyncio.create_task(self.copy(upstream, writer, transfer)))
@@ -520,13 +555,21 @@ class _Port:
             reason = 'traffic_limit'
         elif self.remaining() <= 0:
             reason = 'expired'
+        elif self.shared is not None and not self.shared.remaining:
+            reason = 'group_traffic_limit'
         report(state='stopped', selected=self.slot, used_bytes=self.budget.snapshot()['used_bytes'], reason=reason)
 
 
 async def _serve(data, slots, report, group, watch=False):
-    ports = [_Port(slot, data['host'], data['address'], data['ports'][str(slot)], watch) for slot in slots]
+    shared = _GroupBudget(data['group_max_bytes']) if group and 'group_max_bytes' in data else None
+    ports = [_Port(slot, data['host'], data['address'], data['ports'][str(slot)], watch, shared) for slot in slots]
     loop = asyncio.get_running_loop()
     interrupted = None
+
+    def status(**event):
+        if shared is not None:
+            event['group_budget'] = shared.snapshot()
+        report(**event)
 
     async def read_routes():
         return await asyncio.gather(*(asyncio.to_thread(p.read_route) for p in ports))
@@ -581,12 +624,14 @@ async def _serve(data, slots, report, group, watch=False):
             if watch:
                 details['watch_profile'] = True
             if group:
-                report(**details, slots=[dict(slot=p.slot, **p.activate()) for p in ports])
+                status(**details, slots=[dict(slot=p.slot, **p.activate()) for p in ports])
             else:
                 report(**details, selected=ports[0].slot, **ports[0].activate())
-            await asyncio.gather(*(port.serve(report, group) for port in ports))
+            await asyncio.gather(*(port.serve(status, group) for port in ports))
         finally:
             await asyncio.gather(*(port.close() for port in ports))
+        if shared is not None:
+            report(state='group_stopped', **shared.snapshot())
         if interrupted:
             return 128 + interrupted
         return 3 if any(p.failure for p in ports) else 0
