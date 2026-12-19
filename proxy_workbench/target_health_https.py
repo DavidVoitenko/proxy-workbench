@@ -93,6 +93,61 @@ def _check_row(row):
         raise ValueError
 
 
+def _connection(row, target, report, samples):
+    """Require the same pre-HTTP failure in every slot and in its target summary."""
+    signal, _ = health._local_signals(dict(row=row), target, dict(report, control='missing'), minimum=1)
+    summary = row['probe_targets'][report['target']]
+    code, stage = summary['code'], summary['stage']
+    if (signal != 'connection' or not code or not stage or len(report['counts']) != 1
+            or health._classify_marker(code) != (stage, code)
+            or summary.get('error') not in (None, code) or summary.get('error_stage', stage) != stage
+            or summary.get('error_code', code) != code
+            or any(s['status'] is not None or s.get('wire') or s.get('headers_sent', False) is not False
+                   or type(s['bytes']) is not int or s['bytes'] != 0
+                   or s.get('outcome', 'transport_error') != 'transport_error' for s in (summary, *samples))):
+        raise ValueError
+    for sample in samples:
+        marker = sample['error']
+        # The engine can refine a generic ConnectError using its underlying cause.
+        refined = marker == 'ConnectError' and code in ('DNS_ERROR', 'TLS_ERROR', 'TLS_CERT_INVALID')
+        if (sample['error_code'] != code or sample['error_stage'] != stage
+                or sample.get('code', code) != code or sample.get('stage', stage) != stage
+                or not refined and health._classify_marker(marker) != (stage, code)):
+            raise ValueError
+    return 'connection', code, stage
+
+
+def service_outcomes(row, reports, targets, *, reasons=None):
+    """Check complete native series independently for coverage and private history."""
+    _check_row(row)
+    if type(row['outcomes']) is not dict or any(type(n) is not int for n in row['outcomes'].values()):
+        raise ValueError
+    groups = [[] for _ in targets]
+    for sample in row['samples']:
+        groups[sample['target']].append(sample)
+    outcomes = []
+    for index, (report, target, group) in enumerate(zip(reports, targets, groups, strict=True)):
+        summary = row['probe_targets'][index]
+        if (not report['complete'] or target['method'] != 'GET'
+                or any(type(summary[k]) is not int for k in ('http_responses', 'successes', 'bytes'))
+                or type(summary['reliability']) not in (int, float) or summary['skipped'] is not False
+                or type(summary['outcomes']) is not dict
+                or any(type(n) is not int for n in summary['outcomes'].values())):
+            raise ValueError
+        if report['finding'] == 'connection':
+            # Raw transport markers stay internal when comparing jobs.
+            outcomes.append(_connection(row, target, report, group))
+            continue
+        if reasons is None:
+            signal, _ = health._local_signals(dict(row=row), target, dict(report, control='missing'), minimum=1)
+        else:
+            passed = index in reasons.get('valid', ()) or index in reasons.get('expired', ())
+            signal = 'passed' if passed else None
+        phase, status = _path(row, target, signal, index, group)
+        outcomes.append(None if phase == 'none' else (phase, status))
+    return outcomes
+
+
 def _path(row, target, signal, index, samples):
     """Require a single observation repeated in every numbered slot for this service."""
     summary = row['probe_targets'][index]

@@ -1,5 +1,6 @@
 """One conservative, read-only recommendation over saved service comparisons."""
 from . import target_health as health, target_health_connectivity as connectivity, target_health_transfer as transfer
+from . import target_health_https as https
 from .proxytool import normalize_custom
 
 
@@ -30,7 +31,7 @@ _ADVICE = {
 }
 
 
-def row_conflict(row, targets):
+def row_conflict(row, targets, *, reports=None):
     """Check optional evidence that could contradict an otherwise coherent pattern."""
     samples = row['samples']
     summaries = row.get('probe_targets') or ()
@@ -52,6 +53,14 @@ def row_conflict(row, targets):
     if not replies:
         return any(not health._path_failure(item) or item.get('wire') or item.get('headers_sent')
                    or item.get('bytes', 0) != 0 for item in (row, *summaries, *samples))
+    if replies < len(samples) and reports is not None:
+        # A TCP timeout has no HTTP status. Keep whole-job diagnoses conservative
+        # and verify each service separately for the saved queue's coverage.
+        try:
+            https.service_outcomes(row, reports, targets)
+            return False
+        except (ValueError, KeyError, TypeError, IndexError, OverflowError):
+            return True
     if all_passed and any(row.get(k) is not None for k in ('code', 'error', 'error_code', 'stage', 'error_stage')):
         return True
     if any(not transfer.target_response(item) for item in summaries):

@@ -359,7 +359,7 @@ class _Observations:
             _describe(service, comparison, total)
         isolated = (self.failed_item if all(s['observations']['valid'] + s['observations']['expired'] == total - 1
                                            for s in self.services) else None)
-        result = _conclusion(report, coverage, self.services, interruption, isolated, self.search)
+        result = _conclusion(report, coverage, self.services, interruption, isolated, self.search, self.period)
         if self.search:
             result['search'] = self.search
             found, goal, reused = self.search['found'], self.search['goal'], self.search['reused']
@@ -468,7 +468,7 @@ def _decision(finding, summary, recommendation, **details):
 _REVIEW = 'Compare saved attempts and service logs before changing the collection.'
 
 
-def _conclusion(report, coverage, services, interruption, isolated, search):
+def _conclusion(report, coverage, services, interruption, isolated, search, period):
     pause = report.get('service_pause')
     if (interruption and interruption.get('reason') == 'rate'
             or pause and pause['http_status'] == 429 or any(s['observations']['rate_limit'] for s in services)):
@@ -495,6 +495,9 @@ def _conclusion(report, coverage, services, interruption, isolated, search):
     if coverage['pending'] or coverage['unavailable'] or coverage['incomplete']:
         return _decision('incomplete', 'Some entries lack a complete, usable measurement.',
                          'Review queue progress and gaps before drawing conclusions about failures.')
+    if period and (service := period.timeout_service(report)):
+        return _decision('timeout', f'Only service {service} recorded connection timeouts. Other services passed. '
+                         'The cause is unconfirmed.', _REVIEW, service=service)
     overall = report['service_review']
     for service, comparison in zip(services, report['https_comparisons']):
         review = comparison['review']

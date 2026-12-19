@@ -103,6 +103,23 @@ match count stays at three.
 | [`path_recovery`](#compare-the-same-path-after-a-pause) | For a paused or finished private job with a saved interruption, compare each affected entry and service with later attempts in this queue. |
 | `services[].read_examples` | Up to three original positions with a client limit or interrupted read. Compare the observed byte range and the limit. HTTP 200 alone only confirms a response status. |
 
+Read each service separately when results differ on the same entry.
+Suppose service 1 passes on all six paths and service 2 times out while
+connecting on one of them. With complete, consistent and unexpired checks,
+`services[0].confirmed` is 6, `services[1].confirmed` is 5 and
+`queue.confirmed` is 5. For a comparable private job the digest shows
+`finding: timeout` and `service: 2`. This identifies the affected check.
+The cause remains unknown.
+
+A connection timeout has no HTTP status. Its saved stage, error code and
+zero response count must agree with the attempts for that service.
+If the saved totals contradict the attempts, `summary_conflict` withholds
+credit for an apparent pass on that entry.
+Missing attempts, conflicting totals or a mix of passes and timeouts
+within one service on the same path interrupt the private history.
+A repeated timeout on the same path in two comparable jobs can still
+show `repeated_path` for service 2 while service 1 shows `passed`.
+
 A private `isolated_observation` requires one failed entry across services
 and passing peers. Inspect its saved connection details before changing
 the list. A timeout alone cannot identify a fault. A shared connection
