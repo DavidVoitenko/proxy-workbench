@@ -11,11 +11,12 @@ import logging
 import os
 import stat
 import sys
+from weakref import WeakValueDictionary
 
 from . import __version__, corporate_bundle
 from .backup_guard import contains_credential
 from .proxybroker_selection import (
-    BrokerError, _HTTP_LEVELS, _MAX_PAGE, _TYPES, _addresses, _codes, _local_path,
+    BrokerError, _HTTP_LEVELS, _MAX_PAGE, _TYPES, _addresses, _codes, _dnsbl, _judges, _local_path,
 )
 from .proxybroker_sources import PrivateCollection, _check_source
 
@@ -410,7 +411,8 @@ def _script_format(format):
 class _ScriptReport(io.StringIO):
     """A named output is published only on successful completion of its writer."""
 
-    def __init__(self, destination):
+    def __init__(self, destination, check_scope):
+        self.check_scope = check_scope
         super().__init__()
         self.destination = destination
 
@@ -420,6 +422,7 @@ def _report(outfile):
     if type(outfile) is not _ScriptReport:
         yield
         return
+    outfile.check_scope()
     if outfile.closed:
         raise BrokerError('output_unavailable')
     with outfile:
@@ -427,6 +430,200 @@ def _report(outfile):
         if outfile.closed:
             raise BrokerError('output_unavailable')
         _save(outfile.destination, outfile.getvalue())
+
+
+def _script_data(paths):
+    from .proxybroker import _input_data
+
+    # Snapshot through EOF once. Never expose a file to reopen after validation.
+    data = _input_data(argparse.Namespace(input_file=paths))
+    _addresses(data)
+    return io.StringIO(data) if data is not None else None
+
+
+def _script_output(path, check_scope):
+    return sys.stdout if path == '-' else _ScriptReport(_destination(path, None), check_scope)
+
+
+class _ScriptOption(argparse.Action):
+    """Apply saved-result rules inside an ordinary caller-owned argparse group."""
+
+    def __init__(self, *args, check_scope, convert=None, repeat=False, **kwargs):
+        self._check_scope = check_scope
+        self._convert = convert
+        self._repeat = repeat
+        # A parser can be reused. Track explicit options per namespace without
+        # polluting vars(args), retaining old streams or confusing -l0 with omission.
+        self._seen = WeakValueDictionary()
+        super().__init__(*args, **kwargs)
+
+    @property
+    def default(self):
+        # Even a parse using only defaults needs a live temporary import.
+        self._check_scope()
+        return self._default
+
+    @default.setter
+    def default(self, value):
+        self._default = value
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        self._check_scope()
+        if self.dest == argparse.SUPPRESS:
+            if option_string in ('-v', '--version'):
+                print(f'{parser.prog} Proxy Workbench {__version__}')
+            else:
+                parser.print_help()
+            parser.exit()
+        if not self._repeat and self._seen.get(id(namespace)) is namespace:
+            raise BrokerError('invalid_arguments')
+        self._seen[id(namespace)] = namespace
+        value = self.const if self.nargs == 0 else values
+        if self._repeat:
+            value = [*(getattr(namespace, self.dest, None) or ()), value]
+        if self._convert:
+            try:
+                value = self._convert(value)
+            except BrokerError:
+                raise
+            except (TypeError, ValueError, OverflowError):
+                raise BrokerError('invalid_arguments') from None
+        setattr(namespace, self.dest, value)
+
+
+def _script_log(value):
+    if value is not None and value not in _LOG_LEVELS:
+        raise BrokerError('invalid_arguments')
+    return value
+
+
+def _script_limit(value):
+    limit = int(value)
+    if limit < 0:
+        raise BrokerError('invalid_limit')
+    return limit
+
+
+class _ScriptArguments:
+    """Composable 0.3.2 options for trusted wrappers in one saved-result scope."""
+
+    def __init__(self, check_scope, source):
+        self.check_scope = check_scope
+        self.source = source
+
+    def _add(self, group, *names, **kwargs):
+        self.check_scope()
+        group.add_argument(*names, action=_ScriptOption, check_scope=self.check_scope, **kwargs)
+
+    def _private(self, value):
+        if self.source is None:
+            raise BrokerError('unsupported_mode')
+        return value
+
+    def _providers(self, paths):
+        if len(paths) > 16 or not _local_path(paths[-1]).lower().endswith(('.txt', '.list')):
+            raise BrokerError('unsupported_mode')
+        return paths
+
+    def _judges(self, urls):
+        _judges(urls, self.source)
+        return urls
+
+    def add_broker_args(self, group):
+        def fixed(value, expected):
+            if value != str(expected):
+                raise BrokerError('invalid_arguments')
+            return expected
+
+        for name, default in (('--timeout', 8), ('--max-conn', 200), ('--max-tries', 3)):
+            aliases = ('-t',) if name == '--timeout' else ()
+            self._add(group, name, *aliases, default=default, convert=lambda v, d=default: fixed(v, d),
+                      help=f'Saved results accept only the legacy default {default}')
+        self._add(group, '--judge', dest='judges', repeat=True, convert=self._judges,
+                  help='Require saved evidence for this exact private judge URL')
+        self._add(group, '--provider', dest='providers', repeat=True, convert=self._providers,
+                  help='Restrict results to a local .list or .txt file')
+        self._add(group, '--verify-ssl', '-ssl', nargs=0, const=True, default=False, convert=self._private,
+                  help='Require saved verified HTTPS evidence')
+        self._add(group, '--log', nargs='?', default=logging.CRITICAL, convert=_script_log,
+                  help='Logging level: ' + ', '.join(_LOG_LEVELS))
+        self._add(group, '--version', '-v', dest=argparse.SUPPRESS, default=argparse.SUPPRESS, nargs=0,
+                  help='Show the Workbench version and exit')
+
+    def add_find_args(self, group):
+        def protocols(values):
+            _codes(values)
+            return [value.upper() for value in values]
+
+        def levels(values):
+            if any(not value.isascii() or value.title() not in _HTTP_LEVELS.values() for value in values):
+                raise BrokerError('invalid_arguments')
+            return self._private([value.title() for value in values])
+
+        def dnsbl(values):
+            _dnsbl(values, self.source)
+            return values
+
+        self._add(group, '--types', nargs='+', required=True, convert=protocols,
+                  help='Saved protocols: ' + ', '.join(_TYPES))
+        self._add(group, '--lvl', dest='anon_lvl', nargs='+', convert=levels,
+                  help='Recorded HTTP levels for a private judge')
+        self._add(group, '--data', convert=lambda path: _script_data([path]), help='Local address list or -')
+        self._add(group, '--dnsbl', nargs='+', convert=dnsbl, help='Require saved DNSBL answers')
+        self._add(group, '--post', nargs=0, const=True, default=False, convert=self._private,
+                  help='Select saved POST evidence')
+        self._add(group, '--strict', '-s', nargs=0, const=True, default=False,
+                  help='Require every protocol in one private result')
+
+    def add_grab_args(self, group):
+        def countries(values):
+            _codes(values, countries=True)
+            return values
+
+        self._add(group, '--countries', '-c', nargs='+', convert=countries, help='Two-letter country codes')
+
+    def add_serve_args(self, group):
+        # Data only. No listener or serve command is installed in this scope.
+        def loopback(value):
+            if value != _LOOPBACK:
+                raise BrokerError('unsupported_mode')
+            return value
+
+        self._add(group, '--host', default=_LOOPBACK, convert=loopback, help='Local configuration only')
+        self._add(group, '--port', default=8888, convert=int)
+        self._add(group, '--max-tries', dest='srv_max_tries', convert=int)
+        self._add(group, '--min-req-proxy', default=5, convert=int)
+        self._add(group, '--max-error-rate', default=0.5, convert=float)
+        self._add(group, '--max-resp-time', default=8, convert=int)
+        self._add(group, '--prefer-connect', nargs=0, const=True, default=False)
+        self._add(group, '--http-allowed-codes', nargs='+', convert=lambda values: list(map(int, values)))
+        self._add(group, '--backlog', default=100, convert=int)
+
+    def add_limit_arg(self, group, _def=0, _help='The maximum number of working proxies'):
+        self._add(group, '--limit', '-l', default=_def, convert=_script_limit, help=_help)
+
+    def add_outfile_arg(self, group):
+        self._add(group, '--outfile', '-o', default=sys.stdout,
+                  convert=lambda path: _script_output(path, self.check_scope),
+                  help='Write a new private report with handle or outformat')
+
+    def add_format_arg(self, group):
+        def output_format(value):
+            if value is not None:
+                value = value.lower()
+            _script_format(value)
+            return value
+
+        self._add(group, '--format', '-f', nargs='?', convert=output_format,
+                  help='Queue report format: default or json')
+
+    def add_show_stats_arg(self, group):
+        self._add(group, '--show-stats', nargs=0, const=True, default=False,
+                  help='Request selection statistics from the wrapper')
+
+    def add_help_arg(self, group):
+        self._add(group, '--help', '-h', dest=argparse.SUPPRESS, default=argparse.SUPPRESS,
+                  nargs=0, help='Show this help message and exit')
 
 
 class _ScriptParser(_Parser):
@@ -466,8 +663,6 @@ class _ScriptParser(_Parser):
             command.add_argument('--show-stats', action='store_true')
 
     def parse_args(self, args=None, namespace=None):
-        from .proxybroker import _input_data
-
         self._check_scope()
         if args is not None and (type(args) not in (list, tuple) or any(type(arg) is not str for arg in args)):
             raise BrokerError('invalid_arguments')
@@ -487,13 +682,10 @@ class _ScriptParser(_Parser):
         if ns.command == 'find':
             _codes(ns.types)
             ns.types = [name.upper() for name in ns.types]
-            # Read through EOF once, including redirected stdin. Never give a
-            # script an unbounded reader or let it reopen a validated path.
-            data = _input_data(ns)
+            ns.data = _script_data(ns.input_file)
             del ns.input_file
-            _addresses(data)
-            ns.data = io.StringIO(data) if data is not None else None
-        ns.outfile = sys.stdout if ns.outfile == '-' else _ScriptReport(_destination(ns.outfile, ns.format))
+        _script_format(ns.format)
+        ns.outfile = _script_output(ns.outfile, self._check_scope)
         return ns
 
 

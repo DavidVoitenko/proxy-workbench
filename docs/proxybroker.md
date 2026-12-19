@@ -30,6 +30,7 @@ local source or account. Use `-v` or `--version` to see the Workbench version.
 | `from proxybroker import ProxyPool` | [Share a checked queue between HTTP clients](#share-a-queue-with-proxypool). Return an item with `pool.put(proxy)`. |
 | `from proxybroker.cli import cli, handle` | [Keep a command wrapper or queue writer](#keep-a-command-wrapper-or-queue-writer) inside a saved-result script. |
 | `from proxybroker.cli import create_parser, outformat` | [Parse the old flags and write custom columns](#write-a-custom-queue-report) from that same queue. |
+| `from proxybroker.cli import add_grab_args, add_limit_arg` | [Reuse argument groups in your own parser](#reuse-argument-groups-in-your-own-parser) and write a checked report. |
 
 These commands use `python -m proxy_workbench proxybroker` followed by
 the arguments shown. Replace the sample paths and vault selection with
@@ -1042,6 +1043,75 @@ acknowledges each item, waits for the first `None`, rechecks expiry and
 writes once. It leaves the stream open. The script controls permissions
 and any earlier truncation of an open file. Always await the producer
 to distinguish a stopped or failed call from a complete selection.
+
+### Reuse argument groups in your own parser
+
+If your wrapper already owns its commands, add individual 0.3.2 groups
+inside the temporary import. For example, save this as `my_export.py`.
+It adds country selection and output options to a single command and
+defaults to ten saved records.
+
+```python
+import argparse
+import asyncio
+from proxybroker import Broker
+from proxybroker.cli import (
+    add_broker_args, add_grab_args, add_limit_arg, add_outfile_arg,
+    add_format_arg, add_show_stats_arg, add_help_arg, handle,
+)
+
+parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+options = parser.add_argument_group('My export')
+add_broker_args(options)
+add_grab_args(options)
+add_limit_arg(options, _def=10, _help='Maximum records in this report')
+add_outfile_arg(options)
+add_format_arg(options)
+add_show_stats_arg(options)
+add_help_arg(options)
+args = parser.parse_args()
+
+async def main():
+    broker = Broker(timeout=args.timeout, max_conn=args.max_conn,
+                    max_tries=args.max_tries, providers=args.providers,
+                    judges=args.judges, verify_ssl=args.verify_ssl)
+    await broker.grab(countries=args.countries, limit=args.limit)
+    await handle(broker.queue, args.outfile, args.format)
+    if args.show_stats:
+        broker.show_stats()
+
+asyncio.run(main())
+```
+
+```sh
+python -m proxy_workbench proxybroker run --file fresh.json --confirm-owner my_export.py -c DE NL -f JSON -o report.json --show-stats
+```
+
+The new private file contains the JSON array. The wrapper prints the
+selected count to stdout. Pass `-o -` or omit `-o` for the report on
+stdout and omit `--show-stats` if another program reads that stream.
+Use a new output name for each run.
+
+- Keep `allow_abbrev=False` on your parser and subparsers. Use `add_help=False`
+  when calling `add_help_arg`. Your parser handles unknown options, missing
+  values and usage messages. The wrapper decides how to use `log` and
+  `show_stats`.
+- For `find`, also call `add_find_args(options)` before parsing. It requires
+  `--types` and supplies `types`, `anon_lvl`, `data`, `dnsbl`, `post` and
+  `strict`. Pass these filters to `Broker.find` as in the
+  [custom report example](#write-a-custom-queue-report). Use `add_grab_args`
+  for `countries` in either mode.
+- `--data` reads a bounded snapshot when the option is parsed. Pass
+  `args.outfile` to `handle` or `outformat` in that same import to publish
+  a new file. Building the parser or closing a buffer publishes nothing.
+- Repeat `--provider` for local list files and `--judge` for exact saved
+  judge URLs in a private collection. The offline broker accepts only
+  `--timeout 8`, `--max-conn 200` and `--max-tries 3`. Set mandatory
+  restrictions on the launcher.
+- `add_serve_args` lets a separate subparser read local configuration
+  fields such as `host`, `port` and `srv_max_tries`. Only `127.0.0.1` is
+  accepted. The broker and server groups each define `--max-tries`, so
+  keep them on separate parsers. Saved-result scripts cannot start a server.
 
 ### Write a custom queue report
 
