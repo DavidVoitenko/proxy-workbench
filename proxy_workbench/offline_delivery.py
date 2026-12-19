@@ -283,6 +283,34 @@ def _license_notice(core_version: str) -> dict:
     }
 
 
+def _install_steps(pins, language):
+    """Preserve signed format-1 guides byte for byte for standard-only kits."""
+    compatible = [pin for pin in pins if pin.target in dist.COMPATIBLE_TARGETS]
+    if not compatible:
+        return [f'python -m proxy_workbench.offline_kit install --kit <delivery-dir>/{CORES_DIR} --data <data-dir>']
+
+    steps = [
+        '# При передаче от другого отправителя проверьте его подпись отдельно полученным ключом. При ошибке остановитесь.'
+        if language == 'ru' else
+        '# For a handover, verify the signature using a separately trusted sender key. Stop on any failure.',
+        'python -m proxy_workbench delivery-signature verify --delivery "<delivery-dir>" '
+        '--app-sha256 "<trusted-sha256>" --public-key-file "<trusted-key-file>" --signature "<signature-file>"',
+        '# Замените пути. Выберите одну команду для своей ОС. Вариант compatible доступен только на Intel/AMD x86-64.'
+        if language == 'ru' else
+        '# Replace the paths. Choose one command for your OS. Only Intel/AMD x86-64 supports compatible.',
+    ]
+    ordinary = [pin.target for pin in pins if pin.target in kit.PLATFORMS]
+    if ordinary:
+        steps.extend([
+            '# standard (' + ', '.join(ordinary) + ')',
+            f'python -m proxy_workbench offline-kit install --kit "<delivery-dir>/{CORES_DIR}" '
+            '--data "<data-dir>" --cpu standard',
+        ])
+    for pin in compatible:
+        steps.extend(['# ' + pin.target, kit._compatible_command(pin, f'<delivery-dir>/{CORES_DIR}')])
+    return steps
+
+
 def _guide_text(app_info: dict, pins: list) -> bytes:
     core_version = pins[0].version
     sig = _signature_warning()
@@ -347,7 +375,7 @@ def _guide_text(app_info: dict, pins: list) -> bytes:
         f'     python -m proxy_workbench.offline_kit verify-delivery --delivery <delivery-dir> '
         f'--app-sha256 <trusted-sha256> --app-version {app_info["version"]}',
         f'     python -m proxy_workbench.offline_kit verify --kit <delivery-dir>/{CORES_DIR}',
-        f'     python -m proxy_workbench.offline_kit install --kit <delivery-dir>/{CORES_DIR} --data <data-dir>',
+        *('     ' + line for line in _install_steps(pins, 'ru')),
         '     python -m proxy_workbench.vpn_distribution --data <data-dir> --status',
         '',
         '====================================================================================',
@@ -407,7 +435,7 @@ def _guide_text(app_info: dict, pins: list) -> bytes:
         f'     python -m proxy_workbench.offline_kit verify-delivery --delivery <delivery-dir> '
         f'--app-sha256 <trusted-sha256> --app-version {app_info["version"]}',
         f'     python -m proxy_workbench.offline_kit verify --kit <delivery-dir>/{CORES_DIR}',
-        f'     python -m proxy_workbench.offline_kit install --kit <delivery-dir>/{CORES_DIR} --data <data-dir>',
+        *('     ' + line for line in _install_steps(pins, 'en')),
         '     python -m proxy_workbench.vpn_distribution --data <data-dir> --status',
         '',
     ]
@@ -433,6 +461,8 @@ def _guide_html(app_info: dict, pins: list) -> bytes:
     )
     rollback_en = ''.join(f'<li>{esc(item)}</li>' for item in preflight.ROLLBACK)
     app_rel = f'{APP_DIR}/{app_info["filename"]}'
+    install_ru = '\n'.join(_install_steps(pins, 'ru'))
+    install_en = '\n'.join(_install_steps(pins, 'en'))
     page = f"""<!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -512,7 +542,7 @@ python -m proxy_workbench.update_preflight --manifest &lt;update.json&gt; --arti
     </ol>
     <pre>python -m proxy_workbench.offline_kit verify-delivery --delivery &lt;delivery-dir&gt; --app-sha256 &lt;trusted-sha256&gt; --app-version {esc(app_info['version'])}
 python -m proxy_workbench.offline_kit verify --kit &lt;delivery-dir&gt;/{esc(CORES_DIR)}
-python -m proxy_workbench.offline_kit install --kit &lt;delivery-dir&gt;/{esc(CORES_DIR)} --data &lt;data-dir&gt;
+{esc(install_ru)}
 python -m proxy_workbench.vpn_distribution --data &lt;data-dir&gt; --status</pre>
   </section>
 
@@ -573,7 +603,7 @@ python -m proxy_workbench.update_preflight --manifest &lt;update.json&gt; --arti
     </ol>
     <pre>python -m proxy_workbench.offline_kit verify-delivery --delivery &lt;delivery-dir&gt; --app-sha256 &lt;trusted-sha256&gt; --app-version {esc(app_info['version'])}
 python -m proxy_workbench.offline_kit verify --kit &lt;delivery-dir&gt;/{esc(CORES_DIR)}
-python -m proxy_workbench.offline_kit install --kit &lt;delivery-dir&gt;/{esc(CORES_DIR)} --data &lt;data-dir&gt;
+{esc(install_en)}
 python -m proxy_workbench.vpn_distribution --data &lt;data-dir&gt; --status</pre>
   </section>
 </body>
@@ -651,10 +681,9 @@ def create_delivery(delivery: Path, *, app: Path, app_sha256: str, archives,
     trusted_sha = _trusted_sha256(app_sha256)
     version = _validate_version(app_version)
     archives = list(archives)
-    if not 0 < len(archives) <= len(kit.PLATFORMS):
+    pins = kit._kit_pins(app_sha256=trusted_sha)
+    if not 0 < len(archives) <= len(pins):
         raise VpnError('choose_archives')
-
-    pins = kit._current(app_sha256=trusted_sha)
 
     with kit._errors('destination_unavailable'):
         folder = dist._local(delivery)
@@ -674,7 +703,7 @@ def create_delivery(delivery: Path, *, app: Path, app_sha256: str, archives,
                 raise VpnError('duplicate_platform')
             chosen[pin.target] = (pin, src_path, src_stamp)
 
-    ordered = [chosen[target] for target in kit.PLATFORMS if target in chosen]
+    ordered = [chosen[target] for target in pins if target in chosen]
     ordered_pins = [pin for pin, _, _ in ordered]
     app_info = {
         'filename': app_name,
@@ -720,7 +749,7 @@ def verify_delivery(delivery: Path, *, app_sha256: str, app_version: str | None 
         _validate_app_name(app_name)
 
     with kit._errors('delivery_unavailable'):
-        pins = kit._current(app_sha256=trusted_sha)
+        pins = kit._kit_pins(app_sha256=trusted_sha)
         folder = dist._local(delivery)
         before_root = kit._folder(folder)
         before_root_inv = _dir_inventory(folder)

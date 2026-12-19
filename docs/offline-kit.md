@@ -68,7 +68,7 @@ my-kit/
 └── mihomo-windows-amd64-v1.19.35.zip
 ```
 
-- Archives use the official file names from [`vpn-cores.json`](../proxy_workbench/vpn-cores.json). Only the current pinned version and these platforms are allowed: `darwin-arm64`, `darwin-amd64`, `linux-arm64`, `linux-amd64`, `windows-arm64`, `windows-amd64`. Each platform can appear once.
+- Archives use the official file names from [`vpn-cores.json`](../proxy_workbench/vpn-cores.json). Use the current pinned release only. The six standard builds are `darwin-arm64`, `darwin-amd64`, `linux-arm64`, `linux-amd64`, `windows-arm64` and `windows-amd64`. The three additional builds are `darwin-amd64-compatible`, `linux-amd64-compatible` and `windows-amd64-compatible`. Each build can appear once.
 - `OFFLINE-KIT.txt` records each archive's platform, size, archive SHA-256 and program SHA-256, plus its official download link. It also links to the source code at the exact tag and to the [upstream license](https://github.com/MetaCubeX/mihomo/blob/v1.19.35/LICENSE) (GNU GPL v3). The text has no dates, local paths or user data.
 - The kit never contains configuration, profiles, subscriptions, servers, passwords, keys, logs, the Workbench data folder or an unpacked program. The original archives stay byte-for-byte unchanged. Workbench does not repackage the core into its installer or ZIP.
 
@@ -82,7 +82,7 @@ Give the kit a new folder name. Pass the archives you downloaded earlier. Their 
 python -m proxy_workbench.offline_kit create --kit ./my-kit ./downloads/mihomo-linux-amd64-v1.19.35.gz
 ```
 
-The command refuses an existing path (`kit_exists`) and never overwrites it. It also refuses unknown or changed files (`archive_mismatch`, `binary_mismatch`) and two archives for the same platform (`duplicate_platform`). It refuses links and paths with `..` as well (`unsafe_path`). If writing fails, the command removes only the files it created, then removes the folder if it is empty.
+The command refuses an existing path (`kit_exists`) and never overwrites it. It also refuses unknown or changed files (`archive_mismatch`, `binary_mismatch`) and two copies of the same build (`duplicate_platform`). It refuses links and paths with `..` as well (`unsafe_path`). If writing fails, the command removes only the files it created, then removes the folder if it is empty.
 
 ## Verify and install on the other computer
 
@@ -103,7 +103,56 @@ python -m proxy_workbench.offline_kit install --kit /Volumes/USB/my-kit --data .
 
 `install` runs the same checks first. It then gives this computer's archive to `vpn_distribution.install`, which checks it again and installs it into private storage. If the kit has no archive for this computer, the result is `platform_not_in_kit`. Installation never runs the core. Use `python -m proxy_workbench.vpn_distribution --data ./data --status` to check the result.
 
-Each command prints JSON without paths or local names. The exit code is 0 on success, 1 for a refusal and 2 for invalid arguments. From Python, `create(kit, archives)`, `verify(kit)` and `install(kit, data)` return the same summary or raise `vpn_exits.VpnError`.
+Each command prints JSON without paths or local names. The exit code is 0 on success, 1 for a refusal and 2 for invalid arguments. From Python, `create(kit, archives)`, `verify(kit)` and `install(kit, data, cpu=None)` return the same summary or raise `vpn_exits.VpnError`.
+
+## Carry a compatible build for an older Intel or AMD computer
+
+For a 64-bit Intel or AMD destination you can carry the baseline x86-64
+build alone or alongside the standard build. Choose the file for the
+destination OS. macOS uses the `darwin` prefix. Windows uses a ZIP.
+ARM64 computers use their standard ARM64 build.
+
+For example, prepare both Linux builds on the sender. For a smaller kit
+omit the standard file. The same archive arguments work with
+`create-delivery` when you also need the application.
+
+```sh
+python -m proxy_workbench offline-kit create --kit ./linux-kit \
+    ./downloads/mihomo-linux-amd64-v1.19.35.gz \
+    ./downloads/mihomo-linux-amd64-compatible-v1.19.35.gz
+```
+
+Transfer the whole folder. Use a trusted Workbench copy with the same pins.
+For a [signed delivery](#authenticate-the-complete-delivery-with-ed25519),
+verify the detached signature first and use `./my-delivery/cores` as the kit.
+Stop on any error. Check that the expected build appears in `platforms`.
+
+```sh
+python -m proxy_workbench offline-kit verify --kit ./linux-kit --details
+```
+
+To select the compatible build and check the whole kit again, run
+
+```sh
+python -m proxy_workbench offline-kit install --kit ./linux-kit --data ./data --cpu compatible
+python -m proxy_workbench vpn --data ./data --status
+```
+
+On Linux x86-64, expect `platform` to be `linux-amd64` and `cpu` to be
+`compatible`. You can also install just the verified archive with the
+following command. This form rechecks the selected file only.
+
+```sh
+python -m proxy_workbench vpn --cpu compatible --data ./data \
+    --archive ./linux-kit/mihomo-linux-amd64-compatible-v1.19.35.gz
+```
+
+Without `--cpu`, installation keeps the existing selection and uses the
+standard build on a clean device. A missing build returns
+`platform_not_in_kit`, even when the kit contains another build for the
+same OS. To switch back, use `offline-kit install` with `--cpu standard`
+and a kit containing the standard archive. On ARM64, `--cpu compatible`
+returns `unsupported_platform`.
 
 ## Diagnose an incomplete copy
 
@@ -272,7 +321,7 @@ release labels. Both commands repeat the ordinary delivery checks, including
 the program inside each pinned core archive. The detached signature covers
 the ASCII prefix `proxy-workbench/offline-delivery/v1`, one zero byte and
 the exact verified bytes of `OFFLINE-DELIVERY.json`. That manifest binds
-the application and its labels, the selected platforms and core digests,
+the application and its labels, the selected platforms, exact CPU builds and core digests,
 the listing and both guides. The original delivery format is unchanged.
 
 Accept only exit code 0 and `ok: true`. The receipt includes SHA-256 digests

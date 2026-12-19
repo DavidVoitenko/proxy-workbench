@@ -110,7 +110,7 @@ def _inspect(inputs, publisher):
     record = dict(version=proof['app_version'], target=target, app_sha256=inputs.app_sha256,
                   manifest_sha256=proof['manifest_sha256'], lock_sha256=inputs.lock_sha256,
                   conditions=conditions)
-    pins = kit._current()
+    pins = kit._kit_pins()
     # Derive paths from known layouts and the already authenticated wheel
     # lock. No user-supplied path strings are carried in catalog records.
     core_names = {kit.LISTING} | {pins[key].archive for key in proof['platforms']}

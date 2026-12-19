@@ -123,7 +123,7 @@ def _components(mobile_dir, core_dir, apk_digest, mobile_digest):
     before = (_inventory(mobile_dir), _inventory(core_dir))
     client = mobile.verify(mobile_dir, apk_sha256=apk_digest, manifest_sha256=mobile_digest)
     cores = offline.verify(core_dir)
-    pins = offline._current()
+    pins = offline._kit_pins()
     # The canonical core listing already includes the archive and program hashes.
     listing = offline._listing([pins[key] for key in cores['platforms']])
     summary = dict(apk_sha256=client['apk_sha256'], mobile_manifest_sha256=client['manifest_sha256'],
