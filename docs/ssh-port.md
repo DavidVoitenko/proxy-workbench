@@ -812,6 +812,18 @@ all bytes. With `--check-nodes`, a service refusal stops the checks. If
 only one path is reachable, `preferred_row` identifies the first passing
 row. No listener is selected for an application automatically.
 
+**After 3.2.0, from source.** Add `--require-all-nodes` alongside
+`--check-nodes` before preview if every entry in the subscription should
+work before handoff. Check `all_nodes_required: true` and
+`service_requests: 2` in the preview and keep both flags for confirmation.
+The two checks use the installed Mihomo core. There are no extra requests.
+If only one path passes, `not_all_nodes_passed` stops the temporary session
+and withholds the profile, link and QR. If the service refuses a request
+or neither path passes, `service_check_failed` still applies. These checks
+run after the server starts. Check closure separately if the confirmation
+of shutdown is lost. For offline version and syntax checks, also use
+[`--check-subscription`](#verify-the-subscription-before-sending-it-to-the-server).
+
 When `state` is `serving`, the following files appear together.
 
 - `nodes.conf` contains two personal links. With [node-port](personal-nodes.md#use-the-cli)
