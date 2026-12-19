@@ -8813,6 +8813,16 @@
             "in": "query"
           },
           {
+            "name": "intersection_want",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            },
+            "in": "query"
+          },
+          {
             "name": "min_valid_seconds",
             "required": false,
             "schema": {
@@ -9277,6 +9287,92 @@
                         }
                       },
                       "description": "Only with until_unique. Items are empty unless ready. Found counts distinct addresses up to the goal. Missing may be zero when a job minimum fails."
+                    },
+                    "intersection": {
+                      "type": "object",
+                      "required": [
+                        "as_of",
+                        "found",
+                        "missing",
+                        "reused",
+                        "items",
+                        "type",
+                        "ready",
+                        "at_limit"
+                      ],
+                      "properties": {
+                        "as_of": {
+                          "type": "number"
+                        },
+                        "found": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "missing": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "reused": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "items": {
+                          "type": "array",
+                          "maxItems": 500,
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "proxy",
+                              "country",
+                              "checked_at",
+                              "valid_until",
+                              "reused"
+                            ],
+                            "properties": {
+                              "proxy": {
+                                "type": "string"
+                              },
+                              "country": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "checked_at": {
+                                "type": "number"
+                              },
+                              "valid_until": {
+                                "type": "number"
+                              },
+                              "reused": {
+                                "type": "boolean"
+                              },
+                              "latency_ms": {
+                                "type": "number",
+                                "minimum": 0
+                              }
+                            }
+                          }
+                        },
+                        "type": {
+                          "const": "matches.intersection"
+                        },
+                        "ready": {
+                          "type": "boolean"
+                        },
+                        "at_limit": {
+                          "type": "boolean",
+                          "description": "At least one input list reached its cap."
+                        },
+                        "stable_only": {
+                          "const": true
+                        },
+                        "history_until": {
+                          "type": "number",
+                          "description": "Exclusive Unix time to refresh the rating, independent of valid_until."
+                        }
+                      },
+                      "description": "Only with intersection_want. Found counts shared addresses up to N. Items are empty unless ready. Each address has the earliest check and expiry, reused if any job reused it and the slowest latency when all timings are known."
                     }
                   }
                 }
@@ -9362,7 +9458,7 @@
             "bearerKey": []
           }
         ],
-        "description": "With recovery=true, include each visible job’s saved interruption report. Use only with ids and optional wait_s. Conditional reads recheck cooldowns. No checks or control actions are sent. With eta=true, include a forecast for each visible run in this snapshot. Other items are unchanged. Supports If-None-Match and wait_s. Incompatible with matches=true. With matches=true, read current private search matches from one database snapshot. Each visible job must be a private search. Sort and time filters apply to each queue before its goal. Optional match_limit caps each returned goal. At most 1000 addresses in total. Use the same selection with If-None-Match and wait_s. With matches=true and until_unique=N, return a single union of N distinct addresses instead of per-job matches. Every job must be visible or the request fails with 404. match_limit defaults to N. Optional min_per_job=M reserves M distinct addresses per job. The combined minima must fit N and the effective job limits must cover the request. With matches=true, stable_only=true uses visible saved history before each queue goal and any union. Require five confirmed checks in seven days, at least 80% passes among the latest ten and a latest pass under 24 hours old. No new checks are sent. Use digest=true with an API key to read saved private HTTPS outcomes. For progress supply ids, up to 20 distinct jobs. Optionally add recurrence=true to include failure episodes in each service history. Use separately from path_service and all other views. Unavailable jobs return 404. No probes or control actions are sent. extra permission needed: matches requires read.results, matches requires read.results.detail, digest requires read.results, digest requires read.results.detail"
+        "description": "With recovery=true, include each visible job’s saved interruption report. Use only with ids and optional wait_s. Conditional reads recheck cooldowns. No checks or control actions are sent. With eta=true, include a forecast for each visible run in this snapshot. Other items are unchanged. Supports If-None-Match and wait_s. Incompatible with matches=true. With matches=true, read current private search matches from one database snapshot. Each visible job must be a private search. Sort and time filters apply to each queue before its goal. Optional match_limit caps each returned goal. At most 1000 addresses in total. Use the same selection with If-None-Match and wait_s. With matches=true and until_unique=N, return a single union of N distinct addresses instead of per-job matches. Every job must be visible or the request fails with 404. match_limit defaults to N. Optional min_per_job=M reserves M distinct addresses per job. The combined minima must fit N and the effective job limits must cover the request. With matches=true and intersection_want=N, supply 2 to 8 visible private search jobs in one collection. A missing or hidden job returns 404. Use separately from until_unique and min_per_job. Each approved goal and any match_limit must cover N. At most 1000 matches across the input lists before intersection. Return only addresses including protocol present in every filtered, capped list. With matches=true, stable_only=true uses visible saved history before each queue goal and any union. Require five confirmed checks in seven days, at least 80% passes among the latest ten and a latest pass under 24 hours old. No new checks are sent. Use digest=true with an API key to read saved private HTTPS outcomes. For progress supply ids, up to 20 distinct jobs. Optionally add recurrence=true to include failure episodes in each service history. Use separately from path_service and all other views. Unavailable jobs return 404. No probes or control actions are sent. extra permission needed: matches requires read.results, matches requires read.results.detail, digest requires read.results, digest requires read.results.detail"
       }
     },
     "/v1/jobs/{id}": {

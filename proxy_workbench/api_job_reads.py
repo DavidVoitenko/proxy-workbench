@@ -308,18 +308,39 @@ def progress_matches(service, call, ids, collections, pools):
         page = private_find_api._parallel_read(service, call, read)
     else:
         page = read(call)
-    if 'until_unique' not in call.query or (type(page) is apiv1.MatchRead and page.not_modified):
+    if type(page) is apiv1.MatchRead and page.not_modified:
         return page
-    return _union_page(page, call.query)
+    if 'until_unique' in call.query or 'intersection_want' in call.query:
+        return _group_page(page, call.query)
+    return page
 
 
-def _union_page(page, query):
-    from .match_union import unique_matches
+def _group_page(page, query):
+    from .match_union import common_matches
 
     # An in-flight peer may still need the original per-job selections to
     # validate its own snapshot. Project onto new progress rows for the wire.
     progress = [row.copy() for row in page['items']]
     selections = [dict(row.pop('matches'), job_id=row['id']) for row in progress]
+    if 'intersection_want' in query:
+        name = 'intersection'
+        group = common_matches(selections, query['intersection_want'], query.get('sort'))
+    else:
+        name = 'union'
+        group = _union(selections, query)
+    if query.get('stable_only'):
+        group['stable_only'] = True
+        cutoffs = [entry['history_until'] for entry in selections if 'history_until' in entry]
+        if cutoffs:
+            group['history_until'] = min(cutoffs)
+    result = dict(page, items=progress)
+    result[name] = group
+    return apiv1.MatchRead(result, page.tag) if type(page) is apiv1.MatchRead else result
+
+
+def _union(selections, query):
+    from .match_union import unique_matches
+
     target = query['until_unique']
     minimum = query.get('min_per_job', 0)
     caps = [item['found'] + item['missing'] for item in selections]
@@ -343,13 +364,38 @@ def _union_page(page, query):
                      found=found, missing=target - found, reused=0, items=[])
     else:
         union['ready'] = True
-    if query.get('stable_only'):
-        union['stable_only'] = True
-        cutoffs = [entry['history_until'] for entry in selections if 'history_until' in entry]
-        if cutoffs:
-            union['history_until'] = min(cutoffs)
-    result = dict(page, items=progress, union=union)
-    return apiv1.MatchRead(result, page.tag) if type(page) is apiv1.MatchRead else result
+    return union
+
+
+def _intersection_jobs(service, store, call, ids, check_deadline):
+    """Validate all frozen inputs, including any earlier approved queues."""
+    from . import db, jobs, private_find_advance as advance
+
+    members = {key: service._read_job(store, call, key) for key in ids}
+    if len({job.collection_id for job in members.values()}) != 1:
+        raise apiv1.field_error('ids', 'intersection requires one private collection')
+    for job in members.values():
+        flags = job.scope.filters
+        if job.kind not in ('run', 'recheck') or not flags.get('find_request') or flags.get('no_sources') is not True:
+            raise apiv1.field_error('matches', 'requires a private_find job')
+        marker = advance._marker(store, job.id)
+        history = 'previous' in marker
+        queues = advance._chain(store, job, marker) if history else (job,)
+        try:
+            for queue in advance._approved(store, queues, call.principal):
+                check_deadline()
+                if store._conn.execute("""SELECT 1 FROM job_item WHERE job_id=?
+                        AND (access_id IS NOT ? OR access_revision IS NOT 1) LIMIT 1""",
+                        (queue.id, db.PUBLIC_ACCESS_ID)).fetchone():
+                    raise advance.conflict()
+        except (jobs.JobNotFound, jobs.Validation, TypeError, ValueError):
+            raise advance.conflict() from None
+        want = marker.get('want') if history else flags.get('want')
+        if type(want) is not int or not 1 <= want <= apiv1.MATCH_TOTAL_LIMIT:
+            raise advance.conflict()
+        if want < call.query['intersection_want']:
+            raise apiv1.field_error('intersection_want', 'exceeds an individual job limit')
+    return members
 
 
 def _progress_matches(service, call, ids, collections, pools, previous):
@@ -371,8 +417,10 @@ def _progress_matches(service, call, ids, collections, pools, previous):
 
     with service._job_reader(stream=True) as store:
         visible = {} if store is None else store.progress_many(ids, collection_ids=collections, pool_ids=pools)
-        if 'until_unique' in call.query and any(job_id not in visible for job_id in ids):
+        intersect = 'intersection_want' in call.query
+        if (intersect or 'until_unique' in call.query) and any(job_id not in visible for job_id in ids):
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
+        members = _intersection_jobs(service, store, call, ids, check_deadline) if intersect else None
         result = progress_summary(ids, visible)
         if not visible:
             return result
@@ -388,7 +436,7 @@ def _progress_matches(service, call, ids, collections, pools, previous):
                 keys.append(None)
                 continue
             check_deadline()
-            job = service._read_job(store, call, row['id'])
+            job = members[row['id']] if intersect else service._read_job(store, call, row['id'])
             poll = None
             if batch is not None:
                 request = replace(call, params={'id': job.id})

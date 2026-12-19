@@ -83,6 +83,36 @@ def _rows(batch):
             yield job, row
 
 
+def common_matches(batch, target, sort):
+    """Intersect the actual bounded lists, retaining one vote per job and canonical URL."""
+    from .private_matches import order
+
+    groups = []
+    for sample in batch:
+        addresses = {}
+        for item in sample['items']:
+            addresses.setdefault(item['proxy'], item)
+        groups.append(addresses)
+    common = set(groups[0]).intersection(*groups[1:])
+    found = min(target, len(common))
+    winners = []
+    if found == target:
+        for address in common:
+            rows = [group[address] for group in groups]
+            country = rows[0]['country']
+            item = dict(proxy=address, country=country if all(r['country'] == country for r in rows) else None,
+                        checked_at=min(r['checked_at'] for r in rows), valid_until=min(r['valid_until'] for r in rows),
+                        reused=any(r['reused'] for r in rows))
+            if all('latency_ms' in r for r in rows):
+                item['latency_ms'] = max(r['latency_ms'] for r in rows)
+            winners.append(item)
+        winners.sort(key=order(sort))
+        del winners[target:]
+    return dict(type='matches.intersection', as_of=batch[0]['as_of'], ready=found == target,
+                at_limit=any(sample['missing'] == 0 for sample in batch), found=found, missing=target - found,
+                reused=sum(item['reused'] for item in winners), items=winners)
+
+
 def unique_matches(batch, target, sort, min_per_job=0):
     # Leave the snapshot untouched. Stable ranking keeps request order
     # for rows with the same latency, reuse flag and address.
