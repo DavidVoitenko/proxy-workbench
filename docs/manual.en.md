@@ -897,6 +897,8 @@ To read fresh results without starting another check, use [the saved matches end
 
 **After 3.2.0, from source.** For one service in an interrupted private job, [read the original positions](api.md#read-interrupted-paths-for-one-service) with `GET /v1/jobs/{id}?digest=true&path_service=2`. To [receive the whole list](watch-jobs.md#read-interrupted-paths-for-one-service), use `watch-jobs --job ID --snapshot-paths 2`. Service numbers start at 1.
 
+**After 3.2.0, from source.** When a [whole ranking changes](api-results-performance.md#when-every-address-changes), the API can reuse identical measurement fields within the new file. Keep publishing complete rankings and using the existing request parameters.
+
 **After 3.2.0, from source.** For [repeated HTTPS reports](api-results-performance.md#polling-private-https-digests), keep the same set of job IDs and the same key. The API can reuse individual measurements while rechecking access and deadlines on each request. For small queues the reader also avoids a second read of each changed measurement. Comparing all queues still has a cost.
 
 **After 3.2.0, from source.** To [explain up to 20 private HTTPS queues](api.md#explain-saved-private-https-checks) in one request, use `GET /v1/jobs/progress?ids=ID1,ID2&digest=true`. The key must allow job and detailed result reads. A row with status 404 has no visible diagnosis.

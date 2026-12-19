@@ -954,6 +954,63 @@ def _summary_records(raw: bytes, *, allow_short_rows: bool = False) -> list | No
     return json.loads(records.getvalue())
 
 
+_ADDRESS_FIELD = '{"proxy": '
+
+
+def _repeated_measurements(batch):
+    """Recognize complete repeated field sets in one API read, excluding the address."""
+    seen = set()
+    repeated = {}
+    for row in batch[:8]:
+        if type(row) is not dict or type(row.get('proxy')) is not str or 'samples' not in row:
+            continue
+        fields = row.copy()
+        del fields['proxy']
+        # Re-encode a *complete* object without the address, including
+        # attempts. A duplicate key or extra bytes cannot enter the suffix.
+        try:
+            tail = ', ' + json.dumps(fields, ensure_ascii=False)[1:] + ','
+        except (ValueError, RecursionError):
+            continue
+        if tail not in seen:
+            seen.add(tail)
+            continue
+        del fields['samples']
+        # Keep each row's own mutable values. Leave deeper trees to the
+        # general decoder rather than retaining or copying private graphs.
+        mutable = [key for key, value in fields.items() if isinstance(value, (list, dict))]
+        for key in mutable:
+            value = fields[key]
+            items = value.values() if isinstance(value, dict) else value
+            if any(isinstance(item, (list, dict)) for item in items):
+                break
+        else:
+            repeated[tail] = fields, mutable
+    return repeated
+
+
+def _address_batch(text, repeated):
+    """Accept only a JSON string and an exact, previously parsed suffix per line."""
+    parse = json.JSONDecoder().raw_decode
+    batch = []
+    # The outer reader already removed and checked the final delimiter.
+    # Supply its comma so the same suffix check covers every row boundary.
+    for line in (text + ',').split('\n'):
+        if not line.startswith(_ADDRESS_FIELD + '"'):
+            return None
+        address, end = parse(line, len(_ADDRESS_FIELD))
+        match = repeated.get(line[end:])
+        if match is None:
+            return None
+        fields, mutable = match
+        row = fields.copy()
+        row['proxy'] = address
+        for key in mutable:
+            row[key] = row[key].copy()
+        batch.append(row)
+    return batch
+
+
 def _short_summaries(stream, block: bytes, digest=None, *, chunks=None) -> list | None:
     """Decode and hash the same batches. Never commit a partial list.
 
@@ -963,6 +1020,9 @@ def _short_summaries(stream, block: bytes, digest=None, *, chunks=None) -> list 
     complete document in that case, without reusing any rows or digest.
     """
     rows = []
+    # Only the API asks for block reuse. Inspect the first changed batch
+    # once, and stop trying as soon as the format or measurements vary.
+    repeated = None if chunks is not None else {}
     start = 2  # Skip the opening bracket and newline on the first read.
     while True:
         block += stream.readline(_SUMMARY_CHUNK)
@@ -980,13 +1040,21 @@ def _short_summaries(stream, block: bytes, digest=None, *, chunks=None) -> list 
         batch = chunks.lookup(len(rows), memoryview(block)[start:end]) if chunks is not None else None
         if batch is None:
             try:
-                batch = json.loads('[' + block[start:end].decode('utf-8') + ']')
+                text = block[start:end].decode('utf-8')
+                if repeated:
+                    batch = _address_batch(text, repeated)
+                    if batch is None:
+                        repeated.clear()
+                if batch is None:
+                    batch = json.loads('[' + text + ']')
+                    if repeated is None:
+                        repeated = _repeated_measurements(batch)
+                    for row in batch:
+                        if type(row) is not dict:
+                            return None
+                        row.pop('samples', None)
             except json.JSONDecodeError:
                 return None
-            for row in batch:
-                if type(row) is not dict:
-                    return None
-                row.pop('samples', None)
         if chunks is not None:
             chunks.record(len(rows), len(batch))
         rows.extend(batch)
