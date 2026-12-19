@@ -40,7 +40,7 @@ def _decode(text, limit):
     return raw
 
 
-def _releases():
+def _releases(*, mihomo=None):
     """Only the current packaged executable pins. Archive digests cannot identify a client."""
     releases = {}
 
@@ -51,7 +51,9 @@ def _releases():
             raise VpnError('invalid_manifest')
         releases[digest] = dict(program=program, version=version, platform=platform)
 
-    for target, pin in offline_kit._current().items():
+    if mihomo is None:
+        mihomo = offline_kit._kit_pins()
+    for target, pin in mihomo.items():
         add(pin.sha256, 'mihomo', pin.version[1:], target)
     for target, pin in SING.items():
         add(pin.sha256, 'sing-box', SING_VERSION, target)

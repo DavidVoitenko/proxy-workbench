@@ -536,6 +536,8 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 **After 3.2.0, from source.** A [private offline kit](offline-kit.md#carry-a-compatible-build-for-an-older-intel-or-amd-computer) can carry both x86-64 builds. Select `offline-kit install --cpu compatible` if the destination needs the baseline file. Verify the sender separately with `delivery-signature verify`.
 
+**After 3.2.0, from source.** To [identify the CPU build](vpn-subscription.md#compare-core-versions-for-all-active-subscriptions-offline), use `vpn-compat --client-file` with an approved local file. The same version can have different CPU requirements. Check for the full `amd64-compatible` suffix.
+
 **After 3.2.0, from source.** On an M-series Mac, choose the ARM64 core even under Rosetta. The [helper checks the same platform](vpn-helper.md#check-the-installed-core). If `vpn --inventory` reports a previous Intel selection, [move to the native core](vpn-distribution.md#move-a-previous-intel-selection-to-apple-silicon) with `vpn --data DIR --move-from-intel ARCHIVE`. Check the status before starting Desktop.
 
 **After 3.2.0, from source.** For an active sing-box subscription on macOS 26+ or Linux (ARM64 or x86-64), [install the approved core privately](vpn-subscription.md#check-the-installed-sing-box-core-from-desktop). Select **Review installed sing-box**, check the release and consent to testing the entire profile offline before pinning. If a device has just finished downloading the profile, Desktop allows up to 100 ms for the delivery journal to release its locks at each step. If it stays busy, refresh the device list and review again.

@@ -536,6 +536,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 **После 3.2.0, в исходниках.** В [офлайн-комплект](offline-kit.md#carry-a-compatible-build-for-an-older-intel-or-amd-computer) можно включить оба варианта для x86‑64. Для базового варианта укажите `offline-kit install --cpu compatible`. Подпись отправителя проверьте отдельно через `delivery-signature verify`.
 
+**После 3.2.0, в исходниках.** Чтобы [определить вариант ядра](vpn-subscription.md#compare-core-versions-for-all-active-subscriptions-offline), укажите одобренный локальный файл в `vpn-compat --client-file`. У одной версии могут быть разные требования к процессору. У базовой сборки есть суффикс `amd64-compatible`.
+
 **После 3.2.0, в исходниках.** На Mac с чипом M используйте ядро ARM64 даже под Rosetta. [Помощник проверяет ту же архитектуру](vpn-helper.md#check-the-installed-core). Если `vpn --inventory` сообщает о прежнем выборе Intel, [перейдите на родное ядро](vpn-distribution.md#move-a-previous-intel-selection-to-apple-silicon) командой `vpn --data DIR --move-from-intel ARCHIVE`. Перед запуском Desktop проверьте статус.
 
 **После 3.2.0, в исходниках.** Для действующей подписки sing-box в macOS 26 и новее или Linux (ARM64 и x86-64) [установите утверждённое ядро локально](vpn-subscription.md#check-the-installed-sing-box-core-from-desktop). Выберите «Сверить установленный sing-box». Перед закреплением версии подтвердите офлайн-проверку всего профиля. Если устройство только что получило профиль, Desktop на каждом этапе ждёт освобождения журнала до 100 мс. Если приложение всё ещё занято, обновите список устройств и повторите сверку.

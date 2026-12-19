@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from proxy_workbench import device_bundle_panel as panel, offline_kit, version_notice
+from proxy_workbench import device_bundle_panel as panel, offline_kit, version_notice, vpn_distribution as dist
 from proxy_workbench.sing_box_pins import SING, SING_VERSION
 from tests import test_bundle_delivery165 as delivery, test_personal_browser
 
@@ -22,7 +22,7 @@ class Releases(unittest.TestCase):
         response = self.browser.post(delivery.ROUTE, json=action, headers=self.headers)
         self.assertEqual(response.headers['Cache-Control'], 'no-store')
         expected = {}
-        for target, pin in offline_kit._current().items():
+        for target, pin in offline_kit._kit_pins().items():
             expected[pin.sha256] = dict(program='mihomo', version=pin.version[1:], platform=target)
         for target, pin in SING.items():
             expected[pin.sha256] = dict(program='sing-box', version=SING_VERSION, platform=target)
@@ -31,6 +31,20 @@ class Releases(unittest.TestCase):
         self.assertEqual(self.post(400)['code'], 'invalid_request')
         with patch.dict(SING, {'linux-arm64': SING['darwin-arm64']}):
             self.assertRaisesRegex(panel.VpnError, 'invalid_manifest', panel.handler, None, action)
+
+    def test_baseline_mihomo_executable_identifies_the_exact_target(self):
+        for target in dist.COMPATIBLE_TARGETS:
+            with self.subTest(target=target):
+                pin = next(iter(dist._pins(target).values()))
+                client = self.body['client']
+                client.update(program='mihomo', version='1.19.35', minimum='1.19.35',
+                              sha256=pin.sha256, observed_sha256=pin.sha256)
+                report = self.post()
+                self.assertEqual(report['client_platform'], target)
+                self.assertEqual(report['within_limits'], 1)
+                self.assertEqual((report['client_check'], report['compatibility']), ('not_run', 'unverified'))
+                client.update(version='1.19.36')
+                self.assertEqual(self.post(409)['code'], 'client_release_mismatch')
 
     def test_known_bytes_bind_program_and_version_but_grant_no_approval(self):
         client = self.body['client']

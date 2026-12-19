@@ -1011,7 +1011,17 @@ you can check a saved download before unpacking it.
 | Client | Official release archives in the current catalog |
 | --- | --- |
 | Mihomo 1.19.35 | macOS and Linux `.gz`, Windows `.zip`, each for amd64 and arm64 |
+| Mihomo 1.19.35 compatible | macOS and Linux `.gz`, Windows `.zip`, each for baseline x86-64 (v1) |
 | sing-box 1.14.9 | macOS and Linux `.tar.gz`, Windows `.zip`, each for amd64 and arm64 |
+
+For Intel and AMD, check the full platform shown in Desktop or in the
+CLI field `proposed_platform`. The baseline builds appear as
+`darwin-amd64-compatible`, `linux-amd64-compatible` or
+`windows-amd64-compatible`. The standard builds end in `-amd64`.
+Both builds have the same version requirements. Entering a version
+manually cannot identify the build. Check the target computer separately
+for OS and CPU support. The [Desktop bundle review](device-bundle.md#compare-selected-bundles-in-desktop)
+shows the same platforms for unpacked executables only.
 
 Workbench compares the SHA-256 of the entire file with the bundled
 catalog. Archives must also match the recorded size. Renaming a file
@@ -1087,7 +1097,7 @@ The CLI reads two private snapshots and any selected core files offline.
 ```sh
 proxy-workbench vpn-compat \
   --devices ./client-requirements.json --server-requirements ./server.json \
-  --client-file "$LAPTOP_ID" ./mihomo-windows-amd64-v1.19.35.zip \
+  --client-file "$LAPTOP_ID" ./mihomo-windows-amd64-compatible-v1.19.35.zip \
   --client "$PHONE_ID" sing-box 1.14.9 \
   --client "$TABLET_ID" sing-box 1.13.0
 ```

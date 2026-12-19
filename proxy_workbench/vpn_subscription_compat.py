@@ -117,8 +117,9 @@ def _report(devices, clients, server, now):
 
 def client_releases():
     """Only this offline comparison accepts whole archives in addition to executables."""
+    mihomo = offline_kit._kit_pins()
     releases = {digest: dict(row, file_kind='binary')
-                for digest, row in device_bundle_panel._releases().items()}
+                for digest, row in device_bundle_panel._releases(mihomo=mihomo).items()}
 
     def add_archive(pin, program, version, platform):
         digest = device_bundle_panel._digest(pin.archive_sha256)
@@ -128,7 +129,7 @@ def client_releases():
         releases[digest] = dict(program=program, version=version, platform=platform,
                                 file_kind='archive', size=pin.archive_size)
 
-    for target, pin in offline_kit._current().items():
+    for target, pin in mihomo.items():
         add_archive(pin, 'mihomo', pin.version[1:], target)
     for target, pin in SING.items():
         add_archive(pin, 'sing-box', SING_VERSION, target)
@@ -209,7 +210,8 @@ def _parser():
                         help='repeat for each grant, using mihomo or sing-box and an X.Y.Z release')
     parser.add_argument('--client-file', action='append', nargs=2, metavar=('GRANT_ID', 'FILE'),
                         help='identify an executable or official release archive by SHA-256 '
-                             'without extracting or running it, instead of --client')
+                             'without extracting or running it, instead of --client. '
+                             'Mihomo platforms ending in -amd64-compatible use baseline x86-64 (v1).')
     return parser
 
 
