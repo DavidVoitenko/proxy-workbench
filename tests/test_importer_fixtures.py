@@ -22,16 +22,18 @@ class Schema:
     """A migrated database in a temporary folder, closed and removed on cleanup."""
 
     def __init__(self, folder=None):
-        self._own_folder = folder is None
-        self._folder = folder or tempfile.TemporaryDirectory()
-        self.path = Path(self._folder.name) / 'workbench.sqlite3'
+        self._folder = tempfile.TemporaryDirectory() if folder is None else None
+        # A caller passes a Path. Its .name alone would create a second
+        # database in the current working directory outside the fixture.
+        root = Path(self._folder.name) if self._folder is not None else Path(folder)
+        self.path = root / 'workbench.sqlite3'
         self.report = db.migrate(self.path)
         self.conn = db.connect(self.path)
         db.assert_current(self.conn)
 
     def close(self):
         self.conn.close()
-        if self._own_folder:
+        if self._folder is not None:
             self._folder.cleanup()
 
 

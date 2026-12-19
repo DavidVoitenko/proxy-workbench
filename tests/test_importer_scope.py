@@ -6,6 +6,7 @@ TXT, URI, CSV, JSON, in a file, in a drop and in the paste buffer.  Accepting
 such a row and losing it later in the collector is the defect itself.
 """
 
+from contextlib import closing
 import json
 import sys
 import unittest
@@ -162,18 +163,23 @@ class SecretHygieneTests(unittest.TestCase):
     def test_canary_is_absent_from_the_database_file_and_its_wal(self):
         import tempfile
         with tempfile.TemporaryDirectory() as folder:
-            schema = Schema(Path(folder))
-            self.addCleanup(schema.close)
-            db, path = schema.conn, schema.path
-            collection = imp.create_collection(db, 'Мои прокси')
-            plan = imp.preview(db, imp.ImportSource.from_text(
-                f'http://user:{self.CANARY}@11.0.0.1:8080\n11.0.0.2:8080\n', name='u.txt'),
-                collection_id=collection)
-            imp.commit(db, plan, allow_partial=True)
-            db.close()
-            for candidate in (path, Path(str(path) + '-wal'), Path(str(path) + '-shm')):
-                if candidate.exists():
-                    self.assertNotIn(self.CANARY.encode(), candidate.read_bytes(), candidate.name)
+            with closing(Schema(Path(folder))) as schema:
+                db, path = schema.conn, schema.path
+                self.assertEqual(path.parent, Path(folder))
+                self.assertEqual(db.execute('PRAGMA journal_mode=WAL').fetchone()[0], 'wal')
+                collection = imp.create_collection(db, 'Мои прокси')
+                plan = imp.preview(db, imp.ImportSource.from_text(
+                    f'http://user:{self.CANARY}@11.0.0.1:8080\n11.0.0.2:8080\n', name='u.txt'),
+                    collection_id=collection)
+                imp.commit(db, plan, allow_partial=True)
+                # The last close normally checkpoints and unlinks the WAL.
+                # Inspect it while the connection still holds the write log.
+                wal = Path(str(path) + '-wal')
+                self.assertGreater(wal.stat().st_size, 0)
+                for candidate in (path, wal, Path(str(path) + '-shm')):
+                    if candidate.exists():
+                        self.assertNotIn(self.CANARY.encode(), candidate.read_bytes(), candidate.name)
+            self.assertNotIn(self.CANARY.encode(), path.read_bytes())
 
     def test_import_writes_no_file_of_its_own(self):
         import tempfile
