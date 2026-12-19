@@ -194,7 +194,7 @@ def watch(client, proxy, target, result):
         request.extensions['trace'] = trace
 
     client.event_hooks['request'].append(prepare)
-    if scheme in ('http', 'socks5') and '@' not in proxy and target['url'].lower().startswith('https://'):
+    if scheme in ('http', 'https', 'socks5') and '@' not in proxy and target['url'].lower().startswith('https://'):
         client.event_hooks['response'].append(observe_tls)
 
 

@@ -318,7 +318,8 @@ def _read_bytes(file):
 class PersonalLease:
     """A temporary view of a live personal port. The owner retains the listener."""
 
-    def __init__(self, port, seconds, *, timeout=3, max_conn=200):
+    def __init__(self, port, seconds, *, timeout=3, max_conn=200, verify_ssl=False):
+        self._verify_ssl = verify_ssl
         self._port = port
         self._loop = asyncio.get_running_loop()
         self._deadline = self._loop.time() + seconds
@@ -417,6 +418,12 @@ class PersonalLease:
         except Exception:
             self._finish('gateway_unavailable')
         self._require_active()
+        if self._verify_ssl:
+            from . import personal_tls
+            desk = self._binding._owner
+            if not await asyncio.to_thread(self._matches_account, lambda row: personal_tls.matches(desk, row)):
+                self._finish('account_filter_mismatch')
+            self._require_active()
 
     def _matches_account(self, matches):
         from .system_proxy_gateway import _locked
@@ -652,7 +659,7 @@ class Broker(_QueueProducer):
             _check_source(file, source, confirm_owner)
         elif file is not None or source is not None:
             raise BrokerError('invalid_source')
-        if verify_ssl and source is None:
+        if verify_ssl and source is None and app is None:
             raise BrokerError('unsupported_mode')
         self._verify_ssl = verify_ssl
         self._judges = _judges(judges, source)
@@ -756,7 +763,8 @@ class Broker(_QueueProducer):
                     or post is not False or dnsbl is not None):
                 raise BrokerError('unsupported_mode')
             limits = _quality_limits(min_req_proxy, max_error_rate, http_allowed_codes, max_resp_time, max_tries)
-            lease = self._lease = PersonalLease(port, seconds, timeout=self._timeout, max_conn=self._max_conn)
+            lease = self._lease = PersonalLease(port, seconds, timeout=self._timeout, max_conn=self._max_conn,
+                                               verify_ssl=self._verify_ssl)
             try:
                 async with asyncio.timeout_at(lease._deadline):
                     if self._selection is None:
@@ -864,7 +872,7 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
     _check_post(post, source, verify_ssl)
     required_judges = _judges(judges, source)
     if (type(verified_types) is not bool or type(require_ssl) is not bool
-            or (verified_types or require_ssl) and source is None):
+            or (verified_types or require_ssl and app is None) and source is None):
         raise BrokerError('unsupported_mode')
     if any(key == 'proxybroker' or key.startswith('proxybroker.') for key in sys.modules.copy()):
         raise BrokerError('module_in_use')
@@ -915,7 +923,7 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
             _check_defaults(timeout, max_conn, max_tries, judges, verify_ssl,
                             max_concurrent_conn=max_concurrent_conn, attempts_conn=attempts_conn,
                             personal=approved_port is not None, streams=approved_port is not None and queue is not None)
-            if verify_ssl and source is None:
+            if verify_ssl and source is None and approved_port is None:
                 raise BrokerError('unsupported_mode')
             self._verify_ssl = verify_ssl or require_ssl
             self._judges = _judges(judges, source)
@@ -1065,6 +1073,7 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
                 raise BrokerError('invalid_listener')
             self._server = make_broker(self.queue, self._timeout, self._max_conn)
             self._server._providers = self._providers
+            self._server._verify_ssl = self._verify_ssl
             active.add(self)
             try:
                 return await self._server.serve(**arguments)
@@ -1261,7 +1270,7 @@ def main(argv=None, *, app=None):
     try:
         args = _parser().parse_args(_provider_args(argv))
         ssl_flags = (args.global_ssl or 0) + (getattr(args, 'verify_ssl', None) or 0)
-        if ssl_flags > 1 or ssl_flags and args.command not in ('find', 'grab', 'run'):
+        if ssl_flags > 1 or ssl_flags and args.command not in ('find', 'grab', 'run', 'serve'):
             raise BrokerError('invalid_arguments')
         args.verify_ssl = bool(ssl_flags)
         if args.global_judges and args.command not in ('find', 'grab', 'run'):

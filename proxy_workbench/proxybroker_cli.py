@@ -85,7 +85,7 @@ class _Parser(argparse.ArgumentParser):
 
 def _ssl_option(parser, dest):
     parser.add_argument('--verify-ssl', '-ssl', dest=dest, action='count',
-                        help='Require saved HTTPS GETs with verified service certificates in a private collection')
+                        help='Require verified HTTPS GETs in a private collection or on the last personal check before serve')
 
 
 def _judge_option(parser, dest, *, multiple=False):
@@ -311,7 +311,7 @@ def _parser() -> argparse.ArgumentParser:
                        help='Require an explicit PAC DIRECT decision for this exact confirmed owned host only (repeatable)')
     serve.add_argument('--preview-pac', action='store_true', help='Verify PAC and selected account without listening')
     serve.add_argument('--confirm-preflight', action='append', metavar='SHA256',
-                       help='Require the matching preflight --check-files result and monitor the local filters')
+                       help='Require the matching preflight digest and monitor the TLS requirement or approved local files')
     serve.add_argument('--passphrase-stdin', action='store_true', help='Read one line from a private pipe')
     serve.add_argument('--json', action='store_true', help='Emit the local address as JSON')
     for name in ('find', 'grab'):

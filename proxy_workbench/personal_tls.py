@@ -1,0 +1,71 @@
+"""Bind a verified HTTPS service reply to one encrypted personal history entry."""
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+
+from . import check_explanation, personal_history, wire_report
+
+
+def _proof(sample, access_id, revision, endpoint, event):
+    """The encrypted file authenticates this record. The digest prevents accidental reassociation."""
+    if (event.status != 'passed' or not event.origin.startswith('https://')
+            or sample.get('ok') is not True or sample.get('outcome') != 'passed'
+            or sample.get('status') != 200 or sample.get('method') != 'GET'
+            or sample.get('headers_sent') is not True or sample.get('reference_status') not in (None, 'matched')
+            or any(key in sample for key in ('error', 'error_code', 'error_stage', 'budget_limited', 'proxy_status'))):
+        return None
+    scheme = endpoint.partition(':')[0]
+    wire = sample.get('wire', {})
+    if scheme in ('http', 'https'):
+        if wire.get('connect') is not True or wire.get('status') != 200:
+            return None
+    elif (scheme != 'socks5' or wire.get('selection') != [5, 2] or wire.get('command') != [5, 1]
+          or wire.get('reply') != [5, 0]):
+        return None
+    fields = ['personal-https-1', access_id, revision, endpoint, event, sample]
+    return hashlib.sha256(json.dumps(fields, allow_nan=False, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def bind(sample, observed, access_id, revision, endpoint, event, target):
+    """Only invoked for the actual TLS observation, before sealing the personal file."""
+    if (type(target) is not dict or target.get('method', 'GET') != 'GET'
+            or any(key in target for key in ('reference_pair', '_personal_ca_id', 'ipv6_pin'))
+            or observed != wire_report.tls_binding(endpoint, target['url'])):
+        return
+    if proof := _proof(sample, access_id, revision, endpoint, event):
+        sample['service_tls'] = proof
+
+
+def matches(desk, item):
+    """Under the owner's lock. Require a unique latest pass and its unchanged transport evidence."""
+    if item['storage'] != 'file' or not item['auth'] or item['status'] != 'passed':
+        return False
+    try:
+        access_id, revision, stamp = item['id'], item['revision'], item['checked_at']
+        rows = desk._db['file'].execute("""
+            SELECT l.task, l.sample, h.events
+              FROM personal_lessons l
+              JOIN personal_history h ON h.id=l.id AND h.revision=l.revision
+              JOIN personal p ON p.id=l.id AND p.revision=l.revision AND p.checked_at=l.checked_at
+              JOIN accesses a ON a.id=l.id AND a.access_revision=l.revision
+              JOIN endpoints e ON e.id=a.endpoint_id
+             WHERE l.id=? AND l.revision=? AND l.checked_at=? AND p.status='passed' AND e.canonical=?
+               AND (h.trimmed_at IS NULL OR h.trimmed_at<l.checked_at)
+               AND (a.rotated_at IS NULL OR a.rotated_at<=l.checked_at)
+               AND length(l.sample)<=512 LIMIT 2
+            """, (access_id, revision, stamp, item['proxy']))
+        (task, raw, events), = rows
+        event, = (e for e in personal_history._events(events) if e.at >= stamp)
+        if event.at != stamp or event.task != task or event.latency != item['latency_ms']:
+            return False
+        sample = json.loads(raw, object_pairs_hook=check_explanation._unique_fields)
+        proof = sample.pop('service_tls')
+        # Reject any contradictory, malformed or unexpected fields, even if a
+        # presentation-only reader could salvage a subset of the lesson.
+        clean = wire_report.private_sample(sample, item['proxy'].partition(':')[0], 'https')
+        return (type(proof) is str and clean == sample
+                and proof == _proof(sample, access_id, revision, item['proxy'], event))
+    except (sqlite3.Error, KeyError, TypeError, ValueError, AttributeError, IndexError, RecursionError, OverflowError):
+        return False
