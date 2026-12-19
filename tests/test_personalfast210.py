@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from httpcore._backends.auto import AutoBackend
 
-from proxy_workbench import personal
+from proxy_workbench import personal, personal_check
 from tests.offline_guard import offline_network
 from tests.test_personal_dial_evidence import TARGET, response, stream
 
@@ -82,7 +82,7 @@ class PauseDuringSetup(unittest.TestCase):
                 return channel
             return stream(response(200), response(503))
 
-        with patch.object(asyncio.BaseEventLoop, 'getaddrinfo', side_effect=lookup), \
+        with patch.object(personal_check, '_manual_lookup', side_effect=lookup), \
                 patch.object(AutoBackend, 'connect_tcp', side_effect=dial):
             self.start()
             paused = self.finish()
@@ -97,7 +97,7 @@ class PauseDuringSetup(unittest.TestCase):
         async def recovered(host, port, **kwargs):
             return [(socket.AF_INET, socket.SOCK_STREAM, 0, '', ('11.0.0.3', port))]
 
-        with patch.object(asyncio.BaseEventLoop, 'getaddrinfo', side_effect=recovered), \
+        with patch.object(personal_check, '_manual_lookup', side_effect=recovered), \
                 patch.object(AutoBackend, 'connect_tcp', side_effect=lambda **kw: stream(response(200), response(200))) as calls:
             self.start(paused['remaining']['token'])
             done = self.finish()
@@ -120,7 +120,7 @@ class PauseDuringSetup(unittest.TestCase):
             finally:
                 stopped.set()
 
-        with patch.object(asyncio.BaseEventLoop, 'getaddrinfo', side_effect=lookup), \
+        with patch.object(personal_check, '_manual_lookup', side_effect=lookup), \
                 patch.object(AutoBackend, 'connect_tcp') as dial:
             self.start()
             paused = self.finish()

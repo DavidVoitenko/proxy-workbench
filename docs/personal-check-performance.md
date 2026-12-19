@@ -18,7 +18,31 @@ the same proxy endpoint may share work. Each access still has its own
 address checks, credentials, time limit and result. Request pacing and
 provider limits stay in force.
 
-A pause cannot interrupt a system resolver call already running in an OS
-thread. Worker shutdown may still wait for that call or for an established
-connection. An isolated slow lookup or TCP timeout keeps the normal deadline
-and [history rules](personal-history.md#when-a-manual-check-stops-on-this-device).
+## Continue while an earlier DNS lookup is still running
+
+A manual stop or pause now releases the unfinished list even if the operating
+system is still resolving a proxy name. You can continue as soon as the check
+ends and any service delay expires. Workbench discards late answers. A late
+answer cannot start a connection or change history. A service or network
+pause can still wait for an established connection to finish. An isolated
+slow lookup or TCP timeout keeps the normal deadline and
+[history rules](personal-history.md#when-a-manual-check-stops-on-this-device).
+
+The operating system may continue a lookup until it returns. For manual
+checks, up to 16 such calls can be active across the app, including calls
+from stopped checks. They receive only the host and port. If no slot is
+available for a new lookup, the check shows **Unavailable** and keeps
+the unfinished entries. Wait for a slot to clear and choose **Continue
+unfinished checks** again. There is no background retry.
+
+In a local test with two synthetic entries, one resolver reported a network
+failure while the other was held for another 1.5 seconds. The check used to
+finish 1.502 seconds after the failure. With the change it finished in under
+5 milliseconds, with both entries still pending. This example measures the
+check worker, excluding screen refresh time. The offline regression test
+holds the resolver through continuation to verify that the check can finish
+before the old answer arrives.
+
+```sh
+python -m unittest -v tests.test_dnsreturn187
+```

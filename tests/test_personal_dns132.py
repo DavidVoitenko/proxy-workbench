@@ -40,7 +40,7 @@ class PersonalDNS(unittest.TestCase):
             return httpx.AsyncClient(transport=httpx.MockTransport(lambda req: httpx.Response(status)),
                                      trust_env=False)
 
-        self.enterContext(patch.object(asyncio.BaseEventLoop, 'getaddrinfo', side_effect=lookup))
+        self.enterContext(patch.object(personal_check, '_manual_lookup', side_effect=lookup))
         self.enterContext(patch.object(personal_check, 'private_client', side_effect=client))
 
     def add(self, ports):
@@ -84,7 +84,7 @@ class PersonalDNS(unittest.TestCase):
             return [(socket.AF_INET, socket.SOCK_STREAM, 0, '', (ip, port)) for ip in next(answers)]
 
         with patch.object(personal, 'CHECK_WORKERS', 1), \
-                patch.object(asyncio.BaseEventLoop, 'getaddrinfo', side_effect=changing):
+                patch.object(personal_check, '_manual_lookup', side_effect=changing):
             self.assertCountEqual(self.check(), ['auth_failed', 'blocked', 'passed'])
         self.assertEqual([address for _, address, _ in self.clients], ['11.0.0.1', '11.0.0.2'])
 
@@ -100,7 +100,7 @@ class PersonalDNS(unittest.TestCase):
             finally:
                 cancelled.set()
 
-        with patch.object(asyncio.BaseEventLoop, 'getaddrinfo', side_effect=hold) as lookup:
+        with patch.object(personal_check, '_manual_lookup', side_effect=hold) as lookup:
             self.desk.handle('check', dict(ids=self.ids, target=TARGET))
             self.assertTrue(started.wait(2))
             self.desk.handle('stop', {})

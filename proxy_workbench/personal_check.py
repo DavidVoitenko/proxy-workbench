@@ -1,16 +1,21 @@
 """One explicit private access per request, isolated from public discovery."""
 import asyncio
-from contextlib import asynccontextmanager
 import ipaddress
 import json
 import socket
 import ssl
+import threading
+import weakref
+from contextlib import asynccontextmanager, suppress
+from contextvars import Context, ContextVar
 from types import SimpleNamespace
 
 import httpcore
 import httpx
 
-from . import http_outcomes, personal_dial, proxytool as engine, secrets as vaults
+from . import http_outcomes, personal_dial
+from . import proxytool as engine
+from . import secrets as vaults
 from .exit_country import Evidence
 
 
@@ -97,13 +102,67 @@ def check_config(target, *, status=None, contains=None):
     return engine.validate_targets([rule], args)
 
 
+# Two full eight-worker selections may overlap if the OS has not released
+# the first run's lookups. No backlog of work can outlive a cancellation.
+_DNS_SLOTS = threading.BoundedSemaphore(16)
+manual_dns = ContextVar('manual_dns', default=False)
+
+
+class _ResolverBusy(Exception):
+    pass
+
+
+def _deliver_dns(waiter, answer):
+    if not waiter.done():
+        waiter.set_result(answer)
+
+
+def _system_lookup(host, port, destination, slots):
+    """The OS call may outlive the desk. Keep no strong link to its loop or task."""
+    try:
+        answer = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except Exception as exc:  # noqa: BLE001 - Relay resolver errors to the waiting task.
+        answer = exc.with_traceback(None)
+    finally:
+        slots.release()
+    waiter = destination()
+    if waiter is not None:
+        # A cancelled check can close its loop concurrently with delivery.
+        with suppress(RuntimeError):
+            waiter.get_loop().call_soon_threadsafe(_deliver_dns, waiter, answer)
+
+
+async def _manual_lookup(host, port):
+    # asyncio.run joins its default executor even after a DNS await has
+    # been cancelled. Only this bare, bounded OS call can finish later.
+    waiter = asyncio.get_running_loop().create_future()
+    slots = _DNS_SLOTS
+    if not slots.acquire(blocking=False):
+        raise _ResolverBusy
+    try:
+        worker = threading.Thread(target=_system_lookup, name='personal-dns', daemon=True,
+                                  args=(host, port, weakref.ref(waiter), slots))
+        # Also isolate Python builds with thread context inheritance enabled.
+        Context().run(worker.start)
+    except (MemoryError, OSError, RuntimeError):
+        slots.release()
+        raise _ResolverBusy from None
+    answer = await waiter
+    if isinstance(answer, Exception):
+        raise answer
+    return answer
+
+
 async def resolve_address(endpoint, *, dual=False):
     """Pin one public address only after validating every resolution."""
     if endpoint.is_hostname:
         if engine._is_blocked_source_hostname(endpoint.host):
             raise ValueError('non-public proxy')
-        answers = await asyncio.get_running_loop().getaddrinfo(
-            endpoint.host, endpoint.port, type=socket.SOCK_STREAM)
+        if manual_dns.get():
+            answers = await _manual_lookup(endpoint.host, endpoint.port)
+        else:
+            answers = await asyncio.get_running_loop().getaddrinfo(
+                endpoint.host, endpoint.port, type=socket.SOCK_STREAM)
         addresses = [info[4][0] for info in answers]
     else:
         addresses = [endpoint.host]
@@ -145,6 +204,10 @@ async def _check_address(endpoint, limiter):
                 pending[key] = None
             if not lookup.task.done():
                 lookup.task.cancel()
+            elif not lookup.task.cancelled():
+                # All shields can be cancelled on the same turn as a DNS
+                # error. Consume it before the loop can log a raw exception.
+                lookup.task.exception()
 
 
 @asynccontextmanager
@@ -345,7 +408,8 @@ def _outcome(sample, mode, target, tcp_failure):
 
 
 def _deferred(limiter):
-    reason = {'LOCAL_NETWORK_UNAVAILABLE': 'network_down', 'NETWORK_UNCERTAIN': 'network_uncertain'}.get(
+    reason = {'LOCAL_NETWORK_UNAVAILABLE': 'network_down', 'NETWORK_UNCERTAIN': 'network_uncertain',
+              'LOCAL_RESOLVER_BUSY': 'unavailable'}.get(
         limiter.backoff.get('stop_reason'), 'target_unavailable')
     return reason, None, None, reason, 0, None
 
@@ -420,6 +484,14 @@ async def _single(store, access, endpoint, config, limiter, rules, *, countries=
         address = personal_dial.select(endpoint, address, rules, recheck)
         if address is None:
             return 'blocked', None, None, 'local_denied', 0, None
+    except _ResolverBusy:
+        # No DNS attempt took place. Preserve the selection and let open
+        # streams finish, without claiming an outage or a proxy failure.
+        if not limiter.backoff:
+            limiter.backoff = {'stop_reason': 'LOCAL_RESOLVER_BUSY'}
+            limiter.control.pause()
+            limiter.want_reached()
+        return _deferred(limiter)
     except engine.MeasurementDeferred:
         return _deferred(limiter)
     except OSError as exc:
