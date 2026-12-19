@@ -991,6 +991,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 **Рабочая ветка.** Для [активированной подписки устройства](vpn-subscription.md#require-a-compatible-core-on-an-activated-device) можно задать минимальную и установленную версии ядра. При несовместимой или неизвестной версии обновление блокируется, в том числе по условному запросу. Для локальных программ [сохраните только выбранные порты групп](export-events.md#private-archive-of-local-group-ports) в закрытой папке.
 
+**После 3.2.0, в исходниках.** Для [обновления личной страницы Telegram](telegram-profile.md#refresh-a-saved-page) укажите `telegram-profile --refresh-page OLD.html` и текущие источники. Проверьте изменения, подтвердите состав и новое имя файла. Старые ссылки действуют до отзыва доступа на сервере.
+
 **Рабочая ветка.** Используйте [telegram-profile --batch](telegram-profile.md#choose-a-saved-address), чтобы получить локальную страницу для 1–32 своих проверенных адресов SOCKS5 без паролей. Храните её в закрытой папке. Истечение срока актуальности не отзывает скопированные ссылки.
 
 **Рабочая ветка.** Для [выгрузки своих настроек MTProto](telegram-profile.md#export-your-own-mtproto-addresses) начните с `telegram-profile --mtproto FILE`. Подтвердите выбранные строки перед сохранением. Секреты в HTML и QR-кодах не зашифрованы. Подключение к Telegram не проверяется.

@@ -991,6 +991,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 **Source checkout.** For an [activated device subscription](vpn-subscription.md#require-a-compatible-core-on-an-activated-device), the owner can set the minimum and installed version of the core. An incompatible or missing version blocks refresh, including a conditional request. For local applications, [export only your selected group ports](export-events.md#private-archive-of-local-group-ports) to a private folder.
 
+**After 3.2.0, from source.** [Refresh an existing Telegram page](telegram-profile.md#refresh-a-saved-page) with `telegram-profile --refresh-page OLD.html` and your current sources. Review changes, then confirm the selection and a new filename. Old links remain valid until you revoke them on the server.
+
 **Source checkout.** Use [telegram-profile --batch](telegram-profile.md#choose-a-saved-address) for a local list of up to 32 of your checked SOCKS5 addresses without passwords. Keep the page private. Its freshness label cannot revoke copied links.
 
 **Source checkout.** To [export your own MTProto settings](telegram-profile.md#export-your-own-mtproto-addresses), start with `telegram-profile --mtproto FILE`. Confirm the selected rows before saving. The HTML and QR codes contain unencrypted secrets. No Telegram connection is tested.

@@ -27,6 +27,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Resume after losing the host console | [Save SSH receipts before launch](ssh-port.md#recover-host-receipts-from-a-local-journal) |
 | Launch a trusted server script | [Bind local files and arguments to the approved start](proxybroker.md#launch-a-server-script-from-the-cli) |
 | Check several approved HTTPS requests on Mac | [Use a saved application plan](app-routes.md#несколько-https-запросов-на-mac) |
+| Refresh a personal Telegram page | [Keep only current, matching entries](telegram-profile.md#refresh-a-saved-page) |
 | Apply signed limits to a personal search | [Start and resume with the approved revision](region-presets.md#limit-a-protected-private-search) |
 | Check the phone connection from Desktop | [Verify a manually forwarded Android port](personal-vpn-android.md#verify-a-manual-forward-in-desktop) |
 | Follow the Windows tunnel | [Observe the service and both IP route families](vpn-windows-service.md#follow-a-confirmed-service-command) |

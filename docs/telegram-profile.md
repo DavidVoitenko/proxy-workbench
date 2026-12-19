@@ -8,7 +8,9 @@ a username and password. To [import your own SOCKS5 links](#import-your-own-sock
 match them against one of those sources. For [MTProto](#export-your-own-mtproto-addresses),
 use a private JSON file or [your own Telegram links](#import-your-own-mtproto-links).
 [Combine both protocols on one page](#combine-checked-socks5-and-mtproto)
-using recent checks. The default export is offline. A separate [initial MTProto
+using recent checks. To reuse your previous selection,
+[refresh a saved page](#refresh-a-saved-page) from current files.
+The default export is offline. A separate [initial MTProto
 check](#check-your-own-mtproto-servers) contacts only selected servers
 after explicit confirmation. Neither mode opens Telegram or changes settings.
 
@@ -545,6 +547,61 @@ Changing the MTProto list invalidates the checks file. Any selected
 measurement that expires or changes before publication cancels the
 whole export. Preview again with current files. Delete private copies
 when finished. Previously exported links remain usable after expiry.
+
+## Refresh a saved page
+
+Use `--refresh-page` to replace old measurements on **your own** Workbench
+HTML page. The command reads the original as text and verifies the template,
+links and QR script [as for Desktop import](#import-your-own-page-in-desktop).
+It ignores all previous timings. There is no network check, DNS lookup,
+Telegram launch or change to your accounts.
+
+1. Keep the original `.html` in a private folder, with the
+   [same permissions as a secret file](#export-your-own-mtproto-addresses).
+   Supply current evidence for every protocol on the page. Use `--file`
+   with a [Fresh batch](#prepare-and-export) for SOCKS5 without passwords,
+   or `--data` with the [encrypted file](#export-from-the-encrypted-file)
+   for authenticated SOCKS5. An empty Fresh array (`[]`) removes all
+   SOCKS5 rows during refresh. For MTProto supply `--mtproto` or
+   `--mtproto-links` with its [saved checks](#combine-checked-socks5-and-mtproto).
+   Combine the options for a mixed page. For example, preview a mixed page
+   without SOCKS5 passwords using this command.
+
+   ```sh
+   python -m proxy_workbench telegram-profile --refresh-page ./private/old.html \
+     --file fresh.json --mtproto ./private/mtproto.json --mtproto-checks ./private/checks.json
+   ```
+
+2. Review every `page_row` in the old page's order, starting at 1.
+   Where present, `file_row` identifies the entry in the current source.
+   New addresses never enter the page. Addresses, paths, credentials and
+   links stay out of the report.
+
+   | Status | What happens |
+   | --- | --- |
+   | `current` | Included with the latest supplied successful check. Review `latency_ms`, `checked_at` and `valid_until` (Unix seconds for times). |
+   | `removed` | Excluded. No matching address, eligible account or successful check is available. Local blocks and limits apply. |
+   | `changed` | Excluded. The SOCKS5 login or password or the MTProto secret differs. Use a new export to select replacement credentials. |
+   | `stale` | Excluded. The supplied measurement expired or is dated in the future. |
+
+3. Check `count`, `socks5` and `mtproto`. The single `token` approves
+   **all current rows together**, including a page with only one protocol
+   left. If none qualify, there is no token. Repeat the same inputs with
+   `--select TOKEN`, a new output name and `--confirm` to confirm ownership
+   and the reviewed selection. When `credentials_required` is true, add
+   `--confirm-credentials` to allow plaintext passwords or MTProto secrets.
+
+   ```sh
+   python -m proxy_workbench telegram-profile --refresh-page ./private/old.html \
+     --file fresh.json --mtproto ./private/mtproto.json --mtproto-checks ./private/checks.json \
+     --select TOKEN --output ./private/updated.html --confirm --confirm-credentials
+   ```
+
+Each protocol is sorted by current latency, with original page order for
+ties. The command rechecks the selection before publication. If the files
+change or a measurement expires, preview again. The old page is untouched.
+**Removing a row does not revoke a saved link.** Delete obsolete copies
+and rotate exposed credentials on your servers.
 
 ## Choose a saved address
 
