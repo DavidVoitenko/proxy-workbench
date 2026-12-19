@@ -27,6 +27,21 @@ def selections(collection_id, body):
     return groups
 
 
+def _country_rows(conn, first, countries, geo, cap, unfiltered):
+    # Only declared labels can be reused here. In particular a missing
+    # label in an unfiltered group says nothing about a GeoIP lookup.
+    after = None
+    if unfiltered and geo is None:
+        prefix, labels = unfiltered
+        codes = frozenset(countries)
+        for endpoint, address in prefix.items():
+            country = labels[address]
+            if country in codes:
+                yield endpoint, address, country
+            after = address
+    yield from quick_find._cached_member_rows(conn, first, countries, geo, cap, resume_after=after)
+
+
 def _prefixes(wb, groups, geo, deadline):
     """Split an ordered country scan into independently capped eligible prefixes."""
     selections = {}
@@ -35,13 +50,28 @@ def _prefixes(wb, groups, geo, deadline):
     for group in sorted(groups, key=lambda group: group.max_items):
         # The largest prefix covers every smaller request for the same members.
         plans.setdefault((group.protocol, bool(group.countries)), {})[group.countries] = group
-    for (protocol, filtered), plan in plans.items():
+    # Read broader prefixes first, regardless of the requested output order.
+    for protocol, filtered in sorted(plans, key=lambda key: (key[0] != 'all', key[1])):
         if time.monotonic() >= deadline:
             raise Refusal('deadline')
+        plan = plans[protocol, filtered]
+        if protocol != 'all':
+            schemes = quick_find._protocol_prefixes(protocol)
+            for countries, group in list(plan.items()):
+                broad = selections.get(('all', countries))
+                # A complete, already approved prefix in the right protocol
+                # is also the first such prefix in the narrower scan.
+                if (broad and len(broad[0]) >= group.max_items
+                        and all(address.startswith(schemes) for address in broad[0].values())):
+                    selections[protocol, countries] = broad
+                    del plan[countries]
+            if not plan:
+                continue
         # An unfiltered GET reports declared countries only, even when a
         # different group in the same request needs the GeoIP fallback.
         first = next(iter(plan.values()))
-        if len(plan) == 1:
+        unfiltered = selections.get((protocol, ()))
+        if not filtered or (len(plan) == 1 and (not unfiltered or geo is not None)):
             prefix, labels = quick_find._cached_candidates(
                 wb.conn, first, first.countries, geo if filtered else None, first.max_items)
             selections[protocol, first.countries] = prefix, labels
@@ -57,7 +87,7 @@ def _prefixes(wb, groups, geo, deadline):
                 by_country[code].append((group.max_items, prefix, labels))
         remaining = len(plan)
         cap = sum(group.max_items for group in plan.values())
-        rows = quick_find._cached_member_rows(wb.conn, first, countries, geo, cap)
+        rows = _country_rows(wb.conn, first, countries, geo, cap, unfiltered)
         for endpoint, address, country in rows:
             for limit, prefix, labels in by_country[country]:
                 if len(prefix) < limit:
@@ -89,21 +119,40 @@ def _fits(group, item, at):
             and (group.max_latency_ms is None or item.get('latency_ms', math.inf) <= group.max_latency_ms))
 
 
-def _ordered(group, prefix, countries, hints, now, admit):
-    fastest = group.sort == 'latency'
-    maximum = group.max_latency_ms
+def _rank(prefix, groups, hints, now):
+    """Sort once for one address prefix and one ordering, retaining all possible winners."""
+    fastest = groups[0].sort == 'latency'
+    after = now + min(group.min_valid_seconds for group in groups)
+    maximum = max(group.max_latency_ms or math.inf for group in groups)
+    limit = max(group.max_items for group in groups)
+    ranked = []
+    for endpoint, address in islice(prefix.items(), limit):
+        bound = hints.get(endpoint)
+        if bound is None or -bound[1] <= after or bound[0] > maximum:
+            continue
+        key = bound if fastest else bound[1:]
+        ranked.append((*key, address, endpoint))
+    ranked.sort()
+    return ranked
+
+
+def _narrow(ranked, prefix, group, hints, now):
+    # Membership was capped in canonical order before ranking, including
+    # expired and unmeasured addresses. Never cap the sorted rows instead.
+    last = None
+    if len(prefix) > group.max_items:
+        last = next(islice(prefix.values(), group.max_items - 1, None))
     after = now + group.min_valid_seconds
-    ids = list(islice(prefix, group.max_items))
-    ranked = None
-    if hints is not None:
-        ranked = []
-        for endpoint in ids:
-            bound = hints.get(endpoint)
-            if bound is None or -bound[1] <= after or (maximum is not None and bound[0] > maximum):
-                continue
-            key = bound if fastest else bound[1:]
-            ranked.append((*key, prefix[endpoint], endpoint))
-        ranked.sort()
+    maximum = group.max_latency_ms or math.inf
+    for row in ranked:
+        if last is None or row[-2] <= last:
+            latency, expiry = hints[row[-1]]
+            if -expiry > after and latency <= maximum:
+                yield row
+
+
+def _ordered(group, prefix, countries, ranked, now, admit):
+    fastest = group.sort == 'latency'
 
     def read(page, cutoff):
         # Admission is independent of request-specific ranking and filters.
@@ -113,7 +162,7 @@ def _ordered(group, prefix, countries, hints, now, admit):
                 yield item
 
     key = quick_find._cached_latency_key if fastest else None
-    return len(ids), quick_find._ordered_matches(ids, ranked, read, group.want, key)
+    return quick_find._ordered_matches(islice(prefix, group.max_items), ranked, read, group.want, key)
 
 
 def _group_result(group, eligible, countries, items):
@@ -199,11 +248,25 @@ def read(wb, groups, *, timeout, poll=None, principal=None, explain_stability=Fa
                     if item is not None and (stable is None or endpoint in stable):
                         yield item
 
+            plans = {}
+            orders = {}
+            if hints is not None:
+                for group in groups:
+                    prefix, _ = selections[group.protocol, group.countries]
+                    plans.setdefault((id(prefix), group.sort), []).append(group)
             streams = []
             for group in groups:
                 prefix, countries = selections[group.protocol, group.countries]
-                eligible, ordered = _ordered(group, prefix, countries, hints, now, admit)
-                streams.append((group, eligible, countries, ordered, []))
+                key = id(prefix), group.sort
+                ranked = None
+                if hints is not None:
+                    if key not in orders:
+                        orders[key] = _rank(prefix, plans[key], hints, now)
+                    ranked = orders[key]
+                    if len(plans[key]) > 1:
+                        ranked = _narrow(ranked, prefix, group, hints, now)
+                ordered = _ordered(group, prefix, countries, ranked, now, admit)
+                streams.append((group, min(len(prefix), group.max_items), countries, ordered, []))
             return streams, ratings, admitted
 
         # Reading the last group can age out an earlier winner. Refill

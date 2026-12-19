@@ -873,6 +873,8 @@ To read fresh results without starting another check, use [the saved matches end
 
 **After 3.2.0, from source.** Use [`proxybroker find --post`](proxybroker.md#filter-by-a-saved-post) only for private collections with a saved, approved HTTP POST from a Python profile. This reads evidence locally. The adapter sends no POST and accepts no body or credentials.
 
+**After 3.2.0, from source.** For several filters on the same personal collection, use [`quick-find --cached-batch`](quick-find.md#сравнить-несколько-фильтров-из-файла). Matching groups can share an ordered list within one snapshot. Each keeps its own `max_items`, `want`, thresholds and `stable_only` setting.
+
 **After 3.2.0, from source.** To [filter private matches by stability](quick-find.md#выбрать-только-стабильные-адреса), add `--stable-only` to `quick-find --cached-only` or `--cached-batch`. In the API, use `stable_only=true` or enable the option per group. An incomplete history can leave the list short.
 
 **After 3.2.0, from source.** With [several prepared TXT files](run-stream-recovery.md#несколько-подготовленных-txt), resume the original upload or job. Workbench checks each approved digest and access again before skipping completed work. Older checkpoints remain readable.
