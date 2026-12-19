@@ -9,6 +9,7 @@ import time
 
 from . import apiv1, db, jobs, outage_retry, proxytool, quality
 from . import target_health_digest as digest
+from . import target_health_pause as pause
 from . import target_health_private as history
 from .api_job_reads import progress_summary
 from .api_jobs import _job_visible
@@ -115,7 +116,7 @@ def _fingerprint(conn, scope, config, job, interruption, period, policy):
 class _Snapshot:
     """One bounded set of validated periods, shared only inside this transaction."""
 
-    def __init__(self, service, store, now, deadline, candidates=None):
+    def __init__(self, service, store, now, deadline, candidates=None, *, path_service=None):
         self.store = store
         self.conn = store._conn
         self.directory = service.data
@@ -123,6 +124,7 @@ class _Snapshot:
         self.until = math.inf
         self.entries = {}
         self.candidates = candidates
+        self.path_service = path_service
         self.measured = {}
         self.rules = _rules(self.directory)
 
@@ -140,6 +142,12 @@ class _Snapshot:
     def _measure(self, key):
         scope, config, interruption, search, job = digest._private(
             self.conn, key, self.directory, self.now, self.rules, store=self.store)
+        if self.path_service is not None:
+            if (not interruption or not 1 <= self.path_service <= len(config['targets'])
+                    or not any(w['reason'] in pause.STOPS for w in interruption['windows'])):
+                raise ValueError
+            if job.kind != 'run':
+                digest._current_members(self.conn, job, self.rules)
         # Reject revoked membership and out-of-scope reuse before fetching
         # any verdict. The digest reader then verifies the original queue,
         # exact observation, revision and credential-free access.
@@ -159,11 +167,11 @@ class _Snapshot:
                     raise ValueError
                 self.store.job(source)
                 verified.add(source)
-        period = history.Period(self.conn, job, config, self.rules)
+        period = history.Period(self.conn, job, config, self.rules) if self.path_service is None else None
         stamp = staged = None
         # Partial stops depend on the execution journal, and a search can
         # refer to other queues. Keep those on the full measurement path.
-        if (self.candidates is not None and job.kind in ('check', 'recheck')
+        if (period is not None and self.candidates is not None and job.kind in ('check', 'recheck')
                 and job.state in ('paused', 'succeeded') and self.store.shareable):
             stamp, positions, staged = _fingerprint(self.conn, scope, config, job, interruption, period, self.rules.digest)
             candidate = self.candidates.get(key)
@@ -196,6 +204,8 @@ class _Snapshot:
         result.pop('last_run_age_s', None)
         result['queue'].pop('oldest_age_s', None)
         result['queue'].pop('newest_age_s', None)
+        if self.path_service is not None:
+            return self._paths(job, result, interruption), None
         period = period if period.complete(report) else None
         # The history comparison is always rebuilt in this reader's scope.
         # Store only fixed codes, counts and times. Never retain identifiers
@@ -207,13 +217,39 @@ class _Snapshot:
                 self.measured[key] = stamp, self.now, end, payload
         return result, period
 
+    def _paths(self, job, result, interruption):
+        """Only one service in this queue. Never supplement a gap from a neighbouring job."""
+        execution = outage_retry._execution(self.conn, job.id)
+        total, finished = interruption['total'], interruption['finished']
+        progress = dict(total=total, finished=finished, unfinished=total - finished)
+        paths = pause.path_recovery(job.id, execution, progress, result['attempts_per_service'],
+                                    only_service=self.path_service)
+        counts = {name: len(paths[name]) for name in ('recovered', 'still_failing', 'unconfirmed')}
+        items = [dict(entry, outcome=name) for name in counts for entry in paths[name]]
+        items.sort(key=lambda entry: entry['item'])
+        page = dict(version=1, state=job.state, service=self.path_service, services=len(result['services']),
+                    queue_size=total, runs=result['runs'], last_run=result['last_run'],
+                    unavailable_runs=paths['unavailable_runs'], total=len(items), counts=counts, items=items)
+        latest = interruption['windows'][-1]
+        if 'status' in latest:
+            page.update(stop_service=latest['target'] + 1, http_status=latest['status'])
+        if 'wait_until' in result:
+            page['wait_until'] = result['wait_until']
+        # A stored-only run freezes its ordered queue separately after submission.
+        frozen = None
+        if job.kind == 'run' and not job.private_search:
+            frozen = outage_retry._stored_run(self.conn, job)['queue_digest']
+        page['source'] = apiv1.digest_of((job.id, job.input_digest, frozen, job.created_at, job.finished_at,
+                                          execution, result['queue'], page))
+        return page
+
     def report(self, key):
         recent = self.store.recent
         if key not in recent:
             return None
         result, period = self.entry(key)
-        if result is None:
-            return None
+        if result is None or self.path_service is not None:
+            return result
         periods = []
         if period:
             periods.append(period)
@@ -231,6 +267,21 @@ class _Snapshot:
         return digest.codes(result)
 
 
+def _path_page(query, page, identity, workspace):
+    """Bind the first page's ETag and every cursor to the full selection."""
+    limit = query.get('path_limit', 100)
+    source = apiv1.digest_of((identity, workspace, page['source']))
+    stream = 'paths:' + source
+    offset = 0
+    if 'path_cursor' in query:
+        _, offset, _ = apiv1.decode_cursor(query['path_cursor'])
+        if not 0 < offset < page['total'] or query['path_cursor'] != apiv1.encode_cursor(stream, offset):
+            raise apiv1.ApiError('E_CONFLICT_REVISION', status=409)
+    end = offset + limit
+    return dict(page, source=source, offset=offset, limit=limit, items=page['items'][offset:end],
+                next_cursor=apiv1.encode_cursor(stream, end) if end < page['total'] else None)
+
+
 def read(service, call, ids):
     from .private_find_api import _simultaneous
 
@@ -242,8 +293,14 @@ def read(service, call, ids):
         raise apiv1.field_error('ids', 'invalid digest batch size')
     collections = _scope_values(call.principal, 'collections')
     pools = _scope_values(call.principal, 'pools')
+    path_service = call.query.get('path_service')
+    if path_service is not None:
+        limit = call.query.get('path_limit', 100)
+        if (call.operation != 'jobs.get' or len(ids) != 1 or type(path_service) is not int
+                or not 1 <= path_service <= 20 or type(limit) is not int or not 1 <= limit <= 100):
+            raise apiv1.field_error('path_service', 'request one service and up to 100 rows')
     identity = None
-    if len(ids) > 1:
+    if len(ids) > 1 or path_service is not None:
         p = call.principal
         identity = apiv1.digest_of((p.key_id, p.kind, p.collections, p.pools, sorted(p.permissions),
                                     p.expires_at, p.revoked_at, p.rotation_grace_until))
@@ -254,6 +311,10 @@ def read(service, call, ids):
         # during the scan. Retry once with a fresh transaction and time.
         for _ in range(2):
             version = service._progress_version.sample(service.db_path)
+            if path_service is not None:
+                files = service.progress_stamp()
+                if not files or not files[0]:
+                    return {}, None
             with service._job_reader(stream=True) as reader:
                 if reader is None:
                     return {}, None
@@ -262,9 +323,9 @@ def read(service, call, ids):
                     return {}, None
                 now = service.clock()
                 candidates = None
-                if version is not None and identity is not None:
+                if version is not None and identity is not None and path_service is None:
                     candidates = service._progress_version.digest_batch(version, identity)
-                snapshot = _Snapshot(service, store, now, deadline, candidates)
+                snapshot = _Snapshot(service, store, now, deadline, candidates, path_service=path_service)
                 if previous is not None:
                     stamp, policy, start, end, rows = previous
                     if (stamp == version == service._progress_version.sample(service.db_path)
@@ -278,6 +339,14 @@ def read(service, call, ids):
                     or version is not None and version != service._progress_version.sample(service.db_path)
                     or not now <= service.clock() < snapshot.until):
                 continue
+            if path_service is not None:
+                if version is None and files != service.progress_stamp():
+                    continue
+                if time.monotonic() >= deadline:
+                    raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
+                for row in visible.values():
+                    row['path_recovery'] = _path_page(request.query, row.pop('digest'), identity, files[0][:2])
+                return visible, None
             shared = None
             if version is not None and store.shareable:
                 shared = version, snapshot.rules.digest, now, snapshot.until, visible
@@ -286,9 +355,12 @@ def read(service, call, ids):
             return visible, shared
         raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
 
-    rows = _simultaneous(service, call, ids, scan)
+    # A path selection revalidates the complete source on every page, even on a conditional GET.
+    rows = scan(call, None)[0] if path_service is not None else _simultaneous(service, call, ids, scan)
     if call.operation == 'jobs.get':
         if not rows:
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
+        if path_service is not None:
+            return dict(id=ids[0], path_recovery=rows[ids[0]]['path_recovery'])
         return dict(id=ids[0], digest=rows[ids[0]]['digest'])
     return progress_summary(ids, rows)

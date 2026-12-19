@@ -5,7 +5,8 @@ Use `watch-jobs` with 1–50 distinct IDs from your own `run`, `check`,
 [control API](api.md). It never submits, resumes or cancels work.
 To [inspect a saved wait offline](#inspect-a-saved-wait-offline), you
 only need the private checkpoint file. Choose 1–20 jobs for
-[saved private HTTPS digests](#read-saved-private-https-digests).
+[saved private HTTPS digests](#read-saved-private-https-digests) or one
+job to [inspect interrupted paths](#read-interrupted-paths-for-one-service).
 
 Use a trusted Workbench listener on `127.0.0.1` and supply its scoped API
 key through `PROXY_WORKBENCH_KEY`. Grant `jobs.read` for the relevant
@@ -134,6 +135,52 @@ async def read_group(ids):
 
 Use `await watch_jobs(ids, digest=True, wait_s=5, max_seconds=120)` for
 updates. Cancelling the task stops polling. Limits raise `WatchError`.
+
+## Read interrupted paths for one service
+
+**After 3.2.0, from source.** Choose one interrupted private HTTPS job
+from Jobs. With the same key as for a digest, supply the one-based service
+number in profile order. For example, to inspect service 2 once, run
+
+```sh
+./run.sh watch-jobs --job job-0123456789abcdef --snapshot-paths 2
+```
+
+Read the single `paths.snapshot` line. Inside `path_recovery`, compare
+`counts.recovered`, `counts.still_failing` and `counts.unconfirmed` with
+`total`. Each row in `items` refers to an original queue position on that
+service. If a service-wide recovery reports one recovered path and two
+unconfirmed paths, only the first has evidence of a complete later pass.
+Use `first_failure`, `last_result` and `last_pass_run` to identify a repeated
+failure after a pass. Comparisons restart after the last gap in
+`unavailable_runs`. See the [API field guide](api.md#read-interrupted-paths-for-one-service)
+for stop codes, deadlines and limits of the evidence.
+
+To keep watching after a job finishes, use `--paths 2 --wait-s 5` in
+place of `--snapshot-paths 2`. Each new line replaces the entire previous
+report. The client checks page one with its ETag. HTTP 304 prints nothing.
+Both modes read saved data only, use summary format and take no match,
+cursor or other view options. They never start a check or follow a successor.
+
+```python
+from io import StringIO
+from proxy_workbench.watch_jobs import watch_jobs
+
+async def interrupted(job_id, service):
+    report = await watch_jobs([job_id], snapshot_paths=service, output=StringIO())
+    return report["path_recovery"]
+```
+
+Use `paths=service` for repeated reads. Budget up to five GETs for 500
+paths at the default page size, more with a smaller server limit.
+Each page is capped at 32 KiB and each complete output line at 96 KiB.
+`--max-bytes` limits cumulative response bytes and separately limits
+cumulative output bytes. `--max-events` counts printed paths, charging
+one for an empty report. If any page fails, no part of the new report
+is printed. On `stale_snapshot` read again from the beginning. On
+`access_denied` or `job_unavailable` discard prior reports. An older API
+may return `request_refused`. The client never substitutes aggregate counts
+for missing path evidence.
 
 ## Inspect recovery for several jobs
 
@@ -916,10 +963,10 @@ ahead of the journal or an invalid page stops the reader.
 | Option | Default | Range |
 | --- | ---: | ---: |
 | `--api-port` | 8765 | 1–65535 |
-| `--wait-s` per long poll or between digest reads | 12 | 1–15 |
+| `--wait-s` per long poll or between digest or path reads | 12 | 1–15 |
 | `--max-seconds` including retry waits | 300 | 1–3600 |
 | `--max-requests` including all attempts | 120 | 1–1000 |
-| `--max-events` delivered measurements | 1000 | 1–10000 |
+| `--max-events` delivered measurements or paths | 1000 | 1–10000 |
 | `--max-bytes` response body bytes read | 8388608 | 1–67108864 |
 | `--retries` across the session | 3 | 0–10 |
 
@@ -929,7 +976,7 @@ The reader honors `Retry-After` in seconds or HTTP date form. The session
 deadline also covers that delay. A blocked local output sink can delay
 shutdown.
 
-For a continuous watch other than `--digest`, exit 0 means all selected
+For a continuous watch other than `--digest` or `--paths`, exit 0 means all selected
 jobs reached terminal states. In modes that stream results the reader
 also drained the available
 measurements. Inspect `progress.state` in summary mode

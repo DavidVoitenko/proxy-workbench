@@ -32,6 +32,8 @@ _PAGE = 64
 _BATCH_PARALLEL = 4
 _NEED_LISTS = object()
 _BODY = 256 * 1024
+_PATH_PAGE_BYTES = 32 * 1024
+_PATH_LINE_BYTES = 96 * 1024
 _DIGEST_TAG = re.compile(r'"[0-9a-f]{32}"')
 _MATCH_TAG = re.compile(r'W/"[0-9a-f]{32}"')
 _FILE = 32 * 1024
@@ -90,6 +92,13 @@ class _Parser(argparse.ArgumentParser):
         raise WatchError('invalid_arguments')
 
 
+class _OneService(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest) is not None:
+            raise WatchError('invalid_arguments')
+        setattr(namespace, self.dest, values)
+
+
 def _parser():
     parser = _Parser(prog='proxy-workbench watch-jobs', description=__doc__, allow_abbrev=False)
     source = parser.add_mutually_exclusive_group(required=True)
@@ -108,6 +117,10 @@ def _parser():
                        help='watch saved private HTTPS summaries for 1 to 20 jobs until stopped or limited')
     views.add_argument('--snapshot-digest', action='store_true',
                        help='read one group of saved private HTTPS summaries for 1 to 20 jobs and exit')
+    views.add_argument('--paths', type=int, action=_OneService, metavar='SERVICE',
+                       help='watch interrupted paths of one private HTTPS job for service number 1 to 20')
+    views.add_argument('--snapshot-paths', type=int, action=_OneService, metavar='SERVICE',
+                       help='read interrupted paths of one private HTTPS job for service number 1 to 20 and exit')
     views.add_argument('--matches', action='store_true',
                        help='also print current private addresses for one private_find job')
     views.add_argument('--batch-matches', action='store_true',
@@ -805,6 +818,8 @@ class _Reader:
                             raise WatchError('access_denied')
                         if code == 404:
                             raise WatchError('job_unavailable')
+                        if code == 409 and 'path_cursor' in params:
+                            raise WatchError('stale_snapshot')
                         if code == 409 and stream and 'cursor' in params:
                             raise WatchError('expired_cursor')
                         if code == 304 and etag and reply.headers.get('etag') == etag:
@@ -821,9 +836,10 @@ class _Reader:
                             if stream:
                                 _require(reply.headers.get('x-workbench-stream') == stream)
                             body = bytearray()
+                            limit = _PATH_PAGE_BYTES if 'path_service' in params else _BODY
                             async for chunk in reply.aiter_raw():
                                 self.budget -= len(chunk)
-                                _require(self.budget >= 0 and len(body) + len(chunk) <= _BODY, 'byte_limit')
+                                _require(self.budget >= 0 and len(body) + len(chunk) <= limit, 'byte_limit')
                                 body.extend(chunk)
                             if code == 400:
                                 _union_error(body, params)
@@ -1006,6 +1022,64 @@ async def _watch_digest(reader, ids, output, once, interval, deadline):
             if once:
                 return report
             previous = report
+        _require(reader.requests > 0, 'request_limit')
+        _require(reader.budget > 0, 'byte_limit')
+        await asyncio.sleep(interval)
+
+
+async def _read_paths(reader, job, service, tag, deadline):
+    query = {'digest': 'true', 'path_service': service}
+    items = []
+    header = None
+    while True:
+        _require(asyncio.get_running_loop().time() < deadline, 'time_limit')
+        raw, current = await reader.get('jobs/' + job, query, etag=tag if not items else None)
+        if raw is None:
+            _require(not items and tag and tag == current)
+            return None, tag
+        _require(type(current) is str and _DIGEST_TAG.fullmatch(current))
+        try:
+            summary, source, limit, rows, cursor = watch_jobs_digest.path_page(
+                _decode(raw), job, service, len(items), items[-1]['item'] if items else 0)
+        except ValueError:
+            raise WatchError('invalid_response') from None
+        if not items:
+            _require(current != tag)
+            header, tag = (summary, source, limit), current
+            _require(summary['total'] <= reader.events, 'event_limit')
+        else:
+            _require(header == (summary, source, limit))
+        items.extend(rows)
+        if cursor is None:
+            break
+        query['path_cursor'] = cursor
+    for group, count in summary['counts'].items():
+        _require(sum(row['outcome'] == group for row in items) == count)
+    return dict(type='paths.snapshot', job_id=job, path_recovery=dict(summary, items=items)), tag
+
+
+async def _watch_paths(reader, job, service, output, once, interval, deadline):
+    # Validate the entire selection before writing one line. The first page's
+    # validator covers the tail, so an unchanged watch needs just one GET.
+    clock = asyncio.get_running_loop().time
+    output_left = reader.budget
+    previous = tag = None
+    while True:
+        report, tag = await _read_paths(reader, job, service, tag, deadline)
+        _require(_api_key() == reader.key, 'access_denied')
+        _require(clock() < deadline, 'time_limit')
+        if report is not None and report != previous:
+            line = _line(report)
+            output_left -= len(line)
+            _require(output_left >= 0 and len(line) <= _PATH_LINE_BYTES, 'byte_limit')
+            reader.events -= max(1, len(report['path_recovery']['items']))
+            _require(clock() < deadline, 'time_limit')
+            _write(output, line)
+            _require(clock() < deadline, 'time_limit')
+            if once:
+                return report
+            previous = report
+        _require(reader.events > 0, 'event_limit')
         _require(reader.requests > 0, 'request_limit')
         _require(reader.budget > 0, 'byte_limit')
         await asyncio.sleep(interval)
@@ -1642,15 +1716,20 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                      until_matches=None, min_valid_seconds=None, sort=None, max_latency_ms=None,
                      match_checkpoint=None, resume_matches=None, batch_matches=False,
                      snapshot_matches=False, match_limit=None, until_unique=None, min_per_job=None, eta=False,
-                     stable_only=False, recovery=False, snapshot_recovery=False, digest=False, snapshot_digest=False):
+                     stable_only=False, recovery=False, snapshot_recovery=False, digest=False, snapshot_digest=False,
+                     paths=None, snapshot_paths=None):
     """Read saved summaries or forecasts, stream events or explicitly select private addresses."""
     ids = _job_ids(job_ids)
-    views = (eta, recovery, snapshot_recovery, digest, snapshot_digest)
+    views = (eta, recovery, snapshot_recovery, digest, snapshot_digest, paths is not None, snapshot_paths is not None)
     _require(all(type(flag) is bool for flag in views) and sum(views) <= 1, 'invalid_arguments')
     recovery = recovery or snapshot_recovery
     digest = digest or snapshot_digest
     _require(not digest or len(ids) <= apiv1.DIGEST_LIMIT, 'invalid_jobs')
-    if eta or recovery or digest:
+    service = paths if paths is not None else snapshot_paths
+    if service is not None:
+        _require(len(ids) == 1, 'invalid_jobs')
+        _require(type(service) is int and 1 <= service <= 20, 'invalid_limit')
+    if eta or recovery or digest or service is not None:
         _require(format == 'summary' and resume is None and not (matches or batch_matches or snapshot_matches),
                  'invalid_arguments')
     _require(type(matches) is bool and (not matches or len(ids) == 1), 'invalid_jobs')
@@ -1709,8 +1788,11 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                 async with _api_client(api_port, key, wait_s) as client:
                     reader = _Reader(client, max_requests, max_bytes, retries, checkpoint,
                                      events=max_events, active=len(ids) if batch_matches else 1,
-                                     key=key if recovery or digest else None)
+                                     key=key if recovery or digest or service is not None else None)
                     sink = output if output is not None else sys.stdout
+                    if service is not None:
+                        return await _watch_paths(reader, ids[0], service, sink, snapshot_paths is not None,
+                                                  wait_s, timer.when())
                     if digest:
                         return await _watch_digest(reader, ids, sink, snapshot_digest, wait_s, timer.when())
                     if snapshot_matches:

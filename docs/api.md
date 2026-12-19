@@ -1275,8 +1275,8 @@ GET /v1/jobs/job-0123456789abcdef?digest=true
 GET /v1/jobs/progress?ids=job-0123456789abcdef,job-fedcba9876543210&digest=true
 ```
 
-Use IDs from Jobs. Send `digest=true` separately from all other options
-except `ids` on the batch route. Supply 1–20 distinct IDs in one comma-separated
+Use IDs from Jobs. For the summary send only `digest=true` on one job or
+add `ids` on the batch route. Supply 1–20 distinct IDs in one comma-separated
 list. An invalid list returns HTTP 400. Each read uses a single snapshot
 of saved observations. It sends no requests to services or proxies, starts
 no jobs and changes no verdicts.
@@ -1310,6 +1310,61 @@ Repeat the same request with `If-None-Match` and the quoted `ETag`.
 A 304 retains the previous report. Access, measurement validity and
 waits are checked again even without a new job event. If the snapshot
 keeps changing during the read, HTTP 503 means to read again later.
+
+### Read interrupted paths for one service
+
+**After 3.2.0, from source.** To see which original entries passed later,
+choose one interrupted private job and the service number from
+`digest.services[].service`. Use the same three permissions and key as for
+the [HTTPS digest](#explain-saved-private-https-checks).
+
+```http
+GET /v1/jobs/job-0123456789abcdef?digest=true&path_service=2&path_limit=50
+```
+
+The response contains `id` and `path_recovery`. Service and queue position
+numbers start at 1. `queue_size` covers the original queue, `total` counts
+its identified interrupted paths on the requested service. `counts` gives
+totals for the whole selection, even on a short final page. The three
+outcomes add up to `total`.
+
+| `items[].outcome` | Evidence on this service and item |
+| --- | --- |
+| `recovered` | All planned attempts passed in the last run to reach this path. |
+| `still_failing` | The path failed again. Compare `first_failure` and `last_result`. |
+| `unconfirmed` | No follow-up, or the latest attempt was inconclusive or rate limited. |
+
+For example, `item: 7`, `first_run: 1`, `first_failure: http_503`,
+`last_pass_run: 2`, `last_run: 3` and `last_result: http_502` mean entry 7
+passed once and failed again. Other failure codes are `http_504`,
+`connection` and `device_network`. A follow-up can also be `passed`,
+`inconclusive` or `rate_limit`. Without a later attempt the row omits
+`last_run` and `last_result`. These [saved attempts](target-health.md#compare-the-same-path-after-a-pause)
+can be provisional. They grant no current verdict or permission to resume.
+
+Run numbers start at the oldest of up to 20 retained runs. Comparisons
+start after the last gap in `unavailable_runs`. Missing or damaged positions
+can leave `items` empty even after a service-wide recovery. At the top of
+`path_recovery`, `last_run` is the latest queue stop code. Optional
+`stop_service`, `http_status` and `wait_until` (Unix seconds) refer to that
+job. Another service can have caused the stop.
+
+Pages follow increasing `item`. Request a `path_limit` of 1–100, default
+100, subject to the server's lower page limit. Send the returned
+`next_cursor` as `path_cursor` with the same selection until it is null.
+Check the same `source` on every page and the final row count before
+using any rows. An HTTP 409 means the cursor no longer matches. Discard
+the partial report and start at page one. A conditional GET of page one
+checks the entire selection, including later pages and the job's wait.
+An HTTP 304 retains the previous complete report.
+
+Only the single-job route accepts these options. Duplicate, incompatible
+or malformed parameters return 400. Each page rechecks grants, current
+membership, local blocks and the saved queue and profile. A missing,
+ineligible or hidden job, a job without a recorded interruption, or a
+service outside the profile returns 404. On denial or loss of visibility
+discard the report. [watch-jobs](watch-jobs.md#read-interrupted-paths-for-one-service)
+can read and validate all pages for you.
 
 ### Inspect a private interruption
 

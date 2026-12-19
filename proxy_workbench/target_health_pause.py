@@ -350,7 +350,7 @@ def saved_paths(job_id, execution, total):
     return paths
 
 
-def path_recovery(job_id, execution, progress, attempts):
+def path_recovery(job_id, execution, progress, attempts, *, only_service=None):
     """Compare one queue position and service only with their own later dispatched attempts."""
     windows = execution['interruption']['windows']
     paths = saved_paths(job_id, execution, progress['total'])
@@ -364,6 +364,8 @@ def path_recovery(job_id, execution, progress, attempts):
             tracked.clear()
             continue
         for service, row in enumerate(rows, 1):
+            if only_service is not None and service != only_service:
+                continue
             for item, code in enumerate(row, 1):
                 if code == '.':
                     continue

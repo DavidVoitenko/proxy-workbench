@@ -155,12 +155,15 @@ class Route:
                          'match_limit defaults to N. Optional min_per_job=M reserves M distinct addresses per job. '
                          'The combined minima must fit N and the effective job limits must cover the request')
         if self.operation == 'jobs.get':
+            notes.append('With digest=true and path_service=N, return id and path_recovery for one service '
+                         'of an interrupted private queue. Use path_limit for 1 to 100 rows and path_cursor '
+                         'for the next page. A changed source returns 409. Restart without a cursor')
             notes.append('Use recovery=true separately to inspect a protected private queue and saved service '
                          'outcomes. No checks are sent. Eligibility is revalidated by the worker on resume')
             out['parameters'].append({
                 'name': 'If-None-Match', 'in': 'header', 'required': False,
                 'schema': {'type': 'string'},
-                'description': 'ETag from this progress or private matches request. On 304 keep the original matches.as_of.',
+                'description': 'ETag from the same request. On 304 keep the original snapshot, including matches.as_of.',
             })
             notes.append('With matches=true, validators depend on current permissions and measurement validity. '
                          'Omit eta for conditional match reads. With matches=true and progress=true, wait_s '
@@ -205,6 +208,8 @@ class Route:
                          f'For progress supply ids only, up to {DIGEST_LIMIT} distinct jobs. '
                          'Unavailable jobs return 404. No probes or control actions are sent')
             answer['properties']['digest'] = {'$ref': '#/components/schemas/HttpsDigest'}
+            if self.operation == 'jobs.get':
+                answer['properties']['path_recovery'] = _path_schema()
             answer['properties']['staged'] = {'$ref': '#/components/schemas/StagedProgress'}
             answer['properties']['pause_reason'] = {'enum': ['paused_by_user', 'heartbeat_timeout']}
             samples = {'type': 'object', 'required': ['finding', 'event'], 'properties': {
@@ -307,9 +312,9 @@ class Route:
     def responses(self):
         codes = ['400', '401', '403', '404', '429'] if not self.mutating else [
             '400', '401', '403', '404', '409', '413', '429']
-        if self.operation == 'jobs.progress':
+        if self.operation in ('jobs.get', 'jobs.progress'):
             codes.extend(('409', '503'))
-        if self.operation in ('collections.matches', 'jobs.get'):
+        if self.operation == 'collections.matches':
             codes.append('503')
         if self.operation == 'collections.matches_batch':
             codes.extend(('413', '503'))
@@ -329,6 +334,29 @@ class Route:
 def error_response():
     return {'description': 'documented error with a stable E_* code',
             'content': {'application/json': {'schema': {'$ref': '#/components/schemas/Error'}}}}
+
+
+def _path_schema():
+    index = {'type': 'integer', 'minimum': 1, 'maximum': 20}
+    count = {'type': 'integer', 'minimum': 0, 'maximum': 500}
+    groups = ['recovered', 'still_failing', 'unconfirmed']
+    failures = ['connection', 'device_network', 'http_502', 'http_503', 'http_504']
+    row = dict(service=index, item=dict(count, minimum=1), outcome={'enum': groups},
+               first_run=index, first_failure={'enum': failures})
+    item = {'type': 'object', 'required': list(row), 'properties': dict(
+        row, last_run=index, last_pass_run=index, last_result={'enum': [*failures, 'passed', 'rate_limit', 'inconclusive']})}
+    page = dict(version={'const': 1}, service=index, services=index, queue_size=dict(count, minimum=1),
+                state={'enum': ['paused', 'partial', 'succeeded']}, runs=index,
+                last_run={'enum': ['NETWORK_UNCERTAIN', 'LOCAL_NETWORK_UNAVAILABLE', 'TARGET_UNAVAILABLE',
+                                   'INCONCLUSIVE', 'RATE_LIMITED', 'complete', 'partial']},
+                unavailable_runs={'type': 'array', 'maxItems': 20, 'uniqueItems': True, 'items': index},
+                counts={'type': 'object', 'required': groups, 'properties': dict.fromkeys(groups, count)},
+                total=count, offset=dict(count, maximum=499), limit=dict(count, minimum=1, maximum=100),
+                source={'type': 'string', 'pattern': '^[0-9a-f]{64}$'},
+                next_cursor={'type': ['string', 'null'], 'maxLength': 160},
+                items={'type': 'array', 'maxItems': 100, 'items': item})
+    return {'type': 'object', 'required': list(page), 'properties': dict(
+        page, wait_until={'type': 'number'}, stop_service=index, http_status={'enum': [429, 502, 503, 504]})}
 
 
 ROUTES = (
@@ -586,7 +614,8 @@ ROUTES = (
     Route('GET', '/v1/jobs/{id}', 'jobs.get', 'jobs.read', 'one job with progress and scope',
           sensitive=(('digest', 'read.results'), ('digest', 'read.results.detail')),
           query=(Field('digest', 'bool'), Field('progress', 'bool'), Field('eta', 'bool'), Field('matches', 'bool'),
-                 Field('recovery', 'bool'),
+                 Field('recovery', 'bool'), Field('path_service', 'int', minimum=1, maximum=20),
+                 Field('path_limit', 'int', minimum=1, maximum=100), Field('path_cursor', max_len=160),
                  Field('min_valid_seconds', 'int', minimum=0, maximum=86400), STABLE_ONLY,
                  Field('sort', choices=('latency',)), Field('max_latency_ms', 'float', minimum=0, maximum=600000),
                  Field('wait_s', 'float', minimum=0, maximum=PROGRESS_WAIT_MAX)), tags=('jobs',)),

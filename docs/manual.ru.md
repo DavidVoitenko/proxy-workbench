@@ -889,6 +889,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 **После 3.2.0, в исходниках.** Чтобы [получить сводки HTTPS из терминала](watch-jobs.md#read-saved-private-https-digests), выполните `watch-jobs --job ID --snapshot-digest`. Повторите `--job` для каждого из 20 заданий. Для наблюдения укажите `--digest`, для остановки нажмите Ctrl+C.
 
+**После 3.2.0, в исходниках.** Для одного сервиса в прерванном личном задании [запросите исходные позиции](api.md#read-interrupted-paths-for-one-service) через `GET /v1/jobs/{id}?digest=true&path_service=2`. Чтобы [получить весь список](watch-jobs.md#read-interrupted-paths-for-one-service), выполните `watch-jobs --job ID --snapshot-paths 2`. Сервисы пронумерованы с единицы.
+
 **После 3.2.0, в исходниках.** При [повторном опросе очередей HTTPS](api-results-performance.md#polling-private-https-digests) сохраняйте набор идентификаторов и ключ. API повторно использует часть измерений и при каждом запросе сверяет доступ и сроки. В небольших очередях API также использует уже прочитанные записи при пересчёте. Сравнение всех очередей по-прежнему требует времени.
 
 **После 3.2.0, в исходниках.** Чтобы [разобрать до 20 личных очередей HTTPS](api.md#explain-saved-private-https-checks) одним запросом, используйте `GET /v1/jobs/progress?ids=ID1,ID2&digest=true`. Ключу нужны права чтения заданий и подробных результатов. У строк с кодом 404 диагностика недоступна.
