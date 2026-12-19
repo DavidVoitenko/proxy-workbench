@@ -357,8 +357,8 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
         if idem_key is not None and (not idem_key.strip() or len(idem_key) > 128):
             raise field_error('Idempotency-Key', tr('ожидается непустой ключ до 128 символов',
                                                     'a nonempty key of at most 128 characters is expected'))
-        if (route.mutating and not idem_key and
-                (self.config.require_idempotency_key or route.operation in ('jobs.batch', 'jobs.resume_region'))):
+        if route.mutating and not idem_key and (self.config.require_idempotency_key or route.operation in (
+                'jobs.batch', 'jobs.resume_region', 'jobs.outage_retry')):
             raise field_error('Idempotency-Key', tr('обязателен для изменяющих запросов',
                                                     'required for mutations'),
                               action=tr('повторите запрос с тем же ключом после сбоя',
@@ -455,7 +455,11 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
                             'body': request.body.decode('utf-8', 'replace')})
         bucket = (principal.key_id if principal else 'anonymous', request.method, request.path)
         # Durable control receipts require current grants and scope on every replay.
-        cache_receipt = idem_key and route.operation not in ('jobs.batch', 'jobs.resume_region')
+        cache_receipt = idem_key and route.operation not in ('jobs.batch', 'jobs.resume_region', 'jobs.outage_retry')
+        outage = route.operation in ('jobs.outage_retry_plan', 'jobs.outage_retry')
+        if outage:
+            self._require_local_input(request)
+            extra_headers += (('Cache-Control', 'no-store'),)
         if cache_receipt:
             cached = self.idempotency.get(bucket, idem_key, digest)
             if cached is not None:
@@ -491,7 +495,11 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
         call_type = Call
         options = {}
         job_matches = route.operation in ('jobs.get', 'jobs.progress') and query.get('matches') and not query.get('eta')
-        if (route.operation == 'collections.matches' or job_matches) and _can_validate_page(principal):
+        if outage:
+            from . import api_outage_retry
+            call_type = api_outage_retry.LocalCall
+            options['max_queue_depth'] = self.config.max_queue_depth
+        elif (route.operation == 'collections.matches' or job_matches) and _can_validate_page(principal):
             call_type = _MatchCall
             options['offered'] = (request.header('If-None-Match') or '').strip()
         elif (route.operation == 'results.list' and request.header('If-None-Match')
@@ -513,14 +521,16 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
         key_slot = None
         try:
             key_slot = self.key_quota.acquire(principal)
-            if route.async_job:
+            # The outage receipt must be recoverable even while the queue is full.
+            # The handler checks admission under the queue lock on a fresh submit.
+            if route.async_job and not outage:
                 self._check_queue()
             if (route.operation in ('jobs.progress', 'jobs.get') and request.method == 'GET'
                     and query.get('wait_s') and request.header('If-None-Match')):
                 return self._wait_progress(request, route, call, extra_headers)
             result = self._key_call(route, call, principal) \
                 if route.operation in KEY_METHODS else self.service.invoke(route.operation, call)
-            if route.operation == 'jobs.resume_plan':
+            if route.operation == 'jobs.resume_plan' or outage:
                 latest = self._check_job_grants(request, route, principal, private=False)
                 if latest.permissions != principal.permissions or latest.expires_at != principal.expires_at:
                     raise ApiError('E_AUTH_PERMISSION', status=403)
@@ -572,6 +582,9 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
             # time, long after the one moment the shared contract allows it.
             self.idempotency.put(bucket, idem_key, digest,
                                  apikeys.without_one_shot_response(response))
+        if outage and isinstance(result, api_outage_retry.Replay):
+            # As for a cache hit, the first submission owns the audit entry.
+            return response
         self._audit(route, request, params, principal, 'ok', None, body)
         if route.async_job:
             self.stats['jobs_submitted'] += 1
@@ -677,7 +690,7 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
                                      'the body must be application/json'))
         try:
             if route.operation in ('jobs.batch', 'checks.plan', 'checks.run', 'imports.preview', 'imports.commit',
-                                   'collections.matches_batch', 'jobs.resume_region'):
+                                   'collections.matches_batch', 'jobs.resume_region', 'jobs.outage_retry'):
                 from .route_policy import unique_fields
                 data = json.loads(request.body.decode('utf-8'), object_pairs_hook=unique_fields)
                 if route.operation == 'collections.matches_batch':

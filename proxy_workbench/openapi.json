@@ -10106,6 +10106,452 @@
         "description": "mutation: Idempotency-Key is required, If-Match or body revision guards concurrent changes"
       }
     },
+    "/v1/jobs/{id}/outage-retry-plan": {
+      "post": {
+        "operationId": "jobs.outage_retry_plan",
+        "summary": "review saved service refusals in one private queue on loopback",
+        "tags": [
+          "jobs"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^job-[0-9a-f]{16}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "job_id",
+                    "collection_id",
+                    "profile_id",
+                    "profile_revision",
+                    "targets",
+                    "approval",
+                    "expires_at",
+                    "min_host_interval_s",
+                    "positions",
+                    "counts",
+                    "limits"
+                  ],
+                  "properties": {
+                    "job_id": {
+                      "type": "string",
+                      "pattern": "^job-[0-9a-f]{16}$"
+                    },
+                    "collection_id": {
+                      "type": "string"
+                    },
+                    "profile_id": {
+                      "type": "string"
+                    },
+                    "profile_revision": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "targets": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "approval": {
+                      "type": "string",
+                      "pattern": "^api1[.][0-9]{1,12}[.][0-9a-f]{64}$"
+                    },
+                    "expires_at": {
+                      "type": "integer"
+                    },
+                    "min_host_interval_s": {
+                      "type": "number",
+                      "minimum": 1
+                    },
+                    "positions": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 10,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 500
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "required": [
+                        "http_502",
+                        "http_503",
+                        "http_504",
+                        "passed",
+                        "transport",
+                        "pending",
+                        "rate_limit",
+                        "other",
+                        "excluded"
+                      ],
+                      "properties": {
+                        "http_502": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "http_503": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "http_504": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "passed": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "transport": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "pending": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "rate_limit": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "other": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "excluded": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    },
+                    "limits": {
+                      "type": "object",
+                      "required": [
+                        "max_items",
+                        "max_requests",
+                        "max_bytes",
+                        "workers",
+                        "rate",
+                        "max_seconds"
+                      ],
+                      "properties": {
+                        "max_items": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10
+                        },
+                        "max_requests": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
+                        },
+                        "max_bytes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2097152
+                        },
+                        "workers": {
+                          "const": 1
+                        },
+                        "rate": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 1
+                        },
+                        "max_seconds": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 60
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "description": "Loopback only. Requires an installed API key without pool restrictions and with jobs.control, jobs.read, jobs.submit, read.results and read.results.detail. Review the original queue positions and remaining limits. Confirm within 120 seconds with the same key. Repeat the same confirmation and Idempotency-Key to recover a receipt"
+      }
+    },
+    "/v1/jobs/{id}/outage-retry": {
+      "post": {
+        "operationId": "jobs.outage_retry",
+        "summary": "confirm the exact reviewed private check after a service interruption",
+        "tags": [
+          "jobs"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^job-[0-9a-f]{16}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "description": "one key, one answer; a repeat returns the first one"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "job id and location",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "job_id",
+                    "collection_id",
+                    "parent_job_id",
+                    "state",
+                    "items"
+                  ],
+                  "properties": {
+                    "job_id": {
+                      "type": "string",
+                      "pattern": "^job-[0-9a-f]{16}$"
+                    },
+                    "collection_id": {
+                      "type": "string"
+                    },
+                    "parent_job_id": {
+                      "type": "string",
+                      "pattern": "^job-[0-9a-f]{16}$"
+                    },
+                    "state": {
+                      "const": "queued"
+                    },
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "approval": {
+                    "type": "string",
+                    "pattern": "^api1[.][0-9]{1,12}[.][0-9a-f]{64}$"
+                  },
+                  "confirm": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "approval",
+                  "confirm"
+                ]
+              }
+            }
+          }
+        },
+        "description": "Loopback only. Requires an installed API key without pool restrictions and with jobs.control, jobs.read, jobs.submit, read.results and read.results.detail. Review the original queue positions and remaining limits. Confirm within 120 seconds with the same key. Repeat the same confirmation and Idempotency-Key to recover a receipt. A new submission requires Idempotency-Key and the unchanged approval. long operation: 202 with a job id, the request is not held"
+      }
+    },
     "/v1/jobs/{id}/resume-plan": {
       "post": {
         "operationId": "jobs.resume_plan",

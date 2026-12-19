@@ -114,6 +114,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Check signed policy delivery | [See which subscriptions requested the current full profile](vpn-subscription.md#check-downloads-with-signed-rules) |
 | Require a successful POST on a personal account | [Review one request and reuse its receipt offline](proxybroker.md#require-a-personal-post-check) |
 | Confirm recovery without restoring twice | [Verify the source and restored database](storage.md#verify-an-existing-restore) |
+| Repeat only affected checks after a service error | [Approve a bounded retry with the local API](outage-retry.md#retry-from-the-local-api) |
 | Check a personal subscription | [Export split routes](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli) · [Linux test with private publishers](personal-nodes.md#linux-test-with-private-publishers) |
 | Investigate an interrupted write | [Check private records](update-preflight.md#check-what-happened-to-private-data) · [Check a saved GitHub branch](export-events.md#recover-a-lost-github-branch-reply) |
 | Upload a TXT without manual splitting | [Stage the files, resume and obtain IDs](api.md#stage-files-from-the-terminal) · [When the next result appears](run-stream-recovery.md#когда-видны-первые-результаты) |

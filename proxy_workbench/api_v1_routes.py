@@ -301,13 +301,21 @@ class Route:
             advance.update(pattern='^job-[0-9a-f]{16}$',
                            description='Last completed private queue. Repeat the original plan options. '
                            'Requires jobs.read, a new preview and confirmation. Shares the original budget.')
+        if self.operation in ('jobs.outage_retry_plan', 'jobs.outage_retry'):
+            _outage_schema(out, preview=self.operation == 'jobs.outage_retry_plan')
+            notes.append('Loopback only. Requires an installed API key without pool restrictions and with '
+                         'jobs.control, jobs.read, jobs.submit, read.results and read.results.detail. '
+                         'Review the original queue positions and remaining limits. Confirm within 120 seconds '
+                         'with the same key. Repeat the same confirmation and Idempotency-Key to recover a receipt')
         if self.operation in ('jobs.resume_plan', 'jobs.resume_region'):
             _resume_schema(out, preview=self.operation == 'jobs.resume_plan')
             notes.append('Requires the original API key with unchanged grants including jobs.control, jobs.read, '
                          'jobs.submit and read.results. No new members or budget. '
                          'A service delay returns no plan_id. Review the signed warning and remaining balance '
                          'before confirming the single-use preview within 60 seconds')
-        if self.mutating:
+        if self.operation == 'jobs.outage_retry':
+            notes.append('A new submission requires Idempotency-Key and the unchanged approval')
+        elif self.mutating:
             notes.append('mutation: Idempotency-Key is required, If-Match or body revision '
                          'guards concurrent changes')
         if self.async_job:
@@ -332,7 +340,8 @@ class Route:
             codes.append('503')
         if self.operation == 'collections.matches_batch':
             codes.extend(('413', '503'))
-        if self.operation in ('checks.plan', 'jobs.resume_plan', 'jobs.resume_region'):
+        if self.operation in ('checks.plan', 'jobs.resume_plan', 'jobs.resume_region',
+                              'jobs.outage_retry_plan', 'jobs.outage_retry'):
             codes = ['400', '401', '403', '404', '409', '413', '429', '503']
         if self.sse:
             return {'200': {'description': 'event stream, text/event-stream'},
@@ -348,6 +357,34 @@ class Route:
 def error_response():
     return {'description': 'documented error with a stable E_* code',
             'content': {'application/json': {'schema': {'$ref': '#/components/schemas/Error'}}}}
+
+
+def _outage_schema(out, *, preview):
+    job = {'type': 'string', 'pattern': '^job-[0-9a-f]{16}$'}
+    approval = {'type': 'string', 'pattern': '^api1[.][0-9]{1,12}[.][0-9a-f]{64}$'}
+    text = {'type': 'string'}
+    number = {'type': 'integer', 'minimum': 1}
+    fields = dict(job_id=job, collection_id=text)
+    out['parameters'][0]['schema'] = job
+    if preview:
+        counts = dict.fromkeys(('http_502', 'http_503', 'http_504', 'passed', 'transport',
+                                'pending', 'rate_limit', 'other', 'excluded'), {'type': 'integer', 'minimum': 0})
+        limits = dict(max_items=dict(number, maximum=10), max_requests=dict(number, maximum=20),
+                      max_bytes=dict(number, maximum=2097152), workers={'const': 1},
+                      rate={'type': 'number', 'exclusiveMinimum': 0, 'maximum': 1},
+                      max_seconds={'type': 'number', 'exclusiveMinimum': 0, 'maximum': 60})
+        fields.update(profile_id=text, profile_revision=number, targets=number, approval=approval,
+                      expires_at={'type': 'integer'}, min_host_interval_s={'type': 'number', 'minimum': 1},
+                      positions={'type': 'array', 'minItems': 1, 'maxItems': 10, 'uniqueItems': True,
+                                 'items': dict(number, maximum=500)},
+                      counts={'type': 'object', 'required': list(counts), 'properties': counts},
+                      limits={'type': 'object', 'required': list(limits), 'properties': limits})
+    else:
+        body = out['requestBody']['content']['application/json']['schema']
+        body.update(required=['approval', 'confirm'], properties=dict(approval=approval, confirm={'const': True}))
+        fields.update(parent_job_id=job, state={'const': 'queued'}, items=dict(number, maximum=10))
+    response = out['responses']['200' if preview else '202']
+    response['content']['application/json']['schema'].update(required=list(fields), properties=fields)
 
 
 def _signed_limits(schema, response, *, preview):
@@ -700,6 +737,13 @@ ROUTES = (
                  Field('wait_s', 'float', minimum=0, maximum=PROGRESS_WAIT_MAX)), tags=('jobs',)),
     Route('POST', '/v1/jobs/{id}/pause', 'jobs.pause', 'jobs.control', 'pause a job',
           mutating=True, body=(), tags=('jobs',)),
+    Route('POST', '/v1/jobs/{id}/outage-retry-plan', 'jobs.outage_retry_plan', 'jobs.control',
+          'review saved service refusals in one private queue on loopback', tags=('jobs',)),
+    Route('POST', '/v1/jobs/{id}/outage-retry', 'jobs.outage_retry', 'jobs.control',
+          'confirm the exact reviewed private check after a service interruption',
+          mutating=True, async_job=True, tags=('jobs',),
+          body=(Field('approval', required=True, max_len=82),
+                Field('confirm', 'bool', required=True, allow_bool_strings=False))),
     Route('POST', '/v1/jobs/{id}/resume-plan', 'jobs.resume_plan', 'jobs.control',
           'review the unfinished part of a paused signed private search', tags=('jobs',)),
     Route('POST', '/v1/jobs/{id}/resume-region', 'jobs.resume_region', 'jobs.control',

@@ -21,7 +21,8 @@ submit jobs. The key must cover the selected collection.
 | --- | --- |
 | Submit a job | `jobs.submit` |
 | Read progress or job events | `jobs.read` |
-| Pause, resume, cancel or retry | `jobs.control` |
+| Pause, resume, cancel or retry unfinished items | `jobs.control` |
+| [Retry saved service refusals locally](outage-retry.md#retry-from-the-local-api) | `jobs.control`, `jobs.read`, `jobs.submit`, `read.results` and `read.results.detail` |
 | Filter published results by confirmed stability | `read.results` and `read.results.detail` |
 | [Explain saved private HTTPS checks](#explain-saved-private-https-checks) | `jobs.read`, `read.results` and `read.results.detail` |
 | Stream individual results | `jobs.read`, `read.results` and `read.results.detail` |
@@ -1332,6 +1333,12 @@ ends the job. Retry creates a new job with fresh budgets for remaining
 eligible items, excluding blocked or removed members. Retrying a run before
 its queue is fixed returns HTTP 409. Afterwards it starts a recheck without
 downloading lists again.
+
+For completed HTTP 502, 503 or 504 measurements in a private check,
+[review the original queue and confirm one bounded retry](outage-retry.md#retry-from-the-local-api).
+Use `POST /v1/jobs/{id}/outage-retry-plan` and then `POST /v1/jobs/{id}/outage-retry`
+on the same loopback-only API. A protected pause has its own
+[recovery workflow](#inspect-a-private-interruption).
 
 ### Control an explicit list of jobs
 
