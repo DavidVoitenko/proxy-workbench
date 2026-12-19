@@ -270,9 +270,12 @@ remaining entry requires a new selection.
 
 When you start or continue a manual check, Desktop reads recent results
 only for the selected or unfinished accounts, even for lists over 500 rows.
-It rechecks quarantine and the minimum interval each time. Adding accounts
-during a pause leaves them outside the original selection. The full history
-and ratings remain available in **My proxies**.
+To speed up long histories, Desktop validates each distinct combination
+of site and profile once per account during each read. It still reads
+each result and rechecks quarantine and the minimum interval
+every time you start or continue. Adding accounts during a pause leaves
+them outside the original selection. The full history and ratings remain
+available in **My proxies**.
 
 For an HTTPS site, three different proxy hosts returning the same HTTP
 error in a row within one minute (all 502 or all 504) pause the manual
@@ -365,9 +368,11 @@ is a scheduling target. Encryption and disk synchronization take additional
 time. A service delay is saved immediately.
 
 Each group updates history and the unfinished plan together. Desktop
-increments the completed count and notifies local pools only after the
-encrypted file has been atomically replaced and synchronized. This is why
-progress may advance in steps. During the check, Desktop can reuse an
+saves time by encoding each account's recent results together. The same
+limits of 128 results and 16 KiB of event data per account still apply.
+Desktop increments the completed count and notifies local pools only
+after the encrypted file has been atomically replaced and synchronized.
+This is why progress may advance in steps. During the check, Desktop can reuse an
 in-memory copy of unchanged credentials. It verifies the references and
 encrypts the entire file again for every group. The temporary copy is
 discarded when the check ends or the vault closes. No plaintext checkpoint
