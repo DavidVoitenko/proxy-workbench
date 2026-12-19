@@ -615,14 +615,36 @@ def _series_state(run, state):
     return 'awaiting_confirmation' if plan['stage'] < len(plan['series']['profiles']) else 'completed'
 
 
-def _series_report(run, state, *, anonymous=False):
-    """Construct new numeric rows from this series only. Unstarted cells stay visible."""
+def _series_prices(row, parts, rates):
+    """Price all recorded bytes once, without rounding each provider's contribution."""
+    if 'provider' in row:
+        rate = rates.get(parts[0][0])
+        row['rate_usd_per_gb'] = float(rate) if rate is not None else None
+    weighted = None
+    if row['traffic_bytes'] and all(label in rates for label, _ in parts):
+        weighted = sum(rates[label] * item['traffic_bytes'] for label, item in parts)
+
+    def cost(divisor):
+        # The byte multiplier is already in the weighted sum of decimal rates.
+        value = provider_report._cost(1, weighted, divisor)
+        if value == 0 and weighted:
+            # Even a tiny measured response at a positive rate isn't free.
+            return float(weighted / 10**9 / divisor)
+        return value
+
+    row.update(cost_usd=cost(1), cost_per_success_usd=cost(row['passed']))
+
+
+def _series_report(run, state, *, anonymous=False, rates=None):
+    """Build fresh aggregates. Keep the original anonymous JSON/1 shape unchanged."""
     plan = run['series_plan']
-    profiles = plan['series']['profiles']
+    series = plan['series']
+    profiles = series['profiles']
     providers = plan['providers']
-    cells = plan['series']['cells']
+    cells, durations = series['cells'], series['durations']
     sample = plan['sample']
     state = _series_state(run, state)
+    detailed = not anonymous or rates is not None
     rows, totals, services = [], [], []
     for i, pid in enumerate(profiles, 1):
         service = f'service-{i}' if anonymous else pid
@@ -631,15 +653,39 @@ def _series_report(run, state, *, anonymous=False):
             cell = cells.get((pid, label))
             if cell:
                 group.append(cell)
-            rows.append(dict(service=service, provider=f'provider-{j}' if anonymous else label,
-                             **_series_metrics([cell] if cell else [], sample)))
-        services.append(dict(service=service, **_series_metrics(group, sample * len(providers))))
+            row = dict(service=service, provider=f'provider-{j}' if anonymous else label,
+                       **_series_metrics([cell] if cell else [], sample))
+            if detailed and cell and 'exit_diversity' in cell:
+                row['exit_diversity'] = {key: cell['exit_diversity'][key] for key in DIVERSITY_FIELDS}
+                if 'exit_quality' in cell:
+                    row['exit_quality'] = _copy_quality(cell)
+            if rates is not None:
+                _series_prices(row, [(label, row)], rates)
+            rows.append(row)
+        service_row = dict(service=service, **_series_metrics(group, sample * len(providers)))
+        if detailed:
+            service_row['duration_ms'] = durations.get(pid)
+        if rates is not None:
+            _series_prices(service_row, list(zip(providers, rows[-len(providers):])), rates)
+        services.append(service_row)
     for j, label in enumerate(providers, 1):
         group = [cells[pid, label] for pid in profiles if (pid, label) in cells]
-        totals.append(dict(provider=f'provider-{j}' if anonymous else label,
-                           **_series_metrics(group, sample * len(profiles))))
-    return dict(state=state, incomplete=state != 'completed', sample=sample, rows=rows,
-                totals=totals, services=services, insufficient_cells=sum(row['shortfall'] > 0 for row in rows))
+        row = dict(provider=f'provider-{j}' if anonymous else label,
+                   **_series_metrics(group, sample * len(profiles)))
+        if rates is not None:
+            _series_prices(row, [(label, row)], rates)
+        totals.append(row)
+    result = dict(state=state, incomplete=state != 'completed', sample=sample, rows=rows,
+                  totals=totals, services=services, insufficient_cells=sum(row['shortfall'] > 0 for row in rows))
+    if detailed:
+        summary = _series_metrics(cells.values(), sample * len(providers) * len(profiles))
+        measured = len(durations) == plan['stage'] and None not in durations.values()
+        summary['duration_ms'] = round(sum(durations.values()), 3) if measured else None
+        if rates is not None:
+            _series_prices(summary, list(zip(providers, totals)), rates)
+            result['cost_basis'] = COST_BASIS
+        result['summary'] = summary
+    return result
 
 
 class Trial:
@@ -757,7 +803,10 @@ class Trial:
             return
         run['finished_at'] = self.clock()
         if 'series_plan' in run:
-            run['next_allowed'] = self._elapsed() + 1 / personal.CHECK_RATE
+            end = self._elapsed()
+            run['next_allowed'] = end + 1 / personal.CHECK_RATE
+            elapsed = round((end - run['started_mono']) * 1000, 3)
+            run['series_plan']['series']['durations'][run['profile_id']] = elapsed if elapsed > 0 else None
         run['progress'] = progress = _safe_progress(run['progress'])
         run['outcomes'] = _safe_outcomes(run['outcomes'])
         if progress.get('retry_at'):
@@ -800,6 +849,8 @@ class Trial:
                 return self._next(body)
             if action == 'series-export':
                 return self._series_export(body)
+            if action == 'series-report':
+                return self._series_bill(body)
             if action == 'start':
                 return self._start(body)
             if action in ('status', 'result'):
@@ -1033,7 +1084,7 @@ class Trial:
                 self._pending = None
                 raise personal.PersonalError('stale_trial')
             self._pending.update(
-                series=dict(profiles=tuple(ids), fingerprints=fps, sample_digest=digest, cells={}),
+                series=dict(profiles=tuple(ids), fingerprints=fps, sample_digest=digest, cells={}, durations={}),
                 connection=self.desk._db[storage],
                 session_ref=weakref.ref(self.desk._session) if storage == 'session' else None,
                 stage=1,
@@ -1077,7 +1128,12 @@ class Trial:
         return response
 
     def _finished_series(self, body):
-        if set(body) != {'action', 'trial_id'} or type(body['trial_id']) is not str:
+        required = {'action', 'trial_id'}
+        if body['action'] == 'series-report':
+            required.add('sample_digest')
+            if 'rates' in body:
+                required.add('rates')
+        if set(body) != required or type(body['trial_id']) is not str:
             raise personal.PersonalError('invalid_request')
         run = self._run
         if not run or run['id'] != body['trial_id']:
@@ -1124,6 +1180,18 @@ class Trial:
         return dict(schema=SCHEMA, action='series-export', trial_id=run['id'],
                     filename='provider-series-anonymized.json',
                     export=dict(schema='provider-series-export/1', **report))
+
+    def _series_bill(self, body):
+        if type(body.get('sample_digest')) is not str:
+            raise personal.PersonalError('invalid_request')
+        run, state = self._finished_series(body)
+        digest = run['series_plan']['series']['sample_digest']
+        if body['sample_digest'] != digest:
+            raise personal.PersonalError('selection_changed')
+        rates = _parse_rates(body.get('rates'), run['providers'])
+        report = _series_report(run, state, anonymous=True, rates=rates)
+        return dict(schema=SCHEMA, action='series-report', trial_id=run['id'], sample_digest=digest,
+                    report=dict(schema='provider-series-report/1', **report))
 
     def _start(self, body):
         allowed = {'action', 'ticket', 'confirm', 'selection_digest'}
@@ -1291,6 +1359,7 @@ class Trial:
         check_body.pop('retry_quarantined', None)
         check_body['ids'] = list(pending['selected_ids'])
         if 'series' in pending:
+            started_mono = self._elapsed()
             check_body['expected_accesses'] = [[storage, pending['revisions'][key]] for key in pending['selected_ids']]
         self.desk.handle('check', check_body, apply_saved_reference=False)
 
@@ -1316,6 +1385,7 @@ class Trial:
             results=None,
         )
         if 'series' in pending:
+            self._run['started_mono'] = started_mono
             self._run['series_plan'] = {k: v for k, v in pending.items() if k != 'ticket'}
         if spec.get('exit_lookup') is True:
             self._run.update(exit_key=secrets.token_bytes(32), exit_tags={})
@@ -1479,10 +1549,14 @@ class Trial:
                 picked = by_provider[row['provider']]
                 times = tuple(event.latency for event, _, _ in picked
                               if event.status == 'passed' and event.latency is not None)
-                cells[run['profile_id'], row['provider']] = dict(
+                cell = cells[run['profile_id'], row['provider']] = dict(
                     observations=row['observations'], checks=row['checks'], passed=row['passed'],
                     traffic_bytes=row['traffic_bytes'], times=times,
                 )
+                if 'exit_diversity' in row:
+                    cell['exit_diversity'] = dict(row['exit_diversity'])
+                if 'exit_quality' in row:
+                    cell['exit_quality'] = _copy_quality(row)
         return dict(
             schema=RESULT_SCHEMA,
             profile_id=run['profile_id'],

@@ -34,11 +34,42 @@ In **Sources → My proxies**, save an HTTPS check profile without a query strin
    conclusive checks only. An inconclusive result can therefore reduce the
    denominator even with no missing checks. Latency uses timed successes
    only. The totals combine measurements across the selected profiles.
-6. After any stage, choose **Export anonymized JSON** for a local copy of all
-   three tables. In `provider-series-anonymized.json`, `provider-1` and
-   `service-1` refer to the first selected provider and first profile.
-   Only aliases and aggregate results are saved. An unfinished series has
-   `incomplete: true`. The export sends no new requests to the services.
+6. Save a report after any stage, even when you end the series early.
+
+### Save the series and compare costs
+
+Under **Provider comparison by service**, enter the optional **USD per GB**
+for each provider. Choose **Calculate cost** to see the estimate for all
+recorded stages, each provider, each profile and each pair. The summary
+counts checks across the series. Duration includes time spent running
+each stage and excludes the wait for the next confirmation. **Timed
+successes** shows how many measurements support the median and P95.
+
+The estimate uses recorded response bodies, including bodies from failed
+checks. For example, 1 MB at 10 USD/GB and 2 MB at 5 USD/GB cost 0.02 USD
+together. With four confirmed successes this gives 0.005 USD per success.
+Decimal MB and GB apply. Your provider may also charge for connection
+setup, headers or retries.
+
+Leave a rate blank if you do not know it. Combined costs require every rate.
+An explicit zero means free traffic. A dash means no estimate, including
+when there are no recorded bytes or no successes for the unit cost.
+Editing a rate clears the previous estimate. Rates apply only to this form.
+
+- **Save anonymized HTML** uses the current inputs, even without a prior
+  calculation. Open `provider-series.html` offline and print in landscape.
+  Check the missing counts and incomplete status before comparing partial
+  results. Where available, exit diversity and local quality appear under
+  each profile, separately per provider. The same exit can occur on several
+  profiles, so there is no combined distinct count.
+- **Export anonymized JSON** keeps the three original tables without rates,
+  costs, elapsed time or exit metrics in `provider-series-anonymized.json`.
+  An unfinished series has `incomplete: true`.
+
+In both files `provider-1` and `service-1` mean the first selected provider
+and first profile. Check their order locally before sharing the file. The
+files omit names, profile and access IDs, sample codes, exact times,
+addresses and credentials. Calculating or saving never contacts the services.
 
 A stop, service pause, access denial, network problem or failed eligibility
 check can end the series early. No other access takes the place of a selected
@@ -81,8 +112,9 @@ three usable echoes of one address count as two repeats. A zero observation
 count means the trial could not measure diversity. Failed, ambiguous and
 uncommitted responses do not contribute. A local country database is optional.
 
-Only counts reach the trial results and both anonymized exports. The temporary
-comparison key and per-access tags are discarded when the run finishes.
+Single-profile exports and the series HTML include only counts. The
+original series JSON omits exit metrics. The temporary comparison key and
+per-access tags are discarded when the run finishes.
 Ordinary saved history cannot reconstruct the counts. These numbers describe
 the selected accesses during this trial. They cannot establish a provider's
 pool size, rotation policy or consistency over time.
