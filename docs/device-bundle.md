@@ -1072,8 +1072,11 @@ python -IB packaging/ci_clients.py --confirm-loopback-check \
 ```
 
 For Linux use both `linux-arm64` or both `linux-amd64` archives. On Intel Mac
-use `darwin-amd64`, and on Apple silicon use `darwin-arm64` even under Rosetta. This run requires all three
-offline checks plus the batch exchange test. It checks different approved
+use `darwin-amd64`, and on Apple silicon use `darwin-arm64` even under Rosetta. This run requires five
+offline checks plus the batch exchange test. The two
+[temporary server profiles](ssh-port.md#verify-the-subscription-before-sending-it-to-the-server)
+must match the files accepted by the installed validators before SSH.
+Those two checks simulate SSH and subscription delivery. It checks different approved
 selections, refusal of a higher minimum, a policy update and a narrower
 reissue, then checks the new files again. The binaries stay at their
 pinned releases. On macOS run this command separately from the offline
