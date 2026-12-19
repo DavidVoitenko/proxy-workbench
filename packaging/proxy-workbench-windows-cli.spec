@@ -12,7 +12,7 @@ package = root / 'proxy_workbench'
 
 analysis = Analysis(
     [str(root / 'packaging' / 'cli_launcher.py')],
-    pathex=[str(root)],
+    pathex=[str(root), str(root / 'packaging')],
     datas=[(str(root / 'docs' / 'demo.*'), 'proxy_workbench/demo'),
            (str(root / 'examples' / 'gallery' / '*.json'), 'proxy_workbench/gallery'),
            (str(root / 'docs' / 'checksums-v3.2.0.txt'), 'proxy_workbench/demo'),
@@ -20,8 +20,10 @@ analysis = Analysis(
            (str(root / 'docs' / 'privacy*.md'), 'proxy_workbench/demo'),
            (str(package / 'ui'), 'proxy_workbench/ui'), (str(package / 'data'), 'proxy_workbench/data'), (str(package / 'sources.json'), 'proxy_workbench'), (str(package / 'source-catalog.json'), 'proxy_workbench'), (str(package / 'openapi.json'), 'proxy_workbench'), (str(package / 'vpn-cores.json'), 'proxy_workbench')],
     hiddenimports=['socksio', 'keyring', 'tzdata', 'proxy_workbench.gui', 'proxy_workbench.proxytool',
-                   'proxy_workbench.__main__'],
-    excludes=['tkinter', 'unittest', 'pydoc'],
+                   'proxy_workbench.__main__', 'portable_windows_upgrade', 'build_portable',
+                   'windows_kit_format', 'windows_signing'],
+    # Release tooling is only used by windows_signing.verify_signed_set at build time.
+    excludes=['tkinter', 'unittest', 'pydoc', 'package_managers'],
 )
 pyz = PYZ(analysis.pure)
 exe = EXE(

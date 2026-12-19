@@ -77,15 +77,18 @@ import sys
 import tempfile
 import zipfile
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-# `packaging` is also an installed distribution, so this directory is imported
-# by path rather than as a package.
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+if getattr(sys, 'frozen', False):
+    # The parent of a one-file bundle can be the shared TEMP directory.
+    ROOT = Path(sys._MEIPASS)
+else:
+    ROOT = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(ROOT))
+    # "packaging" is also an installed distribution.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from proxy_workbench import desktop, portable_profile
-from package_managers import (CLI_EXE, GUI_EXE, PE_MACHINE_AMD64, PORTABLE_README, PRODUCT,
-                              SHA256_RE, VERSION_RE as STABLE_VERSION_RE, pe_info)
+from windows_kit_format import (CLI_EXE, GUI_EXE, PE_MACHINE_AMD64, PORTABLE_README, PRODUCT,
+                                SHA256_RE, VERSION_RE as STABLE_VERSION_RE, pe_info)
 
 MARKER = desktop.PORTABLE_MARKER_NAME
 SUBSYSTEMS = {GUI_EXE: 'windows-gui', CLI_EXE: 'windows-console'}
@@ -113,6 +116,9 @@ folder anywhere you can write - a USB stick, Documents, Desktop - and run:
 
   proxy-workbench-gui.exe   opens the interface in your browser
   proxy-workbench-cli.exe   the command line tool
+
+For signed kits, keep a separate trusted CLI for recovery.
+Run proxy-workbench-cli.exe portable-kit --help before opening a profile.
 
 Data location:
   proxy-workbench-portable.json is in this folder, so the program keeps its
@@ -836,6 +842,32 @@ def install_kit(path, target, *, sha256, update=False, expected=None, dry_run=Fa
 # command line
 # --------------------------------------------------------------------------
 
+def recovery_commands(commands):
+    """The complete, closed command set exposed by the Windows console EXE."""
+    actions = {
+        'upgrade': 'upgrade a stopped Windows kit into a new folder',
+        'backup': 'save the signed kit ZIP and stopped profile together',
+        'restore': 'recover a verified Windows backup into a new folder',
+        'verify-restored': 'verify a restored Windows folder before first use, without launching or writing',
+    }
+    for action, help_text in actions.items():
+        cmd = commands.add_parser(action, allow_abbrev=False, help=help_text, description=help_text)
+        cmd.add_argument('archive', help='portable kit ZIP (inside the backup folder for restore)')
+        if action in ('restore', 'verify-restored'):
+            cmd.add_argument('--backup-id', required=True, help='trusted backup_id saved when backing up')
+        if action != 'restore':
+            cmd.add_argument('--current', required=True, help='stopped marked portable folder')
+        if action == 'upgrade':
+            cmd.add_argument('--current-kit', required=True, help='original portable kit ZIP for that folder')
+            cmd.add_argument('--current-sha256', required=True, help='trusted SHA-256 of the original kit')
+        cmd.add_argument('--sha256', required=True, help='trusted SHA-256 of the specified ZIP')
+        cmd.add_argument('--publisher', required=True, help='trusted certificate thumbprint for all programs')
+        if action != 'verify-restored':
+            cmd.add_argument('--into', required=True, help='unused folder under a private local parent')
+            cmd.add_argument('--confirm', help='plan_id from the preview')
+    return actions
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest='command', required=True)
@@ -856,27 +888,7 @@ def main(argv=None):
     install.add_argument('--update', action='store_true',
                          help='replace the program files of an existing portable folder; data is kept')
     install.add_argument('--dry-run', action='store_true', help='check everything and print the plan; write nothing')
-    actions = {
-        'upgrade': 'upgrade a stopped Windows kit into a new folder',
-        'backup': 'save the signed kit ZIP and stopped profile together',
-        'restore': 'recover a verified Windows backup into a new folder',
-        'verify-restored': 'verify a restored Windows folder before first use, without launching or writing',
-    }
-    for action, help_text in actions.items():
-        cmd = commands.add_parser(action, allow_abbrev=False, help=help_text)
-        cmd.add_argument('archive', help='portable kit ZIP (inside the backup folder for restore)')
-        if action in ('restore', 'verify-restored'):
-            cmd.add_argument('--backup-id', required=True, help='trusted backup_id saved when backing up')
-        if action != 'restore':
-            cmd.add_argument('--current', required=True, help='stopped marked portable folder')
-        if action == 'upgrade':
-            cmd.add_argument('--current-kit', required=True, help='original portable kit ZIP for that folder')
-            cmd.add_argument('--current-sha256', required=True, help='trusted SHA-256 of the original kit')
-        cmd.add_argument('--sha256', required=True, help='trusted SHA-256 of the specified ZIP')
-        cmd.add_argument('--publisher', required=True, help='trusted certificate thumbprint for all programs')
-        if action != 'verify-restored':
-            cmd.add_argument('--into', required=True, help='unused folder under a private local parent')
-            cmd.add_argument('--confirm', help='plan_id from the preview')
+    actions = recovery_commands(commands)
     args = parser.parse_args(argv)
     if args.command in actions:
         import portable_windows_upgrade
