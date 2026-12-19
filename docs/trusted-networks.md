@@ -495,6 +495,34 @@ and 3 for a lost path or other port failure. Ctrl+C or SIGTERM stops all
 remaining ports with reason `signal` and exits with code 130 or 143,
 respectively.
 
+#### Share one data allowance across reviewed ports
+
+If your modems share a data plan, add `"group_max_bytes": 786432` alongside
+`"ports"` in the private JSON for `--start-ports`. Use a whole number from
+1 through the sum of the rows' `max_bytes`. Omit it for independent limits
+and the original output. Keep every row's own limit and deadline.
+
+With the example above, if slot 2 uses its entire 524,288 bytes, slot 1
+can use at most 262,144 bytes, including any it already used. No portion
+is reserved for either slot. All clients share the allowance in both
+directions, including the TLS handshake. A paused port keeps its usage.
+Other ports can spend the balance while it waits, including when you use
+[`--watch-profile`](usb-modems.md#review-and-start). When the balance
+reaches zero, Workbench closes all
+remaining ports and connections, including paused and idle ones. No new
+clients can start. Ports stopped by the shared limit report
+`group_traffic_limit`.
+
+The `listening`, `paused`, `resumed` and per-slot `stopped` lines include
+a `group_budget` object with `max_bytes`, `used_bytes` and `remaining_bytes`.
+After the last port stops, a final `group_stopped` line gives those three
+totals directly. Individual `used_bytes` values still refer to each slot.
+
+The allowance covers forwarded bytes for **one run**. Another process
+or restart has its own counter. Leave a margin for carrier overhead,
+retransmissions, incoming data that never reaches the relay and other
+traffic on the plan. Check your carrier balance before starting again.
+
 #### Resume a reviewed port after a brief interruption
 
 For `--start-ports` only, add `"resume_seconds": 15` to the individual
