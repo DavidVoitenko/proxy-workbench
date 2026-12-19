@@ -400,11 +400,11 @@ def _parser():
     source.add_argument('--manifest', type=Path, help='one signed update pointer, used with --artifact')
     source.add_argument('--catalog', type=Path, help='signed desktop catalog, used with --release-dir')
     source.add_argument('--fetch-version', metavar='X.Y.Z',
-                        help='fetch a signed catalog and one package without installing (default: this host)')
+                        help='fetch a signed catalog and packages without installing (default: this host)')
     source.add_argument('--stage-version', metavar='X.Y.Z',
                         help='copy a verified cached update into stopped Desktop data for separate confirmation')
-    parser.add_argument('--fetch-target', choices=FETCH_TARGETS,
-                        help='fetch for a specified platform into a separate cache, only with --fetch-version')
+    parser.add_argument('--fetch-target', choices=FETCH_TARGETS, action='append',
+                        help='with --fetch-version, repeat for distinct platforms in one separate cache')
     parser.add_argument('--mirror', action='append', metavar='SOURCE',
                         help='approve up to five mirrors in priority order: https://host/path, gcs:BUCKET, '
                              's3:BUCKET, github:OWNER/REPO@COMMIT or jsdelivr:OWNER/REPO@COMMIT '
@@ -461,8 +461,8 @@ def main(argv=None):
             return 1
     pinned_recovery = args.restore_recovery or args.rehearse_recovery or args.compare_recovery
     recovering = args.verify_recovery or pinned_recovery
-    if args.fetch_target and args.fetch_version is None:
-        parser.error('target selection is for fetch only')
+    if args.fetch_target and (args.fetch_version is None or len(set(args.fetch_target)) != len(args.fetch_target)):
+        parser.error('select each target only once, for fetch only')
     if args.resume_restore and not args.restore_recovery:
         parser.error('resume requires a restore')
     if args.fetch_version is not None:

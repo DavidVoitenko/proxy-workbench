@@ -1,4 +1,4 @@
-"""Fetch or stage one pinned Desktop catalog and its local target without launching it."""
+"""Fetch signed Desktop packages together or stage the verified local target without launching it."""
 from __future__ import annotations
 
 from contextlib import ExitStack, contextmanager
@@ -283,12 +283,12 @@ def _interrupted_folder(folder):
     names = {path.name for path in folder.iterdir()}
     if names and names != {_CATALOG}:
         packages = names - {_CATALOG, _PIN}
-        if _CATALOG not in names or len(packages) != 1:
+        if (_CATALOG not in names or not 1 <= len(packages) <= len(check.TARGETS)
+                or _PIN in names and len(packages) != 1):
             return False
-        package, = packages
-        version, _, suffix = package.removeprefix('proxy-workbench-').partition('-')
-        if (not package.startswith('proxy-workbench-') or not check.VERSION.fullmatch(version)
-                or suffix not in check.TARGETS):
+        version = next(iter(packages)).removeprefix('proxy-workbench-').partition('-')[0]
+        if (not check.VERSION.fullmatch(version)
+                or not packages.issubset({f'proxy-workbench-{version}-{suffix}' for suffix in check.TARGETS})):
             return False
     for name in names:
         dist._safe((folder / name).lstat())
@@ -349,7 +349,10 @@ def _request(version, pin, target=None):
 def _fetch(args, *, guard=None):
     sources = mirrors.sources(args.mirror)
     version, public = args.fetch_version, check._publisher_key(args.publisher_key)
-    name = _request(version, args.confirm_sha256, args.fetch_target)
+    targets = args.fetch_target or (None,)
+    if isinstance(targets, str):
+        targets = (targets,)
+    names = [_request(version, args.confirm_sha256, target) for target in targets]
     cache = dist._local(args.cache)
     if args.fetch_target and any(part.casefold() == _CACHE for part in cache.parts):
         raise check.Refusal('separate_cache_required')
@@ -368,13 +371,19 @@ def _fetch(args, *, guard=None):
             candidates = check._verify_catalog(payload, public, require_newer=True)
             if payload['version'] != version:
                 raise check.Refusal('version_mismatch')
-            if name not in candidates:
-                raise check.Refusal('target_not_in_catalog')
-            candidate = candidates[name]
-            check._check_schema(candidate, db.SCHEMA_VERSION)
-            artifact = root / name
-            original = _installer(sources, candidate, args.confirm_sha256, artifact, stage, deadline, guard)
-            # Authenticate the final on-disk catalog again after assembling the installer.
+            # One approval covers this exact set. No installer is requested
+            # until every selected pointer and schema is eligible.
+            for name in names:
+                if name not in candidates:
+                    raise check.Refusal('target_not_in_catalog')
+                check._check_schema(candidates[name], db.SCHEMA_VERSION)
+            verified = {}
+            for name in names:
+                artifact = root / name
+                verified[artifact] = _installer(sources, candidates[name], args.confirm_sha256, artifact,
+                                                stage, deadline, guard)
+            # Authenticate the catalog again and recheck every file before
+            # publishing a single version directory for all selected hosts.
             _, final = check._read_pointer(catalog, expected_sha256=args.confirm_sha256)
             check._verify_catalog(final, public, require_newer=True)
             # Only the dedicated Desktop cache carries the independently supplied
@@ -384,12 +393,21 @@ def _fetch(args, *, guard=None):
             if history != _history(cache, public, version, root):
                 raise check.Refusal('changed_during_check')
             check._require_unchanged(catalog, stamp)
-            check._require_unchanged(artifact, original)
+            for artifact, original in verified.items():
+                check._require_unchanged(artifact, original)
             if guard:
                 guard()
-    return dict(ok=True, code='update_fetched', version=version, artifact=name, size=candidate.size,
-                sha256=candidate.sha256, catalog_sha256=args.confirm_sha256, key_id=candidate.key_id,
-                publisher_verified=True, package_verified=True, applied=False)
+    if len(names) == 1:
+        name, = names
+        candidate = candidates[name]
+        return dict(ok=True, code='update_fetched', version=version, artifact=name, size=candidate.size,
+                    sha256=candidate.sha256, catalog_sha256=args.confirm_sha256, key_id=candidate.key_id,
+                    publisher_verified=True, package_verified=True, applied=False)
+    artifacts = [dict(target=target, artifact=name, size=candidates[name].size, sha256=candidates[name].sha256)
+                 for target, name in zip(targets, names, strict=True)]
+    return dict(ok=True, code='updates_fetched', version=version, artifacts=artifacts,
+                total_size=sum(row['size'] for row in artifacts), catalog_sha256=args.confirm_sha256,
+                key_id=candidates[names[0]].key_id, publisher_verified=True, package_verified=True, applied=False)
 
 
 @contextmanager
