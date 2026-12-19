@@ -153,6 +153,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** To [copy a workspace](storage.md#copy-a-workspace-in-desktop), choose an empty destination in **How it works → Move the data folder**. Check the staged TXT count, then review the backup path and SHA-256 after copying. Desktop stays on the original folder. Keep personal vaults separately.
 
+**After 3.2.0, from source.** For a large workspace, leave the [update receipt and inventory](update-preflight.md#check-the-running-app-after-an-update) together until Desktop finishes its background check. Previously issued receipts still work.
+
 **After 3.2.0, from source.** If an update stops, [compare private data](update-preflight.md#check-what-happened-to-private-data) with the verified backup before restoring. In `user_data` check for changed or missing original records. An `unknown` result leaves the counts unconfirmed.
 
 **After 3.2.0, from source.** When [several processes open a profile](storage.md#workbench-database-backups) at once, one creates or upgrades the database. Other launches wait up to 60 seconds. If the wait times out, let the first process finish and try again. Keep the backup after an interruption.

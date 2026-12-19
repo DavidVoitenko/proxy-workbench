@@ -374,6 +374,8 @@ For this retry, Desktop saves a private `.retry-…` file after approval. It rec
 
 Keep the file with the receipt on both Windows and macOS. At startup Desktop checks the file and looks for every original fingerprint in order, allowing additions between matches. Missing, linked, inaccessible or damaged evidence prevents a successful comparison. Preserve the encrypted backup and follow the recovery plan if verification fails. The previous app can still restore a separate copy from the authenticated backup. An interrupted or superseded update can leave an older fingerprint file. Only the one named by the current receipt's recovery digest is used.
 
+For large workspaces, Desktop speeds up the startup check by keeping fingerprints in binary form and comparing one record at a time. Existing receipts and inventory files work without conversion. Keep both files in place while the check runs.
+
 The last receipt remains until the next approved handoff and is checked afresh at startup. It contains the signed package description, previous version, platform signer ID, encrypted recovery point digest and, on Windows, the previous GUI's SHA-256. Only the package description carries the publisher's Ed25519 signature. Protect the local folder and keep the independent recovery record. No passphrase, local path, consent token or launch command is stored. The receipt cannot authorize another installation or restore.
 
 ### Retry after losing the encrypted backup
