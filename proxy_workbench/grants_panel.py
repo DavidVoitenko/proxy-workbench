@@ -220,6 +220,27 @@ class _PinReview:
     installation: tuple
 
 
+@contextmanager
+def _pin_locks(*locks):
+    """Wait briefly for a finishing delivery without holding any other lock."""
+    deadline = time.monotonic() + 0.1
+    while True:
+        with ExitStack() as stack:
+            for lock in locks:
+                if not lock.acquire(blocking=False):
+                    break
+                stack.callback(lock.release)
+            else:
+                yield
+                return
+        # A client can receive the final bytes just before the delivery
+        # journal is updated. Only retry acquisition, never a pin operation.
+        remaining = deadline - time.monotonic()
+        if remaining <= 0 or not lock.acquire(timeout=remaining):
+            raise VpnError('busy')
+        lock.release()
+
+
 def _pin(preview, payload):
     """The browser selects only a live grant. The installation belongs to Desktop."""
     applying = payload['action'] == 'pin-apply'
@@ -241,11 +262,7 @@ def _pin(preview, payload):
     @contextmanager
     def scope():
         # Never retain any of the three locks across a validator subprocess.
-        with ExitStack() as stack:
-            for lock in (preview.lock, owner._lock, desk.lock):
-                if not lock.acquire(blocking=False):
-                    raise VpnError('busy')
-                stack.callback(lock.release)
+        with _pin_locks(preview.lock, owner._lock, desk.lock):
             _live(preview, delivery)
             if owner is not preview.subscriptions or not preview.delivery.permits_delivery():
                 raise VpnError('preview_expired')
