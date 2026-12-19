@@ -265,6 +265,7 @@ class App(
         self.proposal_samples = Proposals()
         self._vpn_session_lock = threading.Lock()
         self._vpn_session_start = None
+        self._tun_session = None
         self.vpn_preview = None
         if os.environ.get('PROXY_WORKBENCH_VPN_PREVIEW') == '1':
             from .vpn_preview import Preview
@@ -589,6 +590,7 @@ class App(
         if hasattr(self, '_vpn_session_lock'):
             with self._vpn_session_lock:
                 self._vpn_session_start = None
+                self._tun_session = None
         if getattr(self, "home_maintenance", None) is not None:
             self.home_maintenance.close()
         if getattr(self, 'replacement_schedule', None) is not None:
@@ -708,6 +710,11 @@ class Handler(
                     content = content.replace('</head>', '<script src="/vpn-lab.js" defer></script></head>')
                 if getattr(self.app, 'system_proxy', None) is not None:
                     content = content.replace('</head>', '<script src="/system-proxy.js" defer></script></head>')
+                session = getattr(self.app, '_tun_session', None)
+                if (session and session.matches(self.app, self.server, sys.platform)
+                        and not session.enabled(self.app, self.server, sys.platform)):
+                    content = content.replace('<section class="card" id="personal-providers">',
+                                              '<section class="card" id="personal-providers" data-tun-session="1">')
                 if self._macos_tun_enabled():
                     content = content.replace('<section class="card" id="personal-providers">',
                                               '<section class="card" id="personal-providers" data-macos-tun="1">')

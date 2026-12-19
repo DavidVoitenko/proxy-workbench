@@ -30,10 +30,11 @@ and exit separately before relying on IPv6 TCP.
 
 ## Follow an administrator command in Desktop
 
-For an installed, signed Mac build, launch Desktop as an ordinary user with
-`PROXY_WORKBENCH_HOST_VPN=1` in its environment. In **Sources**, choose
-**Show VPN setup for this session** if needed, then **VPN setup → Installed
-macOS tunnel**. Opening this section starts no check. Choose one option and
+For an installed, signed Mac build, launch Desktop as an ordinary user.
+In **Sources**, choose **Show VPN setup for this session** if needed,
+then [show the installed tunnel panel](vpn-linux-tun.md#show-the-installed-tunnel-panel)
+and open **VPN setup → Installed macOS tunnel**. An existing launch
+configuration with `PROXY_WORKBENCH_HOST_VPN=1` still works. Opening this section starts no check. Choose one option and
 confirm the local reads.
 
 - **Check installed service** shows one snapshot of signatures, launchd,

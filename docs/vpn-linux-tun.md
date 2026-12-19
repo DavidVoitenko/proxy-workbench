@@ -464,6 +464,26 @@ The tunnel still starts manually. Output stays restricted while the
 tunnel is stopped, if its startup fails or if the core exhausts its retries.
 Enabling the guard does not continuously monitor or repair the table.
 
+## Show the installed tunnel panel
+
+**After 3.2.0, from source.** In local Desktop, choose **Sources → Show
+VPN setup for this session** if needed, then **VPN setup → Show installed
+tunnel panel**. Approve the browser prompt and the separate system dialog
+within 60 seconds. On Linux this requires [Zenity](https://manpages.debian.org/trixie/zenity/zenity.1.en.html)
+at `/usr/bin/zenity` in a graphical session. Cancel is the default.
+Windows uses its own dialog. On macOS only status checks are available.
+
+This shows the panel for all local tabs of this Desktop instance until
+you quit. Reload other tabs to see it. No listener or tunnel starts.
+Service commands require their own checks and approvals. No setting is
+saved and the other system VPN, WireGuard and Tailscale tools stay off.
+
+The button is unavailable in portable copies and standalone browser
+servers. An explicit `PROXY_WORKBENCH_HOST_VPN=0` disables this opt-in.
+If your launch environment already sets `PROXY_WORKBENCH_HOST_VPN=1`,
+the installed panel is already available with the other host controls.
+If a prompt expires or the computer sleeps, review again.
+
 ## Operate the installed services
 
 Run [the status command](vpn-linux-status.md) as an ordinary user.
@@ -473,10 +493,9 @@ By default `firewall_verified` remains false. To compare the actual rules,
 with `--verify-firewall`. This checks one instant. Independently validate
 connectivity to your own service before relying on the route.
 
-To operate the installed pair from Desktop, start the local Linux Desktop
-with `PROXY_WORKBENCH_HOST_VPN=1`. Open **Sources → VPN setup → Installed
-Linux tunnel**. If the panel is hidden, enable VPN setup for the session
-first. The administrator must have authorized this user to control the two
+Open the installed pair from **Sources → VPN setup → Installed Linux
+tunnel**. If the panel is hidden, enable VPN setup for this session and
+[show the installed tunnel panel](#show-the-installed-tunnel-panel). The administrator must have authorized this user to control the two
 specific units. Controlling home sharing separately also needs permission
 to start and stop `proxy-workbench-home.service`. The app does not change
 policy or request elevation.

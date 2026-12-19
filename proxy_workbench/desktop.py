@@ -561,6 +561,11 @@ class DesktopHost:
             if (self.observer is not None and hasattr(self.app, '_vpn_session_lock')
                     and 'PROXY_WORKBENCH_VPN_PREVIEW' not in os.environ):
                 self.app._vpn_session_start = self._enable_vpn_session
+            if (self.observer is not None and hasattr(self.app, '_vpn_session_lock')
+                    and self.platform == sys.platform and sys.platform in ('linux', 'win32', 'darwin')
+                    and not self.layout.portable and 'PROXY_WORKBENCH_HOST_VPN' not in os.environ):
+                from .desktop_tun_session import Session
+                self.app._tun_session = Session(self)
             preview = getattr(self.app, 'vpn_preview', None)
             if self.observer is not None and preview is not None:
                 preview.delivery.set_network_state(
