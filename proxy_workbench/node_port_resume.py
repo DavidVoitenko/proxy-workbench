@@ -17,7 +17,22 @@ from .vpn_exits import VpnError
 CHECKPOINT_NAME = re.compile(r'[a-z][a-z0-9_-]{0,31}')
 
 # Only the consecutive prefix of non-refused measurements can be represented.
-_RESULT = r'(?:t|u|2[0-9]{2}-[0-9]{1,10})'
+# Bare t/u and unprefixed 2xx measurements are legacy entries with no
+# recorded stage. Never infer a cause when restoring an older receipt.
+_STAGES = dict(o='open', c='connect', b='tls_setup', l='tls', h='send_head', r='read_http')
+_FAILURES = {
+    't': dict(result='timeout'),
+    'u': dict(result='path_unconfirmed'),
+    **{prefix + key: dict(result=result, stage=stage)
+       for prefix, result in (('t', 'timeout'), ('u', 'path_unconfirmed'))
+       for key, stage in _STAGES.items()},
+    'uv': dict(result='path_unconfirmed', stage='tls', reason='certificate_unverified'),
+    'ue': dict(result='path_unconfirmed', stage='read_http', reason='connection_closed'),
+    'ui': dict(result='path_unconfirmed', stage='read_http', reason='invalid_http'),
+}
+_CODES = {(item['result'], item.get('stage'), item.get('reason')): code for code, item in _FAILURES.items()}
+_SUCCESS = re.compile(r'r?2[0-9]{2}-[0-9]{1,10}')
+_RESULT = rf"(?:{'|'.join(_FAILURES)}|{_SUCCESS.pattern})"
 _ROW = rf'{_RESULT}(?:;{_RESULT}){{0,7}}'
 _RECEIPT = re.compile(rf'(?:n[rc]1|nr2)\.([0-9]{{10}})\.([0-9a-f]{{32}})\.({_ROW}(?:,{_ROW}){{0,7}})\.([0-9a-f]{{64}})')
 
@@ -34,8 +49,9 @@ def _encode(row):
     if 'checks' in row:
         return ';'.join(_encode(check) for check in row['checks'])
     if row['result'] == 'passed':
-        return f"{row['http_status']}-{row['elapsed_ms']}"
-    return {'timeout': 't', 'path_unconfirmed': 'u'}[row['result']]
+        prefix = 'r' if row.get('stage') == 'response' else ''
+        return f"{prefix}{row['http_status']}-{row['elapsed_ms']}"
+    return _CODES[row['result'], row.get('stage'), row.get('reason')]
 
 
 def _decode(value, services=1):
@@ -45,12 +61,15 @@ def _decode(value, services=1):
                 or len(checks) < services and checks[-1]['result'] == 'passed'):
             raise VpnError('resume_changed')
         return summarize(checks)
-    if ';' in value:
+    if value in _FAILURES:
+        return dict(_FAILURES[value])
+    if not _SUCCESS.fullmatch(value):
         raise VpnError('resume_changed')
-    if value in ('t', 'u'):
-        return dict(result='timeout' if value == 't' else 'path_unconfirmed')
-    status, elapsed = value.split('-')
-    return dict(result='passed', http_status=int(status), elapsed_ms=int(elapsed))
+    status, elapsed = value.removeprefix('r').split('-')
+    row = dict(result='passed', http_status=int(status), elapsed_ms=int(elapsed))
+    if value.startswith('r'):
+        row['stage'] = 'response'
+    return row
 
 
 class _Checkpoint:

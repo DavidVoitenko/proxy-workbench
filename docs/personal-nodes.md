@@ -413,13 +413,10 @@ blocks profile export. Use a different password for the local port.
    hostname, row numbers, protocols and installed version. Nothing has been
    sent yet. Editing the settings cancels the review. Within one minute,
    confirm ownership and choose **Check all nodes** again.
-3. Read the HTTP status and elapsed time per attempted row. A 2xx reply
-   passes. A site refusal, including a redirect or rate limit, ends the
-   batch. An unconfirmed connection can reflect a bad route, a TLS problem
-   or a node failure. There are no direct retries. Desktop and the CLI
-   load trusted certificates once per check, on the first successful
-   CONNECT. Each row still uses its own connection and verified TLS
-   handshake. A continuation loads the trust store again.
+3. Read the HTTP status and elapsed time or the [check stage](#read-the-check-stage).
+   Only 2xx passes. A redirect, rate limit or other non-2xx reply ends the batch.
+   Workbench loads trusted certificates once after the first successful CONNECT
+   and again on continuation. Each attempt uses a new connection and verified TLS.
 4. To connect an application, [choose a passed row](#choose-a-passed-node-and-verify-the-application-port)
    or choose **Check and open a port for row N** in the selector.
    Review and approve it separately. The selected row is
@@ -435,14 +432,30 @@ blocks profile export. Use a different password for the local port.
    by the Desktop host invalidates approval. Stop using the address in your
    application before another process can reuse it.
 
-The port accepts HTTP CONNECT or SOCKS5 with authentication. Send the
-original destination hostname through the proxy. The rules restrict TCP
-to the reviewed names on port 443. Other hosts and UDP are rejected. The port
-does not inspect application TLS. Keep HTTPS and certificate checks enabled
-in your client. The port is separate from the main gateway. Desktop keeps
-the latest check in memory by default. To keep progress across restarts,
-[choose a check name](#resume-a-named-check-in-desktop). Result rows
-omit server credentials and addresses.
+This port is separate from the main gateway. Use authenticated HTTP CONNECT
+or SOCKS5 with the original hostname. Only TCP 443 to reviewed names is allowed.
+Keep HTTPS and certificate checks enabled in your client. Workbench does not
+inspect application TLS. To keep progress across restarts, [name the check](#resume-a-named-check-in-desktop).
+
+### Read the check stage
+
+**Gateway** and **Results** show where each attempted service check stopped.
+The CLI reports `stage` on each new measurement, including a `timeout`.
+The optional `reason` gives more detail. These fields cannot establish who closed a connection.
+
+| CLI stage | What Workbench observed |
+| --- | --- |
+| `open` or `connect` | Opening the local connection or negotiating CONNECT failed before service TLS. |
+| `tls_setup` | Workbench could not load its trusted certificates. |
+| `tls` | The TLS handshake failed. `certificate_unverified` means verification of the service certificate failed. |
+| `send_head` | Workbench could not finish sending the HEAD request. |
+| `read_http` | Workbench could not read the HTTP response headers. Details may include `connection_closed` or `invalid_http`. |
+| `response` | The service returned the displayed `http_status`, such as 204 or 429. |
+
+A `timeout` or `path_unconfirmed` ends the row. A `target_refused` ends the batch,
+including an out-of-range response code shown as `invalid_http`. No direct retries
+occur. Saved checks retain stage details when available. Older entries can have
+only a result. Measurements omit hostnames, addresses, credentials and error text.
 
 ### Combine several private files in Desktop
 
@@ -500,15 +513,11 @@ subscription, use the [two-step in-memory review](#check-and-resume-a-pinned-sub
 Each subscription has its own single publisher name. Keep the service
 names in `--target` separate from the publisher names.
 
-Each selected node must pass an HTTPS `HEAD /` request to each listed
-service on port 443. Workbench tries names in order. A transport or TLS
-error ends that node's checks. A service refusal such as 429 ends the
-whole batch. The CLI reports a `checks` array in input order for each
-multi-service row. The row verdict covers every required check. The
-top-level status belongs to the last attempted service. For a passing
-row, elapsed time is the sum of its checks. The same service numbers
-appear in Desktop. If the check stops between services, you can
-[resume at the next service](#resume-at-the-next-service).
+Each node must pass HTTPS `HEAD /` on port 443 for all services in order.
+The CLI lists each attempt in `checks`. Desktop numbers the same services
+from 1. The row shows the last attempted service’s status or failure stage.
+For passing rows elapsed time is the sum of all checks. If interrupted
+between services, [resume at the next service](#resume-at-the-next-service).
 
 **Port mode.** The checks use a separate temporary listener and password.
 Only after all checks pass does Workbench open the approved application
@@ -590,17 +599,11 @@ or unverifiable file requires a fresh check under a new name.
 
 ## See live results and continue a stopped check
 
-During a batch, **Gateway → Personal nodes** shows each completed
-row. Choose **Cancel** to stop starting new requests. A previously
-sent request may finish. Its result counts toward progress. To continue,
-leave the original paths and hostnames in place and choose **Review
-unfinished rows**. Review the remaining row numbers and confirm again.
-This action skips completed requests. For example, if the core exits
-immediately after the sixth response in a list of eight, Desktop keeps
-that response and offers rows 7 and 8 for review. A refusal such as
-HTTP 429 ends the series even if the core exits at the same time.
-After changing networks, credentials, file contents, target, core or
-denylist, start a new review.
+**Gateway → Personal nodes** shows each completed row. **Cancel** stops new requests.
+An in-flight request may finish and count toward progress. Keep paths and hostnames
+unchanged, choose **Review unfinished rows** and approve only the remaining rows.
+A refusal such as HTTP 429 ends the series even if the core exits at the same time.
+Start a new review after changing networks, credentials, files, target, core or denylist.
 
 In **Results**, select **Include my latest node checks**. The private
 rows appear in the same table as ordinary proxies. They show the protocol,
