@@ -101,6 +101,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Resume personal checks with long histories | [Keep the remaining encrypted queue](personal.md#continue-an-interrupted-manual-check) |
 | Continue overlapping local TXT lists | [Resume without reimporting duplicates](run-stream-recovery.md#если-списки-пересекаются) |
 | Update your own saved Telegram page | [Review existing entries in Desktop](telegram-profile.md#refresh-your-page-in-desktop) |
+| Continue the same API queue after a connection loss | [Review the remaining budget and confirm the signed limits again](api.md#resume-an-interrupted-signed-search) |
 | Check a personal subscription | [Export split routes](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli) · [Linux test with private publishers](personal-nodes.md#linux-test-with-private-publishers) |
 | Investigate an interrupted write | [Check private records](update-preflight.md#check-what-happened-to-private-data) · [Check a saved GitHub branch](export-events.md#recover-a-lost-github-branch-reply) |
 | Upload a TXT without manual splitting | [Stage the files, resume and obtain IDs](api.md#stage-files-from-the-terminal) · [When the next result appears](run-stream-recovery.md#когда-видны-первые-результаты) |

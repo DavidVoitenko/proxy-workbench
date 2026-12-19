@@ -133,12 +133,15 @@ class RegionalRun(target_health_pause.RecoveryRun):
             raise Refusal('region_incompatible_profile') from None
         self.data, self.args, self.pin = data, args, pin
         self.refusal = None
+        self.check_operator = None
 
     async def _wait_until_ready(self, budget):
         await super()._wait_until_ready(budget)
         try:
             if self.args is None:
                 require_current(self.data, self.pin)
+                if self.check_operator is not None:
+                    self.check_operator()
             elif approval(self.args, self.data)[0] != self.pin:
                 raise Refusal('region_policy_changed')
         except Refusal as exc:

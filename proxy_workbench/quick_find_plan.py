@@ -506,6 +506,17 @@ class _Pass:
             raise
         return values
 
+    def _check_version(self, *, running):
+        if self.wb.conn.execute('PRAGMA data_version').fetchone()[0] == self.version:
+            return
+        flags = self.job.scope.filters
+        if 'region' in flags and flags.get('find_request'):
+            from . import private_find_resume
+            self.version = private_find_resume.revalidate(self.wb, self.job, running=running)
+            return
+        # A different writer may have revoked rights since preparation.
+        raise Refusal('plan_changed')
+
     async def probe(self, proxy, config, rate):
         if self.failed:
             raise pipeline.MeasurementDeferred('E_DATA_WRITE', 'Cannot reserve plan cost.')
@@ -516,10 +527,7 @@ class _Pass:
             try:
                 self.batches.before_commit()
                 self.wb.conn.commit()
-                if self.wb.conn.execute('PRAGMA data_version').fetchone()[0] != self.version:
-                    # A different writer may have revoked rights since preparation.
-                    # Stop before the next request. Resume validates every queue again.
-                    raise Refusal('plan_changed')
+                self._check_version(running=True)
             except Exception:
                 self.failed = True
                 self.wb.conn.rollback()
@@ -549,8 +557,8 @@ class _Pass:
         state = {}
         limits = job.scope.budgets
         with store._write():
-            if self.recovery and self.wb.conn.execute('PRAGMA data_version').fetchone()[0] != self.version:
-                raise Refusal('plan_changed')
+            if self.recovery:
+                self._check_version(running=False)
             store.resume(job.id, scope=job.scope)
             store.start(job.id)
         try:
@@ -811,7 +819,8 @@ def _pending_positions(conn, job, offset):
     # The scan may shuffle and parallelize checks. A count is not a cursor.
     rows = conn.execute('SELECT state FROM job_item WHERE job_id=? ORDER BY rowid', (job.id,))
     pending = (i for i, (state,) in enumerate(rows, offset + 1) if state in jobs.UNFINISHED_ITEM_STATES)
-    return list(islice(pending, jobs.PROTECTED_QUEUE_LIMIT if job.protected_cli_search else 20))
+    protected = job.protected_cli_search or 'region' in job.scope.filters
+    return list(islice(pending, jobs.PROTECTED_QUEUE_LIMIT if protected else 20))
 
 
 def _inspection(wb, history, job, plan):

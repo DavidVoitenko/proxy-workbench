@@ -204,7 +204,10 @@ def _snapshot(wb, args, cap, body, call, *, previous=None):
         except Refusal:
             raise apiv1.ApiError('E_CONFLICT_REVISION', status=409,
                                  action='Check the locally trusted publisher, current revision and expiry.') from None
+        from . import private_find_resume
         pin = approved[0]
+        operator = private_find_resume.operator(wb, call.principal)
+        digest.update(_encoded(operator))
     limits = quick_find._search_limits(args, cap, region=pin)
     if pin is not None:
         try:
@@ -288,6 +291,7 @@ def _snapshot(wb, args, cap, body, call, *, previous=None):
             if call.operation == 'checks.run':
                 raise _conflict()
             raise apiv1.field_error('region', 'protected checks require an eligible private member')
+        marker['operator'] = operator
         report['region'] = view
         expires = min(expires, pin['expires_at'])
         # The local release and trust anchor can change without a database write.
@@ -332,28 +336,38 @@ def preview(service, call, args, cap):
     except (OSError, sqlite3.Error, engine.WorkbenchError):
         raise apiv1.ApiError('E_STATE_SNAPSHOT_STATIC', status=503) from None
     authorize(call, service.clock())
+    return remember(service, call, report, digest, version=version, summary=summary)
+
+
+def remember(service, call, report, digest, *, version=None, summary=None, resume=None):
     token = secrets.token_hex(24)
+    key = _binding(call, token if resume is None else ['resume', resume, token])
     with service._lock:
         plans = service._private_find_plans
         if len(plans) >= 128:
             del plans[next(iter(plans))]
-        plans[_binding(call, token)] = (digest, report['as_of'], report['expires_at'], time.monotonic() + 60,
-                                        version, summary)
+        plans[key] = (digest, report['as_of'], report['expires_at'], time.monotonic() + 60, version, summary)
     return dict(report, plan_id=token)
 
 
-def consume(service, wb, call, args, cap, body):
+def claim(service, wb, call, *, resume=None):
     """Called after the durable replay lookup, under the same writer as submit."""
     token = call.body.get('plan_id')
     if not isinstance(token, str) or not re.fullmatch('[a-f0-9]{48}', token):
         raise apiv1.field_error('plan_id', 'expected a private search plan ID')
+    key = _binding(call, token if resume is None else ['resume', resume, token])
     with service._lock:
-        saved = service._private_find_plans.pop(_binding(call, token), None)
+        saved = service._private_find_plans.pop(key, None)
     if saved is None:
         raise _conflict()
-    expected, issued, expiry, deadline, version, summary = saved
+    _, issued, expiry, deadline, _, _ = saved
     if not issued <= wb.clock() < expiry or time.monotonic() >= deadline:
         raise _conflict()
+    return saved
+
+
+def consume(service, wb, call, args, cap, body):
+    expected, issued, expiry, deadline, version, summary = claim(service, wb, call)
     try:
         # Under BEGIN IMMEDIATE no other writer can invalidate this sample.
         # Always reread evidence: future measurements can become current

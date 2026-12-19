@@ -357,7 +357,8 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
         if idem_key is not None and (not idem_key.strip() or len(idem_key) > 128):
             raise field_error('Idempotency-Key', tr('ожидается непустой ключ до 128 символов',
                                                     'a nonempty key of at most 128 characters is expected'))
-        if route.mutating and (self.config.require_idempotency_key or route.operation == 'jobs.batch') and not idem_key:
+        if (route.mutating and not idem_key and
+                (self.config.require_idempotency_key or route.operation in ('jobs.batch', 'jobs.resume_region'))):
             raise field_error('Idempotency-Key', tr('обязателен для изменяющих запросов',
                                                     'required for mutations'),
                               action=tr('повторите запрос с тем же ключом после сбоя',
@@ -453,8 +454,9 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
         digest = digest_of({'path': request.path, 'query': request.query,
                             'body': request.body.decode('utf-8', 'replace')})
         bucket = (principal.key_id if principal else 'anonymous', request.method, request.path)
-        # A batch receipt must be projected under the current scope on every replay.
-        if idem_key and route.operation != 'jobs.batch':
+        # Durable control receipts require current grants and scope on every replay.
+        cache_receipt = idem_key and route.operation not in ('jobs.batch', 'jobs.resume_region')
+        if cache_receipt:
             cached = self.idempotency.get(bucket, idem_key, digest)
             if cached is not None:
                 if route.operation in ('jobs.pause', 'jobs.resume', 'jobs.cancel', 'jobs.retry'):
@@ -518,6 +520,10 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
                 return self._wait_progress(request, route, call, extra_headers)
             result = self._key_call(route, call, principal) \
                 if route.operation in KEY_METHODS else self.service.invoke(route.operation, call)
+            if route.operation == 'jobs.resume_plan':
+                latest = self._check_job_grants(request, route, principal, private=False)
+                if latest.permissions != principal.permissions or latest.expires_at != principal.expires_at:
+                    raise ApiError('E_AUTH_PERMISSION', status=403)
             if query.get('recovery'):
                 self._check_job_grants(request, route, principal, private=False)
             if (route.operation in ('jobs.get', 'jobs.progress') and (query.get('matches') or query.get('digest'))
@@ -556,7 +562,7 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
             self.key_quota.release(key_slot)
             self.slots.release()
         response = self._response(route, request, result, principal, extra_headers, query)
-        if idem_key and route.operation != 'jobs.batch':
+        if cache_receipt:
             # Never keep an answer that carries a secret shown once.  `Response`
             # is frozen and its `body` is already serialized bytes, so the
             # `OneShotBody` marker the service returned is gone by now; the
@@ -671,7 +677,7 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
                                      'the body must be application/json'))
         try:
             if route.operation in ('jobs.batch', 'checks.plan', 'checks.run', 'imports.preview', 'imports.commit',
-                                   'collections.matches_batch'):
+                                   'collections.matches_batch', 'jobs.resume_region'):
                 from .route_policy import unique_fields
                 data = json.loads(request.body.decode('utf-8'), object_pairs_hook=unique_fields)
                 if route.operation == 'collections.matches_batch':

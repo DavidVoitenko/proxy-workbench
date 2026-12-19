@@ -254,7 +254,7 @@ class JobOperationsMixin:
             run_inputs.require_owner(job, call, self.clock())
         if 'region' in job.scope.filters and job.scope.filters.get('find_request'):
             raise apiv1.ApiError('E_CONFLICT_REVISION', status=409,
-                                 action='Preview and approve a new private search with the current signed limits.')
+                                 action='Use resume-plan for an interrupted signed search or review a new plan.')
         if job.cli_owned:
             raise apiv1.ApiError('E_CONFLICT_REVISION', status=409,
                                  action=tr('Для продолжения повторите исходную команду run в терминале.',
@@ -367,6 +367,14 @@ class JobOperationsMixin:
         return self._with_workbench(lambda workbench: _job_dict(
             self._job_store_of(workbench, call).pause(call.params.get('id'), reason_code='paused_by_user',
                                                        idempotency_key=call.idempotency_key)))
+
+    def _op_jobs_resume_plan(self, call):
+        from . import private_find_resume
+        return private_find_resume.preview(self, call)
+
+    def _op_jobs_resume_region(self, call):
+        from . import private_find_resume
+        return self._with_workbench(lambda workbench: private_find_resume.confirm(self, workbench, call))
 
     def _op_jobs_resume(self, call):
         return self._with_workbench(lambda workbench: self._queued_job_dict(

@@ -288,10 +288,9 @@ def _regional_pass(wb, job):
     pin = job.scope.filters['region']
     quick_find_region.require_current(wb.data, pin)
     api = bool(job.scope.filters.get('find_request'))
-    if api and (job.state != 'queued' or job.started_at is not None or not job.idempotency_key):
-        # The API approves exactly one pass. A recovered or paused job
-        # cannot gain a second dispatch from a generic resume operation.
-        raise Refusal('changed')
+    if api:
+        from . import private_find_resume
+        check_operator = private_find_resume.require_dispatch(wb, job)
     if ((not api and job.idempotency_key) or job.scope.budgets['max_items'] > jobs.PROTECTED_QUEUE_LIMIT
             or any(job.scope.budgets[field] > pin['options'][field] for field in ('workers', 'rate'))):
         raise Refusal('changed')
@@ -300,6 +299,8 @@ def _regional_pass(wb, job):
     if not record:
         raise Refusal('changed')
     protection = plan._protection(wb, job, current, record['state'], None)
+    if api:
+        protection.check_operator = check_operator
     saved = plan._settle_crash(store, job, current[3], record)
     review = plan._review(wb, job, current, saved)
     if review['status'] == 'wait':
@@ -316,7 +317,7 @@ def dispatch_regional(runner, wb, job):
     try:
         with store._write():
             if (runner.scan is not None or job.kind != 'run' or not job.private_search
-                    or _marker(store, job).get('approved_seq') != store.last_seq(job.id)):
+                    or store.job(job.id) != job or _marker(store, job).get('approved_seq') != store.last_seq(job.id)):
                 raise Refusal('changed')
             current, protection, saved = _regional_pass(wb, job)
             version = wb.conn.execute('PRAGMA data_version').fetchone()[0]
