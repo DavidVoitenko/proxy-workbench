@@ -1,6 +1,7 @@
 """Checked upgrade, cold backup and recovery of a Windows kit. Never run a kit."""
 from __future__ import annotations
 
+import argparse
 from contextlib import ExitStack
 import ctypes
 from ctypes import wintypes
@@ -36,6 +37,41 @@ def _platform(current, archive, into=None, old=None):
         raise Refusal('unsupported_desktop_target')
 
 
+def _signature(path, publisher, digest):
+    info = desktop.signature_of(path, platform='win32', runner=signing.sdk_runner, finder=signing.find_sdk)
+    if not info.signed or info.kind != 'authenticode':
+        raise Refusal('windows_signature_failed')
+    signing.check_publisher(path, publisher, digest, timestamp=True)
+
+
+def _pin_cli(stack, publisher):
+    """Verify the already trusted console tool without opening its profile."""
+    host = Path(sys.executable)
+    if (sys.platform != 'win32' or not host.is_absolute() or host.name.casefold() != kit.CLI_EXE
+            or any(part.casefold().startswith(profile.UPGRADE_STAGE_PREFIX) for part in host.parts)):
+        raise Refusal('windows_signed_cli_required')
+    _platform(host.parent, host)
+    stack.enter_context(storage._pin(host.parent))
+    if profile._incomplete_windows_copy(host.parent):
+        raise Refusal('incomplete_installation')
+    # A separate recovery CLI may be unmarked. A damaged portable copy
+    # must still stop here, as it would during a normal Windows launch.
+    marker = host.parent / kit.MARKER
+    try:
+        marker.lstat()
+    except FileNotFoundError:
+        pass
+    else:
+        stack.enter_context(storage._pin(marker, directory=False))
+        kit._check_marker(profile._regular(marker, kit.MAX_TEXT_BYTES))
+    stack.enter_context(storage._pin(host, directory=False))
+    with kit._open_regular(host, kit.CLI_EXE) as stream:
+        if kit.pe_info(stream.read(kit.PE_HEAD)) != (kit.PE_MACHINE_AMD64, kit.SUBSYSTEMS[kit.CLI_EXE]):
+            raise Refusal('windows_signed_cli_required')
+    stamp = workspace._stat_stamp(host.lstat())
+    _signature(host, signing.thumbprint(publisher), workspace._hash_file_checked(host, stamp, kit.MAX_MEMBER_BYTES))
+
+
 def _programs(stack, root, source, publisher):
     """Keep the original or staged program files pinned through verification."""
     pins = {}
@@ -53,11 +89,7 @@ def _programs(stack, root, source, publisher):
     if not state['marker'] or state['previous_version'] not in (None, source['version']):
         raise Refusal('installed_kit_mismatch')
     for name in kit.SUBSYSTEMS:
-        path = root / name
-        info = desktop.signature_of(path, platform='win32', runner=signing.sdk_runner, finder=signing.find_sdk)
-        if not info.signed or info.kind != 'authenticode':
-            raise Refusal('windows_signature_failed')
-        signing.check_publisher(path, publisher, pins[name][1], timestamp=True)
+        _signature(root / name, publisher, pins[name][1])
     return pins, state['folders']
 
 
@@ -367,9 +399,28 @@ def _prepare(args):
         return dict(report, status='ready', plan_id=plan)
 
 
+def frozen_main(argv):
+    parser = argparse.ArgumentParser(
+        prog=f'{kit.CLI_EXE} portable-kit', allow_abbrev=False,
+        description='Recover signed Windows x64 portable kits without starting Desktop or its profile. '
+                    'Use a separate trusted CLI signed by the same publisher, Windows PowerShell '
+                    'and the Windows SDK x64 SignTool.',
+        epilog='Stop all writers. Use absolute paths on private fixed local drives. '
+               'Review each preview and repeat with --confirm PLAN_ID. Save backup_id separately. '
+               'Run verify-restored before first launch, without --confirm.')
+    kit.recovery_commands(parser.add_subparsers(dest='command', required=True))
+    flags = [value.partition('=')[0] for value in argv if value.startswith('--')]
+    if len(flags) != len(set(flags)):
+        parser.error('specify each option only once')
+    return main(parser.parse_args(argv))
+
+
 def main(args):
     try:
-        report = _verify_restored(args) if args.command == 'verify-restored' else _prepare(args)
+        with ExitStack() as stack:
+            if desktop.frozen():
+                _pin_cli(stack, args.publisher)
+            report = _verify_restored(args) if args.command == 'verify-restored' else _prepare(args)
     except Refusal as exc:
         error = exc.code
     except check.Refusal as exc:

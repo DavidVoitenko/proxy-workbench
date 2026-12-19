@@ -58,7 +58,8 @@ def find_sdk(name):
 def sdk_runner(command):
     system, tool = tools()
     return subprocess.run([str(tool), *command[1:-1], str(Path(command[-1]).absolute())],
-                          cwd=str(system), capture_output=True, timeout=60)
+                          cwd=str(system), env=dict(SystemRoot=str(system.parent), PATH=str(system)),
+                          stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
 
 
 def check_publisher(path, expected, digest, *, timestamp):

@@ -145,6 +145,18 @@ operating-system temporary files have their own storage. A profile can still
 contain sensitive data. Its marker prevents accidental adoption and provides
 no proof of authorship or encryption.
 
+## Windows recovery without installing Python
+
+**After 3.2.0, in new Windows x64 builds.** A separate, trusted
+[console EXE can manage a signed portable kit](windows-kit-recovery.md).
+Check `proxy-workbench-cli.exe portable-kit --help`. For the four
+kit maintenance commands below, you can replace
+`python -B packaging/build_portable.py` with `& $tool portable-kit`
+in PowerShell. Keep all other arguments, including publisher thumbprint,
+hashes and the confirmation from the matching preview. The tool must
+be time-stamped and signed by the same publisher. This option still needs
+the Windows SDK x64 SignTool and Windows PowerShell.
+
 ## Upgrade a signed Windows kit and keep the previous copy
 
 Use the `upgrade` command from a trusted source checkout on Windows with

@@ -11,6 +11,7 @@ The format follows Keep a Changelog and semantic versioning.
 - Continue a manual check while a previous system DNS lookup finishes. Avoid a SQLite conflict between API auditing and the first result of a batch.
 - Compare saved direct responses across failures, distinguish an IPv6 site failure from an exit change and check which local quota would run out first.
 - Import private SIP008 v1 lists, check Mac application rules locally and compare a client's downloaded VPN profile with the last complete transfer.
+- Use a separate trusted Windows x64 CLI to recover a signed portable kit before opening a profile. The kit and recovery tool must share a verified publisher.
 - Back up, upgrade, restore and verify a Linux AppImage and its profile from a trusted copy without installing Python.
 
 ### Общие результаты поиска, сравнение провайдеров и переносимые копии
@@ -20,6 +21,7 @@ The format follows Keep a Changelog and semantic versioning.
 - Ручная проверка отдаёт незавершённые позиции, пока старый запрос DNS ещё выполняется. Исправлен конфликт SQLite при одновременной записи первого результата и журнала API.
 - По сохранённым данным можно сравнить прямые ответы при повторных отказах, отличить сбой сайта от изменения выхода IPv6 и оценить, какой лимит трафика закончится первым.
 - Для личных узлов доступен импорт SIP008 v1. На Mac можно проверить правила приложений. Файл подписки с устройства можно сверить с последним полностью отправленным профилем.
+- В Windows x64 подписанный переносимый комплект можно восстановить до открытия профиля через отдельный доверенный CLI того же издателя.
 - В Linux команды резервирования, обновления, восстановления и сверки AppImage с профилем работают из самой программы без установки Python.
 
 ### Signed searches, recovery and older computers

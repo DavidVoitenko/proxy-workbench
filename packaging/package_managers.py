@@ -32,7 +32,6 @@ import json
 from pathlib import Path
 import re
 import stat
-import struct
 import sys
 import zipfile
 
@@ -44,15 +43,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from proxy_workbench import branding, desktop
 import verify_release
+from windows_kit_format import (CLI_EXE, GUI_EXE, PE_MACHINE_AMD64, PE_SUBSYSTEMS, PORTABLE_README,
+                                PRODUCT, SHA256_RE, VERSION_RE, pe_info)
 
-PRODUCT = 'proxy-workbench'
 APP_NAME = 'Proxy Workbench'
 APP_BUNDLE = 'Proxy Workbench.app'
 PUBLISHER = 'Proxy Workbench contributors'
-GUI_EXE = 'proxy-workbench-gui.exe'
-CLI_EXE = 'proxy-workbench-cli.exe'
 CLI_ALIAS = 'proxy-workbench'
-PORTABLE_README = 'portable-README.txt'
 MAC_ARCHES = ('arm64', 'x86_64')
 TARGETS = ('winget', 'scoop', 'homebrew')
 WINGET_MANIFEST_VERSION = '1.6.0'
@@ -60,11 +57,7 @@ WINGET_LOCALE = 'en-US'
 DEFAULT_PACKAGE_ID = 'ProxyWorkbench.ProxyWorkbench'
 ISS_PATH = ROOT / 'packaging' / 'windows-installer.iss'
 MAX_MANIFEST_BYTES = 1 << 20
-PE_MACHINE_AMD64 = 0x8664
-PE_SUBSYSTEMS = {2: 'windows-gui', 3: 'windows-console'}
 
-VERSION_RE = re.compile(r'(?:0|[1-9][0-9]{0,4})\.(?:0|[1-9][0-9]{0,4})\.(?:0|[1-9][0-9]{0,4})')
-SHA256_RE = re.compile(r'[0-9a-f]{64}')
 PACKAGE_ID_RE = re.compile(r'[A-Za-z0-9][A-Za-z0-9-]{0,31}\.[A-Za-z0-9][A-Za-z0-9-]{0,31}')
 WINDOWS_DEVICE_RE = re.compile(r'CON|PRN|AUX|NUL|(?:COM|LPT)[1-9]', re.I)
 GUID_RE = re.compile(r'\{[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}\}')
@@ -190,21 +183,6 @@ def load_verified(directory, manifest_name, *, version, platform, runner=None, f
         _strict(entry['name'], FILE_NAME_RE, 'artifact name')
         entries[entry['name']] = dict(entry, sha256=_strict(entry['sha256'], SHA256_RE, 'sha256'))
     return manifest, entries
-
-
-def pe_info(head):
-    """(machine, subsystem) from the first bytes of a PE image, or None."""
-    if len(head) < 0x40 or head[:2] != b'MZ':
-        return None
-    offset = struct.unpack_from('<I', head, 0x3C)[0]
-    rest = head[offset:offset + 0x100]
-    if offset < 0x40 or len(rest) < 0x60 or rest[:4] != b'PE\0\0':
-        return None
-    machine = struct.unpack_from('<H', rest, 4)[0]
-    magic = struct.unpack_from('<H', rest, 0x18)[0]
-    if magic not in (0x10B, 0x20B) or (machine == PE_MACHINE_AMD64 and magic != 0x20B):
-        return None
-    return machine, PE_SUBSYSTEMS.get(struct.unpack_from('<H', rest, 0x18 + 68)[0])
 
 
 def inspect_portable_zip(path, expected):

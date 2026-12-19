@@ -183,6 +183,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** If a restore finished without a reply, check the closed [Windows folder](portable.md#check-a-restored-windows-folder-before-first-launch) or [Linux AppImage and profile](portable.md#check-a-restored-appimage-before-first-launch) against your saved backup ID and release data before the first launch.
 
+**After 3.2.0, from source.** For a signed Windows x64 portable kit, use [a separate trusted CLI](windows-kit-recovery.md). Run `proxy-workbench-cli.exe portable-kit --help` first. The kit commands need the original ZIP, trusted publisher details and Windows signing tools. They run before opening a profile.
+
 **After 3.2.0, from source.** Use a [trusted AppImage for backup and recovery](portable.md#manage-a-linux-appimage-without-a-python-installation) with `appimage backup`, `upgrade`, `restore` and `verify-restored`. Keep a separate trusted executable, the original SHA-256 and the backup ID. The packaged commands need no system Python.
 
 **After 3.2.0, from source.** On Linux, [prepare a private portable build](portable.md#build-a-private-linux-copy-with-two-publisher-keys) with the same two public keys. Verify the fingerprints with the launcher you will use.

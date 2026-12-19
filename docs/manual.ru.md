@@ -183,6 +183,8 @@ proxy-workbench
 
 **После 3.2.0, в исходниках.** Если ответ о восстановлении потерялся, до первого запуска сверьте закрытую [папку Windows](portable.md#check-a-restored-windows-folder-before-first-launch) или [AppImage и профиль Linux](portable.md#check-a-restored-appimage-before-first-launch) с сохранённым идентификатором резервной копии и данными выпуска.
 
+**После 3.2.0, в исходниках.** Для подписанного переносимого комплекта Windows x64 используйте [отдельный доверенный CLI](windows-kit-recovery.md). Начните с `proxy-workbench-cli.exe portable-kit --help`. Для операций нужны исходный ZIP, сведения об издателе и средства Windows для проверки подписи. Команды работают до открытия профиля.
+
 **После 3.2.0, в исходниках.** Для [резервирования и восстановления без системного Python](portable.md#manage-a-linux-appimage-without-a-python-installation) используйте команды `appimage backup`, `upgrade`, `restore` и `verify-restored`. Держите отдельно доверенную рабочую копию программы, исходную сумму SHA-256 и идентификатор резервной копии.
 
 **После 3.2.0, в исходниках.** В Linux [соберите переносимую версию](portable.md#build-a-private-linux-copy-with-two-publisher-keys) с этими двумя открытыми ключами. Сверьте отпечатки через программу, которую собираетесь запускать.

@@ -236,6 +236,14 @@ def verify_portable_cli(cli, *, timeout=120):
                     pass
             raise BuildError(f'Portable CLI failed {args[0]} (exit {result.returncode}, expected UTF-8 JSON)')
 
+        # This smoke check also runs before local signing. Help must work
+        # without an SDK or signer and leave the marked profile unopened.
+        help_result = subprocess.run([str(program), 'portable-kit', '--help'], env=env, cwd=home,
+                                     capture_output=True, timeout=timeout)
+        actions = {b'upgrade', b'backup', b'restore', b'verify-restored'}
+        if (help_result.returncode or not actions.issubset(help_result.stdout.split())
+                or any((folder / name).exists() for name in ('data', 'cache', 'logs'))):
+            raise BuildError('The portable-kit help is incomplete or opened a profile')
         paths = report(0, '--print-paths')
         layout = paths.get('layout')
         if (paths.get('frozen') is not True or paths.get('executable') != str(program)

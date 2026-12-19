@@ -25,6 +25,7 @@ DESKTOP_FILES = {
     'proxy_workbench/ui/index.html', 'proxy_workbench/ui/app.js', MODULE, DESKTOP_MODULE,
     *('packaging/' + name for name in (
         'build_macos.py', 'build_windows.py', 'tray_helper.py', 'desktop_launcher.py', 'cli_launcher.py',
+        'build_portable.py', 'portable_windows_upgrade.py', 'windows_kit_format.py',
         'launcher.py', 'release_manifest.py', 'verify_delivery.py', 'verify_release.py', 'windows_signing.py',
         'signpath_windows.py', 'package_managers.py', 'windows-installer.iss', 'proxy-workbench.spec',
         'proxy-workbench-macos.spec', 'proxy-workbench-windows-gui.spec', 'proxy-workbench-windows-cli.spec')),

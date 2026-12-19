@@ -82,6 +82,9 @@ class PayloadTests(unittest.TestCase):
             file.write_bytes(pe(kind))
 
     def test_specs_and_setup_keep_x64_compatibility_and_utf8(self):
+        recovery = {'portable_windows_upgrade', 'build_portable', 'windows_signing', 'windows_kit_format'}
+        staged = runpy.run_path(str(PACKAGING / 'build_asset_wheel.py'))['DESKTOP_FILES']
+        self.assertTrue({f'packaging/{name}.py' for name in recovery} <= staged)
         for role in ('gui', 'cli'):
             exe, analysis = Mock(), Mock()
             runpy.run_path(str(PACKAGING / f'proxy-workbench-windows-{role}.spec'),
@@ -89,6 +92,12 @@ class PayloadTests(unittest.TestCase):
             self.assertIn([('X utf8', None, 'OPTION')], exe.call_args.args)
             self.assertIn((str(PACKAGING.parent / 'proxy_workbench/vpn-cores.json'), 'proxy_workbench'),
                           analysis.call_args.kwargs['datas'])
+            if role == 'cli':
+                self.assertIn(str(PACKAGING), analysis.call_args.kwargs['pathex'])
+                self.assertTrue(recovery.issubset(analysis.call_args.kwargs['hiddenimports']))
+                self.assertIn('package_managers', analysis.call_args.kwargs['excludes'])
+            else:
+                self.assertTrue(recovery.isdisjoint(analysis.call_args.kwargs['hiddenimports']))
         script = (PACKAGING / 'windows-installer.iss').read_text(encoding='utf-8')
         for key in ('ArchitecturesAllowed', 'ArchitecturesInstallIn64BitMode'):
             self.assertEqual([line for line in script.splitlines() if line.startswith(key + '=')],
@@ -121,12 +130,28 @@ class PayloadTests(unittest.TestCase):
         with self.assertRaisesRegex(build.BuildError, 'Unicode'):
             build.verify_portable_cli(self.cli)
 
+    def test_verification_requires_all_actions_before_opening_a_profile(self):
+        def broken_help(command, **kwargs):
+            self.assertEqual(command[1:], ['portable-kit', '--help'])
+            if writes:
+                (Path(command[0]).parent / 'data').mkdir()
+            return subprocess.CompletedProcess(command, 0, output)
+
+        with (patch.object(dist, '_target', return_value='windows-amd64'),
+              patch.object(subprocess, 'run', side_effect=broken_help)):
+            for writes, output in ((False, b'upgrade backup verify-restored'),
+                                   (True, b'upgrade backup restore verify-restored')):
+                with self.assertRaisesRegex(build.BuildError, 'portable-kit'):
+                    build.verify_portable_cli(self.cli)
+
     def frozen(self, command, **kwargs):
         program = Path(command[0])
         data = program.parent / 'data'
         self.assertTrue((program.parent / kit.MARKER).is_file())
         self.assertFalse(str(data).isascii())
         self.assertEqual(program.read_bytes(), self.cli.read_bytes())
+        if command[1:] == ['portable-kit', '--help']:
+            return subprocess.CompletedProcess(command, 0, b'upgrade backup restore verify-restored')
         if command[1:] == ['--print-paths']:
             result = dict(frozen=True, layout=dict(mode='portable', data=str(data)), executable=str(program))
             return subprocess.CompletedProcess(command, 0, json.dumps(result, ensure_ascii=False).encode(
