@@ -344,8 +344,14 @@ class StrictPostMixin:
         if path == '/api/results/direct-control':
             from .local_failures import LocalFailureError
             try:
-                reply = self.app.direct_control.action(self.app, payload)
+                if type(payload) is dict and payload.get('action') in ('preview_private', 'run_private'):
+                    from . import private_service_control
+                    reply = private_service_control.desktop(self.app, payload, self._private_control_owner)
+                else:
+                    reply = self.app.direct_control.action(self.app, payload)
             except LocalFailureError as exc:
+                if exc.code == 'session_required':
+                    return self.respond(403, dict(code=exc.code))
                 return self.respond(400 if exc.code == 'invalid_request' else 409, dict(code=exc.code))
             except Exception:
                 return self.respond(503, dict(code='control_unavailable'))
@@ -392,7 +398,11 @@ class StrictPostMixin:
                 return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
             try:
                 if 'digest' in payload:
-                    from . import target_health_digest
+                    from . import private_service_control, target_health_digest
+                    owner = self._private_control_owner()
+                    if not owner:
+                        return self.respond(200, target_health_digest.desktop(self.app.data, payload, owner=False))
+                    private_service_control.forget_preview(self.app, owner)
                     return self.respond(200, target_health_digest.desktop(self.app.data, payload))
                 conn = self.app.read_connection()
                 with closing(conn) if conn is not None else nullcontext():

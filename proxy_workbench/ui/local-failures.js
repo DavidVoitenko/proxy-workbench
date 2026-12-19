@@ -913,6 +913,141 @@
   }
   const digestLabel = (key, values) => uiLabel('digest.' + key, values);
   const serviceName = n => t('targetHealth.service', {number:fmt(n)});
+  const privateLabel = (key, values) => uiLabel('privateDirect.' + key, values);
+  function privateComparison(info, selection, started, current, refresh) {
+    const section = node('section');
+    section.dataset.privateComparison = info.state;
+    if (info.state === 'unavailable') {
+      section.append(batchLabel('unusable'));
+      return section;
+    }
+    const {service, paths, failed_paths} = info;
+    const outcome = (result, status) => {
+      if (result === 'certificate_verification') return batchLabel('httpsCertificate');
+      if (result === 'timeout') return t('targetHealth.timeout');
+      return status == null ? controlLabel('noStatus') : 'HTTP ' + status;
+    };
+    const until = started + info.fresh_ms;
+    section.append(node('h3', '', batchLabel('httpsSelected', {number:fmt(service)})),
+      node('p', '', privateLabel('paths', {failed:fmt(failed_paths), total:fmt(paths)}) +
+        ' · ' + outcome(info.path_result, info.path_status)));
+    if (info.state === 'recorded') {
+      if (info.finding === 'unconfirmed') {
+        section.append(node('strong', '', privateLabel('unconfirmed')));
+        return section;
+      }
+      const direct = outcome(info.direct_result, info.direct_status);
+      section.append(node('strong', '', privateLabel('saved') + ' · ' + direct));
+      const advice = {
+        direct_passed:privateLabel('passed'), same_response:privateLabel('same'),
+        same_certificate_failure:privateLabel('both'), direct_limited:t('targetHealth.tip.rate_limit'),
+        different_response:batchLabel('reviewGateway')
+      };
+      section.append(node('p', '', advice[info.finding] || text('pairedUnknown')));
+      const stale = () => { if (current()) section.append(node('p', 'hint', periodLabel('stale'))); };
+      if (info.fresh && until > performance.now()) setTimeout(stale, until - performance.now());
+      else section.append(node('p', 'hint', periodLabel('stale')));
+      return section;
+    }
+    if (info.state !== 'available' || !(until > performance.now())) {
+      section.append(controlLabel('control_expired'));
+      return section;
+    }
+    return privateConsent(section, info, selection, until, current, refresh);
+  }
+  function privateConsent(section, info, selection, until, current, refresh) {
+    const {service} = info;
+    const route = '/api/results/direct-control';
+    const field = node('input'), status = node('div');
+    field.autocomplete = 'off';
+    field.spellcheck = false;
+    field.autocapitalize = 'off';
+    field.maxLength = 512;
+    status.setAttribute('role', 'status');
+    let timer, revision = 0;
+    function expire() {
+      if (!current()) return;
+      ++revision;
+      field.value = '';
+      section.replaceChildren(controlLabel('control_expired'));
+    }
+    function reset() {
+      ++revision;
+      clearTimeout(timer);
+      status.replaceChildren();
+      preview.disabled = !field.value;
+      timer = setTimeout(expire, until - performance.now());
+    }
+    const preview = button(controlLabel('preview'), async () => {
+      if (!current() || !field.value || preview.disabled) return;
+      const start = performance.now();
+      if (start >= until) return expire();
+      const ticket = ++revision;
+      const request = {job_id:selection.job_id, collection_id:selection.collection_id,
+        service, direct_service:field.value};
+      const valid = () => current() && revision === ticket && field.value === request.direct_service;
+      preview.disabled = true;
+      status.textContent = uiLabel('provider.loading');
+      try {
+        const data = await api(route, {...request, action:'preview_private'});
+        if (!valid()) return;
+        const deadline = Math.min(until, start + data.expires_ms);
+        const left = deadline - performance.now();
+        if (!(left > 0 && left <= 30000) || !/^[0-9a-f]{64}$/.test(data.preview_token) ||
+            ['service','paths','failed_paths','path_result','path_status'].some(k => info[k] !== data[k]))
+          throw new Error();
+        const owner = node('input'), consent = node('input');
+        const run = button(controlLabel('run'), async () => {
+          if (!valid() || !status.contains(run) || run.disabled || !owner.checked || !consent.checked) return;
+          if (performance.now() >= deadline) return expire();
+          clearTimeout(timer);
+          run.disabled = true;
+          field.value = '';
+          section.replaceChildren(controlLabel('wait'));
+          try {
+            const result = await api(route, {...request, action:'run_private', preview_token:data.preview_token,
+              owner:true, confirm_direct:true}, {timeoutMs:60000});
+            if (result.saved !== true || result.service !== service) throw new Error();
+            if (current()) refresh();
+          } catch (error) {
+            if (!current()) return;
+            const code = error?.code;
+            const reason = ['control_dns','control_address','control_changed','control_expired','control_busy',
+              'control_preview'].includes(code) ? controlLabel(code) + ' ' : '';
+            section.replaceChildren(reason + privateLabel('reread'));
+          }
+        });
+        run.disabled = true;
+        for (const box of [owner, consent]) {
+          box.type = 'checkbox';
+          box.autocomplete = 'off';
+          box.addEventListener('change', () => { run.disabled = !owner.checked || !consent.checked; });
+        }
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          if (!valid()) return;
+          reset();
+          status.textContent = controlLabel('control_preview');
+        }, left);
+        status.replaceChildren(node('p', '', controlLabel('serviceReview', {
+          number:fmt(service), revision:fmt(data.revision), seconds:fmt(Math.ceil(left / 1000))})),
+          node('strong', '', privateLabel('warning')),
+          node('div', 'button-row', node('label', '', owner, controlLabel('owner')),
+            node('label', '', consent, privateLabel('consent')), run));
+      } catch (error) {
+        if (!valid()) return;
+        const code = error?.code;
+        const known = ['control_preview','control_changed','control_expired','control_exists','control_busy'];
+        status.textContent = code === 'control_url' ? privateLabel('wrong') :
+          controlLabel(known.includes(code) ? code : 'control_unavailable');
+        if (code === 'control_busy' || code === 'control_preview') preview.disabled = false;
+      }
+    });
+    section.append(node('div', 'dialog-tools', node('label', '', privateLabel('url'), field), preview), status);
+    field.addEventListener('input', reset);
+    reset();
+    return section;
+  }
   function digestConclusion(data) {
     const {finding, service, failed_item, http_status, stage} = data;
     const parts = service ? [serviceName(service)] : [];
@@ -937,7 +1072,10 @@
         case 'incomplete': parts.push(evidenceLabel('incomplete_queue')); break;
         case 'isolated_observation': parts.push(batchLabel('single_address'), text('pairedUnknown')); break;
         case 'gateway_observed':
-        case 'gateway_response': parts.push(batchLabel('gateway_response'), batchLabel('target_control_missing')); break;
+        case 'gateway_response':
+          parts.push(batchLabel('gateway_response'));
+          if (!data.private_comparison) parts.push(batchLabel('target_control_missing'));
+          break;
         case 'target': parts.push(batchLabel('target'), text('pairedTarget')); break;
         case 'path': parts.push(batchLabel('single_address'), text('pairedConnection')); break;
         case 'dns_failure': parts.push(batchLabel('dns_failure')); break;
@@ -1073,7 +1211,7 @@
       recoveries:fmt(recoveries), recurrences:fmt(recurrences)}), node('ul', '', ...episodes.map(episodeRow)));
     return block;
   }
-  function digestService(service, total, paths) {
+  function digestService(service, total, paths, compared) {
     const {comparison, runs, observations, attempts} = service;
     const area = node('section', '', node('h4', '', serviceName(service.service) + ' · ' +
       digestLabel('passes', {count:fmt(service.confirmed), total:fmt(total)})));
@@ -1094,7 +1232,8 @@
     if (comparison) {
       const reading = comparison.failed_paths == null ? periodFinding(comparison, true) :
         [batchLabel('httpsTotals', {passed:fmt(comparison.passed_paths), failed:fmt(comparison.failed_paths)}),
-         comparison.http_status ? 'HTTP ' + comparison.http_status : '', periodGap(comparison.reason)].filter(Boolean).join(' · ');
+         comparison.http_status ? 'HTTP ' + comparison.http_status : '',
+         compared ? '' : periodGap(comparison.reason)].filter(Boolean).join(' · ');
       area.append(node('p', '', reading));
     }
     const counts = (entries, label) => Object.entries(entries).map(([code, count]) =>
@@ -1131,12 +1270,13 @@
     }
     return area;
   }
-  async function loadDigest(content, selection, current, compare) {
+  async function loadDigest(content, selection, current, compare, refresh) {
     const started = performance.now();
     try {
       const data = await api(path, {digest:true, ...selection}, {timeoutMs:60000});
       if (!current()) return;
       const q = data.queue;
+      const direct = data.scope === 'private' && refresh && data.private_comparison;
       if (data.version !== 1 || data.scope !== (selection.collection_id === 'public-base' ? 'public' : 'private') ||
           !q.total || q.total !== q.pending + q.unavailable + q.incomplete + q.complete || !data.services.length)
         throw new Error();
@@ -1159,9 +1299,10 @@
       }
       if (data.history) {
         const {jobs, paths, oldest_age_s, newest_age_s, fresh_jobs} = data.history;
+        const counts = {jobs:fmt(jobs), paths:fmt(paths)};
         if (jobs < 2) time.append(node('br'), batchLabel('plan_not_compared'));
-        else time.append(node('br'), node('strong', '', digestLabel('trend.coverage', {
-          jobs:fmt(jobs), paths:fmt(paths)})), ' ', digestLabel('trend.ages', {
+        else time.append(node('br'), node('strong', '', direct ? privateLabel('history', counts) :
+          digestLabel('trend.coverage', counts)), ' ', digestLabel('trend.ages', {
           old:fmt(oldest_age_s), recent:fmt(newest_age_s), fresh:fmt(fresh_jobs)}));
       }
       if (selection.recurrence) {
@@ -1180,9 +1321,10 @@
       }
       const paths = data.scope === 'private' && data.path_recovery;
       content.replaceChildren(scope, digestConclusion(data), coverage, time,
+        ...(direct ? [privateComparison(direct, selection, started, current, refresh)] : []),
         ...(paths ? [pathSummary(paths)] : []),
         node('h3', '', batchLabel(data.scope === 'private' ? 'httpsServices' : 'reviewServices')),
-        ...data.services.map(service => digestService(service, q.total, paths)));
+        ...data.services.map(service => digestService(service, q.total, paths, direct?.service === service.service)));
       const stale = () => { if (current()) scope.append(' ', node('strong', '', periodLabel('stale'))); };
       if (data.fresh) setTimeout(stale, data.fresh_ms - (performance.now() - started));
       else stale();
@@ -1223,7 +1365,7 @@
         selection.recurrence = true;
         read();
         refresh.focus();
-      });
+      }, read);
     }
     read();
   });

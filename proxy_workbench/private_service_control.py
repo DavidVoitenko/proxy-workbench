@@ -3,11 +3,14 @@ from __future__ import annotations
 
 import json
 import re
+import secrets
 import sqlite3
 import ssl
 import time
 from contextlib import closing, contextmanager
+from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 
 import httpx
 
@@ -107,21 +110,21 @@ def _receipt(conn, key):
     return value
 
 
-def _fact(identity, service, started, end=None, status=None, *, certificate=False):
+def _fact(identity, service, started, end=None, status=None, *, failure=None):
     observed = {'service': service, 'started': started, 'finished': end, 'status': status}
     # Keep the original v1 binding for reservations, HTTP and unknown failures.
-    if certificate:
-        if end is None or status is not None:
+    if failure is not None:
+        if failure not in (_CERTIFICATE, 'timeout') or end is None or status is not None:
             raise LocalFailureError('control_changed')
-        observed['direct_result'] = _CERTIFICATE
+        observed['direct_result'] = failure
     return dict(observed, binding=jobrunner._sample_profile_digest([identity, observed]))
 
 
 def _describe(selection, saved, now):
     job, _, identity, until, view = selection
-    certificate = saved.get('direct_result') == _CERTIFICATE
+    failure = saved.get('direct_result')
     if (saved != _fact(identity, view['service'], saved['started'], saved['finished'], saved['status'],
-                       certificate=certificate)
+                       failure=failure)
             or not health._timestamp(saved['started']) or saved['started'] > now
             or not job.finished_at <= saved['started'] < until
             or saved['finished'] is None and saved['status'] is not None):
@@ -133,11 +136,11 @@ def _describe(selection, saved, now):
         raise LocalFailureError('control_changed')
     if end is None:
         direct = finding = 'unconfirmed'
-    elif certificate:
+    elif failure == _CERTIFICATE:
         direct = _CERTIFICATE
         finding = 'same_certificate_failure' if view['path_result'] == direct else 'direct_certificate_failure'
     elif status is None:
-        direct = finding = 'no_response'
+        direct, finding = failure or 'no_response', 'no_response'
     elif status == 200:
         direct, finding = 'passed', 'direct_passed'
     elif status == 429:
@@ -150,16 +153,32 @@ def _describe(selection, saved, now):
                 fresh=end is not None and now < until)
 
 
-def attach(conn, folder, scope, job, config, period, report, rules, result, now):
+def attach(conn, folder, scope, job, config, period, report, rules, result, now, *, desktop=False):
     """Add separate evidence to the owner's local digest only, without re-reading the whole queue."""
     try:
         saved = _receipt(conn, job.id)
         if saved is None:
+            if not desktop:
+                return
+            # Eligibility is only a hint. The explicit preview and confirmation
+            # independently reconstruct the entire selection from the journal.
+            failed = [i for i, rows in enumerate(period.failures) if rows]
+            if len(failed) != 1 or not period.complete(report):
+                return
+            try:
+                _, _, _, until, view = _validate(conn, folder.absolute(), scope, job, config, period,
+                                                report, rules, failed[0])
+                _available(conn, job, now, until)
+            except LocalFailureError:
+                return
+            result['private_comparison'] = dict(view, state='available', fresh_ms=int((until - now) * 1000))
             return
         if type(saved['service']) is not int:
             raise ValueError
         selection = _validate(conn, folder.absolute(), scope, job, config, period, report, rules, saved['service'] - 1)
         result['private_comparison'] = _describe(selection, saved, now)
+        if desktop:
+            result['private_comparison']['fresh_ms'] = max(0, int((selection[3] - now) * 1000))
     except (ValueError, KeyError, TypeError, RecursionError, AttributeError, IndexError, OSError, OverflowError):
         result['private_comparison'] = {'state': 'unavailable'}
 
@@ -191,15 +210,19 @@ def _approve(conn, folder, args, now, expected=None):
     return selection
 
 
-def _compare(folder, args):
+def _compare(folder, args, *, guard=None):
     with _write(folder) as conn:
         started, origin = time.time(), time.monotonic()
         job, config, identity, until, _ = _approve(conn, folder, args, started)
+        if guard:
+            guard()
         reserved = _fact(identity, args.service, started)
         conn.execute('INSERT INTO checkpoint(job_id,name,at,state_json) VALUES(?,?,?,?)',
                      (job.id, _NAME, started, json.dumps(reserved)))
 
-    def remaining():
+    def remaining(*, dispatch=True):
+        if guard and dispatch:
+            guard()
         now = time.time()
         left = until - max(now, started + (time.monotonic() - origin))
         if now < started or left <= 0:
@@ -214,23 +237,106 @@ def _compare(folder, args):
     with history.journal(folder) as conn:
         _approve(conn, folder, args, time.time(), reserved)
     remaining()
-    certificate = False
+    failure = None
     try:
         status = _run(history._direct_status(target['url'], address, limits, remaining, None))
     except (httpx.HTTPError, OSError) as exc:
         status = None
-        certificate = isinstance(exc, ssl.SSLCertVerificationError) or (
-            isinstance(exc, httpx.ConnectError)
-            and diagnostics._connect_tls_failure(exc) == ('tls', 'TLS_CERT_INVALID'))
+        if isinstance(exc, ssl.SSLCertVerificationError) or (
+                isinstance(exc, httpx.ConnectError)
+                and diagnostics._connect_tls_failure(exc) == ('tls', 'TLS_CERT_INVALID')):
+            failure = _CERTIFICATE
+        elif isinstance(exc, (TimeoutError, httpx.ConnectTimeout, httpx.ReadTimeout, httpx.WriteTimeout)):
+            failure = 'timeout'
     with _write(folder) as conn:
-        remaining()
+        remaining(dispatch=False)
         finished = time.time()
         actual = _approve(conn, folder, args, finished, reserved)
-        saved = _fact(identity, args.service, started, finished, status, certificate=certificate)
+        saved = _fact(identity, args.service, started, finished, status, failure=failure)
         result = _describe(actual, saved, finished)
         conn.execute('UPDATE checkpoint SET state_json=? WHERE job_id=? AND name=?',
                      (json.dumps(saved), job.id, _NAME))
         return result
+
+
+@dataclass(frozen=True)
+class _Preview:
+    owner: str
+    token: str
+    identity: str
+    issued: float
+    expires: float
+    deadline: float
+
+    def check(self, app, owner):
+        if (owner != self.owner or not self.issued <= time.time() < self.expires
+                or time.monotonic() >= self.deadline):
+            raise LocalFailureError('control_preview')
+        if app.running():
+            raise LocalFailureError('control_busy')
+
+
+def forget_preview(app, owner):
+    """A fresh queue selection in this tab also invalidates a preview in flight."""
+    with app.mutex:
+        entry = getattr(app, '_private_service_preview', None)
+        if entry and entry.owner == owner:
+            app._private_service_preview = None
+
+
+def desktop(app, body, session):
+    """Only the main local browser session may preview and spend a comparison."""
+    owner = session()
+    if not owner:
+        raise LocalFailureError('session_required')
+    preview = body.get('action') == 'preview_private'
+    fields = {'action', 'job_id', 'collection_id', 'service', 'direct_service'}
+    if not preview:
+        fields.update(('preview_token', 'owner', 'confirm_direct'))
+    if (set(body) != fields or type(body['job_id']) is not str or not outage_retry._JOB.fullmatch(body['job_id'])
+            or type(body['collection_id']) is not str or not 1 <= len(body['collection_id']) <= 128
+            or type(body['service']) is not int or not 1 <= body['service'] <= 20
+            or type(body['direct_service']) is not str or not 1 <= len(body['direct_service']) <= 512
+            or not body['direct_service'].isascii()
+            or not preview and (body['action'] != 'run_private' or body['owner'] is not True
+                                or body['confirm_direct'] is not True or type(body['preview_token']) is not str
+                                or not re.fullmatch('[a-f0-9]{64}', body['preview_token']))):
+        raise LocalFailureError('invalid_request')
+    args = SimpleNamespace(job_id=body['job_id'], private_control=body['collection_id'],
+                           service=body['service'], direct_service=body['direct_service'])
+    folder = Path(health._local_path(str(app.data))).absolute()
+    if preview:
+        with app.mutex:
+            request = _Preview(owner, '', '', 0, 0, 0)
+            app._private_service_preview = request
+        with history.journal(folder) as conn:
+            job, cfg, identity, until, view = _selection(conn, folder, args, time.time())
+            if _receipt(conn, job.id) is not None:
+                raise LocalFailureError('control_exists')
+            if cfg['targets'][args.service - 1]['url'] != args.direct_service:
+                raise LocalFailureError('control_url')
+            issued, clock = time.time(), time.monotonic()
+            _available(conn, job, issued, until)
+        seconds = min(30, until - issued)
+        pending = _Preview(owner, secrets.token_hex(32), identity, issued, issued + seconds, clock + seconds)
+        with app.mutex:
+            pending.check(app, session())
+            if app._private_service_preview is not request:
+                raise LocalFailureError('control_preview')
+            app._private_service_preview = pending
+        return dict(view, preview_token=pending.token, expires_ms=int(seconds * 1000), revision=job.profile_revision)
+
+    with app.mutex:
+        pending = getattr(app, '_private_service_preview', None)
+        if not pending or pending.owner != owner or not secrets.compare_digest(pending.token, body['preview_token']):
+            raise LocalFailureError('control_preview')
+        app._private_service_preview = None
+    pending.check(app, session())
+    # _approve verifies the original queue, service index, profile and exact URL
+    # under the CLI writer lock. The caller cannot supply a comparison digest.
+    args.confirm_comparison = pending.identity
+    result = _compare(folder, args, guard=lambda: pending.check(app, session()))
+    return dict(saved=True, service=result['service'])
 
 
 def run(args):
