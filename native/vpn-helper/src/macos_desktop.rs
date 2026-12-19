@@ -72,7 +72,7 @@ impl<'a> Reviewed<'a> {
             team: team.into(),
             helper,
             profile,
-            core: install.release.ok_or(Denied)?.1,
+            core: install.core.as_ref().ok_or(Denied)?.1,
             launcher,
             app,
         })

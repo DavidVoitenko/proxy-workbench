@@ -2,7 +2,7 @@
 //! Supervised process runtime for a cooperating, trusted, unprivileged executable.
 #![forbid(unsafe_code)]
 
-use crate::{pair, Denied, Operation, Runtime, KERNEL_PEER_CHECK};
+use crate::{pair, preflight::Build, Denied, Operation, Runtime, KERNEL_PEER_CHECK};
 use std::io::{ErrorKind, Read, Write};
 use std::net::Shutdown;
 use std::os::fd::{AsFd, OwnedFd};
@@ -16,12 +16,28 @@ use std::time::{Duration, Instant};
 const SUPERVISOR: &str = "vpn_helper_supervisor_v1";
 // Reserved supervisor exit after confirmed group cleanup of a failed worker.
 const CLEAN_FAILURE: i32 = 76;
-const PREFLIGHT_SUPERVISOR: &str = "vpn_helper_preflight_supervisor_v1";
-const PREFLIGHT_WORKER: &str = "vpn_helper_preflight_worker_v1";
 const WORKER: &str = "vpn_helper_worker_v1";
 pub(super) const MAX_PROFILE: usize = 8 * 1024 * 1024;
 const POLL: Duration = Duration::from_millis(5);
 const REAP: Duration = Duration::from_secs(1);
+
+// A fixed role binds the staged build across both re-execs. No digest,
+// executable path or build selector is accepted from the command socket.
+impl Build {
+    fn supervisor(self) -> &'static str {
+        match self {
+            Self::Standard => "vpn_helper_preflight_supervisor_v1",
+            Self::Compatible => "vpn_helper_compatible_supervisor_v1",
+        }
+    }
+
+    fn worker(self) -> &'static str {
+        match self {
+            Self::Standard => "vpn_helper_preflight_worker_v1",
+            Self::Compatible => "vpn_helper_compatible_worker_v1",
+        }
+    }
+}
 
 /// Check before initializing anything else in the executable.
 pub fn is_worker() -> bool {
@@ -30,12 +46,23 @@ pub fn is_worker() -> bool {
 
 fn is_supervisor() -> bool {
     std::env::args_os().skip(1).eq([SUPERVISOR])
-        || std::env::args_os().skip(1).eq([PREFLIGHT_SUPERVISOR])
+        || preflight_build()
+            .is_some_and(|build| std::env::args_os().skip(1).eq([build.supervisor()]))
 }
 
 pub fn is_preflight() -> bool {
-    std::env::args_os().skip(1).eq([PREFLIGHT_WORKER])
-        || std::env::args_os().skip(1).eq([PREFLIGHT_SUPERVISOR])
+    preflight_build().is_some()
+}
+
+pub(crate) fn preflight_build() -> Option<Build> {
+    let mut args = std::env::args_os().skip(1);
+    let role = args.next()?;
+    if args.next().is_some() {
+        return None;
+    }
+    [Build::Standard, Build::Compatible]
+        .into_iter()
+        .find(|build| role == build.worker() || role == build.supervisor())
 }
 
 fn local_pair() -> Result<(UnixStream, UnixStream), Denied> {
@@ -69,8 +96,8 @@ fn supervise(input: UnixStream, uid: u32) -> Result<(), Denied> {
     let mut command = Command::new(std::env::current_exe().map_err(|_| Denied)?);
     // A preflight supervisor inherits the controller's fresh private directory.
     // The command socket cannot select this mode or a working directory.
-    if is_preflight() {
-        command.arg(PREFLIGHT_WORKER);
+    if let Some(build) = preflight_build() {
+        command.arg(build.worker());
     } else {
         command.arg(WORKER).current_dir("/");
     }
@@ -188,7 +215,7 @@ impl Running {
 pub struct ProcessRuntime {
     timeout: Duration,
     running: Option<Running>,
-    pub(crate) preflight_dir: Option<PathBuf>,
+    pub(crate) preflight: Option<(PathBuf, Build)>,
     #[cfg(test)]
     witness: Option<OwnedFd>,
 }
@@ -201,7 +228,7 @@ impl ProcessRuntime {
         Ok(Self {
             timeout,
             running: None,
-            preflight_dir: None,
+            preflight: None,
             #[cfg(test)]
             witness: None,
         })
@@ -216,8 +243,8 @@ impl ProcessRuntime {
         #[cfg(test)]
         let stderr = self.witness.take().map(Stdio::from).unwrap_or(stderr);
         let mut command = Command::new(std::env::current_exe().map_err(|_| Denied)?);
-        if let Some(directory) = &self.preflight_dir {
-            command.arg(PREFLIGHT_SUPERVISOR).current_dir(directory);
+        if let Some((directory, build)) = &self.preflight {
+            command.arg(build.supervisor()).current_dir(directory);
         } else {
             command.arg(SUPERVISOR).current_dir("/");
         }

@@ -20,57 +20,89 @@ pub const PIN: &str = "3def35689740cff0cab7af9a2947aac9230ee81b68dd0658f38d02733
 pub const CORE: &str = "mihomo";
 const VERSION: &str = "v1.19.35";
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Build {
+    Standard,
+    Compatible,
+}
+
 // Raw executable sizes and hashes, never archive pins or a caller-provided digest.
-const RELEASES: [(&str, &str, u64, &str); 4] = [
+const RELEASES: [(&str, Build, u64, &str); 6] = [
     (
-        "darwin",
-        "arm64",
+        "darwin-arm64",
+        Build::Standard,
         56733090,
         "059cdc6ea7b10b4fdbf61be6541160a833a095f53ba1618aec3363a8c37c0f05",
     ),
     (
-        "darwin",
-        "amd64",
+        "darwin-amd64",
+        Build::Standard,
         60832800,
         "83649fde02efe951e6256e67b657ee69784984480fe9c98710fc599a2ece1c7d",
     ),
     (
-        "linux",
-        "arm64",
+        "darwin-amd64",
+        Build::Compatible,
+        60890144,
+        "fd30b232d11f0e3c7e5ac049bbf26bf84d9aeecca5de528eb739a84e2ddb18ed",
+    ),
+    (
+        "linux-arm64",
+        Build::Standard,
         57344126,
         "482a2c247334e892356598d956d492067d100cc7cc874145b0e0c96e4529db13",
     ),
     (
-        "linux",
-        "amd64",
+        "linux-amd64",
+        Build::Standard,
         61939838,
         "0f3f476f9d3ae85bc8f95fe397af7ab822a1c4548a66a2e60d5de176d0c92f4a",
     ),
+    (
+        "linux-amd64",
+        Build::Compatible,
+        61997182,
+        "ca4825ba317d5c3bdc0822e64216c0f103fa58e4d80e1b2ee38f4e6f073526d4",
+    ),
 ];
 
-pub(crate) fn release() -> Result<(u64, Revision), Denied> {
+pub(crate) fn release(size: u64) -> Result<(Build, Revision), Denied> {
     #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
     let translated = vpn_helper_peer::rosetta::is_translated();
     #[cfg(not(all(target_os = "macos", target_arch = "x86_64")))]
     let translated = None;
-    release_for(std::env::consts::OS, std::env::consts::ARCH, translated)
+    release_for(
+        std::env::consts::OS,
+        std::env::consts::ARCH,
+        translated,
+        size,
+    )
 }
 
 // Mihomo runs in its own process. Match vpn_distribution._target() even
 // when the controller, worker or launchd helper itself runs under Rosetta.
-fn release_for(os: &str, arch: &str, translated: Option<bool>) -> Result<(u64, Revision), Denied> {
-    let (os, arch) = match (os, arch, translated) {
-        ("macos", "x86_64", Some(true)) | ("macos", "aarch64", None) => ("darwin", "arm64"),
-        ("macos", "x86_64", Some(false)) => ("darwin", "amd64"),
-        ("linux", "x86_64", None) => ("linux", "amd64"),
-        ("linux", "aarch64", None) => ("linux", "arm64"),
+fn release_for(
+    os: &str,
+    arch: &str,
+    translated: Option<bool>,
+    size: u64,
+) -> Result<(Build, Revision), Denied> {
+    let target = match (os, arch, translated) {
+        ("macos", "x86_64", Some(true)) | ("macos", "aarch64", None) => "darwin-arm64",
+        ("macos", "x86_64", Some(false)) => "darwin-amd64",
+        ("linux", "x86_64", None) => "linux-amd64",
+        ("linux", "aarch64", None) => "linux-arm64",
         _ => return Err(Denied),
     };
-    let (_, _, size, pin) = RELEASES
+    // Size identifies one candidate only. Its exact SHA-256 is mandatory.
+    let mut candidates = RELEASES
         .into_iter()
-        .find(|&(system, cpu, _, _)| (system, cpu) == (os, arch))
-        .ok_or(Denied)?;
-    Ok((size, Revision::parse(pin)?))
+        .filter(|&(platform, _, bytes, _)| (platform, bytes) == (target, size));
+    let (_, build, _, pin) = candidates.next().ok_or(Denied)?;
+    if candidates.next().is_some() {
+        return Err(Denied);
+    }
+    Ok((build, Revision::parse(pin)?))
 }
 
 // Keep the opened descriptor and reject replacement, link, mode and timestamp
@@ -81,12 +113,11 @@ pub(crate) fn verify_file(
     file: &File,
     uid: u32,
     before: &Metadata,
-    size: u64,
 ) -> Result<(), Denied> {
     let held = checked(path, file, uid, before.mode() & 0o7777)?;
     if !held.is_file()
         || held.nlink() != 1
-        || held.len() != size
+        || held.len() != before.len()
         || (held.dev(), held.ino()) != (before.dev(), before.ino())
         || (held.ctime(), held.ctime_nsec()) != (before.ctime(), before.ctime_nsec())
     {
@@ -98,19 +129,20 @@ pub(crate) fn verify_file(
 /// The controller owns this disposable directory and cleans it after finish.
 /// The original path never reaches a child or the command protocol.
 pub fn stage(uid: u32, root: &Path, source: &Path) -> Result<ProcessRuntime, Denied> {
-    let (size, _) = release()?;
     let _private = ProfileStore::open(uid, root)?;
     if !source.is_absolute() {
         return Err(Denied);
     }
     let before = fs::symlink_metadata(source).map_err(|_| Denied)?;
     let mode = before.mode() & 0o7777;
-    if !before.is_file() || before.len() != size || !matches!(mode, 0o500 | 0o700) {
+    if !before.is_file() || !matches!(mode, 0o500 | 0o700) {
         return Err(Denied);
     }
     let input = open_readonly(source)?;
-    let verify = || verify_file(source, &input, uid, &before, size);
+    let size = before.len();
+    let verify = || verify_file(source, &input, uid, &before);
     verify()?;
+    let (build, _) = release(size)?;
     let mut copy = File::options()
         .write(true)
         .create_new(true)
@@ -122,7 +154,7 @@ pub fn stage(uid: u32, root: &Path, source: &Path) -> Result<ProcessRuntime, Den
     }
     verify()?;
     let mut runtime = ProcessRuntime::new(Duration::from_secs(15))?;
-    runtime.preflight_dir = Some(root.to_owned());
+    runtime.preflight = Some((root.to_owned(), build));
     Ok(runtime)
 }
 
@@ -140,20 +172,17 @@ fn version_ok(bytes: &[u8]) -> bool {
 
 /// Called only by the local CLI. Generic runtime users do not opt in implicitly.
 pub fn serve_worker() -> Result<(), Denied> {
-    if !is_worker() {
-        return Err(Denied);
-    }
-    crate::process::serve(Worker)
+    let build = crate::process::preflight_build().ok_or(Denied)?;
+    crate::process::serve(Worker(build))
 }
 
-struct Worker;
+struct Worker(Build);
 
 impl Runtime for Worker {
     fn start(&mut self, snapshot: &[u8]) -> Result<(), Denied> {
         if snapshot != PROFILE || !sha256::matches(snapshot, Revision::parse(PIN)?) {
             return Err(Denied);
         }
-        let (size, pin) = release()?;
         let root = std::env::current_dir().map_err(|_| Denied)?;
         let (local, _other) = UnixStream::pair().map_err(|_| Denied)?;
         let uid = KERNEL_PEER_CHECK(&local).ok_or(Denied)?;
@@ -164,8 +193,13 @@ impl Runtime for Worker {
             return Err(Denied);
         }
         let file = open_readonly(&path)?;
-        let verify = || verify_file(&path, &file, uid, &before, size);
+        let size = before.len();
+        let verify = || verify_file(&path, &file, uid, &before);
         verify()?;
+        let (build, pin) = release(size)?;
+        if build != self.0 {
+            return Err(Denied);
+        }
         let mut bytes = vec![0; size as usize];
         (&file).read_exact(&mut bytes).map_err(|_| Denied)?;
         if !sha256::matches(&bytes, pin) {
@@ -235,25 +269,31 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_translated_macos_x86_64_changes_the_core_pin_and_size() {
-        for (os, arch, translated, target, cpu) in [
-            ("macos", "x86_64", Some(true), "darwin", "arm64"),
-            ("macos", "x86_64", Some(false), "darwin", "amd64"),
-            ("macos", "aarch64", None, "darwin", "arm64"),
-            ("linux", "x86_64", None, "linux", "amd64"),
-            ("linux", "aarch64", None, "linux", "arm64"),
+    fn only_exact_native_sizes_select_a_pin_and_rosetta_remains_arm_only() {
+        for (os, arch, translated, target) in [
+            ("macos", "x86_64", Some(true), "darwin-arm64"),
+            ("macos", "x86_64", Some(false), "darwin-amd64"),
+            ("macos", "aarch64", None, "darwin-arm64"),
+            ("linux", "x86_64", None, "linux-amd64"),
+            ("linux", "aarch64", None, "linux-arm64"),
+            ("macos", "x86_64", None, ""),
+            ("macos", "x86", Some(true), ""),
+            ("linux", "x86_64", Some(false), ""),
+            ("other", "x86_64", Some(true), ""),
         ] {
-            let (size, pin) = release_for(os, arch, translated).unwrap();
-            assert!(RELEASES.contains(&(
-                target,
-                cpu,
-                size,
-                std::str::from_utf8(pin.as_bytes()).unwrap()
-            )));
+            for (platform, build, size, hash) in RELEASES {
+                let pick = |length| release_for(os, arch, translated, length);
+                if target == platform {
+                    let (selected, pin) = pick(size).unwrap();
+                    assert_eq!(selected, build);
+                    assert_eq!(pin.as_bytes(), hash.as_bytes());
+                } else {
+                    assert!(pick(size).is_err());
+                }
+                assert!(pick(size - 1).is_err());
+                assert!(pick(size + 1).is_err());
+            }
         }
-        assert!(release_for("macos", "x86_64", None).is_err());
-        assert!(release_for("macos", "x86", Some(true)).is_err());
-        assert!(release_for("other", "x86_64", Some(true)).is_err());
     }
 
     #[test]
@@ -261,8 +301,15 @@ mod tests {
         let manifest = include_str!("../../../proxy_workbench/vpn-cores.json");
         let current = manifest.split("\"previous\"").next().unwrap();
         assert!(current.contains(&format!("\"version\": \"{VERSION}\"")));
-        for (os, arch, size, hash) in RELEASES {
-            let (_, target) = current.split_once(&format!("\"{os}-{arch}\": {{")).unwrap();
+        let (standard, compatible) = current.split_once("\"compatible\": {").unwrap();
+        for (platform, build, size, hash) in RELEASES {
+            let (section, suffix) = match build {
+                Build::Standard => (standard, ""),
+                Build::Compatible => (compatible, "-compatible"),
+            };
+            let (_, target) = section
+                .split_once(&format!("\"{platform}{suffix}\": {{"))
+                .unwrap();
             let entry = target.split_once('}').unwrap().0;
             assert!(entry.contains(&format!("\"size\": {size},")));
             assert!(entry.contains(&format!("\"sha256\": \"{hash}\"")));
@@ -289,12 +336,15 @@ mod tests {
     #[test]
     fn worker_refuses_arbitrary_snapshots_and_reapplication() {
         assert!(sha256::matches(PROFILE, Revision::parse(PIN).unwrap()));
-        assert_eq!(
-            Worker.start(b"proxy-providers: {x: {type: file, path: /tmp/x}}"),
-            Err(Denied)
-        );
-        assert_eq!(Worker.start(&[PROFILE, b"\n"].concat()), Err(Denied));
-        assert_eq!(Worker.apply_profile(PROFILE), Err(Denied));
+        for build in [Build::Standard, Build::Compatible] {
+            let mut worker = Worker(build);
+            assert_eq!(
+                worker.start(b"proxy-providers: {x: {type: file, path: /tmp/x}}"),
+                Err(Denied)
+            );
+            assert_eq!(worker.start(&[PROFILE, b"\n"].concat()), Err(Denied));
+            assert_eq!(worker.apply_profile(PROFILE), Err(Denied));
+        }
         assert_eq!(serve_worker(), Err(Denied));
     }
 }
