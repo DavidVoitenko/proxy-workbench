@@ -25,6 +25,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Check recovery on the same connection | [Read the service and queue position after a pause](target-health.md#compare-the-same-path-after-a-pause) |
 | Pause flagged exits together | [Review one page of local IP2Proxy results](connection-review.md#pause-marked-exits-on-one-page) |
 | Resume after losing the host console | [Save SSH receipts before launch](ssh-port.md#recover-host-receipts-from-a-local-journal) |
+| Launch a trusted server script | [Bind local files and arguments to the approved start](proxybroker.md#launch-a-server-script-from-the-cli) |
 | Apply signed limits to a personal search | [Start and resume with the approved revision](region-presets.md#limit-a-protected-private-search) |
 | Check the phone connection from Desktop | [Verify a manually forwarded Android port](personal-vpn-android.md#verify-a-manual-forward-in-desktop) |
 | Follow the Windows tunnel | [Observe the service and both IP route families](vpn-windows-service.md#follow-a-confirmed-service-command) |

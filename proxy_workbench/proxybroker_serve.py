@@ -1,6 +1,7 @@
 """One explicitly selected personal listener for the lifetime of a CLI job."""
 from __future__ import annotations
 
+from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import ExitStack, closing, contextmanager
 from datetime import date
 import getpass
@@ -115,7 +116,7 @@ def _upstream_dns(desk, args, item):
             raise ServeError(exc.code) from None
 
 
-def _serve(desk, args, stop):
+def _serve(desk, args, stop, ready=None):
     # The outer AppImage runtime can exit without forwarding SIGTERM to
     # the frozen Python process. Follow the same ownership chain as WireGuard.
     from .wireguard_port_runtime import launcher_alive
@@ -232,9 +233,12 @@ def _serve(desk, args, stop):
                             or service.endpoint.canonical != guard.proxy or guard.revoked):
                         raise ServeError('gateway_unavailable')
                     guard.active = True
-                scheme = 'socks5' if udp is not None else 'http'
-                address = f'{scheme}://127.0.0.1:{binding.port}'
-                print(json.dumps(dict(address=address, seconds=args.seconds)) if args.json else address, flush=True)
+                if ready is not None:
+                    ready.set_result(binding.port)
+                else:
+                    scheme = 'socks5' if udp is not None else 'http'
+                    address = f'{scheme}://127.0.0.1:{binding.port}'
+                    print(json.dumps(dict(address=address, seconds=args.seconds)) if args.json else address, flush=True)
                 if args.logger:
                     args.logger.info('serve: loopback listener ready')
                 announced = True
@@ -275,6 +279,50 @@ def _file_desk(directory, piped):
         raise ServeError('gateway_unavailable') from None
 
 
+def _serve_script(desk, args, stop):
+    """Keep normal TCP monitoring independent of the trusted script's event loop."""
+    from . import proxybroker as broker
+
+    ready = Future()
+
+    def monitor():
+        try:
+            _serve(desk, args, stop, ready)
+        finally:
+            if not ready.done():
+                ready.set_result(None)
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        listener = pool.submit(monitor)
+        try:
+            port = ready.result()
+            if port is None or stop.is_set():
+                raise ServeError('gateway_unavailable')
+            scope = broker.local_proxybroker(app=SimpleNamespace(personal=desk), port=port, confirm_owner=True)
+            arguments = [str(port) if arg == '{port}' else arg for arg in args.script_args]
+            try:
+                broker._execute_script(scope, args.review.program.co_filename, arguments, review=args.review)
+            except SystemExit as exc:
+                if exc.code not in (0, None):
+                    raise ServeError('script_failed') from None
+            except broker.BrokerError as exc:
+                raise ServeError(str(exc)) from None
+            except ServeError:
+                raise
+            except Exception:  # Never copy a script traceback or private arguments to the CLI.
+                raise ServeError('script_failed') from None
+            args.review.require_current()
+            if stop.is_set():
+                raise ServeError('listener_stopped')
+        except KeyboardInterrupt:
+            raise ServeError('interrupted') from None
+        finally:
+            stop.set()
+            # Preserve the listener's own failure even if its loss also
+            # interrupted a script lease. Always finish settling the account.
+            listener.result()
+
+
 def run(args):
     _validate(args)
     with _file_desk(args.data, args.passphrase_stdin) as desk, ExitStack() as stack:
@@ -286,7 +334,11 @@ def run(args):
             stop = threading.Event()
             if threading.current_thread() is threading.main_thread():
                 for number in (signal.SIGINT, signal.SIGTERM):
-                    previous = signal.signal(number, lambda *_: stop.set())
+                    handler = signal.default_int_handler if args.script else lambda *_: stop.set()
+                    previous = signal.signal(number, handler)
                     stack.callback(signal.signal, number, previous)
-            _serve(desk, args, stop)
+            if args.script:
+                _serve_script(desk, args, stop)
+            else:
+                _serve(desk, args, stop)
     return 0

@@ -249,6 +249,11 @@ def _parser() -> argparse.ArgumentParser:
     review.add_argument('legacy', nargs=argparse.REMAINDER, help='Use -- followed by the old serve command and arguments')
     serve = commands.add_parser('serve', allow_abbrev=False,
                                 help='Serve one recently checked account from your encrypted file on loopback')
+    for command in (review, serve):
+        command.add_argument('--script', action='append', metavar='FILE.py',
+                             help='Pin a trusted server script with --check-files, or run it with --confirm-preflight')
+        command.add_argument('--script-arg', dest='script_args', action='append', metavar='ARG',
+                             help='One script argument in order (repeatable). Use {port} for the assigned port')
     serve.add_argument('--data', action='append',
                        help='Private directory with Desktop stopped, or an address filter with --workbench-data')
     _workbench_directory(serve)

@@ -94,6 +94,14 @@ def _local(files, *, providers=False):
         return False
 
 
+def _script_args(script, arguments):
+    if (type(arguments) not in (list, tuple) or len(arguments) > 1024
+            or any(type(arg) is not str or not arg.isprintable() for arg in arguments)
+            or sum(map(len, arguments)) > _MAX_CHARS or arguments and script is None):
+        raise broker.BrokerError('invalid_arguments')
+    return tuple(arguments)
+
+
 class _Filters:
     """Bind the settings, file identities and bytes used for one comparison."""
 
@@ -117,6 +125,14 @@ class _Filters:
                              sha256=hashlib.sha256(raw).hexdigest())
         except (workspace_transfer.WorkspaceTransferError, OSError, ValueError):
             raise broker.BrokerError('invalid_filter') from None
+
+    def pin_script(self, path, arguments):
+        if not broker._local_path(path).endswith('.py'):
+            raise broker.BrokerError('invalid_script')
+        raw, stamp = self._read(path, broker.personal.MAX_INPUT)
+        self.files['script'] = [stamp]
+        self.settings['script_args'] = arguments
+        return raw, stamp['path']
 
     def matches(self, item, key, value):
         remaining = broker.personal.MAX_INPUT
@@ -144,10 +160,19 @@ class _Filters:
             if (args.input_file and not self.matches(item, 'data', args.input_file[0])
                     or args.provider_files and not self.matches(item, 'provider', args.provider_files)):
                 raise serve.ServeError('account_filter_mismatch')
+            if args.script:
+                raw, path = self.pin_script(args.script[0], args.script_args)
         except broker.BrokerError:
             raise serve.ServeError('invalid_filter') from None
         if self.digest(vault, item) != args.confirm_preflight[0]:
             raise serve.ServeError('preflight_mismatch')
+        if args.script:
+            # Compile the approved bytes only after confirmation. Never reopen
+            # the entry path for execution, even if it is swapped after review.
+            try:
+                self.program = compile(raw, path, 'exec', dont_inherit=True)
+            except (SyntaxError, ValueError, OverflowError, RecursionError):
+                raise serve.ServeError('invalid_script') from None
 
     def require_current(self):
         for records in self.files.values():
@@ -170,7 +195,10 @@ def confirmed_filters(args, providers, log):
     """Only a TCP listener with explicit local files can consume a review."""
     if (len(args.confirm_preflight) != 1 or not re.fullmatch('[a-f0-9]{64}', args.confirm_preflight[0])
             or args.list_accounts or args.pac or args.udp_target or args.dns_profile
-            or not (args.input_file or providers) or len(args.input_file or ()) > 1):
+            or not (args.script or args.input_file or providers) or len(args.input_file or ()) > 1):
+        raise broker.BrokerError('invalid_arguments')
+    args.script_args = _script_args(args.script, args.script_args or ())
+    if args.script and (len(args.script) != 1 or args.json):
         raise broker.BrokerError('invalid_arguments')
     values = vars(args).copy()
     values['log'] = log[0] if log else None
@@ -200,7 +228,7 @@ def _account(item):
     return 'blocked', 'The saved check falls outside the freshness window.'
 
 
-def _report(options, item, piped, *, review=None, line_stdin=False):
+def _report(options, item, piped, *, review=None, line_stdin=False, script=None, script_args=()):
     checks = []
 
     def add(key, status, detail):
@@ -262,6 +290,14 @@ def _report(options, item, piped, *, review=None, line_stdin=False):
                 'Links and stdin are unavailable for file review.')
         else:
             add(key, 'matched' if included else 'blocked', detail)
+
+    if script is not None:
+        try:
+            review.pin_script(script, script_args)
+        except broker.BrokerError:
+            add('script', 'blocked', 'Use a readable, bounded local .py file without links.')
+        else:
+            add('script', 'matched', 'Pinned the entry file and arguments. Review all code and imports yourself.')
 
     prefer = values.get('prefer_connect', False)
     strict = values.get('strict', False)
@@ -325,10 +361,13 @@ def _report(options, item, piped, *, review=None, line_stdin=False):
                          'The default is an automatic port for 300 seconds. No rotation.')
 
 
-def check(argv, data, account, revision, confirm_owner, piped, *, check_files=False, line_stdin=False):
+def check(argv, data, account, revision, confirm_owner, piped, *, check_files=False, line_stdin=False,
+          script=None, script_args=()):
     options = _arguments(argv)
+    script_args = _script_args(script, script_args)
     if (type(piped) is not bool or type(confirm_owner) is not bool or type(check_files) is not bool
-            or check_files and (line_stdin or not options.keys() & {'data', 'provider'})):
+            or script is not None and not check_files
+            or check_files and (line_stdin or script is None and not options.keys() & {'data', 'provider'})):
         raise broker.BrokerError('invalid_arguments')
     if data is account is revision is None and not confirm_owner and not piped and not check_files:
         return _report(options, None, False, line_stdin=line_stdin)
@@ -345,13 +384,16 @@ def check(argv, data, account, revision, confirm_owner, piped, *, check_files=Fa
             if not store.usable(desk._access(store, item)):
                 raise serve.ServeError('check_first')
             review = _Filters({k: entries[0] for k, entries in options.items()}) if check_files else None
-            report = _report(options, item, piped, review=review, line_stdin=line_stdin)
+            report = _report(options, item, piped, review=review, line_stdin=line_stdin,
+                             script=script, script_args=script_args)
             if review and report['result'] == 'matched':
                 review.require_current()
                 if not serve._fresh(item):
                     raise serve.ServeError('check_first')
                 report['preflight_sha256'] = review.digest(vault, item)
                 report['at_start'] += ' Pass preflight_sha256 to serve with --confirm-preflight and the same filters.'
+                if script is not None:
+                    report['at_start'] += ' Repeat --script and its arguments to execute the trusted file.'
             try:
                 vault.require_current(unlock)
             except file_vault.VaultError:
@@ -364,7 +406,7 @@ def check(argv, data, account, revision, confirm_owner, piped, *, check_files=Fa
 
 
 def run(args):
-    if any(len(group or ()) > 1 for group in (args.workbench_data, args.account, args.revision)):
+    if any(len(group or ()) > 1 for group in (args.workbench_data, args.account, args.revision, args.script)):
         raise broker.BrokerError('invalid_arguments')
     if args.line_stdin:
         if args.legacy or args.passphrase_stdin or args.check_files:
@@ -379,6 +421,7 @@ def run(args):
         raise broker.BrokerError('invalid_arguments')
     report = check(candidate, *(group[0] if group else None for group in (
         args.workbench_data, args.account, args.revision)), args.confirm_owner, args.passphrase_stdin,
-        check_files=args.check_files, line_stdin=args.line_stdin)
+        check_files=args.check_files, line_stdin=args.line_stdin,
+        script=args.script[0] if args.script else None, script_args=args.script_args or ())
     print(json.dumps(report, ensure_ascii=True))
     return 1 if report['result'] == 'blocked' else 0

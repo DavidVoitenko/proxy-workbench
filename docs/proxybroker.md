@@ -7,6 +7,8 @@ starting checks, listeners, provider clients or background services.
 To keep an existing `from proxybroker import Broker` line and
 `Broker(queue)` call, [run the script with the temporary import](#run-an-existing-script).
 To [start one checked personal account](#start-a-personal-port-from-the-cli), use the CLI.
+It can also [launch a trusted server script](#launch-a-server-script-from-the-cli)
+and close the listener when the script finishes.
 For a running personal gateway in the same process, use
 [Broker.serve](#serve-an-existing-personal-port) or
 [launch a trusted server script](#launch-a-server-script-from-desktop).
@@ -118,7 +120,7 @@ To repeat the release tests from this repository, set
 `examples` directory and run the following command.
 
 ```sh
-python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231 tests.test_localbroker233 tests.test_broker239 tests.test_broker241 tests.test_broker243 tests.test_broker245 tests.test_broker321 tests.test_broker323 tests.test_broker_post163 tests.test_broker_preflight166 tests.test_proxybroker171
+python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231 tests.test_localbroker233 tests.test_broker239 tests.test_broker241 tests.test_broker243 tests.test_broker245 tests.test_broker321 tests.test_broker323 tests.test_broker_post163 tests.test_broker_preflight166 tests.test_proxybroker171 tests.test_broker_script174
 ```
 
 The tests check SHA-256 before running each example in temporary storage.
@@ -1939,6 +1941,58 @@ can then call `broker.serve("127.0.0.1", selected_port, 10, backlog=5,
 prefer_connect=True, max_tries=1)`. The owner remains responsible for
 disconnecting the port in Desktop after clients finish. Custom settings
 cannot be combined with a device grant, asset cache or protected port.
+
+### Launch a server script from the CLI
+
+Close Desktop. [Select your checked file account](#start-a-personal-port-from-the-cli)
+and review your Python script and everything it imports. Only run trusted
+code on a single-user computer. It runs in the process with the unlocked
+vault and can use your normal Python permissions, including network access.
+
+For a script like [my_server.py](#launch-a-server-script-from-desktop)
+that takes the port in `sys.argv[1]`, first review the launch without
+opening a port. Repeat the TCP settings and address list in both commands.
+Put the script options **before** the separator in the review.
+
+```sh
+proxy-workbench proxybroker preflight --check-files --workbench-data DATA \
+  --account ACCOUNT_ID --revision REVISION --confirm-owner \
+  --script my_server.py --script-arg '{port}' \
+  -- serve --types HTTP --data owned.txt
+```
+
+If the result is `matched`, copy `preflight_sha256` into the launch command.
+
+```sh
+proxy-workbench proxybroker serve --types HTTP --data owned.txt \
+  --workbench-data DATA --account ACCOUNT_ID --revision REVISION --confirm-owner \
+  --script my_server.py --script-arg '{port}' --confirm-preflight SHA256 --seconds 120
+```
+
+- The [file review](#check-and-pin-local-filters) binds the local `.py`
+  entry file (up to 2 MiB), its ordered arguments and any address lists.
+  You can omit `--data owned.txt` from both commands. The review reads
+  the entry file without importing, parsing or executing it. It cannot
+  check your script's logic or pin the helpers and files it opens itself.
+  In Python pass `script="my_server.py", script_args=["{port}"]` alongside
+  `check_files=True` to `proxybroker.preflight`.
+- Repeat `--script-arg` once per argument, up to 1,024 arguments and
+  65,536 printable characters in total. Use `--script-arg=--name` for
+  switches. Keep secrets out of arguments. Only a whole `{port}` argument
+  becomes the assigned port. For a fixed port in the code, omit the
+  placeholder and set the matching `--port` on both `serve` commands.
+  `Broker().serve()` without an explicit port uses the approved one.
+- After confirmation and listener readiness, the CLI runs the approved
+  bytes with the same temporary import as Desktop. The script owns stdout,
+  so omit `--json`. Its `Broker.serve` options must meet the existing
+  [personal listener requirements](#serve-an-existing-personal-port).
+  The script cannot reconfigure the listener through the adapter.
+- Finish all clients before returning. Script exit closes the port and
+  settles usage. The listener independently enforces `--seconds` and
+  monitors all reviewed files, even if the script blocks. A change can
+  close the port with `filter_changed`. Losing the port does not terminate
+  arbitrary Python code. The CLI waits for the script to exit before
+  releasing the data folder. Review again before the next launch.
 
 ### Launch a server script from Desktop
 
