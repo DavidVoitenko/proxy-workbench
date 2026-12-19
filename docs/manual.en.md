@@ -482,6 +482,8 @@ For regular checks, [save the pair in a personal profile](integrity.md#check-a-s
 
 **After 3.2.0, from source.** Use [`ipv6-pair compare`](personal-history.md#compare-two-site-and-echo-checkpoints) with the latest two named runs and their original inputs. The offline report shows changes in the echo’s observed exit family separately from HTTPS page failures and recovery.
 
+**After 3.2.0, from source.** In **My proxies → Paired check history**, [compare the last two site and echo runs](personal-history.md#compare-the-last-two-site-and-echo-runs-in-desktop). The report separates changes in HTTPS access from changes to the confirmed exit family. An interrupted run can leave a row without a comparison.
+
 **After 3.2.0, from source.** If a site and IPv6 echo check stops, use [Restore site and echo rows](personal-history.md#resume-an-unfinished-site-and-echo-check) in **My proxies** within one hour. Reconfirm the missing requests. A request that may have reached the service requires a separate decision.
 
 **After 3.2.0, from source.** Select your rows in **My proxies** and open [IPv6 site and exit history](personal-history.md#compare-saved-site-and-exit-checks). Choose a site, an optional echo profile and a window of 24 hours or seven days. A missing measurement is different from a failed check. Two profiles measured within an hour can match without sharing a route.

@@ -756,6 +756,46 @@ Review `missing` and `requests` in the preview. Start with the one-use ticket
 and both usual confirmations. Read the list again after any progress.
 A resume token cannot select rechecks or exports.
 
+##### Compare the last two site and echo runs in Desktop
+
+Select the rows in **My proxies** and choose **Check site and IPv6 exit**
+→ **Paired check history** → **Compare last two runs**. The comparison
+reads saved checks only. The two start times belong to each list row.
+Rows checked at different times can therefore show different pairs.
+
+Read the totals for **Site over IPv6** and **Exit seen by echo** separately.
+Use **Filter results** to find rows with a particular change on one side.
+The table keeps both sides visible. Choose a dated entry in **Paired check
+history** to return to individual checks.
+
+| Result | Site over IPv6 | Exit seen by echo |
+| --- | --- | --- |
+| Lost | Passed, then failed the HTTPS check | IPv6 → IPv4 |
+| Restored | Failed the HTTPS check, then passed | IPv4 → IPv6 |
+| Unchanged | Passed twice or failed twice | Same confirmed family twice |
+| Comparison inconclusive | A result is missing, interrupted or inconclusive | At least one family is unknown |
+
+A proxy error or timeout cannot prove that the site failed. An echo error
+cannot prove loss of IPv6. For example, an unreadable echo can accompany
+a restored HTTPS check. The site may see a different exit from the echo.
+
+Each row uses the last two starts for its current access revision within
+the past hour. Resuming or rechecking keeps the original start. A stopped
+queue counts even when it never reached the row. Desktop never skips a gap
+to find two successes. The earlier measurements must precede the later
+start. Both runs must match the same URLs, IPv6 pins, proxy address and
+connection path in this Desktop session. A missing socket observation can
+leave just one side unverifiable. A changed route, expired access, local
+denial, conflicting service pause or unverifiable pair prevents comparison.
+Reopen history to refresh the snapshot.
+
+For site and echo history the local `family-history` response includes
+`changes.rows` in selection order, with one-based `position`, `previous_started`
+and `started` in Unix seconds when recorded. Each of `site` and `exit` has
+`previous`, `current`, `change` and a `reason` for `not_comparable`.
+`changes.counts` uses the same [change labels as the CLI comparison](#compare-two-site-and-echo-checkpoints).
+The comparison contains no addresses, passwords or export tokens.
+
 ##### Download rows confirmed in the last two runs
 
 In **Paired check history**, open the most recent site and echo run for

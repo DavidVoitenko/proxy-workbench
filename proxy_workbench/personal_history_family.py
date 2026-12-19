@@ -341,7 +341,7 @@ def save_attempt(conn, item, run, started, code, version, status, ms, size, *, e
             if binding:
                 from . import personal_pair_resume
                 personal_pair_resume.record(conn, (item['id'], run), address, socket_path, echo[1], resumed)
-            if binding and targets and socket_path and echo[1]:
+            if binding and targets and socket_path and echo[1] != b'':
                 _link_previous(conn, item, run, started, targets, socket_path)
         conn.execute("""DELETE FROM private_family_checks WHERE id=? AND
                         (revision!=? OR started<? OR run IN
@@ -368,9 +368,11 @@ def _link_tag(conn, item, current, previous, *, targets=None, socket_path=None):
                 return None
         sides = conn.execute("""SELECT c.version,c.started,c.stamp,c.code,c.status,e.family,e.route
                                 FROM private_family_checks c LEFT JOIN private_family_echo e
-                                USING(id,run,version) WHERE c.id=? AND c.run=? ORDER BY c.version""",
-                             (item['id'], run)).fetchall()
-        if not sides or any(side[6] != row[1] for side in sides):
+                                USING(id,run,version) WHERE c.id=? AND c.run=? AND c.revision=?
+                                ORDER BY c.version""", (item['id'], run, item['revision'])).fetchall()
+        # A missing socket observation cannot qualify its side. Preserve the
+        # other side's proof, but reject a detected path change for the whole run.
+        if not any(side[6] == row[1] for side in sides) or any(side[6] not in (None, row[1]) for side in sides):
             return None
         fields.append((tuple(row), list(map(tuple, sides))))
     scope = ('previous', previous, item['storage'], item['id'], item['revision'], item['proxy'], item['auth'], fields)
@@ -461,34 +463,107 @@ def consecutive_dual(connections, items, runs):
             yield index, current, previous, fingerprint.hex()
 
 
-def consecutive(connections, items, runs):
-    """Yield only the latest two site + echo runs per access, even in a subset view."""
+def _site_starts(conn, item):
+    """Include starts stopped before dispatch as well as measurements from older clients."""
+    from .personal_recovery import _has
+    params = item['id'], item['revision']
+    starts = {}
+    if _has(conn, 'private_family_checks'):
+        for run, started in conn.execute("""SELECT run,started FROM private_family_checks
+                                            WHERE id=? AND revision=? AND version=?""", (*params, ECHO_SIDE)):
+            starts[run, started] = None
+    if _has(conn, 'private_family_resume'):
+        for run, started, pause in conn.execute("""SELECT run,started,retry_at FROM private_family_resume
+                                                  WHERE id=? AND revision=?""", params):
+            starts[run, started] = pause
+    if any(not history._number(started) or pause is not None and not history._number(pause)
+           for (_, started), pause in starts.items()):
+        raise PersonalError('invalid_record')
+    return sorted(((run, started, pause) for (run, started), pause in starts.items()),
+                  key=lambda row: row[1], reverse=True)[:3]
+
+
+def _pair_issue(conn, item, index, recent, current, previous, now):
+    from .personal_recovery import _has
+    if len(recent) < 2:
+        return 'missing'
+    latest, earlier = recent[:2]
+    if (len(recent) == 3 and earlier[1] == recent[2][1]
+            or not now - _MAX_GAP <= earlier[1] < latest[1] <= now):
+        return 'times'
+    if (latest[2] or 0) > now or (earlier[2] or 0) > latest[1]:
+        return 'pause'
+    if any(not entry or entry['rows'][index]['echo']['result'] == 'missing' for entry in (current, previous)):
+        return 'missing'
+    if (current['started'] != latest[1] or previous['started'] != earlier[1]
+            or not all(entry['rows'][index]['fresh'] for entry in (current, previous))
+            or any(previous['rows'][index][slot]['checked_at'] is not None
+                   and previous['rows'][index][slot]['checked_at'] >= latest[1] for slot in ('echo', 'ipv6'))):
+        return 'times'
+    if (current['code'] != previous['code'] or not _has(conn, 'private_family_links')
+            or not _has(conn, 'private_family_binding') or not _has(conn, 'private_family_echo')):
+        return 'unverified'
+    link = conn.execute('SELECT proof FROM private_family_links WHERE id=? AND run=?',
+                        (item['id'], current['run'])).fetchone()
+    if not link or not link[0] or link[0] != _link_tag(conn, item, current['run'], previous['run']):
+        return 'unverified'
+    return None
+
+
+def _site_pairs(connections, items, runs):
     by_id = {run['run']: run for run in runs if run.get('site_echo')}
-    if len(by_id) < 2:
-        return
+    now = time.time()
     for index, item in enumerate(items):
         conn = connections[item['storage']]
-        if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='private_family_links'").fetchone():
-            continue
-        # Include failed, partial and future-dated runs. Never look past a gap or a tie.
-        recent = conn.execute("""SELECT run,started FROM private_family_checks
-                                 WHERE id=? AND revision=? AND version=?
-                                 ORDER BY started DESC LIMIT 3""",
-                              (item['id'], item['revision'], ECHO_SIDE)).fetchall()
-        if len(recent) < 2 or len(recent) == 3 and recent[1][1] == recent[2][1]:
-            continue
-        current, previous = (by_id.get(row[0]) for row in recent[:2])
-        if not current or not previous or current['code'] != previous['code']:
-            continue
-        older = previous['rows'][index]
-        if (previous['started'] >= current['started'] or any(
-                side['checked_at'] is not None and side['checked_at'] >= current['started']
-                for side in (older['echo'], older['ipv6']))):
-            continue
-        link = conn.execute('SELECT proof FROM private_family_links WHERE id=? AND run=?',
-                            (item['id'], current['run'])).fetchone()
-        if link and link[0] == _link_tag(conn, item, current['run'], previous['run']):
+        recent = _site_starts(conn, item)
+        current = by_id.get(recent[0][0]) if recent else None
+        previous = by_id.get(recent[1][0]) if len(recent) > 1 else None
+        issue = _pair_issue(conn, item, index, recent, current, previous, now)
+        yield index, current, previous, issue
+
+
+def consecutive(connections, items, runs):
+    """Only whole-run network proofs qualify for the existing two-run export."""
+    if sum(bool(run.get('site_echo')) for run in runs) < 2:
+        return
+    for index, current, previous, issue in _site_pairs(connections, items, runs):
+        if not issue and all(run['rows'][index]['network'] == 'same' for run in (current, previous)):
             yield index, current, previous
+
+
+def site_changes(connections, items, runs, rules, evidence):
+    """Read-only comparison for the selected rows, using the CLI's outcome vocabulary."""
+    from .ipv6_pair_export import _change, _observation
+    counts = dict(exit=Counter(), site=Counter())
+    rows = []
+    for index, current, previous, issue in _site_pairs(connections, items, runs):
+        item = items[index]
+        if rules.error or rules.invalid:
+            issue = 'policy'
+        elif rules.match(item['proxy']):
+            issue = 'local_denied'
+        elif item['status'] in ('expired', 'delete_pending', 'unavailable'):
+            issue = 'unavailable'
+        row = dict(position=index + 1, started=current and current['started'],
+                   previous_started=previous and previous['started'])
+        for key, slot in (('exit', 'echo'), ('site', 'ipv6')):
+            reason = issue
+            values = []
+            for run in (previous, current):
+                if not run:
+                    values.append('missing')
+                    continue
+                side = run['rows'][index][slot]
+                values.append(_observation(key, side))
+                verified = evidence.get((run['run'], item['id']))
+                if side['result'] != 'missing' and (not verified or slot not in verified[1]):
+                    reason = reason or 'network'
+            before, after = values
+            change = _change(key, before, after, reason)
+            row[key] = dict(previous=before, current=after, change=change, reason=reason)
+            counts[key][change] += 1
+        rows.append(row)
+    return dict(counts=counts, rows=rows)
 
 
 def paired_runs(connections, items, *, evidence=None, destinations_only=False):

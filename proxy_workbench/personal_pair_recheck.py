@@ -61,10 +61,12 @@ class Binding:
                      (*key, self.targets, self.route, self.address, self.path, version, stamp))
 
 
-def history_and_choices(desk, items, rules):
+def history_and_choices(desk, items, rules, *, changes=False):
     """Rebuild opaque choices from the selected revisions. No credential or DNS lookups."""
     evidence = {}
     result = history.paired_runs(desk._db, items, evidence=evidence)
+    if changes and any(run.get('site_echo') for run in result['runs']):
+        result['changes'] = history.site_changes(desk._db, items, result['runs'], rules, evidence)
     choices = {}
     if rules.error or rules.invalid:
         return result, choices

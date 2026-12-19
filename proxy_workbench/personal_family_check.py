@@ -33,7 +33,13 @@ def action(desk, items, name, body):
         if body.keys() != _SELECTION:
             raise PersonalError('invalid_request')
         rules = engine.load_local_denylist(desk.path.parent)
-        return retry.history_and_choices(desk, items, rules)[0]
+        result = retry.history_and_choices(desk, items, rules, changes=True)[0]
+        if 'changes' in result and any(item['storage'] == 'file' for item in items):
+            try:
+                desk._file.require_current(desk._file.unlock_id)
+            except (OSError, personal.file_vault.VaultError):
+                raise PersonalError('vault_changed') from None
+        return result
     preview = body.get('action') == 'preview'
     separate = 'echo' in body
     names = _SITE if separate else _DUAL
