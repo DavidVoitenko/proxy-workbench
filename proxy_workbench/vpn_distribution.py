@@ -122,6 +122,27 @@ def _unique(pairs):
 COMPATIBLE_TARGETS = ('darwin-amd64-compatible', 'linux-amd64-compatible', 'windows-amd64-compatible')
 
 
+def _manifest():
+    with _read(_MANIFEST, private=False) as (stream, _):
+        raw = stream.read(65537)
+    if len(raw) > 65536:
+        raise ValueError
+    return json.loads(raw, object_pairs_hook=_unique)
+
+
+def compatible_targets() -> tuple[str, ...]:
+    """The extra baseline x86-64 assets are optional in older distributions."""
+    try:
+        manifest = _manifest()
+        if 'compatible' not in manifest:
+            return ()
+        if not isinstance(manifest['compatible'], dict) or set(manifest['compatible']) != set(COMPATIBLE_TARGETS):
+            raise ValueError
+        return COMPATIBLE_TARGETS
+    except (OSError, ValueError, TypeError, KeyError, RecursionError):
+        raise VpnError('invalid_manifest') from None
+
+
 def _pins(target):
     section = 'compatible' if target in COMPATIBLE_TARGETS else 'targets'
 
@@ -140,11 +161,7 @@ def _pins(target):
         return record
 
     try:
-        with _read(_MANIFEST, private=False) as (stream, _):
-            raw = stream.read(65537)
-        if len(raw) > 65536:
-            raise ValueError
-        manifest = json.loads(raw, object_pairs_hook=_unique)
+        manifest = _manifest()
         current = pin(manifest)
         previous = manifest.get('previous')
         if section == 'compatible' and previous is not None and 'compatible' not in previous:
