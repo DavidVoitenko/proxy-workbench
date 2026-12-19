@@ -1,0 +1,46 @@
+# Desktop browser sources
+
+The four largest browser scripts are assembled from the directories here.
+The app loads the checked-in outputs under `proxy_workbench/ui/`. Source
+users do not need a JavaScript build tool. The Python wheel and packaged
+apps use those same outputs. The browser test suite exercises those exact
+files.
+
+| Entry | Where to edit |
+| --- | --- |
+| [app](app/entry.js) | Navigation, scan controls, results, jobs, diagnostics, [English](app/en.mjs) and [Russian](app/ru.mjs) |
+| [personal](personal/entry.js) | Personal accounts, checks, history and address families |
+| [providers](providers/entry.js) | Quotas, invoices, home addresses and provider connections |
+| [vpn-preview](vpn-preview/entry.js) | Device access, installed tunnels, routes, subscriptions and export |
+
+## Edit and rebuild
+
+1. Open the appropriate `entry.js`. Its `// @include` lines specify the
+   source order and scope. For example, edit
+   [installed-tunnels.js](vpn-preview/installed-tunnels.js) for the service
+   panels. The files are parts of a classic script. They share exactly the
+   surrounding function's variables. Keep declarations together and
+   preserve setup order. An entry can include each sibling once.
+2. Run the assembler from the repository root with Python 3.11 or later.
+
+   ```sh
+   python -I -B -S frontend/build.py --only vpn-preview --write
+   python -I -B -S frontend/build.py --check
+   ```
+
+   Omit `--only` to rebuild all four outputs. The default action checks
+   for differences without writing. Review any local changes to generated
+   files before rebuilding. `--write` replaces stale outputs.
+3. For messages, keep the same keys and placeholders in `app/en.mjs`,
+   `app/ru.mjs` and the translated files in
+   [ui/i18n](../proxy_workbench/ui/i18n). The two `// @catalog` directives
+   insert the built-in objects in place. The ten other language packs
+   continue to load separately. Use `python packaging/locale_coverage.py
+   --strict --summary` after rebuilding.
+4. Commit the source edits and their outputs together. CI checks the
+   assembly, dictionaries and syntax. Use `git diff --stat` to spot a
+   missing output. For other scripts, edit the original file under
+   [ui](../proxy_workbench/ui) directly.
+
+The assembler reads local UTF-8 text and normalizes line endings to LF.
+It never executes source code, reads application data or prepares a release.

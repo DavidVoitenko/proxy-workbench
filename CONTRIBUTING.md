@@ -47,6 +47,15 @@ python -m proxy_workbench --version
 
 On Windows, activate the environment in PowerShell with `.venv\Scripts\Activate.ps1`. Run `python -m proxy_workbench` to open the desktop interface.
 
+## Browser scripts
+
+Edit the sources for `app.js`, `personal.js`, `providers.js` and
+`vpn-preview.js` in [frontend](frontend/README.md). Run
+`python -I -B -S frontend/build.py --write` and commit the updated sources
+and generated scripts together. The files shipped to browsers are also
+used by the unchanged browser tests. Edit other scripts and the ten
+additional language packs directly under `proxy_workbench/ui`.
+
 ## Verification
 
 Run the same local tests as CI from the repository root. Tests use synthetic inputs, local fixtures and temporary databases.
