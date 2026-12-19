@@ -47,6 +47,10 @@ _WIDTH = hashlib.sha256().digest_size
 # index occupy at least 16 bytes even for the shortest identifiers.
 _MAX_STREAM = 2 * records.MAX_DB_BYTES
 _SELECTOR = 8
+# SQLite supplies flat tuples of scalars. Reuse the same compact JSON settings
+# for every row without allocating a new encoder or tracking circular objects.
+_encode_row = json.JSONEncoder(ensure_ascii=False, allow_nan=False, check_circular=False,
+                              separators=(',', ':')).encode
 
 
 def _fingerprint(prefix, row):
@@ -55,7 +59,7 @@ def _fingerprint(prefix, row):
     if not isinstance(row[0], str) or not row[0]:
         raise check.Refusal('database_not_verified')
     try:
-        raw = json.dumps(tuple(row), ensure_ascii=False, allow_nan=False, separators=(',', ':'))
+        raw = _encode_row(tuple(row))
     except (TypeError, ValueError):
         raise check.Refusal('database_not_verified') from None
     return hashlib.sha256(prefix + raw.encode()).digest()
@@ -74,7 +78,7 @@ def _member_rows(conn, identifier):
 def _members(conn, identifier, key):
     # The membership primary key supplies stable endpoint order. Scope even
     # repeated addresses to one collection in one randomized recovery point.
-    prefix = bytes.fromhex(key) + b'member:'
+    prefix = key + b'member:'
     for row in _member_rows(conn, identifier):
         yield _fingerprint(prefix, row)
 
@@ -97,11 +101,14 @@ def _collection_rows(conn):
 
 
 def _contents(conn, digest):
+    # Keep full fingerprints in binary form. Only inline receipts need hex.
     salt = bytes.fromhex(digest)
+    profile = salt + b'profile:'
+    collection = salt + b'collection:'
     for row in _profile_rows(conn):
-        yield _fingerprint(salt + b'profile:', row).hex(), None
+        yield _fingerprint(profile, row), None
     for row in _collection_rows(conn):
-        key = _fingerprint(salt + b'collection:', row).hex()
+        key = _fingerprint(collection, row)
         yield key, _members(conn, row[0], key)
 
 
@@ -199,7 +206,7 @@ def _fingerprints(conn, digest):
     # All three namespaces are distinct and members include their collection
     # key. The entire old sequence must occur in order, even across additions.
     for key, members in _contents(conn, digest):
-        yield bytes.fromhex(key)
+        yield key
         if members is not None:
             yield from members
 
@@ -368,7 +375,8 @@ def snapshot(raw, digest, *, folder=None, directory=None, before_file=None):
             return _write_file(folder, directory, digest, schema, _fingerprints(conn, digest))
         rows = {}
         budget = records.MAX_MANIFEST_BYTES
-        for key, members in _contents(conn, digest):
+        for fingerprint, members in _contents(conn, digest):
+            key = fingerprint.hex()
             value = '' if members is None else _pack(members, budget)
             budget -= len(key) + len(value) + 6
             if budget < 0:
@@ -407,7 +415,8 @@ def _compare(conn, receipt, folder=None):
             or baseline['sha256'] != _checksum(schema, rows, digest + _CONTENT)):
         return 'unavailable'
     remaining = rows.copy()
-    for key, members in _contents(conn, digest):
+    for fingerprint, members in _contents(conn, digest):
+        key = fingerprint.hex()
         if key not in remaining:
             continue
         saved = remaining.pop(key)
@@ -448,7 +457,6 @@ def inspect(data, receipt):
             return 'unavailable'
         uri = path.as_uri() + ('?mode=ro' if journals else '?mode=ro&immutable=1')
         with closing(sqlite3.connect(uri, uri=True, timeout=1)) as conn:
-            conn.row_factory = sqlite3.Row
             conn.execute('PRAGMA trusted_schema=OFF')
             conn.execute('BEGIN')
             from .desktop_updates_receipt import DIRECTORY
