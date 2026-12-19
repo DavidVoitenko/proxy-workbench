@@ -100,14 +100,14 @@ class OutageRetry(unittest.TestCase):
         self.assertTrue(self.store.job(job).terminal, self.store.job(job))
         return self.store.checkpoint(job, 'execution')['state']
 
-    def original(self, *, cap=6, kind='check', **options):
+    def original(self, *, cap=6, byte_cap=32768, kind='check', **options):
         body = dict(
             profile_id='fixture',
             profile_revision=1,
             collection_id=self.group,
             workers=1,
             rate=100,
-            budget={'max_requests': cap, 'max_bytes': 32768, 'max_seconds': 15},
+            budget={'max_requests': cap, 'max_bytes': byte_cap, 'max_seconds': 15},
             **options,
         )
         self.job = self.post('checks/' + kind, 202, body, idem='original')['job_id']
@@ -117,6 +117,13 @@ class OutageRetry(unittest.TestCase):
         self.calls.clear()
         self.answers = [200, 200]
         return saved
+
+    def detail(self, job):
+        result = self.web.get(
+            'jobs/' + job + '?progress=true', headers={'Authorization': 'Bearer ' + self.operator.secret}
+        )
+        self.assertEqual(result.status_code, 200)
+        return result.json()
 
     def review(self):
         plan = self.post(self.plan, 200)
@@ -143,20 +150,25 @@ class OutageRetry(unittest.TestCase):
         self.assertEqual(plan['min_host_interval_s'], 2)
         self.assertEqual(self.calls, [])
         self.assertEqual(len(self.store.jobs()), 1)
+        pointer = self.home / 'exports' / 'current.json'
+        published = pointer.read_bytes()
         receipt = self.post(self.retry, 202, self.body, idem='confirm')
         child = receipt['job_id']
-        self.assertEqual(self.wait(child)['passed'], 1)
+        final = self.wait(child)
+        self.assertEqual((final['state'], final['stop_reason']), ('complete', 'complete'))
+        event = self.store.events(child, types=['job.state'])[-1]
+        self.assertEqual((event.data['to'], event.code), ('succeeded', 'complete'))
+        self.assertEqual((final['passed'], final['requests'], final['bytes']), (1, 1, 7))
+        self.assertEqual(final['budget_remaining']['requests'], 0)
         self.assertEqual(self.calls, [0])
+        self.assertEqual(pointer.read_bytes(), published)
         self.assertEqual(self.store.job(child).scope.filters['outage_parent'], self.job)
         self.assertEqual(self.store.checkpoint(self.job, 'execution')['state'], saved)
-        result = self.web.get(
-            'jobs/' + child + '?progress=true', headers={'Authorization': 'Bearer ' + self.operator.secret}
-        )
-        self.assertEqual(result.status_code, 200)
-        self.assertEqual(result.json()['state'], 'partial')
-        self.assertEqual(result.json()['passed'], 1)
-        self.assertEqual(result.json()['progress']['finished'], 1)
-        self.assertEqual(result.json()['progress']['unfinished'], 0)
+        detail = self.detail(child)
+        self.assertEqual(detail['state'], 'succeeded')
+        self.assertNotIn('stop_reason', detail)
+        self.assertEqual((detail['passed'], detail['requests'], detail['budget_remaining']['requests']), (1, 1, 0))
+        self.assertEqual((detail['progress']['finished'], detail['progress']['unfinished']), (1, 0))
         self.assertEqual(self.post(self.retry, 202, self.body, idem='confirm'), receipt)
         self.assertEqual(self.server.control_api.stats['jobs_submitted'], 2)
         self.assertEqual(
@@ -187,7 +199,103 @@ class OutageRetry(unittest.TestCase):
         self.assertEqual(plan['limits']['max_requests'], 2)
         child = self.post(self.retry, 202, self.body, idem='two')['job_id']
         self.assertEqual(self.wait(child)['passed'], 2)
+        self.assertEqual(self.detail(child)['state'], 'succeeded')
         self.assertCountEqual(self.calls, [0, 1])
+
+    def test_final_refusal_is_a_finished_measurement_without_a_pass(self):
+        self.original()
+        self.review()
+        self.answers = [503, 200]
+        child = self.post(self.retry, 202, self.body, idem='declined')['job_id']
+        saved = self.wait(child)
+        self.assertEqual(self.calls, [0])
+        self.assertEqual((saved['requests'], saved['budget_remaining']['requests']), (1, 0))
+        detail = self.detail(child)
+        self.assertEqual((detail['state'], detail['checked'], detail['passed']), ('succeeded', 1, 0))
+        self.assertEqual(detail['progress']['unfinished'], 0)
+        self.assertNotIn('stop_reason', detail)
+
+    def test_last_request_cut_short_by_remaining_bytes_keeps_item_pending(self):
+        self.original(byte_cap=11)
+        self.assertEqual(self.review()['limits']['max_bytes'], 4)
+        child = self.post(self.retry, 202, self.body, idem='cut')['job_id']
+        saved = self.wait(child)
+        self.assertEqual(self.calls, [0])
+        self.assertEqual((saved['requests'], saved['bytes'], saved['checked']), (1, 4, 0))
+        self.assertEqual((saved['budget_remaining']['requests'], saved['budget_remaining']['bytes']), (0, 0))
+        detail = self.detail(child)
+        self.assertEqual((detail['state'], detail['stop_reason']), ('partial', 'E_LIMIT_BUDGET'))
+        self.assertEqual(detail['progress']['unfinished'], 1)
+        self.assertIsNone(self.store.items(child)[0].observation_id)
+
+    def test_recheck_finishes_all_required_attempts_at_the_request_cap(self):
+        self.conn.execute("UPDATE profiles SET config=json_set(config,'$.attempts',2) WHERE id='fixture'")
+        self.answers = [200, 200]
+        saved = self.original(kind='recheck', cap=4)
+        self.assertEqual((saved['requests'], saved['bytes'], saved['passed']), (4, 28, 2))
+        self.assertEqual(self.detail(self.job)['state'], 'succeeded')
+        self.assertEqual(saved['budget_remaining']['requests'], 0)
+
+    def test_request_limit_inside_a_measurement_leaves_it_unfinished(self):
+        self.conn.execute("UPDATE profiles SET config=json_set(config,'$.attempts',2) WHERE id='fixture'")
+        saved = self.original(cap=1)
+        self.assertEqual((saved['requests'], saved['bytes'], saved['checked']), (1, 7, 0))
+        detail = self.detail(self.job)
+        self.assertEqual((detail['state'], detail['stop_reason']), ('partial', 'E_LIMIT_BUDGET'))
+        self.assertEqual(detail['progress']['unfinished'], 2)
+        self.assertFalse(self.conn.execute('SELECT 1 FROM observations').fetchone())
+
+    def test_last_measurement_write_failure_keeps_its_own_reason(self):
+        self.original()
+        self.review()
+        self.conn.execute("""
+            CREATE TRIGGER lost_measurement BEFORE INSERT ON observations
+            BEGIN SELECT RAISE(ABORT, 'fixture'); END
+        """)
+        child = self.post(self.retry, 202, self.body, idem='lost')['job_id']
+        saved = self.wait(child)
+        self.assertEqual(self.calls, [0])
+        self.assertEqual((saved['state'], saved['stop_reason']), ('partial', 'E_DATA_WRITE'))
+        self.assertEqual((saved['requests'], saved['budget_remaining']['requests']), (1, 0))
+        self.assertEqual(self.detail(child)['progress']['unfinished'], 1)
+
+    def test_zero_unfinished_cannot_substitute_for_this_jobs_observations(self):
+        self.conn.execute("""
+            CREATE TRIGGER unrelated_measurement AFTER INSERT ON observations
+            BEGIN UPDATE observations SET job_id='earlier' WHERE id=NEW.id; END
+        """)
+        self.original(cap=2)
+        detail = self.detail(self.job)
+        self.assertEqual((detail['checked'], detail['progress']['unfinished']), (2, 0))
+        self.assertEqual((detail['state'], detail['stop_reason']), ('partial', 'E_LIMIT_BUDGET'))
+
+    def test_search_shortfall_keeps_its_own_reason(self):
+        self.original(cap=2, want=2)
+        detail = self.detail(self.job)
+        self.assertEqual((detail['progress']['unfinished'], detail['passed']), (0, 1))
+        self.assertEqual((detail['state'], detail['stop_reason']), ('partial', 'want_short_endpoint'))
+
+    def test_pause_between_last_commit_and_finish_never_repeats_the_check(self):
+        self.original()
+        self.review()
+        recorded = threading.Event()
+        record = jobs.JobStore.record_execution
+
+        def pause_before_finish(store, job, *args, **kwargs):
+            store.pause(job)
+            result = record(store, job, *args, **kwargs)
+            recorded.set()
+            return result
+
+        with patch.object(jobs.JobStore, 'record_execution', pause_before_finish):
+            child = self.post(self.retry, 202, self.body, idem='pause')['job_id']
+            self.assertTrue(recorded.wait(5))
+        self.assertEqual(self.detail(child)['state'], 'paused')
+        self.post(f'jobs/{child}/resume', 200, idem='resume')
+        saved = self.wait(child)
+        self.assertEqual(self.calls, [0])
+        self.assertEqual((saved['requests'], saved['bytes'], saved['budget_remaining']['requests']), (1, 7, 0))
+        self.assertEqual((self.detail(child)['state'], saved['stop_reason']), ('succeeded', 'complete'))
 
     def test_cannot_fit_whole_review_in_remaining_budget(self):
         self.answers = [502, 504]
@@ -339,6 +447,8 @@ class OutageRetry(unittest.TestCase):
 
     def test_exhausted_allowance_does_not_create_new_budget(self):
         saved = self.original(cap=2)
+        self.assertEqual((saved['checked'], saved['passed'], saved['requests']), (2, 1, 2))
+        self.assertEqual(self.detail(self.job)['state'], 'succeeded')
         self.assertEqual(saved['budget_remaining']['requests'], 0)
         self.post(self.plan, 409)
         self.assertEqual(len(self.store.jobs()), 1)

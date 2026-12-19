@@ -116,9 +116,19 @@ Idempotency-Key: <unique request ID>
 
 HTTP 202 returns the new `job_id`, `parent_job_id`, collection, item count
 and initial `state` of `queued`. Follow the response's `Location` with
-`?progress=true`. Inspect `progress.finished`, `progress.unfinished` and
-`passed`. The last planned request can exhaust the exact request limit
-and leave `state` at `partial` with no unfinished entries.
+`?progress=true`. Read `state` together with `progress.finished`,
+`progress.unfinished`, `passed` and `budget_remaining.requests`.
+
+For an ordinary private check or recheck without a search goal or reuse,
+including this retry, the worker reports `succeeded` when the last allowed
+request completes the queue and every position has its own saved measurement.
+The remaining request count stays at zero. For example, a single completed
+measurement with an HTTP 503 refusal can yield `succeeded` and `passed: 0`.
+
+If the limit prevented a required attempt or cut a response short, the
+job stays `partial` with `E_LIMIT_BUDGET`. Check the reported `stop_reason`
+for a service pause, deadline or write failure. Zero unfinished positions
+alone cannot confirm that every measurement was saved.
 
 If the reply is lost, resend **the same body and Idempotency-Key** with
 the same operator key. An accepted request returns its original receipt
