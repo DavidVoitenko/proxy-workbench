@@ -17,7 +17,7 @@ from proxy_workbench import delivery_signature as cli, offline_delivery as deliv
 from proxy_workbench import vpn_distribution as dist
 from tests.offline_guard import offline_network
 from tests.test_offline_delivery import make_zip
-from tests.test_offline_kit import VERSION, body, pack, sha
+from tests.test_offline_kit import VERSION, add_compatible, body, pack, sha
 
 
 @unittest.skipIf(os.name == 'nt' and sys.version_info < (3, 13), 'requires private Windows mkdir support')
@@ -96,6 +96,22 @@ class DeliverySignatureTests(unittest.TestCase):
         self.create(other, self.cores[2:4])
         self.assertTrue(delivery.verify_delivery(other, app_sha256=self.digest)['ok'])
         self.invoke('verify', folder=other, expect='invalid_signature')
+
+    def test_signature_covers_cpu_choice_and_legacy_guides_still_verify(self):
+        self.invoke('sign')
+        extra = add_compatible(dist._MANIFEST, self.base)
+        self.invoke('verify')
+        other = self.base / 'mixed'
+        target = 'darwin-amd64-compatible'
+        self.create(other, [*self.cores[:2], extra[target]])
+        self.invoke('verify', folder=other, expect='invalid_signature')
+        signature = self.base / 'mixed.sig'
+        self.invoke('verify', folder=other, signature=signature, expect='signature_missing')
+        self.invoke('sign', folder=other, signature=signature)
+        self.assertIn(target, self.invoke('verify', folder=other, signature=signature)['platforms'])
+        guide = other / delivery.GUIDE_TEXT
+        guide.write_bytes(guide.read_bytes().replace(b'--cpu compatible', b'--cpu standard'))
+        self.invoke('verify', folder=other, signature=signature, expect='guide_mismatch')
 
     def test_tamper_each_component(self):
         self.invoke('sign')

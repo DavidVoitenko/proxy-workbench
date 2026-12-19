@@ -1,9 +1,11 @@
 """Portable offline delivery folder tests using synthetic files only. Nothing is downloaded or run."""
 from contextlib import redirect_stderr, redirect_stdout
 import gzip
+import html
 import io
 import json
 import os
+import shlex
 from pathlib import Path
 import sys
 import tempfile
@@ -19,7 +21,7 @@ from proxy_workbench import vpn_distribution as dist
 from proxy_workbench.branding import PRODUCT_VERSION
 from proxy_workbench.vpn_exits import VpnError
 from tests.offline_guard import offline_network
-from tests.test_offline_kit import VERSION, body, pack, sha
+from tests.test_offline_kit import VERSION, add_compatible, body, pack, sha
 
 
 def make_dmg(size=2048):
@@ -211,6 +213,62 @@ class OfflineDeliveryTests(unittest.TestCase):
             for forbidden in ('PRIVATE', str(self.home), 'download-', '<script', 'client.apk'):
                 self.assertNotIn(forbidden, doc)
         self.assertIn("default-src 'none'", guide_html)
+
+    def test_compatible_delivery_guides_and_verification_bind_every_variant(self):
+        self.archives.update(add_compatible(self.manifest, self.downloads))
+        made = self.create_sample(*reversed(self.archives), via_app=True)
+        self.assertEqual(made['cores']['platforms'], list(kit.PLATFORMS + dist.COMPATIBLE_TARGETS))
+        report = self.cli('verify-delivery', '--delivery', self.delivery, '--app-sha256', self.app_sha,
+                          '--details', via_app=True)
+        self.assertTrue(report['ok'])
+        self.assertEqual(report['components']['cores'], {key: 'matches_pin' for key in self.archives})
+        for name in (delivery_mod.GUIDE_TEXT, delivery_mod.GUIDE_HTML):
+            text = html.unescape((self.delivery / name).read_text(encoding='utf-8'))
+            self.assertEqual(text.count('delivery-signature verify'), 2)
+            self.assertEqual(text.count('--cpu standard'), 2)
+            self.assertEqual(text.count('vpn --cpu compatible'), 6)
+            for target in dist.COMPATIBLE_TARGETS:
+                archive = kit._kit_pins()[target].archive
+                self.assertEqual(text.count(f'--archive "<delivery-dir>/cores/{archive}"'), 2)
+        cores = self.delivery / 'cores'
+        archive = cores / f'mihomo-linux-amd64-compatible-{VERSION}.gz'
+        archive.write_bytes(self.archives['linux-amd64'].read_bytes())
+        result = self.assert_verify_refused('archive_mismatch')
+        self.assertEqual(result['components']['cores']['linux-amd64-compatible'], 'archive_mismatch')
+        with patch.object(dist, 'install', side_effect=AssertionError('incomplete kit')):
+            self.assertEqual(self.cli('install', '--kit', cores, '--data', self.home / 'data',
+                                      '--cpu', 'standard', via_app=True)['code'], 'archive_mismatch')
+        archive.unlink()
+        result = self.assert_verify_refused('listing_mismatch')
+        self.assertEqual(result['components']['cores']['linux-amd64-compatible'], 'missing')
+
+    def test_only_compatible_guide_offers_no_standard_install(self):
+        self.archives.update(add_compatible(self.manifest, self.downloads))
+        target = 'windows-amd64-compatible'
+        self.assertTrue(self.create_sample(target, via_app=True)['ok'])
+        for name in (delivery_mod.GUIDE_TEXT, delivery_mod.GUIDE_HTML):
+            text = html.unescape((self.delivery / name).read_text(encoding='utf-8'))
+            self.assertEqual(text.count('vpn --cpu compatible'), 2)
+            self.assertNotIn('install --kit', text)
+            self.assertNotIn('linux-amd64', text)
+        self.target.return_value = 'windows-amd64'
+        data = self.home / 'data'
+        line = next(line for line in text.splitlines() if 'vpn --cpu compatible' in line)
+        argv = shlex.split(line)
+        self.assertEqual(argv[:4], ['python', '-m', 'proxy_workbench', 'vpn'])
+        paths = {'<delivery-dir>': self.delivery, '<data-dir>': data}
+        for placeholder, path in paths.items():
+            argv = [arg.replace(placeholder, str(path)) for arg in argv]
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(app.main(argv[3:]), 0)
+        self.assertEqual(json.loads(output.getvalue())['cpu'], 'compatible')
+        self.assertEqual(dist.resolve(data).read_bytes(), body(target))
+        data = self.home / 'offline install'
+        result = self.cli('install', '--kit', self.delivery / 'cores', '--data', data,
+                          '--cpu', 'compatible', via_app=True)
+        self.assertTrue(result['ok'])
+        self.assertEqual(dist.resolve(data).read_bytes(), body(target))
 
     def test_independent_cli_sha256_is_sole_trust_anchor(self):
         self.create_sample('linux-amd64')

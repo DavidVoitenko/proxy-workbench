@@ -18,7 +18,7 @@ Integration interface (all paths are local; results contain no paths):
   or contained binary whose size or SHA-256 differs from the packaged pins.
   With ``details=True``, a stable but incomplete kit returns a per-component
   report with ``ok=False``. An unsafe or changing folder still raises.
-* ``install(kit, data) -> dict`` verifies the kit, then passes this
+* ``install(kit, data, *, cpu=None) -> dict`` verifies the kit, then passes this
   computer's archive to ``vpn_distribution.install``, which checks it again.
 
 By default each function returns ``{"ok": True, "code": "ok", ...}`` or
@@ -30,7 +30,6 @@ from __future__ import annotations
 from contextlib import ExitStack, contextmanager, suppress
 import hashlib
 import io
-from itertools import combinations
 import json
 import os
 from pathlib import Path
@@ -52,10 +51,10 @@ class _Discard:
         return len(block)
 
 
-def _current(*, app_sha256=None):
+def _current(*, app_sha256=None, targets=PLATFORMS):
     """Current packaged pin for each allowed platform. Retired pins are excluded."""
     pins = {}
-    for target in PLATFORMS:
+    for target in targets:
         versions = dist._pins(target)
         if any(app_sha256 in (v.archive_sha256, v.sha256) for v in versions.values()):
             raise VpnError('app_matches_core')
@@ -66,6 +65,19 @@ def _current(*, app_sha256=None):
     if len({pin.version for pin in pins.values()}) != 1 or len({pin.archive for pin in pins.values()}) != len(pins):
         raise VpnError('invalid_manifest')
     return pins
+
+
+def _kit_pins(*, app_sha256=None):
+    """Additional builds are opt-in for callers. Keep the six-platform API unchanged."""
+    pins = _current(app_sha256=app_sha256, targets=PLATFORMS + dist.compatible_targets())
+    if len({pin.archive_sha256 for pin in pins.values()}) != len(pins):
+        raise VpnError('invalid_manifest')
+    return pins
+
+
+def _compatible_command(pin, folder):
+    return ('python -m proxy_workbench vpn --cpu compatible --data "<data-dir>" '
+            f'--archive "{folder}/{pin.archive}"')
 
 
 def _listing(pins):
@@ -97,6 +109,11 @@ def _listing(pins):
             f'Program SHA-256: {pin.sha256}' + (f' ({pin.member})' if pin.member else ''),
             f'Official download: {_REPOSITORY}/releases/download/{pin.version}/{pin.archive}',
         ]
+        if pin.target in dist.COMPATIBLE_TARGETS:
+            lines += [
+                'Only for this OS on Intel/AMD x86-64. Verify the whole kit first. Replace both paths.',
+                _compatible_command(pin, '<kit-dir>'),
+            ]
     return ('\n'.join(lines) + '\n').encode('ascii')
 
 
@@ -162,18 +179,18 @@ def _listed_platforms(folder, pins):
         if info.st_size > _LISTING_LIMIT:
             raise VpnError('listing_mismatch')
         raw = stream.read(_LISTING_LIMIT + 1)
-    # Six supported platforms give just 63 nonempty subsets.
-    for count in range(1, len(pins) + 1):
-        for subset in combinations(pins.values(), count):
-            if raw == _listing(subset):
-                return [pin.target for pin in subset]
+    # Match only known, complete markers to avoid enumerating every possible
+    # subset. The entire listing must still match our canonical bytes.
+    subset = [pin for pin in pins.values() if f'\nPlatform: {pin.target}\n'.encode('ascii') in raw]
+    if subset and raw == _listing(subset):
+        return [pin.target for pin in subset]
     raise VpnError('listing_mismatch')
 
 
 def verify(kit: Path, *, details=False) -> dict:
     """Check all components against packaged pins. Only a complete kit can return ok=True."""
     with _errors('kit_unavailable'):
-        pins = _current()
+        pins = _kit_pins()
         allowed = {pin.archive for pin in pins.values()} | {LISTING}
         folder = dist._local(kit)
         before = _folder(folder)
@@ -350,10 +367,10 @@ def _write_new(path, content, stage):
 def create(kit: Path, archives) -> dict:
     """Copy the owner's verified official archives into a new kit folder."""
     archives = list(archives)
-    if not 0 < len(archives) <= len(PLATFORMS):
+    pins = _kit_pins()
+    if not 0 < len(archives) <= len(pins):
         raise VpnError('choose_archives')
     with _errors('archive_unavailable'):
-        pins = _current()
         chosen = {}
         for source in archives:
             path = dist._local(source)
@@ -370,7 +387,7 @@ def create(kit: Path, archives) -> dict:
                 raise VpnError('duplicate_platform')
             _check_binary(content, pin)
             chosen[pin.target] = (pin, content)
-    ordered = [chosen[target] for target in PLATFORMS if target in chosen]
+    ordered = [chosen[target] for target in pins if target in chosen]
     with _errors('destination_unavailable'):
         target = dist._local(kit)
         parent_info = _folder(target.parent)
@@ -386,21 +403,35 @@ def create(kit: Path, archives) -> dict:
         return result
 
 
-def install(kit: Path, data: Path) -> dict:
+def install(kit: Path, data: Path, *, cpu=None) -> dict:
     """Verify the whole kit, then install this computer's archive into ``data``."""
     checked = verify(kit)
     with _errors('kit_unavailable'):
         target = dist._target()
+        if cpu not in (None, 'standard', 'compatible'):
+            raise VpnError('invalid_arguments')
+        selected = cpu
+        if selected is None and target + '-compatible' in dist.COMPATIBLE_TARGETS:
+            state = dist.status(data)
+            if state['platform'] != target:
+                raise VpnError('changed_file')
+            selected = state.get('cpu')
+        if selected == 'compatible':
+            target += '-compatible'
+            if target not in dist.COMPATIBLE_TARGETS:
+                raise VpnError('unsupported_platform')
         if target not in checked['platforms']:
             raise VpnError('platform_not_in_kit')
-        pin = _current()[target]
+        pin = _kit_pins().get(target)
+        if pin is None:
+            raise VpnError('invalid_manifest')
         path = dist._local(kit) / pin.archive
         try:
             path.lstat()
         except FileNotFoundError:
             raise VpnError('platform_not_in_kit') from None
     # vpn_distribution re-reads the file and checks size and SHA-256 again.
-    return dist.install(data, archive=path)
+    return dist.install(data, archive=path, cpu=cpu)
 
 
 def verify_portable(app: Path, app_sha256: str) -> dict:
@@ -446,6 +477,8 @@ def _parser():
     setup = commands.add_parser('install', allow_abbrev=False)
     setup.add_argument('--kit', required=True, type=Path)
     setup.add_argument('--data', required=True, type=Path)
+    setup.add_argument('--cpu', choices=('standard', 'compatible'),
+                       help='choose the build for this OS (compatible requires Intel/AMD x86-64)')
 
     portable = commands.add_parser('verify-portable', allow_abbrev=False)
     portable.add_argument('--app', required=True, type=Path)
@@ -497,7 +530,7 @@ def main(argv=None):
         elif args.command == 'verify':
             result = verify(args.kit, details=args.details)
         elif args.command == 'install':
-            result = install(args.kit, args.data)
+            result = install(args.kit, args.data, cpu=args.cpu)
         elif args.command == 'verify-portable':
             result = dict(ok=True, code='ok', portable_zip=verify_portable(args.app, args.app_sha256))
         elif args.command == 'create-delivery':

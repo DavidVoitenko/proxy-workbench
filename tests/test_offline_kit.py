@@ -39,6 +39,23 @@ def pack(target, binary=None):
     return gzip.compress(binary, mtime=0)
 
 
+def add_compatible(manifest, directory):
+    data = json.loads(manifest.read_bytes())
+    pins = data['compatible'] = {}
+    paths = {}
+    for target in dist.COMPATIBLE_TARGETS:
+        raw = pack(target)
+        binary = body(target)
+        member = f'mihomo-{target}.exe' if target.startswith('windows-') else None
+        name = f'mihomo-{target}-{VERSION}.' + ('zip' if member else 'gz')
+        pins[target] = dict(archive=name, archive_size=len(raw), archive_sha256=sha(raw),
+                            member=member, size=len(binary), sha256=sha(binary))
+        paths[target] = directory / f'download-{target}.bin'
+        paths[target].write_bytes(raw)
+    manifest.write_text(json.dumps(data), encoding='utf-8')
+    return paths
+
+
 @unittest.skipIf(os.name == 'nt' and sys.version_info < (3, 13), 'requires private Windows mkdir support')
 class OfflineKit(unittest.TestCase):
     def setUp(self):
@@ -235,6 +252,60 @@ class OfflineKit(unittest.TestCase):
         with patch.object(dist, 'install', side_effect=AssertionError('unverified kit')):
             self.assertEqual(self.cli('install', '--kit', self.kit, '--data', data)['code'], 'unexpected_file')
         self.http.assert_not_called()
+
+    def test_mixed_kit_selects_exact_build_and_preserves_existing_choice(self):
+        self.archives.update(add_compatible(self.manifest, self.downloads))
+        made = self.cli('create', '--kit', self.kit, *reversed(self.archives.values()))
+        self.assertEqual(made['platforms'], list(kit.PLATFORMS + dist.COMPATIBLE_TARGETS))
+        self.assertEqual(self.cli('verify', '--kit', self.kit), made)
+        for target in dist.COMPATIBLE_TARGETS:
+            base = self.target.return_value = target.removesuffix('-compatible')
+            data = self.home / base
+            args = ('install', '--kit', self.kit, '--data', data)
+            self.assertTrue(self.cli(*args)['ok'])
+            self.assertEqual(dist.resolve(data).read_bytes(), body(base))
+            chosen = self.cli(*args, '--cpu', 'compatible')
+            self.assertEqual((chosen['platform'], chosen['cpu']), (base, 'compatible'))
+            self.assertEqual(dist.resolve(data).read_bytes(), body(target))
+            self.assertEqual(self.cli(*args)['cpu'], 'compatible')
+            self.assertEqual(dist.resolve(data).read_bytes(), body(target))
+            self.assertTrue(self.cli(*args, '--cpu', 'standard')['ok'])
+            self.assertEqual(dist.resolve(data).read_bytes(), body(base))
+
+    def test_compatible_kit_requires_matching_platform_and_choice(self):
+        extra = add_compatible(self.manifest, self.downloads)
+        source = extra['linux-amd64-compatible']
+        self.assertEqual(self.cli('create', '--kit', self.kit, source, source)['code'], 'duplicate_platform')
+        self.assertTrue(self.cli('create', '--kit', self.kit, source)['ok'])
+        data = self.home / 'data'
+        args = ('install', '--kit', self.kit, '--data', data)
+        with patch.object(dist, 'install', side_effect=AssertionError('wrong archive')):
+            self.assertEqual(self.cli(*args)['code'], 'platform_not_in_kit')
+            self.assertEqual(self.cli(*args, '--cpu', 'standard')['code'], 'platform_not_in_kit')
+            self.target.return_value = 'darwin-amd64'
+            self.assertEqual(self.cli(*args, '--cpu', 'compatible')['code'], 'platform_not_in_kit')
+            self.target.return_value = 'linux-arm64'
+            self.assertEqual(self.cli(*args, '--cpu', 'compatible')['code'], 'unsupported_platform')
+        self.assertFalse(data.exists())
+        self.target.return_value = 'linux-amd64'
+        self.assertEqual(self.cli(*args, '--cpu', 'compatible')['cpu'], 'compatible')
+        standard = self.home / 'standard-only'
+        self.assertTrue(self.cli('create', '--kit', standard, self.archives['linux-amd64'])['ok'])
+        self.assertEqual(self.cli('install', '--kit', standard, '--data', data)['code'], 'platform_not_in_kit')
+        self.assertEqual(dist.resolve(data).read_bytes(), body('linux-amd64-compatible'))
+
+    def test_ambiguous_packaged_archive_or_wrong_program_stops_creation(self):
+        extra = add_compatible(self.manifest, self.downloads)
+        target = 'linux-amd64-compatible'
+        data = json.loads(self.manifest.read_bytes())
+        pin = data['compatible'][target]
+        pin['sha256'] = '0' * 64
+        self.manifest.write_text(json.dumps(data), encoding='utf-8')
+        self.assertEqual(self.cli('create', '--kit', self.kit, extra[target])['code'], 'binary_mismatch')
+        pin['archive_sha256'] = data['targets']['linux-amd64']['archive_sha256']
+        self.manifest.write_text(json.dumps(data), encoding='utf-8')
+        self.assertEqual(self.cli('create', '--kit', self.kit, extra[target])['code'], 'invalid_manifest')
+        self.assertFalse(self.kit.exists())
 
     def test_platform_whitelist_and_invalid_arguments(self):
         targets = json.loads(self.manifest.read_text(encoding='utf-8'))

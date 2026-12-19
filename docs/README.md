@@ -116,6 +116,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Confirm recovery without restoring twice | [Verify the source and restored database](storage.md#verify-an-existing-restore) |
 | Repeat only affected checks after a service error | [Approve a bounded retry with the local API](outage-retry.md#retry-from-the-local-api) |
 | Install Mihomo on an older x86-64 CPU | [Choose, check or switch the CPU build](vpn-distribution.md#older-intel-or-amd-computers) |
+| Deliver both CPU builds together | [Prepare an offline kit for older Intel and AMD systems](offline-kit.md#carry-a-compatible-build-for-an-older-intel-or-amd-computer) |
 | Check a personal subscription | [Export split routes](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli) · [Linux test with private publishers](personal-nodes.md#linux-test-with-private-publishers) |
 | Investigate an interrupted write | [Check private records](update-preflight.md#check-what-happened-to-private-data) · [Check a saved GitHub branch](export-events.md#recover-a-lost-github-branch-reply) |
 | Upload a TXT without manual splitting | [Stage the files, resume and obtain IDs](api.md#stage-files-from-the-terminal) · [When the next result appears](run-stream-recovery.md#когда-видны-первые-результаты) |
