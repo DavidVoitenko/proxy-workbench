@@ -285,8 +285,9 @@ Mobile data charges can apply. No IP rotation, tethering or root is involved.
    after `--phone-port`, followed by a fresh session
    password. Keep the password private. If confirmation times out,
    [review the service again](#after-a-mobile-interruption).
-3. For one HTTPS check, use [a temporary forward](#check-with-a-temporary-usb-forward)
-   and skip the manual ADB commands below. To manage your own forward
+3. For one HTTPS check, use a temporary forward in
+   [Desktop](#check-with-a-temporary-usb-forward-in-desktop) or
+   [the CLI](#check-with-a-temporary-usb-forward) and skip the manual ADB commands below. To manage your own forward
    instead, replace `SERIAL` and `PHONE_PORT` with the USB serial and
    the port displayed on the phone.
 
@@ -428,6 +429,71 @@ tapping **Остановить** and pressing Home each closed an active transfe
 Cancelling the new session kept the proxy off. The traffic cap cut short
 a 10 MiB transfer. These checks used test certificates and no external network.
 Physical USB, SIM service and carrier behavior remain untested.
+
+### Check with a temporary USB forward in Desktop
+
+This source-checkout option starts **off**. Use a regular macOS or Linux
+account, the running Desktop app and its own local data folder. The folder
+must be yours and other accounts must not have write access. Desktop and
+the CLI need the same account. On Windows or if the local profile cannot
+be verified, use the [CLI check](#check-with-a-temporary-usb-forward) or
+[verify a manual forward](#verify-a-manual-forward-in-desktop).
+
+1. Complete [steps 1–2](#mobile-proxy-over-usb). Leave Android open with
+   mobile data active and the existing local ADB server running. In Desktop
+   open **Sources**, enable **Show VPN setup for this session** if needed
+   and open **Check Android over USB**. Choose **Use a temporary USB forward**.
+2. On this computer, in a private terminal, replace `PROFILE` with the
+   absolute path of the running Desktop data folder. Use the absolute path
+   of your trusted local platform-tools executable and its independently
+   verified SHA-256 (64 lowercase hexadecimal characters). Use a regular
+   executable file without symbolic links, hard links or group/other write
+   access. Substitute the exact USB serial, **phone** port and the service
+   you approved on the phone. These arguments can appear in process lists
+   and shell history.
+
+   ```sh
+   proxy-workbench trusted-networks android-usb \
+     --allow-desktop-once "/absolute/path/to/PROFILE" \
+     --adb "/absolute/path/to/platform-tools/adb" --adb-sha256 SHA256 \
+     --serial SERIAL --phone-port PHONE_PORT --host HOSTNAME --address PUBLIC_IPV4 \
+     --confirm-forward --confirm-owned-service
+   ```
+
+3. The command checks the file and prints a private 32-character
+   `desktop_code`. It runs no ADB command and needs no phone password.
+   In Desktop enter that code, the same hostname and IPv4, and the
+   43-character password shown on Android. Keep both secrets out of logs
+   and command lines. Select **Check once** within five minutes of issuing
+   the code, while the phone session is still valid.
+4. Confirm the temporary forward only if the displayed phone port matches.
+   Then verify your service name and public IPv4 and approve **one**
+   HTTPS `HEAD /` on port 443. Declining either prompt spends the reviewed
+   code without starting ADB. A fresh code replaces the previous approval.
+   A restart, expired code or changed executable requires a fresh approval.
+5. The guard checks the SHA-256 again as it makes a private executable copy,
+   verifies the physical USB transport and allocates its own local port.
+   Desktop shows the HTTP result and elapsed time after cleanup. **Temporary
+   forward removed** confirms removal. **Cancel** requests cancellation,
+   which may arrive after the service received the request. Wait for
+   cleanup and stop the phone session. Turn off USB debugging when done.
+
+The local profile holds at most one encrypted approval in
+`.android-usb.once`. A successful review consumes it. An unused expired
+record may remain until replaced. Neither secret is saved in the profile.
+The page cannot choose the executable, serial or port. The check uses the
+[same pairing, TLS and redirect rules](#verify-a-forward-from-the-computer)
+as the CLI. There are no automatic checks or retries.
+
+If cleanup is uncertain or Desktop closes during a check, stop Android's
+session, wait a few seconds and inspect `adb forward --list`. Remove only
+your own leftover mapping as in step 4 of the USB setup. If you need to
+retry, recheck the cable, local ADB server, USB authorization, phone limits
+and service details. Use a new code and the current phone password.
+
+[Desktop tests](../tests/test_android_usb_desktop179.py) use Chrome, a
+simulated ADB executable and loopback TLS. They do not test physical USB,
+a real ADB server or carrier service.
 
 ### Verify a manual forward in Desktop
 

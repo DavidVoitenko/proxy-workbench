@@ -363,7 +363,7 @@ class _PortLimit(_NetworkLimit):
 class _Panel:
     def __init__(self, app, *, preview=None):
         self.app = app
-        self.usb = DesktopCheck()
+        self.usb = DesktopCheck(Path(app.data))
         self.modems = DesktopModems()
         self.preview = app.vpn_preview if preview is None else preview
         self.guard = self.preview.delivery
@@ -1317,7 +1317,7 @@ def action(app, payload):
         if panel.stop.is_set() or panel.preview.closed or sys.platform != 'linux':
             raise VpnError('unavailable')
         return panel.modems.action(payload)
-    if payload['action'] in ('usb-review', 'usb-check', 'usb-cancel'):
+    if payload['action'] in ('usb-review', 'usb-check', 'usb-cancel', 'usb-forward-review', 'usb-forward-check'):
         if panel.stop.is_set() or panel.preview.closed:
             raise VpnError('unavailable')
         return panel.usb.action(payload)

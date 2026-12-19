@@ -751,7 +751,7 @@ def main(argv=None, *, stdin=None, stdout=None):
             from . import android_usb
             result = android_usb.check(args, stdin)
             _emit(stdout, dict(result, command='android-usb', applied=False))
-            return 0 if result['outcome'] == 'passed' else 1
+            return 0 if result['outcome'] in ('passed', 'approved') else 1
         if args.command == 'modems':
             if (args.preflight is not None or args.start_ports is not None or args.require_review or args.watch_profile
                     or args.confirm_owned_service

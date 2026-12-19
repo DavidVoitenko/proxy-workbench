@@ -1,7 +1,8 @@
 """One temporary, transport-pinned ADB forward for the Android USB check."""
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
+import json
 import os
 from pathlib import Path
 import re
@@ -23,6 +24,27 @@ def validate(adb, serial, confirmed):
         raise VpnError('invalid_usb_serial')
     if not adb or not adb.is_absolute() or adb.name != ('adb.exe' if os.name == 'nt' else 'adb'):
         raise VpnError('invalid_tool_location')
+
+
+def verify_adb(path, digest, output=None):
+    """Check the selected local executable, optionally copying the exact verified bytes."""
+    from .offline_delivery import _file_stamp
+    from .vpn_lab_inputs import _local_volume
+
+    try:
+        if (sys.platform not in ('darwin', 'linux') or not os.getuid() or os.getuid() != os.geteuid()
+                or not path.is_absolute() or path.name != 'adb' or not str(path).isprintable()
+                or not re.fullmatch('[a-f0-9]{64}', digest)):
+            raise ValueError
+        with files._read(files._local(path), private=False) as (source, info):
+            if (info.st_uid not in (0, os.geteuid()) or info.st_mode & 0o6022
+                    or not 0 < info.st_size <= 128 << 20 or not os.access(path, os.X_OK)
+                    or not _local_volume(source.fileno())):
+                raise ValueError
+            files._verify(source, info.st_size, digest, 'android_tools_changed', output)
+            return _file_stamp(info)
+    except (OSError, ValueError, TypeError, AttributeError):
+        raise VpnError('android_tools_changed') from None
 
 
 def _device(tools, serial, expected=None):
@@ -81,6 +103,17 @@ def _owned(args):
         files._safe(adb.lstat(), private=False)
         if not os.access(adb, os.X_OK):
             raise VpnError('android_tools_unavailable')
+        if getattr(args, 'adb_sha256', None) is not None:
+            # Never exec by looking up the reviewed source path again. The
+            # private copy also keeps cleanup independent of later updates.
+            from .vpn_lab_inputs import _directory
+            directory = files._local(Path(tmp).resolve())
+            with ExitStack() as stack:
+                folder = _directory(directory, stack)
+                fd = os.open('adb', os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o500, dir_fd=folder)
+                with os.fdopen(fd, 'wb') as output:
+                    verify_adb(adb, args.adb_sha256, output)
+            adb = directory / 'adb'
         # Reuse the isolated runner and local server protocol check. No
         # inherited server address, password pipe, vendor keys or serial.
         tools = mobile_install._Tools(Path(tmp).resolve(), {'adb': adb})
@@ -117,13 +150,27 @@ def _owned(args):
 
 def worker(argv):
     """Own the ADB allocation until the caller closes its private pipe, even on a crash."""
-    if len(argv) != 4 or argv[0] != '--confirm-forward' or not re.fullmatch('[1-9][0-9]{3,4}', argv[3]):
-        return 2
-    args = SimpleNamespace(adb=Path(argv[1]), serial=argv[2], phone_port=int(argv[3]))
-    if (not 1024 <= args.phone_port <= 65535
-            or not all(stat.S_ISFIFO(os.fstat(fd).st_mode) for fd in (0, 1))
-            or sys.stdin.buffer.read(1) != b'F'):
-        return 2
+    if argv == ['--desktop-once']:
+        if not all(stat.S_ISFIFO(os.fstat(fd).st_mode) for fd in (0, 1)):
+            return 2
+        try:
+            raw = sys.stdin.buffer.readline(16384)
+            path, serial, port, digest = json.loads(raw)
+            if (not raw.endswith(b'\n') or type(path) is not str or type(serial) is not str
+                    or type(port) is not int or not 1024 <= port <= 65535
+                    or type(digest) is not str or not re.fullmatch('[a-f0-9]{64}', digest)):
+                return 2
+            args = SimpleNamespace(adb=Path(path), serial=serial, phone_port=port, adb_sha256=digest)
+        except (ValueError, TypeError, RecursionError):
+            return 2
+    else:
+        if len(argv) != 4 or argv[0] != '--confirm-forward' or not re.fullmatch('[1-9][0-9]{3,4}', argv[3]):
+            return 2
+        args = SimpleNamespace(adb=Path(argv[1]), serial=argv[2], phone_port=int(argv[3]))
+        if (not 1024 <= args.phone_port <= 65535
+                or not all(stat.S_ISFIFO(os.fstat(fd).st_mode) for fd in (0, 1))
+                or sys.stdin.buffer.read(1) != b'F'):
+            return 2
     announced = False
     try:
         validate(args.adb, args.serial, True)
@@ -155,7 +202,12 @@ def temporary(args):
     else:
         command = [sys.executable, '-B', '-m', 'proxy_workbench.android_usb_forward']
         directory = paths.PACKAGE.parent
-    command.extend(['--confirm-forward', str(args.adb), args.serial, str(args.phone_port)])
+    if getattr(args, 'adb_sha256', None) is not None:
+        command.append('--desktop-once')
+        request = json.dumps([str(args.adb), args.serial, args.phone_port, args.adb_sha256]).encode('ascii') + b'\n'
+    else:
+        command.extend(['--confirm-forward', str(args.adb), args.serial, str(args.phone_port)])
+        request = b'F'
     try:
         child = subprocess.Popen(command, cwd=directory, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                  stderr=subprocess.DEVNULL, close_fds=True, bufsize=0, **options)
@@ -163,7 +215,8 @@ def temporary(args):
         raise VpnError('android_tools_unavailable') from None
     with child:
         try:
-            child.stdin.write(b'F')
+            if child.stdin.write(request) != len(request):
+                raise VpnError('usb_forward_unconfirmed')
             answer = child.stdout.readline(96)
         except OSError:
             raise VpnError('usb_forward_unconfirmed') from None
