@@ -42,7 +42,7 @@ _TOOLS = {
     'verify-release/save': '--commit= --proof= --json',
     'verify-release/check': '--commit= --proof= --proof-sha256= --file= --checksums= --platform= --subset --json',
     'wireguard-profile': '--conf= --stdin --register-nm --connect-nm= --disconnect-nm= --export-nm= --nm-user= --confirm=',
-    'vpn': '--data= --archive= --move-from-intel= --repair= --download --mirror= --status --inventory --rollback',
+    'vpn': '--data= --archive= --move-from-intel= --repair= --download --cpu= --mirror= --status --inventory --rollback',
     'vpn-leaks': '--before= --after= --policy= --webrtc-before= --webrtc-after= --timezone',
     'history-snapshots': '--point= --keep-latest= --pin= --retired= --budget-bytes=',
     'invite-guides': '--data= --install=',
@@ -282,6 +282,7 @@ def _grammar(names):
         table[f'value/{path}/--group'] = names.get('groups', ())
     table['value/group-plan/export/--tag'] = names.get('tags', ())
     table['value/home-metrics/--format'] = home_metrics.OUTPUT_FILES.keys()
+    table['value/vpn/--cpu'] = ['standard', 'compatible']
     table['value/vpn-conflicts/--format'] = ['auto', 'json', *(k for k in vpn_conflicts.FORMATS if k != 'records')]
     table['value/vpn-conflicts/--lang'] = vpn_conflicts.LANGUAGES
     from . import release_provenance

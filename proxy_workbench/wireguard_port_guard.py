@@ -20,6 +20,30 @@ def _check_pipe(fd):
     return info
 
 
+# Also used by vpn_distribution. The standalone guard starts with
+# -I -S, so this native host check must depend only on the standard library.
+def mac_translation():
+    """Only a kernel-confirmed Rosetta process should switch core architectures."""
+    import ctypes
+    import errno
+
+    try:
+        query = ctypes.CDLL(None, use_errno=True).sysctlbyname
+        query.argtypes = [ctypes.c_char_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_size_t),
+                          ctypes.c_void_p, ctypes.c_size_t]
+        query.restype = ctypes.c_int
+        flag = ctypes.c_int()
+        size = ctypes.c_size_t(ctypes.sizeof(flag))
+        if query(b'sysctl.proc_translated', ctypes.byref(flag), ctypes.byref(size), None, 0) == 0:
+            if size.value == ctypes.sizeof(flag) and flag.value in (0, 1):
+                return bool(flag.value)
+        elif ctypes.get_errno() == errno.ENOENT:
+            return False  # Intel systems without the Rosetta flag.
+    except (AttributeError, OSError):
+        pass
+    return None
+
+
 def _staged_core(directory):
     if (not re.fullmatch(r'member-[a-z0-9_]{8}', directory.name)
             or not re.fullmatch(r'pwb-wg-[a-z0-9_]{8}', directory.parent.name)):
@@ -31,6 +55,12 @@ def _staged_core(directory):
             raise ValueError
     machine = platform.machine().lower()
     arch = {'aarch64': 'arm64', 'x86_64': 'amd64'}.get(machine, machine)
+    if sys.platform == 'darwin' and arch == 'amd64':
+        translated = mac_translation()
+        if translated is None:
+            raise ValueError
+        if translated:
+            arch = 'arm64'
     target = sys.platform + '-' + arch
     manifest = json.loads(Path(__file__).with_name('vpn-cores.json').read_bytes())
     # The worker takes no executable path or digest from the caller.
@@ -39,6 +69,10 @@ def _staged_core(directory):
         if entry and target in entry['targets']:
             pin = entry['targets'][target]
             pins.add((pin['size'], pin['sha256']))
+            if arch == 'amd64' and 'compatible' in entry:
+                other = entry['compatible'].get(target + '-compatible')
+                if other is not None:
+                    pins.add((other['size'], other['sha256']))
     core = directory.parent / 'core'
     fd = os.open(core, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
     with os.fdopen(fd, 'rb') as binary:

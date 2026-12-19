@@ -247,9 +247,15 @@ def pinned_core_digests(path=CORE_PINS):
     except (OSError, ValueError):
         return frozenset()
     found = set()
-    for target in (pins.get('targets') or {}).values() if isinstance(pins, dict) else ():
-        if isinstance(target, dict):
-            found.update(str(target.get(key, '')).lower() for key in ('sha256', 'archive_sha256'))
+    for release in (pins, pins.get('previous')) if isinstance(pins, dict) else ():
+        if not isinstance(release, dict):
+            continue
+        for key in ('targets', 'compatible'):
+            targets = release.get(key)
+            if isinstance(targets, dict):
+                for target in targets.values():
+                    if isinstance(target, dict):
+                        found.update(str(target.get(k, '')).lower() for k in ('sha256', 'archive_sha256'))
     return frozenset(digest for digest in found if SHA256_RE.fullmatch(digest))
 
 

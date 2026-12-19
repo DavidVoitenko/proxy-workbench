@@ -88,6 +88,8 @@ def plan(profile, output, data, *, confirm_owner, confirm=None, confirm_ipv6=Fal
         "firewall_verified": False,
         "sha256": hashes,
     }
+    if review['target'] == 'darwin-amd64' and path.name == f'mihomo-darwin-amd64-compatible-{version}':
+        review['cpu'] = 'compatible'
     if confirm_ipv6:
         review.update(IPV6_PROFILE)
     digest = hashlib.sha256(b"proxy-workbench/mac-service/v1")

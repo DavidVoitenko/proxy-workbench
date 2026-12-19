@@ -532,6 +532,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 **После 3.2.0, в исходниках.** Перед установкой [регионального пакета](region-presets.md#import-a-signed-regional-update-in-desktop) проверьте, для каких подписок обновление приостановится или потребуется новое измерение DNS. В Windows [`app-routes run-windows`](app-routes-windows.md#один-https-запрос-из-дочернего-python) предназначена для одного согласованного HTTPS-запроса из дочернего Python. Нативный запуск Windows ещё не проверен.
 
+**После 3.2.0, в исходниках.** Если на старом x86‑64 ядро требует поддержку v3, [выберите совместимый архив](vpn-distribution.md#older-intel-or-amd-computers) командой `vpn --cpu compatible --archive ФАЙЛ`. Для возврата укажите `--cpu standard`. При обновлении выбор сохраняется.
+
 **После 3.2.0, в исходниках.** На Mac с чипом M используйте ядро ARM64 даже под Rosetta. [Помощник проверяет ту же архитектуру](vpn-helper.md#check-the-installed-core). Если `vpn --inventory` сообщает о прежнем выборе Intel, [перейдите на родное ядро](vpn-distribution.md#move-a-previous-intel-selection-to-apple-silicon) командой `vpn --data DIR --move-from-intel ARCHIVE`. Перед запуском Desktop проверьте статус.
 
 **После 3.2.0, в исходниках.** Для действующей подписки sing-box в macOS 26 и новее или Linux (ARM64 и x86-64) [установите утверждённое ядро локально](vpn-subscription.md#check-the-installed-sing-box-core-from-desktop). Выберите «Сверить установленный sing-box». Перед закреплением версии подтвердите офлайн-проверку всего профиля. Если устройство только что получило профиль, Desktop на каждом этапе ждёт освобождения журнала до 100 мс. Если приложение всё ещё занято, обновите список устройств и повторите сверку.
