@@ -305,19 +305,6 @@ def _retention_targets(conn, policy, now):
                                  for table, (blockers, rows) in blocked.items()), total
 
 
-#: Source generations kept per source, entries included.  Every reader needs
-#: only the newest one -- the contribution/overlap views read the active
-#: generation, a 304 re-applies the last good one -- so a short history is kept
-#: for the cache view and nothing older: one generation of the full catalog is
-#: hundreds of thousands of entry rows, and a watched collection used to add
-#: one per run forever.
-SOURCE_GENERATION_KEEP = 3
-#: Fetch observations kept per source: the detail view shows the last 20.
-SOURCE_OBSERVATION_KEEP = 50
-#: Entry rows deleted per statement, so a prune never holds the write lock long.
-SOURCE_PRUNE_BATCH = 20_000
-
-
 def _excess_source_generations(conn, keep, source_ids=None):
     """Ids of the generations past the newest ``keep`` of each source.
 
@@ -363,6 +350,8 @@ def _excess_source_observations_sql(keep, source_ids=None, held=True):
 
 def source_history_preview(conn, *, keep_generations=None, keep_observations=None, source_ids=None):
     """What :func:`prune_source_history` would delete, counted without deleting."""
+    from .db import SOURCE_GENERATION_KEEP, SOURCE_OBSERVATION_KEEP
+
     keep_generations = SOURCE_GENERATION_KEEP if keep_generations is None else keep_generations
     keep_observations = SOURCE_OBSERVATION_KEEP if keep_observations is None else keep_observations
     result = {"keep_generations": int(keep_generations), "keep_observations": int(keep_observations),
@@ -409,6 +398,8 @@ def prune_source_history(conn, *, keep_generations=None, keep_observations=None,
 
 def _prune_source_history(conn, keep_generations=None, keep_observations=None, source_ids=None,
                           batch=None):
+    from .db import SOURCE_GENERATION_KEEP, SOURCE_OBSERVATION_KEEP, SOURCE_PRUNE_BATCH
+
     # Collection commits in batches. Retention owns a transaction for the entire plan.
     atomic = conn.in_transaction
     keep_generations = SOURCE_GENERATION_KEEP if keep_generations is None else keep_generations

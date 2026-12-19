@@ -106,14 +106,12 @@ from .db_connection import (
     probe, read_header, table_bytes, tables,
 )
 from .db_retention import (
-    SOURCE_GENERATION_KEEP, CleanupPreview, CleanupReport, RetentionPolicy, RetentionPreview,
+    CleanupPreview, CleanupReport, RetentionPolicy, RetentionPreview,
     RetentionReport, apply_retention, cleanup, cleanup_preview, prune_source_history,
     retention_preview, source_history_preview,
     PRESERVED_FILES as PRESERVED_FILES,
     PRESERVED_SECRET_FILES as PRESERVED_SECRET_FILES,
     RETENTION_TIME_COLUMN as RETENTION_TIME_COLUMN,
-    SOURCE_OBSERVATION_KEEP as SOURCE_OBSERVATION_KEEP,
-    SOURCE_PRUNE_BATCH as SOURCE_PRUNE_BATCH,
     _entry_size as _entry_size,
     _excess_source_generations as _excess_source_generations,
     _excess_source_observations_sql as _excess_source_observations_sql,
@@ -169,6 +167,19 @@ SCHEMA_VERSION = 21
 APPLICATION_ID = 0x50574231
 
 _BATCH = 500
+
+
+#: Source generations kept per source, entries included.  Every reader needs
+#: only the newest one -- the contribution/overlap views read the active
+#: generation, a 304 re-applies the last good one -- so a short history is kept
+#: for the cache view and nothing older: one generation of the full catalog is
+#: hundreds of thousands of entry rows, and a watched collection used to add
+#: one per run forever.
+SOURCE_GENERATION_KEEP = 3
+#: Fetch observations kept per source: the detail view shows the last 20.
+SOURCE_OBSERVATION_KEEP = 50
+#: Entry rows deleted per statement, so a prune never holds the write lock long.
+SOURCE_PRUNE_BATCH = 20_000
 
 
 @dataclass(frozen=True)
