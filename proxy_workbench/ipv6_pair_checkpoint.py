@@ -69,15 +69,15 @@ def execute(args, data, entries, configs, rules):
         return report
 
 
-def locked(data, name):
+def locked(data, name, *, existing=False):
     """Serialize resume and offline selection against the same checkpoint."""
     if not ssh_port_saved.NAME.fullmatch(name):
         raise ReferenceError('invalid_checkpoint_name')
-    return _locked_path(data / f'ipv6-site-{name}.json')
+    return _locked_path(data / f'ipv6-site-{name}.json', existing=existing)
 
 
 @contextmanager
-def _locked_path(path):
+def _locked_path(path, *, existing=False):
     data = path.parent
     lock = path.with_suffix('.lock')
     if data.is_symlink():
@@ -86,9 +86,11 @@ def _locked_path(path):
         try:
             info = lock.lstat()
         except FileNotFoundError:
-            pass
+            if existing:
+                raise ReferenceError('not_consecutive' if path.name == _HEAD else 'checkpoint_missing') from None
         else:
             if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                    or existing and os.name == 'nt' and info.st_size == 0
                     or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
                     or os.name != 'nt' and info.st_uid != os.getuid()):
                 raise ReferenceError('unsafe_storage')
@@ -103,13 +105,13 @@ def _locked_path(path):
 
 
 @contextmanager
-def locked_export(data, name, previous):
+def locked_export(data, name, previous, *, existing=False):
     """Keep both files and the order of starts stable through publication."""
     with ExitStack() as stack:
-        paths = [stack.enter_context(locked(data, name))]
+        paths = [stack.enter_context(locked(data, name, existing=existing))]
         if previous is not None:
-            paths.append(stack.enter_context(locked(data, previous)))
-            stack.enter_context(_locked_path(data / _HEAD))
+            paths.append(stack.enter_context(locked(data, previous, existing=existing)))
+            stack.enter_context(_locked_path(data / _HEAD, existing=existing))
         yield paths
 
 
@@ -156,8 +158,12 @@ def inspect_saved(paths, targets, entries):
     for checkpoint in snapshots:
         for row in checkpoint.rows:
             row['inconsistent_times'] = not _ordered(row)
-            if len(snapshots) == 2 and not (row.get('_address') and row.get('_path')):
-                row['_unverified'] = True
+            if len(snapshots) == 2:
+                if not (row.get('_address') and row.get('_path')):
+                    row['_unverified'] = True
+                # Preserve side-specific evidence before verify_network reduces it
+                # to the stricter whole-line decision used by export.
+                row['unverified_sides'] = _unverified(row)
         checkpoint.verify_network()
         if checkpoint.changed:
             raise ReferenceError('network_changed')
