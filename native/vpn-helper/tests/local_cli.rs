@@ -10,8 +10,10 @@ use std::os::unix::net::{UnixDatagram, UnixStream};
 use std::path::Path;
 use std::process::{Child, Command, Output, Stdio};
 use std::time::{Duration, Instant};
-use vpn_helper::KERNEL_PEER_CHECK;
+use vpn_helper::{preflight, KERNEL_PEER_CHECK};
 
+const MAC_COMPATIBLE: u64 = 60890144;
+const LINUX_COMPATIBLE: u64 = 61997182;
 const WAIT: Duration = Duration::from_secs(5);
 const READY: &[u8] = b"1 Running\n2 Running\n3 Running\n";
 
@@ -205,6 +207,7 @@ fn preflight_accepts_no_other_arguments_or_caller_profile() {
         &["--preflight"][..],
         &["--preflight", "relative-core"],
         &["--preflight", "/tmp/missing", "--exec", "other"],
+        &["--preflight", "/tmp/missing", "--cpu", "compatible"],
         &["--preflight", "/tmp/missing", "--sha256", PROFILE_PIN],
         &["--owner-stdin", "--preflight", "/tmp/missing"],
         &[
@@ -229,13 +232,14 @@ fn preflight_wrong_digest_has_no_success_receipt_and_cleans_up() {
     }
     const MAC_ARM: u64 = 56733090;
     const MAC_INTEL: u64 = 60832800;
+    const LINUX_AMD64: u64 = 61939838;
     let size = match (std::env::consts::OS, std::env::consts::ARCH) {
         ("macos", "aarch64") => MAC_ARM,
         #[cfg(target_os = "macos")]
         ("macos", "x86_64") if vpn_helper_peer::rosetta::is_translated().unwrap() => MAC_ARM,
         ("macos", "x86_64") => MAC_INTEL,
         ("linux", "aarch64") => 57344126,
-        ("linux", "x86_64") => 61939838,
+        ("linux", "x86_64") => LINUX_AMD64,
         _ => return,
     };
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("core-{}", std::process::id()));
@@ -269,17 +273,35 @@ fn preflight_wrong_digest_has_no_success_receipt_and_cleans_up() {
     assert_failure(&link, "runtime unavailable");
     assert_failure(&path, "denied");
     assert_eq!(fs::metadata(&path).unwrap().len(), size);
-    #[cfg(target_os = "macos")]
-    {
-        // A core sized for the other Mac architecture must fail at staging.
-        let other = if size == MAC_ARM { MAC_INTEL } else { MAC_ARM };
+    // Only the matching native x86-64 build may reach the supervised hash.
+    // ARM64 and Rosetta must reject both Intel releases before staging.
+    for (length, allowed) in [
+        (MAC_COMPATIBLE, size == MAC_INTEL),
+        (LINUX_COMPATIBLE, size == LINUX_AMD64),
+        (
+            if size == MAC_INTEL {
+                MAC_ARM
+            } else {
+                MAC_INTEL
+            },
+            false,
+        ),
+        (size + 1, false),
+    ] {
         File::options()
             .write(true)
             .open(&path)
             .unwrap()
-            .set_len(other)
+            .set_len(length)
             .unwrap();
-        assert_failure(&path, "runtime unavailable");
+        assert_failure(
+            &path,
+            if allowed {
+                "denied"
+            } else {
+                "runtime unavailable"
+            },
+        );
     }
     fs::remove_file(link).unwrap();
     fs::remove_file(path).unwrap();
@@ -299,4 +321,44 @@ fn installed_core_preflight_confirms_only_after_shutdown() {
     assert!(output.status.success(), "{output:?}");
     assert_eq!(output.stdout, b"Preflight OK\n");
     assert!(output.stderr.is_empty());
+}
+
+#[test]
+#[ignore = "requires the owner-installed pinned Mihomo in VPN_HELPER_TEST_CORE"]
+fn installed_core_preflight_rejects_a_different_build_after_staging() {
+    // Model a substitution between controller and supervisor. Even a valid
+    // image for this host cannot acknowledge Start in the other build's role.
+    let path = std::env::var_os("VPN_HELPER_TEST_CORE").expect("VPN_HELPER_TEST_CORE");
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("swap-{}", std::process::id()));
+    DirBuilder::new().mode(0o700).create(&dir).unwrap();
+    let staged = dir.join(preflight::CORE);
+    let size = fs::copy(path, &staged).unwrap();
+    fs::set_permissions(&staged, Permissions::from_mode(0o500)).unwrap();
+    let role = match size {
+        MAC_COMPATIBLE | LINUX_COMPATIBLE => "vpn_helper_preflight_supervisor_v1",
+        _ => "vpn_helper_compatible_supervisor_v1",
+    };
+    let (mut client, input) = UnixStream::pair().unwrap();
+    let (_control, output) = UnixStream::pair().unwrap();
+    let child = cli()
+        .arg(role)
+        .current_dir(&dir)
+        .stdin(OwnedFd::from(input))
+        .stdout(OwnedFd::from(output))
+        .spawn()
+        .unwrap();
+    client.write_all(&[1]).unwrap();
+    client
+        .write_all(&(preflight::PROFILE.len() as u32).to_be_bytes())
+        .unwrap();
+    client.write_all(preflight::PROFILE).unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(22)))
+        .unwrap();
+    let ack = client.read(&mut [0]);
+    drop(client);
+    let result = finish(child);
+    fs::remove_dir_all(dir).unwrap();
+    assert_eq!(ack.unwrap(), 0);
+    assert_eq!(result.status.code(), Some(76));
 }

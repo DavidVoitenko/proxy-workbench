@@ -152,10 +152,23 @@ connectivity or traffic routing.
 
 **After 3.2.0, from source.** On an Apple silicon Mac use the
 `darwin-arm64` executable even when the helper runs under Rosetta.
-On an Intel Mac use `darwin-amd64`. If Workbench still selects an Intel
-copy on Apple silicon, [move the user installation to ARM64](vpn-distribution.md#move-a-previous-intel-selection-to-apple-silicon)
+If Workbench still selects an Intel copy on Apple silicon,
+[move the user installation to ARM64](vpn-distribution.md#move-a-previous-intel-selection-to-apple-silicon)
 before running the check. This leaves any administrator-installed helper,
 core and Desktop approval unchanged.
+
+On an Intel Mac or x86-64 Linux host, pass the path to the exact build
+you installed. The standard and compatible builds have different pins.
+
+| Host | Standard | Compatible |
+| --- | --- | --- |
+| Intel Mac | `darwin-amd64` | `darwin-amd64-compatible` |
+| Linux x86-64 | `linux-amd64` | `linux-amd64-compatible` |
+
+For older x86-64 processors, select `--cpu compatible` during
+[installation](vpn-distribution.md). The helper takes only the executable
+path for this check. It never switches builds after a failed check.
+Linux ARM64 accepts only `linux-arm64`.
 
 The local controller, worker and [macOS service](#macos-launchd-service)
 use the same size and SHA-256 selection. An x86_64 helper on macOS
@@ -178,9 +191,12 @@ or value stops the core check. The helper never tries the other build.
   registers a pinned snapshot of the HTTP fixture from
   [the core lab](../packaging/vpn_core_lab.py), exported without credentials.
   It uses `http.invalid` and contains no paths, providers or TUN settings.
-  The supervisor and worker inherit this directory. The worker verifies
-  the exact snapshot and hashes the copy before executing `-v`. Only a
-  successful version match allows `-t -d PRIVATE_DIRECTORY -f -`, with
+  The controller uses the checked source length to select one candidate
+  on the host platform. The supervisor and worker inherit this directory
+  and use fixed internal roles for that build. The worker independently
+  checks the host, build and file metadata, verifies the exact snapshot
+  and hashes the copy before executing `-v`. Only a successful version
+  match allows `-t -d PRIVATE_DIRECTORY -f -`, with
   the admitted bytes on standard input. No core diagnostics are relayed.
   The worker checks the copy's identity, permissions and change time around
   both commands. The core receives only private home, cache, config and
@@ -199,10 +215,12 @@ VPN_HELPER_TEST_CORE=/absolute/path/to/mihomo \
 ```
 
 On Apple silicon, both the native and x86_64 helpers passed the ARM64
-check under a network-denying sandbox. Both rejected the Intel executable
-before launch. The additional macOS test checks a copy with the service
-loader in a temporary directory and intercepts all commands. These tests
-do not install or start a service. A physical Intel Mac remains untested.
+check under a network-denying sandbox. Both rejected the standard and
+compatible Intel executables before launch. The optional tests also
+check refusal when a valid copy arrives in the other build’s worker.
+The macOS service loader test uses a temporary directory and intercepts
+all commands. These tests do not install or start a service. Native Intel
+Mac and Linux runs of the compatible builds remain unverified here.
 
 ## macOS launchd service
 
@@ -234,6 +252,14 @@ file must be regular and have one link.
 | `default.sha256` | Mode `0600`, 64 lowercase hexadecimal characters followed by exactly one LF, covering all bytes of `default.json` |
 | `desktop.approved` | Only for a [paired installation](vpn-macos-service.md#pair-the-helper-with-signed-desktop). Root-only mode `0600`, created by the reviewed `approve-install` action. |
 | `run/` | Mode `0700`, created if absent. Only regular, non-executable cache files are accepted inside. |
+
+On Intel Macs the administrator may install either pinned Darwin build
+at the same fixed `mihomo` path. The service and control commands keep the
+checked file descriptor and its expected SHA-256 through verification.
+A Desktop approval covers that exact build. To change it, stop the job,
+review the replacement and renew the approval using the
+[administrator procedure](vpn-macos-service.md#pair-the-helper-with-signed-desktop).
+Changing your user installation leaves the system copy in place.
 
 The helper requires real and effective UID 0, parent PID 1 and the fixed
 executable path. It checks the fixed system plist against its compiled hash.
@@ -307,7 +333,7 @@ The controller re-executes the current application as a supervisor.
 The supervisor re-executes the same application as a worker. Each receives
 one fixed argument and a cleared environment. The default working directory
 is the filesystem root. `is_worker()` covers both default roles. The CLI
-checks `preflight::is_worker()` separately for the two opt-in roles.
+checks `preflight::is_worker()` separately for the opt-in roles.
 In the default branch, construct an inert runtime and exit with success
 only when `serve_worker` succeeds.
 Reserve exit code 76 for the supervisor. It means the worker failed and

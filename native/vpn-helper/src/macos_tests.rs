@@ -8,6 +8,14 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 const CORE_PIN: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
 
+pub(super) fn fixture_core(root: &Path, uid: u32) -> Result<(TrustedFile, Revision), Denied> {
+    let file = TrustedFile::open(root.join(preflight::CORE), uid, Kind::Executable)?;
+    if file.original.len() != 3 {
+        return Err(Denied);
+    }
+    Ok((file, Revision::parse(CORE_PIN)?))
+}
+
 struct Fixture {
     root: PathBuf,
     uid: u32,
@@ -47,12 +55,12 @@ impl Fixture {
     }
 
     fn run(&self, on_step: impl FnMut(Step) -> Result<(), Denied>) -> Result<(), Denied> {
-        self.run_with_release(Some((3, Revision::parse(CORE_PIN).unwrap())), on_step)
+        self.run_with_core(Some(fixture_core(&self.root, self.uid)?), on_step)
     }
 
-    fn run_with_release(
+    fn run_with_core(
         &self,
-        release: Option<(u64, Revision)>,
+        core: Option<(TrustedFile, Revision)>,
         mut on_step: impl FnMut(Step) -> Result<(), Denied>,
     ) -> Result<(), Denied> {
         let run = self.root.join("run");
@@ -60,7 +68,7 @@ impl Fixture {
             &Installation {
                 root: &self.root,
                 uid: self.uid,
-                release,
+                core,
                 plist: &self.root.join("job.plist"),
                 app: &self.root.join("Desktop.app"),
             },
@@ -121,10 +129,10 @@ impl Drop for Fixture {
 
 #[test]
 fn recovery_without_a_core_pin_cannot_start_the_service() {
-    let release = Installation::system(false).unwrap().release;
-    assert!(release.is_none());
+    let core = Installation::system(false).unwrap().core;
+    assert!(core.is_none());
     assert_eq!(
-        Fixture::new().run_with_release(release, |_| panic!("unexpected command")),
+        Fixture::new().run_with_core(core, |_| panic!("unexpected command")),
         Err(Denied)
     );
 }
@@ -137,10 +145,10 @@ fn installed_core_preflight_matches_the_service_loader() {
     let path = f.root.join(preflight::CORE);
     mode(&path, 0o700);
     fs::copy(source, path).unwrap();
-    let release = Installation::system(true).unwrap().release;
+    let core = Some(system_core(&f.root, f.uid).unwrap());
     // The fixture intercepts every command, including both core invocations.
     let mut steps = Vec::new();
-    f.run_with_release(release, |step| {
+    f.run_with_core(core, |step| {
         steps.push(step);
         Ok(())
     })
@@ -254,6 +262,25 @@ fn rejects_permissions_links_and_special_files() {
     mode(&run, 0o700);
     symlink(f.root.join("default.json"), run.join("cache.db")).unwrap();
     f.denied();
+}
+
+#[test]
+fn the_core_selected_before_signature_check_cannot_be_replaced() {
+    let f = Fixture::new();
+    let path = f.root.join(preflight::CORE);
+    let mut signatures = 0;
+    assert_eq!(
+        f.run(|step| {
+            assert_eq!(step, Step::Signature);
+            signatures += 1;
+            let new = f.root.join("new");
+            fs::copy(&path, &new).unwrap();
+            fs::rename(new, &path).unwrap();
+            Ok(())
+        }),
+        Err(Denied)
+    );
+    assert_eq!(signatures, 1);
 }
 
 #[test]

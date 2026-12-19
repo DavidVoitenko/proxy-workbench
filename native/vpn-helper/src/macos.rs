@@ -61,7 +61,7 @@ pub fn macos_service() -> Result<(), Denied> {
 struct Installation<'a> {
     root: &'a Path,
     uid: u32,
-    release: Option<(u64, Revision)>,
+    core: Option<(TrustedFile, Revision)>,
     plist: &'a Path,
     app: &'a Path,
 }
@@ -72,7 +72,9 @@ impl Installation<'static> {
             root: Path::new(ROOT),
             uid: 0,
             // PF recovery must still work when the core cannot be identified.
-            release: with_core.then(preflight::release).transpose()?,
+            core: with_core
+                .then(|| system_core(Path::new(ROOT), 0))
+                .transpose()?,
             plist: Path::new(PLIST),
             app: Path::new(APP),
         })
@@ -147,13 +149,7 @@ impl TrustedFile {
     }
 
     fn check(&self) -> Result<(), Denied> {
-        preflight::verify_file(
-            &self.path,
-            &self.file,
-            self.original.uid(),
-            &self.original,
-            self.original.len(),
-        )
+        preflight::verify_file(&self.path, &self.file, self.original.uid(), &self.original)
     }
 
     fn read(&self, len: u64) -> Result<Vec<u8>, Denied> {
@@ -182,13 +178,23 @@ enum Step {
     Run,
 }
 
+// Read the size only from a checked descriptor in the trusted installation.
+// Keep both that descriptor and its exact pin through pairing and handoff.
+fn system_core(root: &Path, uid: u32) -> Result<(TrustedFile, Revision), Denied> {
+    directory(root, uid, false)?;
+    let core = TrustedFile::open(root.join(preflight::CORE), uid, Kind::Executable)?;
+    let (_, pin) = preflight::release(core.original.len())?;
+    Ok((core, pin))
+}
+
 fn installed(
     root: &Path,
     uid: u32,
-    (size, pin): (u64, Revision),
-) -> Result<(TrustedFile, TrustedFile, TrustedFile, Revision), Denied> {
-    let core = TrustedFile::open(root.join(preflight::CORE), uid, Kind::Executable)?;
-    if !sha256::matches(&core.read(size)?, pin) {
+    core: &TrustedFile,
+    pin: Revision,
+) -> Result<(TrustedFile, TrustedFile, Revision), Denied> {
+    core.check()?;
+    if !sha256::matches(&core.read(core.original.len())?, pin) {
         return Err(Denied);
     }
     let digest = TrustedFile::open(root.join("default.sha256"), uid, Kind::Private)?;
@@ -203,7 +209,7 @@ fn installed(
         return Err(Denied);
     }
 
-    Ok((core, digest, profile, profile_pin))
+    Ok((digest, profile, profile_pin))
 }
 
 #[path = "macos_control.rs"]
@@ -219,7 +225,7 @@ fn start(
     mut generation: impl FnMut() -> Result<u32, Denied>,
 ) -> Result<(), Denied> {
     let (root, uid) = (install.root, install.uid);
-    let release = install.release.ok_or(Denied)?;
+    let (core, core_pin) = install.core.as_ref().ok_or(Denied)?;
     directory(root, uid, false)?;
     let helper = TrustedFile::open(root.join(HELPER), uid, Kind::Executable)?;
     // launchctl kickstart may briefly overlap its requesting controller.
@@ -247,7 +253,7 @@ fn start(
     call(Step::Signature, verify, None)?;
     helper.check()?;
 
-    let (core, digest, profile, profile_pin) = installed(root, uid, release)?;
+    let (digest, profile, profile_pin) = installed(root, uid, core, *core_pin)?;
     pairing.verify(&helper, profile_pin, |cmd| call(Step::Signature, cmd, None))?;
 
     let run = root.join("run");

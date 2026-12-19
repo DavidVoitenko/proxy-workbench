@@ -134,15 +134,8 @@ fn pf_handoff() {
                 plist: &root.join("job.plist"),
                 app: &root.join("Desktop.app"),
                 uid,
-                release: (action == "pf-arm").then(|| {
-                    (
-                        3,
-                        Revision::parse(
-                            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-                        )
-                        .unwrap(),
-                    )
-                }),
+                core: (action == "pf-arm")
+                    .then(|| crate::macos::tests::fixture_core(root, uid).unwrap()),
             },
             |tool, args| {
                 if action == "pf-release" {
@@ -227,16 +220,13 @@ fn pf_handoff() {
 fn macguard_handoff() {
     let root = PathBuf::from(std::env::var_os("VPN_MACGUARD_FIXTURE").unwrap());
     let load = |name| fs::read_to_string(root.join(name)).unwrap();
+    let uid = fs::metadata(&root).unwrap().uid();
     let install = Installation {
         root: &root,
-        uid: fs::metadata(&root).unwrap().uid(),
+        uid,
         plist: &root.join("job.plist"),
         app: &root.join("Proxy Workbench.app"),
-        release: Some((
-            3,
-            Revision::parse("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
-                .unwrap(),
-        )),
+        core: Some(crate::macos::tests::fixture_core(&root, uid).unwrap()),
     };
     let launcher = install.app.join("Contents/MacOS/Proxy Workbench");
     let approval = root.join("desktop.approved");
@@ -407,6 +397,14 @@ fn macguard_handoff() {
     assert_eq!(fs::metadata(&approval).unwrap().mode() & 0o7777, 0o600);
     assert!(run("approve", "", &mut io).is_err());
     assert_eq!(fs::read(&approval).unwrap(), record);
+    // A well-formed approval pinned to a different core must fail in both
+    // the administrator control path and the independent service entry.
+    let mut changed: Vec<_> = std::str::from_utf8(&record).unwrap().split(' ').collect();
+    changed[5] = preflight::PIN;
+    fs::write(&approval, changed.join(" ")).unwrap();
+    assert!(run("start", "", &mut io).is_err());
+    assert!(service("", &mut io).is_err());
+    fs::write(&approval, &record).unwrap();
     assert!(run("standalone", "", &mut io).is_err());
     assert!(run("status", "", &mut io)
         .unwrap()

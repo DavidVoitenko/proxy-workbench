@@ -434,9 +434,9 @@ fn control(
     let plist = install
         .plist()
         .map_err(|_| "untrusted or unexpected plist")?;
-    let release = install.release.ok_or("unsupported core")?;
-    let (core, digest, profile, pin) =
-        installed(root, uid, release).map_err(|_| "invalid core or profile")?;
+    let (core, core_pin) = install.core.as_ref().ok_or("unsupported core")?;
+    let (digest, profile, pin) =
+        installed(root, uid, core, *core_pin).map_err(|_| "invalid core or profile")?;
     if pin != request.profile {
         return Err("profile changed");
     }
@@ -456,7 +456,7 @@ fn control(
             no_core(&mut inspect)?;
         }
         request.observe(&mut inspect)?;
-        for file in [&helper, &plist, &core, &digest, &profile] {
+        for file in [&helper, &plist, core, &digest, &profile] {
             file.check()?;
         }
         request.fresh()
@@ -652,13 +652,7 @@ fn python_control_handoff() {
                     plist: &root.join("job.plist"),
                     app: &root.join("Desktop.app"),
                     uid,
-                    release: Some((
-                        3,
-                        Revision::parse(
-                            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-                        )
-                        .unwrap(),
-                    )),
+                    core: Some(super::tests::fixture_core(&root, uid).unwrap()),
                 },
                 |tool, args| match tool {
                     CTL => {
