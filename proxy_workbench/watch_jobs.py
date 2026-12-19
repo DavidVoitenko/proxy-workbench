@@ -81,6 +81,34 @@ class MatchUnion:
 
 
 @dataclass(frozen=True, slots=True)
+class CommonItem:
+    """One address confirmed by every selected job, valid until the first expiry."""
+
+    proxy: str = field(repr=False)
+    country: str | None
+    checked_at: float
+    valid_until: float
+    reused: bool
+    latency_ms: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class CommonMatches:
+    """One exact intersection of the returned prefixes. A shortfall contains no addresses."""
+
+    ready: bool
+    as_of: float
+    found: int
+    missing: int
+    reused: int
+    at_limit: bool
+    items: tuple[CommonItem, ...] = field(repr=False)
+    etag: str | None = field(repr=False)
+    stable_only: bool = False
+    history_until: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class NotModified:
     """The authorized conditional GET returned 304 without a new selection."""
 
@@ -142,6 +170,8 @@ def _parser():
                        help='wait for N current matches per job with --matches or --snapshot-matches and exit (1 to 1000)')
     goals.add_argument('--until-unique', type=int, metavar='N',
                        help='with --snapshot-matches, wait for N distinct addresses across all jobs (1 to 1000)')
+    goals.add_argument('--intersection-want', type=int, action=_OneService, metavar='N',
+                       help='with --snapshot-matches, read N common addresses from 2 to 8 private jobs once')
     parser.add_argument('--min-per-job', type=int, metavar='M',
                         help='with --until-unique, require at least M distinct addresses from each job (1 to 1000)')
     parser.add_argument('--min-valid-seconds', type=int, metavar='S',
@@ -1222,15 +1252,20 @@ def _group_progress(page, ids):
     return batch
 
 
-def _union_rows(page, batch, filters, minimum, limit, target, min_per_job):
-    """Validate the compact page, group rows for the watcher and return items in wire order."""
+def _compact_group(page, batch):
+    _require(_digest(page.get('match_scope')) and all('matches' not in row for row in page['items']))
     _require(_number(page.get('visible')) and page['visible'] == len(batch), 'job_unavailable')
     totals = page.get('totals')
     _require(isinstance(totals, dict) and all(
         _number(totals.get(k)) and totals[k] == sum(entry['progress'][k] for entry in batch)
         for k in ('total', 'finished', 'unfinished')))
+
+
+def _union_rows(page, batch, filters, minimum, limit, target, min_per_job):
+    """Validate the compact page, group rows for the watcher and return items in wire order."""
+    _compact_group(page, batch)
+    _require('intersection' not in page)
     union = page.get('union')
-    _require(_digest(page.get('match_scope')) and all('matches' not in row for row in page['items']))
     _require(isinstance(union, dict) and union.get('type') == 'matches.union')
     ready, rows, stamp = union.get('ready'), union.get('items'), union.get('as_of')
     found, missing, reused = (union.get(k) for k in ('found', 'missing', 'reused'))
@@ -1262,6 +1297,43 @@ def _union_rows(page, batch, filters, minimum, limit, target, min_per_job):
     return items
 
 
+def _intersection_query(ids, filters, minimum, limit, target):
+    _require(2 <= len(ids) <= apiv1.MATCH_GROUP_LIMIT, 'invalid_jobs')
+    _require(type(target) is int and 1 <= target and target * len(ids) <= apiv1.MATCH_TOTAL_LIMIT
+             and (limit is None or type(limit) is int and target <= limit <= apiv1.MATCH_TOTAL_LIMIT), 'invalid_limit')
+    query = _snapshot_query(ids, filters, minimum, limit)
+    query['intersection_want'] = target
+    return query
+
+
+async def _intersection(reader, ids, query, filters, *, etag=None, wait_s=0):
+    """Read one bounded snapshot. Never join ordinary responses or different polls locally."""
+    from .private_matches import order
+
+    params = dict(query, wait_s=wait_s) if etag and wait_s else query
+    raw, tag = await reader.get('jobs/progress', params, etag=etag)
+    if raw is None:
+        return NotModified(tag)
+    page = _decode(raw)
+    _compact_group(page, _group_progress(page, ids))
+    common = page.get('intersection')
+    _require('union' not in page and isinstance(common, dict) and common.get('type') == 'matches.intersection')
+    ready, rows, at = (common.get(k) for k in ('ready', 'items', 'as_of'))
+    found, missing, reused = (common.get(k) for k in ('found', 'missing', 'reused'))
+    _require(type(ready) is bool and type(common.get('at_limit')) is bool
+             and _timestamp(at) and all(map(_number, (found, missing, reused)))
+             and found + missing == query['intersection_want'] and ready == (missing == 0)
+             and type(rows) is list and len(rows) == (found if ready else 0))
+    _require(all(type(row) is dict and 'country' in row and 'job_id' not in row for row in rows))
+    items = _match_items(rows, at, reused, sort=filters.get('sort'), max_latency_ms=filters.get('max_latency_ms'))
+    if not filters.get('sort'):
+        _require(items == sorted(items, key=order(None)))
+    _require(at <= time.time(), 'clock_rollback')
+    rating = _rating_fields(common, filters.get('stable_only'))
+    return CommonMatches(ready, at, found, missing, reused, common['at_limit'],
+                         tuple(CommonItem(**item) for item in items), tag, **rating)
+
+
 def _snapshot_rows(raw, ids, filters, minimum, limit, *, unique=False, union_target=None, min_per_job=0):
     """Validate every address in the batch before exposing any."""
     page = _decode(raw)
@@ -1271,7 +1343,7 @@ def _snapshot_rows(raw, ids, filters, minimum, limit, *, unique=False, union_tar
         return batch, False, False, page['match_scope']
     if unique:
         _require(_number(page.get('visible')) and page['visible'] == len(ids), 'job_unavailable')
-    _require('union' not in page)
+    _require('union' not in page and 'intersection' not in page)
     rows = page['items']
     terminal_shortfall = aged = False
     for entry, row in zip(batch, rows, strict=True):
@@ -1515,10 +1587,60 @@ def _union_query(ids, until_unique, match_limit, min_per_job, sort, max_latency_
     return filters, query
 
 
-def _check_union_time(result, minimum):
+def _check_match_time(result, minimum):
     now = time.time()
     _require(now >= result.as_of, 'clock_rollback')
     _require(all(item.valid_until > now + minimum for item in result.items), 'matches_expired')
+
+
+def _check_common(result, minimum, key):
+    _require(_api_key() == key, 'access_denied')
+    if isinstance(result, CommonMatches):
+        _check_match_time(result, minimum)
+        _require(result.history_until is None or time.time() < result.history_until, 'matches_expired')
+
+
+async def read_match_intersection(job_ids: list[str] | tuple[str, ...], *, intersection_want: int,
+                                  match_limit: int | None = None, min_valid_seconds: int = 0,
+                                  max_latency_ms: float | None = None, sort: Literal['latency'] | None = None,
+                                  stable_only: bool = False, etag: str | None = None,
+                                  wait_s: float = 0, api_port: int = 8765) -> CommonMatches | NotModified:
+    """Read one common selection from one collection. Use ETags only with the identical request."""
+    ids = _job_ids(job_ids)
+    filters = _match_filters(sort, max_latency_ms, min_valid_seconds)
+    _require(type(stable_only) is bool, 'invalid_arguments')
+    if stable_only:
+        filters['stable_only'] = True
+    query = _intersection_query(ids, filters, min_valid_seconds, match_limit, intersection_want)
+    _require(type(api_port) is int and 1 <= api_port <= 65535, 'invalid_limit')
+    _require(type(wait_s) in (int, float) and 0 <= wait_s <= 15, 'invalid_limit')
+    _require(etag is None or type(etag) is str and _MATCH_TAG.fullmatch(etag), 'invalid_etag')
+    key = _api_key()
+    async with _api_client(api_port, key, wait_s) as client:
+        reader = _Reader(client, requests=1, budget=_BODY, retries=0, key=key)
+        result = await _intersection(reader, ids, query, filters, etag=etag, wait_s=wait_s)
+    _check_common(result, min_valid_seconds, key)
+    return result
+
+
+async def _print_intersection(reader, ids, query, filters, sink, deadline):
+    from dataclasses import asdict
+
+    result = await _intersection(reader, ids, query, filters)
+    data = asdict(result)
+    del data['etag']
+    if not result.stable_only:
+        del data['stable_only']
+    if result.history_until is None:
+        del data['history_until']
+    for row in data['items']:
+        if row['latency_ms'] is None:
+            del row['latency_ms']
+    line = _line(dict(type='matches.intersection', **data))
+    _require(asyncio.get_running_loop().time() < deadline, 'time_limit')
+    _check_common(result, query.get('min_valid_seconds', 0), reader.key)
+    _write(sink, line)
+    _require(result.ready, 'match_shortfall')
 
 
 async def _read_union(reader, ids, filters, query, etag, wait_s):
@@ -1540,7 +1662,7 @@ async def _read_union(reader, ids, filters, query, etag, wait_s):
     result = MatchUnion(union['ready'], union['as_of'], union['found'], union['missing'], union['reused'], items, tag,
                         all_terminal=terminal)
     if reader.checkpoint:
-        _check_union_time(result, minimum)
+        _check_match_time(result, minimum)
         reader.checkpoint.bind_group(page['match_scope'], batch, result)
     return result
 
@@ -1563,7 +1685,7 @@ async def read_match_union(job_ids: list[str] | tuple[str, ...], *, until_unique
         reader = _Reader(client, requests=1, budget=_BODY, retries=0)
         result = await _read_union(reader, ids, filters, query, etag, wait_s)
     if isinstance(result, MatchUnion):
-        _check_union_time(result, min_valid_seconds)
+        _check_match_time(result, min_valid_seconds)
     return result
 
 
@@ -1682,7 +1804,7 @@ async def _union_updates(job_ids, *, acknowledge, until_unique, min_per_job=None
                         _require(loop.time() < deadline, 'time_limit')
                         _require(_api_key() == key, 'access_denied')
                         checkpoint.remaining()
-                        _check_union_time(result, min_valid_seconds)
+                        _check_match_time(result, min_valid_seconds)
                         yield result
                         checkpoint.save(found=result.found, pending=None, closed=result.final)
                         if result.final:
@@ -1702,12 +1824,12 @@ async def _union_updates(job_ids, *, acknowledge, until_unique, min_per_job=None
             # caller returns from the loop immediately without another anext().
             _require(loop.time() < deadline, 'time_limit')
             _require(_api_key() == key, 'access_denied')
-            _check_union_time(result, min_valid_seconds)
+            _check_match_time(result, min_valid_seconds)
             if checkpoint:
                 checkpoint.remaining()
                 checkpoint.save(closed=True)
                 checkpoint.remaining()
-                _check_union_time(result, min_valid_seconds)
+                _check_match_time(result, min_valid_seconds)
     except TimeoutError:
         raise WatchError('time_limit') from None
     except (OSError, RuntimeError, TypeError, ValueError):
@@ -1721,7 +1843,7 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                      match_checkpoint=None, resume_matches=None, batch_matches=False,
                      snapshot_matches=False, match_limit=None, until_unique=None, min_per_job=None, eta=False,
                      stable_only=False, recovery=False, snapshot_recovery=False, digest=False, snapshot_digest=False,
-                     paths=None, snapshot_paths=None, recurrence=False):
+                     paths=None, snapshot_paths=None, recurrence=False, intersection_want=None):
     """Read saved summaries or forecasts, stream events or explicitly select private addresses."""
     ids = _job_ids(job_ids)
     views = (eta, recovery, snapshot_recovery, digest, snapshot_digest, paths is not None, snapshot_paths is not None)
@@ -1750,6 +1872,10 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
     filters = _match_filters(sort, max_latency_ms, 0 if min_valid_seconds is None else min_valid_seconds)
     if stable_only:
         filters['stable_only'] = True
+    common = None
+    if intersection_want is not None:
+        _require(snapshot_matches and until_matches is None and until_unique is None, 'invalid_arguments')
+        common = _intersection_query(ids, filters, min_valid_seconds or 0, match_limit, intersection_want)
     if until_unique is not None:
         _require(snapshot_matches and until_matches is None, 'invalid_arguments')
         match_limit = _union_limit(ids, until_unique, match_limit, min_per_job)
@@ -1793,8 +1919,10 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                 async with _api_client(api_port, key, wait_s) as client:
                     reader = _Reader(client, max_requests, max_bytes, retries, checkpoint,
                                      events=max_events, active=len(ids) if batch_matches else 1,
-                                     key=key if recovery or digest or service is not None else None)
+                                     key=key if recovery or digest or service is not None or common else None)
                     sink = output if output is not None else sys.stdout
+                    if common:
+                        return await _print_intersection(reader, ids, common, filters, sink, timer.when())
                     if service is not None:
                         return await _watch_paths(reader, ids[0], service, sink, snapshot_paths is not None,
                                                   wait_s, timer.when())

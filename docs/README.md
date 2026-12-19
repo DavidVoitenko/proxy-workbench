@@ -124,6 +124,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Estimate the first traffic cap for a planned session | [Plan one gateway session](provider-budget.md#plan-one-gateway-session) |
 | Compare the last two site and IPv6 echo checks | [Changed and inconclusive results in Desktop](personal-history.md#compare-the-last-two-site-and-echo-runs-in-desktop) |
 | Confirm recovery of a portable installation before launch | [Windows](portable.md#check-a-restored-windows-folder-before-first-launch) and [Linux](portable.md#check-a-restored-appimage-before-first-launch) |
+| Read shared service matches from a terminal or Python | [watch-jobs and typed Python results](watch-jobs.md#find-addresses-that-passed-every-selected-service) |
 | Check a personal subscription | [Export split routes](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli) · [Linux test with private publishers](personal-nodes.md#linux-test-with-private-publishers) |
 | Investigate an interrupted write | [Check private records](update-preflight.md#check-what-happened-to-private-data) · [Check a saved GitHub branch](export-events.md#recover-a-lost-github-branch-reply) |
 | Upload a TXT without manual splitting | [Stage the files, resume and obtain IDs](api.md#stage-files-from-the-terminal) · [When the next result appears](run-stream-recovery.md#когда-видны-первые-результаты) |

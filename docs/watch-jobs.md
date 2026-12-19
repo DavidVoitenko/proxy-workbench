@@ -408,6 +408,58 @@ needed. This mode reads no event pages and does not accept `--resume`.
 Match checkpoints require `--until-matches` or `--until-unique`. For continuous updates use
 `--batch-matches`.
 
+### Find addresses that passed every selected service
+
+**After 3.2.0, from source.** Suppose one private search checked your
+calendar and another checked your document service. Use their job IDs
+to request addresses that still have a current pass in both selections.
+
+```sh
+proxy-workbench watch-jobs --job job-001 --job job-002 \
+  --snapshot-matches --intersection-want 2 --sort latency \
+  --max-latency-ms 150 --min-valid-seconds 30
+```
+
+This reads [one API snapshot](api.md#read-addresses-shared-by-private-jobs)
+using the key and permissions above. It never schedules a check. Choose
+2–8 private search jobs in the same collection. Each must allow at least
+the number you request. The input lists together may contain up to 1000
+entries. Use `--match-limit` to restrict each list before comparison.
+A small limit can hide common addresses. The report marks `at_limit` when
+at least one list reached its cap.
+
+- On exit 0, `ready` is true and `items` contains the requested number.
+  Each entry uses the same address and protocol in every job. With
+  `--sort latency`, lower *worst* times rank first. A 150 ms limit must
+  be met in every job. `valid_until` is the first expiry. `--stable-only`
+  applies to each selection separately.
+- On exit 4, the JSON line contains `found` and `missing` with an empty
+  `items` array. Diagnostics go to stderr. Check the original jobs and
+  review the cap before trying again.
+- This is a single snapshot. Do not combine it with wait goals,
+  `--min-per-job` or a checkpoint. Only a server that implements this
+  request can return a result. The reader never merges earlier snapshots.
+
+Python callers can keep the validated result in memory.
+
+```python
+from proxy_workbench.watch_jobs import NotModified, read_match_intersection
+
+
+async def read_common(calendar_job, documents_job, previous=None):
+    snapshot = await read_match_intersection(
+        [calendar_job, documents_job], intersection_want=2, sort="latency",
+        max_latency_ms=150, min_valid_seconds=30,
+        etag=previous.etag if previous is not None else None, wait_s=2,
+    )
+    return previous if isinstance(snapshot, NotModified) else snapshot
+```
+
+Reuse an ETag only with the same jobs, permissions and options. A
+`NotModified` result preserves the original sample time. Check `ready`
+and each `valid_until` again before use. If you request stable matches,
+also check `history_until` when present. Keep the results private.
+
 ### Wait for every selected job
 
 Add `--until-matches N` to `--snapshot-matches` when your application
