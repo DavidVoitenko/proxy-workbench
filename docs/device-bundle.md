@@ -45,6 +45,47 @@ Omit `--table` to receive JSON. The `clients` array contains
 prepared. The preview creates no directory. Its output excludes addresses,
 rules, credentials, local paths and the profile contents.
 
+### Keep TCP destination limits
+
+Start with a full Workbench profile saved after a
+[signed regional update](region-presets.md#limit-tcp-destination-ports).
+For example, to prepare both formats from a sing-box file, preview
+
+```sh
+python -m proxy_workbench device-bundle \
+  --input ./personal-device.json --input-format sing-box \
+  --client clash --client sing-box@1.14.9 \
+  --output ./limited-devices --confirm-owner
+```
+
+For a Clash source use `--input ./personal-device.yaml --input-format clash`.
+Both conversions keep the manual selector, default exit, ordered exact
+site rules and the same TCP destination ports for every allowed site.
+UDP and unmatched destinations stay blocked. Check that both clients
+are ready and that `allowed_tcp_port_count` matches the number of ports
+you reviewed. The table shows the count too. Neither report lists the
+ports or sites. Repeat the command with
+[`--confirm "$CONFIRMATION"`](#write-the-reviewed-bundle) from this preview.
+Changing even one port requires a fresh confirmation.
+
+An empty regional list produces only rejections. Its count is zero, just
+like any other profile with no allowed sites. Older profiles that allow
+sites without a port filter omit the count and keep their original rules.
+Workbench accepts port filters only with HTTPS exits and a single list of
+1–32 distinct, increasing integers from 1 to 65535. It rejects mixed
+filtered and unfiltered permissions, empty port matchers, direct routes,
+extra selector choices and arbitrary YAML. URI targets including Hiddify
+cannot keep these rules. If removing two different logins would leave
+indistinguishable exits in the selector, `duplicate_exit` stops the
+export. Keep both logins only if you approve plaintext credentials.
+
+This is a local copy. The file alone cannot prove which signed release
+produced it or fetch later changes. For a bundle issued with a manifest,
+[verify the saved files](#verify-the-files-before-handoff) or
+[reissue the checked bundle](#reissue-a-checked-bundle) to keep the exact
+profile bytes. To apply a newer restriction, start from the updated full
+profile and preview a new bundle.
+
 ## Check with installed clients
 
 Use this mode when you have trusted local executables and independently

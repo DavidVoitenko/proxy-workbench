@@ -147,14 +147,13 @@ def _selector_shape(doc, kind):
 def _selector(data, kind):
     doc = json.loads(data.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
     tags, restricted = _selector_shape(doc, kind)
-    policy = None
-    if restricted:
-        rules = device_policy_review._clash(doc) if kind == 'clash' else device_policy_review._sing_box(doc)
-        policy = dict(schema=1, rules=[dict(match=host, action=action) for host, action in rules])
-        if not device_policy_review.verify(data, kind, policy):
-            raise VpnError('invalid_policy')
+    policy = device_policy_review.policy_options(doc, kind) if restricted else None
     references = [_Tag(tag.removeprefix('exit-')) for tag in tags]
-    records = vpn_devices._records(kind, data, references, policy)
+    try:
+        # _records also verifies the canonical policy against the original bytes.
+        records = vpn_devices._records(kind, data, references, **(policy or {}))
+    except ValueError:
+        raise VpnError('invalid_policy' if restricted else 'invalid_profile') from None
     entries = []
     for scheme, host, port, user, password in records:
         name = f'[{host}]' if ':' in host else host
@@ -427,7 +426,7 @@ def _keep_selector(data, kind, pool, tags):
     # Saved profiles may omit usernames. Recomputing exit IDs from the
     # remaining fields can change the default choice. Preserve every original
     # reference and its endpoint across the two manual selector formats.
-    doc = json.loads(data)
+    doc = json.loads(data, object_pairs_hook=route_policy.unique_fields)
     clash = kind == 'clash'
     members = doc['proxies'] if clash else doc['outbounds'][1:]
     field = 'name' if clash else 'tag'
@@ -450,13 +449,25 @@ def _render(kind, version, pool, tags, policy, credentials):
     if version is not None:
         options['version'] = version
     if policy is not None:
-        options['destination_policy'] = policy
+        # A renderer cannot change the approved rules used to check its output.
+        options.update(policy)
+        options['destination_policy'] = route_policy.Policy(policy['destination_policy']).document()
     data = vpn_devices.RENDERERS[kind](pool, **options).to_bytes()
-    if tags is not None:
+    if tags is not None and any(tag.id != item.id for tag, item in zip(tags, pool, strict=True)):
+        # Reject extra choices before relabeling can remove them.
+        if policy is not None:
+            vpn_devices.verify_restricted_profile(kind, data, pool, credentials, policy['destination_policy'],
+                                                  allowed_ports=policy.get('allowed_ports'))
         data = _keep_selector(data, kind, pool, tags)
+    if len(data) > _MAX_BYTES:
+        raise VpnError('render_mismatch')
     ordered = pool if tags is not None else sorted(pool, key=lambda x: x.id)
     expected = [vpn_devices._expected(kind, item, credentials) for item in ordered]
-    if (len(data) > _MAX_BYTES or vpn_devices._records(kind, data, tags or ordered, policy) != expected
+    try:
+        records = vpn_devices._records(kind, data, tags or ordered, **(policy or {}))
+    except vpn_devices._PARSE_ERRORS:
+        raise VpnError('render_mismatch') from None
+    if (records != expected
             or (version is not None and not exportsvc.check_singbox(json.loads(data), version)[0])):
         raise VpnError('render_mismatch')
     return data
@@ -476,7 +487,7 @@ def _client(kind, version, pool, tags, policy, credentials):
     # Hiddify Core's default parser discards route rules in structured
     # profiles. Only plain URI inputs have no policy to lose.
     renderer = 'links' if kind == 'hiddify' else kind
-    result = vpn_devices._transfer(renderer, pool, credentials, credentials, version, policy)
+    result = vpn_devices._transfer(renderer, pool, credentials, credentials, version, **(policy or {}))
     rejected = {key: [i + 1 for i in result['positions'][key]] for key in result['reasons']}
     if renderer in _URI and tags is not None and policy is None:
         # Even an unrestricted selector has an explicit UDP refusal.
@@ -490,6 +501,9 @@ def _client(kind, version, pool, tags, policy, credentials):
         rejected[result['refusal']] = list(range(1, len(pool) + 1))
     data = None
     if not rejected:
+        if tags is not None and result['identical']:
+            # Omitting logins must not make the saved selector impossible to reopen.
+            raise VpnError('duplicate_exit')
         data = _render(renderer, version, pool, tags, policy, credentials)
         # Round-tripping endpoints alone cannot detect an extra option.
         # Apply the input field allowlist to the final candidate too.
@@ -1475,6 +1489,11 @@ def _bundle(args):
                 credentials_present=sum(item.entry.username is not None for item in pool),
                 include_credentials=args.include_credentials, destination_restricted=policy is not None,
                 client_import='unknown', clients=[])
+    if policy is not None:
+        if 'allowed_ports' in policy:
+            plan['allowed_tcp_port_count'] = len(policy['allowed_ports'])
+        elif not any(rule['action'] == 'allow' for rule in policy['destination_policy']['rules']):
+            plan['allowed_tcp_port_count'] = 0
     common = args.require_client_matrix and args.input_format in _URI and not args.per_client_subsets
     remote = _remote_dns_rows(pool) if common else []
     if args.approve_omission and (not remote or len(remote) == len(pool)):
@@ -1717,6 +1736,8 @@ def _show(plan):
     print('Credentials present', plan['credentials_present'])
     print('Include credentials', plan['include_credentials'])
     print('Destination restrictions', plan['destination_restricted'])
+    if 'allowed_tcp_port_count' in plan:
+        print('Allowed TCP destination ports (count)', plan['allowed_tcp_port_count'])
     print('Client import unknown')
     if plan['written']:
         print('Bundle written')

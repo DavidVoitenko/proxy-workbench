@@ -12,16 +12,17 @@ from . import personal, route_policy, vpn_sensitive
 _MAX_BYTES = 8 * 1024 * 1024
 _TAG = re.compile(r'exit-[0-9a-f]{64}')
 _PORT_RULE = re.compile(r'AND,\(\(NETWORK,TCP\),\(DOMAIN,([a-z0-9.-]+)\),\(DST-PORT,([1-9][0-9]{0,4})\)\),Personal')
+_MAX_PORTS = 32
 
 
 def valid_ports(ports):
     """Bound the Clash expansion to 32 rules per destination."""
-    return (type(ports) in (list, tuple) and len(ports) <= 32
+    return (type(ports) in (list, tuple) and len(ports) <= _MAX_PORTS
             and all(type(p) is int and 1 <= p <= 65535 for p in ports)
             and list(ports) == sorted(set(ports)))
 
 
-def _members(rows, *, clash):
+def _members(rows, *, clash, https_only=False):
     """Only allow the renderer's TCP proxy types, including inside the selector."""
     if type(rows) is not list or not 1 <= len(rows) <= personal.MAX_ROWS:
         raise ValueError
@@ -58,6 +59,8 @@ def _members(rows, *, clash):
             fields.add('version')
         else:
             raise ValueError
+        if https_only and (row['type'] != 'http' or not row.get('tls')):
+            raise ValueError
         if 'username' in row:
             fields.update(('username', 'password'))
             personal._credential(row['username'], row['type'], login=True)
@@ -72,7 +75,7 @@ def _clash(doc, allowed_ports=None):
     if (set(doc) != {'mode', 'allow-lan', 'ipv6', 'proxies', 'proxy-groups', 'rules'}
             or doc['mode'] != 'rule' or doc['allow-lan'] is not False or doc['ipv6'] is not False):
         raise ValueError
-    tags = _members(doc['proxies'], clash=True)
+    tags = _members(doc['proxies'], clash=True, https_only=allowed_ports is not None)
     if doc['proxy-groups'] != [dict(name='Personal', type='select', proxies=tags)]:
         raise ValueError
     rules = doc['rules']
@@ -100,7 +103,7 @@ def _sing_box(doc, allowed_ports=None):
     if set(doc) != {'outbounds', 'route'} or set(doc['route']) != {'rules'}:
         raise ValueError
     selector, *members = doc['outbounds']
-    tags = _members(members, clash=False)
+    tags = _members(members, clash=False, https_only=allowed_ports is not None)
     if selector != dict(type='selector', tag='Personal', outbounds=tags, default=tags[0]):
         raise ValueError
     rules = doc['route']['rules']
@@ -124,6 +127,51 @@ def _sing_box(doc, allowed_ports=None):
             yield row['domain'][0], 'allow'
         else:
             raise ValueError
+
+
+def _clash_ports(rules):
+    """Take a candidate list from the first contiguous group, never a union."""
+    host, ports = None, []
+    for line in rules:
+        match = _PORT_RULE.fullmatch(line)
+        if host is not None and (not match or match[1] != host):
+            break
+        if match:
+            host = match[1]
+            ports.append(int(match[2]))
+    return ports or None
+
+
+def policy_options(doc, kind):
+    """Recover the renderer arguments for a restricted selector, preserving rule order."""
+    if kind == 'clash':
+        if len(doc['rules']) > route_policy.MAX_RULES * _MAX_PORTS + 2:
+            raise ValueError
+        ports = _clash_ports(doc['rules'])
+        parse = _clash
+    elif kind == 'sing-box':
+        rows = doc['route']['rules']
+        if len(rows) > route_policy.MAX_RULES + 2:
+            raise ValueError
+        ports = next((row['port'] for row in rows if 'port' in row), None)
+        parse = _sing_box
+    else:
+        raise ValueError
+    # An empty regional list is issued as rejections only. A present,
+    # empty port matcher is ambiguous and must never mean unrestricted.
+    options = {}
+    if ports is not None:
+        if not ports or not valid_ports(ports):
+            raise ValueError
+        options['allowed_ports'] = tuple(ports)
+    # The same strict parser used for verification checks every allow
+    # against this exact list, including any before the first port rule.
+    rules = list(parse(doc, **options))
+    if ports is not None and len({name for name, _ in rules}) != len(rules):
+        raise ValueError
+    options['destination_policy'] = dict(schema=1, rules=[dict(match=name, action=action)
+                                                         for name, action in rules])
+    return options
 
 
 def verify(content: bytes, kind: str, destination_policy: dict, *, allowed_ports=None) -> bool:
