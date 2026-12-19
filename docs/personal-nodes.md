@@ -276,6 +276,18 @@ different formats in [separate files](#combine-several-private-files-in-desktop)
 Full profiles, routing, inbounds, plugins, flow settings, Reality, XTLS,
 custom transports and certificate exceptions are unsupported.
 
+#### Client check with a local Xray input
+
+The [native client test](../tests/test_xray_clients180.py) used one
+three-row JSON file on macOS ARM64 and in an isolated Linux ARM64 guest.
+On each platform `node-port` exported six profiles for Mihomo 1.19.35
+and sing-box 1.14.9. Both HTTP CONNECT and SOCKS5 reached the approved
+HTTPS fixture through each profile. The service returned 204. A
+mismatched certificate name prevented export, and stopping the node
+left the running clients unable to reach the service directly.
+The test exercised Xray input syntax with two local clients and a
+disposable CA. No Xray process or external subscription was used.
+
 ### Use a private QUIC server
 
 For Hysteria 2 and TUIC v5, your connection to your own server must allow
