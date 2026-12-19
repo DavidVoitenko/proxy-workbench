@@ -432,6 +432,13 @@ def _selection(root, pins, *, strict=False):
             if info.st_size > 1024:
                 raise ValueError
             state = json.loads(stream.read(1025), object_pairs_hook=_unique)
+        # Only a native amd64 host may opt into its own baseline variant.
+        # Neither the manifest nor the selection can add a host architecture.
+        baseline = next(iter(pins.values())).target + '-compatible'
+        if baseline in COMPATIBLE_TARGETS and state['platform'] == baseline:
+            if set(state) != {'platform', 'version', 'previous'}:
+                raise ValueError
+            pins = _pins(baseline)
         active = pins[state['version']]
         prior = state['previous']
         if strict:
@@ -458,6 +465,8 @@ def _selection(root, pins, *, strict=False):
 
 def _state(root, pins):
     active, prior = _selection(root, pins)
+    if active and prior and active.target != next(iter(pins.values())).target:
+        pins = _pins(active.target)
     return active, pins.get(prior)
 
 
@@ -556,7 +565,7 @@ def resolve(data: Path) -> Path:
 
 
 def status(data: Path) -> dict:
-    target = version = previous = None
+    target = version = previous = active = None
     code = 'ok'
     try:
         with _errors():
@@ -576,8 +585,11 @@ def status(data: Path) -> dict:
             version = active.version
     except VpnError as exc:
         code = exc.code
-    return dict(ok=code == 'ok', code=code, platform=target, version=version, previous=previous,
-                rollback_available=previous is not None)
+    result = dict(ok=code == 'ok', code=code, platform=target, version=version, previous=previous,
+                  rollback_available=previous is not None)
+    if active and active.target in COMPATIBLE_TARGETS:
+        result['cpu'] = 'compatible'
+    return result
 
 
 def _inventory_entry(code, pin=None, recommendation=None):
@@ -615,7 +627,7 @@ def _inspect_binary(root, pin, snapshots, recommendation):
 
 def inventory(data: Path) -> dict:
     """Diagnose both selected files without locking, installing or running them."""
-    target = pinned = None
+    target = pinned = selected = None
     repair_available = rollback_available = False
     try:
         with _errors():
@@ -628,6 +640,11 @@ def inventory(data: Path) -> dict:
             selected, prior = _selection(root, pins, strict=True)
             if selected is None:
                 raise VpnError('not_installed' if snapshots[root / 'active.json'] is None else 'changed_file')
+            if selected.target != target:
+                pins = _pins(selected.target)
+                if pins.get(selected.version) != selected:
+                    raise VpnError('changed_file')
+                pinned = next(iter(pins))
             active = _inspect_binary(root, selected, snapshots,
                                      'keep' if selected.version == pinned else 'update_optional')
             if prior in pins:
@@ -641,7 +658,7 @@ def inventory(data: Path) -> dict:
             except FileNotFoundError:
                 unchanged = False
             if (not unchanged or any(_destination(path) != stamp for path, stamp in snapshots.items())
-                    or _pins(target) != pins):
+                    or _pins(selected.target) != pins):
                 raise VpnError('changed_file')
 
             code = active['code']
@@ -659,13 +676,18 @@ def inventory(data: Path) -> dict:
         code = exc.code
         active = _inventory_entry(code)
         previous = _inventory_entry('not_checked')
-    return dict(ok=code == 'ok', code=code, platform=target, pinned_version=pinned,
-                active=active, previous=previous, repair_available=repair_available,
-                rollback_available=rollback_available)
+    result = dict(ok=code == 'ok', code=code, platform=target, pinned_version=pinned,
+                  active=active, previous=previous, repair_available=repair_available,
+                  rollback_available=rollback_available)
+    if selected and selected.target in COMPATIBLE_TARGETS and code != 'changed_file':
+        result['cpu'] = 'compatible'
+    return result
 
 
 def install(data: Path, *, archive: Path | None = None, download: bool = False,
-            mirrors: tuple[str, ...] | list[str] | None = None) -> dict:
+            mirrors: tuple[str, ...] | list[str] | None = None, cpu: str | None = None) -> dict:
+    if cpu not in (None, 'standard', 'compatible'):
+        raise VpnError('invalid_arguments')
     if type(download) is not bool or (archive is None) != download:
         raise VpnError('choose_archive_or_download')
     if mirrors is not None:
@@ -673,10 +695,19 @@ def install(data: Path, *, archive: Path | None = None, download: bool = False,
             raise VpnError('invalid_mirrors')
         mirrors = _sources(mirrors)
     with _errors():
-        pins = _pins(_target())
-        pin = next(iter(pins.values()))
+        target = _target()
+        baseline = target + '-compatible'
+        if cpu == 'compatible' and baseline not in COMPATIBLE_TARGETS:
+            raise VpnError('unsupported_platform')
+        pins = _pins(target)
         root = _root(data, create=True)
         original = root.lstat()
+        before = _destination(root / 'active.json')
+        # Determine the archive before reading or downloading it. Do not
+        # implicitly switch a previously chosen CPU build on an update.
+        selected = _selection(root, pins)[0] if before is not None else None
+        variant = baseline if cpu == 'compatible' else selected.target if selected and cpu is None else target
+        pin = next(iter((_pins(variant) if variant != target else pins).values()))
         if download:
             verified = _download(pin) if mirrors is None else _download(pin, mirrors)
         else:
@@ -686,14 +717,22 @@ def install(data: Path, *, archive: Path | None = None, download: bool = False,
         if not os.path.samestat(original, _root(data).lstat()):
             raise VpnError('changed_file')
         with _writer(root):
+            if _destination(root / 'active.json') != before:
+                raise VpnError('changed_file')
             active, previous = _state(root, pins)
+            if active != selected:
+                raise VpnError('changed_file')
             if active and active != pin:
                 _binary(root, active)
-                previous = active
-            with _publish(root / pin.filename, pin=pin) as output:
+                # A rollback identifies an older *version* in the same
+                # family. Never relabel a different CPU build as that file.
+                previous = active if active.target == pin.target else None
+            with _publish(root / pin.filename, pin=pin, selection=before) as output:
                 _unpack(verified, pin, output)
             _binary(root, pin)
-            _select(root, pin, previous)
+            if _destination(root / 'active.json') != before:
+                raise VpnError('changed_file')
+            _select(root, pin, previous, selection=before)
         return status(data)
 
 
@@ -787,6 +826,8 @@ def main(argv=None):
     action.add_argument('--repair', type=Path, metavar='ARCHIVE',
                         help='restore the selected release from a local archive without switching versions')
     action.add_argument('--download', action='store_true')
+    parser.add_argument('--cpu', choices=('standard', 'compatible'),
+                        help='with --archive or --download, explicitly choose the CPU build (compatible is x86-64 only)')
     parser.add_argument('--mirror', action='append', metavar='SOURCE',
                         help='with --download only: github, gcs:BUCKET or s3:BUCKET in request order')
     action.add_argument('--status', action='store_true')
@@ -794,6 +835,8 @@ def main(argv=None):
                         help='check the selected and rollback files and report offline recovery options')
     action.add_argument('--rollback', action='store_true')
     args = parser.parse_args(argv)
+    if args.cpu is not None and not (args.archive or args.download):
+        parser.error('invalid_arguments')
     if args.mirror is not None and not args.download:
         parser.error('invalid_mirrors')
     try:
@@ -808,7 +851,7 @@ def main(argv=None):
         elif args.repair is not None:
             result = repair(args.data, archive=args.repair)
         else:
-            result = install(args.data, archive=args.archive, download=args.download, mirrors=args.mirror)
+            result = install(args.data, archive=args.archive, download=args.download, mirrors=args.mirror, cpu=args.cpu)
     except VpnError as exc:
         if exc.code == 'invalid_mirrors':
             parser.error('invalid_mirrors')
