@@ -500,7 +500,7 @@ class Preview:
             from . import vpn_preview_schedule
             return vpn_preview_schedule.action(self, body)
         if action in ('subscription-region-review', 'subscription-region-follow',
-                      'subscription-region-compare', 'subscription-region-advance'):
+                      'subscription-region-compare', 'subscription-region-advance', 'subscription-region-receipts'):
             from . import vpn_subscription_region
             return vpn_subscription_region.action(self, body)
         if action in ('subscription-compat', 'subscription-compat-current', 'subscription-compat-releases'):

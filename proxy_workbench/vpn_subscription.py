@@ -252,6 +252,10 @@ class RefreshReport:
     profile_reason: str | None = None
     profile_http: int | None = None
     profile_checked_at: int | None = None
+    # Retain only the approval scope for ended links and the target of the
+    # latest direct attempt. A refusal can precede a profile revision change.
+    rules_scope: tuple[str, str] | None = field(default=None, repr=False)
+    profile_digest: str | None = field(default=None, repr=False)
 
     def transfer(self, variant, revision, result, stamp, rows=None, *, reason=None, http=None):
         previous = self.transfers.get(variant, {})
@@ -1529,11 +1533,15 @@ class Subscriptions:
             if 'X-PWB-Invite-Check' in handler.headers:
                 variant = 'page_' + variant
 
+            direct = report if variant == 'profile' else None
+
             def transfer(result, rows=None, *, reason=None, http=None):
                 if report is not None:
                     stamp = None
                     with suppress(Exception):
                         stamp = int(self._store._now())
+                    if direct and direct.rules_scope and (result == 'started' or http == 429):
+                        direct.profile_digest = served.region_updates.digest
                     report.transfer(variant, refresh.revision, result, stamp, rows, reason=reason, http=http)
                     return stamp
 
@@ -1580,7 +1588,7 @@ class Subscriptions:
                     from . import vpn_subscription_region
                     try:
                         with self._desk.lock:
-                            candidate = vpn_subscription_region.render(self, served, body, publication)
+                            candidate = vpn_subscription_region.render(self, served, body, publication, direct)
                     except (OSError, ValueError, RuntimeError):
                         rows, pending = None, 'selection_conflict'
                 elif body is not None and served.regional_dns is not None and refresh is served.refresh:
