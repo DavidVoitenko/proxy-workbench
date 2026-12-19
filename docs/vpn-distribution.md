@@ -53,6 +53,39 @@ use the packaged manifest, independently of the selected source.
 
 The package covers arm64 and amd64 builds for macOS, Linux and Windows. Windows installation requires Python 3.13 or later for private directory creation. Use a private local data folder on Windows. The installer checks for reparse points but does not audit an existing folder's Windows ACL. Core execution support is a separate platform decision.
 
+## Move a previous Intel selection to Apple silicon
+
+**After 3.2.0, from source.** The VPN core runs as a separate process.
+When macOS [reports Rosetta translation](https://developer.apple.com/documentation/apple-silicon/about-the-rosetta-translation-environment/),
+Workbench selects `darwin-arm64` just as it does in the native Mac app.
+A physical Intel Mac continues to select `darwin-amd64`.
+The choice applies to Mihomo, the offline sing-box check and the platform
+shown by `vpn --inventory`. No client is installed by the architecture check.
+
+On a Mac with an M-series chip, check the existing selection before moving it.
+Close Desktop and stop any user processes that use this data directory.
+Substitute your actual data folder and the approved local ARM64 archive.
+
+```sh
+proxy-workbench vpn --data ./data --inventory
+proxy-workbench vpn --data ./data --move-from-intel ./mihomo-darwin-arm64-v1.19.35.gz
+proxy-workbench vpn --data ./data --status
+```
+
+Use the middle command only for a previous verified `darwin-amd64`
+selection when the inventory reports `platform_mismatch`. The command
+checks the existing Intel executable, the complete ARM64 archive and the
+new executable against the packaged pins. It keeps the old file, writes
+the new selection atomically and clears the incompatible rollback choice.
+A valid ARM64 file left by an interrupted move can be reused. An unexpected
+file, a changed active selection or a retired Intel release stops the move.
+
+If the final reply is lost, check `--status` first. An active `darwin-arm64`
+release needs no further move. For a first installation use `--archive`.
+The command never downloads or starts a process, changes a route, or
+replaces an administrator-installed helper. Existing copies of sing-box
+must be [checked separately](vpn-subscription.md#check-the-installed-sing-box-core-from-desktop).
+
 ## Verification and rollback
 
 1. The installer checks the exact archive length and SHA-256 before decompression. It reads a GZIP stream or the one expected regular ZIP member. No archive path is used as a destination.

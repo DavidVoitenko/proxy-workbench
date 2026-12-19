@@ -212,7 +212,19 @@ class InstalledSingBox(InstalledCore):
         with patch.object(checker, '_invoke', side_effect=AssertionError('unexpected launch')):
             for field in ('path', 'pin', 'binary', 'sha256', 'version', 'minimum', 'target', 'program'):
                 self.request(key, expected=400, **{field: 'forged'})
-            with patch.object(vpn_distribution, '_target', return_value='linux-amd64'):
+            with patch.object(vpn_distribution, '_target', return_value='windows-amd64'):
+                self.assertFalse(self.panel(key)['can_pin'])
+                self.assertEqual(self.request(key, expected=409)['code'], 'check_unavailable')
+            for target in ('darwin-amd64', 'linux-amd64'):
+                with patch.object(vpn_distribution, '_target', return_value=target), \
+                        patch('platform.mac_ver', return_value=('26.0', (), 'x86_64')):
+                    panel = self.panel(key)
+                    self.assertTrue(panel['can_pin'])
+                    self.assertEqual(panel['sing_release']['target'], target)
+                    self.assertEqual(panel['sing_release']['sha256'], SING[target].sha256)
+                    self.assertEqual(self.request(key, expected=409)['code'], 'not_installed')
+            with patch.object(vpn_distribution, '_target', return_value='darwin-amd64'), \
+                    patch('platform.mac_ver', return_value=('15.0', (), 'x86_64')):
                 self.assertFalse(self.panel(key)['can_pin'])
                 self.assertEqual(self.request(key, expected=409)['code'], 'check_unavailable')
             with (patch.object(vpn_distribution, '_target', return_value='darwin-arm64'),

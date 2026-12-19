@@ -725,9 +725,9 @@ policy and the intended client's own executable. You can leave VPN setup off.
 
    - **Release identified by SHA-256** fills the program, version and
      fingerprint and displays the build platform. Compare the platform
-     with the intended device. The shipped list covers Mihomo `1.19.35`
-     for macOS, Linux and Windows on ARM64 and AMD64, and sing-box
-     `1.14.9` for macOS and Linux on ARM64. Only the exact executable
+     with the intended device. The list identifies Mihomo `1.19.35` and
+     [sing-box `1.14.9`](https://github.com/SagerNet/sing-box/releases/tag/v1.14.9)
+     for macOS, Linux and Windows on ARM64 and AMD64. Only the exact executable
      bytes match. Renaming a file has no effect. A conflicting program,
      version or fingerprint blocks the check.
    - **Unknown release** requires a manual declaration. Choose `sing-box`,
@@ -1023,7 +1023,7 @@ process below. A snapshot alone cannot start temporary pairs. Hiddify
 supports offline checks only.
 
 To repeat the automated test with [both pinned archives](ci-checks.md),
-use a regular account on a macOS ARM64 or isolated Linux ARM64 runner.
+use a regular account on macOS 26 or later or an isolated Linux runner.
 From the checkout, with `assets` set to the absolute archive directory,
 the macOS command is
 
@@ -1033,7 +1033,8 @@ python -IB packaging/ci_clients.py --confirm-loopback-check \
   --sing-box-archive "$assets/sing-box-1.14.9-darwin-arm64.tar.gz"
 ```
 
-For Linux use both `linux-arm64` archives. This run requires all three
+For Linux use both `linux-arm64` or both `linux-amd64` archives. On Intel Mac
+use `darwin-amd64`, and on Apple silicon use `darwin-arm64` even under Rosetta. This run requires all three
 offline checks plus the batch exchange test. It checks different approved
 selections, refusal of a higher minimum, a policy update and a narrower
 reissue, then checks the new files again. The binaries stay at their

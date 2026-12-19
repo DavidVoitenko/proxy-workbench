@@ -48,6 +48,7 @@ Put standalone utilities first, before their options. For example, type `proxy-w
 | `dev-clients setup plan --tool do` | `docker` |
 | `dev-clients setup apply --rev` | `--revision` |
 | `quick-find --res` | `--resume` |
+| `vpn --move` | [`--move-from-intel`](vpn-distribution.md#move-a-previous-intel-selection-to-apple-silicon) |
 | `quick-find --ins` | [`--inspect-plan`](quick-find.md#inspect-plan) |
 | `provider-cost --text --out` | `--output` |
 | `launch-local --port 8080 --cho` | `--choose-browser` |

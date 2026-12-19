@@ -19,6 +19,18 @@ with the build-time OpenSSL directory temporarily moved away. All 883
 payload entries still matched the original app after this check. The
 local test package passed structural checks without installing it.
 
+### External cores on Apple silicon
+
+In a separate check on an M-series Mac, the Intel build of Mihomo 1.19.35
+reported that it required AMD64 v3 instructions under Rosetta. The
+[architecture check](vpn-distribution.md#move-a-previous-intel-selection-to-apple-silicon)
+now selects the native ARM64 core even when the Desktop process is x86-64.
+The CLI moved a verified Intel selection in a temporary data directory,
+kept the old executable and reported the same ARM64 release from both
+Python architectures. Under Rosetta, the three isolated release,
+conversion and reissue checks passed with the ARM64 Mihomo and sing-box
+executables. This does not establish support for all physical Intel CPUs.
+
 ## Prepare a separate Intel environment
 
 Use a private working copy on macOS with the Xcode Command Line Tools.

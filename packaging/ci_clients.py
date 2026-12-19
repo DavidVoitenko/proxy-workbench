@@ -15,7 +15,7 @@ if __name__ == '__main__':
     sys.path.insert(0, str(ROOT))
 
 from proxy_workbench import vpn_distribution as dist
-from proxy_workbench.sing_box_pins import SING, SING_VERSION, SingPin as SingPin
+from proxy_workbench.sing_box_pins import SING, SING_VERSION, VALIDATOR_TARGETS, SingPin as SingPin
 
 
 REQUIRED = (
@@ -72,8 +72,8 @@ def main():
                        help='run the local exchanges separately after the sandboxed offline checks')
     args = parser.parse_args()
     target = dist._target()
-    if target not in SING:
-        parser.error('requires native macOS or Linux ARM64')
+    if target not in VALIDATOR_TARGETS:
+        parser.error('requires macOS or Linux on arm64 or amd64')
     mihomo = next(iter(dist._pins(target).values()))
     archive = args.mihomo_archive.absolute()
     # Each CLI fixture installs this archive again, verifying the executable as well.

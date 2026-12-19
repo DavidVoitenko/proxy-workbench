@@ -44,7 +44,8 @@ class Response(io.BytesIO):
 
 
 class PlatformTests(unittest.TestCase):
-    def test_exact_package_targets_and_unsupported_architecture(self):
+    @patch.object(dist, '_translated_mac', return_value=False)
+    def test_exact_package_targets_and_unsupported_architecture(self, _translation):
         with offline_network() as guard:
             for system, prefix in [('darwin', 'darwin'), ('linux', 'linux')]:
                 for machine, arch in [('AMD64', 'amd64'), ('arm64', 'arm64'), ('aarch64', 'arm64'),
@@ -58,6 +59,37 @@ class PlatformTests(unittest.TestCase):
                   patch.object(dist.platform, 'machine', return_value='unknown'), self.assertRaises(VpnError)):
                 dist._target()
             self.assertEqual(guard, [])
+
+    def test_translated_desktop_selects_the_native_core_only_on_macos(self):
+        with patch.object(dist.platform, 'machine', return_value='x86_64'), \
+                patch.object(dist, '_translated_mac', return_value=True) as translated:
+            with patch.object(dist.sys, 'platform', 'darwin'):
+                self.assertEqual(dist._target(), 'darwin-arm64')
+            with patch.object(dist.sys, 'platform', 'linux'):
+                self.assertEqual(dist._target(), 'linux-amd64')
+            translated.assert_called_once_with()
+
+    def test_rosetta_kernel_result_is_explicit_and_bounded(self):
+        import ctypes
+        import errno
+
+        def result(status, value, length, error):
+            def read(name, out, size, source, count):
+                self.assertEqual((name, source, count), (b'sysctl.proc_translated', None, 0))
+                ctypes.cast(out, ctypes.POINTER(ctypes.c_int))[0] = value
+                ctypes.cast(size, ctypes.POINTER(ctypes.c_size_t))[0] = length
+                ctypes.set_errno(error)
+                return status
+            with patch.object(ctypes, 'CDLL') as library:
+                library.return_value.sysctlbyname.side_effect = read
+                return dist._translated_mac()
+
+        self.assertTrue(result(0, 1, 4, 0))
+        self.assertFalse(result(0, 0, 4, 0))
+        self.assertFalse(result(-1, 0, 4, errno.ENOENT))
+        for values in ((0, 2, 4, 0), (0, 1, 2, 0), (-1, 1, 4, errno.EPERM)):
+            with self.subTest(values=values), self.assertRaisesRegex(VpnError, 'unsupported_platform'):
+                result(*values)
 
 
 @unittest.skipIf(os.name == 'nt' and sys.version_info < (3, 13), 'requires private Windows mkdir support')
@@ -121,6 +153,54 @@ class Distribution(unittest.TestCase):
         with self.assertRaisesRegex(VpnError, 'binary_mismatch'):
             dist.resolve(self.data)
         self.http.assert_not_called()
+
+    def selected_intel(self):
+        intel = self.release(target='darwin-amd64')
+        self.install()
+        binary = dist.resolve(self.data)
+        arm = self.release(target='darwin-arm64', binary=b'native-core')
+        arm['targets'].update(intel['targets'])
+        self.manifest.write_text(json.dumps(arm), encoding='utf-8')
+        return binary, binary.with_name('active.json')
+
+    def test_intel_move_requires_verification_and_preserves_old_file(self):
+        old, selected = self.selected_intel()
+        before = selected.read_bytes()
+        self.assertEqual(self.cli('--inventory')['code'], 'platform_mismatch')
+        good = self.archive.read_bytes()
+        self.archive.write_bytes(good[:-1])
+        self.assertEqual(self.cli('--move-from-intel', self.archive)['code'], 'archive_mismatch')
+        self.assertEqual(selected.read_bytes(), before)
+        self.archive.write_bytes(good)
+        self.target.return_value = 'darwin-amd64'
+        self.assertEqual(self.cli('--move-from-intel', self.archive)['code'], 'unsupported_platform')
+        self.assertEqual(selected.read_bytes(), before)
+        self.target.return_value = 'darwin-arm64'
+        with patch.object(dist, '_select', side_effect=OSError):
+            self.assertEqual(self.cli('--move-from-intel', self.archive)['code'], 'storage_error')
+        self.assertEqual(selected.read_bytes(), before)
+        with patch.object(dist, '_unpack', side_effect=AssertionError('already staged')):
+            result = self.cli('--move-from-intel', self.archive)
+        self.assertTrue(result['ok'])
+        self.assertEqual(result['platform'], 'darwin-arm64')
+        self.assertFalse(result['rollback_available'])
+        self.assertEqual(old.read_bytes(), BODY)
+        self.assertEqual(dist.resolve(self.data).read_bytes(), b'native-core')
+        self.http.assert_not_called()
+
+    def test_intel_move_never_repoints_a_concurrently_changed_selection(self):
+        old, selected = self.selected_intel()
+        replacement = b'{"changed":true}'
+        unpack = dist._unpack
+
+        def change(*args):
+            unpack(*args)
+            selected.write_bytes(replacement)
+
+        with patch.object(dist, '_unpack', side_effect=change):
+            self.assertEqual(self.cli('--move-from-intel', self.archive)['code'], 'changed_file')
+        self.assertEqual(selected.read_bytes(), replacement)
+        self.assertEqual(old.read_bytes(), BODY)
 
     def test_wrong_archive_size_or_hash_never_reaches_decompressor(self):
         correct = self.archive.read_bytes()

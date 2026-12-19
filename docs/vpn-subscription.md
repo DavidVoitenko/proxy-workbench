@@ -928,7 +928,7 @@ you can check a saved download before unpacking it.
 | Client | Official release archives in the current catalog |
 | --- | --- |
 | Mihomo 1.19.35 | macOS and Linux `.gz`, Windows `.zip`, each for amd64 and arm64 |
-| sing-box 1.14.9 | macOS and Linux `.tar.gz` for arm64 |
+| sing-box 1.14.9 | macOS and Linux `.tar.gz`, Windows `.zip`, each for amd64 and arm64 |
 
 Workbench compares the SHA-256 of the entire file with the bundled
 catalog. Archives must also match the recorded size. Renaming a file
@@ -1108,8 +1108,11 @@ is still active. Select **Refresh devices** before a new review.
 ### Check the installed sing-box core from Desktop
 
 Use an activated personal **sing-box** invitation in the current session.
-Run Desktop as a regular user on ARM64 Linux with network namespaces or
-[macOS 26 or later on Apple silicon](ci-checks.md#матрица-сервера-и-клиентов).
+Run Desktop as a regular user on Linux with network namespaces or macOS 26
+or later. Both ARM64 and x86-64 are supported by the version check. On
+[Apple silicon](vpn-distribution.md#move-a-previous-intel-selection-to-apple-silicon),
+use ARM64 even under Rosetta. On Windows only the offline file comparison
+is available for sing-box. Desktop does not run the Windows executable.
 The check requires offline isolation. It never starts a VPN or downloads
 a program. The browser cannot supply a path, executable or hash.
 
@@ -1150,6 +1153,8 @@ a program. The browser cannot supply a path, executable or hash.
 | Desktop target | Official archive |
 | --- | --- |
 | `darwin-arm64` | `sing-box-1.14.9-darwin-arm64.tar.gz` |
+| `darwin-amd64` | `sing-box-1.14.9-darwin-amd64.tar.gz` |
+| `linux-amd64` | `sing-box-1.14.9-linux-amd64.tar.gz` |
 | `linux-arm64` | `sing-box-1.14.9-linux-arm64.tar.gz` |
 
 A failed check keeps the previous settings and pin. If the installed file

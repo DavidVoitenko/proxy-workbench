@@ -74,6 +74,28 @@ def _windows_machine():
     return None
 
 
+def _translated_mac():
+    """Only a kernel-confirmed Rosetta process should switch core architectures."""
+    import ctypes
+    import errno
+
+    try:
+        query = ctypes.CDLL(None, use_errno=True).sysctlbyname
+        query.argtypes = [ctypes.c_char_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_size_t),
+                          ctypes.c_void_p, ctypes.c_size_t]
+        query.restype = ctypes.c_int
+        flag = ctypes.c_int()
+        size = ctypes.c_size_t(ctypes.sizeof(flag))
+        if query(b'sysctl.proc_translated', ctypes.byref(flag), ctypes.byref(size), None, 0) == 0:
+            if size.value == ctypes.sizeof(flag) and flag.value in (0, 1):
+                return bool(flag.value)
+        elif ctypes.get_errno() == errno.ENOENT:
+            return False  # Intel systems without the Rosetta flag.
+    except (AttributeError, OSError):
+        pass
+    raise VpnError('unsupported_platform')
+
+
 def _target():
     system = {'linux': 'linux', 'darwin': 'darwin', 'win32': 'windows'}.get(sys.platform)
     if system == 'windows':
@@ -81,6 +103,8 @@ def _target():
     else:
         arch = {'arm64': 'arm64', 'aarch64': 'arm64', 'x86_64': 'amd64', 'amd64': 'amd64'}.get(
             platform.machine().lower())
+        if system == 'darwin' and arch == 'amd64' and _translated_mac():
+            arch = 'arm64'
     if not system or not arch:
         raise VpnError('unsupported_platform')
     return f'{system}-{arch}'
@@ -473,9 +497,9 @@ def _publish(path, *, pin=None, selection=None):
             pass
 
 
-def _select(root, current, previous):
+def _select(root, current, previous, *, selection=None):
     state = dict(platform=current.target, version=current.version, previous=previous.version if previous else None)
-    with _publish(root / 'active.json') as stream:
+    with _publish(root / 'active.json', selection=selection) as stream:
         stream.write(json.dumps(state).encode('ascii'))
 
 
@@ -648,6 +672,38 @@ def install(data: Path, *, archive: Path | None = None, download: bool = False,
         return status(data)
 
 
+def move_from_intel(data: Path, *, archive: Path) -> dict:
+    """Explicitly replace an old Mac Intel selection on Apple silicon, without launching either core."""
+    with _errors():
+        if _target() != 'darwin-arm64':
+            raise VpnError('unsupported_platform')
+        native = next(iter(_pins('darwin-arm64').values()))
+        root = _root(data)
+        original = root.lstat()
+        with _writer(root):
+            selection = _destination(root / 'active.json')
+            if selection is None:
+                raise VpnError('not_installed')
+            old, _ = _selection(root, _pins('darwin-amd64'), strict=True)
+            if old is None or _number(old) > _number(native):
+                raise VpnError('untrusted_version')
+            _binary(root, old)
+            with _local_archive(archive, native) as verified:
+                if not os.path.samestat(original, _root(data).lstat()):
+                    raise VpnError('changed_file')
+                if _destination(root / native.filename) is None:
+                    with _publish(root / native.filename, pin=native, selection=selection) as output:
+                        _unpack(verified, native, output)
+            # A previous interrupted switch may already have published this file.
+            # Keep the Intel binary and never nominate it as a native rollback.
+            _binary(root, native)
+            if (_target() != native.target or not os.path.samestat(original, _root(data).lstat())
+                    or next(iter(_pins(native.target).values())) != native):
+                raise VpnError('changed_file')
+            _select(root, native, None, selection=selection)
+        return status(data)
+
+
 def repair(data: Path, *, archive: Path) -> dict:
     """Restore only the selected release, leaving the rollback record untouched."""
     with _errors():
@@ -701,6 +757,8 @@ def main(argv=None):
     parser.add_argument('--data', required=True, type=Path)
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument('--archive', type=Path)
+    action.add_argument('--move-from-intel', type=Path, metavar='ARCHIVE',
+                        help='on Apple silicon, switch an existing Intel selection to the verified arm64 archive')
     action.add_argument('--repair', type=Path, metavar='ARCHIVE',
                         help='restore the selected release from a local archive without switching versions')
     action.add_argument('--download', action='store_true')
@@ -720,6 +778,8 @@ def main(argv=None):
             result = inventory(args.data)
         elif args.rollback:
             result = rollback(args.data)
+        elif args.move_from_intel is not None:
+            result = move_from_intel(args.data, archive=args.move_from_intel)
         elif args.repair is not None:
             result = repair(args.data, archive=args.repair)
         else:

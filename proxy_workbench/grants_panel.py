@@ -14,7 +14,7 @@ import sys
 import time
 
 from . import device_bundle_check, grant_hours, vpn_distribution, vpn_grants, vpn_subscription
-from .sing_box_pins import SING, SING_VERSION
+from .sing_box_pins import SING, SING_VERSION, VALIDATOR_TARGETS
 from .vpn_exits import VpnError
 
 
@@ -160,12 +160,12 @@ def _sing_target():
         target = vpn_distribution._target()
     except VpnError:
         return None
-    # The published darwin-arm64 executable requires macOS 26 (LC_BUILD_VERSION).
-    if target == 'darwin-arm64':
+    # Both Darwin executables declare macOS 26 in LC_BUILD_VERSION.
+    if target.startswith('darwin-'):
         major = platform.mac_ver()[0].partition('.')[0]
         if not major.isdecimal() or int(major) < 26:
             return None
-    return target if target in SING else None
+    return target if target in VALIDATOR_TARGETS and target in SING else None
 
 
 def _pin_installation(data, kind):
