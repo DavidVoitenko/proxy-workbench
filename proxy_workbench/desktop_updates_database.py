@@ -130,11 +130,14 @@ def _entry_rows(conn):
             yield (collection[0], member[0]), member
 
 
-def _changes(saved, live):
+def _changes(saved, live, *, runtime=False):
     """Merge two ordered streams without retaining a list of IDs or addresses."""
     counts = dict(unchanged=0, changed=0, missing=0, added=0)
+    if runtime:
+        counts['runtime_changed'] = 0
     current = next(live, None)
-    for key, fingerprint in saved:
+    for row in saved:
+        key, fingerprint = row[:2]
         while current is not None and current[0] < key:
             counts['added'] += 1
             current = next(live, None)
@@ -142,6 +145,8 @@ def _changes(saved, live):
             counts['missing'] += 1
         else:
             counts['unchanged' if current[1] == fingerprint else 'changed'] += 1
+            if runtime and current[2] != row[2]:
+                counts['runtime_changed'] += 1
             current = next(live, None)
     if current is not None:
         counts['added'] += 1 + sum(1 for _ in live)
@@ -160,12 +165,64 @@ def compare_user_data(original, live):
     for name, rows in (('profiles', profiles), ('private_collections', collections),
                        ('private_entries', _entry_rows)):
         counts[name] = _changes(_comparison_rows(original, rows), _comparison_rows(live, rows))
-    status = 'unchanged'
-    if any(c['missing'] or c['changed'] for c in counts.values()):
-        status = 'originals_changed'
-    elif any(c['added'] for c in counts.values()):
-        status = 'additions_only'
-    return dict(status=status, **counts)
+    return dict(status=_status(counts.values()), **counts)
+
+
+def _status(groups):
+    if any(c['missing'] or c['changed'] for c in groups):
+        return 'originals_changed'
+    return 'additions_only' if any(c['added'] for c in groups) else 'unchanged'
+
+
+# The schema contracts have already been checked on both databases. Only
+# synthesize the values migrations 17 and 19 give rows predating a column.
+_SCHEDULE_DEFAULTS = dict.fromkeys(name for name, _ in db.SCHEDULE_RUNTIME_COLUMNS)
+_SCHEDULE_DEFAULTS.update(paused=0, catch_up=0, max_catch_up=1, activated_at=None,
+                          skipped=0, catch_up_grace_s=0.0, name='', revision=1,
+                          action='', collection_id=None)
+_RUN_STATE = ('next_run_at', 'last_run_at', 'activated_at', 'updated_at', 'skipped', 'counters_json')
+
+
+def _schedule_rows(conn, columns):
+    # A pause can prevent future runs. Keep it with enabled and the other
+    # user settings, independently of advancing timestamps and counters.
+    settings = sorted((set(columns) | _SCHEDULE_DEFAULTS.keys()) - set(_RUN_STATE) - {'id'})
+    previous = None
+    for row in conn.execute("""
+            SELECT s.*, p.collection_id, p.profile_id, p.profile_revision
+            FROM schedules s LEFT JOIN pools p ON p.id=s.pool_id COLLATE BINARY
+            ORDER BY s.id COLLATE BINARY"""):
+        spec = _SCHEDULE_DEFAULTS | dict(zip(columns, row))
+        key, pool = spec['id'], row[-3:]
+        if (not isinstance(key, str) or not key.strip() or previous is not None and key <= previous
+                or spec['enabled'] not in (0, 1) or spec['paused'] not in (0, 1)
+                or type(spec['revision']) is not int or spec['revision'] < 1):
+            raise check.Refusal('database_not_verified')
+        if spec['kind'] == 'interval':
+            interval = spec['interval_minutes']
+            if not isinstance(interval, (int, float)) or interval <= 0:
+                raise check.Refusal('database_not_verified')
+        elif spec['kind'] != 'slots' or not spec['window_json']:
+            raise check.Refusal('database_not_verified')
+        if spec['pool_id'] is not None:
+            collection, profile, revision = pool
+            if (not all(isinstance(value, str) and value.strip() for value in (spec['pool_id'], collection, profile))
+                    or type(revision) is not int or revision < 1):
+                raise check.Refusal('database_not_verified')
+        previous = key
+        saved = (key, *(spec[name] for name in settings), *pool)
+        runtime = (key, *(spec[name] for name in _RUN_STATE))
+        yield key, _fingerprint(b'', saved), _fingerprint(b'', runtime)
+
+
+def compare_schedules(original, live):
+    """Compare persisted schedules and their pool bindings without loading the scheduler."""
+    before, after = db.columns(original, 'schedules'), db.columns(live, 'schedules')
+    if (db.read_header(original)[0] < 7 or not set(before) <= set(after)
+            or not set(after) <= set(before) | _SCHEDULE_DEFAULTS.keys()):
+        return {'status': 'unknown'}
+    counts = _changes(_schedule_rows(original, before), _schedule_rows(live, after), runtime=True)
+    return dict(status=_status((counts,)), **counts)
 
 
 def _pack(members, budget):

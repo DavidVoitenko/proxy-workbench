@@ -161,6 +161,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** When [several processes open a profile](storage.md#workbench-database-backups) at once, one creates or upgrades the database. Other launches wait up to 60 seconds. If the wait times out, let the first process finish and try again. Keep the backup after an interruption.
 
+**After 3.2.0, from source.** After an interrupted update, use [`update-preflight --compare-recovery`](update-preflight.md#check-saved-schedules) to compare saved schedules. Read `schedules.status` for changed settings and `runtime_changed` for changes in execution times and counters.
+
 **After 3.2.0, from source.** Before updating a closed profile, [preview database changes](doctor.md#plan-an-upgrade-of-a-stopped-database) with `doctor --migration-plan --data ./work`. Add `--rehearse-in ./private` to try the upgrade on a temporary unencrypted copy. Use an existing private directory outside the profile.
 
 **After 3.2.0, from source.** In **How it works → Version notifications**, [check downloads offline](signing.md#check-downloads-offline-in-desktop). Select release 3.2.0 or 3.1.0, then choose your files. For all attachments, select **Entire release**. Matching SHA-256 values do not verify the publisher or the build origin.

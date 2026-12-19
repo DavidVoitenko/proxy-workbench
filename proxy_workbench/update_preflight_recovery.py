@@ -388,10 +388,11 @@ def _compare_database(path, saved, schema):
             raise Refusal('database_not_verified')
         # Only the reviewed, additive transitions after the last results
         # rebuild preserve these projections. Never scan an unknown version.
+        unknown = dict(user_data={'status': 'unknown'}, schedules={'status': 'unknown'})
         same = current == schema
         if not same and (not schema < current <= db.SCHEMA_VERSION
                          or any(schema < v <= current for v in db.DESTRUCTIVE_MIGRATIONS)):
-            return current, False, {'status': 'unknown'}
+            return current, False, unknown
 
         with closing(sqlite3.connect(':memory:')) as original:
             original.deserialize(saved)
@@ -406,7 +407,7 @@ def _compare_database(path, saved, schema):
             except (Refusal, sqlite3.Error, db.DbError, ValueError):
                 if same:
                     raise
-                return current, False, {'status': 'unknown'}
+                return current, False, unknown
 
             # Extra diagnostics cannot promote a partial comparison to an
             # exact match or replace an existing workspace_changed result.
@@ -415,10 +416,17 @@ def _compare_database(path, saved, schema):
                     _check_contract(conn, version)
                     if conn.execute('PRAGMA foreign_key_check').fetchone() is not None:
                         raise Refusal('database_not_verified')
-                details = inventory.compare_user_data(original, live)
             except (Refusal, sqlite3.Error, db.DbError, ValueError):
-                details = {'status': 'unknown'}
-            return current, matches, details
+                return current, matches, unknown
+
+            def diagnostic(compare):
+                try:
+                    return compare(original, live)
+                except (Refusal, sqlite3.Error, db.DbError, ValueError):
+                    return {'status': 'unknown'}
+
+            return current, matches, dict(user_data=diagnostic(inventory.compare_user_data),
+                                          schedules=diagnostic(inventory.compare_schedules))
 
 
 def _compare(data, files, schema):
@@ -433,7 +441,7 @@ def _compare(data, files, schema):
             changed.append(db.DB_FILENAME)
         unchanged()
     return dict(ok=not changed, code='workspace_changed' if changed else 'workspace_matches_recovery',
-                workspace_schema=current, changed_files=sorted(changed), user_data=details,
+                workspace_schema=current, changed_files=sorted(changed), **details,
                 next_action='preserve_data_and_restore_separately' if changed else 'verify_installed_version_and_publisher')
 
 
