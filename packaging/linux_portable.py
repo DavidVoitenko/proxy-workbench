@@ -365,6 +365,11 @@ def frozen_main(argv):
         if (not os.environ.get('APPDIR') or Path(os.environ['APPDIR']).resolve() != appdir
                 or Path(sys.executable).resolve() != appdir / 'usr/bin/proxy-workbench'):
             raise ValueError('Start the AppImage or its extracted AppRun.')
+        if argv[:1] == ['appimage']:
+            # A stopped profile can be absent, damaged or in a recovery
+            # directory. Opening it here would invalidate the saved receipt.
+            from proxy_workbench import portable_appimage
+            return portable_appimage.main(argv[1:])
         if argv == ['--check-gnome']:
             return gnome_probe()
         if argv == ['ssh-port', '--supervise']:
@@ -440,8 +445,8 @@ def main(argv):
             if verify:
                 print(json.dumps(dict(result, dependencies='metadata checked')))
                 return 0
-        if argv[:1] == ['doctor'] and '--migration-plan' in argv:
-            # portable_arguments already pinned the required --data argument.
+        if argv[:1] == ['appimage'] or (argv[:1] == ['doctor'] and '--migration-plan' in argv):
+            # Neither a cold copy nor a migration plan may initialize a profile.
             # The normal environment builder creates and probes the profile.
             env = dict(os.environ, PYTHONPATH=str(root), PYTHONNOUSERSITE='1',
                        PYTHONSAFEPATH='1', PYTHONDONTWRITEBYTECODE='1',

@@ -170,6 +170,8 @@ def _grammar(names):
     flags(provider_invoice._parser(), 'provider-invoice')
     flags(asset_catalog._parser(), 'asset-catalog')
     table['value/asset-catalog/create/--asset'] = tuple(asset_catalog._LIMITS)
+    from . import portable_appimage
+    flags(portable_appimage._parser(), 'appimage')
     flags(update_preflight._parser(), 'update-preflight')
     flags(export_templates._parser(), 'template-transfer')
     table['value/integrity-batch/--sample-encoding'] = tuple(integrity.SAMPLE_ENCODINGS)
