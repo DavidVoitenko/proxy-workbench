@@ -146,6 +146,30 @@ class WindowsCheck(unittest.TestCase):
             self.assertIs(self.adapter.check(POOL, **options), CheckStatus.OK)
             self.assertEqual(self.payloads.pop(), document.to_bytes())
 
+    def test_baseline_requires_native_x64_active_selection_and_exact_filename(self):
+        arch = 'windows-amd64-compatible'
+        record = dict(archive=f'mihomo-{arch}-{VERSION}.zip', member=f'mihomo-{arch}.exe',
+                      size=len(BODY), sha256=sha(BODY), archive_size=1, archive_sha256='0'*64)
+        manifest = json.loads(dist._MANIFEST.read_text())
+        manifest['compatible'] = {arch: record}
+        manifest['targets'][WIN]['sha256'] = sha(b'other')
+        dist._MANIFEST.write_text(json.dumps(manifest))
+        self.binary = self.binary.rename(self.binary.with_name(f'mihomo-{arch}-{VERSION}.exe'))
+        adapter = Mihomo(self.binary, sha(BODY), expected_version=VERSION)
+        self.assertIs(adapter.check(POOL), CheckStatus.WRONG_HASH)  # Native ARM64.
+        dist._target.return_value = 'windows-amd64'
+        self.assertIs(adapter.check(POOL), CheckStatus.INVALID_BINARY)  # Still selects ARM64.
+        active = self.binary.parent / 'active.json'
+        active.write_text(json.dumps(dict(platform=arch, version=VERSION, previous=None)))
+        other = self.home / self.binary.name
+        other.write_bytes(BODY)
+        self.assertIs(Mihomo(other, sha(BODY), expected_version=VERSION).check(POOL), CheckStatus.INVALID_BINARY)
+        self.assertIs(Mihomo(self.binary, sha(b'other'), expected_version=VERSION).check(POOL), CheckStatus.WRONG_HASH)
+        self.popen.assert_not_called()
+        self.banner = BANNER.replace(b'arm64', b'amd64')
+        self.assertIs(adapter.check(POOL), CheckStatus.OK)
+        self.assertEqual(self.popen.call_count, 2)
+
     def test_no_launch_without_supported_runtime_valid_pool_and_pins(self):
         win.sys.version_info = (3, 12)
         self.assertFalse(ready.assess(self.home, exits=POOL)['can_check_config'])

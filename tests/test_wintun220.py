@@ -63,7 +63,7 @@ class Preflight(unittest.TestCase):
         self.route = self.enterContext(patch.object(probe.ip, '_route', return_value=8))
 
     def fixture(self, arch='amd64', *, ipv6=False):
-        self.native.return_value = arch
+        self.native.return_value = 'amd64' if arch == 'amd64-compatible' else arch
         machine = command._MACHINES[arch]
         dll = wintun(machine)
         service = image(machine)
@@ -73,7 +73,7 @@ class Preflight(unittest.TestCase):
                               archive='test.zip', archive_sha256='f'*64)
         self.pins.return_value = {pin.version: pin}
         raw = (HERE / 'testdata' / ('ipv6.json' if ipv6 else 'login.json')).read_bytes()
-        receipt = (sha(raw) + '\n').encode()
+        receipt = probe.service.approval_bytes(sha(raw), pin)
         self.approval.write_bytes(receipt)
         self.approval.chmod(0o600)
         files = command._files(SimpleNamespace(arch=arch, service_sha256=sha(service), confirm_ipv6=ipv6),
@@ -94,7 +94,7 @@ class Preflight(unittest.TestCase):
         self.api.ControlService.assert_not_called()
 
     def test_native_targets_read_only_and_no_kit_execution(self):
-        for arch in ('amd64', 'arm64'):
+        for arch in ('amd64', 'arm64', 'amd64-compatible'):
             self.fixture(arch)
             before = {p: p.read_bytes() for p in self.folder.rglob('*') if p.is_file()}
             self.run_check()
@@ -108,7 +108,7 @@ class Preflight(unittest.TestCase):
         self.fixture()
         self.args.append('--confirm-ipv6')
         self.run_check('invalid_default_tun')
-        for arch in ('amd64', 'arm64'):
+        for arch in ('amd64', 'arm64', 'amd64-compatible'):
             self.fixture(arch, ipv6=True)
             self.api.OpenSCManagerW.reset_mock()
             self.run_check('invalid_default_tun')
@@ -120,6 +120,11 @@ class Preflight(unittest.TestCase):
             self.api.OpenSCManagerW.assert_called_once()
 
     def test_no_arch_fallback_or_unsafe_paths(self):
+        self.fixture('amd64-compatible')
+        self.native.return_value = 'arm64'
+        self.run_check('windows_arch_mismatch')
+        self.args[0] = 'arm64-compatible'
+        self.run_check('windows_arch_mismatch')
         self.fixture()
         self.native.return_value = 'arm64'
         self.run_check('windows_arch_mismatch')
@@ -188,6 +193,20 @@ class Preflight(unittest.TestCase):
             self.run_check(code)
         self.route.side_effect = OSError('sensitive host data')
         self.run_check('preflight_unavailable')
+
+
+class PinnedWintun(unittest.TestCase):
+    @unittest.skipUnless(os.getenv('PROXY_WORKBENCH_TEST_MIHOMO_COMPATIBLE_DIR'), 'requires the baseline ZIP')
+    def test_baseline_embedded_wintun_without_execution(self):
+        arch = 'amd64-compatible'
+        root = Path(os.environ['PROXY_WORKBENCH_TEST_MIHOMO_COMPATIBLE_DIR'])
+        pin = next(iter(command.dist._pins('windows-' + arch).values()))
+        with command.dist._local_archive(root / pin.archive, pin) as archive, io.BytesIO() as unpacked:
+            command.dist._unpack(archive, pin, unpacked)
+            core = unpacked.getvalue()
+            command._check_pe(core, arch)
+            probe._wintun(core, arch)
+            self.assertEqual(probe._WINTUN[arch][1:], probe._WINTUN['amd64'][1:])
 
 
 class PowerShellEntry(unittest.TestCase):

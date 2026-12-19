@@ -26,13 +26,22 @@ _SYSTEM32 = 0x800
 _QUERY = 0x01 | 0x04  # SERVICE_QUERY_CONFIG | SERVICE_QUERY_STATUS
 _RIGHTS = {'status':0, 'start':0x10, 'stop':0x20}
 _STATE = {1:'stopped', 2:'transition', 3:'transition', 4:'active'}
+HOST_ARCH = {'amd64': 'amd64', 'arm64': 'arm64', 'amd64-compatible': 'amd64'}
+
+
+def approval_bytes(digest, pin):
+    """Keep the original single-line approvals exclusive to the standard builds."""
+    receipt = digest + '\n'
+    if pin.target == 'windows-amd64-compatible':
+        receipt += f'pwb-core-v1 {pin.target} {pin.size} {pin.sha256}\n'
+    return receipt.encode('ascii')
 
 
 def prepare(profile, output, arch, *, confirm_owner=False, confirm_ipv6=False, confirm=None):
-    """Produce only the digest of the already exported private Windows profile."""
+    """Approve an exported Windows profile and the selected pinned core."""
     if confirm_owner is not True:
         raise VpnError('confirmation_required')
-    if arch not in ('arm64','amd64'):
+    if type(arch) is not str or arch not in HOST_ARCH:
         raise VpnError('invalid_target')
     if sys.platform == 'win32':
         from .wireguard_port_windows import _identity, _local_paths
@@ -63,7 +72,7 @@ def prepare(profile, output, arch, *, confirm_owner=False, confirm_ipv6=False, c
         if not hmac.compare_digest(device_bundle._read(profile, 65536), raw):
             raise VpnError('plan_changed')
 
-    device_bundle._publish(dest, parent, {'profile.sha256':(digest+'\n').encode('ascii')}, check)
+    device_bundle._publish(dest, parent, {'profile.sha256':approval_bytes(digest, pin)}, check)
     return dict(info, written=True)
 
 

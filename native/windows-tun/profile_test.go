@@ -3,6 +3,7 @@ package main
 
 import (
 	"bytes"
+	"debug/pe"
 	"encoding/json"
 	"os"
 	"testing"
@@ -83,13 +84,30 @@ func TestCorePins(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var all struct{ Targets map[string]pin }
+	var all struct{ Targets, Compatible map[string]pin }
 	if err = json.Unmarshal(raw, &all); err != nil {
 		t.Fatal(err)
 	}
 	for _, arch := range []string{"amd64", "arm64"} {
 		if cores[arch] != all.Targets["windows-"+arch] || cores[arch].Size == 0 {
 			t.Fatal("refresh and retest the Windows core pin", arch)
+		}
+	}
+	if p := cores["amd64-compatible"]; p.Size == 0 || p != all.Compatible["windows-amd64-compatible"] {
+		t.Fatal("refresh and retest the Windows baseline core pin")
+	}
+}
+
+func TestCoreMustMatchNativeHostAndExactPin(t *testing.T) {
+	const x64, arm = pe.IMAGE_FILE_MACHINE_AMD64, pe.IMAGE_FILE_MACHINE_ARM64
+	standard, baseline, arm64 := cores["amd64"], cores["amd64-compatible"], cores["arm64"]
+	for _, p := range []pin{standard, baseline, arm64, {}, {standard.Size, baseline.SHA256},
+		{baseline.Size, standard.SHA256}, {baseline.Size + 1, baseline.SHA256}, {arm64.Size, baseline.SHA256}} {
+		if approvedCore("amd64", x64, p) != (p == standard || p == baseline) ||
+			approvedCore("arm64", arm, p) != (p == arm64) ||
+			approvedCore("amd64", arm, p) || approvedCore("arm64", x64, p) ||
+			approvedCore("amd64", 0, p) || approvedCore("amd64-compatible", x64, p) {
+			t.Fatal("incorrect host or core pin decision", p)
 		}
 	}
 }

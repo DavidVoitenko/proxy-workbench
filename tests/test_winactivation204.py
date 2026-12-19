@@ -64,7 +64,8 @@ class WindowsTunnelKit(unittest.TestCase):
                 archive.writestr('../outside.exe', 'other')
         record = dict(archive=self.archive.name, member=member, archive_size=self.archive.stat().st_size,
                       archive_sha256=sha(self.archive.read_bytes()), size=len(core), sha256=sha(core))
-        self.manifest.write_text(json.dumps(dict(version='v1.2.3', targets={'windows-' + arch: record})))
+        section = 'compatible' if arch == 'amd64-compatible' else 'targets'
+        self.manifest.write_text(json.dumps({'version': 'v1.2.3', section: {'windows-' + arch: record}}))
 
     def cli(self, operation='prepare', *, refused=False, confirm=True, guard=True, ipv6=False, **changes):
         args = [operation]
@@ -140,6 +141,35 @@ class WindowsTunnelKit(unittest.TestCase):
     def test_guard_requires_explicit_consent_to_network_loss(self):
         self.assertEqual(self.cli(refused=True, guard=False)['error'], 'network_loss_confirmation_required')
         self.assertFalse(self.output.exists())
+
+    def test_x64_baseline_must_match_archive_approval_and_guard(self):
+        standard = json.loads(self.manifest.read_text())
+        normal_zip = self.archive
+        self.archive = self.home / 'mihomo-windows-amd64-compatible-v1.2.3.zip'
+        self.options.update(arch='amd64-compatible')
+        core = image() + b'base'
+        self.pin(core, arch='amd64-compatible')
+        self.manifest.write_text(json.dumps(standard | json.loads(self.manifest.read_text())))
+        self.assertEqual(self.cli(refused=True, archive=normal_zip)['error'], 'unexpected_filename')
+        self.assertEqual(self.cli(refused=True)['error'], 'profile_mismatch')
+        old = self.approval.read_bytes()
+        bound = old + f'pwb-core-v1 windows-amd64-compatible {len(core)} {sha(core)}\n'.encode()
+        self.approval.write_bytes(bound)
+        self.assertEqual(self.cli(refused=True, arch='amd64', archive=normal_zip)['error'], 'profile_mismatch')
+        self.assertEqual(self.cli(refused=True, guard=False)['error'], 'network_loss_confirmation_required')
+        self.assertFalse(self.output.exists())
+        result = self.cli()
+        self.assertEqual((result['core_bytes'], result['core_sha256']), (len(core), sha(core)))
+        self.assertEqual((self.output / 'guard.approval').read_bytes(), b'pwb-wfp-v1 ' + bound)
+        self.assertEqual(self.cli('verify')['checksums_sha256'], result['checksums_sha256'])
+        self.assertEqual(self.cli('verify', arch='amd64', refused=True)['error'], 'binary_mismatch')
+        self.approval.write_bytes(old)
+        self.assertEqual(self.cli('verify', refused=True)['error'], 'profile_mismatch')
+        self.approval.write_bytes(bound)
+        (self.output / 'guard.approval').write_bytes(b'pwb-wfp-v1 ' + old)
+        self.assertEqual(self.cli('verify', refused=True)['error'], 'kit_mismatch')
+        (self.output / 'mihomo.exe').write_bytes(image() + b'core')
+        self.assertEqual(self.cli('verify', refused=True)['error'], 'binary_mismatch')
 
     def test_service_requires_approval_executable_entry_arch_and_name(self):
         self.cli(refused=True, confirm=False)

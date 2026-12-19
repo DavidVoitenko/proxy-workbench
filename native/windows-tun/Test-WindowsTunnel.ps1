@@ -22,7 +22,7 @@ if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT -or
     [Environment]::OSVersion.Version.Major -lt 10 -or -not [Environment]::Is64BitProcess) {
     Stop-Preflight 'windows_64bit_required'
 }
-if ($args.Count -ne 0 -or $Arch -cnotin @('amd64', 'arm64') -or -not $Kit -or -not $Approval -or
+if ($args.Count -ne 0 -or $Arch -cnotin @('amd64', 'arm64', 'amd64-compatible') -or -not $Kit -or -not $Approval -or
     $ServiceSha256 -cnotmatch '\A[0-9a-fA-F]{64}\z' -or $ChecksumsSha256 -cnotmatch '\A[0-9a-fA-F]{64}\z') {
     Stop-Preflight 'invalid_arguments'
 }
@@ -75,5 +75,6 @@ try {
     Stop-Preflight 'process_query_failed'
 }
 
-Write-Output "preflight=ok windows=$Arch service=$Arch mihomo=$Arch embedded_wintun=$Arch installed=false"
+$native = if ($Arch -ceq 'amd64-compatible') { 'amd64' } else { $Arch }
+Write-Output "preflight=ok windows=$native service=$native mihomo=$Arch embedded_wintun=$native installed=false"
 exit 0

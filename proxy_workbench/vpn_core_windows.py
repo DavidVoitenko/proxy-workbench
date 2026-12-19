@@ -90,16 +90,26 @@ def _check(adapter, config):
 
     try:
         # A caller-provided digest alone must never authorize a Windows executable.
-        pins = distribution._pins(distribution._target())
+        source = Path(adapter.path)
+        target = distribution._target()
+        if target not in ('windows-amd64', 'windows-arm64'):
+            return CheckStatus.INVALID_BINARY
+        if target == 'windows-amd64' and source.name.startswith('mihomo-windows-amd64-compatible-'):
+            target = 'windows-amd64-compatible'
+        pins = distribution._pins(target)
         release = pins.get(adapter.expected_version)
         if release is None:
             return CheckStatus.INVALID_VERSION
         if release.sha256 != adapter.sha256.lower():
             return CheckStatus.WRONG_HASH
-        source = Path(adapter.path)
+        if source.name != release.filename or source.parent.name != 'vpn-core':
+            return CheckStatus.INVALID_BINARY
         # Pin the local path before creating a private sibling. Never consult
         # inherited TEMP, PATH or the user's configuration for either launch.
         with _pin(source), _staging(source) as binary:
+            active, _ = distribution._selection(source.parent, pins, strict=True)
+            if active != release:
+                return CheckStatus.INVALID_BINARY
             with distribution._read(source) as (stream, info), binary.open('xb') as copy:
                 if info.st_size != release.size:
                     return CheckStatus.INVALID_BINARY

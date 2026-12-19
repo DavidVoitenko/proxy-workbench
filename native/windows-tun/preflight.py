@@ -23,10 +23,11 @@ from proxy_workbench.vpn_exits import VpnError
 
 
 # Offset, signed image length (including certificate table), SHA-256 in the
-# two pinned v1.19.35 cores. The x64 image also contains nested ARM64 PEs.
-# Review both slices again on pin changes. Never search for or load a sidecar.
+# pinned v1.19.35 cores. The x64 image also contains nested ARM64 PEs.
+# Review each slice again on pin changes. Never search for or load a sidecar.
 _WINTUN = {
     'amd64': (52927616, 427552, 'e5da8447dc2c320edc0fc52fa01885c103de8c118481f683643cacc3220dafce'),
+    'amd64-compatible': (52983936, 427552, 'e5da8447dc2c320edc0fc52fa01885c103de8c118481f683643cacc3220dafce'),
     'arm64': (48352608, 222488, 'f7ba89005544be9d85231a9e0d5f23b2d15b3311667e2dad0debd344918a3f80'),
 }
 
@@ -109,7 +110,7 @@ def check(arch, folder, approval, service_hash, listing_hash, *, confirm_ipv6=Fa
     native = kit.dist._windows_machine()
     if not native:
         raise VpnError('unsupported_windows_arch')
-    if native != arch:
+    if native != service.HOST_ARCH.get(arch):
         raise VpnError('windows_arch_mismatch')
     local._local_paths(folder, approval)
     proxy = _verify(arch, folder, approval, service_hash, listing_hash, confirm_ipv6=confirm_ipv6)
