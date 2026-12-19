@@ -143,6 +143,11 @@ class CompletionTests(unittest.TestCase):
                         parsers.append(batch.exception.args[0])
                         self.assertIn('--cached-batch', parsers[2]._option_string_actions)
                         self.assertNotIn('--plan', parsers[2]._option_string_actions)
+                        with self.assertRaises(Parsed) as inspected:
+                            entry.main([verb, '--inspect-plan', 'example.plan', '--help'])
+                        parsers.append(inspected.exception.args[0])
+                        self.assertEqual(set(parsers[-1]._option_string_actions),
+                                         {'-h', '--help', '--data', '--json', '--inspect-plan', '--region-key'})
                     compare(verb, *parsers)
 
     def test_nested_actions_and_option_scopes(self):
