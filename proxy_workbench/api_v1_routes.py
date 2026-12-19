@@ -204,8 +204,10 @@ class Route:
                 answer = answer['properties']['items']['items']
             answer.setdefault('properties', {})['matches'] = {
                 'type': 'object', 'required': list(snapshot), 'properties': dict(snapshot, **stability)}
-            notes.append('Use digest=true alone with an API key to read saved private HTTPS outcomes. '
-                         f'For progress supply ids only, up to {DIGEST_LIMIT} distinct jobs. '
+            notes.append('Use digest=true with an API key to read saved private HTTPS outcomes. '
+                         f'For progress supply ids, up to {DIGEST_LIMIT} distinct jobs. '
+                         'Optionally add recurrence=true to include failure episodes in each service history. '
+                         'Use separately from path_service and all other views. '
                          'Unavailable jobs return 404. No probes or control actions are sent')
             answer['properties']['digest'] = {'$ref': '#/components/schemas/HttpsDigest'}
             if self.operation == 'jobs.get':
@@ -681,7 +683,7 @@ ROUTES = (
                      ('digest', 'read.results'), ('digest', 'read.results.detail')),
           query=(Field('ids', required=True, max_len=BATCH_LIMIT * 129 - 1),
                  Field('eta', 'bool'), Field('recovery', 'bool'), Field('matches', 'bool'), Field('digest', 'bool'),
-                 Field('match_limit', 'int', minimum=1, maximum=1000),
+                 Field('recurrence', 'bool'), Field('match_limit', 'int', minimum=1, maximum=1000),
                  Field('until_unique', 'int', minimum=1, maximum=1000),
                  Field('min_per_job', 'int', minimum=1, maximum=1000),
                  Field('min_valid_seconds', 'int', minimum=0, maximum=86400), STABLE_ONLY,
@@ -690,7 +692,8 @@ ROUTES = (
     Route('GET', '/v1/jobs/{id}', 'jobs.get', 'jobs.read', 'one job with progress and scope',
           sensitive=(('digest', 'read.results'), ('digest', 'read.results.detail')),
           query=(Field('digest', 'bool'), Field('progress', 'bool'), Field('eta', 'bool'), Field('matches', 'bool'),
-                 Field('recovery', 'bool'), Field('path_service', 'int', minimum=1, maximum=20),
+                 Field('recovery', 'bool'), Field('recurrence', 'bool'),
+                 Field('path_service', 'int', minimum=1, maximum=20),
                  Field('path_limit', 'int', minimum=1, maximum=100), Field('path_cursor', max_len=160),
                  Field('min_valid_seconds', 'int', minimum=0, maximum=86400), STABLE_ONLY,
                  Field('sort', choices=('latency',)), Field('max_latency_ms', 'float', minimum=0, maximum=600000),

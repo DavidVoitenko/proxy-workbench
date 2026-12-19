@@ -1,5 +1,6 @@
 """Validate saved HTTPS evidence before a watch publishes any of the group."""
 import re
+from itertools import groupby
 
 from . import apiv1, target_health
 
@@ -151,6 +152,84 @@ def _trend(data, jobs, paths):
     return result
 
 
+def _failure(entry, paths, failed):
+    """Only public parts of the signature. Transport codes and path sets stay on the server."""
+    scope, stage = entry.get('scope'), entry.get('stage')
+    _check(scope in ('path', 'service', 'shared')
+           and stage in ('http', 'connection', 'tls_negotiation', 'certificate_verification'))
+    count = _count(entry.get('failed_paths'), paths, 1)
+    _check(all(value == count for value in failed) and (count == 1) == (scope == 'path')
+           and (scope != 'shared' or count == paths))
+    result = dict(scope=scope, stage=stage, failed_paths=count)
+    if scope == 'path':
+        result['failed_item'] = _count(entry.get('failed_item'), paths, 1)
+    if stage == 'http':
+        status = _count(entry.get('http_status'), 599, 400)
+        _check(status not in (407, 429))
+        result['http_status'] = status
+    return result
+
+
+def _recurrence(data, trend, coverage):
+    """Check links against the visible timeline, never against job or endpoint IDs."""
+    _check(isinstance(data, dict))
+    jobs = coverage['jobs']
+    if jobs < 2:
+        result = dict(finding='unknown', evidence='insufficient_jobs')
+        _check(data == result)
+        return result
+    evidence = 'proxy_paths' if coverage['fresh_jobs'] == jobs else 'historical'
+    entries = data.get('episodes')
+    _check(data.get('evidence') == evidence and isinstance(entries, list))
+    episodes, recovered = [], {}
+    finding = 'passed'
+    failures = trend['failed_paths']
+    for failed, group in groupby(range(jobs), key=lambda i: bool(failures[i])):
+        if not failed:
+            continue
+        indices = list(group)
+        first, last = indices[0] + 1, indices[-1] + 1
+        _check(len(episodes) < len(entries))
+        entry = entries[len(episodes)]
+        _check(isinstance(entry, dict) and _count(entry.get('first_job'), jobs) == first
+               and _count(entry.get('last_job'), jobs) == last)
+        row = dict(first_job=first, last_job=last)
+        episodes.append(row)
+        if entry.get('scope') == 'mixed':
+            row['scope'] = 'mixed'
+            _check(entry.keys() == row.keys())
+            recovered.clear()
+            finding = 'unknown'
+            continue
+        signature = _failure(entry, coverage['paths'], failures[first - 1:last])
+        row.update(signature)
+        if 'returned_from' in entry:
+            source = _count(entry['returned_from'], first - 2, 1)
+            _check(recovered.get(source) == signature)
+            row['returned_from'] = source
+            finding = 'recurrence'
+        elif recovered:
+            changes = entry.get('changes')
+            _check(isinstance(changes, list) and changes
+                   and changes == [key for key in ('scope', 'paths', 'result') if key in changes])
+            row['changes'] = changes
+            finding = 'different_failure'
+        else:
+            finding = 'first_failure'
+        if last < jobs:
+            _check(_count(entry.get('recovered_job'), jobs) == last + 1)
+            row['recovered_job'] = last + 1
+            recovered[first] = signature
+            finding = 'recovered'
+        _check(entry.keys() == row.keys())
+    recoveries = sum('recovered_job' in row for row in episodes)
+    recurrences = sum('returned_from' in row for row in episodes)
+    _check(len(entries) == len(episodes) and data.get('finding') == finding
+           and _count(data.get('recoveries'), jobs) == recoveries
+           and _count(data.get('recurrences'), jobs) == recurrences)
+    return dict(finding=finding, evidence=evidence, episodes=episodes, recoveries=recoveries, recurrences=recurrences)
+
+
 def _runs(data, runs, maximum):
     result = _counters(data, ('incidents', 'recoveries'), runs)
     latest, event = data.get('latest'), data.get('event')
@@ -189,7 +268,7 @@ def _search(data, measured, finished, confirmed):
     return dict(result, goal=goal)
 
 
-def project(data, counts, kind):
+def project(data, counts, kind, *, recurrence=False):
     """Only copy bounded evidence and fixed codes. No free text or internal identifiers."""
     _check(isinstance(data, dict) and data.get('scope') == 'private' and _count(data.get('version'), 1) == 1
            and data.get('finding') in _FINDINGS and type(data.get('fresh')) is bool)
@@ -244,6 +323,8 @@ def project(data, counts, kind):
         row.update(service=index, attempts=settled, observations=observations,
                    repeats=_count(service.get('repeats'), measured * (attempts - 1)),
                    history=_trend(service.get('history'), jobs, total))
+        if recurrence:
+            row['history']['recurrence'] = _recurrence(service['history'].get('recurrence'), row['history'], coverage)
         _check(('runs' in data) == ('runs' in service))
         if 'runs' in data:
             row['runs'] = _runs(service['runs'], result['runs'], total * attempts)

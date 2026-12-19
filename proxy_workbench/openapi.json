@@ -8775,6 +8775,14 @@
             "in": "query"
           },
           {
+            "name": "recurrence",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "in": "query"
+          },
+          {
             "name": "match_limit",
             "required": false,
             "schema": {
@@ -9354,7 +9362,7 @@
             "bearerKey": []
           }
         ],
-        "description": "With recovery=true, include each visible job’s saved interruption report. Use only with ids and optional wait_s. Conditional reads recheck cooldowns. No checks or control actions are sent. With eta=true, include a forecast for each visible run in this snapshot. Other items are unchanged. Supports If-None-Match and wait_s. Incompatible with matches=true. With matches=true, read current private search matches from one database snapshot. Each visible job must be a private search. Sort and time filters apply to each queue before its goal. Optional match_limit caps each returned goal. At most 1000 addresses in total. Use the same selection with If-None-Match and wait_s. With matches=true and until_unique=N, return a single union of N distinct addresses instead of per-job matches. Every job must be visible or the request fails with 404. match_limit defaults to N. Optional min_per_job=M reserves M distinct addresses per job. The combined minima must fit N and the effective job limits must cover the request. With matches=true, stable_only=true uses visible saved history before each queue goal and any union. Require five confirmed checks in seven days, at least 80% passes among the latest ten and a latest pass under 24 hours old. No new checks are sent. Use digest=true alone with an API key to read saved private HTTPS outcomes. For progress supply ids only, up to 20 distinct jobs. Unavailable jobs return 404. No probes or control actions are sent. extra permission needed: matches requires read.results, matches requires read.results.detail, digest requires read.results, digest requires read.results.detail"
+        "description": "With recovery=true, include each visible job’s saved interruption report. Use only with ids and optional wait_s. Conditional reads recheck cooldowns. No checks or control actions are sent. With eta=true, include a forecast for each visible run in this snapshot. Other items are unchanged. Supports If-None-Match and wait_s. Incompatible with matches=true. With matches=true, read current private search matches from one database snapshot. Each visible job must be a private search. Sort and time filters apply to each queue before its goal. Optional match_limit caps each returned goal. At most 1000 addresses in total. Use the same selection with If-None-Match and wait_s. With matches=true and until_unique=N, return a single union of N distinct addresses instead of per-job matches. Every job must be visible or the request fails with 404. match_limit defaults to N. Optional min_per_job=M reserves M distinct addresses per job. The combined minima must fit N and the effective job limits must cover the request. With matches=true, stable_only=true uses visible saved history before each queue goal and any union. Require five confirmed checks in seven days, at least 80% passes among the latest ten and a latest pass under 24 hours old. No new checks are sent. Use digest=true with an API key to read saved private HTTPS outcomes. For progress supply ids, up to 20 distinct jobs. Optionally add recurrence=true to include failure episodes in each service history. Use separately from path_service and all other views. Unavailable jobs return 404. No probes or control actions are sent. extra permission needed: matches requires read.results, matches requires read.results.detail, digest requires read.results, digest requires read.results.detail"
       }
     },
     "/v1/jobs/{id}": {
@@ -9396,6 +9404,9 @@
                   "type": "boolean"
                 },
                 "recovery": {
+                  "type": "boolean"
+                },
+                "recurrence": {
                   "type": "boolean"
                 },
                 "path_service": {
@@ -9975,7 +9986,7 @@
             "bearerKey": []
           }
         ],
-        "description": "With digest=true and path_service=N, return id and path_recovery for one service of an interrupted private queue. Use path_limit for 1 to 100 rows and path_cursor for the next page. A changed source returns 409. Restart without a cursor. Use recovery=true separately to inspect a protected private queue and saved service outcomes. No checks are sent. Eligibility is revalidated by the worker on resume. With matches=true, validators depend on current permissions and measurement validity. Omit eta for conditional match reads. With matches=true and progress=true, wait_s allows a conditional GET to wait for a change or an expiry on an active job.. Only with matches=true on a private search, sort=latency puts measured items first, fastest first, preserving reused and address order on ties. Positive max_latency_ms requires a timing at or below the limit. min_valid_seconds requires strictly more remaining validity. All three apply before each queue and overall goal. With matches=true, stable_only=true uses visible saved history before each queue goal and any union. Require five confirmed checks in seven days, at least 80% passes among the latest ten and a latest pass under 24 hours old. No new checks are sent. Use digest=true alone with an API key to read saved private HTTPS outcomes. For progress supply ids only, up to 20 distinct jobs. Unavailable jobs return 404. No probes or control actions are sent. extra permission needed: digest requires read.results, digest requires read.results.detail"
+        "description": "With digest=true and path_service=N, return id and path_recovery for one service of an interrupted private queue. Use path_limit for 1 to 100 rows and path_cursor for the next page. A changed source returns 409. Restart without a cursor. Use recovery=true separately to inspect a protected private queue and saved service outcomes. No checks are sent. Eligibility is revalidated by the worker on resume. With matches=true, validators depend on current permissions and measurement validity. Omit eta for conditional match reads. With matches=true and progress=true, wait_s allows a conditional GET to wait for a change or an expiry on an active job.. Only with matches=true on a private search, sort=latency puts measured items first, fastest first, preserving reused and address order on ties. Positive max_latency_ms requires a timing at or below the limit. min_valid_seconds requires strictly more remaining validity. All three apply before each queue and overall goal. With matches=true, stable_only=true uses visible saved history before each queue goal and any union. Require five confirmed checks in seven days, at least 80% passes among the latest ten and a latest pass under 24 hours old. No new checks are sent. Use digest=true with an API key to read saved private HTTPS outcomes. For progress supply ids, up to 20 distinct jobs. Optionally add recurrence=true to include failure episodes in each service history. Use separately from path_service and all other views. Unavailable jobs return 404. No probes or control actions are sent. extra permission needed: digest requires read.results, digest requires read.results.detail"
       }
     },
     "/v1/jobs/{id}/pause": {
@@ -16398,7 +16409,134 @@
                   }
                 },
                 "history": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "failed_paths": {
+                      "type": "array",
+                      "maxItems": 20,
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "recurrence": {
+                      "$ref": "#/components/schemas/HttpsRecurrence"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "HttpsRecurrence": {
+        "type": "object",
+        "required": [
+          "finding",
+          "evidence"
+        ],
+        "description": "Only with digest=true and recurrence=true. Job numbers are one-based positions in this service’s failed_paths array, oldest first.",
+        "properties": {
+          "finding": {
+            "enum": [
+              "passed",
+              "first_failure",
+              "different_failure",
+              "recurrence",
+              "recovered",
+              "unknown"
+            ]
+          },
+          "evidence": {
+            "enum": [
+              "proxy_paths",
+              "historical",
+              "insufficient_jobs"
+            ]
+          },
+          "recoveries": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "recurrences": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "episodes": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "required": [
+                "first_job",
+                "last_job",
+                "scope"
+              ],
+              "properties": {
+                "first_job": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20
+                },
+                "last_job": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20
+                },
+                "scope": {
+                  "enum": [
+                    "path",
+                    "service",
+                    "shared",
+                    "mixed"
+                  ]
+                },
+                "stage": {
+                  "enum": [
+                    "connection",
+                    "tls_negotiation",
+                    "certificate_verification",
+                    "http"
+                  ]
+                },
+                "failed_paths": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 500
+                },
+                "failed_item": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 500
+                },
+                "http_status": {
+                  "type": "integer",
+                  "minimum": 400,
+                  "maximum": 599
+                },
+                "recovered_job": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20
+                },
+                "returned_from": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20
+                },
+                "changes": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "scope",
+                      "paths",
+                      "result"
+                    ]
+                  }
                 }
               }
             }
