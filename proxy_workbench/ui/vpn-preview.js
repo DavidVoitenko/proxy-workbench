@@ -276,6 +276,33 @@
     }
     return summary;
   };
+  function macAppCheck(status, active) {
+    const core = status.core;
+    const label = key => uiLabel('appRules.' + key);
+    const result = hint('');
+    result.setAttribute('role', 'status');
+    const run = button(label('macCheck'), async () => {
+      if (!active() || run.disabled || !confirm(label('macAsk'))) return;
+      run.disabled = true;
+      result.textContent = uiLabel('personal.working');
+      try {
+        const reply = await api('/api/personal/vpn-preview', {
+          action:'check-mac-apps', confirm:true, platform:core.platform, version:core.version,
+          cpu:core.cpu ?? null, delivery_revision:status.delivery?.revision ?? null
+        }, {timeoutMs:90000});
+        if (!active()) return;
+        if (reply.version !== core.version || typeof reply.process_name !== 'boolean' || reply.launcher !== true)
+          throw new Error();
+        result.textContent = core.version + ' · ' + label(reply.process_name ? 'macPass' : 'macMissing');
+      } catch {
+        if (active()) result.textContent = label('macUnknown');
+      } finally {
+        if (active()) run.disabled = false;
+      }
+    });
+    return node('div', '', hint(label('macScope')), run, result);
+  }
+
   function appEditor(changed, save) {
     const presets = [
       [uiLabel('appRules.games'), ['steam.exe', 'cs2.exe', 'dota2.exe', 'Discord.exe']],
@@ -1484,6 +1511,8 @@
       }
     });
     details.append(review, inventory, localRoutesPanel(current, windows));
+    if (status.core.ok && ['darwin-amd64', 'darwin-arm64'].includes(status.core.platform))
+      details.append(macAppCheck(status, active));
     if (anchor.dataset?.tunSession === '1') details.append(offerInstalledTunnel(current));
     if (anchor.dataset?.windowsTun === '1') details.append(windowsTunPanel(current));
     if (macos) details.append(macosTunPanel(current));
