@@ -265,6 +265,8 @@ For ordinary private HTTPS checks, you can [pause an interrupted queue](target-h
 
 **Source checkout.** After an interruption, repeat [the same search](run-stream-recovery.md#поведение-после-возобновления). If current checks still satisfy `--want`, Workbench skips outstanding downloads. Expired results can reopen collection within the original limits. For paired IPv6 checks with a checkpoint, [`--workers 2`](personal-history.md#resume-a-site-and-echo-check) lets two rows proceed together.
 
+**After 3.2.0, from source.** To [compare two consecutive IPv6 checks](personal-history.md#confirm-the-same-lines-in-two-checkpoints) offline, use `ipv6-pair export --checkpoint SECOND --previous FIRST`. Supply the original inputs and review which rows passed in both checks. The two starts must be the latest in the same data folder.
+
 **Source checkout.** To [resume a site and echo pair](personal-history.md#resume-a-site-and-echo-check), start `ipv6-pair site` with `--checkpoint morning`. Within an hour use `--resume morning` with the same settings and renewed confirmation. Completed measurements stay in place. Use [`ipv6-pair export --checkpoint morning`](personal-history.md#export-completed-site-and-echo-matches) with the same inputs to export completed matches offline.
 
 **Source checkout.** To [check your own MTProto servers](telegram-profile.md#check-your-own-mtproto-servers), preview `telegram-profile --mtproto FILE`, then add `--select TOKEN --check-mtproto --confirm --confirm-network`. This reveals your IP and checks the first reply only. For [private setup links](telegram-profile.md#import-your-own-mtproto-links), use `--mtproto-links FILE` instead of the JSON option.

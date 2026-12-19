@@ -32,6 +32,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Check an interrupted search offline | [Inspect a saved plan before resuming](quick-find.md#inspect-plan) |
 | Limit combined mobile traffic | [Share a byte allowance across Linux USB modems](trusted-networks.md#share-one-data-allowance-across-reviewed-ports) |
 | Resume a manual check after a restart | [Load a matching saved profile in Desktop](personal.md#continue-after-restarting-desktop) |
+| Check IPv6 stability offline | [Compare two consecutive private checkpoints](personal-history.md#confirm-the-same-lines-in-two-checkpoints) |
 | Apply signed limits to a personal search | [Start and resume with the approved revision](region-presets.md#limit-a-protected-private-search) |
 | Check the phone connection from Desktop | [Verify a manually forwarded Android port](personal-vpn-android.md#verify-a-manual-forward-in-desktop) |
 | Follow the Windows tunnel | [Observe the service and both IP route families](vpn-windows-service.md#follow-a-confirmed-service-command) |

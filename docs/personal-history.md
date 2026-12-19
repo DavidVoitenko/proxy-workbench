@@ -927,6 +927,12 @@ those values could read the checkpoint. The file contains no raw addresses,
 credentials, URLs or response bodies. Remove the JSON file when you no
 longer need it and the command has exited.
 
+Each new checkpoint also records its place in the sequence for this
+data directory. Keep `ipv6-site.latest.json` and its lock alongside the
+files for [two-run export](#confirm-the-same-lines-in-two-checkpoints).
+The marker holds only a random identifier. The link to the preceding
+start is inside the sealed checkpoint. A resume keeps the original place.
+
 ##### Recheck selected site or echo results
 
 Use this when one measurement failed or gave no reliable answer and you
@@ -1045,6 +1051,68 @@ after `selection_changed`.
 A changed input, login, password or network can cause `checkpoint_changed`.
 The command checks the whole selection again before publishing the file.
 It never repeats a GET or replaces an existing file.
+
+##### Confirm the same lines in two checkpoints
+
+Add `--previous FIRST` to an offline export of `--checkpoint SECOND`.
+Use the last two **new** `ipv6-pair site --checkpoint` starts in one
+private `--data` directory. For example, use the saved runs named
+`morning` and then `second`. Both runs must have started within the
+last hour. Their URLs, IPv6 pins, local routes and entire ordered proxy
+list including passwords must match. Wait for any service pause to end
+before starting another check.
+
+1. Preview the pair. Replace both example URLs and documentation addresses
+   with the exact values from your two runs.
+
+   ```sh
+   proxy-workbench ipv6-pair export --checkpoint second --previous morning \
+     --data ./workbench-data --input ./private.txt --require both \
+     --target https://status.example.org/health --ipv6 2001:db8::10 \
+     --echo https://echo.example.org/peer-family --echo-ipv6 2001:db8::20
+   ```
+
+2. Check `previous_started` and `started`. For each offered `line`,
+   compare `previous_checked_at` and `previous_echo_at` with `checked_at`
+   and `echo_at`. Each required result must succeed twice on that line.
+   Use `--require site` for two successful page checks, `--require exit`
+   for two IPv6 echo results, or `--require both` for all four.
+   A missing, interrupted or unconfirmed attempt cannot fill a required
+   slot. An optional failure appears in `warnings`.
+3. Repeat the preview command with the same requirement. Append
+   `--select TOKEN1 TOKEN2 --output ./confirmed.txt` using tokens from
+   this preview. Add `--confirm-credentials` only if you intend to write
+   plaintext credentials for selected rows with `auth: true`. The output
+   must be a new file outside the data directory. Both commands work
+   offline and leave pending attempts untouched.
+
+Read `excluded[].reasons` using the single-run codes above. A
+`previous_` prefix identifies the first run in reasons, warnings and
+result fields. For example, `previous_exit_ipv4` means the first echo
+saw IPv4. These additional codes explain why the pair cannot qualify.
+
+| Code | Meaning |
+| --- | --- |
+| `echo_invalid_time`, `site_invalid_time` | The observation predates its start or lies in the future. |
+| `runs_overlap` | An earlier observation for this line falls at or after the second start. This includes later rechecks. |
+| `proxy_address_changed`, `connection_path_changed` | The resolved proxy address or observed socket path differed. No fresh lookup is made. |
+| `previous_retry_after` | The second start preceded the first run’s recorded pause deadline. Waiting now cannot fix this pair. |
+| `retry_after` | A pause on the latest run is active. Preview again after `retry_at` (Unix seconds). |
+
+The sequence includes a stopped queue even if it sent no requests.
+Another checkpoint start in the directory, even for a different list,
+displaces the oldest one. A resumed run or selected recheck never counts
+as another start. `not_consecutive` means the two starts cannot be linked
+as the latest pair. This includes older files without a link or a missing
+sequence marker. You can still preview each separately. `checkpoint_order`
+means the two start times are reversed or equal. A start outside the
+one-hour window gives `checkpoint_expired`.
+
+Both files and the current local denylist are checked again before
+publication. A save to either file or a change to the rules invalidates
+the pair tokens. Preview again after `selection_changed`. Two successes
+confirm only those observations. They cannot establish continuous uptime
+or identify the exit seen by the page.
 
 ### Check one IPv6 destination by domain
 

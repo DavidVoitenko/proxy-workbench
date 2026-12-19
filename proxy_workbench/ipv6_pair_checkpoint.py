@@ -6,6 +6,7 @@ from contextlib import ExitStack, contextmanager
 import hashlib
 import json
 import os
+import re
 import secrets
 import stat
 import time
@@ -13,12 +14,13 @@ import time
 from cryptography.exceptions import InvalidTag
 
 from . import file_vault, ipv6_pair as pair, local_network, maintenance, personal_check
-from . import personal_check_ipv6, personal_history_family as family, ssh_port_saved
+from . import personal_check_ipv6, personal_history, personal_history_family as family, ssh_port_saved
 from .reference_store import ReferenceError
 from .vpn_exits import VpnError
 
 
 _SIDES = ('echo', 'ipv6')
+_HEAD = 'ipv6-site.latest.json'
 
 
 def _digest(value):
@@ -67,12 +69,16 @@ def execute(args, data, entries, configs, rules):
         return report
 
 
-@contextmanager
 def locked(data, name):
     """Serialize resume and offline selection against the same checkpoint."""
     if not ssh_port_saved.NAME.fullmatch(name):
         raise ReferenceError('invalid_checkpoint_name')
-    path = data / f'ipv6-site-{name}.json'
+    return _locked_path(data / f'ipv6-site-{name}.json')
+
+
+@contextmanager
+def _locked_path(path):
+    data = path.parent
     lock = path.with_suffix('.lock')
     if data.is_symlink():
         raise ReferenceError('unsafe_storage')
@@ -96,19 +102,77 @@ def locked(data, name):
             raise ReferenceError('checkpoint_storage') from None
 
 
-def inspect_saved(path, targets, entries):
+@contextmanager
+def locked_export(data, name, previous):
+    """Keep both files and the order of starts stable through publication."""
+    with ExitStack() as stack:
+        paths = [stack.enter_context(locked(data, name))]
+        if previous is not None:
+            paths.append(stack.enter_context(locked(data, previous)))
+            stack.enter_context(_locked_path(data / _HEAD))
+        yield paths
+
+
+def _latest(data):
+    marker = ssh_port_saved.read_private(data / _HEAD)
+    if marker is None:
+        return None
+    if (marker.keys() != {'latest'} or not isinstance(marker['latest'], str)
+            or not re.fullmatch('[a-f0-9]{32}', marker['latest'])):
+        raise ReferenceError('checkpoint_storage')
+    return marker['latest']
+
+
+def inspect_saved(paths, targets, entries):
     """Authenticate the original selection without entering the measurement loop."""
-    checkpoint = _Checkpoint(path, targets, entries, resume=True)
-    rows = checkpoint.load()
-    for row in rows:
-        row['inconsistent_times'] = not _ordered(row)
-    checkpoint.verify_network()
-    if checkpoint.changed:
-        raise ReferenceError('network_changed')
-    matches, _ = family.site_matches(rows, 'line', checkpoint.started, time.time())
-    if not all(row['fresh'] for row in rows):
-        raise ReferenceError('checkpoint_expired')
-    return checkpoint.revision, checkpoint.started, rows, matches
+    snapshots = []
+    for path in paths:
+        checkpoint = _Checkpoint(path, targets, entries, resume=True)
+        checkpoint.load(paired_review=len(paths) == 2)
+        snapshots.append(checkpoint)
+
+    now = time.time()
+    if len(snapshots) == 2:
+        current, previous = snapshots
+        if previous.routes != current.routes:
+            raise ReferenceError('network_changed')
+        if not previous.started < current.started:
+            raise ReferenceError('checkpoint_order')
+        if (not previous.run or current.previous != previous.run or not current.run
+                or current.run != _latest(current.path.parent)):
+            raise ReferenceError('not_consecutive')
+        for row, prior in zip(current.rows, previous.rows, strict=True):
+            issues = row['pair_issues'] = []
+            if any(prior[k]['result'] != 'missing' and prior[k]['checked_at'] >= current.started for k in _SIDES):
+                issues.append('runs_overlap')
+            for tag, issue in (('_address', 'proxy_address_changed'), ('_path', 'connection_path_changed')):
+                if prior.get(tag) and row.get(tag) and prior[tag] != row[tag]:
+                    issues.append(issue)
+            if previous.pause_until is not None and previous.pause_until > current.started:
+                issues.append('previous_retry_after')
+            if current.pause_until is not None and current.pause_until > now:
+                issues.append('retry_after')
+
+    for checkpoint in snapshots:
+        for row in checkpoint.rows:
+            row['inconsistent_times'] = not _ordered(row)
+            if len(snapshots) == 2 and not (row.get('_address') and row.get('_path')):
+                row['_unverified'] = True
+        checkpoint.verify_network()
+        if checkpoint.changed:
+            raise ReferenceError('network_changed')
+        checkpoint.matches, _ = family.site_matches(checkpoint.rows, 'line', checkpoint.started, now)
+        if not now - family._MAX_GAP <= checkpoint.started <= now:
+            raise ReferenceError('checkpoint_expired')
+        for row in checkpoint.rows:
+            if row['fresh']:
+                continue
+            if len(snapshots) == 1:
+                raise ReferenceError('checkpoint_expired')
+            row['invalid_times'] = [name + '_invalid_time' for key, name in (('echo', 'echo'), ('ipv6', 'site'))
+                                    if row[key]['result'] != 'missing'
+                                    and not checkpoint.started <= row[key]['checked_at'] <= now]
+    return snapshots
 
 
 class _CheckpointRun(pair._PairRun):
@@ -175,10 +239,10 @@ class _Checkpoint:
         # A fresh salt scopes even two runs of exactly the same selection.
         bindings = [(e.endpoint.canonical, e.username, e.password) for e in entries]
         self.scope = _digest(['ipv6-site/1', str(path.parent.resolve() / path.name), targets, bindings, self.routes])
-        self.retry_at = None
+        self.retry_at = self.pause_until = None
         self.changed = False
 
-    def load(self, rows=None):
+    def load(self, rows=None, *, paired_review=False):
         saved = ssh_port_saved.read_private(self.path)
         if not self.resume:
             if saved is not None:
@@ -186,9 +250,15 @@ class _Checkpoint:
             self.workers = self.workers or 1
             self.salt = secrets.token_bytes(file_vault.SALT)
             self.cipher = file_vault._cipher(self.scope, self.salt)
-            self.started = time.time()
             self.rows = rows
-            self.save()
+            # Reserve the start before any dispatch, even if the whole queue
+            # stops. Only a random run ID leaves the sealed checkpoint.
+            with _locked_path(self.path.parent / _HEAD) as marker:
+                self.previous = _latest(self.path.parent)
+                self.run = secrets.token_hex(16)
+                self.started = time.time()
+                ssh_port_saved.write_private(marker, dict(latest=self.run))
+                self.save()
         else:
             if saved is None:
                 raise ReferenceError('checkpoint_missing')
@@ -204,6 +274,10 @@ class _Checkpoint:
                 raw = self.cipher.decrypt(nonce, bytes.fromhex(saved['sealed']), self.salt)
                 state = json.loads(raw)
                 self.started, self.retry_at, self.rows = state['started'], state['retry_at'], state['rows']
+                self.run, self.previous = state.get('run'), state.get('previous')
+                self.pause_until = state.get('pause_until') or self.retry_at
+                if any(t is not None and not personal_history._number(t) for t in (self.retry_at, self.pause_until)):
+                    raise ValueError
                 workers = state.get('workers', 1)
                 if type(workers) is not int or not 1 <= workers <= 4:
                     raise ValueError
@@ -212,7 +286,8 @@ class _Checkpoint:
                     raise ValueError
                 now = time.time()
                 valid = now - family._MAX_GAP <= self.started <= now and all(
-                    side['result'] == 'missing' or self.started <= side['checked_at'] <= now
+                    side['result'] == 'missing' or (personal_history._number(side['checked_at'])
+                                                    and (paired_review or self.started <= side['checked_at'] <= now))
                     for row in self.rows for side in (row['echo'], row['ipv6']))
             except (InvalidTag, KeyError, TypeError, ValueError, RecursionError):
                 raise ReferenceError('checkpoint_changed') from None
@@ -273,7 +348,8 @@ class _Checkpoint:
 
     def save(self):
         nonce = secrets.token_bytes(file_vault.NONCE)
-        raw = json.dumps(dict(started=self.started, retry_at=self.retry_at, rows=self.rows,
+        raw = json.dumps(dict(run=self.run, previous=self.previous, started=self.started,
+                              retry_at=self.retry_at, pause_until=self.pause_until, rows=self.rows,
                               workers=self.workers, last_start=self.last_start)).encode()
         sealed = self.cipher.encrypt(nonce, raw, self.salt)
         try:
@@ -288,6 +364,8 @@ class _Checkpoint:
 
     def delay(self, when):
         self.retry_at = when
+        # A later resume clears retry_at, but cannot legitimize an early second start.
+        self.pause_until = max(self.pause_until or 0, when)
         self.save()
 
     def current(self):

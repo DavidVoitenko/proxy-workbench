@@ -265,6 +265,8 @@ proxy-workbench
 
 **Рабочая ветка.** После прерывания повторите [тот же поиск](run-stream-recovery.md#поведение-после-возобновления). Если свежие замеры по-прежнему подтверждают цель `--want`, Workbench пропустит оставшиеся загрузки. При устаревших результатах сбор может продолжиться в исходных пределах. Для проверки сайта и эхо по IPv6 с сохранением прогресса [`--workers 2`](personal-history.md#resume-a-site-and-echo-check) запускает две строки параллельно.
 
+**После 3.2.0, в исходниках.** Для [сверки двух последовательных проверок IPv6](personal-history.md#confirm-the-same-lines-in-two-checkpoints) без сети укажите `ipv6-pair export --checkpoint SECOND --previous FIRST`. Передайте исходные данные и просмотрите позиции, прошедшие обе проверки. Нужны два последних запуска из одной папки данных.
+
 **Рабочая ветка.** Чтобы [продолжить проверку сайта и эхо](personal-history.md#resume-a-site-and-echo-check), начните `ipv6-pair site` с `--checkpoint morning`. В течение часа укажите `--resume morning` с прежними параметрами и новым подтверждением. Выполненные измерения сохраняются. С теми же исходными данными [`ipv6-pair export --checkpoint morning`](personal-history.md#export-completed-site-and-echo-matches) выгружает готовые совпадения без сети.
 
 **Рабочая ветка.** Для [проверки своих серверов MTProto](telegram-profile.md#check-your-own-mtproto-servers) выполните предпросмотр `telegram-profile --mtproto ФАЙЛ` и добавьте `--select TOKEN --check-mtproto --confirm --confirm-network`. Сервер увидит ваш IP. Проверяется только первый ответ. Для [личных ссылок](telegram-profile.md#import-your-own-mtproto-links) вместо параметра JSON используйте `--mtproto-links FILE`.
