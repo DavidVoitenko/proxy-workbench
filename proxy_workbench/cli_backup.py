@@ -6,7 +6,7 @@ from __future__ import annotations
 
 
 def _cmd_backup(workbench, args, action):
-    """``backup create|list|verify|preview|restore|rollback|retention|cleanup|rebind``.
+    """``backup create|list|verify|verify-restore|preview|restore|rollback|retention|cleanup|rebind``.
 
     Only `create` and `list` existed, so the rest of F24 -- the restore preview
     into a new data path, retention/cleanup with a preview, the rollback of a
@@ -25,6 +25,8 @@ def _cmd_backup(workbench, args, action):
     if getattr(args, 'protect_history', False) and action != 'retention':
         raise WorkbenchError(tr('Для --protect-history выберите backup retention.',
                                 'Use --protect-history with backup retention.'), 'E_VALIDATION_FIELD')
+    if action == 'verify-restore':
+        return _verify_restore(workbench, args)
     if getattr(args, 'verify_all', False):
         return _verify_all(workbench, args)
     if getattr(args, 'last_good', False) or getattr(args, 'confirm_restore', None) is not None:
@@ -172,11 +174,12 @@ def _cmd_backup_rebind(workbench, args):
     return emit(args, body, tr('Секреты перепривязаны.', 'secrets rebound.'))
 
 
-def _summary(item, counts=None):
+def _summary(item, pairs, counts=None):
     from pathlib import Path
 
     row = dict(name=Path(item.path).name) if counts is None else dict(counts=counts[item.sha256])
-    row.update(created_at=item.created_at, bytes=item.bytes, schema_version=item.schema_version, sha256=item.sha256)
+    row.update(created_at=item.created_at, bytes=item.bytes, schema_version=item.schema_version,
+               sha256=item.sha256, pair_id=pairs[item.path])
     return row
 
 
@@ -218,13 +221,37 @@ def _skipped_lines(skipped):
             + f" — {reasons[row['reason']]}" for row in skipped]
 
 
+def _verify_restore(workbench, args):
+    from . import backup_recovery as recovery
+    from .proxytool import emit, tr
+
+    report = recovery.verify_restore(workbench.data, args.to_data, args.backup_sha256, args.pair_id)
+    messages = {
+        'match': tr('Схема и данные совпадают. После пересборки хеши могут различаться.',
+                    'Schema and data match. Rebuilding can change the file hash.'),
+        'different': tr('Схема или данные различаются. Сохраните обе копии.',
+                        'Schema or data differ. Keep both copies.'),
+        'unconfirmed': tr('Сверка не завершена. Закройте базы, проверьте выбор копии, папку и оба манифеста.',
+                          'Could not verify. Close both databases and check the selection, folder and manifests.'),
+    }
+    message = messages[report['status']]
+    if 'reason' in report:
+        message += f" ({report['reason']})"
+    lines = [message, tr('Резервная копия', 'Backup') + ' SHA-256 ' + (report['backup_sha256'] or '—'),
+             tr('Восстановленная база', 'Restored database') + ' SHA-256 ' + (report['restored_sha256'] or '—')]
+    emit(args, report, '\n'.join(lines))
+    return 0 if report['ok'] else 2
+
+
 def _verify_all(workbench, args):
     from . import backup_recovery as recovery, db
     from .proxytool import emit, tr
 
+    pairs = {}
     counts = {} if args.backup_counts else None
     try:
-        verified, skipped = recovery.inspect_pairs(workbench.data / db.BACKUP_DIRNAME, counts=counts)
+        verified, skipped = recovery.inspect_pairs(workbench.data / db.BACKUP_DIRNAME, counts=counts,
+                                                    pair_ids=pairs)
     except (OSError, ValueError, RuntimeError):
         emit(args, dict(ok=False, applied=False, selected=None, reason='unavailable_directory'),
              tr('Не удалось прочитать каталог копий. Проверьте путь, ссылки и права доступа.',
@@ -236,7 +263,7 @@ def _verify_all(workbench, args):
     lines = _skipped_lines(skipped)
     copies, rows = {}, []
     for item in verified:
-        row = _summary(item, counts)
+        row = _summary(item, pairs, counts)
         if counts is not None:
             line = _count_line(row)
             if item.sha256 in copies:
@@ -249,7 +276,7 @@ def _verify_all(workbench, args):
                 line += tr(' — копия файла ', ' — duplicate of ') + row['duplicate_of']
         copies.setdefault(item.sha256, row.get('name'))
         rows.append(row)
-        lines.append(line)
+        lines.append(line + f"\n  --pair-id {row['pair_id']}")
 
     count = len(rows) + len(skipped)
     selected = rows[0] if rows else None
@@ -306,7 +333,8 @@ def _last_good(workbench, args, action):
         before = int(args.before.timestamp()) if args.before is not None else None
         counts = {} if sha256 else None
         directory = (workbench.data if sha256 else data) / db.BACKUP_DIRNAME
-        selected, skipped = recovery.select(directory, before=before, sha256=sha256, counts=counts)
+        pairs = {}
+        selected, skipped = recovery.select(directory, before=before, sha256=sha256, counts=counts, pair_ids=pairs)
         if sha256:
             skipped = [dict(reason=row['reason']) for row in skipped]
         body = dict(ok=selected is not None, selected=None, skipped=skipped, applied=False)
@@ -325,12 +353,13 @@ def _last_good(workbench, args, action):
                 lines.append(tr('Нет исправной локальной копии.', 'No usable local backup.'))
             emit(args, body, '\n'.join(lines))
             return 2
-        body['selected'] = _summary(selected, counts)
+        body['selected'] = _summary(selected, pairs, counts)
         if sha256:
             lines.append(_count_line(body['selected']))
         else:
             name = Path(selected.path).name
             lines.append(tr('Проверена', 'Verified') + f' {name} (SHA-256 {selected.sha256})')
+        lines.append(f'  --pair-id {pairs[selected.path]}')
         if target is not None:
             required, available = recovery.recovery_space(selected, parent)
             if not sha256:
@@ -359,10 +388,10 @@ def _last_good(workbench, args, action):
             else:
                 result = recovery.restore(selected, target, digest, parent, before=before, sha256=sha256)
                 body.update(applied=True, verified=True, restore_sha256=digest)
-                if sha256:
-                    body['restored_sha256'] = result.sha256
-                else:
+                body['restored_sha256'] = result.sha256
+                if not sha256:
                     body['manifest'] = result.to_dict()
+                lines.append(tr('Восстановленная база', 'Restored database') + f' SHA-256 {result.sha256}')
                 lines.append(tr('Копия восстановлена и проверена.', 'Backup restored and verified.'))
         return emit(args, body, '\n'.join(lines))
     except WorkbenchError:

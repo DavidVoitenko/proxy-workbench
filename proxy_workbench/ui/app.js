@@ -1900,7 +1900,14 @@ const messages = {
     'maint.restoreTitle': 'Restore a database into a new folder',
     'maint.restoreLead': 'A restore never overwrites the folder you are working in: it writes a copy into a new, empty folder and leaves the current data exactly where it is. The copy goes through SQLite\'s own backup API, so a database with a write-ahead log is copied consistently.',
     'maint.restoreSource': 'Source: a .sqlite3 file or a data folder',
-    'maint.restoreTarget': 'Target: a new, empty folder',
+    'maint.restoreTarget': "Target folder (new for Restore)",
+    'maint.verifyRestore': "Verify restored database",
+    'maint.restoreCheckHelp': "Choose a verified row and enter the existing restore folder above. Verification only reads the files.",
+    'maint.sourceHash': "Backup SHA-256",
+    'maint.restoredHash': "Restored database SHA-256",
+    'maint.restoreMatch': "Schema and data match. Rebuilding can change the file hash.",
+    'maint.restoreDifferent': "Schema or data differ. Keep both copies.",
+    'maint.restoreUnknown': "Could not confirm the restore. Close both databases and check the selection, folder and manifests.",
     'maint.restoreNote': 'Verified copy of {size} into {target}. The current data folder is untouched.',
     'maint.restoreConflicts': 'The target folder is not empty: {names}. Choose another one.',
     'maint.restoreDone': 'Restored into {target}.',
@@ -10119,7 +10126,14 @@ const messages = {
     'maint.restoreTitle': 'Восстановить базу в новую папку',
     'maint.restoreLead': 'Восстановление никогда не перезаписывает папку, в которой вы работаете: оно делает копию в новую пустую папку и оставляет текущие данные ровно на месте. Копирование идёт через собственный API SQLite, поэтому база с журналом упреждающей записи переносится согласованно.',
     'maint.restoreSource': 'Источник: файл .sqlite3 или папка данных',
-    'maint.restoreTarget': 'Куда: новая пустая папка',
+    'maint.restoreTarget': "Папка назначения (для восстановления нужна новая)",
+    'maint.verifyRestore': "Сверить восстановленную базу",
+    'maint.restoreCheckHelp': "Выберите проверенную копию и укажите выше папку, куда её уже восстановили. Сверка только читает файлы.",
+    'maint.sourceHash': "SHA-256 резервной копии",
+    'maint.restoredHash': "SHA-256 восстановленной базы",
+    'maint.restoreMatch': "Схема и данные совпадают. После пересборки хеши могут различаться.",
+    'maint.restoreDifferent': "Схема или данные различаются. Сохраните обе копии.",
+    'maint.restoreUnknown': "Не удалось подтвердить восстановление. Закройте обе базы, проверьте выбор копии, папку и манифесты.",
     'maint.restoreNote': 'Проверенная копия {size} в {target}. Текущая папка данных не тронута.',
     'maint.restoreConflicts': 'Папка назначения не пуста: {names}. Выберите другую.',
     'maint.restoreDone': 'Восстановлено в {target}.',
@@ -21537,6 +21551,16 @@ if ($('restore-target')) $('restore-target').oninput = invalidateRestorePreview;
 if ($('restore-preview')) $('restore-preview').onclick = previewRestore;
 
 if ($('restore-apply')) $('restore-apply').onclick = applyRestore;
+if ($('restore-preview-box')) {
+  $('restore-preview-box').insertAdjacentHTML('beforebegin', `
+    <div class="maint-block" id="restore-check" hidden>
+      <p class="hint" id="restore-check-help" data-i18n="maint.restoreCheckHelp"></p>
+      <button type="button" class="button light" id="restore-verify" data-i18n="maint.verifyRestore"
+              aria-describedby="restore-check-help" aria-controls="restore-check-result" disabled></button>
+      <p class="hint" id="restore-check-result" role="status"></p>
+    </div>`);
+  $('restore-verify').onclick = verifyRestore;
+}
 
 if ($('move-target')) $('move-target').oninput = invalidateMovePreview;
 if ($('move-preview')) $('move-preview').onclick = previewDataMove;

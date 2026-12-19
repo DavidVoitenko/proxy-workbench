@@ -217,6 +217,44 @@ the command exits with status 2 and `no_matching_backup`. A different
 digest is never substituted. The final check and publication into a new
 folder follow the same steps as last-good recovery below.
 
+### Verify an existing restore
+
+**Source checkout, after 3.2.0.** If the final response was lost, leave
+the recovered folder in place. Check it before opening it as a workspace.
+Keep both databases idle. This check is for a database restored from a
+verified local backup with **Verify and compare**, `--backup-sha256` or
+`--last-good`.
+
+In **How it works → Local database backups**, choose **Verify and compare**.
+Select the exact original row and enter the existing destination in **Target
+folder**. Choose **Verify restored database**. The panel displays the backup
+and restored SHA-256 separately, just as it does after a successful restore.
+Changing the selection or destination clears the result and any approval.
+
+For the CLI, use `selected.sha256` and `selected.pair_id` from the original
+preview. If needed, find the row again with
+`backup verify --all --data ./work --json`. Copies with identical bytes
+have distinct pair IDs. The restore plan digest is a separate value.
+
+```sh
+python -m proxy_workbench backup verify-restore --data ./work --to-data ./recovered --backup-sha256 FILE_SHA256 --pair-id PAIR_ID --json
+```
+
+| JSON `status` | Exit | Meaning |
+| --- | --- | --- |
+| `match` | 0 | Both files pass their own manifests. The SQLite schema, rows, row identifiers and sequence counters agree. |
+| `different` | 2 | Both files pass their own manifests, but their contents differ. Keep both and review changes separately. |
+| `unconfirmed` | 2 | Check the selection, paths, manifests and SQLite journals. Keep both folders intact. |
+
+SQLite may rebuild pages with `VACUUM INTO`, so `backup_sha256` and
+`restored_sha256` can differ even on a match. An unavailable hash is
+`null`. The check only reads the two local pairs and never opens the
+active database. It requires the original paths, independent files and
+no WAL, shared memory or rollback journal alongside either file. Do not
+remove journals to force a match. A match confirms the current snapshots.
+File origin and separate credential stores are outside this check.
+No result triggers a retry, repair or switch of workspace.
+
 ### Recover the last good database backup
 
 **Source checkout.** If the newest technical backup is damaged, close other
@@ -289,7 +327,8 @@ Review the recovered data for any later changes you need to reapply.
 
 If recovery stops before reporting success, check whether the destination
 exists. If it is absent, repeat the preview and restore. If it exists,
-preserve it and use another new destination for a retry. A leftover
+[verify the existing restore](#verify-an-existing-restore) first. Preserve
+it and use another new destination for any retry. A leftover
 `.pwb-recovery-*` directory can contain private data. Leave it separate
 from `backups`. Workbench never resumes an interrupted copy from it.
 

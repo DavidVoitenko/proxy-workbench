@@ -154,6 +154,16 @@ if ($('restore-target')) $('restore-target').oninput = invalidateRestorePreview;
 if ($('restore-preview')) $('restore-preview').onclick = previewRestore;
 
 if ($('restore-apply')) $('restore-apply').onclick = applyRestore;
+if ($('restore-preview-box')) {
+  $('restore-preview-box').insertAdjacentHTML('beforebegin', `
+    <div class="maint-block" id="restore-check" hidden>
+      <p class="hint" id="restore-check-help" data-i18n="maint.restoreCheckHelp"></p>
+      <button type="button" class="button light" id="restore-verify" data-i18n="maint.verifyRestore"
+              aria-describedby="restore-check-help" aria-controls="restore-check-result" disabled></button>
+      <p class="hint" id="restore-check-result" role="status"></p>
+    </div>`);
+  $('restore-verify').onclick = verifyRestore;
+}
 
 if ($('move-target')) $('move-target').oninput = invalidateMovePreview;
 if ($('move-preview')) $('move-preview').onclick = previewDataMove;

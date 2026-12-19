@@ -4,6 +4,7 @@ from dataclasses import replace
 import json
 import os
 from pathlib import Path
+import sqlite3
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -104,7 +105,16 @@ class DesktopRecovery(unittest.TestCase):
         self.post('restore', 400, **(approved | dict(target=str(other))))
         self.assertFalse(other.exists())
         self.assertFalse(self.target.exists())
-        self.assertTrue(self.post('restore', **approved)['verified'])
+        applied = self.post('restore', **approved)
+        self.assertTrue(applied['verified'])
+        proof = self.post('backups', compare='restore', **request)
+        self.assertEqual(proof, {'ok': True, 'applied': False, 'status': 'match',
+                                 'backup_sha256': original.sha256, 'restored_sha256': applied['restored_sha256']})
+        self.post('backups', 400, compare='restore', **approved)
+        self.post('backups', 400, compare='restore', apply=True, **request)
+        for change in ({'source': original.path}, {'pair_id': first['pair_id']}, {'target': str(self.data)}):
+            denied = self.post('backups', compare='restore', **(request | change))
+            self.assertEqual(denied['status'], 'unconfirmed')
         self.assertEqual(db.as_manifest(self.target / db.DB_FILENAME).source_path, str(duplicate))
         self.post('restore', 400, **approved)
 
@@ -181,9 +191,50 @@ class DesktopRecovery(unittest.TestCase):
         self.assertFalse(self.target.exists())
         with page.expect_response('**/api/maintenance/restore') as applied:
             apply.click()
-        self.assertTrue(applied.value.json()['verified'])
+        reply = applied.value.json()
+        self.assertTrue(reply['verified'])
+        if db.as_manifest(self.target / db.DB_FILENAME).tool == 'VACUUM INTO':
+            self.assertNotEqual(reply['restored_sha256'], before.sha256)
+        report = page.locator('#restore-check-result')
+        expect(report).to_contain_text(before.sha256)
+        expect(report).to_contain_text(reply['restored_sha256'])
         expect(apply).to_be_disabled()
+
         for source, expected in ((self.source, []), (self.target / db.DB_FILENAME, [('private182',)])):
             with closing(db.connect(source, read_only=True)) as conn:
                 self.assertEqual([tuple(row) for row in conn.execute("SELECT name FROM collections WHERE id='a'")],
                                  expected)
+
+        # Reopen the panel without the original response or approval.
+        page.reload()
+        expect(page.locator('#restore-backup')).to_be_enabled()
+        page.locator('#backup-compare').click()
+        verify = page.locator('#restore-verify')
+        expect(verify).to_be_visible()
+        expect(verify).to_be_disabled()
+        rows.nth(1).get_by_role('radio').check()
+        target.fill(str(self.target))
+        with page.expect_response('**/api/maintenance/backups') as checked:
+            verify.click()
+        self.assertEqual(checked.value.json()['status'], 'match')
+        expect(report).to_contain_text('Schema and data match')
+        expect(report).to_contain_text(before.sha256)
+        expect(report).to_contain_text(reply['restored_sha256'])
+        expect(apply).to_be_disabled()
+        target.fill(str(self.data))
+        expect(report).to_be_empty()
+        target.fill(str(self.target))
+        restored = self.target / db.DB_FILENAME
+        manifest = db.as_manifest(restored)
+        with closing(sqlite3.connect(restored, isolation_level=None)) as connection:
+            connection.execute("UPDATE collections SET name='different' WHERE id='a'")
+        verify.click()
+        expect(report).to_contain_text('Could not confirm')
+        expect(report).not_to_contain_text(reply['restored_sha256'])
+        replace(manifest, bytes=restored.stat().st_size, sha256=db.sha256_file(restored)).write()
+        verify.click()
+        expect(report).to_contain_text('Schema or data differ')
+        expect(report).to_contain_text(db.sha256_file(restored))
+        expect(apply).to_be_disabled()
+        rows.nth(0).get_by_role('radio').check()
+        expect(report).to_be_empty()
