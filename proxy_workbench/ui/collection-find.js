@@ -3,6 +3,10 @@
   const page = document.getElementById('page-scan');
   if (!page || document.getElementById('collection-find')) return;
   function label(key, vars) {
+    if (key === 'commonWant') key = 'want';
+    if (key === 'commonLatency') key = 'maxLatency';
+    if (key === 'commonValid') key = 'minValidSeconds';
+    if (key === 'commonRefresh') key = 'refresh';
     if (key === 'regionTitle') return uiLabel('regionOptions.title');
     if (key === 'regionPreview') return uiLabel('regionOptions.show');
     if (key === 'maxLatency') return t('filter.maxLatency');
@@ -202,7 +206,7 @@
   const recentBox = node('label', '', text('span','history'), recent);
   recentBox.hidden = true;
   recent.addEventListener('change', () => {
-    if (busy || savedOnly.checked || !recent.value || recent.value === job) return;
+    if (busy || savedOnly.checked || common.checked || !recent.value || recent.value === job) return;
     clearTimeout(timer);
     ++ticket;
     confirm.checked = false;
@@ -211,6 +215,40 @@
     running = true;
     render();
     poll();
+  });
+  const common = node('input');
+  Object.assign(common, {type:'checkbox', autocomplete:'off', id:'find-desk-common'});
+  const commonMode = node('label','check-label',common,text('span','common'));
+  const commonJobs = node('div');
+  commonJobs.id = 'find-desk-common-jobs';
+  commonJobs.setAttribute('role','group');
+  const commonCount = node('p','hint');
+  commonCount.setAttribute('aria-live','polite');
+  const commonFields = node('div','field-grid');
+  const commonWant = number(commonFields,'commonWant',1,500);
+  const commonLimit = number(commonFields,'commonLimit','',1000);
+  commonLimit.required = false;
+  const commonLatency = number(commonFields,'commonLatency','',600000);
+  Object.assign(commonLatency, {required:false, min:0, step:'any'});
+  const commonValid = number(commonFields,'commonValid',0,86400);
+  commonValid.min = 0;
+  const commonRun = text('button','showCommon','button primary');
+  commonRun.id = 'find-desk-showCommon';
+  commonRun.type = 'submit';
+  const commonRefresh = button('commonRefresh','light', load);
+  const commonForm = node('form','',text('strong','history'),text('p','commonNote','hint'),commonJobs,
+    commonCount,commonFields,node('div','button-row',commonRun,commonRefresh));
+  commonForm.addEventListener('submit', readCommon);
+  commonJobs.addEventListener('change', editField);
+  common.addEventListener('change', () => {
+    clearTimeout(timer);
+    ++ticket;
+    resetReview();
+    job = last = savedRequest = null;
+    toast = '';
+    fill();
+    if (common.checked) render();
+    else load();
   });
   const resume = button('resume','primary', () => resumeSearch(false));
   const advance = button('advance','primary', () => resumeSearch(true));
@@ -261,7 +299,8 @@
   }
   const output = node('div','',list,node('div','button-row',copy,telegram,clash,txt,json),text('p','privacy','hint'));
   report.hidden = output.hidden = true;
-  panel.append(title, node('div','accordion-content', recentBox, form, notice, selectionBox, report, output, sources));
+  panel.append(title, node('div','accordion-content', recentBox, commonMode, commonForm, form, notice,
+    selectionBox, report, output, sources));
   const anchor = document.getElementById('quick-start');
   if (anchor) anchor.after(panel);
   else page.querySelector('.page-heading')?.after(panel);
@@ -270,6 +309,72 @@
   let catalog = null, last = null, toast = '', wizard = null;
   let savedRequest = null, expiryTimer = null;
   let groups = [], selectedGroup = 0;
+  function fillCommon(history) {
+    const chosen = new Set(commonSelection());
+    commonJobs.replaceChildren();
+    commonJobs.setAttribute('aria-label', label('history'));
+    if (!common.checked) return;
+    for (const row of history) {
+      if (!row.frozen || !Number.isInteger(row.requested) || ['queued','running'].includes(row.state)) continue;
+      const saved = catalog.profiles.find(p => p.id === row.profile_id && p.revision === row.profile_revision);
+      if (!saved) continue;
+      const input = node('input');
+      Object.assign(input, {type:'checkbox', value:row.id, checked:chosen.has(row.id), autocomplete:'off'});
+      const info = label('historyItem', {name:row.name, time:new Date(row.created_at * 1000).toLocaleString(),
+        id:row.id.slice(-8), state:label('state_' + row.state)});
+      const name = label('profileOption', {name:saved.name, revision:saved.revision});
+      commonJobs.append(node('label','check-label', input, node('span','',name + ' · ' + info)));
+    }
+  }
+  function commonSelection() {
+    return Array.from(commonJobs.querySelectorAll('input:checked'), input => input.value);
+  }
+  function renderCommon() {
+    commonMode.hidden = savedOnly.checked || (!common.checked && !catalog?.recent?.length);
+    common.disabled = busy || running;
+    commonForm.hidden = !common.checked;
+    form.hidden = common.checked;
+    if (!common.checked) return;
+    const ids = commonSelection();
+    const history = catalog.recent || [];
+    const selected = history.filter(row => ids.includes(row.id));
+    const count = ids.length;
+    for (const input of commonJobs.querySelectorAll('input')) {
+      const row = history.find(item => item.id === input.value);
+      input.disabled = busy || (!input.checked && (count >= 8 ||
+        (count && selected[0].collection_id !== row.collection_id)));
+    }
+    commonWant.max = Math.min(Math.floor(1000 / Math.max(2,count)), commonLimit.valueAsNumber || 1000,
+      ...selected.map(row => row.requested));
+    commonLimit.min = commonWant.valueAsNumber || 1;
+    commonLatency.setCustomValidity(commonLatency.valueAsNumber === 0 ? label('error_invalid') : '');
+    commonCount.textContent = label('commonCount', {count, limit:count < 2 ? 0 : commonWant.max});
+    commonRun.disabled = busy || count < 2;
+    commonRefresh.disabled = busy;
+  }
+  async function readCommon(event) {
+    event.preventDefault();
+    if (!common.checked || busy || running || !visible()) return;
+    const body = {action:'common', job_ids:commonSelection(), want:commonWant.valueAsNumber,
+      min_valid_seconds:commonValid.valueAsNumber};
+    if (commonLimit.value) body.match_limit = commonLimit.valueAsNumber;
+    if (commonLatency.value) body.max_latency_ms = commonLatency.valueAsNumber;
+    savedRequest = body;
+    last = null;
+    busy = true;
+    toast = 'loading';
+    render();
+    try {
+      const reply = await send(body);
+      toast = '';
+      if (savedRequest === body && visible() && reply.type === 'matches.intersection') showSaved(reply, 0);
+    } catch (e) {
+      toast = explain(e);
+    } finally {
+      busy = false;
+      render();
+    }
+  }
   function resetFilters() {
     filters.length = 1;
     extraFilters.replaceChildren();
@@ -403,7 +508,7 @@
       }
     }
     if (!running) {
-      savedOnly.checked = regional.checked = false;
+      savedOnly.checked = regional.checked = common.checked = false;
       resetFilters();
       savedRequest = null;
       wizard = {purpose, url:address};
@@ -429,6 +534,7 @@
     return reply;
   }
   function explain(error) {
+    if (error?.code === 'commonLimit') return 'error_commonLimit';
     if (error?.code === 'region_changed') return 'regionChanged';
     if (error?.code === 'protected_queue_size') return 'regionSize';
     if (['region_request_profile_mismatch','region_incompatible_profile','protected_profile_required'].includes(error?.code)) {
@@ -449,7 +555,8 @@
       JSON.stringify({country, revision:release.revision}))), selected);
     if (selected !== region.value) resetReview();
     const history = catalog.recent || [];
-    recentBox.hidden = savedOnly.checked || !history.length;
+    recentBox.hidden = common.checked || savedOnly.checked || !history.length;
+    fillCommon(history);
     choices(recent, history.map(r => new Option(label('historyItem', {
       name:r.name, time:new Date(r.created_at * 1000).toLocaleString(), id:r.id.slice(-8),
       state:label('state_' + r.state)
@@ -485,6 +592,13 @@
     clearTimeout(expiryTimer);
     if (!last?.cached_only) return;
     const now = Date.now() / 1000;
+    if (last.type === 'matches.intersection' &&
+        (Math.floor(last.as_of * 1000) > Date.now() || last.items.some(item => savedUntil(last, item) <= now))) {
+      // Never downgrade an all-or-nothing selection to a partial export.
+      last = savedRequest = null;
+      toast = 'commonChanged';
+      return;
+    }
     let remaining = Infinity;
     groups.forEach((row, index) => {
       const items = row.items.filter(item => savedUntil(row, item) > now);
@@ -507,6 +621,7 @@
     renderChoices();
     const ready = Boolean((saved || catalog?.worker) && collection.value && profile.value);
     for (const input of fields) input.disabled = busy || running;
+    renderCommon();
     savedOnly.disabled = busy || running;
     if (!saved) stable.checked = false;
     savedNote.hidden = latency.parentElement.hidden = minValid.parentElement.hidden = stable.parentElement.hidden = !saved;
@@ -531,8 +646,8 @@
     advance.disabled = resume.disabled = busy || running;
     for (const control of [txt,json,copy,clash,telegram,adjust,widen,sources]) control.disabled = busy || running;
     if (saved && !last?.items.length) txt.disabled = json.disabled = copy.disabled = true;
-    sources.hidden = running || Boolean(catalog?.collections.length && !last?.missing);
-    const hint = toast || (catalog && (!saved && !catalog.worker ? 'error_worker' :
+    sources.hidden = common.checked || running || Boolean(catalog?.collections.length && !last?.missing);
+    const hint = toast || (!common.checked && catalog && (!saved && !catalog.worker ? 'error_worker' :
       !catalog.collections.length ? 'noLists' : !wizard && !catalog.profiles.length ? 'noProfiles' : ''));
     notice.textContent = hint === 'copied' ? t('results.copied') :
       hint === 'copyFailed' ? t('toast.copyFailed') : hint ? label(hint) : '';
@@ -541,12 +656,13 @@
     list.value = '';
     output.hidden = true;
     if (!last) return;
-    adjust.hidden = saved || running;
+    adjust.hidden = common.checked || saved || running;
     widen.hidden = saved || running || !last.missing || !last.countries?.length;
     const state = ['queued','running','paused','cancelled','failed','timed_out','succeeded','partial'].includes(last.state)
       ? last.state : 'failed';
     const name = catalog?.collections.find(c => c.id === last.collection_id)?.name || last.collection_id;
-    scope.textContent = label('context',{collection:name, profile:last.profile_id, revision:last.profile_revision});
+    scope.textContent = common.checked ? name + ' · ' + label('common') :
+      label('context',{collection:name, profile:last.profile_id, revision:last.profile_revision});
     progress.max = last.requested;
     progress.value = Math.min(last.found, last.requested);
     if (last.cached_only) {
@@ -554,6 +670,7 @@
       const stamp = new Intl.DateTimeFormat(undefined, {dateStyle:'short',timeStyle:'medium'});
       metrics.textContent = label('selectedAt', {time:stamp.format(last.as_of * 1000)});
       message.textContent = last.missing ? label('missing', {count:last.missing}) : '';
+      if (last.at_limit) message.textContent += ' ' + label('commonAtLimit');
       if (last.stable_only) {
         metrics.textContent += ' · ' + label('stableOnly');
         if (last.outdated) message.textContent += ' ' + label('historyChanged');
@@ -639,6 +756,7 @@
       return;
     }
     wizard = null;
+    common.checked = false;
     resetFilters();
     confirm.checked = false;
     pendingProfile = JSON.stringify([ref.id, ref.revision]);
@@ -651,7 +769,8 @@
     clearTimeout(timer);
     const serial = ++ticket;
     busy = loadingOptions = true;
-    if (savedOnly.checked) {
+    if (common.checked) commonJobs.replaceChildren();
+    if (savedOnly.checked || common.checked) {
       last = savedRequest = null;
       resetFilters();
     }
@@ -670,7 +789,7 @@
         profile.value = match?.value || '';
         last = job = null;
         if (!match) toast = 'error_invalid_profile';
-      } else if (savedOnly.checked || (wizard && !job && !hasRunning)) {
+      } else if (common.checked || savedOnly.checked || (wizard && !job && !hasRunning)) {
         last = null;
       } else if (job !== data.current && !data.recent?.some(row => row.id === job)) {
         last = null;
@@ -693,7 +812,7 @@
   }
   async function poll() {
     clearTimeout(timer);
-    if (busy || savedOnly.checked || !job || !visible()) return;
+    if (busy || common.checked || savedOnly.checked || !job || !visible()) return;
     const serial = ++ticket;
     try {
       let snap = await send({action:'status',job_id:job});
@@ -727,7 +846,7 @@
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const saved = savedOnly.checked;
-    if (busy || running || (!saved && !confirm.checked) || !collection.value || !profile.value) return;
+    if (common.checked || busy || running || (!saved && !confirm.checked) || !collection.value || !profile.value) return;
     const chosen = catalog.profiles[Number(profile.value)];
     if (!chosen && (saved || profile.value !== 'wizard' || !wizard)) return;
     // Keep the user's choice when requesting replacements with unchanged filters.
@@ -769,7 +888,9 @@
       }
       catalog.current = job;
       catalog.recent = [{id:job, name:catalog.collections.find(c => c.id === body.collection_id)?.name ||
-        body.collection_id, created_at:Date.now()/1000, state:reply.state}, ...(catalog.recent || [])].slice(0,20);
+        body.collection_id, created_at:Date.now()/1000, state:reply.state, collection_id:body.collection_id,
+        profile_id:reply.profile_id, profile_revision:reply.profile_revision, requested:body.want,
+        frozen:true}, ...(catalog.recent || [])].slice(0,20);
       fill();
       running = true;
       toast = '';
@@ -801,7 +922,9 @@
         ...(last.region ? {review:last.review,confirm_region:true} : {})});
       if (forward) {
         job = catalog.current = reply.job_id;
-        catalog.recent = [{id:job, name, created_at:Date.now()/1000, state:reply.state},
+        catalog.recent = [{id:job, name, created_at:Date.now()/1000, state:reply.state,
+          collection_id:last.collection_id, profile_id:last.profile_id, profile_revision:last.profile_revision,
+          requested:last.requested, frozen:true},
           ...(catalog.recent || [])].slice(0,20);
         fill();
       }
@@ -864,7 +987,7 @@
   adjust.addEventListener('click', () => editSearch(false));
   widen.addEventListener('click', () => editSearch(true));
   list.addEventListener('copy', event => {
-    if (!savedOnly.checked) return;
+    if (!last?.cached_only) return;
     event.preventDefault();
     const selection = list.value.slice(list.selectionStart, list.selectionEnd);
     if (selection) save('copy', selection);
@@ -892,9 +1015,11 @@
       // A saved search may substitute a new winner after expiry or revocation.
       // Show any changes before letting a second click copy or download them.
       if (query && (changed || JSON.stringify(displayed.items) !== JSON.stringify(result.items)
+          || (common.checked && (result.type !== displayed.type || result.collection_id !== displayed.collection_id
+              || Math.floor(result.as_of * 1000) > Date.now()))
           || result.history_until <= Date.now() / 1000
           || result.items.some(item => savedUntil(result, item) <= Date.now() / 1000))) {
-        toast = 'hint_expired';
+        toast = common.checked ? 'commonChanged' : 'hint_expired';
         return;
       }
       if (!result.items.length) return;
@@ -952,7 +1077,7 @@
   function editField(event) {
     resetReview();
     toast = '';
-    if (savedOnly.checked) {
+    if (savedOnly.checked || common.checked) {
       if (event?.target === collection || event?.target === profile) resetFilters();
       last = savedRequest = null;
     }

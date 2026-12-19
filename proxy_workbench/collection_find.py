@@ -72,17 +72,22 @@ def _settings(payload, *, preview=False):
         workers=_integer(payload.get('workers', 8), 64), rate=_integer(payload.get('rate', 8), 100))
 
 
-def _saved(app, payload):
-    stable = payload.get('stable_only', False)
-    if set(payload) - _SAVED_FIELDS or type(stable) is not bool:
-        raise Refusal('invalid')
-    args = _search_args(payload)
+def _saved_limits(payload):
     limit = payload.get('max_latency_ms')
     if 'max_latency_ms' in payload and (type(limit) not in (int, float) or not 0 < limit <= 600000):
         raise Refusal('invalid')
     minimum = payload.get('min_valid_seconds', 0)
     if type(minimum) is not int or not 0 <= minimum <= 86400:
         raise Refusal('invalid')
+    return limit, minimum
+
+
+def _saved(app, payload):
+    stable = payload.get('stable_only', False)
+    if set(payload) - _SAVED_FIELDS or type(stable) is not bool:
+        raise Refusal('invalid')
+    args = _search_args(payload)
+    limit, minimum = _saved_limits(payload)
     if stable:
         # Keep the single-search schema while sharing the batch's rating and explanation.
         args.min_valid_seconds = minimum
@@ -139,17 +144,27 @@ def _recent(conn):
         return []
     rows = conn.execute("""
         WITH candidates AS (
-          SELECT id,state,collection_id,created_at,scope_json,kind FROM job
+          SELECT id,state,collection_id,created_at,scope_json,kind,profile_id,profile_revision FROM job
           ORDER BY created_at DESC,id DESC LIMIT 200
         )
-        SELECT j.id,j.state,c.name,j.created_at FROM candidates j
+        SELECT j.id,j.state,c.name,j.created_at,c.id,j.profile_id,j.profile_revision,
+               json_extract(j.scope_json,'$.filters.want'),json_type(j.scope_json,'$.filters.desktop_queue')
+        FROM candidates j
         JOIN collections c ON j.collection_id=c.id AND c.archived_at IS NULL AND c.kind='private'
         WHERE j.kind='run' AND CASE WHEN json_valid(j.scope_json) THEN
           json_type(j.scope_json,'$.filters.desktop_find')='true' AND
+          json_type(j.scope_json,'$.filters.cli_run') IS NULL AND
+          json_type(j.scope_json,'$.filters.find_request') IS NULL AND
+          json_type(j.scope_json,'$.filters.find_parent') IS NULL AND
+          json_extract(j.scope_json,'$.collection_id')=j.collection_id AND
+          json_extract(j.scope_json,'$.profile_id')=j.profile_id AND
+          json_extract(j.scope_json,'$.profile_revision')=j.profile_revision AND
           json_type(j.scope_json,'$.filters.no_sources')='true' ELSE 0 END
         ORDER BY j.created_at DESC,j.id DESC LIMIT 20""")
-    return [dict(id=key, state=state, name=name, created_at=created)
-            for key, state, name, created in rows]
+    return [dict(id=key, state=state, name=name, created_at=created, collection_id=collection,
+                 profile_id=profile, profile_revision=revision, requested=want if type(want) is int else None,
+                 frozen=frozen == 'true')
+            for key, state, name, created, collection, profile, revision, want, frozen in rows]
 
 
 def _options(app):
@@ -404,7 +419,9 @@ def _start(app, payload):
 def _owned(store, key):
     job = store.job(key)
     flags = job.scope.filters
-    if (job.kind != 'run' or flags.get('desktop_find') is not True or flags.get('no_sources') is not True
+    if (job.kind != 'run' or job.cli_owned or 'find_request' in flags or 'find_parent' in flags
+            or flags.get('desktop_find') is not True or flags.get('no_sources') is not True
+            or (job.profile_id, job.profile_revision) != (job.scope.profile_id, job.scope.profile_revision)
             or job.collection_id != job.scope.collection_id):
         raise Refusal('changed')
     return job
@@ -624,6 +641,84 @@ def _current(result, at, *, min_valid_seconds=0):
     return result
 
 
+def _common(app, payload):
+    """Read only the selected recent Desktop queues, in one read-only transaction."""
+    from .api_v1_validation import MATCH_GROUP_LIMIT, MATCH_TOTAL_LIMIT
+    from .match_union import common_matches
+
+    keys = payload.get('job_ids')
+    if (set(payload) - {'action', 'job_ids', 'want', 'match_limit', 'max_latency_ms', 'min_valid_seconds'}
+            or type(keys) is not list or not 2 <= len(keys) <= MATCH_GROUP_LIMIT
+            or len({_identity(key) for key in keys}) != len(keys)):
+        raise Refusal('invalid')
+    want = _integer(payload.get('want'), MATCH_TOTAL_LIMIT // len(keys))
+    cap = _integer(payload.get('match_limit', MATCH_TOTAL_LIMIT), MATCH_TOTAL_LIMIT)
+    if cap < want:
+        raise Refusal('invalid')
+    latency, minimum = _saved_limits(payload)
+    conn = app.read_connection()
+    if conn is None:
+        raise Refusal('changed')
+    with closing(conn):
+        if not conn.in_transaction or not set(keys).issubset(row['id'] for row in _recent(conn)):
+            raise Refusal('changed')
+        wb = proxytool.Workbench(app.data, conn=conn)
+        store = wb.jobs()
+        selected = [_owned(store, key) for key in keys]
+        if len({job.collection_id for job in selected}) != 1:
+            raise Refusal('changed')
+        inputs = []
+        for job in selected:
+            flags = job.scope.filters
+            if not (job.terminal or job.state == 'paused') or flags.get('desktop_queue') is not True:
+                raise Refusal('changed')
+            goal = _integer(flags.get('want'), MATCH_TOTAL_LIMIT)
+            if goal > _integer(job.scope.budgets.get('max_items'), 5000):
+                raise Refusal('changed')
+            if want > goal:
+                raise Refusal('invalid')
+            chain = _chain(store, job)
+            _validate(wb, chain)
+            if 'region' in flags:
+                from . import quick_find_region
+                quick_find_region.require_current(app.data, flags['region'])
+            inputs.append((chain, min(goal, cap)))
+
+        def read(chain, limit, now):
+            return _results(app, conn, chain[-1], history=chain, now=now, want=limit, sort='latency',
+                            max_latency_ms=latency, min_valid_seconds=minimum)
+
+        now = time.time()
+        batch = []
+        total = 0
+        for chain, limit in inputs:
+            sample = read(chain, limit, now)
+            total += sample['found']
+            if total > MATCH_TOTAL_LIMIT:
+                raise Refusal('commonLimit')
+            batch.append(sample)
+        # A slow later queue can age an earlier winner out of its list.
+        # Refill once in this snapshot before enforcing the final boundary.
+        at = time.time()
+        if at < now:
+            raise Refusal('changed')
+        for index, (chain, limit) in enumerate(inputs):
+            if any(row['valid_until'] <= at + minimum for row in batch[index]['items']):
+                batch[index] = read(chain, limit, at)
+        final = time.time()
+        if final < at:
+            raise Refusal('changed')
+        for sample in batch:
+            _current(sample, final, min_valid_seconds=minimum)
+        if sum(sample['found'] for sample in batch) > MATCH_TOTAL_LIMIT:
+            raise Refusal('commonLimit')
+        result = common_matches(batch, want, 'latency')
+        result.update(cached_only=True, requested=want, collection_id=selected[0].collection_id,
+                      min_valid_seconds=minimum, max_latency_ms=latency, sort='latency',
+                      match_limit=payload.get('match_limit'))
+        return result
+
+
 def _read(app, key, *, result):
     conn = app.read_connection()
     if conn is None:
@@ -729,6 +824,8 @@ def handler(app, payload):
             value = _saved(app, payload)
         elif action == 'saved_batch':
             value = _saved_batch(app, payload)
+        elif action == 'common':
+            value = _common(app, payload)
         elif action == 'region_preview':
             value = _preview(app, payload)
         elif action == 'resume' and set(payload) == {
