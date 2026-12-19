@@ -1211,7 +1211,45 @@
       recoveries:fmt(recoveries), recurrences:fmt(recurrences)}), node('ul', '', ...episodes.map(episodeRow)));
     return block;
   }
-  function digestService(service, total, paths, compared) {
+  function savedChecks(groups, total, started, current) {
+    const block = node('div', '', node('strong', '', privateLabel('checks')),
+      node('div', 'hint', privateLabel('order')));
+    block.dataset.directChecks = '';
+    function outcome(code, status) {
+      if (code === 'certificate_verification') return privateLabel('cert');
+      if (code === 'timeout') return t('targetHealth.timeout');
+      if (code === 'unconfirmed') return privateLabel('noCheck');
+      return status == null ? controlLabel('noStatus') : 'HTTP ' + status;
+    }
+    const numbers = items => items.map(n => fmt(n)).join(', ');
+    for (const group of groups) {
+      const {stage, path_result, path_status, failed_items, outcomes} = group;
+      const failure = (path_result === 'timeout' ? t('diag.stage.' + stage) + ' · ' : '') +
+        outcome(path_result, path_status);
+      const heading = node('div', '', privateLabel('paths', {failed:fmt(failed_items.length), total:fmt(total)}),
+        ' · ', node('strong', '', failure));
+      block.append(heading);
+      if (failed_items.length === 1)
+        heading.append(' · ', batchLabel('httpsPosition', {item:fmt(failed_items[0])}));
+      else if (failed_items.length < total)
+        block.append(node('details', '', node('summary', '', batchLabel('planSelected')), numbers(failed_items)));
+      const list = node('ul');
+      for (const row of outcomes) {
+        const label = outcome(row.direct_result, row.direct_status);
+        const item = node('li', '', node('strong', '', label + ' × ' + fmt(row.count)), ' · ',
+          privateLabel('jobList', {jobs:numbers(row.jobs)}));
+        if (row.finding === 'direct_limited') item.append(' · ', t('targetHealth.tip.rate_limit'));
+        list.append(item);
+      }
+      block.append(list);
+      const stale = () => { if (current()) heading.append(' ', node('strong', '', episodeLabel('historical'))); };
+      const remaining = group.fresh_ms - (performance.now() - started);
+      if (!group.historical && remaining > 0) setTimeout(stale, remaining);
+      else stale();
+    }
+    return block;
+  }
+  function digestService(service, total, paths, compared, started, current) {
     const {comparison, runs, observations, attempts} = service;
     const area = node('section', '', node('h4', '', serviceName(service.service) + ' · ' +
       digestLabel('passes', {count:fmt(service.confirmed), total:fmt(total)})));
@@ -1229,6 +1267,7 @@
       trend.dataset.digestHistory = finding;
       area.append(trend);
     }
+    if (service.history?.direct_checks) area.append(savedChecks(service.history.direct_checks, total, started, current));
     if (comparison) {
       const reading = comparison.failed_paths == null ? periodFinding(comparison, true) :
         [batchLabel('httpsTotals', {passed:fmt(comparison.passed_paths), failed:fmt(comparison.failed_paths)}),
@@ -1300,8 +1339,9 @@
       if (data.history) {
         const {jobs, paths, oldest_age_s, newest_age_s, fresh_jobs} = data.history;
         const counts = {jobs:fmt(jobs), paths:fmt(paths)};
+        const hasComparisons = direct || data.services.some(s => s.history?.direct_checks);
         if (jobs < 2) time.append(node('br'), batchLabel('plan_not_compared'));
-        else time.append(node('br'), node('strong', '', direct ? privateLabel('history', counts) :
+        else time.append(node('br'), node('strong', '', hasComparisons ? privateLabel('history', counts) :
           digestLabel('trend.coverage', counts)), ' ', digestLabel('trend.ages', {
           old:fmt(oldest_age_s), recent:fmt(newest_age_s), fresh:fmt(fresh_jobs)}));
       }
@@ -1324,7 +1364,8 @@
         ...(direct ? [privateComparison(direct, selection, started, current, refresh)] : []),
         ...(paths ? [pathSummary(paths)] : []),
         node('h3', '', batchLabel(data.scope === 'private' ? 'httpsServices' : 'reviewServices')),
-        ...data.services.map(service => digestService(service, q.total, paths, direct?.service === service.service)));
+        ...data.services.map(service => digestService(
+          service, q.total, paths, direct?.service === service.service, started, current)));
       const stale = () => { if (current()) scope.append(' ', node('strong', '', periodLabel('stale'))); };
       if (data.fresh) setTimeout(stale, data.fresh_ms - (performance.now() - started));
       else stale();

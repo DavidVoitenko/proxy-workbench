@@ -120,7 +120,7 @@ def _private(conn, key, directory, now, rules, *, store=None, compare_paths=Fals
     return scope, config, interruption, search, job
 
 
-def _private_history(conn, directory, now, keys, rules, selected, period, report):
+def _private_history(conn, directory, now, keys, rules, selected, period, report, comparisons=None):
     """Stop at a gap in the same collection and revision. Never skip forward in time."""
     if not period.complete(report):
         return []
@@ -131,7 +131,7 @@ def _private_history(conn, directory, now, keys, rules, selected, period, report
                             (key, selected.collection_id, selected.profile_id, selected.profile_revision)).fetchone():
             continue
         try:
-            scope, config, _, _, job = _private(conn, key, directory, now, rules)
+            scope, config, interruption, search, job = _private(conn, key, directory, now, rules)
             earlier = private.Period(conn, job, config, rules)
             if not earlier.valid or earlier.access != period.access:
                 break
@@ -141,6 +141,10 @@ def _private_history(conn, directory, now, keys, rules, selected, period, report
                 break
         except (jobs.JobError, ValueError, KeyError, TypeError, RecursionError, OverflowError, AttributeError, IndexError):
             break
+        if comparisons is not None and not interruption and search is None:
+            from . import private_service_control
+            comparisons[earlier] = private_service_control.comparison(
+                conn, directory, scope, job, config, earlier, previous, rules, now)
         periods.append(earlier)
     return periods
 
@@ -210,13 +214,20 @@ def read(directory, key, now, *, collection_id=None, recurrence=False, desktop_c
                     _current_members(conn, job, rules)
             result, report, observations = measure(conn, scope, config, now, keys, search, period, interruption)
             if period:
-                periods = _private_history(conn, directory, now, private_keys, rules, job, period, report)
+                # Only the local CLI or the primary Desktop session can read
+                # private receipts. Keep them out of the shared Period object.
+                comparisons = {} if collection_id is None or desktop_control else None
+                periods = _private_history(conn, directory, now, private_keys, rules, job, period, report, comparisons)
                 private.attach(result, periods, now, include_recurrence=collection_id is None,
                                desktop_recurrence=recurrence)
-                if (collection_id is None or desktop_control) and not interruption and search is None:
+                if comparisons is not None:
                     from . import private_service_control
-                    private_service_control.attach(conn, directory, scope, job, config, period, report, rules, result,
-                                                   now, desktop=desktop_control)
+                    if not interruption and search is None:
+                        view = private_service_control.comparison(
+                            conn, directory, scope, job, config, period, report, rules, now, desktop=desktop_control)
+                        if view:
+                            result['private_comparison'] = comparisons[period] = view
+                    private_service_control.attach_history(result, periods, comparisons, now, desktop=desktop_control)
             if collection_id is not None and interruption:
                 latest = interruption['windows'][-1]
                 result['last_run_offset_s'] = latest['offset']
