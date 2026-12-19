@@ -1080,18 +1080,23 @@ def main(argv=None):
     if not 0 <= args.port <= 65535:
         parser.error(tr('--port должен быть от 0 до 65535', '--port must be between 0 and 65535'))
     with _termination_request() as stopping:
-        return _serve_interface(args, stopping)
+        os.umask(0o077)
+        update_checked = desktop_updates.allow_startup(args.data, interactive=not args.no_browser)
+        if not update_checked:
+            return 1
+        server = _start_gui(args)
+        if server is None:
+            return
+        # A gateway launched without an explicit password uses the independent
+        # credential created for this instance, including when started over LAN.
+        password = args.gateway_token
+        if not args.no_gateway and not password:
+            password = server.app.gateway_token
+        return _serve_interface(server, args, stopping, update_checked, password)
 
 
-def _serve_interface(args, stopping):
+def _serve_interface(server, args, stopping, update_checked, gateway_token):
     stop_requested = stopping or (lambda: False)
-    os.umask(0o077)
-    update_checked = desktop_updates.allow_startup(args.data, interactive=not args.no_browser)
-    if not update_checked:
-        return 1
-    server = _start_gui(args)
-    if server is None:
-        return
     if stopping:
         service_actions = getattr(server, 'service_actions', None)
 
@@ -1146,9 +1151,6 @@ def _serve_interface(args, stopping):
         if not args.lan and (not local or args.gateway_interface):
             print(tr('Доступ из сети выключен. Для включения требуется --lan.',
                      'Network access is off. Use --lan to enable it.'), flush=True)
-        gateway_token = args.gateway_token
-        if not gateway_token:
-            gateway_token = server.app.gateway_token
         try:
             with server.app.mutex:
                 if args.lan:
