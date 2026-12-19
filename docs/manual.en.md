@@ -245,6 +245,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** Use the [intersection of saved results](api.md#read-addresses-shared-by-private-jobs) to find which addresses passed several checks in one private collection. Request `matches=true&intersection_want=2` with two to eight job IDs. A shortfall returns counts and an empty list. No new checks run.
 
+**After 3.2.0, from source.** For [repeat reads of shared addresses](api-results-performance.md#polling-for-addresses-shared-by-private-jobs), send the previous `ETag` as `If-None-Match` with the same `intersection_want` request. The API can reuse a queue check while the database stays unchanged. After a write it checks the inputs again.
+
 **After 3.2.0, from source.** For the same request in a terminal, use [`watch-jobs --snapshot-matches --intersection-want 2`](watch-jobs.md#find-addresses-that-passed-every-selected-service) with one `--job` per service. The Python client provides `read_match_intersection`.
 
 **After 3.2.0, from source.** Use [`signed-find`](signed-find.md) on the same computer as the API to preview, approve, resume or recover the receipt of a signed personal search. Keep the local state file. Use `watch-jobs` to see the current job status after a lost reply.

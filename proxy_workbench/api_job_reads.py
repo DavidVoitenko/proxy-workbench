@@ -40,8 +40,24 @@ class ProgressVersion:
         self._pending_reads = {}
         self._counts = {}
         self._result_gaps = {}
+        self._intersection_inputs = {}
         self._digest_batch = None
         self._version = None
+
+    def intersection_inputs(self, path, version):
+        """Copy only verified (job ID, input digest) pairs from the pinned commit."""
+        # Progress has already pinned this request's SQLite snapshot. A
+        # commit between the initial sample and BEGIN rules out reuse.
+        if version is not None and self.sample(path) == version:
+            with self._lock:
+                if self._version == version:
+                    return self._intersection_inputs.copy()
+        return {}
+
+    def remember_intersection(self, version, inputs):
+        with self._lock:
+            if version is not None and self._version == version:
+                self._intersection_inputs = inputs.copy()
 
     def digest_batch(self, version, reader):
         """Candidates only. Each job needs fresh authorization and a content match."""
@@ -178,6 +194,7 @@ class ProgressVersion:
     def _reset(self):
         self._counts.clear()
         self._result_gaps.clear()
+        self._intersection_inputs.clear()
         self._digest_batch = None
         self._version = None
         if self._conn is not None:
@@ -213,6 +230,7 @@ class ProgressVersion:
                 if self._version != version:
                     self._counts.clear()
                     self._result_gaps.clear()
+                    self._intersection_inputs.clear()
                     self._version = version
                 return version
             except (OSError, sqlite3.Error):
@@ -367,13 +385,14 @@ def _union(selections, query):
     return union
 
 
-def _intersection_jobs(service, store, call, ids, check_deadline):
+def _intersection_jobs(service, store, call, ids, check_deadline, version):
     """Validate all frozen inputs, including any earlier approved queues."""
     from . import db, jobs, private_find_advance as advance
 
     members = {key: service._read_job(store, call, key) for key in ids}
     if len({job.collection_id for job in members.values()}) != 1:
         raise apiv1.field_error('ids', 'intersection requires one private collection')
+    inputs = service._progress_version.intersection_inputs(service.db_path, version) if version is not None else {}
     for job in members.values():
         flags = job.scope.filters
         if job.kind not in ('run', 'recheck') or not flags.get('find_request') or flags.get('no_sources') is not True:
@@ -382,12 +401,20 @@ def _intersection_jobs(service, store, call, ids, check_deadline):
         history = 'previous' in marker
         queues = advance._chain(store, job, marker) if history else (job,)
         try:
-            for queue in advance._approved(store, queues, call.principal):
+            for queue in advance._approved(store, queues, call.principal, verified_inputs=inputs):
                 check_deadline()
+                key = queue.id, queue.input_digest
+                if key in inputs:
+                    continue
                 if store._conn.execute("""SELECT 1 FROM job_item WHERE job_id=?
                         AND (access_id IS NOT ? OR access_revision IS NOT 1) LIMIT 1""",
                         (queue.id, db.PUBLIC_ACCESS_ID)).fetchone():
                     raise advance.conflict()
+                # Bound even long chains. Store only after both the ordered
+                # digest and the public access check pass for this queue.
+                if len(inputs) >= 64:
+                    inputs.pop(next(iter(inputs)))
+                inputs[key] = None
         except (jobs.JobNotFound, jobs.Validation, TypeError, ValueError):
             raise advance.conflict() from None
         want = marker.get('want') if history else flags.get('want')
@@ -395,7 +422,9 @@ def _intersection_jobs(service, store, call, ids, check_deadline):
             raise advance.conflict()
         if want < call.query['intersection_want']:
             raise apiv1.field_error('intersection_want', 'exceeds an individual job limit')
-    return members
+    if version is not None:
+        service._progress_version.remember_intersection(version, inputs)
+    return members, inputs
 
 
 def _progress_matches(service, call, ids, collections, pools, previous):
@@ -420,7 +449,11 @@ def _progress_matches(service, call, ids, collections, pools, previous):
         intersect = 'intersection_want' in call.query
         if (intersect or 'until_unique' in call.query) and any(job_id not in visible for job_id in ids):
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
-        members = _intersection_jobs(service, store, call, ids, check_deadline) if intersect else None
+        if intersect:
+            version = batch.version if batch is not None else None
+            members, inputs = _intersection_jobs(service, store, call, ids, check_deadline, version)
+            if call.query.get('stable_only'):
+                options['verified_inputs'] = inputs
         result = progress_summary(ids, visible)
         if not visible:
             return result

@@ -173,7 +173,7 @@ def submit(workbench, call, *, service=None):
 
 
 def matches(service, store, job, *, poll=None, sort=None, max_latency_ms=None, min_valid_seconds=0,
-            match_limit=None, stable_principal=None):
+            match_limit=None, stable_principal=None, verified_inputs=()):
     """The response is a current verdict, never a copy of a stale job result."""
     if (job.kind not in ('run', 'recheck') or not job.scope.filters.get('find_request')
             or job.scope.filters.get('no_sources') is not True):
@@ -184,7 +184,7 @@ def matches(service, store, job, *, poll=None, sort=None, max_latency_ms=None, m
         result = private_find_advance.matches(service, store, job, poll=None if robots else poll,
                                               sort=sort, max_latency_ms=max_latency_ms,
                                               min_valid_seconds=min_valid_seconds, match_limit=match_limit,
-                                              stable_principal=stable_principal)
+                                              stable_principal=stable_principal, verified_inputs=verified_inputs)
         if robots:
             from . import mcp_robots
             wb = engine.Workbench(service.data, conn=store._conn)
