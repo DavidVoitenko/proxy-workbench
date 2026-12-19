@@ -35,6 +35,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Check IPv6 stability offline | [Compare two consecutive private checkpoints](personal-history.md#confirm-the-same-lines-in-two-checkpoints) |
 | Move a Linux desktop profile | [AppImage launch and relocation on x86-64](portable.md#x86-64-fuse) |
 | Replay an ordered private HAR series | [Keep a manifest and independently approved SHA-256](owner-fetch.md#save-and-replay-a-private-manifest) |
+| Check Linux tunnel recovery | [What happened after core and interface loss on x86-64](vpn-linux-tun.md#recovery-on-debian-x86-64) |
 | Apply signed limits to a personal search | [Start and resume with the approved revision](region-presets.md#limit-a-protected-private-search) |
 | Check the phone connection from Desktop | [Verify a manually forwarded Android port](personal-vpn-android.md#verify-a-manual-forward-in-desktop) |
 | Follow the Windows tunnel | [Observe the service and both IP route families](vpn-windows-service.md#follow-a-confirmed-service-command) |

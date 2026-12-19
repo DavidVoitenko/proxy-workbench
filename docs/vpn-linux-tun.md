@@ -693,6 +693,38 @@ used a real pinned syntax check in Chrome on macOS. No host routing
 changes were made. Linux AMD64, other distributions and public networks
 were not exercised in this test.
 
+### Recovery on Debian x86-64
+
+Two x86-64 guests ran Linux 6.12.117, systemd 257.13 and the verified
+Linux amd64 build of Mihomo 1.19.35 under QEMU. The guests had no external
+network adapter. Each had a virtual Ethernet pair with a controlled proxy,
+resolver and test endpoints in a separate network namespace. The service
+and guard files were generated from `9a086bda` with boot protection and
+recovery enabled. The installed files matched their recorded SHA-256 values.
+The first guest used the IPv6 profile also checked against the Desktop
+export in a separate guest. The second kept IPv6 disabled.
+
+In both boots systemd marked the guard active before `network-pre.target`.
+The core started only on a separate local command. The first interruption
+killed the core process. The second took the tunnel interface down.
+After each interruption the same supervisor started a new core, the guard
+kept its original invocation and both TUN routes returned. The following
+observations held initially and after both recoveries.
+
+| Check | IPv6 TCP enabled | Default profile |
+| --- | --- | --- |
+| IPv4 TCP to the test service | Proxy returned the unique marker | Same |
+| IPv6 TCP by literal address and by name | Both reached the test service through the proxy | IPv6 rejected, no AAAA answer |
+| DNS TXT to a new name | The approved DoH endpoint received the nonce | Same |
+| UDP probes on 443 and 4455 | No packet observed on the virtual uplink | Same |
+| Capture totals over all three stages | 405 packets, zero capture drops | 253 packets, zero capture drops |
+
+Neither capture contained an unexpected outbound packet. Before the core
+started and after it stopped, direct TCP attempts on both families were
+blocked. Stopping the tunnel left the guard active until its separate
+local stop. The test did not cover a physical ISP, real credentials or
+a Windows or macOS tunnel.
+
 ### Five consecutive core crashes on a protected gateway
 
 The [crash probe](../packaging/vm_lab/kill_switch.py) ran in a diskless
