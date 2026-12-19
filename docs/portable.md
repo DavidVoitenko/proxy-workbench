@@ -1190,6 +1190,28 @@ contents. This run used the source recovery tool with a separate Python
 runtime outside Desktop's search path. It simulated the loss of the
 two original folders, without disconnecting a physical disk.
 
+The second run upgraded the same original version to `860ed971` using
+only a separate working AppImage. The ARM64 guest had no Python installation.
+The [packaged commands](#manage-a-linux-appimage-without-a-python-installation)
+created both backups, upgraded the profile, restored both pairs and
+rejected an incorrect backup ID for each pair. The separate tool created
+no profile of its own. The recovered new image verified its own pair
+before first launch and returned the same result as the separate tool.
+All four Desktop launches preserved the gallery profile and returned
+HTTP 200. The extraction check also verified recovery through
+[the Linux CI command](ci-checks.md#что-проверяется-после-сборки) locally.
+
+### FUSE upgrade and recovery on x86-64
+
+In a Debian x86-64 guest under emulation with only loopback, the source
+utility upgraded the AppImage from `df150144` to `637aa901`. After the
+original folders were moved away, the utility restored both versions.
+Each copy rejected an incorrect backup ID before verifying the right one.
+All four Desktop launches used FUSE, served the local interface over
+HTTP and unmounted on exit. The gallery profile was identical across
+the four runs. This test used the recovery utility from source. The
+AppImages in this run predate the built-in recovery command.
+
 The desktop checks used a program that recorded the browser URL. Rendering
 in a desktop browser, physical media and other Linux architectures need
 separate checks. The simulated Windows fixture does not verify native
