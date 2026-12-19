@@ -346,7 +346,9 @@ has `null` on that side. The flags `warning_changed` and `dns_lab_changed`
 indicate changes without printing warning text or local profile names.
 A change to the recommended download order adds `asset_mirrors_changed: true`.
 A change to [subscription restrictions](#subscription-restrictions) adds
-`subscription_rules_changed: true`.
+`subscription_rules_changed: true`. Under `changes.DE.subscription_rules`,
+compare `before` and `after`. For a [TCP port limit](#limit-tcp-destination-ports),
+`denied_tcp_ranges` shows every excluded interval, including both endpoints.
 A new revision can have identical country settings.
 
 To approve the exact file, copy the reviewed `release_sha256` into
@@ -665,6 +667,60 @@ The [local updater](#automatic-local-updates) can install subsequent
 packages without an application release. Clients request their existing
 links on their own schedules. Neither installation nor a client request
 reports the chosen country, site list or device identity to the publisher.
+
+#### Limit TCP destination ports
+
+For a full Clash (Mihomo) or sing-box profile, add `allowed_ports` to
+the signed rules for the country. For example, with three approved sites,
+this keeps the first site blocked and limits the others to TCP port 443
+if the owner already allows them.
+
+```json
+{"subscription_rules":{"count":3,"block":[1],"allowed_ports":[443]}}
+```
+
+Use up to 32 unique integers from 1 to 65535 in increasing order. An empty
+array blocks every destination. Omitting the field preserves the original
+site-only behavior until the group accepts a port limit. The limit applies
+to the **destination** on each allowed site. It cannot change a proxy
+address, proxy port, credential or selected exit. UDP and unlisted sites
+stay blocked. The client must retain all profile rules. A port number
+alone does not verify the protocol used by the site.
+
+1. [Sign the release](#operator-format) and place the signed
+   file in the local updates folder. Review it with the CLI before
+   installation. The Desktop site list does not display port numbers.
+
+   ```sh
+   proxy-workbench region-presets update --source ./updates --data ./data \
+     --public-key "$PUBLIC_KEY" --country DE --preview
+   ```
+
+2. Check the revision, site positions and `changes.DE.subscription_rules`.
+   In this example the denied TCP ranges are `[[1,442],[444,65535]]`.
+   `would_relax: true` flags a removed block, widened port list or removed
+   restriction compared with the installed package. The CLI compares files
+   offline. Each active group can have stricter limits.
+3. If the changes match your intent, set `RELEASE_SHA` to the reviewed
+   `release_sha256` and install the exact package.
+
+   ```sh
+   proxy-workbench region-presets update --source ./updates --data ./data \
+     --public-key "$PUBLIC_KEY" --country DE --confirm --sha256 "$RELEASE_SHA"
+   ```
+
+4. [Enable signed updates](vpn-subscription.md#follow-signed-regional-updates)
+   only for activated HTTPS links with identical approved site rules.
+   Existing followers check the installed release on their next refresh.
+   Check the resulting full profile in each client. An imported copy can
+   survive revocation.
+
+Each later accepted list must be a subset of the previous one. Removing
+the list, adding a port or lifting a site block pauses delivery for that
+group, even on a device that missed the last refresh. Installation can
+still succeed for the rest of the catalog. A paused link returns an empty
+`503` without an ETag. Publish a newer compatible release to resume.
+To broaden permissions, revoke the affected links and approve new ones.
 
 ### Asset mirror recommendations
 

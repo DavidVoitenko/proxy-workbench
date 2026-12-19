@@ -97,12 +97,18 @@ def _validate(payload):
             raise PresetError('invalid_preset')
         if 'subscription_rules' in item:
             rules = item['subscription_rules']
-            if (type(rules) is not dict or rules.keys() != {'count', 'block'}
+            if (type(rules) is not dict or rules.keys() - {'allowed_ports'} != {'count', 'block'}
                     or type(rules['count']) is not int or not 1 <= rules['count'] <= MAX_RULES
                     or type(rules['block']) is not list or len(rules['block']) > rules['count']
                     or any(type(n) is not int or not 1 <= n <= rules['count'] for n in rules['block'])
                     or rules['block'] != sorted(set(rules['block']))):
                 raise PresetError('invalid_subscription_rules')
+            if 'allowed_ports' in rules:
+                from .device_policy_review import valid_ports
+
+                ports = rules['allowed_ports']
+                if type(ports) is not list or not valid_ports(ports):
+                    raise PresetError('invalid_subscription_rules')
         if 'asset_mirrors' in item:
             _bucket_sources(item['asset_mirrors'], 'invalid_asset_mirrors')
         if 'dns_lab' in item:
@@ -454,6 +460,25 @@ def _country_changes(before, after):
                 changed=sorted(code for code in before.keys() & after.keys() if before[code] != after[code]))
 
 
+def _relaxes_rules(old, new):
+    if new is None or not set(old['block']).issubset(new['block']):
+        return True
+    return 'allowed_ports' in old and (
+        'allowed_ports' not in new or not set(new['allowed_ports']).issubset(old['allowed_ports']))
+
+
+def _subscription_changes(old, new):
+    """Compare signed settings only. Active grants can have stricter accepted limits."""
+    result = dict(before=old, after=new)
+    if new is not None and 'allowed_ports' in new:
+        # Sorted inclusive ranges, including the empty allowlist case.
+        bounds = [0, *new['allowed_ports'], 65536]
+        result['denied_tcp_ranges'] = [[a + 1, b - 1] for a, b in zip(bounds, bounds[1:]) if b > a + 1]
+    if old is not None:
+        result['would_relax'] = _relaxes_rules(old, new)
+    return result
+
+
 def _preview_update(data, raw, payload, public_key, required, now, *, strict=False):
     """Read the revision floor without creating a directory or taking a writable lock."""
     try:
@@ -473,7 +498,7 @@ def _preview_update(data, raw, payload, public_key, required, now, *, strict=Fal
     details = {}
     for code in changes['added'] + changes['removed'] + changes['changed']:
         old, new = before.get(code, {}), after.get(code, {})
-        # Include only the bounded check options. Warnings and DNS profile names are operator text.
+        # Show bounded settings. Keep warning text and DNS names out of the comparison.
         details[code] = dict(before=old.get('options'), after=new.get('options'),
                              warning_changed=old.get('warning') != new.get('warning'),
                              dns_lab_changed=old.get('dns_lab') != new.get('dns_lab'))
@@ -481,6 +506,8 @@ def _preview_update(data, raw, payload, public_key, required, now, *, strict=Fal
             details[code]['asset_mirrors_changed'] = True
         if old.get('subscription_rules') != new.get('subscription_rules'):
             details[code]['subscription_rules_changed'] = True
+            details[code]['subscription_rules'] = _subscription_changes(
+                old.get('subscription_rules'), new.get('subscription_rules'))
     review = dict(status='preview', previous_revision=previous and previous['revision'],
                   required_countries=sorted(required), release_sha256=hashlib.sha256(raw).hexdigest(),
                   changes=details, **changes, **_summary(_current(payload, _clock(now))))

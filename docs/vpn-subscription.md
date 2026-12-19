@@ -361,7 +361,7 @@ Enable VPN preview in Desktop and prepare a separate link for each client.
 
 | Link | What can change | Before you enable updates |
 | --- | --- | --- |
-| Activated HTTPS, full Clash or sing-box profile | Additional rejections in the original site list | [Limit access to specific sites](#limit-a-device-to-approved-sites), use [HTTPS activation](#refresh-an-activated-device) and agree on the [rule positions](region-presets.md#subscription-restrictions). All selected HTTPS links must have identical ordered rules. |
+| Activated HTTPS, full Clash or sing-box profile | Additional site rejections and narrower TCP destination ports | [Limit access to specific sites](#limit-a-device-to-approved-sites), use [HTTPS activation](#refresh-an-activated-device) and agree on the [rule positions](region-presets.md#subscription-restrictions). All selected HTTPS links must have identical ordered rules. |
 | Local Clash or sing-box with regional DNS | Measured loopback DoT or DoH service | Complete [DNS measurement and link approval](#approve-one-dns-revision-for-several-local-subscriptions) for the installed revision, including each client's CA decision. |
 
 Use a full profile in a client that retains its rules. A Mihomo provider
@@ -373,6 +373,8 @@ never go to an HTTPS device.
 1. In the scan form open **Signed regional presets**. Enter the country
    and trusted publisher key or use the configured `region-publisher.pub`.
    [Install or preview the signed package](region-presets.md#import-a-signed-regional-update-in-desktop).
+   For a package with `allowed_ports`, [review and install it using the CLI](region-presets.md#limit-tcp-destination-ports).
+   The Desktop panel shows site positions only.
    Review its warning, validity, revision, publisher fingerprint and file digest.
 2. Select **Choose subscriptions**. Match names, ID endings, formats and
    credential decisions. Select 1–32 intended links. Choose **Review selected
@@ -411,7 +413,9 @@ change or missing DNS approval produces an empty `503` without a tag.
 Check the installation and approvals before retrying. While the listener
 is running it refuses earlier observed revisions and other bytes at the
 same revision, even if a newer file disappears. HTTPS rules cannot remove
-a block already accepted for the reviewed group. To change the original
+a block or widen a port list already accepted for the reviewed group.
+For these rules, a wildcard `If-None-Match: *` requests a fresh body.
+Only the current ETag can produce a `304`. To change the original
 policy or CA, revoke and issue fresh links. The usual [revocation and
 session limits](#when-a-subscription-ends) apply.
 
