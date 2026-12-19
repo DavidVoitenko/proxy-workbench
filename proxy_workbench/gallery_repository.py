@@ -17,7 +17,8 @@ _GALLERY = Path('examples/gallery')
 _TEMPLATES = Path('packaging/gallery_repository')
 # Include the offline checker's import closure, never a working tree or user data.
 _MODULES = (
-    '__init__', 'branding', 'backup_guard', 'db', 'db_startup', 'gallery_bundle', 'gallery_git', 'i18n',
+    '__init__', 'branding', 'backup_guard', 'db', 'db_backup', 'db_collections', 'db_connection',
+    'db_retention', 'db_secrets', 'db_startup', 'gallery_bundle', 'gallery_git', 'i18n',
     'pools', 'probes', 'probe_capabilities', 'probe_contract', 'probe_dnsbl', 'probe_judge',
     'probe_reference', 'probe_speed', 'probe_targets', 'profile_gallery', 'profiles', 'servicecatalog',
 )

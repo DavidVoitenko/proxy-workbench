@@ -23,6 +23,8 @@ def verify(path):
                        'schedule_power', 'schedule_windows',
                        'export_clients', 'export_contract', 'export_reports',
                        'gateway_clients', 'gateway_pool', 'gateway_relay',
+                       'db_backup', 'db_collections', 'db_connection',
+                       'db_retention', 'db_secrets',
                        'desktop_artifacts', 'desktop_autostart', 'desktop_commands', 'desktop_profile',
                        'desktop_tray', 'desktop_wake', 'proxybroker_post', 'target_health_digest', 'target_health_private',
                        'device_bundle_panel', 'provider_budget_combined', 'node_port_pipeline', 'sing_box_pins',
