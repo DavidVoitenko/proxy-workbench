@@ -1,0 +1,789 @@
+/* --------------------------------------------------------------------------
+   10. PHASE LABEL — .phase (mission control state indicator)
+   Verified: <span id="phase" class="phase"> in index.html.
+   Tabular-nums applied so status text doesn't jump.
+   -------------------------------------------------------------------------- */
+
+.phase {
+  font-size: var(--pw-text-xs, 13px);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: var(--pw-lh-normal, 1.45);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   11. SCENARIOS — .scenarios-title / .scenarios-sub
+   Verified: index.html line 171/172.
+   -------------------------------------------------------------------------- */
+
+.scenarios-title {
+  font-size: var(--pw-text-xs, 13px);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  color: var(--ink, #f8fafc);
+}
+
+.scenarios-sub {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted, #8b9bb4);
+  line-height: var(--pw-lh-relaxed, 1.55);
+}
+
+/* Compact-header overrides — scenarios bar when condensed */
+.scenarios-header.compact-header .scenarios-title {
+  font-size: 12px;
+}
+
+.scenarios-header.compact-header .scenarios-sub {
+  font-size: 11px;
+}
+
+/* --------------------------------------------------------------------------
+   12. MONOSPACE STACK — numbers, code, addresses, IPs, counters
+   Applied to: .gauge-percent, .metric-value, .stat-number, .progress-number,
+   pre#log, textarea.mono-textarea, .ticker-idle-badge text, .connect-step-value
+   (for address spans), IP/port columns in table (JS-generated).
+   tabular-nums ensures digits align vertically in live counters.
+   -------------------------------------------------------------------------- */
+
+/* Gauge center percentage */
+.gauge-percent {
+  font-family: var(--pw-font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+  font-size: var(--pw-text-xl, 22px);
+  font-weight: 700;
+  letter-spacing: var(--pw-ls-mono, 0em);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* Gauge sub-label */
+.gauge-caption {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted, #8b9bb4);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Metric values (speed / ETA cards) */
+.metric-value {
+  font-family: var(--pw-font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+  font-size: var(--pw-text-md, 16px);
+  font-weight: 700;
+  letter-spacing: var(--pw-ls-mono, 0em);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+/* Gateway stats — big numbers */
+.stat-number {
+  font-family: var(--pw-font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+  font-size: var(--pw-text-2xl, 28px);
+  font-weight: 700;
+  letter-spacing: var(--pw-ls-mono, 0em);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--ink, #f8fafc);
+}
+
+/* Gateway stats label */
+.stat-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--muted, #8b9bb4);
+  line-height: var(--pw-lh-relaxed, 1.55);
+}
+
+/* Progress number (#checked / #candidates) */
+.progress-number {
+  font-family: var(--pw-font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+  font-size: var(--pw-text-xl, 22px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--pw-ls-mono, 0em);
+  line-height: 1;
+  color: var(--ink, #f8fafc);
+}
+
+.progress-separator {
+  font-weight: 300;
+  color: var(--muted, #8b9bb4);
+  margin: 0 2px;
+}
+
+/* Execution log terminal pre */
+pre#log {
+  font-family: var(--pw-font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+  font-size: 12px;
+  line-height: 1.6;
+  letter-spacing: var(--pw-ls-mono, 0em);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Monospace textareas (dnsbl-zones, denylist) */
+textarea.mono-textarea {
+  font-family: var(--pw-font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+  font-size: 12px;
+  line-height: 1.6;
+  letter-spacing: var(--pw-ls-mono, 0em);
+}
+
+/* Ticker status badge ("READY" / "LIVE") */
+.ticker-idle-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Live feed source label */
+.live-feed-source {
+  font-family: var(--pw-font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted, #8b9bb4);
+  letter-spacing: var(--pw-ls-mono, 0em);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Nav count badge (#nav-count on Results button) */
+aside nav small#nav-count,
+#nav-count {
+  font-family: var(--pw-font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+/* --------------------------------------------------------------------------
+   13. CHECK HEADLINE — .check-headline
+   Verified: <span class="check-headline"> for toggle switches.
+   Inline label beside toggles — medium weight, normal tracking.
+   -------------------------------------------------------------------------- */
+
+.check-headline {
+  font-size: var(--pw-text-xs, 13px);
+  font-weight: 600;
+  line-height: var(--pw-lh-normal, 1.45);
+  letter-spacing: 0em;
+}
+
+/* --------------------------------------------------------------------------
+   14. LINK STYLES — <a> elements
+   Base link: inherits ink colour, smooth underline on hover.
+   accent-coloured links get the teal treatment.
+   -------------------------------------------------------------------------- */
+
+a {
+  color: inherit;
+  text-decoration: none;
+  text-underline-offset: 2px;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+
+a:hover {
+  color: var(--teal, #10b981);
+  text-decoration: underline;
+  text-decoration-color: var(--teal-border, rgba(16, 185, 129, 0.32));
+}
+
+a:focus-visible {
+  outline: 2px solid var(--teal, #10b981);
+  outline-offset: 2px;
+  border-radius: 2px;
+  text-decoration: none;
+}
+
+/* Accent links (explicit teal colour, e.g. in help page) */
+a.link,
+.hint a,
+.help-subtext a {
+  color: var(--teal, #10b981);
+  text-decoration: underline;
+  text-decoration-color: var(--teal-border, rgba(16, 185, 129, 0.32));
+  font-weight: 500;
+}
+
+a.link:hover,
+.hint a:hover,
+.help-subtext a:hover {
+  color: var(--teal-hover, #059669);
+  text-decoration-color: var(--teal-hover, #059669);
+}
+
+/* --------------------------------------------------------------------------
+   15. TABULAR NUMS FOR COUNTERS & STATS
+   Applied broadly to any element likely to display changing numbers.
+   Prevents layout jitter when digits update.
+   Selectors verified in index.html & app.js.
+   -------------------------------------------------------------------------- */
+
+#checked,
+#candidates,
+#percent,
+#live-passed,
+#source-count,
+#gauge-percent,
+#speed,
+#eta,
+#gw-pool-size,
+#gw-conns-size,
+#dnsbl-lines-count,
+#denylist-lines-count,
+.view-count,
+.country-count-label,
+.line-count-badge {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* --------------------------------------------------------------------------
+   16. UNIT BADGES — .unit-badge  (tries / sec / threads / bytes / ms / min)
+   Verified: many instances in index.html.
+   Monospace for alignment, muted colour, small uppercase.
+   -------------------------------------------------------------------------- */
+
+.unit-badge {
+  font-family: var(--pw-font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted, #8b9bb4);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   17. PROGRESS META / HINT BELOW PROGRESS BAR
+   Verified: <div class="progress-meta"> in index.html.
+   -------------------------------------------------------------------------- */
+
+.progress-meta {
+  font-size: 12px;
+  line-height: var(--pw-lh-relaxed, 1.55);
+  color: var(--muted, #8b9bb4);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-meta b,
+#percent {
+  font-family: var(--pw-font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+  font-weight: 700;
+  color: var(--ink, #f8fafc);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   18. REDUCED MOTION — honour system preference
+   Disable all CSS transitions / animations in typography layer.
+   (Animations in other layers should do the same in their own files.)
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  a,
+  a.link,
+  .hint a,
+  .help-subtext a {
+    transition: none !important;
+  }
+}
+
+
+/* ═══════════ 03-components.css ═══════════ */
+/* ==========================================================================
+   03-COMPONENTS.CSS — Proxy Workbench Component Polish
+   Premium upgrade pass: coherent, calm, confident. Linear/Raycast/Stripe bar.
+   RULES: Vanilla CSS only. All selectors verified against index.html + app.js.
+          Uses var(--x, fallback) pattern. prefers-reduced-motion respected.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   0. REDUCED MOTION SAFETY NET
+   All transitions & animations in this file use this guard.
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================================================
+   1. TOPBAR — subtle bottom border + backdrop blur elevation
+   Targets: header (verified line 137 index.html)
+   ========================================================================== */
+
+header {
+  /* Reinforce the existing backdrop-filter with a slightly stronger surface */
+  background: var(--bg-header, rgba(9, 13, 19, 0.88));
+  /* Crisp separator line — slightly stronger than the current rgba(255,255,255,0.08) */
+  border-bottom: 1px solid var(--line-strong, rgba(255, 255, 255, 0.16));
+  /* Extra shadow below header for perceived depth */
+  box-shadow: 0 1px 0 var(--line, rgba(255, 255, 255, 0.08)),
+              0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* LOCAL APP badge — keep it crisp and breathing gently */
+.local-badge {
+  letter-spacing: 0.07em;
+  box-shadow: 0 0 0 1px var(--teal-border, rgba(16, 185, 129, 0.32));
+  transition: box-shadow 0.2s ease;
+}
+
+/* ==========================================================================
+   2. SIDEBAR NAV — active pill: left indicator bar + soft accent fill
+   Targets: aside.sidebar nav button.nav, button.nav.active
+   (verified lines 51–118 index.html, lines 439–474 style.css)
+   ========================================================================== */
+
+aside.sidebar nav button.nav {
+  position: relative;
+  border-radius: 7px;
+  /* Tighten transition for snappier feel */
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+/* Left indicator bar — only paint it on active */
+aside.sidebar nav button.nav::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--teal, #10b981);
+  opacity: 0;
+  transition: opacity 0.15s ease, transform 0.15s var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
+  transform: scaleY(0.6);
+}
+
+aside.sidebar nav button.nav.active::before {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+aside.sidebar nav button.nav.active {
+  /* Slightly richer gradient fill — more premium than flat teal-pale */
+  background: linear-gradient(
+    100deg,
+    var(--teal-pale, rgba(16, 185, 129, 0.14)) 0%,
+    rgba(16, 185, 129, 0.06) 60%,
+    transparent 100%
+  );
+  border-color: var(--teal-border, rgba(16, 185, 129, 0.32));
+  color: var(--teal, #10b981);
+  font-weight: 650;
+  box-shadow: inset 0 0 0 1px var(--teal-border, rgba(16, 185, 129, 0.18)),
+              0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+/* Hover: subtle surface lift without colour change */
+aside.sidebar nav button.nav:hover:not(.active) {
+  background: var(--bg-surface-elevated, #151e2e);
+  color: var(--ink, #f8fafc);
+  border-color: var(--line, rgba(255, 255, 255, 0.08));
+}
+
+/* Focus ring — crisp emerald outline */
+aside.sidebar nav button.nav:focus-visible {
+  outline: 2px solid var(--teal, #10b981);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   3. SCENARIO CARDS ROW — equal heights, active ring, hover lift
+   Targets: .scenario-card, .scenario-card.active, .scenario-tag
+   (verified lines 175–214 index.html)
+   ========================================================================== */
+
+/* One-line grid scenario cards: uniform height & vertical rhythm */
+.scenarios-grid.one-line-grid .scenario-card {
+  /* Force equal heights inside the 5-column grid */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  height: auto; /* the base layer pins 40px; the vertical card needs room */
+  min-height: 84px;
+  padding: 12px 14px;
+  gap: 6px;
+  border-radius: 9px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  background: var(--bg-card, #0f1622);
+  /* Softer shadow to ground each card */
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 0 0 0 var(--teal-border, rgba(16, 185, 129, 0.32));
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
+  cursor: pointer;
+}
+
+.scenarios-grid.one-line-grid .scenario-card:hover {
+  border-color: var(--line-strong, rgba(255, 255, 255, 0.16));
+  transform: translateY(-2px);
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.35),
+    0 0 0 0 var(--teal-border, rgba(16, 185, 129, 0.32));
+}
+
+/* Active state: dual-ring accent (inner border + outer glow ring) */
+.scenarios-grid.one-line-grid .scenario-card.active {
+  border-color: var(--teal, #10b981);
+  background: var(--teal-pale, rgba(16, 185, 129, 0.14));
+  /* Outer ring like a selection indicator */
+  box-shadow:
+    0 0 0 1px var(--teal-border, rgba(16, 185, 129, 0.32)),
+    0 0 0 3px rgba(16, 185, 129, 0.10),
+    0 4px 14px rgba(0, 0, 0, 0.25);
+  transform: none;
+}
+
+/* Title: allow two lines in the vertical card (base layer pins nowrap+ellipsis) */
+.scenarios-grid.one-line-grid .scenario-card strong {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.25;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+/* Scenario tag: mono, consistent height, border-only styling */
+.scenarios-grid.one-line-grid .scenario-card .scenario-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  border-radius: 3px;
+  background: transparent;
+  border: 1px solid var(--line-strong, rgba(255, 255, 255, 0.16));
+  color: var(--muted, #8b9bb4);
+  /* Tighter, more refined look */
+  align-self: flex-start;
+}
+
+.scenarios-grid.one-line-grid .scenario-card.active .scenario-tag {
+  background: var(--teal, #10b981);
+  border-color: var(--teal, #10b981);
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   4. BADGES / CHIPS — consistent 22px height, dot indicators, subtle borders
+   Targets: .badge, .badge.pass, .badge.warn, .badge.fail, .badge.subtle
+            .condition-badge, .block-step-badge, .line-count-badge
+   (verified in style.css lines 1303–1337, 1432, 1555)
+   ========================================================================== */
+
+/* Base badge reset — standardise height and line-height */
+.badge {
+  height: 22px;
+  line-height: 20px;
+  padding: 0 9px;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  border-radius: var(--radius-full, 9999px);
+  border-width: 1px;
+  border-style: solid;
+  /* Consistent box-sizing */
+  box-sizing: border-box;
+}
+
+/* Dot indicator before semantic badges */
+.badge.pass::before,
+.badge.success::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--teal, #10b981);
+  margin-right: 5px;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.badge.warn::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--amber, #f59e0b);
+  margin-right: 5px;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.badge.fail::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--rose, #f43f5e);
+  margin-right: 5px;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+/* Subtle badge — lighter border, no heavy fill */
+.badge.subtle {
+  background: transparent;
+  color: var(--muted, #8b9bb4);
+  border-color: var(--line-strong, rgba(255, 255, 255, 0.16));
+}
+
+/* Condition badge in the target card header */
+.condition-badge {
+  height: 22px;
+  line-height: 20px;
+  padding: 0 10px;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  border-radius: var(--radius-full, 9999px);
+  background: transparent;
+  color: var(--muted, #8b9bb4);
+  border: 1px solid var(--line-strong, rgba(255, 255, 255, 0.16));
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
+/* Step number badge: block-step-badge */
+.block-step-badge {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--teal-pale, rgba(16, 185, 129, 0.14));
+  color: var(--teal, #10b981);
+  border: 1px solid var(--teal-border, rgba(16, 185, 129, 0.32));
+  font-size: 10.5px;
+  font-weight: 750;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Line count badge (DNSBL, denylist) */
+.line-count-badge {
+  height: 20px;
+  padding: 0 7px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted, #8b9bb4);
+  background: transparent;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-xs, 4px);
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+/* filter-chips — results toolbar (verified .filter-chip in style.css, index.html) */
+.filter-chip {
+  height: 28px;
+  padding: 0 11px;
+  font-size: 11.5px;
+  font-weight: 500;
+  border-radius: var(--radius-full, 9999px);
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  background: transparent;
+  color: var(--muted, #8b9bb4);
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.filter-chip:hover {
+  background: var(--bg-surface-elevated, #151e2e);
+  border-color: var(--line-strong, rgba(255, 255, 255, 0.16));
+  color: var(--ink, #f8fafc);
+}
+
+.filter-chip.active {
+  background: var(--teal-pale, rgba(16, 185, 129, 0.14));
+  border-color: var(--teal-border, rgba(16, 185, 129, 0.32));
+  color: var(--teal, #10b981);
+  font-weight: 650;
+  box-shadow: 0 0 0 1px var(--teal-border, rgba(16, 185, 129, 0.20));
+}
+
+.filter-chip:focus-visible {
+  outline: 2px solid var(--teal, #10b981);
+  outline-offset: 2px;
+}
+
+/* Results-toolbar specific filter chips (override the heavier .results-tb-filter-chips rules) */
+.results-tb-filter-chips .filter-chip {
+  height: 28px;
+  border-radius: var(--radius-full, 9999px);
+}
+
+/* ==========================================================================
+   5. RESULTS TABLE — sticky header with blur, row hover, zebra, cell rhythm
+   Targets: .table-wrap, thead th, tbody td, tbody tr
+   (verified lines 940–971 index.html, lines 3114–3227 style.css)
+   ========================================================================== */
+
+/* Outer container — better rounded corners & gentle shadow */
+.table-wrap {
+  border-radius: var(--radius-md, 8px);
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.30),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Sticky header — backdrop blur for premium layering feel */
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--bg-surface-elevated, #151e2e);
+  /* Backdrop blur so scrolling rows "slide under" the header */
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--muted, #8b9bb4);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  /* Generous vertical rhythm */
+  padding: 11px 13px;
+  white-space: nowrap;
+  /* Separator below header */
+  border-bottom: 1.5px solid var(--line-strong, rgba(255, 255, 255, 0.16));
+  /* Subtle bottom shadow to sell the stickiness */
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+/* Row cells — better padding rhythm */
+tbody td {
+  padding: 9px 13px;
+  border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  color: var(--ink-secondary, #cbd5e1);
+  vertical-align: middle;
+  /* Smooth transitions for zebra / hover */
+  transition: background 0.12s ease;
+}
+
+/* Zebra stripes — very subtle, just enough to aid eye tracking */
+tbody tr:nth-child(even) td {
+  background: rgba(255, 255, 255, 0.015);
+}
+
+/* Row hover — clear highlight that doesn't fight zebra */
+tbody tr:hover td {
+  background: var(--surface-hover, #1a2538);
+}
+
+/* Keep sticky cells consistent on hover */
+tbody tr:hover td.td-check,
+tbody tr:hover td.td-num {
+  background: var(--surface-hover, #1a2538);
+}
+
+/* No border on last row */
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Selected row — accent left border */
+tbody tr.selected td {
+  background: var(--teal-pale, rgba(16, 185, 129, 0.10));
+}
+
+tbody tr.selected td:first-child {
+  box-shadow: inset 3px 0 0 var(--teal, #10b981);
+}
+
+/* Light theme table adjustments */
+[data-theme="light"] tbody tr:nth-child(even) td {
+  background: rgba(15, 23, 42, 0.018);
+}
+
+[data-theme="light"] tbody tr:hover td {
+  background: var(--surface-hover, #e2e8f0);
+}
+
+/* ==========================================================================
+   6. EMPTY STATE — centered composition with icon circle
+   Targets: td.empty, .empty-table-state, .empty-table-icon, .empty-table-title
+   (verified lines 963–968 index.html, lines 7671–7711 style.css)
+   ========================================================================== */
+
+td.empty {
+  padding: 64px 24px !important;
+  text-align: center;
+  position: static !important;
+  background: transparent !important;
+}
+
+.empty-table-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: 320px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+/* Icon circle — larger, more breathing room, gentle ring */
+.empty-table-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--bg-surface, #121927);
+  border: 1.5px solid var(--line-strong, rgba(255, 255, 255, 0.16));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  color: var(--muted, #8b9bb4);
+  margin-bottom: 6px;
+  /* Outer glow ring for depth */
+  box-shadow:
+    0 0 0 5px rgba(255, 255, 255, 0.03),
+    0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.empty-table-title {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink, #f8fafc);
+  line-height: 1.35;
+}
+
+.empty-table-desc {
+  font-size: 12px;
+  color: var(--muted, #8b9bb4);
+  line-height: 1.5;
+}

@@ -1,0 +1,213 @@
+    <!-- Page: Gateway Command Center -->
+    <section class="page" id="page-gateway">
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow" data-i18n="gateway.title">Rotating Proxy Gateway</div>
+          <h1 data-i18n="gateway.heading">Local Rotating Proxy Gateway</h1>
+          <p data-i18n="gateway.lead">Single local endpoint 127.0.0.1:8899 that rotates every new connection through your pool of verified proxies.</p>
+        </div>
+        <button class="button light" id="copy-gateway" disabled>
+          <span class="btn-icon">📋</span>
+          <span class="btn-text" data-i18n="gateway.copy">Copy address</span>
+        </button>
+      </div>
+
+      <!-- Unified Command Center Hero Card -->
+      <div class="gateway-unified-card">
+        <div class="gateway-top-bar">
+          <div class="gateway-heading-row">
+            <div class="gw-live-status-pill">
+              <span class="status-pulse-large gateway-status-dot"></span>
+              <span class="gateway-status-badge offline" data-i18n="gateway.offline">Offline</span>
+            </div>
+            <div class="gw-endpoint-box">
+              <code id="gateway-address">—</code>
+              <button type="button" class="button light chip copy-action-btn" id="copy-gateway-hero" title="Copy endpoint" disabled aria-label="Copy gateway address" data-i18n-aria-label="gateway.copy" data-i18n-title="gateway.copy">
+                <span class="btn-icon">📋</span>
+                <span class="btn-text" data-i18n="api.copy">Copy</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="gw-metrics-pair">
+            <div class="gw-metric-item">
+              <span class="stat-number" id="gw-pool-size">0</span>
+              <span class="stat-label" data-i18n="gateway.poolSize">Proxies in pool</span>
+            </div>
+            <div class="gw-metric-item">
+              <span class="stat-number" id="gw-conns-size">0</span>
+              <span class="stat-label" data-i18n="gateway.activeConns">Active conns</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gateway Stats Banner (Active when gateway has connections) -->
+        <div class="api-line hidden gateway-address-line" id="gateway-line">
+          <span data-i18n="gateway.label">Rotating proxy:</span>
+          <a class="button chip" id="telegram-gateway" aria-disabled="true" data-i18n="gateway.telegram">Telegram</a>
+          <span class="gateway-stats" id="gateway-stats"></span>
+        </div>
+
+        <!-- Connection path: pool -> client -> fields -> route control -> disconnect -->
+      <div class="card connect-card" id="connect-card" role="region" data-i18n-aria-label="connect.title" aria-label="Connection path">
+        <div class="connect-head">
+          <strong data-tool-destination data-i18n="connect.title">Connection path</strong>
+          <span class="connect-lan" id="connect-lan"></span>
+        </div>
+        <div class="button-row">
+          <button type="button" class="button light" id="gateway-lan-toggle" role="switch"
+                  aria-checked="false" aria-describedby="gateway-lan-status" disabled>LAN</button>
+          <span class="hint" id="gateway-lan-status" role="status"></span>
+        </div>
+        <ol class="connect-steps">
+          <li class="connect-step">
+            <span class="connect-step-title" data-i18n="connect.pool">1. Pool</span>
+            <span class="connect-step-value" id="connect-pool">—</span>
+            <span class="connect-step-note" id="connect-generation">—</span>
+          </li>
+          <li class="connect-step">
+            <span class="connect-step-title" data-i18n="connect.client">2. App or browser</span>
+            <span class="connect-step-value" id="connect-client-hint" data-i18n="gateway.hint">Set the address from step 1 as an HTTP or SOCKS5 proxy.</span>
+            <span class="connect-step-note" id="connect-probe-note"></span>
+          </li>
+          <li class="connect-step">
+            <span class="connect-step-title" data-i18n="connect.fields">3. Fields</span>
+            <div class="endpoint-specs">
+              <div><strong data-i18n="connect.fieldHost">Host:</strong> <code id="connect-host">—</code></div>
+              <div><strong data-i18n="connect.fieldPort">Port:</strong> <code id="connect-port">—</code></div>
+              <div><strong data-i18n="connect.fieldProtocol">Protocol:</strong> <code id="connect-protocol">—</code></div>
+            </div>
+          </li>
+          <li class="connect-step" id="connect-route">
+            <span class="connect-step-title" data-i18n="connect.route">4. Route control</span>
+            <span class="connect-step-value" data-i18n="connect.routeText">Every new TCP connection rotates to the next working proxy. UDP is not supported.</span>
+          </li>
+          <li class="connect-step">
+            <span class="connect-step-title" data-i18n="connect.disconnect">5. Disconnect</span>
+            <span class="connect-step-value" id="connect-disconnect-hint"></span>
+            <button type="button" class="button danger chip" id="connect-disconnect" data-i18n="connect.stopGateway">Stop rotating proxy</button>
+          </li>
+        </ol>
+      </div>
+
+      <p class="hint" id="gateway-archive-warning" role="status" hidden></p>
+      <section class="card" id="gateway-traffic"></section>
+      <section class="card" id="dns-gateway"></section>
+      <section class="card" id="corporate-pac"></section>
+      <section class="card" id="gateway-connections"></section>
+      <section class="card" id="group-ports"></section>
+      <!-- Split View: Config Tabs + Mobile QR Box -->
+        <div class="gw-center-split">
+          <!-- Left: Quick Client Config Switchers -->
+          <div class="gateway-tabs-wrap">
+            <div class="gateway-tabs-nav gateway-tabs-spaced">
+              <button type="button" class="gw-tab-btn active" data-gw-tab="tg" data-i18n="gateway.tabTelegram">Telegram</button>
+              <button type="button" class="gw-tab-btn" data-gw-tab="singbox">sing-box</button>
+              <button type="button" class="gw-tab-btn" data-gw-tab="clash">Clash</button>
+              <button type="button" class="gw-tab-btn" data-gw-tab="curl" data-i18n="gateway.tabCurl">cURL</button>
+              <button type="button" class="gw-tab-btn" data-gw-tab="python" data-i18n="gateway.tabPython">Python</button>
+              <button type="button" class="gw-tab-btn" data-gw-tab="browser" data-i18n="gateway.tabBrowser">Browser</button>
+            </div>
+
+            <!-- Tab: Telegram -->
+            <div class="gw-tab-content active" id="gw-tab-tg">
+              <div class="vstack-10">
+                <p data-i18n="gateway.hint">Set 127.0.0.1:8899 as an HTTP or SOCKS5 proxy anywhere. Every TCP connection automatically rotates through the best working proxy; UDP is not supported.</p>
+                <div>
+                  <a class="button primary tg-connect-big" id="gw-tg-link" target="_blank" rel="noopener" aria-disabled="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.75-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
+                    </svg>
+                    <span data-i18n="gateway.openTelegram">Open in Telegram Desktop</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab: sing-box -->
+            <div class="gw-tab-content" id="gw-tab-singbox">
+              <div class="vstack-10">
+                <p data-i18n="mobile.singboxDesc">Client config with automatic proxy group and URLTest health checks.</p>
+                <div class="hstack-8">
+                  <button class="button primary" id="btn-copy-singbox" data-i18n="mobile.copyConfig">Copy Config</button>
+                  <button class="button light download-chip" data-download="singbox.json" disabled data-i18n="mobile.downloadConfig">Download File</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab: Clash -->
+            <div class="gw-tab-content" id="gw-tab-clash">
+              <div class="vstack-10">
+                <p data-i18n="gateway.localProfileHint">These files use the local gateway without embedding a password.</p>
+                <div class="hstack-8">
+                  <button type="button" class="button light" id="gw-local-pac" data-i18n="gateway.localPac" disabled>Save local gateway PAC</button>
+                  <button type="button" class="button light" id="gw-local-clash" data-i18n="gateway.localClash" disabled>Save local gateway Clash</button>
+                </div>
+                <p data-i18n="mobile.clashDesc">Fail-closed URLTest group with fastest-latency selection.</p>
+                <div class="hstack-8">
+                  <button class="button primary" id="btn-copy-clash" data-i18n="mobile.copyConfig">Copy Config</button>
+                  <button class="button light download-chip" data-download="clash.yaml" disabled data-i18n="mobile.downloadConfig">Download File</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab: cURL -->
+            <div class="gw-tab-content" id="gw-tab-curl">
+              <div class="code-snippet-box">
+                <pre><code id="gw-curl-code"># SOCKS5 rotation
+curl -x socks5h://127.0.0.1:8899 https://api.ipify.org
+
+# HTTP rotation
+curl -x http://127.0.0.1:8899 https://api.ipify.org</code></pre>
+                <button class="button light chip copy-code-btn" id="gw-copy-curl" data-copy-text="curl -x socks5h://127.0.0.1:8899 https://api.ipify.org" data-i18n="gateway.copyCode">Copy Code</button>
+              </div>
+            </div>
+
+            <!-- Tab: Python -->
+            <div class="gw-tab-content" id="gw-tab-python">
+              <div class="code-snippet-box">
+                <pre><code id="gw-python-code">import httpx
+
+with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
+    response = client.get("https://api.ipify.org")
+    print("Rotated IP:", response.text)</code></pre>
+                <button class="button light chip copy-code-btn" id="gw-copy-python" data-copy-text='import httpx&#10;with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:&#10;    print(client.get("https://api.ipify.org").text)' data-i18n="gateway.copyCode">Copy Code</button>
+              </div>
+            </div>
+
+            <!-- Tab: Browser -->
+            <div class="gw-tab-content" id="gw-tab-browser">
+              <div class="browser-guide-card">
+                <p data-i18n="gateway.hint">Set it as an HTTP or SOCKS5 proxy anywhere. Every TCP connection goes through the next working proxy; UDP is not supported.</p>
+                <div class="endpoint-specs">
+                  <div><strong data-i18n="connect.fieldHost">Host:</strong> <code id="gw-browser-host">—</code></div>
+                  <div><strong data-i18n="connect.fieldPort">Port:</strong> <code id="gw-browser-port">—</code></div>
+                  <div><strong data-i18n="connect.fieldProtocol">Protocol:</strong> <code id="gw-browser-protocol">—</code></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Telegram Mobile QR Sidebar -->
+          <div class="gw-qr-sidebar">
+            <span class="qr-label" data-i18n="gateway.qrHint">Telegram Mobile QR:</span>
+            <div class="qr-container" id="gw-tg-qr"></div>
+            <small class="telegram-qr-caption">Scan in Telegram Mobile</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Local API Box -->
+      <div class="card api-card" id="api-line">
+        <div class="api-card-row">
+          <span class="api-method-tag">GET</span>
+          <span class="api-title-text" data-i18n="api.label">API for your programs:</span>
+          <code id="api-example">http://127.0.0.1:8765/random?protocol=socks5&amp;format=txt</code>
+          <button class="button chip copy-action-btn" id="copy-api">
+            <span class="btn-icon">📋</span>
+            <span class="btn-text" data-i18n="api.copy">Copy</span>
+          </button>
+        </div>
+        <small class="api-hint" data-i18n="api.hint">Returns the latest export, filtered by protocol, country, latency and anonymity.</small>
+      </div>
+    </section>

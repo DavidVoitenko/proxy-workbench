@@ -13210,7 +13210,7 @@ summary:focus-visible { outline: 2px solid var(--teal, #34d399); outline-offset:
    Linear / Raycast / Arc energy — Subtle, tactile, high-craftsmanship.
 
    DELIVERABLE: /tmp/pw-design/dark/a-atmosphere.css
-   
+
    SELECTOR VERIFICATION MANIFEST:
    - .page-heading                     → index.html:183, 1093, 1292, 1407, 1759, 1886
    - .page-heading-info                 → index.html:184
@@ -19594,11 +19594,11 @@ tbody tr:nth-child(even) td,
 /* ═══════════════════════════════════════════════════════════════════════════
    PROXY WORKBENCH — MOBILE-FIRST PRODUCTION CONTENT SURFACES (m2-content.css)
    Linear / Raycast / Arc / Vercel Energy · Dark Theme Hero Tier · Awwwards Polish
-   
+
    DELIVERABLE: /tmp/pw-design/final/m2-content.css
    BREAKPOINT:  ≤ 680px Content Surfaces
    PAGES:       Scan Workspace, Results, Gateway, Sources, Keys, Pools
-   
+
    CONFIRMED DEFECTS ADDRESSED (at 360px & 390px):
    - Kill all horizontal page overflow at 360px & 390px
    - View tabs clipping eliminated: edge-fade scroll hint affordance via mask-image
@@ -22499,7 +22499,7 @@ tbody tr:nth-child(even) td,
    PROXY WORKBENCH — PRODUCTION PERFORMANCE & RENDERING OPTIMIZATION
    File: /tmp/pw-design/final/p1-perf.css
    Scope: All viewports (Mobile-first, Dark-first obsidian aesthetic)
-   
+
    VERIFIED SELECTOR MANIFEST:
    - Section Pages:     .page, .page.active, #page-scan, #page-results,
                         #page-gateway, #page-mobile, #page-sources,
@@ -22562,7 +22562,7 @@ pre#log,
    - Gauge ring (.gauge-fill, #radial-progress-fill) -> stroke-dashoffset
    - Toast popup (#toast:not([hidden]):not(:empty)) -> transform, opacity
    - Segmented glider (.segmented-glider) -> transform, width, opacity
-   
+
    Remove will-change from static/persistent elements set by earlier layers
    to prevent VRAM explosion (e.g., thousands of table rows in results table).
    ═══════════════════════════════════════════════════════════════════════════ */

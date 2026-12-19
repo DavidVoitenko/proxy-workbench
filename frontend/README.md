@@ -1,6 +1,6 @@
 # Desktop browser sources
 
-The four largest browser scripts are assembled from the directories here.
+The four largest browser scripts, HTML and CSS are assembled from the directories here.
 The app loads the checked-in outputs under `proxy_workbench/ui/`. Source
 users do not need a JavaScript build tool. The Python wheel and packaged
 apps use those same outputs. The browser test suite exercises those exact
@@ -12,13 +12,15 @@ files.
 | [personal](personal/entry.js) | Personal accounts, checks, history and address families |
 | [providers](providers/entry.js) | Quotas, invoices, home addresses and provider connections |
 | [vpn-preview](vpn-preview/entry.js) | Device access, installed tunnels, routes, subscriptions and export |
+| [index](index/entry.html) | Page sections and dialogs in document order |
+| [style](style/entry.css) | CSS sections in cascade order |
 
 ## Edit and rebuild
 
-1. Open the appropriate `entry.js`. Its `// @include` lines specify the
+1. Open the appropriate entry file. Its `@include` lines specify the
    source order and scope. For example, edit
    [installed-tunnels.js](vpn-preview/installed-tunnels.js) for the service
-   panels. The files are parts of a classic script. They share exactly the
+   panels. JavaScript files are parts of a classic script. They share exactly the
    surrounding function's variables. Keep declarations together and
    preserve setup order. An entry can include each sibling once.
 2. Run the assembler from the repository root with Python 3.11 or later.
@@ -28,7 +30,7 @@ files.
    python -I -B -S frontend/build.py --check
    ```
 
-   Omit `--only` to rebuild all four outputs. The default action checks
+   Omit `--only` to rebuild all six outputs. The default action checks
    for differences without writing. Review any local changes to generated
    files before rebuilding. `--write` replaces stale outputs.
 3. For messages, keep the same keys and placeholders in `app/en.mjs`,

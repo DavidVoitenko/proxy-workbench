@@ -1,0 +1,189 @@
+<section class="page" id="page-pools">
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow" data-i18n="pool.eyebrow">STEADY SUPPLY</div>
+          <h1 data-i18n="pool.title">Pools and schedules</h1>
+          <p data-i18n="pool.lead">A named pool holds a chosen number of working proxies for one list and one check profile. A schedule says when work may run and how much it may spend.</p>
+        </div>
+        <button class="button light" id="pool-refresh" data-i18n="common.refresh">Refresh</button>
+      </div>
+
+      <section class="card catalog-card" id="pools-card">
+        <div class="card-title">
+          <div class="geo-title-wrap">
+            <span class="code-editor-badge">POOLS</span>
+            <h2 data-i18n="pool.listTitle">Pools</h2>
+          </div>
+          <div class="catalog-head-meta">
+            <span id="pool-count" class="badge subtle">0</span>
+          </div>
+        </div>
+        <p class="hint" data-i18n="pool.lead2">A pool is bound to one list and one profile: it never drifts to rows you did not ask for. "Hold" is the number of working proxies to keep, "reserve" is the standby in the background.</p>
+
+        <div class="field-grid">
+          <label>
+            <span data-i18n="pool.newName">Name of a new pool</span>
+            <input id="pool-name" maxlength="80" spellcheck="false" placeholder="steady">
+          </label>
+          <label>
+            <span data-i18n="pool.collection">List</span>
+            <select id="pool-collection" data-i18n-aria-label="pool.collection" aria-label="List"></select>
+          </label>
+          <label>
+            <span data-i18n="pool.desired">Hold</span>
+            <input id="pool-desired" type="number" value="5" min="1" max="1000">
+          </label>
+          <label>
+            <span data-i18n="pool.reserve">Reserve</span>
+            <input id="pool-reserve" type="number" value="2" min="0" max="1000">
+          </label>
+          <label>
+            <span data-i18n="pool.minimum">Minimum</span>
+            <input id="pool-minimum" type="number" value="0" min="0" max="1000">
+          </label>
+        </div>
+        <div class="button-row">
+          <button class="button primary" id="pool-create" data-i18n="pool.create">Create a pool</button>
+        </div>
+        <p class="hint" id="pool-note"></p>
+
+        <div class="catalog-list" id="pool-list"></div>
+
+        <details class="advanced-accordion" id="pool-detail-box">
+          <summary data-i18n="pool.detailTitle">Members and state of the selected pool</summary>
+          <div class="field-grid" id="pool-targets"></div>
+          <div class="button-row" id="pool-actions"></div>
+          <div class="text-muted" id="pool-counts" aria-live="polite"></div>
+          <div class="maint-list" id="pool-reasons"></div>
+          <div class="catalog-list" id="pool-members"></div>
+        </details>
+      </section>
+
+      <div id="local-alerts"></div>
+      <section class="card catalog-card" id="schedules-card">
+        <div class="card-title">
+          <div class="geo-title-wrap">
+            <span class="code-editor-badge">SCHEDULE</span>
+            <h2 data-i18n="sched.title">Schedules</h2>
+          </div>
+          <div class="catalog-head-meta">
+            <span id="sched-count" class="badge subtle">0</span>
+          </div>
+        </div>
+        <p class="hint" data-i18n="sched.lead">A schedule answers "when may work run", not "run it": the run itself is the job layer's. The nearest run and the counters come from the scheduler, not from this page.</p>
+
+        <div class="field-grid">
+          <label>
+            <span data-i18n="sched.newName">Name of a new schedule</span>
+            <input id="sched-name" maxlength="80" spellcheck="false" placeholder="nightly">
+          </label>
+          <label>
+            <span data-i18n="sched.interval">Every N minutes</span>
+            <input id="sched-interval" type="number" value="120" min="1" max="1440">
+          </label>
+          <label>
+            <span data-i18n="sched.timezone">Time zone</span>
+            <input id="sched-timezone" value="UTC" spellcheck="false" maxlength="64">
+          </label>
+          <label>
+            <span data-i18n="sched.pool">Pool</span>
+            <select id="sched-pool" data-i18n-aria-label="sched.pool" aria-label="Pool"></select>
+          </label>
+        </div>
+        <div class="button-row">
+          <button class="button primary" id="sched-create" data-i18n="sched.create">Create a schedule</button>
+        </div>
+        <p class="hint" id="sched-note"></p>
+
+        <div class="catalog-list" id="sched-list"></div>
+        <p class="hint" id="sched-persistence"></p>
+      </section>
+
+      <!-- Jobs: structured progress and a gapless event stream -->
+      <section class="card catalog-card" id="jobs-card" tabindex="-1">
+        <div class="card-title">
+          <div class="geo-title-wrap">
+            <span class="code-editor-badge">JOBS</span>
+            <h2 data-i18n="jobs.title">Jobs and their progress</h2>
+          </div>
+          <div class="catalog-head-meta">
+            <span id="jobs-count" class="badge subtle">0</span>
+            <button class="button light" id="jobs-recover" data-i18n="jobs.recover">Find interrupted jobs</button>
+            <button class="button light" id="jobs-refresh" data-i18n="common.refresh">Refresh</button>
+          </div>
+        </div>
+        <p class="hint" data-i18n="jobs.lead">A job is the durable record of one run: its queue, its state and its events survive a restart. The counters below are read from that record, not cut out of the log text, and a button is only enabled when the job is in a state the action is legal from.</p>
+        <div class="button-row">
+          <label class="check-label"><input type="checkbox" id="jobs-paused-only"><span data-i18n="jobs.pausedOnly">Paused only</span></label>
+          <button type="button" class="button light chip" id="jobs-previous" data-i18n="jobs.newer" disabled>Newer</button>
+          <button type="button" class="button light chip" id="jobs-next" data-i18n="jobs.older" disabled>Older</button>
+          <span id="jobs-list-status" class="hint" role="status"></span>
+        </div>
+        <div id="jobs-compare-controls" hidden>
+          <div class="button-row">
+            <button type="button" class="button light" id="jobs-compare" aria-controls="jobs-comparison" disabled
+                    data-i18n="workspace.runForecast.compare">Compare forecasts</button>
+            <span class="hint" id="jobs-compare-status" role="status"></span>
+          </div>
+          <div id="jobs-comparison"></div>
+        </div>
+        <div class="catalog-list" id="jobs-list"></div>
+
+        <details class="advanced-accordion" id="jobs-detail-box">
+          <summary data-i18n="jobs.detailTitle">Progress and events of the selected job</summary>
+          <div class="field-grid" id="jobs-progress"></div>
+          <div id="jobs-forecast" hidden></div>
+          <div class="button-row" id="job-events-controls" hidden>
+            <span class="mono" id="job-events-job"></span>
+            <label class="tb-mini-field">
+              <span data-i18n="jobs.eventFilter">Events</span>
+              <select id="job-events-filter" aria-controls="jobs-events">
+                <option value="all" data-i18n="jobs.allEvents">All events</option>
+                <option value="state" data-i18n="jobs.transitions">Job transitions</option>
+                <option value="verdict" data-i18n="jobs.verdicts">Item outcomes</option>
+                <option value="issues" data-i18n="jobs.issues">Issues and stops</option>
+              </select>
+            </label>
+            <button type="button" class="button light chip" id="job-events-first" data-i18n="jobs.firstEvents">First</button>
+            <button type="button" class="button light chip" id="job-events-older" data-i18n="jobs.older">Older</button>
+            <button type="button" class="button light chip" id="job-events-newer" data-i18n="jobs.newer">Newer</button>
+            <button type="button" class="button light chip" id="job-events-latest" data-i18n="jobs.latestEvents">Latest</button>
+            <span class="hint" id="job-events-range" role="status"></span>
+          </div>
+          <div class="maint-list" id="jobs-events" tabindex="0" role="region" data-i18n-aria-label="jobs.eventFilter" aria-label="Events"></div>
+        </details>
+      </section>
+
+      <!-- What the rotating gateway serves: a named pool and a profile -->
+      <section class="card catalog-card" id="gateway-binding">
+        <div class="card-title">
+          <div class="geo-title-wrap">
+            <span class="code-editor-badge">GATEWAY</span>
+            <h2 data-i18n="gwb.title">What the rotating proxy serves</h2>
+          </div>
+          <div class="catalog-head-meta">
+            <button class="button light" id="gwb-apply" data-i18n="gwb.apply">Apply and restart the listener</button>
+          </div>
+        </div>
+        <p class="hint" data-i18n="gwb.lead">A binding pins the pool and the profile the rotating proxy offers. A pinned generation means "this exact export", so publishing a new run does not move a client that is already connected.</p>
+        <div class="field-grid">
+          <label>
+            <span data-i18n="gwb.pool">Pool</span>
+            <select id="gwb-pool" data-i18n-aria-label="gwb.pool" aria-label="Pool"></select>
+          </label>
+          <label>
+            <span data-i18n="gwb.profile">Check profile</span>
+            <select id="gwb-profile" data-i18n-aria-label="gwb.profile" aria-label="Check profile"></select>
+          </label>
+          <label>
+            <span data-i18n="gwb.revision">Profile revision</span>
+            <input id="gwb-revision" type="number" min="1" placeholder="1">
+          </label>
+          <label>
+            <span data-i18n="gwb.generation">Published generation</span>
+            <input id="gwb-generation" spellcheck="false" placeholder="—">
+          </label>
+        </div>
+        <p class="hint" id="gwb-note"></p>
+      </section>
+    </section>

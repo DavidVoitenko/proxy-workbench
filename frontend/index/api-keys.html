@@ -1,0 +1,121 @@
+<section class="page" id="page-keys">
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow" data-i18n="keys.eyebrow">ACCESS CONTROL</div>
+          <h1 data-i18n="keys.title">API keys</h1>
+          <p data-i18n="keys.lead">A key is the identity your own programs present to <code>/v1</code>. The secret is shown once, at the moment it is issued, and is never stored anywhere you can read it back from.</p>
+        </div>
+        <button class="button light" id="keys-refresh" data-i18n="common.refresh">Refresh</button>
+      </div>
+
+      <section class="card" id="keys-bootstrap-card">
+        <div class="card-title">
+          <div class="geo-title-wrap">
+            <span class="code-editor-badge">FIRST KEY</span>
+            <h2 data-i18n="keys.bootstrapTitle">The first administrator key</h2>
+          </div>
+          <div class="catalog-head-meta">
+            <button class="button primary" id="keys-bootstrap" data-i18n="keys.bootstrap">Issue the first key</button>
+          </div>
+        </div>
+        <p class="hint" data-i18n="keys.bootstrapLead">This is the only action that needs no credential: the interface is a local, file-locked surface. Every key after this one is issued through the interface as an administrator.</p>
+        <div class="field-grid">
+          <label>
+            <span data-i18n="keys.name">Name</span>
+            <input id="keys-bootstrap-name" value="administrator" maxlength="120" spellcheck="false">
+          </label>
+          <label>
+            <span data-i18n="keys.ttl">Valid for, days (0 = forever)</span>
+            <input id="keys-bootstrap-ttl" type="number" value="0" min="0" max="3650">
+          </label>
+        </div>
+        <p class="hint" id="keys-bootstrap-note"></p>
+      </section>
+
+      <section class="card" id="keys-secret-card" data-tool-exclude hidden>
+        <div class="card-title">
+          <div class="geo-title-wrap">
+            <span class="code-editor-badge key-secret-badge">SECRET</span>
+            <h2 data-i18n="keys.secretTitle">Copy the secret now — it is not shown again</h2>
+          </div>
+          <div class="catalog-head-meta">
+            <button class="button light" id="keys-secret-copy" data-i18n="api.copy">Copy</button>
+            <button class="button light" id="keys-secret-close" data-i18n="common.close">Close</button>
+          </div>
+        </div>
+        <p class="hint" data-i18n="keys.secretWarn">The verifier stored in the database is one-way: the program cannot show this secret again, and nobody — including this page — can recover it. If you lose it, issue a new key and disable this one.</p>
+        <div class="code-editor-frame">
+          <div class="code-editor-body">
+            <div class="code-editor-input-wrap">
+              <code id="keys-secret-value" class="mono-textarea key-secret-text"></code>
+            </div>
+          </div>
+        </div>
+        <p class="hint" id="keys-secret-warnings"></p>
+      </section>
+
+      <section class="card" id="keys-create-card">
+        <div class="card-title">
+          <div class="geo-title-wrap">
+            <span class="code-editor-badge">NEW KEY</span>
+            <h2 data-i18n="keys.createTitle">Issue a key</h2>
+          </div>
+        </div>
+        <div class="field-grid">
+          <label>
+            <span data-i18n="keys.name">Name</span>
+            <input id="keys-name" maxlength="120" spellcheck="false" placeholder="telegram-bot">
+          </label>
+          <label>
+            <span data-i18n="keys.purpose">What it is for</span>
+            <input id="keys-purpose" maxlength="400" spellcheck="false" placeholder="reads the published list">
+          </label>
+          <label>
+            <span data-i18n="keys.ttl">Valid for, days (0 = forever)</span>
+            <input id="keys-ttl" type="number" value="0" min="0" max="3650">
+          </label>
+          <label>
+            <span data-i18n="keys.adminSecret">Administrator key (optional)</span>
+            <input id="keys-admin-secret" type="password" spellcheck="false" autocomplete="off" placeholder="pwk_…">
+          </label>
+        </div>
+        <p class="hint" data-i18n="keys.adminSecretHint">Leave empty to act as the installation's own administrator key. Paste a key to act as that one instead; it is kept in the page's memory and is never written to a file or a log.</p>
+        <fieldset class="permissions-box">
+          <legend data-i18n="keys.permissions">Rights</legend>
+          <p class="hint" data-i18n="keys.permissionsHint">Nothing but a secret the programs actually need. A key with no rights answers 403 to everything — that is an empty grant, not an error.</p>
+          <div class="field-grid" id="keys-permissions"></div>
+        </fieldset>
+        <div class="button-row">
+          <button class="button primary" id="keys-create" data-i18n="keys.create">Issue the key</button>
+          <button class="button light" id="keys-presets-read" data-i18n="keys.presetRead">Read-only preset</button>
+          <button class="button light" id="keys-presets-full" data-i18n="keys.presetFull">Full preset</button>
+        </div>
+        <p class="hint" id="keys-create-note"></p>
+      </section>
+
+      <section class="card" id="keys-list-card">
+        <div class="card-title">
+          <div class="geo-title-wrap">
+            <span class="code-editor-badge">KEYS</span>
+            <h2 data-i18n="keys.listTitle">Your keys</h2>
+          </div>
+          <div class="catalog-head-meta">
+            <span id="keys-count" class="badge subtle">0</span>
+          </div>
+        </div>
+        <p class="hint" data-i18n="keys.apiUrl">Send the secret in the <code>Authorization: Bearer</code> header. A key in a query string is visible in every log on the way.</p>
+        <p class="hint" id="keys-api-url"></p>
+        <div class="catalog-list" id="keys-list"></div>
+      </section>
+
+      <section class="card" id="keys-audit-card" hidden>
+        <div class="card-title">
+          <div class="geo-title-wrap">
+            <span class="code-editor-badge">AUDIT</span>
+            <h2 data-i18n="keys.auditTitle">Recent key operations</h2>
+          </div>
+        </div>
+        <p class="hint" data-i18n="keys.auditHint">What the keys did, and by which key. A full secret is never written here.</p>
+        <div class="catalog-list" id="keys-audit"></div>
+      </section>
+    </section>

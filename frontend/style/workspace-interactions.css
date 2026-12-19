@@ -1,0 +1,775 @@
+/* ── Micro-interactions round 2 ─────────────────────────────────────────── */
+/* Smooth cross-fade while switching dark/light (class applied for 360 ms) */
+html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after {
+  transition: background-color 0.28s ease, color 0.28s ease, border-color 0.28s ease,
+              fill 0.28s ease, stroke 0.28s ease, box-shadow 0.28s ease !important;
+}
+/* Copy buttons bounce when the action succeeds */
+@keyframes copyPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+.copy-pop { animation: copyPop 0.35s var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1)); }
+/* Toast lifetime bar: shrinks while the toast is visible */
+#toast { position: fixed; overflow: hidden; }
+@keyframes toastProgress { from { width: 100%; } to { width: 0; } }
+.toast-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 100%;
+  background: var(--teal, #34d399);
+  opacity: 0.55;
+  animation: toastProgress 3500ms linear forwards;
+  pointer-events: none;
+}
+#toast.error .toast-progress { background: var(--rose, #fb7185); animation-duration: 8000ms; }
+/* Details dialog loading placeholder */
+.details-loading { display: flex; align-items: center; justify-content: center; min-height: 220px; }
+.details-loading .spinner {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 3px solid var(--line, rgba(255, 255, 255, 0.12));
+  border-top-color: var(--teal, #34d399);
+  animation: spin 0.8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.theme-anim, html.theme-anim * { transition: none !important; }
+  .copy-pop { animation: none; }
+  .toast-progress { display: none; }
+  .details-loading .spinner { animation-duration: 1.6s; }
+}
+
+/* ── Markup utility classes (replacing repeated inline styles) ──────────── */
+.vstack-10 { display: flex; flex-direction: column; gap: 10px; }
+.hstack-8 { display: flex; align-items: center; gap: 8px; }
+.inline-label { font-size: 11.5px; font-weight: 600; color: var(--ink, #f8fafc); }
+.button.compact { height: 32px; font-size: 12px; padding: 0 10px; }
+
+/* ── Element pass (round 3): every control, every state ─────────────────── */
+/* Toggle switch: the hidden checkbox is 0x0 — put the focus ring on the track */
+.toggle-switch-input:focus-visible + .toggle-switch-slider {
+  outline: 2px solid var(--teal, #34d399);
+  outline-offset: 2px;
+}
+/* Re-check buttons carry text; the 26px override layer clipped it */
+.recheck-btn {
+  width: auto;
+  min-width: 26px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+/* View tabs must never clip their counters */
+.view-tab { white-space: nowrap; }
+/* Disclosure summaries are clickable */
+summary { cursor: pointer; }
+summary:focus-visible { outline: 2px solid var(--teal, #34d399); outline-offset: 2px; border-radius: 6px; }
+/* Narrow screens: no horizontal page scroll, controls wrap instead */
+@media (max-width: 680px) {
+  .view-tabs { overflow-x: auto; max-width: 100%; scrollbar-width: thin; }
+  .results-compact-actions { flex-wrap: wrap; }
+  .header-actions { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+  .local-badge { padding: 3px 8px; }
+  .local-badge [data-i18n] { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body { overflow-x: clip; }
+}
+
+/* Service rows: let the compact row reflow instead of overflowing */
+@media (max-width: 680px) {
+  .target-main-row { flex-wrap: wrap; }
+  .target-url-group { flex: 1 1 100%; min-width: 0; }
+  .target-proto-select { width: 96px !important; max-width: 96px !important; flex: 0 0 96px; }
+  .target-url-input { flex: 1 1 auto; min-width: 0; }
+  .target-col-method, .target-col-status { flex: 0 0 auto; }
+  .targets-header-actions { flex-wrap: wrap; max-width: 100%; }
+}
+
+/* Mobile: the sticky monitor with its own 728px scroll container must not
+   cover the service rows — on narrow screens it becomes a normal block. */
+@media (max-width: 900px) {
+  .monitor-column {
+    position: static;
+    top: auto;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+}
+/* View tabs: never shrink below their content (bold active text overflowed) */
+.view-tab { flex-shrink: 0; }
+
+/* ── States round 3: focus/hover/active for controls the base forgot ────── */
+.gw-tab-btn:focus-visible,
+.filter-chip:focus-visible,
+.segmented-btn:focus-visible,
+.country-chip-remove:focus-visible {
+  outline: 2px solid var(--teal, #34d399);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.gw-tab-btn:not(.active):hover,
+.filter-chip:not(.active):hover,
+.segmented-btn:not(.active):hover {
+  background: var(--bg-card-hover, #151e2e);
+  border-color: var(--line-strong, rgba(255, 255, 255, 0.16));
+}
+.gw-tab-btn:not(.active):active,
+.filter-chip:not(.active):active,
+.segmented-btn:not(.active):active {
+  transform: scale(0.97);
+}
+.country-chip-remove:hover {
+  color: var(--rose, #fb7185);
+  background: rgba(251, 113, 133, 0.12);
+}
+.gw-tab-btn:disabled, .segmented-btn:disabled, .filter-chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   Import preview, pools/schedules, API keys and storage maintenance.
+   Additive only: these are the same surfaces the pages already use
+   (card, catalog-row/catalog-cell, badge, hint, button chip) plus the few
+   layout helpers the new lists need. No existing rule is redefined.
+   ========================================================================== */
+.mono {
+  font-family: var(--font-mono);
+}
+
+.maint-block {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.maint-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0;
+}
+
+.maint-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px;
+  border-radius: var(--radius-xs, 4px);
+  background: var(--bg-surface);
+  font-size: 12px;
+}
+
+.maint-row.is-kept {
+  background: transparent;
+  border: 1px dashed var(--line-strong, rgba(255, 255, 255, 0.16));
+  color: var(--muted);
+}
+
+.maint-name {
+  font-family: var(--font-mono);
+  word-break: break-all;
+}
+
+.maint-size {
+  flex-shrink: 0;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.maint-subhead {
+  margin: 12px 0 4px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+#import-issues [hidden], #import-issues[hidden] { display: none !important; }
+#import-issues .button-row { gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+#issue-table { overflow: auto; max-height: 340px; }
+#issue-table .imp-table { width: 100%; }
+#issue-table td { white-space: normal; overflow-wrap: anywhere; }
+#issue-table td:first-child { font-variant-numeric: tabular-nums; }
+#fix-address { width: 100%; }
+#fix-status:empty { display: none; }
+@media (max-width: 640px) {
+  #import-issue-list .button-row {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #issue-page { grid-column: 1 / -1; }
+  #issue-table .button { white-space: normal; overflow-wrap: anywhere; }
+}
+
+.imp-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-sm, 6px);
+  background: var(--bg-surface);
+}
+
+.imp-summary-line {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.imp-counters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.imp-counter {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: var(--radius-full, 9999px);
+  background: var(--bg-surface-elevated);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.imp-counter b {
+  color: var(--text, #e6edf6);
+  font-size: 12px;
+}
+
+.imp-rejected {
+  margin-top: 12px;
+}
+
+.imp-rejected h4 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.imp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.imp-table th {
+  text-align: left;
+  padding: 6px 8px;
+  color: var(--muted);
+  font-weight: 600;
+  border-bottom: 1px solid var(--line);
+}
+
+.imp-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.imp-table td.mono {
+  font-family: var(--font-mono);
+  word-break: break-all;
+  color: var(--muted);
+}
+
+.permissions-box {
+  margin: 14px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm, 6px);
+}
+
+.permissions-box > legend {
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+#keys-permissions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.perm-group {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs, 4px);
+}
+
+.perm-group > legend {
+  padding: 0 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.perm-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.perm-items .check-label span {
+  font-size: 11px;
+}
+
+.field-warn span {
+  color: var(--amber, #f59e0b);
+}
+
+.dialog-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 14px;
+}
+
+.pool-row {
+  cursor: default;
+}
+
+#keys-secret-value {
+  user-select: all;
+  color: var(--text, #e6edf6);
+}
+
+#retention-card .field-grid,
+#restore-card .field-grid,
+#import-card .field-grid,
+#keys-create-card .field-grid,
+#keys-bootstrap-card .field-grid,
+#gwb-apply ~ .field-grid {
+  align-items: end;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DARK ATMOSPHERE LAYER — 2026-09-26 (round 4)
+   Dark theme is the hero: ambient depth, micro-interactions, state glow.
+   Produced by the Antigravity dark-wave agents; visually reviewed live.
+   Light theme adapts residually (nothing here is scoped to light).
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ═══════ a-atmosphere.css ═══════ */
+/* ==========================================================================
+   PROXY WORKBENCH — DARK AMBIENT DEPTH & ATMOSPHERE
+   Production-grade CSS overlay for Obsidian Dark UI (#090d13..#0f1622)
+   Linear / Raycast / Arc energy — Subtle, tactile, high-craftsmanship.
+
+   DELIVERABLE: /tmp/pw-design/dark/a-atmosphere.css
+
+   SELECTOR VERIFICATION MANIFEST:
+   - .page-heading                     → index.html:183, 1093, 1292, 1407, 1759, 1886
+   - .page-heading-info                 → index.html:184
+   - .page-heading h1                  → index.html:186, style.css:682, 9569
+   - .results-compact-header           → index.html:785
+   - .help-hero-banner                 → index.html:2008, style.css:4512
+   - aside.sidebar nav button.nav      → index.html:51, 65, 78..., style.css:439, 10121
+   - aside.sidebar nav button.nav.active → index.html:51, style.css:10148, 11573
+   - .card.monitor                     → index.html:649, app.js:4456, style.css:650
+   - .card.monitor[data-phase="scanning"] → app.js:4458 (monitorCard.dataset.phase)
+   - .card.monitor.is-scanning         → app.js:4459 (monitorCard.classList.toggle('is-scanning'))
+   - .radial-gauge-wrap                → index.html:660, style.css:2170
+   - .radial-gauge-svg                 → index.html:661, style.css:2176
+   - .gauge-fill                       → index.html:663, style.css:2188, 11994
+   - .mac-terminal-card                → index.html:759, style.css:7233, 10654
+   - .mac-terminal                     → index.html:761, style.css:2537, 10682
+   - .mac-terminal-bar                 → index.html:762, style.css:2545, 10690
+   - pre#log                           → index.html:776, style.css:2594, 10707
+   - .card                             → index.html:277, 649, 759..., style.css:1226
+   - .scenario-card                    → index.html:202, 210, 218..., style.css:1241, 1661
+   - .metric-card                      → index.html:686, 693, style.css:1242
+   - .guide-step-card                  → index.html:1380, 1391, style.css:1243
+   - .browser-guide-card               → index.html:1254, style.css:1244
+   - .gateway-unified-card             → index.html:1106
+   - .eyebrow                          → index.html:185, 653, 1095, 1294..., style.css:673, 9665
+
+   NEW UTILITY CLASSES FOR APP.JS WIRING:
+   - .ambient-hero-glow : Adds the subtle radial teal glow backdrop to any custom header.
+   - .card-tactile      : Forces the 1px top inner specular highlight on custom cards/dialogs.
+   - .eyebrow-gradient  : Utility class applying the micro-gradient text fill to any label.
+   - .terminal-shimmer  : Explicit modifier on .mac-terminal to activate the ambient sweep.
+   ========================================================================== */
+
+/* ==========================================================================
+   1. HERO AREA — SUBTLE RADIAL TEAL GLOW
+   8% alpha, 60px blur, anchored behind headline elements.
+   Zero layout shift, pointer-events none, preserves text readability.
+   ========================================================================== */
+
+.page-heading,
+.results-compact-header,
+.help-hero-banner,
+.ambient-hero-glow {
+  position: relative;
+}
+
+/* Pseudo-element ambient aura */
+.page-heading::before,
+.results-compact-header::before,
+.help-hero-banner::before,
+.ambient-hero-glow::before {
+  content: "";
+  position: absolute;
+  top: -24px;
+  left: -24px;
+  width: 320px;
+  height: 120px;
+  background: radial-gradient(
+    ellipse 60% 50% at 40% 40%,
+    var(--accent-glow, rgba(52, 211, 153, 0.08)) 0%,
+    rgba(16, 185, 129, 0.03) 48%,
+    transparent 72%
+  );
+  filter: blur(60px);
+  pointer-events: none;
+  border-radius: var(--radius-full, 9999px);
+  z-index: 0;
+  opacity: 0.95;
+  transform: translateZ(0);
+}
+
+/* Ensure text and actions remain elevated crisply above the glow */
+.page-heading > *,
+.results-compact-header > *,
+.help-hero-banner > *,
+.ambient-hero-glow > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Help hero extra depth aura */
+.help-hero-banner::before {
+  width: 440px;
+  height: 160px;
+  top: -20px;
+  left: -20px;
+  background: radial-gradient(
+    ellipse 60% 50% at 40% 40%,
+    rgba(52, 211, 153, 0.09) 0%,
+    rgba(16, 185, 129, 0.03) 50%,
+    transparent 75%
+  );
+}
+
+
+/* ==========================================================================
+   2. SIDEBAR NAVIGATION — SOFT ACCENT BAR + GENTLE GLOW
+   Active state: precision left accent indicator + soft 8-12% radial wash.
+   Raycast-level spring transition on scale and opacity.
+   ========================================================================== */
+
+aside.sidebar nav button.nav {
+  position: relative;
+  overflow: hidden;
+  transition:
+    background var(--dur-fast, 120ms) ease,
+    color var(--dur-fast, 120ms) ease,
+    border-color var(--dur-fast, 120ms) ease,
+    box-shadow var(--dur-fast, 120ms) ease,
+    transform var(--dur-fast, 120ms) var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+/* Left accent bar (rendered via pseudo-element) */
+aside.sidebar nav button.nav::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 20px;
+  border-radius: 0 2px 2px 0;
+  background: var(--teal, #10b981);
+  box-shadow:
+    0 0 8px rgba(52, 211, 153, 0.5),
+    0 0 2px rgba(52, 211, 153, 0.9);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%) scaleY(0.4);
+  transition:
+    opacity var(--dur-med, 220ms) ease,
+    transform var(--dur-med, 220ms) var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
+  z-index: 2;
+}
+
+/* Active indicator reveal */
+aside.sidebar nav button.nav.active::before {
+  opacity: 1;
+  transform: translateY(-50%) scaleY(1);
+}
+
+/* Active nav pill lighting */
+aside.sidebar nav button.nav.active {
+  background: linear-gradient(
+    95deg,
+    rgba(16, 185, 129, 0.12) 0%,
+    rgba(16, 185, 129, 0.05) 45%,
+    transparent 90%
+  );
+  border-color: rgba(52, 211, 153, 0.26);
+  color: var(--ink, #f8fafc);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 0 14px rgba(16, 185, 129, 0.07),
+    0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+/* Subtle glow behind active nav item icon */
+aside.sidebar nav button.nav.active svg {
+  filter: drop-shadow(0 0 5px rgba(52, 211, 153, 0.35));
+}
+
+
+/* ==========================================================================
+   3. GAUGE / MONITOR CARD — AMBIENT BREATHING GLOW WHILE SCANNING
+   Hooks via [data-phase="scanning"], [data-phase="starting"],
+   [data-phase="collecting"] and .is-scanning (set by app.js:4458-4459).
+   ========================================================================== */
+
+.radial-gauge-wrap {
+  position: relative;
+}
+
+/* Ambient breathing aura behind the gauge circle */
+.radial-gauge-wrap::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: var(--radius-full, 9999px);
+  background: radial-gradient(
+    circle,
+    rgba(52, 211, 153, 0.09) 0%,
+    rgba(16, 185, 129, 0.03) 50%,
+    transparent 72%
+  );
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  transform: scale(0.92);
+  transition:
+    opacity var(--dur-slow, 400ms) ease,
+    transform var(--dur-slow, 400ms) var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+/* Activate aura when monitor phase indicates active check */
+.card.monitor[data-phase="scanning"] .radial-gauge-wrap::before,
+.card.monitor[data-phase="starting"] .radial-gauge-wrap::before,
+.card.monitor[data-phase="collecting"] .radial-gauge-wrap::before,
+.card.monitor.is-scanning .radial-gauge-wrap::before {
+  opacity: 1;
+  animation: pw-gauge-ambient-pulse 2.6s ease-in-out infinite alternate;
+}
+
+/* Breathing glow on the progress ring path */
+.card.monitor[data-phase="scanning"] .gauge-fill,
+.card.monitor[data-phase="starting"] .gauge-fill,
+.card.monitor[data-phase="collecting"] .gauge-fill,
+.card.monitor.is-scanning .gauge-fill {
+  filter: drop-shadow(0 0 6px rgba(52, 211, 153, 0.40));
+  animation: pw-gauge-ring-breathe 2.6s ease-in-out infinite alternate;
+}
+
+/* Breathing card perimeter highlight during active scan */
+.card.monitor[data-phase="scanning"],
+.card.monitor[data-phase="starting"],
+.card.monitor[data-phase="collecting"],
+.card.monitor.is-scanning {
+  border-color: rgba(52, 211, 153, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 0 20px -4px rgba(16, 185, 129, 0.12),
+    var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.5));
+  transition:
+    border-color var(--dur-slow, 400ms) ease,
+    box-shadow var(--dur-slow, 400ms) ease;
+}
+
+/* Keyframes: Gauge Ring Glow Pulse (filter only) */
+@keyframes pw-gauge-ring-breathe {
+  0% {
+    filter: drop-shadow(0 0 3px rgba(52, 211, 153, 0.25));
+  }
+  100% {
+    filter: drop-shadow(0 0 9px rgba(52, 211, 153, 0.55));
+  }
+}
+
+/* Keyframes: Ambient Aura Pulse (opacity and scale only) */
+@keyframes pw-gauge-ambient-pulse {
+  0% {
+    opacity: 0.45;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 0.95;
+    transform: scale(1.05);
+  }
+}
+
+
+/* ==========================================================================
+   4. LOG TERMINAL — INNER TOP HIGHLIGHT & SLOW SHIMMER SWEEP
+   Crisp obsidian depth: 1px top highlight + subtle 8s beam sweep.
+   Zero interaction penalty: pointer-events none on pseudo-element.
+   ========================================================================== */
+
+.mac-terminal-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.5));
+}
+
+.mac-terminal-card > summary {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.mac-terminal-bar {
+  position: relative;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.mac-terminal {
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* Slow shimmer sweep across the terminal window */
+.mac-terminal::after,
+.mac-terminal.terminal-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    transparent 42%,
+    rgba(52, 211, 153, 0.02) 48%,
+    rgba(52, 211, 153, 0.07) 50%,
+    rgba(52, 211, 153, 0.02) 52%,
+    transparent 58%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: pw-terminal-sweep 9s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  z-index: 1;
+}
+
+/* Ensure text log remains crisp and above the background plane */
+.mac-terminal pre#log {
+  position: relative;
+  z-index: 2;
+}
+
+/* Keyframes: Terminal Shimmer Sweep (transform/opacity only) */
+@keyframes pw-terminal-sweep {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  36% {
+    transform: translateX(100%);
+    opacity: 1;
+  }
+  36.001%, 100% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+
+/* ==========================================================================
+   5. CARDS — 1PX TOP INNER HIGHLIGHT (TACTILE DEPTH)
+   Gives obsidian surfaces physical presence and glass-like edge definition.
+   ========================================================================== */
+
+.card,
+.scenario-card,
+.metric-card,
+.gateway-unified-card,
+.guide-step-card,
+.browser-guide-card,
+.card-tactile {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.5));
+  transition:
+    transform var(--dur-fast, 120ms) var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1)),
+    border-color var(--dur-fast, 120ms) ease,
+    box-shadow var(--dur-fast, 120ms) var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.card:hover,
+.scenario-card:hover,
+.metric-card:hover,
+.gateway-unified-card:hover,
+.guide-step-card:hover,
+.browser-guide-card:hover,
+.card-tactile:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    var(--shadow-md, 0 4px 16px rgba(0, 0, 0, 0.6));
+}
+
+/* Active scenario card gets tactile inner bevel + emerald focus rim */
+.scenario-card.active,
+.scenarios-grid.one-line-grid .scenario-card.active {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 0 0 1px var(--teal-border, rgba(16, 185, 129, 0.32)),
+    0 0 14px -2px rgba(16, 185, 129, 0.14);
+}
+
+
+/* ==========================================================================
+   6. SECTION HEADERS — GRADIENT TEXT ACCENT ON EYEBROW LABELS
+   Micro-gradient from light mint (#d1fae5 / #6ee7b7) to emerald (#10b981).
+   Progressive enhancement with fallback for maximum compatibility.
+   ========================================================================== */
+
+.eyebrow,
+.eyebrow-gradient {
+  color: var(--teal, #10b981); /* Standard fallback */
+  font-weight: 700;
+  letter-spacing: var(--pw-ls-eyebrow, 0.08em);
+}
+
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .eyebrow,
+  .eyebrow-gradient {
+    background: linear-gradient(
+      135deg,
+      var(--accent-100, #d1fae5) 0%,
+      var(--accent-300, #34d399) 45%,
+      var(--accent-400, #10b981) 100%
+    );
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    display: inline-block;
+  }
+}

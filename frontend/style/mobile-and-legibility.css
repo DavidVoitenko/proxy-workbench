@@ -1,0 +1,944 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   PRESERVE MOBILE (390px) & TABLET (768px) CONTRACT
+   Does not regress touch target heights or single-column wrapping on small viewports.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 680px) {
+  /* Allow toolbar to wrap gracefully on mobile */
+  .results-compact-actions {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .results-compact-actions .view-tabs {
+    width: 100% !important;
+  }
+
+  .results-compact-actions .view-tools {
+    width: 100% !important;
+  }
+
+  .clean-field-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ==========================================================================
+   HUNT 2: TYPOGRAPHY & TEXT-BLOCK HARDENING (h2-typography.css)
+   Target File: /tmp/pw-design/hunt/h2-typography.css
+   Standards: Vanilla CSS, Dark-First, var(--x, fallback), Zero Layout Animations,
+              Responsive-safe (390px, 768px, 1440px+).
+   ========================================================================== */
+
+/* ── 0. TYPOGRAPHIC TOKENS (Scoped Root Defaults) ────────────────────────── */
+:root {
+  --pw-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --pw-font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --pw-lh-tight: 1.2;
+  --pw-lh-normal: 1.45;
+  --pw-lh-relaxed: 1.55;
+  /* Micro-caps letter-spacing clamped <= 0.08em for Cyrillic stability */
+  --pw-ls-eyebrow: 0.06em;
+  --pw-ls-label: 0.04em;
+  --pw-ls-mono: 0em;
+}
+
+/* ==========================================================================
+   1. LIVE-STREAM, MONITOR & MAC-TERMINAL CARDS HARDENING
+   Task: Harden ALL paragraph and label texts that could inherit odd spacing.
+   Guarantees:
+   - Explicit text-align: left (start), normal word-spacing & letter-spacing.
+   - Sans stack for all paragraphs and explanatory messages.
+   - Mono stack strictly reserved for code, numbers, and terminal log stream.
+   ========================================================================== */
+
+/* ── 1.1 Live Inspection Stream (.live-ticker-card & .live-ticker-stream) ── */
+
+/* Header title block */
+.live-ticker-header {
+  text-align: left !important;
+}
+
+.ticker-title-left {
+  text-align: left !important;
+}
+
+.ticker-title-left strong {
+  font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
+  text-align: left !important;
+  word-spacing: normal !important;
+  letter-spacing: normal !important;
+  line-height: var(--pw-lh-tight, 1.2) !important;
+}
+
+/* Subtitle / source descriptive paragraph:
+   Fixes style.css:9912 where mono font was inappropriately forced onto a paragraph */
+.live-feed-source,
+#live-feed-source {
+  font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
+  font-size: 11px !important;
+  text-align: left !important;
+  word-spacing: normal !important;
+  letter-spacing: normal !important;
+  white-space: normal !important;
+  line-height: var(--pw-lh-normal, 1.45) !important;
+  color: var(--muted, #8b9bb4) !important;
+}
+
+/* Stream container:
+   Fixes style.css:7210 where font-family: var(--font-mono) caused child paragraphs
+   and status labels to inherit awkward monospace stretching */
+.live-ticker-stream,
+#live-ticker-list {
+  text-align: left !important;
+  word-spacing: normal !important;
+  letter-spacing: normal !important;
+}
+
+/* Stream idle / empty-state paragraph:
+   Fixes style.css:7214-7220 (text-align: center, font-family: inherit [mono], line-height: 1.4) */
+.ticker-empty {
+  font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
+  text-align: left !important;
+  word-spacing: normal !important;
+  letter-spacing: normal !important;
+  white-space: normal !important;
+  line-height: var(--pw-lh-normal, 1.45) !important;
+  font-size: 11px !important;
+  color: var(--muted, #8b9bb4) !important;
+}
+
+/* Stream items row */
+.ticker-item {
+  text-align: left !important;
+  word-spacing: normal !important;
+  letter-spacing: normal !important;
+  align-items: center !important;
+}
+
+/* Stream badge (OK / FAIL / STATE) */
+.ticker-badge {
+  font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
+  text-align: center !important;
+  word-spacing: normal !important;
+  letter-spacing: var(--pw-ls-label, 0.04em) !important;
+  line-height: var(--pw-lh-tight, 1.2) !important;
+}
+
+/* Stream data payload: IP:port, ping, reliability -> strictly mono */
+.ticker-text {
+  font-family: var(--pw-font-mono, var(--font-mono, ui-monospace, monospace)) !important;
+  text-align: left !important;
+  word-spacing: normal !important;
+  letter-spacing: var(--pw-ls-mono, 0em) !important;
+  font-variant-numeric: tabular-nums !important;
+  flex: 1 1 auto !important;
+}
+
+/* Stream status description label (e.g., "Connection timeout" / "Таймаут подключения") */
+.ticker-code {
+  font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
+  text-align: left !important;
+  word-spacing: normal !important;
+  letter-spacing: normal !important;
+  line-height: var(--pw-lh-tight, 1.2) !important;
+  font-size: 10px !important;
+}
+
+/* ── 1.2 Mission Control Monitor (.card.monitor / .monitor) ──────────────── */
+
+/* Monitor card container */
+.monitor,
+.card.monitor {
+  text-align: left !important;
+  word-spacing: normal !important;
+  letter-spacing: normal !important;
+}
+
+/* Eyebrow & phase */
+.monitor-title {
+  text-align: left !important;
+}
+
+.monitor .eyebrow {
+  font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
+  text-align: left !important;
+  word-spacing: normal !important;
+  letter-spacing: var(--pw-ls-eyebrow, 0.06em) !important;
+  line-height: var(--pw-lh-tight, 1.2) !important;
+}
+
+.monitor .phase {
+  font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
+  text-align: left !important;
+  word-spacing: normal !important;
+  letter-spacing: normal !important;
+  line-height: var(--pw-lh-tight, 1.2) !important;
+}
+
+/* Radial Gauge numbers (mono) & caption (sans) */
+.gauge-percent {
+  font-family: var(--pw-font-mono, var(--font-mono, ui-monospace, monospace)) !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: var(--pw-ls-mono, 0em) !important;
+  line-height: 1.1 !important;
+}
+
+.gauge-caption {
+  font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
+  text-align: center !important;
+  word-spacing: normal !important;
+  letter-spacing: var(--pw-ls-label, 0.04em) !important;
+  line-height: var(--pw-lh-tight, 1.2) !important;
+  white-space: normal !important;
+  text-overflow: clip !important;
+  overflow-wrap: anywhere !important;
+  max-width: 120px !important;
+}
+
+/* Progress numbers -> strictly mono */
+.progress-number {
+  font-family: var(--pw-font-mono, var(--font-mono, ui-monospace, monospace)) !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: var(--pw-ls-mono, 0em) !important;
+}
+
+.progress-number b,
+.progress-number span {
+  font-family: inherit !important;
+}
+
+/* Progress meta description paragraph */
+.progress-meta {
+  text-align: left !important;
+  word-spacing: normal !important;
+  letter-spacing: normal !important;
+}
+
+#progress-text {
+  font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
+  text-align: left !important;
+  word-spacing: normal !important;
+  letter-spacing: normal !important;
+  line-height: var(--pw-lh-normal, 1.45) !important;
+  white-space: normal !important;
+}
+
+.progress-meta b,
+#percent {
+  font-family: var(--pw-font-mono, var(--font-mono, ui-monospace, monospace)) !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: var(--pw-ls-mono, 0em) !important;
+}
+
+/* Metric mini-cards */
+.monitor .metric-header {
+  text-align: left !important;
+  word-spacing: normal !important;
+  letter-spacing: normal !important;
+}
+
+.monitor .metric-header small {
+  font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
+  text-align: left !important;
+  word-spacing: normal !important;
+  letter-spacing: normal !important;
+  line-height: var(--pw-lh-tight, 1.2) !important;
+}
+
+.monitor .metric-value {
+  font-family: var(--pw-font-mono, var(--font-mono, ui-monospace, monospace)) !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: var(--pw-ls-mono, 0em) !important;
+  line-height: var(--pw-lh-tight, 1.2) !important;
+}
+
+/* Source summaries */
+.source-summary {
+  text-align: left !important;
+  word-spacing: normal !important;
+  letter-spacing: normal !important;
+}
+
+.source-summary span,
+.live-passed-info span,
+.sources-summary span {
+  font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
+  text-align: left !important;
+  word-spacing: normal !important;
+  letter-spacing: normal !important;
+  line-height: var(--pw-lh-tight, 1.2) !important;
+}
+
+.source-summary b,
+#live-passed,
+#source-count {
+  font-family: var(--pw-font-mono, var(--font-mono, ui-monospace, monospace)) !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: var(--pw-ls-mono, 0em) !important;
+}
+
+/* Central job-detail explanatory paragraph:
+   Fixes style.css:7033-7043 (text-align: center, white-space: nowrap, text-overflow: ellipsis, line-height: 1.35)
+   and style.css:21063 (line-height: 1.35 !important) */
+#job-detail,
+#job-detail.hint {
+  font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
+  text-align: left !important;
+  word-spacing: normal !important;
+  letter-spacing: normal !important;
+  white-space: normal !important;
+  text-overflow: clip !important;
+  overflow: visible !important;
+  line-height: var(--pw-lh-normal, 1.48) !important;
+  min-height: auto !important;
+  max-width: 100% !important;
+  margin: 6px 0 10px 0 !important;
+}
+
+/* Monitor action buttons typography */
+.mission-btn-start span,
+.secondary-btn-row .button,
+.recheck-btn {
+  font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
+  word-spacing: normal !important;
+  letter-spacing: 0.02em !important;
+  line-height: var(--pw-lh-tight, 1.2) !important;
+}
+
+/* ── 1.3 Mac Terminal Log (.mac-terminal-card & .mac-terminal) ───────────── */
+
+/* Summary disclosure title */
+.mac-terminal-card > summary {
+  font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
+  text-align: left !important;
+  word-spacing: normal !important;
+  letter-spacing: normal !important;
+  line-height: var(--pw-lh-normal, 1.35) !important;
+}
+
+/* Mac terminal top title bar */
+.mac-terminal-bar {
+  text-align: left !important;
+}
+
+.mac-terminal-title {
+  font-family: var(--pw-font-mono, var(--font-mono, ui-monospace, monospace)) !important;
+  text-align: left !important;
+  word-spacing: normal !important;
+  letter-spacing: normal !important;
+  line-height: var(--pw-lh-tight, 1.2) !important;
+}
+
+/* Height toggles -> mono numbers */
+.term-height-btn {
+  font-family: var(--pw-font-mono, var(--font-mono, ui-monospace, monospace)) !important;
+  font-variant-numeric: tabular-nums !important;
+  text-align: center !important;
+  word-spacing: normal !important;
+  letter-spacing: normal !important;
+  line-height: var(--pw-lh-tight, 1.2) !important;
+}
+
+/* LIVE badge */
+.mac-terminal-badge {
+  font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
+  text-align: left !important;
+  word-spacing: normal !important;
+  letter-spacing: var(--pw-ls-eyebrow, 0.06em) !important;
+  line-height: var(--pw-lh-tight, 1.2) !important;
+}
+
+/* Log output payload -> strictly mono */
+pre#log,
+#log {
+  font-family: var(--pw-font-mono, var(--font-mono, "SF Mono", Menlo, Consolas, monospace)) !important;
+  text-align: left !important;
+  word-spacing: normal !important;
+  letter-spacing: 0 !important;
+  line-height: var(--pw-lh-relaxed, 1.55) !important;
+  tab-size: 2 !important;
+  white-space: pre-wrap !important;
+  word-break: break-all !important;
+}
+
+
+/* ==========================================================================
+   2. RU TYPOGRAPHY: UPPERCASE MICRO-CAPS LETTER-SPACING CLAMP (<= 0.08em)
+   Task: Uppercase Cyrillic micro-caps labels visually disintegrate when tracking
+   exceeds 0.08em. Clamp all occurrences of letter-spacing > 0.08em down to
+   safe optical values (0.04em - 0.06em).
+   ========================================================================== */
+
+/* 2.1 Sidebar section navigation label ("РАБОЧАЯ ОБЛАСТЬ")
+   Defects: style.css:426 (0.1em), style.css:9687 (0.11em), style.css:14321 (0.18em !important) */
+.nav-label,
+aside.sidebar .nav-label {
+  letter-spacing: var(--pw-ls-eyebrow, 0.06em) !important;
+}
+
+/* 2.2 Scan page section eyebrow
+   Defect: style.css:14681 (letter-spacing: 0.16em !important) */
+#page-scan .page-heading .eyebrow {
+  letter-spacing: var(--pw-ls-eyebrow, 0.06em) !important;
+}
+
+/* 2.3 Universal Eyebrow labels (Scan, Monitor, Gateway, Mobile, Help)
+   Defects: style.css:9483 (--pw-ls-eyebrow: 0.09em), style.css:9669 (0.09em) */
+.eyebrow,
+.eyebrow-gradient {
+  letter-spacing: var(--pw-ls-eyebrow, 0.06em) !important;
+}
+
+/* 2.4 Live Ticker Status Badge ("READY" / "ГОТОВ" / "LIVE")
+   Defect: style.css:9905 (letter-spacing: 0.1em) */
+.ticker-idle-badge {
+  letter-spacing: var(--pw-ls-eyebrow, 0.06em) !important;
+}
+
+/* 2.5 Table headers in Cyrillic ("ПРОКСИ", "СТАТУС", "ПИНГ", "ТИП", "СТРАНА")
+   Defect: style.css:16387 (letter-spacing: 0.09em !important) */
+.results-table thead th,
+thead th {
+  letter-spacing: var(--pw-ls-label, 0.04em) !important;
+}
+
+/* 2.6 Local Mode header badge ("ЛОКАЛЬНЫЙ РЕЖИМ")
+   Defect: style.css:9761 (letter-spacing: 0.09em) */
+.local-badge,
+.local-badge [data-i18n] {
+  letter-spacing: var(--pw-ls-label, 0.05em) !important;
+}
+
+/* 2.7 Gauge caption ("ГОТОВ" / "PROGRESS")
+   Defects: style.css:9831 (0.09em), style.css:15701 (0.12em) */
+.gauge-caption {
+  letter-spacing: var(--pw-ls-label, 0.04em) !important;
+}
+
+/* 2.8 Brand wordmark letterspaced caps
+   Defects: style.css:14279 (0.12em !important), style.css:14297 (0.1em !important), style.css:18226 (0.12em !important) */
+.brand span:last-child,
+aside.sidebar .brand span:last-child {
+  letter-spacing: 0.06em !important;
+}
+
+.brand b,
+aside.sidebar .brand b {
+  letter-spacing: 0.05em !important;
+}
+
+/* 2.9 Field labels micro-caps in clean-field-grid & step cards
+   Defect: style.css:16037 (0.07em !important) -> verify <= 0.08em */
+.clean-field-grid label > span,
+.clean-field-grid .field-label-with-count span,
+#step-params-card label > span,
+#step-identity-card label > span,
+.watch-keep-fresh-label > span,
+.advanced-accordion label > span {
+  letter-spacing: var(--pw-ls-label, 0.05em) !important;
+}
+
+
+/* ==========================================================================
+   3. TRUNCATED TEXTS & RUSSIAN STRING OVERFLOW HARDENING
+   Task: Find text-overflow: ellipsis on labels whose RU strings are longer
+   than EN and provide room, eliminate restrictive widths, or wrap.
+   ========================================================================== */
+
+/* 3.1 Local App Badge: "LOCAL APP" (9 chars) vs "ЛОКАЛЬНЫЙ РЕЖИМ" (15 chars)
+   Defects: style.css:12201 (max-width: 110px), style.css:18334 (max-width: 90px !important)
+   Cause: Rigid max-width forced ellipsis truncation: "ЛОКАЛЬНЫЙ РЕ..." */
+.local-badge [data-i18n] {
+  max-width: none !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: nowrap !important;
+}
+
+.local-badge {
+  max-width: none !important;
+  width: auto !important;
+}
+
+/* 3.2 Mission Control Job Status Hint:
+   Defect: style.css:7040-7043 (white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 16px)
+   Cause: Truncated multi-token Russian job summaries and instructions with ellipsis. */
+#job-detail,
+#job-detail.hint {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+  min-height: auto !important;
+}
+
+/* 3.3 Form Field Labels in clean-field-grid:
+   "Attempts per service" -> "Попыток на сервис"
+   "Quick pre-check conns" -> "Быстрый префильтр соед."
+   "Timeout, seconds" -> "Таймаут, секунд"
+   "Success threshold" -> "Порог успешности"
+   Defects: style.css:6600-6602 (white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 18px)
+   Cause: Grid cards truncated Cyrillic labels into ellipses in multi-column desktop layouts. */
+.clean-field-grid label > span,
+.clean-field-grid .field-label-with-count span,
+#step-params-card label > span,
+#step-identity-card label > span,
+.watch-keep-fresh-label > span,
+.advanced-accordion label > span {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+  min-height: auto !important;
+  display: block !important;
+}
+
+/* 3.4 Recheck Action Buttons:
+   "Matching" (8 chars) vs "Подходящие" (10 chars, wide glyphs)
+   "Database" (8 chars) vs "Всю базу" (8 chars, 2 words)
+   Defects: style.css:7137-7155 (overflow: hidden; text-overflow: ellipsis; white-space: nowrap)
+   Cause: Ellipsis clipped "Подходящие" when monitor column narrowed. */
+.recheck-btn {
+  padding: 0 6px !important;
+  min-width: 0 !important;
+  font-size: 11px !important;
+  letter-spacing: 0.02em !important;
+  overflow: visible !important;
+}
+
+.recheck-btn span[data-i18n] {
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: nowrap !important;
+  min-width: auto !important;
+}
+
+/* 3.5 Quick Scenario Cards Headings:
+   "YouTube page + speed" -> "YouTube: страница и скорость"
+   "Anonymity screening" -> "Отбор по анонимности"
+   Defect: style.css:6064-6066 (white-space: nowrap; overflow: hidden; text-overflow: ellipsis) */
+.scenarios-grid.one-line-grid .scenario-card strong,
+.scenario-card strong {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+  line-height: 1.25 !important;
+  display: block !important;
+}
+
+/* 3.6 Results toolbar field labels with counter badge:
+   Defect: style.css:2948-2950 (display: flex with white-space: nowrap and text-overflow: ellipsis) */
+.results-toolbar .field-label-with-count {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+
+/* 3.7 Radial Gauge Caption:
+   Ensure multi-word Russian translations ("ПУСК", "ГОТОВ", "ПРОГРЕСС") wrap cleanly */
+.gauge-caption {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  overflow-wrap: anywhere !important;
+  max-width: 120px !important;
+}
+
+
+/* ==========================================================================
+   4. LINE-HEIGHT STANDARDIZATION: PARAGRAPHS 1.45+, LABELS 1.2
+   Task: Eliminate squeezed line-heights on paragraphs (< 1.45) and normalize
+   label heights to 1.2 for precise, predictable vertical rhythm.
+   ========================================================================== */
+
+/* ── 4.1 Paragraphs & Explanatory Copy (>= 1.45) ────────────────────────── */
+
+/* Job details paragraph
+   Defect: style.css:7039 (1.35) & style.css:21063 (1.35 !important) */
+#job-detail,
+#job-detail.hint {
+  line-height: var(--pw-lh-normal, 1.48) !important;
+}
+
+/* Live ticker empty state paragraph
+   Defect: style.css:7218 (line-height: 1.4) */
+.ticker-empty {
+  line-height: var(--pw-lh-normal, 1.45) !important;
+}
+
+/* Callout block paragraph
+   Defect: style.css:2406 (line-height: 1.4) */
+.callout p {
+  line-height: var(--pw-lh-relaxed, 1.5) !important;
+}
+
+/* Pipeline steps & scenario meta hints
+   Defects: style.css:1682 (1.35), style.css:4481 (1.35), style.css:6810 (1.35) */
+.scenario-meta p,
+.pipeline-step-item span,
+.denylist-hint-text {
+  line-height: var(--pw-lh-normal, 1.45) !important;
+}
+
+/* General descriptive paragraphs across cards & surfaces */
+.card p,
+.monitor p,
+.hint,
+.help-subtext,
+.page-heading p,
+.results-title-group p,
+.scenarios-sub,
+.connect-step-value,
+.empty-table-desc,
+.browser-guide-card p,
+.storage-card-head p,
+.card.mini p,
+.faq-answer {
+  line-height: var(--pw-lh-normal, 1.48) !important;
+}
+
+/* ── 4.2 Labels, Badges & Micro-Copy (= 1.2) ────────────────────────────── */
+
+.gauge-caption {
+  line-height: var(--pw-lh-tight, 1.2) !important;
+}
+
+.monitor .metric-header small {
+  line-height: var(--pw-lh-tight, 1.2) !important;
+}
+
+.source-summary span,
+.live-passed-info span,
+.sources-summary span {
+  line-height: var(--pw-lh-tight, 1.2) !important;
+}
+
+.ticker-badge,
+.ticker-idle-badge,
+.mac-terminal-badge {
+  line-height: var(--pw-lh-tight, 1.2) !important;
+}
+
+.local-badge,
+.proto-tag,
+.unit-badge,
+.condition-badge,
+.stat-label,
+.country-bar-title {
+  line-height: var(--pw-lh-tight, 1.2) !important;
+}
+
+.clean-field-grid label > span,
+.clean-field-grid .field-label-with-count span,
+#step-params-card label > span,
+#step-identity-card label > span {
+  line-height: var(--pw-lh-tight, 1.2) !important;
+}
+
+.recheck-btn,
+.recheck-btn span[data-i18n] {
+  line-height: var(--pw-lh-tight, 1.2) !important;
+}
+
+
+/* ==========================================================================
+   5. WHITE-SPACE INTEGRITY (PREVENT SOURCE INDENTATION INJECTION)
+   Task: Guarantee that user-visible paragraphs NEVER inherit white-space: pre
+   or pre-wrap which would render literal HTML/JS template indentation spaces.
+   Ensure pre#log has strict wrapping and tab sizing.
+   ========================================================================== */
+
+/* Strict white-space: normal on all user-facing paragraphs, labels & summaries */
+.live-feed-source,
+.ticker-empty,
+#job-detail,
+#job-detail.hint,
+#progress-text,
+.progress-meta,
+.scenario-card strong,
+.clean-field-grid label > span,
+.clean-field-grid .field-label-with-count span,
+.results-title-group p,
+.results-scope-hint,
+.hint,
+.card p,
+.callout p {
+  white-space: normal !important;
+}
+
+/* Terminal Log Pre: Preserve line breaks safely without layout breakage */
+pre#log,
+#log {
+  white-space: pre-wrap !important;
+  word-break: break-all !important;
+  tab-size: 2 !important;
+  text-align: left !important;
+}
+
+
+/* ==========================================================================
+   6. RESPONSIVE BREAKPOINT CHECKS (390px, 768px, 1440px+)
+   Preserve layout sanity across all target desktop & mobile breakpoints.
+   ========================================================================== */
+
+/* Desktop & Wide Displays (1440px+) */
+@media (min-width: 1200px) {
+  .live-ticker-card {
+    min-width: 0;
+  }
+  .monitor-column {
+    min-width: 0;
+  }
+}
+
+/* Tablet / Intermediate (768px) */
+@media (max-width: 900px) and (min-width: 681px) {
+  .live-feed-source {
+    font-size: 10.5px !important;
+  }
+  .ticker-code {
+    font-size: 9.5px !important;
+  }
+}
+
+/* Mobile (390px) */
+@media (max-width: 680px) {
+  .local-badge [data-i18n] {
+    max-width: none !important;
+    white-space: nowrap !important;
+  }
+  #job-detail,
+  #job-detail.hint {
+    text-align: left !important;
+    line-height: var(--pw-lh-normal, 1.45) !important;
+  }
+  .ticker-empty {
+    text-align: left !important;
+  }
+}
+
+/* ── Mobile hero: text full-width, Save settings moves below ────────────── */
+@media (max-width: 480px) {
+  .hero-copy { flex: 1 1 100% !important; }
+  .save-settings-btn { flex: 0 0 auto !important; margin-top: 4px !important; }
+}
+@media (max-width: 480px) {
+  .page-heading { flex-wrap: wrap !important; row-gap: 10px !important; }
+  .page-heading-info { flex: 1 1 100% !important; }
+}
+
+/* ── Fix: view-tab underline indicator removed ─────────────────────────────
+   The bold layer already marks the active tab with a gradient pill + ring.
+   The motion layer's ::after underline had no positioning context on the
+   tab, so its glowing bar detached and bled under the neighbouring tab
+   (the "съехавшая" green smear). The pill is the single active indicator. */
+.view-tab { position: relative; }
+.view-tab::after { display: none !important; }
+@media (max-width: 680px) {
+  #saved-views {
+    text-overflow: ellipsis !important;
+    overflow: hidden !important;
+  }
+}
+
+/* Live ticker: sans text for every font fallback (mono fallbacks on some
+   systems render wide spaces and visually stretch the rows) */
+.ticker-text, .ticker-badge, .ticker-code {
+  font-family: var(--font, system-ui) !important;
+  word-spacing: normal !important;
+  letter-spacing: normal !important;
+  text-align: left !important;
+}
+.ticker-badge { font-weight: 700 !important; }
+.ticker-code { font-variant-numeric: tabular-nums !important; }
+
+/* The scope controls remain available before a row is selected, but they must
+   occupy normal space instead of covering the lower rows of the results table. */
+#page-results #selection-action-bar.no-selection:not(.hidden) {
+  position: relative !important;
+  inset: auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 0 16px !important;
+  transform: none !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  z-index: 1 !important;
+  border-radius: var(--radius-md, 12px) !important;
+  padding: 10px 14px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+#page-results #selection-action-bar.no-selection .selection-pill {
+  display: none !important;
+}
+
+#page-results #selection-action-bar.no-selection .selection-only {
+  display: none !important;
+}
+
+#page-results #selection-action-bar.no-selection .scope-select,
+#page-results #selection-action-bar.no-selection #select-all-matching {
+  width: auto !important;
+  flex: 0 0 auto !important;
+}
+
+#page-results #selection-action-bar.no-selection .scope-select {
+  max-width: 170px !important;
+}
+
+#page-results #selection-action-bar.no-selection .selection-actions {
+  display: flex !important;
+  flex-direction: row !important;
+  flex: 1 1 0 !important;
+  flex-wrap: nowrap !important;
+  width: auto !important;
+  min-width: 0 !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  padding: 0 0 3px !important;
+  scrollbar-width: thin !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+
+#page-results #selection-action-bar.no-selection .selection-actions > * {
+  flex-shrink: 0 !important;
+}
+
+@media (max-width: 680px) {
+  #page-results #selection-action-bar.no-selection:not(.hidden) {
+    flex-wrap: wrap !important;
+  }
+
+  #page-results #selection-action-bar.no-selection .scope-select,
+  #page-results #selection-action-bar.no-selection #select-all-matching,
+  #page-results #selection-action-bar.no-selection .selection-actions {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+/* The general select rule is width:100%. Without an explicit flex basis it
+   consumes the entire URL group and hides the editable host/path field. */
+#page-scan .target-url-group .target-proto-select {
+  flex: 0 0 88px !important;
+  width: 88px !important;
+  min-width: 88px !important;
+  max-width: 88px !important;
+}
+
+#page-scan .target-url-group .target-url-input {
+  flex: 1 1 0 !important;
+  width: auto !important;
+  min-width: 0 !important;
+}
+
+#tool-finder-results {
+  margin-top: 8px;
+  min-height: 0;
+}
+
+@media (max-width: 680px) {
+  .header-actions #open-tool-finder {
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px !important;
+    padding-inline: 0;
+  }
+
+  #open-tool-finder .tool-finder-label {
+    display: none;
+  }
+}
+
+/* Component sizing formerly on the individual elements. */
+body .scan-country-heading { margin-bottom: 4px; }
+body .scan-field-caption { font-size: 11.5px; font-weight: 600; color: var(--ink); }
+body .scan-country-input { height: 32px; min-height: 32px; font-size: 12px; }
+body .scan-advanced { margin-top: 10px; }
+body .scan-advanced-summary { padding: 6px 8px; font-size: 11.5px; }
+body .scan-advanced-fields { padding-top: 8px; }
+body .scan-clean-grid { margin-bottom: 8px; }
+body .scan-timeouts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+body .scan-fail-options { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+body .scan-fast-fail { margin: 0; padding: 6px 10px; }
+body .scan-profile-picker { height: 28px; font-size: 11px; }
+body .result-actions-end { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+body .result-export-caption { margin-bottom: 6px; font-size: 11px; }
+body .gateway-heading-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+body .gateway-status-dot { width: 10px; height: 10px; display: none; }
+body .gateway-address-line { margin-top: 12px; }
+body .gateway-tabs-spaced { margin-bottom: 12px; }
+body .telegram-qr-caption { font-size: 11px; color: var(--muted); }
+body .key-secret-badge { background:rgba(220,80,80,.16);color:#e35d5d; }
+body .key-secret-text { display:block;padding:12px;word-break:break-all; }
+body .section-heading-spaced { margin-top:20px; }
+body .section-heading-flat { margin:0; }
+#share-report-frame { width:100%; height:55vh; flex:none; border:0; border-radius:var(--radius-sm); }
+
+#collect-status {
+  margin-top: 12px;
+  line-height: 1.5;
+}
+#collect-status.collect-status-error {
+  color: var(--rose, #fb7185);
+}
+
+/* Keep text readable on tinted surfaces in both themes. */
+footer, .ticker-code, .connect-step .connect-step-note {
+  color: var(--ink-secondary) !important;
+}
+
+#source-compare-card .table-wrap:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+/* Light text tokens need matching light surfaces in the editors and sticky header. */
+html[data-theme="light"] .code-editor-frame,
+html[data-theme="light"] .code-editor-body,
+html[data-theme="light"] .code-editor-input {
+  background: var(--bg-input) !important;
+}
+html[data-theme="light"] .code-editor-header,
+html[data-theme="light"] .code-editor-gutter,
+html[data-theme="light"] .results-table thead th {
+  background: var(--bg-surface) !important;
+}
+
+html[data-theme="light"] :is(
+  #tool-finder-shortcut, .target-method-select, .clean-pane label span, .line-count-badge,
+  .denylist-hint-text, .ticker-idle-badge, .ticker-text, .mac-terminal-card summary,
+  .filter-chip, .download-chip, .tb-mini-field > span, .scope-select > span, .results-table thead th,
+  .proto-http, .proto-https, #result-total, .gateway-status-badge, .telegram-qr-caption,
+  .file-drop-hint, .code-editor-meta, .catalog-id, .catalog-group-date, .catalog-group-count,
+  .badge.subtle, #page-sources th
+) {
+  color: var(--ink-secondary) !important;
+}
+
+html[data-theme="light"] :is(
+  .local-badge, .code-editor-badge, .segmented-btn.active, .ticker-item.pass .ticker-badge,
+  .lat-fast .lat-val, .filter-chip.active, .freshness-fresh, .connect-step-title,
+  .gw-tab-btn.active, .badge.pass, .catalog-set-main strong, .catalog-terms, [data-i18n="geo.attribution"]
+) {
+  color: var(--accent-text) !important;
+}
+
+html[data-theme="light"] :is(.score.med, .badge.warn, .text-muted-warn) {
+  color: var(--warning-hover) !important;
+}

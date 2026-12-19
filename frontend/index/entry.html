@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Proxy Workbench</title>
+  <script src="/bootstrap.js"></script>
+  <link rel="stylesheet" href="/style.css?v=__STYLE_V__">
+  <script src="/app.js?v=__JS_V__" defer></script>
+  <script src="/error-help.js" defer></script>
+  <script src="/thresholds.js" defer></script>
+  <script src="/check-plan.js" defer></script>
+  <script src="/start-guide.js" defer></script>
+  <script src="/quick-start.js" defer></script>
+  <script src="/personal.js" defer></script>
+  <script src="/personal-ca-panel.js" defer></script>
+  <script src="/tray-settings.js" defer></script>
+  <script src="/blocklist-panel.js" defer></script>
+  <script src="/providers.js" defer></script>
+  <script src="/profile-gallery.js" defer></script>
+  <script src="/gateway-traffic.js" defer></script>
+  <script src="/dns-gateway.js" defer></script>
+  <script src="/corporate-pac.js" defer></script>
+  <script src="/connection-review.js" defer></script>
+  <script src="/gateway-connections.js" defer></script>
+  <script src="/local-failures.js" defer></script>
+  <script src="/gateway-lan.js" defer></script>
+  <script src="/desktop-updates.js" defer></script>
+  <script src="/version-notice.js" defer></script>
+  <script src="/issue-report.js" defer></script>
+  <script src="/client-examples.js" defer></script>
+  <script src="/developer-export.js" defer></script>
+  <script src="/region-options.js" defer></script>
+  <script src="/glossary.js" defer></script>
+  <script src="/group-ports.js" defer></script>
+  <script src="/allowlist-from-usage.js" defer></script>
+  <script src="/attempt-report.js" defer></script>
+  <script src="/provider-comparison.js" defer></script>
+  <script src="/provider-trial.js" defer></script>
+  <script src="/region-report.js" defer></script>
+  <script src="/redirect-review.js" defer></script>
+  <script src="/owner-archive.js" defer></script>
+  <script src="/eco.js" defer></script>
+  <script src="/quality-report.js" defer></script>
+  <script src="/share-report.js" defer></script>
+  <script src="/quality-changes.js" defer></script>
+  <script src="/quality.js" defer></script>
+  <script src="/selection.js" defer></script>
+  <script src="/compare.js" defer></script>
+  <script src="/encrypted-views.js" defer></script>
+  <script src="/alerts.js" defer></script>
+  <script src="/collection-find.js" defer></script>
+  <script src="/desktop-batch.js" defer></script>
+  <script src="/scrapoxy-import.js" defer></script>
+  <script src="/archive-panel.js" defer></script>
+  <script src="/workspace-panel.js" defer></script>
+  <script src="/outage-retry.js" defer></script>
+  <script src="/renewal-panel.js" defer></script>
+  <script src="/purchase-claim.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#">
+      <span class="brand-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+      </span>
+      <span>PROXY<br><b>WORKBENCH</b></span>
+    </a>
+
+    <div class="nav-label" data-i18n="nav.workspace">WORKSPACE</div>
+    <nav>
+      <button class="nav active" data-tab="scan" aria-controls="page-scan" aria-current="page">
+        <span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="m4.93 4.93 4.24 4.24"/>
+            <path d="m14.83 9.17 4.24-4.24"/>
+            <path d="m14.83 14.83 4.24 4.24"/>
+            <path d="m9.17 14.83-4.24 4.24"/>
+            <circle cx="12" cy="12" r="4"/>
+          </svg>
+        </span>
+        <span data-i18n="nav.scan">Scan</span>
+      </button>
+
+      <button class="nav" data-tab="results" aria-controls="page-results">
+        <span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18"/>
+            <path d="m19 9-5 5-4-4-3 3"/>
+          </svg>
+        </span>
+        <span data-i18n="nav.results">Results</span>
+        <small id="nav-count">0</small>
+      </button>
+
+      <button class="nav" data-tab="gateway" aria-controls="page-gateway">
+        <span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="2" width="20" height="8" rx="2" ry="2"/>
+            <rect x="2" y="14" width="20" height="8" rx="2" ry="2"/>
+            <line x1="6" y1="6" x2="6.01" y2="6"/>
+            <line x1="6" y1="18" x2="6.01" y2="18"/>
+          </svg>
+        </span>
+        <span data-i18n="nav.gateway">Rotating Gateway</span>
+        <small id="gateway-lan-badge" hidden>LAN</small>
+      </button>
+
+      <button class="nav" data-tab="mobile" aria-controls="page-mobile">
+        <span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
+            <line x1="12" y1="18" x2="12.01" y2="18"/>
+          </svg>
+        </span>
+        <span data-i18n="nav.mobile">Mobile &amp; Clients</span>
+      </button>
+
+      <button class="nav" data-tab="sources" aria-controls="page-sources">
+        <span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <ellipse cx="12" cy="5" rx="9" ry="3"/>
+            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+            <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/>
+          </svg>
+        </span>
+        <span data-i18n="nav.sources">Sources</span>
+      </button>
+
+      <button class="nav" data-tab="pools" aria-controls="page-pools">
+        <span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <ellipse cx="12" cy="12" rx="10" ry="4.5"/>
+            <ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(60 12 12)"/>
+            <ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(120 12 12)"/>
+          </svg>
+        </span>
+        <span data-i18n="nav.pools">Pools &amp; Schedules</span>
+        <small id="nav-pool-count">0</small>
+      </button>
+
+      <button class="nav" data-tab="keys" aria-controls="page-keys">
+        <span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="7.5" cy="15.5" r="4.5"/>
+            <path d="m10.7 12.3 8.3-8.3"/>
+            <path d="m17 6 2.5 2.5"/>
+            <path d="m14.5 8.5 2 2"/>
+          </svg>
+        </span>
+        <span data-i18n="nav.keys">API Keys</span>
+        <small id="nav-key-count">0</small>
+      </button>
+
+      <button class="nav" data-tab="help" aria-controls="page-help">
+        <span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+            <path d="M12 17h.01"/>
+          </svg>
+        </span>
+        <span data-i18n="nav.help">How it works</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="sidebar-status">
+        <span class="dot"></span>
+        <span data-i18n="sidebar.local">Runs on your device</span>
+      </div>
+      <p data-i18n-html="sidebar.data">Data and results are stored<br>in the local data folder.</p>
+      <div class="sidebar-lang-box">
+        <button type="button" class="sidebar-lang-btn" id="sidebar-lang-toggle" aria-haspopup="menu" aria-controls="lang-menu" aria-expanded="false" aria-labelledby="sidebar-lang-label">
+          <span class="sidebar-lang-globe" aria-hidden="true">🌐</span>
+          <span id="sidebar-lang-label" data-i18n="lang.currentName">Russian</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <header>
+      <div class="breadcrumb">
+        <span data-i18n="nav.workspaceTitle">Workspace</span>
+        <span>/</span>
+        <b id="page-label">Scan</b>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="button light" id="recent-errors" hidden
+                aria-haspopup="dialog" aria-controls="recent-errors-dialog">Error details</button>
+        <span id="alerts-indicator"></span>
+        <span id="version-notice" hidden></span>
+        <button type="button" class="button light" id="workspace-mode" aria-pressed="false" hidden>Advanced mode</button>
+        <button type="button" class="button light" id="open-tool-finder" aria-haspopup="dialog" aria-controls="tool-finder"
+                aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-finder-shortcut">
+          <span aria-hidden="true">🔍</span>
+          <span id="tool-finder-label" class="tool-finder-label" data-i18n="finder.open">Find a tool</span>
+          <kbd class="tool-finder-label text-muted" id="tool-finder-shortcut">Ctrl+K</kbd>
+        </button>
+        <button class="button light" id="theme-toggle">☀ Light theme</button>
+        <button class="button light" id="lang-toggle" aria-haspopup="menu" aria-controls="lang-menu" aria-expanded="false">RU</button>
+        <div class="local-badge"><span class="dot"></span> <span data-i18n="header.localBadge">LOCAL APP</span></div>
+      </div>
+    </header>
+
+    <div id="toast" role="status" hidden></div>
+    <div id="lang-menu" class="lang-menu hidden" role="menu" aria-label="Language"></div>
+
+    <div id="start-guide"></div>
+
+    <!-- @include scan.html -->
+
+
+    <!-- @include results.html -->
+
+
+    <!-- @include gateway.html -->
+
+
+    <!-- @include mobile.html -->
+
+    <!-- @include sources.html -->
+
+            <!-- Page: How it works / Tools -->
+
+    <!-- @include pools.html -->
+
+    <!-- @include api-keys.html -->
+
+    <!-- @include help.html -->
+
+<footer>
+      <span>PROXY WORKBENCH <b id="product-version">__PRODUCT_VERSION__</b></span>
+      <span data-i18n="footer.tagline">Full sweep · Repeated measurements · Your services</span>
+    </footer>
+  </main>
+
+    <!-- @include result-dialogs.html -->
+
+    <!-- @include workspace-dialogs.html -->
+  <script src="/api-keys.js"></script>
+  <script src="/country-combobox.js"></script>
+  <script src="/desktop-status.js"></script>
+  <script src="/export-comparison.js"></script>
+  <script src="/language-menu.js"></script>
+  <script src="/local-maintenance.js"></script>
+  <script src="/pools.js"></script>
+  <script src="/result-rows.js"></script>
+  <script src="/scan-monitor.js"></script>
+  <script src="/scan-presets.js"></script>
+  <script src="/service-catalog.js"></script>
+  <script src="/source-catalog.js"></script>
+</body>
+</html>

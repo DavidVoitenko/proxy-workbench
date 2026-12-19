@@ -1,0 +1,770 @@
+/* Help badge eyebrow synergy */
+.help-hero-badge [data-i18n="help.eyebrow"] {
+  background: linear-gradient(
+    135deg,
+    var(--accent-100, #d1fae5) 0%,
+    var(--accent-300, #34d399) 50%,
+    var(--accent-400, #10b981) 100%
+  );
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  display: inline-block;
+}
+
+
+/* ==========================================================================
+   7. ACCESSIBILITY & PREFERS-REDUCED-MOTION GUARDS
+   Zero layout jumps; gracefully stops all continuous loops and sweeps.
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  /* Eliminate shimmer sweep */
+  .mac-terminal::after,
+  .mac-terminal.terminal-shimmer::after {
+    animation: none !important;
+    display: none !important;
+  }
+
+  /* Freeze gauge breathing to static resting glow */
+  .card.monitor[data-phase="scanning"] .radial-gauge-wrap::before,
+  .card.monitor[data-phase="starting"] .radial-gauge-wrap::before,
+  .card.monitor[data-phase="collecting"] .radial-gauge-wrap::before,
+  .card.monitor.is-scanning .radial-gauge-wrap::before {
+    animation: none !important;
+    opacity: 0.65;
+    transform: none !important;
+  }
+
+  .card.monitor[data-phase="scanning"] .gauge-fill,
+  .card.monitor[data-phase="starting"] .gauge-fill,
+  .card.monitor[data-phase="collecting"] .gauge-fill,
+  .card.monitor.is-scanning .gauge-fill {
+    animation: none !important;
+    filter: drop-shadow(0 0 4px rgba(52, 211, 153, 0.35)) !important;
+  }
+
+  /* Simplify transitions on cards and sidebar */
+  .card,
+  .scenario-card,
+  .metric-card,
+  .gateway-unified-card,
+  .guide-step-card,
+  .browser-guide-card,
+  .card-tactile,
+  aside.sidebar nav button.nav,
+  aside.sidebar nav button.nav::before {
+    transition-duration: 0.01ms !important;
+    transform: none !important;
+  }
+}
+
+
+/* ═══════ b-interactions.css ═══════ */
+/* ═══════════════════════════════════════════════════════════════════════════
+   PROXY WORKBENCH — 02-B MICRO-INTERACTIONS (b-interactions.css)
+   Awwwards-Level Production Motion Design · Dark Theme Hero Tier
+   Linear / Raycast / Arc Kinetic Energy · Spring Physics · Zero Layout Shift
+   ═══════════════════════════════════════════════════════════════════════════
+
+   CLASSES INTRODUCED FOR app.js WIRING:
+   ─────────────────────────────────────────────────────────────────────────────
+   1. .dialog-closing
+      Apply to dialog[open] immediately before closing to trigger the smooth
+      scale/fade exit animation. In app.js:
+        function closeDialogWithAnimation(dlg) {
+          if (!dlg || !dlg.open) return;
+          dlg.classList.add('dialog-closing');
+          const onEnd = () => {
+            dlg.classList.remove('dialog-closing');
+            dlg.close();
+            dlg.removeEventListener('animationend', onEnd);
+          };
+          dlg.addEventListener('animationend', onEnd, { once: true });
+          setTimeout(() => {
+            if (dlg.open && dlg.classList.contains('dialog-closing')) {
+              dlg.classList.remove('dialog-closing');
+              dlg.close();
+            }
+          }, 200);
+        }
+
+   2. .count-bump / .count-pulse
+      Apply to #selection-count, .selection-pill, or #svc-selected-count
+      whenever their numeric text content updates to trigger a subtle spring pulse.
+      In app.js:
+        countEl.classList.remove('count-bump');
+        void countEl.offsetWidth; // re-flow trigger
+        countEl.classList.add('count-bump');
+
+   3. .chip-pop
+      Tactile pop keyframe utility (scale 0.95 -> 1.02 -> 1).
+      Automatically fires on .active toggle on chips, but can also be manually
+      triggered on any filter/region/service chip during quick keyboard shortcuts.
+
+   4. .copied / .copy-pop
+      Fires a refined emerald glow pulse (6-14% alpha, spring ease) on copy buttons.
+      Already wired with markCopied() in app.js.
+   ─────────────────────────────────────────────────────────────────────────────
+*/
+
+
+/* ==========================================================================
+   0. MASTER prefers-reduced-motion KILL SWITCH
+   Guarantees 100% compliance: cuts all durations and delays to near zero.
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0ms !important;
+  }
+}
+
+
+/* ==========================================================================
+   1. SPRING & MICRO-INTERACTION KEYFRAME LIBRARY
+   Physical spring curve: cubic-bezier(0.16, 1, 0.3, 1)
+   Only transform, opacity, filter, box-shadow are animated.
+   ========================================================================== */
+
+/* 1a. Sheen sweep for primary buttons (light reflection across surface) */
+@keyframes pw-sheenSweep {
+  0% {
+    transform: translateX(-130%) skewX(-18deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+/* 1b. Staggered fadeUp entrance for table rows */
+@keyframes pw-rowFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 1c. Chip tactile pop on toggle */
+@keyframes pw-chipPop {
+  0% {
+    transform: scale(0.95);
+  }
+  55% {
+    transform: scale(1.025);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* 1d. Toast springier entrance with kinetic overshoot */
+@keyframes pw-toastSpringIn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -24px) scale(0.90);
+  }
+  62% {
+    opacity: 1;
+    transform: translate(-50%, 4px) scale(1.022);
+  }
+  84% {
+    transform: translate(-50%, -1px) scale(0.996);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+/* 1e. Dialog scale-and-fade exit */
+@keyframes pw-dialogExit {
+  0% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+}
+
+/* 1f. Dialog backdrop fade exit */
+@keyframes pw-backdropExit {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 1g. Copy button emerald glow pulse */
+@keyframes pw-copyGlowPulse {
+  0% {
+    transform: scale(0.98);
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
+  }
+  38% {
+    transform: scale(1.025);
+    box-shadow:
+      0 0 0 3px rgba(52, 211, 153, 0.14),
+      0 0 16px rgba(52, 211, 153, 0.12);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow:
+      0 0 0 1px rgba(52, 211, 153, 0.10),
+      0 0 8px rgba(52, 211, 153, 0.08);
+  }
+}
+
+/* 1h. Selection count tactile micro-bump */
+@keyframes pw-countPulse {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.12);
+    box-shadow:
+      0 0 0 3px rgba(52, 211, 153, 0.14),
+      0 0 10px rgba(52, 211, 153, 0.10);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
+  }
+}
+
+
+/* ==========================================================================
+   2. PRIMARY BUTTONS: SHEEN SWEEP (600ms)
+   Linear gradient light reflection translating across the surface on hover.
+   ========================================================================== */
+
+.button.primary {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform var(--dur-fast, 120ms) var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1)),
+    box-shadow var(--dur-med, 220ms) var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1)),
+    background-color var(--dur-fast, 120ms) ease,
+    border-color var(--dur-fast, 120ms) ease;
+}
+
+/* Diagonal glass sheen element */
+.button.primary::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  background: linear-gradient(
+    108deg,
+    transparent 15%,
+    rgba(255, 255, 255, 0.06) 35%,
+    rgba(255, 255, 255, 0.22) 50%,
+    rgba(255, 255, 255, 0.06) 65%,
+    transparent 85%
+  );
+  transform: translateX(-130%) skewX(-18deg);
+  opacity: 0;
+  z-index: 2;
+}
+
+/* Trigger sheen sweep on hover */
+.button.primary:hover:not(:disabled)::after {
+  animation: pw-sheenSweep 600ms var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+}
+
+/* Hover elevation & emerald atmosphere */
+.button.primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    0 4px 16px -2px rgba(16, 185, 129, 0.24),
+    0 0 0 1px var(--teal-border, rgba(52, 211, 153, 0.32));
+}
+
+/* Press dampening */
+.button.primary:active:not(:disabled) {
+  transform: scale(0.982) !important;
+  transition-duration: 80ms !important;
+}
+
+/* Disabled buttons never trigger sheen */
+.button.primary:disabled::after,
+.button.primary[disabled]::after {
+  display: none !important;
+}
+
+
+/* ==========================================================================
+   3. RESULTS TABLE ROWS: STAGGERED FADE-UP ENTRANCE
+   Plays on table render. Delays staggered across the first 12 rows (max),
+   with row 13+ rendering with capped delay for maximum frame rate.
+   ========================================================================== */
+
+.results-table tbody tr {
+  will-change: transform, opacity;
+  animation: pw-rowFadeUp var(--dur-med, 220ms) var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+.results-table tbody tr:nth-child(1)  { animation-delay: 20ms; }
+.results-table tbody tr:nth-child(2)  { animation-delay: 40ms; }
+.results-table tbody tr:nth-child(3)  { animation-delay: 60ms; }
+.results-table tbody tr:nth-child(4)  { animation-delay: 80ms; }
+.results-table tbody tr:nth-child(5)  { animation-delay: 100ms; }
+.results-table tbody tr:nth-child(6)  { animation-delay: 120ms; }
+.results-table tbody tr:nth-child(7)  { animation-delay: 140ms; }
+.results-table tbody tr:nth-child(8)  { animation-delay: 160ms; }
+.results-table tbody tr:nth-child(9)  { animation-delay: 180ms; }
+.results-table tbody tr:nth-child(10) { animation-delay: 200ms; }
+.results-table tbody tr:nth-child(11) { animation-delay: 220ms; }
+.results-table tbody tr:nth-child(12) { animation-delay: 240ms; }
+.results-table tbody tr:nth-child(n+13) { animation-delay: 240ms; }
+
+/* Ensure row hover retains smooth background transitions without jarring transforms */
+.results-table tbody tr {
+  transition: background-color var(--dur-fast, 120ms) ease;
+}
+
+
+/* ==========================================================================
+   4. CHIPS: QUICK POP ON TOGGLE
+   Applies to filter chips, region chips, country chips, quick service chips,
+   segmented buttons and generic chips when activated.
+   ========================================================================== */
+
+.chip.active,
+.button.chip.active,
+.filter-chip.active,
+.quick-service-chip.active,
+.region-chip.active,
+.country-chip.active,
+.segmented-btn.active,
+.chip-pop {
+  animation: pw-chipPop 160ms var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+/* Tactile press compression before release */
+.chip:active:not(:disabled),
+.filter-chip:active:not(:disabled),
+.quick-service-chip:active:not(:disabled),
+.region-chip:active:not(:disabled),
+.country-chip:active:not(:disabled),
+.segmented-btn:active:not(:disabled) {
+  transform: scale(0.96);
+  transition: transform 70ms ease;
+}
+
+
+/* ==========================================================================
+   5. TOASTS: SPRINGIER ENTRANCE WITH OVERSHOOT
+   Kinetic overshoot entrance (340ms) + smooth pulling exit transition.
+   ========================================================================== */
+
+#toast:not([hidden]):not(:empty) {
+  will-change: transform, opacity;
+  animation: pw-toastSpringIn 340ms var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+}
+
+/* Toast exit transition (app.js adds .toast-hiding before hiding) */
+#toast.toast-hiding {
+  opacity: 0 !important;
+  transform: translate(-50%, -12px) scale(0.95) !important;
+  transition:
+    opacity 180ms ease,
+    transform 180ms var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1)) !important;
+  pointer-events: none !important;
+}
+
+
+/* ==========================================================================
+   6. DIALOGS: EXIT ANIMATION HOOK (.dialog-closing)
+   Allows app.js to play a refined scale-and-fade exit before closing modal.
+   ========================================================================== */
+
+dialog[open].dialog-closing,
+dialog.dialog-closing {
+  will-change: transform, opacity;
+  animation: pw-dialogExit 180ms var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1)) forwards !important;
+  pointer-events: none !important;
+}
+
+dialog[open].dialog-closing::backdrop,
+dialog.dialog-closing::backdrop {
+  will-change: opacity;
+  animation: pw-backdropExit 180ms ease forwards !important;
+}
+
+
+/* ==========================================================================
+   7. COPY BUTTONS: GLOW PULSE ON .copied
+   Refined emerald halo (6-14% alpha) on click feedback.
+   ========================================================================== */
+
+.copied,
+.button.copied,
+.button.chip.copied,
+.copy-proxy-btn.copied,
+.copy-action-btn.copied,
+.copy-pop {
+  will-change: transform, box-shadow;
+  animation: pw-copyGlowPulse 320ms var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+}
+
+
+/* ==========================================================================
+   8. SELECTION COUNT: TINY PULSE ON NUMBER CHANGE (.count-bump)
+   Tactile badge feedback when rows or services are checked/unchecked.
+   ========================================================================== */
+
+.count-bump,
+.count-pulse,
+.selection-count-pulse,
+#selection-count.count-bump,
+#selection-count.count-pulse,
+.selection-pill.count-bump,
+.svc-selected-count.count-bump {
+  display: inline-block;
+  will-change: transform, box-shadow;
+  animation: pw-countPulse 220ms var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+
+/* ==========================================================================
+   9. SCENARIO CARDS: HOVER LIFT & SHADOW DEEPEN
+   Tactile depth elevation on obsidian dark surfaces with emerald boundary hint.
+   ========================================================================== */
+
+.scenario-card,
+.scenarios-grid.one-line-grid .scenario-card {
+  transition:
+    transform var(--dur-med, 220ms) var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1)),
+    box-shadow var(--dur-med, 220ms) var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1)),
+    border-color var(--dur-fast, 120ms) ease,
+    background-color var(--dur-fast, 120ms) ease;
+}
+
+/* Hover elevation: lift 2px and deepen layered ambient shadow */
+.scenario-card:hover,
+.scenarios-grid.one-line-grid .scenario-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--teal-border, rgba(52, 211, 153, 0.28));
+  box-shadow:
+    0 10px 28px -4px rgba(0, 0, 0, 0.65),
+    0 3px 8px -2px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(52, 211, 153, 0.12);
+}
+
+/* Active card hover: deeper ambient shadow + preserved selection halo */
+.scenario-card.active:hover,
+.scenarios-grid.one-line-grid .scenario-card.active:hover {
+  transform: translateY(-2px);
+  border-color: var(--teal, #34d399);
+  box-shadow:
+    0 10px 28px -4px rgba(0, 0, 0, 0.65),
+    0 0 0 1px var(--teal-border, rgba(52, 211, 153, 0.32)),
+    0 0 0 3px rgba(52, 211, 153, 0.12),
+    0 0 16px rgba(52, 211, 153, 0.10);
+}
+
+/* Card tactile press down */
+.scenario-card:active,
+.scenarios-grid.one-line-grid .scenario-card:active {
+  transform: translateY(0) scale(0.985);
+  transition-duration: 80ms;
+}
+
+
+/* ═══════ c-accents.css ═══════ */
+/*
+ * PROXY WORKBENCH — DARK ACCENTS & STATE GLOW (c-accents.css)
+ * ═══════════════════════════════════════════════════════════════════════════
+ * Production Dark-Theme Motion & Ambient Radiance Layer.
+ * Designed first & exclusively for the dark palette (Obsidian / Emerald / Slate).
+ *
+ * PALETTE SPECIFICATION:
+ *  - Background wells & surfaces: #080c12, #090d13, #0b111a, #0f1622, #121927, #151e2e
+ *  - Primary accents: Emerald #34d399 (accent-300), #10b981 (accent-400), #059669 (accent-500)
+ *  - Subtle glow radiance: 6% to 18% alpha bounds (no harsh light-leaks, pure tool precision)
+ *  - Motion curves: cubic-bezier(0.16, 1, 0.3, 1) spring physics, 120ms..400ms timings
+ *  - Performance guarantee: Animates transform, opacity, filter, box-shadow only
+ *  - Accessibility: Full prefers-reduced-motion safety guard
+ *
+ * CLASSES INTRODUCED FOR app.js / MARKUP WIRING:
+ * ─────────────────────────────────────────────────────────────────────────
+ *  .live-badge         — Pill badge container with soft emerald background,
+ *                        border glow, and live dot container.
+ *  .live-badge-dot     — High-fidelity status dot featuring a two-layer
+ *                        pulsing animation (breathing core + expanding ripple ring).
+ *  .empty-state-icon   — Standalone or table empty-state icon wrapper with
+ *                        gentle floating hover loop (translateY -4px, 3s loop).
+ *  .connect-step-num   — Standalone circular step badge for connection flow;
+ *                        styled with teal gradient fill and spinning dashed ring on hover.
+ *  .glow-teal          — Utility class providing a subtle, dark-mode ambient
+ *                        teal glow (box-shadow + border tint) to any surface.
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+
+
+/* ==========================================================================
+   0. TOKEN FOUNDATIONS (Dark Fallbacks)
+   ========================================================================== */
+
+:root {
+  --pw-acc-teal:          var(--accent-300, #34d399);
+  --pw-acc-emerald:       var(--accent-400, #10b981);
+  --pw-acc-deep:          var(--accent-500, #059669);
+  --pw-acc-glow-subtle:   rgba(52, 211, 153, 0.08);
+  --pw-acc-glow-soft:     rgba(52, 211, 153, 0.14);
+  --pw-acc-glow-focus:    rgba(52, 211, 153, 0.18);
+  --pw-acc-glow-active:   rgba(52, 211, 153, 0.28);
+  --pw-acc-border:        rgba(52, 211, 153, 0.24);
+  --pw-spring-ease:       var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+
+/* ==========================================================================
+   1. FOCUS-VISIBLE RINGS (Universal Soft Teal Glow)
+   ========================================================================== */
+
+/* Universal keyboard focus ring with spring-ease transition */
+:focus-visible {
+  outline: 2px solid var(--pw-acc-teal, #34d399);
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 4px var(--pw-acc-glow-focus, rgba(52, 211, 153, 0.18)),
+    0 0 12px var(--pw-acc-glow-subtle, rgba(52, 211, 153, 0.08));
+  transition:
+    box-shadow var(--dur-fast, 120ms) var(--pw-spring-ease),
+    outline-offset var(--dur-fast, 120ms) ease;
+}
+
+/* Interactive controls: Inset separation + external luminous halo */
+.button:focus-visible,
+aside.sidebar nav button.nav:focus-visible,
+.view-tab:focus-visible,
+.filter-chip:focus-visible,
+.gw-tab-btn:focus-visible,
+.segmented-btn:focus-visible,
+.term-height-btn:focus-visible,
+.copy-action-btn:focus-visible,
+.country-chip-remove:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--bg-app, #090d13),
+    0 0 0 3px var(--pw-acc-teal, #34d399),
+    0 0 0 7px var(--pw-acc-glow-focus, rgba(52, 211, 153, 0.18)),
+    0 0 16px var(--pw-acc-glow-soft, rgba(52, 211, 153, 0.14));
+}
+
+/* Inputs, textareas, search, selects: soft inward + outward glow */
+input[type="text"]:focus-visible,
+input[type="number"]:focus-visible,
+input[type="search"]:focus-visible,
+input[type="url"]:focus-visible,
+input:not([type]):focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+  border-color: var(--pw-acc-teal, #34d399) !important;
+  box-shadow:
+    0 0 0 1px var(--pw-acc-teal, #34d399),
+    0 0 0 4px var(--pw-acc-glow-focus, rgba(52, 211, 153, 0.18)),
+    0 0 14px var(--pw-acc-glow-subtle, rgba(52, 211, 153, 0.08));
+  transition:
+    border-color var(--dur-fast, 120ms) ease,
+    box-shadow var(--dur-fast, 120ms) var(--pw-spring-ease);
+}
+
+/* Links & interactive disclosures */
+a:focus-visible,
+summary:focus-visible {
+  outline: none;
+  border-radius: var(--radius-xs, 4px);
+  box-shadow:
+    0 0 0 2px var(--bg-app, #090d13),
+    0 0 0 4px var(--pw-acc-glow-focus, rgba(52, 211, 153, 0.18)),
+    0 0 10px var(--pw-acc-glow-subtle, rgba(52, 211, 153, 0.08));
+}
+
+/* Accessible toggle switch indicator ring */
+.toggle-switch-input:focus-visible + .toggle-switch-slider {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--bg-card, #0f1622),
+    0 0 0 4px var(--pw-acc-teal, #34d399),
+    0 0 0 7px var(--pw-acc-glow-focus, rgba(52, 211, 153, 0.18));
+}
+
+
+/* ==========================================================================
+   2. CUSTOM SCROLLBARS (Teal Hover Thumb & Active Bloom)
+   ========================================================================== */
+
+/* WebKit scrollbar track & thumb refinements */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--line-strong, rgba(255, 255, 255, 0.14));
+  border-radius: var(--radius-full, 9999px);
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  transition: background-color var(--dur-fast, 120ms) ease, box-shadow var(--dur-fast, 120ms) ease;
+}
+
+/* Hover: subtle teal tint with soft atmospheric emission */
+::-webkit-scrollbar-thumb:hover {
+  background: var(--pw-acc-emerald, #10b981);
+  background-clip: padding-box;
+  box-shadow:
+    0 0 8px var(--pw-acc-glow-active, rgba(52, 211, 153, 0.28)),
+    inset 0 0 4px rgba(255, 255, 255, 0.2);
+}
+
+/* Active drag: intensified teal */
+::-webkit-scrollbar-thumb:active {
+  background: var(--pw-acc-teal, #34d399);
+  background-clip: padding-box;
+  box-shadow:
+    0 0 12px rgba(52, 211, 153, 0.42),
+    inset 0 0 4px rgba(255, 255, 255, 0.3);
+}
+
+/* Firefox scrollbar-color reactive hover for prominent scroll surfaces */
+aside.sidebar:hover,
+.table-wrap:hover,
+.results-table-wrap:hover,
+.live-ticker-stream:hover,
+pre#log:hover,
+.country-chips-list:hover {
+  scrollbar-color: var(--pw-acc-emerald, #10b981) transparent;
+}
+
+
+/* ==========================================================================
+   3. EMPTY-STATE ICON (Slow Float Animation)
+   ========================================================================== */
+
+@keyframes pw-emptyFloat {
+  0% {
+    transform: translateY(0);
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+  }
+  100% {
+    transform: translateY(-4px);
+    filter: drop-shadow(0 10px 20px var(--pw-acc-glow-soft, rgba(52, 211, 153, 0.14)));
+  }
+}
+
+.empty-table-icon,
+.empty-state-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  animation: pw-emptyFloat 3s ease-in-out infinite alternate;
+  will-change: transform, filter;
+  border: 1.5px solid var(--pw-acc-border, rgba(52, 211, 153, 0.24));
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--bg-surface-elevated, #151e2e) 0%,
+    var(--bg-surface, #121927) 80%
+  );
+  box-shadow:
+    0 0 0 5px var(--pw-acc-glow-subtle, rgba(52, 211, 153, 0.08)),
+    0 8px 24px rgba(0, 0, 0, 0.50);
+  transition:
+    transform var(--dur-med, 220ms) var(--pw-spring-ease),
+    border-color var(--dur-med, 220ms) ease,
+    box-shadow var(--dur-med, 220ms) ease;
+}
+
+.empty-table-icon:hover,
+.empty-state-icon:hover {
+  border-color: var(--pw-acc-teal, #34d399);
+  box-shadow:
+    0 0 0 6px var(--pw-acc-glow-focus, rgba(52, 211, 153, 0.18)),
+    0 12px 28px rgba(0, 0, 0, 0.60);
+}
+
+
+/* ==========================================================================
+   4. LIVE BADGE & REFINED TWO-LAYER PULSE
+   ========================================================================== */
+
+/* Layer 1: Core breathing dot */
+@keyframes pw-liveDotBreath {
+  0%, 100% {
+    opacity: 0.85;
+    box-shadow:
+      0 0 4px var(--pw-acc-teal, #34d399),
+      0 0 8px var(--pw-acc-glow-active, rgba(52, 211, 153, 0.28));
+  }
+  50% {
+    opacity: 1;
+    box-shadow:
+      0 0 6px var(--pw-acc-teal, #34d399),
+      0 0 14px rgba(52, 211, 153, 0.55);
+  }
+}
+
+/* Layer 2: Expanding ripple ring */
+@keyframes pw-liveRingRipple {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  65% {
+    transform: scale(2.7);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.7);
+    opacity: 0;
+  }
+}
+
+/* The Live Dot Core */
+.terminal-live-dot,
+.ticker-live-dot,
+.live-badge-dot,
+.live-badge .dot {
+  position: relative;
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--pw-acc-teal, #34d399);
+  animation: pw-liveDotBreath 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  vertical-align: middle;
+  flex-shrink: 0;
+}

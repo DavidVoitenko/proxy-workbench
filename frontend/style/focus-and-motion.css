@@ -1,0 +1,796 @@
+/* ── 16. FOCUS STATES — UNIVERSAL CRISP RING ──────────────────────────────
+   Dark glow: 0 0 0 2px rgba(16,185,129,0.16) may be too faint on light.
+   ─────────────────────────────────────────────────────────────────────── */
+
+[data-theme="light"] :focus-visible {
+  outline: 2px solid var(--line-focus, #10b981);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.12);
+}
+
+/* ── 17. PREFERS-REDUCED-MOTION GUARD ─────────────────────────────────────
+   All overrides above are colour/border/shadow — no motion changes.
+   Guard animated elements that might be affected.
+   ─────────────────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="light"] .terminal-live-dot {
+    animation: none;
+  }
+
+  [data-theme="light"] dialog[open] {
+    animation: none;
+    transform: none;
+  }
+
+  [data-theme="light"] #toast:not([hidden]):not(:empty) {
+    animation: none;
+  }
+}
+
+
+/* ═══════════ 02-motion.css ═══════════ */
+/* ==========================================================================
+   PROXY WORKBENCH — 02-motion.css
+   Micro-animations & Delight Layer
+   Vanilla CSS only · Dark/green accent system · prefers-reduced-motion safe
+   ========================================================================== */
+
+/*
+  CLASSES INTENTIONALLY INTRODUCED FOR app.js TO USE:
+  ─────────────────────────────────────────────────────────────────────────────
+  .panel-enter        — Apply to .page.active panels after tab switch;
+                        triggers fadeUp entrance (remove after animationend).
+  .card-stagger       — Apply to a card container whose direct .card children
+                        should animate in with nth-child stagger on page load.
+  .skeleton           — Shimmer placeholder for async loading states.
+  .btn-loading        — Add to .button while async work is in progress;
+                        shows a shimmer overlay and prevents double-clicks.
+  .toast-progress     — Injected inside #toast by app.js to show a progress bar.
+  ─────────────────────────────────────────────────────────────────────────────
+*/
+
+
+/* ==========================================================================
+   0. MASTER prefers-reduced-motion KILL SWITCH
+   All animation / transition / keyframe declarations inside this file are
+   wrapped or overridden below. One block, complete coverage.
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  /* Kill every animation and cut every transition to instant */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0ms !important;
+  }
+}
+
+
+/* ==========================================================================
+   1. KEYFRAME LIBRARY
+   ========================================================================== */
+
+/* --- Entrance utilities --- */
+@keyframes pw-fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pw-fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes pw-scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* --- Toast slide-down from top --- */
+@keyframes pw-toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+/* --- Toast shimmer progress bar --- */
+@keyframes pw-shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position:  200% center; }
+}
+
+/* --- Skeleton shimmer --- */
+@keyframes pw-skeletonShimmer {
+  0%   { background-position: -400px 0; }
+  100% { background-position:  400px 0; }
+}
+
+/* --- Status dot: soft expanding ring pulse --- */
+@keyframes pw-dotRing {
+  0% {
+    box-shadow:
+      0 0 0 0   var(--teal-glow, rgba(16,185,129,0.4)),
+      0 0 6px 0 var(--teal, #10b981);
+  }
+  60% {
+    box-shadow:
+      0 0 0 5px rgba(16, 185, 129, 0),
+      0 0 8px 0 var(--teal, #10b981);
+  }
+  100% {
+    box-shadow:
+      0 0 0 0   rgba(16, 185, 129, 0),
+      0 0 6px 0 var(--teal, #10b981);
+  }
+}
+
+/* --- Radar dot expanding ring (distinct timing) --- */
+@keyframes pw-radarRing {
+  0% {
+    box-shadow:
+      0 0 0 0   var(--teal-glow, rgba(16,185,129,0.35)),
+      0 0 4px 0 var(--teal, #10b981);
+  }
+  65% {
+    box-shadow:
+      0 0 0 7px rgba(16, 185, 129, 0),
+      0 0 10px 0 var(--teal, #10b981);
+  }
+  100% {
+    box-shadow:
+      0 0 0 0   rgba(16, 185, 129, 0),
+      0 0 4px 0 var(--teal, #10b981);
+  }
+}
+
+/* --- Button icon nudge --- */
+@keyframes pw-iconNudge {
+  0%   { transform: translateX(0); }
+  40%  { transform: translateX(3px); }
+  100% { transform: translateX(0); }
+}
+
+/* --- View-tab indicator slide --- */
+@keyframes pw-tabIndicatorIn {
+  from { opacity: 0; transform: scaleX(0.6); }
+  to   { opacity: 1; transform: scaleX(1); }
+}
+
+/* --- Modal backdrop --- */
+@keyframes pw-backdropIn {
+  from { opacity: 0; backdrop-filter: blur(0px); }
+  to   { opacity: 1; backdrop-filter: blur(8px); }
+}
+
+
+/* ==========================================================================
+   2. BUTTONS
+   Verified selectors: .button, .button.primary, aside.sidebar nav button.nav
+   ========================================================================== */
+
+/* --- 2a. Generic button hover lift (150ms, spring ease) --- */
+/* NOTE: style.css already defines translateY(-1px) + shadow on .button:hover.
+   We layer an extra glow transition on top without overriding existing rules.  */
+.button:not(:disabled) {
+  transition:
+    transform     0.15s var(--ease-spring, cubic-bezier(0.16,1,0.3,1)),
+    box-shadow    0.15s var(--ease-spring, cubic-bezier(0.16,1,0.3,1)),
+    border-color  0.15s ease,
+    background    0.15s ease,
+    color         0.15s ease,
+    opacity       0.15s ease;
+}
+
+/* --- 2b. Primary button: subtle emerald glow on hover --- */
+.button.primary:hover:not(:disabled) {
+  box-shadow:
+    0 4px 14px var(--teal-glow, rgba(16,185,129,0.24)),
+    0 0 0 1px  var(--teal-border, rgba(16,185,129,0.32));
+}
+
+/* Intensify on focus-visible for keyboard users */
+.button.primary:focus-visible:not(:disabled) {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--bg-app, #090d13),
+    0 0 0 4px var(--teal, #10b981),
+    0 4px 14px var(--teal-glow, rgba(16,185,129,0.24));
+}
+
+/* --- 2c. Active press scale --- */
+.button:active:not(:disabled) {
+  transform: scale(0.98) !important;
+  transition-duration: 0.08s !important;
+}
+
+/* --- 2d. Icon nudge: buttons that contain an SVG or icon span --- */
+/* Matches icon buttons in results toolbar, header actions */
+.button:hover:not(:disabled) svg,
+.button:hover:not(:disabled) .btn-icon {
+  animation: pw-iconNudge 0.35s var(--ease-spring, cubic-bezier(0.16,1,0.3,1)) forwards;
+}
+
+/* --- 2e. Nav sidebar buttons --- */
+aside.sidebar nav button.nav {
+  transition:
+    background    0.15s ease,
+    color         0.15s ease,
+    border-color  0.15s ease,
+    transform     0.15s var(--ease-spring, cubic-bezier(0.16,1,0.3,1));
+}
+
+aside.sidebar nav button.nav:hover:not(.active) {
+  transform: translateX(2px);
+}
+
+aside.sidebar nav button.nav.active {
+  /* Smooth accent border glow for active state */
+  box-shadow:
+    inset 3px 0 0 var(--teal, #10b981),
+    0 1px 4px rgba(0,0,0,0.1);
+  transition:
+    background    0.2s ease,
+    color         0.2s ease,
+    border-color  0.2s ease,
+    box-shadow    0.2s ease;
+}
+
+/* --- 2f. Save-settings button feedback already in style.css; just smooth it --- */
+.save-settings-btn {
+  transition:
+    transform     0.18s var(--ease-spring, cubic-bezier(0.16,1,0.3,1)),
+    box-shadow    0.18s var(--ease-spring, cubic-bezier(0.16,1,0.3,1)),
+    border-color  0.18s ease,
+    background    0.18s ease,
+    color         0.18s ease !important;
+}
+
+
+/* ==========================================================================
+   3. CARDS
+   Verified selectors: .card, .scenario-card, .card-stagger (new)
+   ========================================================================== */
+
+/* --- 3a. Card hover: border accent + lift (interactive cards only) --- */
+/* style.css already transitions transform/shadow; we add border-teal hint */
+.card:hover {
+  border-color: var(--teal-border, rgba(16,185,129,0.28));
+  transform: translateY(-1px);
+}
+
+/* Non-interactive cards (monitor, table wrappers) opt out */
+.card.monitor:hover,
+.results-card.table-focus-card:hover,
+.card.no-lift:hover {
+  transform: none;
+  border-color: var(--line-strong, rgba(255,255,255,0.16));
+}
+
+/* --- 3b. Scenario cards: enhanced interactive lift --- */
+.scenario-card {
+  transition:
+    transform     0.18s var(--ease-spring, cubic-bezier(0.16,1,0.3,1)),
+    border-color  0.18s ease,
+    box-shadow    0.18s var(--ease-spring, cubic-bezier(0.16,1,0.3,1)),
+    background    0.18s ease;
+}
+
+.scenario-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--teal-border, rgba(16,185,129,0.32));
+  box-shadow:
+    var(--shadow-md, 0 4px 16px rgba(0,0,0,0.6)),
+    0 0 0 1px var(--teal-border, rgba(16,185,129,0.2));
+}
+
+.scenario-card:active {
+  transform: scale(0.975) !important;
+  transition-duration: 0.08s !important;
+}
+
+/* --- 3c. Card entrance animation with nth-child stagger (page load only) ---
+   Add class .card-stagger to the container whose .card children should
+   animate in. Works for up to 8 children. Uses animation (not transition)
+   so it fires once on page load only. */
+
+.card-stagger > .card,
+.card-stagger > .scenario-card {
+  opacity: 0;
+  animation: pw-fadeUp 300ms var(--ease-spring, cubic-bezier(0.16,1,0.3,1)) forwards;
+}
+
+.card-stagger > .card:nth-child(1),
+.card-stagger > .scenario-card:nth-child(1) { animation-delay:  40ms; }
+.card-stagger > .card:nth-child(2),
+.card-stagger > .scenario-card:nth-child(2) { animation-delay:  90ms; }
+.card-stagger > .card:nth-child(3),
+.card-stagger > .scenario-card:nth-child(3) { animation-delay: 140ms; }
+.card-stagger > .card:nth-child(4),
+.card-stagger > .scenario-card:nth-child(4) { animation-delay: 190ms; }
+.card-stagger > .card:nth-child(5),
+.card-stagger > .scenario-card:nth-child(5) { animation-delay: 240ms; }
+.card-stagger > .card:nth-child(6),
+.card-stagger > .scenario-card:nth-child(6) { animation-delay: 290ms; }
+.card-stagger > .card:nth-child(7),
+.card-stagger > .scenario-card:nth-child(7) { animation-delay: 340ms; }
+.card-stagger > .card:nth-child(8),
+.card-stagger > .scenario-card:nth-child(8) { animation-delay: 380ms; }
+
+
+/* ==========================================================================
+   4. TAB SWITCHING
+   Verified selectors: .view-tab, .view-tab.active, .page.active
+   ========================================================================== */
+
+/* --- 4a. view-tab pill transition --- */
+.view-tab {
+  position: relative;
+  transition:
+    background    0.15s ease,
+    color         0.15s ease,
+    font-weight   0.1s  ease;
+}
+
+/* Animated underline indicator using ::after pseudo-element */
+.view-tab::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 0%;
+  height: 2px;
+  background: var(--teal, #10b981);
+  border-radius: 2px;
+  transform: translateX(-50%);
+  opacity: 0;
+  transition:
+    width   0.2s var(--ease-spring, cubic-bezier(0.16,1,0.3,1)),
+    opacity 0.2s ease;
+}
+
+.view-tab.active::after {
+  width: 70%;
+  opacity: 1;
+  animation: pw-tabIndicatorIn 0.22s var(--ease-spring, cubic-bezier(0.16,1,0.3,1)) forwards;
+}
+
+/* Keep switched panels visible even when a browser suspends animation clocks. */
+.panel-enter {
+  animation: none !important;
+}
+
+/* Page active baseline */
+.page.active {
+  will-change: opacity, transform;
+}
+
+
+/* ==========================================================================
+   5. INPUTS & SELECTS
+   Verified selectors: input[type="text|number|search|url"], select, textarea
+   ========================================================================== */
+
+/* --- 5a. Focus ring transition (enhances existing style.css rules) --- */
+input[type="text"],
+input[type="number"],
+input[type="search"],
+input[type="url"],
+input:not([type]),
+textarea,
+select {
+  transition:
+    border-color  0.15s ease,
+    box-shadow    0.15s ease,
+    background    0.15s ease;
+}
+
+/* Crisp, visible focus ring */
+input[type="text"]:focus,
+input[type="number"]:focus,
+input[type="search"]:focus,
+input[type="url"]:focus,
+input:not([type]):focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--line-focus, #10b981) !important;
+  box-shadow:
+    0 0 0 3px var(--teal-pale, rgba(16,185,129,0.14)),
+    0 0 0 1px var(--teal-border, rgba(16,185,129,0.32));
+  transition:
+    border-color 0.12s ease,
+    box-shadow   0.18s var(--ease-spring, cubic-bezier(0.16,1,0.3,1));
+}
+
+/* --- 5b. Hover border brighten --- */
+input:hover:not(:disabled):not(:focus),
+select:hover:not(:disabled):not(:focus),
+textarea:hover:not(:disabled):not(:focus) {
+  border-color: var(--line-strong, rgba(255,255,255,0.16));
+}
+
+/* --- 5c. Select chevron rotation on open (best-effort: :focus state) --- */
+select:focus {
+  background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%2310b981' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+
+/* ==========================================================================
+   6. TOAST
+   Verified selector: #toast:not([hidden]):not(:empty), #toast.toast-hiding
+   ========================================================================== */
+
+/* Override the base toastIn with the richer slide+scale entrance */
+#toast:not([hidden]):not(:empty) {
+  animation: pw-toastSlideIn 0.24s var(--ease-spring, cubic-bezier(0.16,1,0.3,1)) forwards;
+}
+
+/* Smooth exit (style.css .toast-hiding already sets opacity:0 + transform) */
+#toast.toast-hiding {
+  opacity: 0;
+  transform: translate(-50%, -10px) scale(0.96) !important;
+  transition: opacity 0.2s ease, transform 0.2s ease !important;
+  pointer-events: none !important;
+}
+
+/* --- 6a. Toast progress shimmer bar --- */
+/* app.js injects: <div class="toast-progress"></div> inside #toast */
+.toast-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  width: 100%;
+  border-radius: 0 0 var(--radius-full, 9999px) var(--radius-full, 9999px);
+  overflow: hidden;
+  background: var(--teal-pale, rgba(16,185,129,0.14));
+}
+
+.toast-progress::after {
+  content: '';
+  display: block;
+  height: 100%;
+  width: 200%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--teal, #10b981) 40%,
+    var(--cyan, #06b6d4) 60%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: pw-shimmer 1.4s linear infinite;
+}
+
+
+/* ==========================================================================
+   7. MODAL / DIALOG
+   Verified selectors: dialog[open], dialog::backdrop
+   ========================================================================== */
+
+/* Spring scale-in (refines existing dialogScaleIn in style.css with spring ease) */
+dialog[open] {
+  animation: pw-scaleIn 0.24s var(--ease-spring, cubic-bezier(0.16,1,0.3,1)) both;
+}
+
+dialog::backdrop {
+  animation: pw-backdropIn 0.22s ease-out forwards;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+
+/* ==========================================================================
+   8. STATUS DOTS
+   Verified selectors: .dot, .pool-dot, .radar-dot, .ticker-live-dot
+   ========================================================================== */
+
+/* Replace crude opacity blink with soft expanding ring */
+.dot,
+.pool-dot {
+  animation: pw-dotRing 2.4s ease-in-out infinite;
+  /* Preserve size/color from style.css — only override animation */
+}
+
+.radar-dot {
+  animation: pw-radarRing 2.0s ease-in-out infinite;
+}
+
+.ticker-live-dot {
+  animation: pw-dotRing 1.8s ease-in-out infinite;
+}
+
+
+/* ==========================================================================
+   9. SKELETON SHIMMER UTILITY
+   Usage: <div class="skeleton" style="width:200px;height:16px;"></div>
+   ========================================================================== */
+
+.skeleton {
+  display: inline-block;
+  border-radius: var(--radius-sm, 6px);
+  background: linear-gradient(
+    90deg,
+    var(--bg-surface, #121927) 25%,
+    var(--bg-surface-elevated, #151e2e) 50%,
+    var(--bg-surface, #121927) 75%
+  );
+  background-size: 400px 100%;
+  animation: pw-skeletonShimmer 1.6s ease-in-out infinite;
+  color: transparent;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Text-row skeleton helpers */
+.skeleton-line {
+  height: 12px;
+  border-radius: var(--radius-full, 9999px);
+  margin-bottom: 8px;
+}
+
+.skeleton-line.short  { width: 40%; }
+.skeleton-line.medium { width: 65%; }
+.skeleton-line.full   { width: 100%; }
+
+/* Card skeleton */
+.skeleton-card {
+  height: 80px;
+  border-radius: var(--radius-lg, 12px);
+  border: 1px solid var(--line, rgba(255,255,255,0.08));
+}
+
+/* Light theme skeleton override */
+[data-theme="light"] .skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--bg-surface, #f1f5f9) 25%,
+    var(--bg-surface-elevated, #e2e8f0) 50%,
+    var(--bg-surface, #f1f5f9) 75%
+  );
+  background-size: 400px 100%;
+}
+
+
+/* ==========================================================================
+   10. BTN-LOADING STATE (bonus, referenced in header comment for app.js)
+   app.js: button.classList.add('btn-loading'); on async start,
+           button.classList.remove('btn-loading'); on complete.
+   ========================================================================== */
+
+.btn-loading {
+  pointer-events: none !important;
+  position: relative;
+  overflow: hidden;
+  opacity: 0.75;
+}
+
+.btn-loading::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255,255,255,0.12) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: pw-shimmer 1.2s linear infinite;
+}
+
+
+/* ==========================================================================
+   11. FOCUS STATES — global crisp keyboard navigation ring
+   ========================================================================== */
+
+/* Generic focus-visible for all interactive elements */
+:focus-visible {
+  outline: 2px solid var(--teal, #10b981);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs, 4px);
+  transition: outline-offset 0.1s ease;
+}
+
+/* Buttons: inset ring (no layout shift) */
+.button:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--bg-app, #090d13),
+    0 0 0 4px var(--teal, #10b981);
+}
+
+/* Nav buttons */
+aside.sidebar nav button.nav:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--bg-sidebar, #0b111a),
+    0 0 0 4px var(--teal, #10b981);
+}
+
+
+/* ==========================================================================
+   12. SUBTLE INTERACTIVE ELEMENTS
+   ========================================================================== */
+
+/* FAQ accordion chevron rotation */
+.faq-item[open] .faq-chevron {
+  transform: rotate(180deg);
+}
+
+.faq-chevron {
+  display: inline-block;
+  transition: transform 0.2s var(--ease-spring, cubic-bezier(0.16,1,0.3,1));
+  transform-origin: center;
+}
+
+/* Advanced accordion arrow */
+.accordion-arrow {
+  transition: transform 0.2s var(--ease-spring, cubic-bezier(0.16,1,0.3,1));
+  transform-origin: center;
+}
+
+.advanced-accordion[open] .accordion-arrow {
+  transform: rotate(180deg);
+}
+
+/* Scenario tag shimmer on active */
+.scenario-card.active .scenario-tag {
+  box-shadow: 0 0 8px var(--teal-glow, rgba(16,185,129,0.24));
+  transition: box-shadow 0.3s ease;
+}
+
+/* Gauge fill smooth transition (already in style.css, reinforce will-change) */
+.gauge-fill {
+  will-change: stroke-dashoffset;
+  transition: stroke-dashoffset 0.45s var(--ease-spring, cubic-bezier(0.16,1,0.3,1));
+}
+
+/* Progress bar breathing glow when scanning */
+#progress-bar {
+  transition: width 0.32s ease;
+  will-change: width;
+}
+
+.card.monitor.is-scanning #progress-bar {
+  animation: pw-shimmer 2s linear infinite;
+  background: linear-gradient(
+    90deg,
+    var(--teal, #10b981) 0%,
+    var(--cyan, #06b6d4) 50%,
+    var(--teal, #10b981) 100%
+  );
+  background-size: 200% 100%;
+}
+
+/* Toggle switch smooth transition */
+.toggle-switch-slider {
+  transition:
+    background    0.2s ease,
+    box-shadow    0.2s ease;
+}
+
+/* Region chips hover */
+.region-chip {
+  transition:
+    background    0.15s ease,
+    border-color  0.15s ease,
+    color         0.15s ease,
+    transform     0.15s var(--ease-spring, cubic-bezier(0.16,1,0.3,1));
+}
+
+.region-chip:hover {
+  transform: translateY(-1px);
+}
+
+.region-chip:active {
+  transform: scale(0.96);
+  transition-duration: 0.08s;
+}
+
+/* Filter chips in results toolbar */
+.results-tb-filter-chips .filter-chip {
+  transition:
+    background    0.15s ease,
+    border-color  0.15s ease,
+    color         0.15s ease,
+    box-shadow    0.15s ease,
+    transform     0.12s var(--ease-spring, cubic-bezier(0.16,1,0.3,1));
+}
+
+.results-tb-filter-chips .filter-chip:hover {
+  transform: translateY(-1px);
+}
+
+.results-tb-filter-chips .filter-chip:active {
+  transform: scale(0.95);
+}
+
+/* Table row hover transition smoother */
+.results-table tbody tr {
+  transition: background 0.12s ease;
+}
+
+/* Help card footer link arrow nudge */
+.help-card-link:hover .link-arrow {
+  animation: pw-iconNudge 0.32s var(--ease-spring, cubic-bezier(0.16,1,0.3,1)) forwards;
+}
+
+/* ── Bulk selection bar: scope controls stay usable with nothing selected ── */
+.floating-selection-bar.no-selection .selection-only { display: none; }
+
+/* ── Language menu (12 languages, lazy-loaded packs) ── */
+.lang-menu {
+  position: fixed;
+  z-index: var(--z-dropdown, 500);
+  min-width: 200px;
+  max-height: min(70vh, 480px);
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--bg-card, #131a26);
+  border: 1px solid var(--line-strong, rgba(255, 255, 255, 0.14));
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+  animation: langMenuIn 0.16s var(--ease-out, ease-out);
+}
+.lang-menu.hidden { display: none; }
+.lang-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink, #f8fafc);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.lang-menu-item:hover, .lang-menu-item:focus-visible {
+  background: var(--teal-pale, rgba(52, 211, 153, 0.12));
+  outline: none;
+}
+.lang-menu-item.active {
+  background: var(--teal-pale, rgba(52, 211, 153, 0.14));
+  color: var(--teal, #34d399);
+  font-weight: 600;
+}
+.lang-menu-item.active::after { content: '✓'; }
+.lang-menu-code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  color: var(--muted, #8b9bb4);
+}
+@keyframes langMenuIn {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}

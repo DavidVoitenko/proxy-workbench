@@ -1,0 +1,535 @@
+<section class="page" id="page-help">
+      <div class="help-hero-banner">
+        <div class="help-hero-content">
+          <div class="help-hero-badge">
+            <span class="sparkle-icon">✨</span>
+            <span data-i18n="help.eyebrow">QUICK START · USER GUIDE</span>
+          </div>
+          <h1 class="help-hero-title" data-i18n="help.title">From a list to working proxies</h1>
+          <p class="help-hero-lead" data-i18n="help.lead">Configure once. Come back to checks and results in this window.</p>
+          <div class="help-hero-actions">
+            <button type="button" class="button primary help-action-btn" data-go="scan">
+              <span class="btn-icon">🚀</span>
+              <span data-i18n="help.btnScan">Start proxy search</span>
+            </button>
+            <button type="button" class="button light help-action-btn" data-go="gateway">
+              <span class="btn-icon">🔄</span>
+              <span data-i18n="help.btnGateway">Local Gateway</span>
+            </button>
+            <button type="button" class="button light help-action-btn" data-go="mobile">
+              <span class="btn-icon">📱</span>
+              <span data-i18n="help.btnMobile">Mobile &amp; Clients</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <section class="card" id="version-settings"></section>
+      <section class="card" id="issue-report" data-tool-destination
+               data-i18n-aria-label="workspace.issue.title" aria-label="Report a problem"></section>
+      <section class="card" id="client-examples"></section>
+
+      <!-- Interactive 4-Step Pipeline -->
+      <div class="help-pipeline-card card">
+        <div class="pipeline-header">
+          <div class="pipeline-header-title">
+            <span class="pipeline-badge" data-i18n="help.pipelineBadge">WORKFLOW</span>
+            <span class="pipeline-title" data-i18n="help.flowTitle">How it works: 4 simple steps</span>
+          </div>
+          <span class="pipeline-sub" data-i18n="help.flowSubtitle">Automatic pipeline from discovery to connection</span>
+        </div>
+        <div class="pipeline-steps">
+          <div class="pipeline-step-item" data-go="sources" role="button" tabindex="0">
+            <div class="pipeline-step-top">
+              <span class="pipeline-step-badge">1</span>
+              <span class="pipeline-step-icon">📥</span>
+            </div>
+            <strong data-i18n="help.flow1">1. Collection</strong>
+            <span data-i18n="help.flow1Desc">Thousands of free proxies</span>
+            <span class="pipeline-arrow" aria-hidden="true">→</span>
+          </div>
+          <div class="pipeline-step-item" data-go="scan" role="button" tabindex="0">
+            <div class="pipeline-step-top">
+              <span class="pipeline-step-badge">2</span>
+              <span class="pipeline-step-icon">🎯</span>
+            </div>
+            <strong data-i18n="help.flow2">2. Your Services</strong>
+            <span data-i18n="help.flow2Desc">YouTube, Telegram, API</span>
+            <span class="pipeline-arrow" aria-hidden="true">→</span>
+          </div>
+          <div class="pipeline-step-item" data-go="scan" role="button" tabindex="0">
+            <div class="pipeline-step-top">
+              <span class="pipeline-step-badge">3</span>
+              <span class="pipeline-step-icon">⚡</span>
+            </div>
+            <strong data-i18n="help.flow3">3. Smart Check</strong>
+            <span data-i18n="help.flow3Desc">Speed, ping, DNSBL clean</span>
+            <span class="pipeline-arrow" aria-hidden="true">→</span>
+          </div>
+          <div class="pipeline-step-item" data-go="gateway" role="button" tabindex="0">
+            <div class="pipeline-step-top">
+              <span class="pipeline-step-badge">4</span>
+              <span class="pipeline-step-icon">🚀</span>
+            </div>
+            <strong data-i18n="help.flow4">4. Ready to Use</strong>
+            <span data-i18n="help.flow4Desc">1-click Gateway or export</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Rich Feature Cards -->
+      <div class="help-features-grid">
+        <section class="card help-feature-card">
+          <div class="help-card-head">
+            <div class="help-step-icon-wrap icon-cyan">🎯</div>
+            <span class="help-step-pill">01</span>
+          </div>
+          <h2 data-i18n="help.s1.title">Choose services</h2>
+          <p data-i18n="help.s1.p1">Enter the URL of every service you need. A proxy is selected only if it works with all of them. Code 200 is a normal successful response; for APIs that use other codes, specify your own.</p>
+          <p class="help-subtext" data-i18n="help.s1.p2">To guard against placeholder pages, specify text that must appear in the response. Redirects are not followed: use the final URL.</p>
+          <ul class="help-checklist">
+            <li>
+              <span class="check-icon">✓</span>
+              <span data-i18n="help.s1.bullet1">Preconfigured presets for popular services in 1 click</span>
+            </li>
+            <li>
+              <span class="check-icon">✓</span>
+              <span data-i18n="help.s1.bullet2">HTTP 200 response &amp; content verification</span>
+            </li>
+            <li>
+              <span class="check-icon">✓</span>
+              <span data-i18n="help.s1.bullet3">Strict matching across all chosen targets</span>
+            </li>
+          </ul>
+          <div class="help-card-footer">
+            <button type="button" class="help-card-link" data-go="scan">
+              <span data-i18n="help.linkServices">Configure services</span>
+              <span class="link-arrow">→</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="card help-feature-card">
+          <div class="help-card-head">
+            <div class="help-step-icon-wrap icon-amber">⚡</div>
+            <span class="help-step-pill">02</span>
+          </div>
+          <h2 data-i18n="help.s2.title">Smart testing &amp; speed</h2>
+          <p data-i18n="help.s2.p1">Checks stability and latency with repeated requests. Filters out proxies that drop connections or respond too slowly.</p>
+          <p class="help-subtext" data-i18n="help.s2.p2">You can also specify a speed test URL to measure real download throughput in Mbit/s for smooth video streaming.</p>
+          <ul class="help-checklist">
+            <li>
+              <span class="check-icon">✓</span>
+              <span data-i18n="help.s2.bullet1">Latency measurement in milliseconds (ms)</span>
+            </li>
+            <li>
+              <span class="check-icon">✓</span>
+              <span data-i18n="help.s2.bullet2">Multiple attempts to filter out unstable proxies</span>
+            </li>
+            <li>
+              <span class="check-icon">✓</span>
+              <span data-i18n="help.s2.bullet3">Real throughput test in Mbit/s</span>
+            </li>
+          </ul>
+          <div class="help-card-footer">
+            <button type="button" class="help-card-link" data-go="scan">
+              <span data-i18n="help.linkCheck">Adjust parameters</span>
+              <span class="link-arrow">→</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="card help-feature-card">
+          <div class="help-card-head">
+            <div class="help-step-icon-wrap icon-emerald">🛡️</div>
+            <span class="help-step-pill">03</span>
+          </div>
+          <h2 data-i18n="help.s3.title">Cleanliness &amp; privacy</h2>
+          <p data-i18n="help.s3.p1">The local denylist matches IPs and subnets. Real-time DNSBL checks verify that proxies are not listed on public spam blacklists.</p>
+          <p class="help-subtext" data-i18n="help.s3.p2">Optional anonymity judge detects whether proxies hide your real IP (Transparent, Anonymous or Elite).</p>
+          <ul class="help-checklist">
+            <li>
+              <span class="check-icon">✓</span>
+              <span data-i18n="help.s3.bullet1">DNSBL real-time spam blacklist checks</span>
+            </li>
+            <li>
+              <span class="check-icon">✓</span>
+              <span data-i18n="help.s3.bullet2">Anonymity level rating (Elite / Anonymous)</span>
+            </li>
+            <li>
+              <span class="check-icon">✓</span>
+              <span data-i18n="help.s3.bullet3">Local subnet and IP denylist filter</span>
+            </li>
+          </ul>
+          <div class="help-card-footer">
+            <button type="button" class="help-card-link" data-go="scan">
+              <span data-i18n="help.linkDenylist">Manage denylist</span>
+              <span class="link-arrow">→</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="card help-feature-card">
+          <div class="help-card-head">
+            <div class="help-step-icon-wrap icon-purple">🔄</div>
+            <span class="help-step-pill">04</span>
+          </div>
+          <h2 data-i18n="help.s4.title">1-Click connection &amp; export</h2>
+          <p data-i18n="help.s4.p1">Sort by speed (lowest latency first) or by quality (balanced stability and speed). Export to TXT, CSV, JSON, PAC or Clash.</p>
+          <p class="help-subtext" data-i18n="help.s4.p2">Or enable the Local Rotating Gateway (127.0.0.1:8899): configure it once in Telegram or your browser, and it rotates working proxies automatically!</p>
+          <ul class="help-checklist">
+            <li>
+              <span class="check-icon">✓</span>
+              <span data-i18n="help.s4.bullet1">Rotating gateway 127.0.0.1:8899</span>
+            </li>
+            <li>
+              <span class="check-icon">✓</span>
+              <span data-i18n="help.s4.bullet2">Instant Telegram &amp; browser connection</span>
+            </li>
+            <li>
+              <span class="check-icon">✓</span>
+              <span data-i18n="help.s4.bullet3">Exports to TXT, CSV, JSON, PAC, Clash, Sing-Box</span>
+            </li>
+          </ul>
+          <div class="help-card-footer">
+            <button type="button" class="help-card-link" data-go="gateway">
+              <span data-i18n="help.linkGateway">Open Gateway</span>
+              <span class="link-arrow">→</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- FAQ Section -->
+      <section class="card help-faq-card">
+        <div class="faq-header">
+          <div>
+            <span class="faq-badge">FAQ</span>
+            <h2 class="faq-title" data-i18n="help.faqTitle">Frequently Asked Questions</h2>
+            <p class="faq-subtitle" data-i18n="help.faqSubtitle">Everything you need to know about proxies and privacy</p>
+          </div>
+        </div>
+        <div class="faq-accordion">
+          <details class="faq-item" open>
+            <summary class="faq-question">
+              <span class="faq-q-text" data-i18n="help.faq1Q">What is a proxy and why do I need it?</span>
+              <span class="faq-chevron" aria-hidden="true">▾</span>
+            </summary>
+            <div class="faq-answer">
+              <p data-i18n="help.faq1A">A proxy acts as an intermediary between your device and the internet. Websites see the proxy's IP address instead of your real IP, allowing you to bypass regional restrictions, access blocked services, and protect your privacy.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary class="faq-question">
+              <span class="faq-q-text" data-i18n="help.faq2Q">What is the difference between HTTP and SOCKS5?</span>
+              <span class="faq-chevron" aria-hidden="true">▾</span>
+            </summary>
+            <div class="faq-answer">
+              <p data-i18n="help.faq2A">HTTP/HTTPS proxies are designed for web browsers and websites. SOCKS5 handles TCP streams and DNS through the proxy. This local gateway does not implement SOCKS5 UDP ASSOCIATE, Telegram calls and games that require UDP are not supported here.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary class="faq-question">
+              <span class="faq-q-text" data-i18n="help.faq3Q">Why do free proxies stop working after some time?</span>
+              <span class="faq-chevron" aria-hidden="true">▾</span>
+            </summary>
+            <div class="faq-answer">
+              <p data-i18n="help.faq3A">Public proxies are hosted on servers worldwide and can be overloaded or restarted. Proxy Workbench includes an automatic Keep-Fresh (Watch) mode that continually re-checks working proxies every few minutes in the background, keeping your pool 100% active!</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary class="faq-question">
+              <span class="faq-q-text" data-i18n="help.faq4Q">How does the Local Rotating Gateway (127.0.0.1:8899) work?</span>
+              <span class="faq-chevron" aria-hidden="true">▾</span>
+            </summary>
+            <div class="faq-answer">
+              <p data-i18n="help.faq4A">Instead of copying dozens of proxy addresses manually into your apps, you configure only one address: 127.0.0.1:8899. The gateway automatically routes each new connection through the best verified proxy, instantly switching if any proxy drops.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary class="faq-question">
+              <span class="faq-q-text" data-i18n="help.faq5Q">Where is my data stored and is it private?</span>
+              <span class="faq-chevron" aria-hidden="true">▾</span>
+            </summary>
+            <div class="faq-answer">
+              <p data-i18n="help.faq5A">100% of your data, history, and settings are stored locally on your own computer in the data/ folder. The application is completely offline-first, has no tracking, no cloud telemetry, and sends no personal data anywhere.</p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- Balanced 2-Column Storage & Maintenance Section -->
+      <div class="help-storage-grid">
+        <section class="card help-storage-card">
+          <div class="storage-card-head">
+            <span class="storage-icon">💾</span>
+            <div>
+              <h2 data-i18n="help.manageSettings">Settings Management</h2>
+              <p data-i18n="help.manageSettingsDesc">Transfer check settings or saved Results filters and columns in separate JSON files.</p>
+            </div>
+          </div>
+          <div class="button-row storage-btn-row">
+            <button class="button light" id="export-settings" data-action="export-settings" data-i18n="settings.export">Save settings to a file</button>
+            <button type="button" class="button light" id="export-views" data-action="export-views" data-tool-destination data-i18n="views.export">Export saved views</button>
+            <button type="button" class="button light" id="open-settings-import" data-tool-destination
+                    data-i18n="settings.import" data-i18n-title="settings.importHint"
+                    data-tool-aliases="settings.importHint settings.importPreviewApply views.importPreviewApply"
+                    title="Review changes before importing settings or saved views from a JSON file.">Import settings or views</button>
+            <input type="file" id="import-settings" aria-labelledby="open-settings-import" data-action="import-settings" accept=".json,application/json" hidden>
+          </div>
+          <div class="maint-block" id="marks-transfer">
+            <h3 data-i18n="marksFile.title">Back up personal marks</h3>
+            <p class="hint" data-i18n="marksFile.warning">Database backups exclude personal marks. This JSON file contains addresses and tags in plain text. Keep it private.</p>
+            <label class="check-label">
+              <input id="marks-with-notes" type="checkbox" autocomplete="off">
+              <span data-i18n="marksFile.withNotes">Include note text in the file</span>
+            </label>
+            <div class="button-row storage-btn-row">
+              <button type="button" class="button light" id="marks-export" data-tool-destination data-i18n="marksFile.export">Save marks to JSON</button>
+              <button type="button" class="button light" id="marks-open" data-tool-destination data-i18n="marksFile.open">Restore marks</button>
+              <input type="file" id="marks-file" aria-labelledby="marks-open" accept=".json,application/json" hidden>
+            </div>
+            <p class="hint" role="status" id="marks-message"></p>
+          </div>
+        </section>
+
+        <section class="card help-storage-card danger-zone">
+          <div class="storage-card-head">
+            <span class="storage-icon danger">🗑️</span>
+            <div>
+              <h2 data-i18n="help.manageData">Storage Maintenance</h2>
+              <p data-i18n="help.manageDataDesc">Clear checked candidates and cache while keeping your settings and custom denylist intact.</p>
+            </div>
+          </div>
+          <button class="button danger full" id="clear-data" data-action="clear-data" data-i18n="help.clear">Delete local results</button>
+          <p class="hint" data-i18n="help.clearHint">Deletes the database, profiles and exports but keeps settings and the denylist. Local results cannot be restored.</p>
+
+          <!-- What a cleanup removes, before it removes it -->
+          <div class="maint-block" id="cleanup-preview-box" hidden>
+            <h3 data-i18n="maint.previewTitle">What will be deleted</h3>
+            <div class="maint-list" id="cleanup-preview-list"></div>
+            <p class="hint" id="cleanup-preview-total"></p>
+            <div class="button-row">
+              <button class="button danger" id="cleanup-apply" data-i18n="maint.apply">Delete</button>
+              <button class="button light" id="cleanup-cancel" data-i18n="common.cancel">Cancel</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div id="workspace-panel" class="card"></div>
+      <section id="archive-panel"></section>
+
+      <!-- Retention, restore and the data folder: every one describes first -->
+      <section class="card" id="retention-card">
+        <div class="card-title">
+          <div class="geo-title-wrap">
+            <span class="code-editor-badge">RETENTION</span>
+            <h2 data-i18n="maint.retentionTitle">Keep only fresh measurements</h2>
+          </div>
+          <div class="catalog-head-meta">
+            <button class="button light" id="retention-preview" data-i18n="maint.preview">Preview</button>
+            <button class="button danger" id="retention-apply" data-i18n="maint.apply" disabled>Delete what the preview named</button>
+          </div>
+        </div>
+        <p class="hint" data-i18n="maint.retentionLead">Preview the measurements and results matching your settings. Cleanup also trims older source history according to separate per-source limits.</p>
+        <div class="field-grid">
+          <label>
+            <span data-i18n="maint.keepDays">Keep measurements newer than, days (0 = any age)</span>
+            <input id="retention-days" type="number" required value="7" min="0" max="3650">
+          </label>
+          <label>
+            <span data-i18n="maint.keepNewest">Keep the newest N rows (0 = no reserve)</span>
+            <input id="retention-keep" type="number" required value="0" min="0" max="1000000">
+          </label>
+          <label class="check-label">
+            <input type="checkbox" id="retention-protect">
+            <span data-i18n="maint.protectHistory">Only remove unreferenced measurements from the public archive. Keep results and source history.</span>
+          </label>
+          <label class="check-label">
+            <input type="checkbox" id="retention-expired" checked>
+            <span data-i18n="maint.expiredOnly">Delete results only after they expire</span>
+          </label>
+          <label class="check-label">
+            <input type="checkbox" id="retention-vacuum">
+            <span data-i18n="maint.vacuum">Compact the database file afterwards</span>
+          </label>
+        </div>
+        <div class="maint-block" id="retention-preview-box" hidden>
+          <div class="maint-list" id="retention-preview-list"></div>
+          <p class="hint" id="retention-preview-total"></p>
+        </div>
+      </section>
+
+      <section class="card" id="restore-card">
+        <div class="card-title">
+          <div class="geo-title-wrap">
+            <span class="code-editor-badge">RESTORE</span>
+            <h2 data-i18n="maint.restoreTitle">Restore a database into a new folder</h2>
+          </div>
+          <div class="catalog-head-meta">
+            <button class="button light" id="restore-preview" data-i18n="maint.preview">Preview</button>
+            <button class="button primary" id="restore-apply" data-i18n="maint.restore" disabled>Restore</button>
+          </div>
+        </div>
+        <p class="hint" data-i18n="maint.restoreLead">A restore never overwrites the folder you are working in: it writes a copy into a new, empty folder and leaves the current data exactly where it is. The copy goes through SQLite's own backup API, so a database with a write-ahead log is copied consistently.</p>
+        <div class="maint-block">
+          <div class="card-title">
+            <h3 id="backup-list-heading" tabindex="-1" data-i18n="maint.backupsTitle" data-tool-aliases="maint.backupCreate">Local database backups</h3>
+            <div class="catalog-head-meta">
+              <button type="button" class="button light" id="backup-refresh" data-i18n="common.refresh" aria-controls="restore-backup">Refresh</button>
+              <button type="button" class="button primary" id="backup-create" data-i18n="maint.backupCreate">Create backup</button>
+            </div>
+          </div>
+          <div class="field-grid">
+            <label>
+              <span data-i18n="maint.backupSource">Use a local backup as the source</span>
+              <select id="restore-backup" aria-describedby="backup-status" disabled>
+                <option value="" data-i18n="maint.backupChoose" selected disabled>Choose a backup</option>
+              </select>
+            </label>
+          </div>
+          <p class="hint" id="backup-status" role="status"></p>
+        </div>
+        <div class="field-grid">
+          <label>
+            <span data-i18n="maint.restoreSource">Source: a .sqlite3 file or a data folder</span>
+            <input id="restore-source" spellcheck="false" placeholder="/path/to/proxies.sqlite3">
+          </label>
+          <label>
+            <span data-i18n="maint.restoreTarget">Target: a new, empty folder</span>
+            <input id="restore-target" spellcheck="false" placeholder="/path/to/restored">
+          </label>
+        </div>
+        <div class="maint-block" id="restore-preview-box" hidden>
+          <div class="maint-list" id="restore-preview-list"></div>
+          <p class="hint" id="restore-preview-note"></p>
+        </div>
+
+        <div class="card-title section-heading-spaced">
+          <div class="geo-title-wrap">
+            <span class="code-editor-badge">DATA FOLDER</span>
+            <h3 data-i18n="maint.moveTitle">Move the data folder</h3>
+          </div>
+          <div class="catalog-head-meta">
+            <button class="button light" id="move-preview" data-i18n="maint.preview">Preview</button>
+            <button class="button primary" id="move-apply" data-i18n="maint.move" disabled>Move</button>
+          </div>
+        </div>
+        <p class="hint" data-i18n="maint.moveLead">Copy the database, settings, saved views and staged TXT files to an empty folder. The copy includes a verified database backup. This app keeps using the original folder. Personal vaults stay there.</p>
+        <div class="field-grid">
+          <label>
+            <span data-i18n="maint.moveTarget">New data folder</span>
+            <input id="move-target" spellcheck="false" placeholder="/path/to/new-data">
+          </label>
+        </div>
+        <div class="maint-block" id="move-preview-box" hidden>
+          <p class="hint" id="move-preview-note" role="status"></p>
+        </div>
+      </section>
+
+      <!-- Why there is nothing to show, and what to do about it -->
+      <section class="card catalog-card" id="diagnostics-card">
+        <div class="card-title">
+          <div class="geo-title-wrap">
+            <span class="code-editor-badge">DIAGNOSTICS</span>
+            <h2 id="diag-heading" tabindex="-1" data-i18n="diag.title">Why there is nothing to show</h2>
+          </div>
+          <div class="catalog-head-meta">
+            <button class="button light" id="diag-refresh" data-i18n="common.refresh">Refresh</button>
+          </div>
+        </div>
+        <p class="hint" data-i18n="diag.lead">One latest measurement per address in the selected profile, including addresses that did not reach the export. Table filters do not apply.</p>
+        <p id="diag-coverage" role="status" hidden></p>
+
+        <div id="diag-zero" class="diag-zero" hidden>
+          <div class="card-title section-heading-flat">
+            <div class="geo-title-wrap">
+              <span class="code-editor-badge">ZERO RESULT</span>
+              <strong id="diag-zero-code">—</strong>
+            </div>
+          </div>
+          <p class="hint" id="diag-zero-summary"></p>
+          <p class="diag-action" id="diag-zero-action"></p>
+        </div>
+
+        <div class="catalog-list" id="diag-funnel" role="table"
+             aria-label="Funnel: how many addresses entered each stage and what was lost">
+          <p class="hint" data-i18n="diag.loading">Reading the last run…</p>
+        </div>
+
+        <details class="advanced-accordion" id="diag-losses-box">
+          <summary data-i18n="diag.lossesTitle">Where addresses are lost, with an action for each reason</summary>
+          <div class="maint-list" id="diag-losses"></div>
+        </details>
+
+        <details class="advanced-accordion" id="diag-health-box">
+          <summary data-i18n="diag.healthTitle">Health of this installation</summary>
+          <div class="maint-list" id="diag-health"></div>
+        </details>
+
+        <div class="card-title section-heading-spaced">
+          <div class="geo-title-wrap">
+            <span class="code-editor-badge">BUNDLE</span>
+            <h3 data-i18n="diag.bundleTitle">Diagnostic package for a bug report</h3>
+          </div>
+          <div class="catalog-head-meta">
+            <button class="button light" id="diag-bundle" data-i18n="diag.bundlePreview">Preview</button>
+            <button class="button primary" id="diag-bundle-save" data-i18n="diag.bundleSave" disabled>Save</button>
+          </div>
+        </div>
+        <p class="hint" data-i18n="diag.bundleLead">The package holds versions, the check scope, the job state, the funnel counters and a sample of rows. Passwords, tokens and authorization headers are replaced with “***”, and the finished text is swept against the live secrets of this process before anything is written. You can delete anything in the preview before saving; the file is written into the data folder and sent nowhere.</p>
+        <div class="field-grid">
+          <label>
+            <span data-i18n="diag.bundleName">File name</span>
+            <input id="diag-bundle-name" spellcheck="false" value="diagnostic.json" maxlength="80">
+          </label>
+        </div>
+        <div class="maint-block" id="diag-bundle-box" hidden>
+          <label class="check-label">
+            <input type="checkbox" id="diag-bundle-edit">
+            <span data-i18n="diag.bundleEdit">Let me remove lines before saving</span>
+          </label>
+          <label class="check-label" for="diag-bundle-text" hidden id="diag-bundle-text-label">
+            <span data-i18n="diag.bundleText">Package text, editable</span>
+          </label>
+          <textarea id="diag-bundle-text" class="code-editor-input" rows="14" spellcheck="false"
+                    aria-labelledby="diag-bundle-text-label" hidden></textarea>
+          <p class="hint" id="diag-bundle-note"></p>
+        </div>
+      </section>
+
+      <!-- The background layer: menu bar, one instance, login item, sleep/wake -->
+      <section class="card catalog-card" id="desktop-card">
+        <div class="card-title">
+          <div class="geo-title-wrap">
+            <span class="code-editor-badge">BACKGROUND</span>
+            <h2 data-i18n="desk.title">The background layer</h2>
+          </div>
+          <div class="catalog-head-meta">
+            <span id="desk-badge" class="badge subtle">—</span>
+            <button class="button light" id="desk-refresh" data-i18n="common.refresh">Refresh</button>
+          </div>
+        </div>
+        <p class="hint" data-i18n="desk.lead">The menu bar, the single instance, start at login and sleep/wake live in the background layer, not in this page. What it did is written to its own journal and shown here.</p>
+        <div class="field-grid">
+          <label>
+            <span data-i18n="desk.autostart">Start at login</span>
+            <select id="desk-autostart" data-i18n-aria-label="desk.autostart" aria-label="Start at login"></select>
+          </label>
+          <div class="align-end">
+            <button class="button light" id="desk-autostart-apply" data-i18n="desk.autostartApply">Apply</button>
+          </div>
+        </div>
+        <p class="hint" id="desk-autostart-note"></p>
+        <div class="maint-list" id="desk-state"></div>
+        <details class="advanced-accordion" id="desk-journal-box">
+          <summary data-i18n="desk.journalTitle">Journal of the background layer</summary>
+          <div class="maint-list" id="desk-journal"></div>
+        </details>
+      </section>
+    </section>

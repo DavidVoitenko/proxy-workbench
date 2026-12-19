@@ -1,0 +1,1446 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   4. PREFERS-REDUCED-MOTION SAFETY CONTRACT
+   Strictly complies with motion reduction guidelines without sacrificing
+   content readability or functionality.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@media (prefers-reduced-motion: reduce) {
+  #page-scan #start.mission-btn-start,
+  #page-scan .mission-btn-start,
+  #page-scan #start.mission-btn-start::after,
+  #page-scan .mission-btn-start::after,
+  .floating-selection-bar,
+  #selection-action-bar,
+  .view-tab,
+  .filter-chip,
+  .scenario-card,
+  .connect-step,
+  .target {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+
+/* ═══════ m3-tablet.css ═══════ */
+/* ==========================================================================
+   PROXY WORKBENCH — TABLET RESPONSIVE SYSTEM (m3-tablet.css)
+   Linear / Raycast / Arc / Vercel Precision Craftsmanship · Dark Theme Hero Tier
+   Intermediate Layout Engine for the 680px - 1100px Tablet Band
+   Awwwards-Level Production CSS · Vanilla Architecture · Zero Blowouts
+
+   DELIVERABLE: /tmp/pw-design/final/m3-tablet.css
+
+   SELECTOR VERIFICATION MANIFEST:
+   - aside.sidebar                               → index.html:39, style.css:377, 5723, 14216
+   - aside.sidebar .brand, .brand                → index.html:40, style.css:392, 5842, 14230
+   - .brand-icon                                 → index.html:41, style.css:411, 14240
+   - .brand-icon svg                             → index.html:42, style.css:412
+   - .brand span                                 → index.html:46, style.css:392, 14276
+   - .brand b                                    → index.html:46, style.css:404, 14293
+   - aside.sidebar .nav-label, .nav-label        → index.html:49, style.css:423, 5846, 14318
+   - aside.sidebar nav                           → index.html:50, style.css:432, 5850, 14331
+   - aside.sidebar nav button.nav                → index.html:51, style.css:439, 5859, 14339
+   - aside.sidebar nav button.nav svg            → index.html:53, style.css:458, 14373
+   - aside.sidebar nav button.nav span           → index.html:52, style.css:5868, 14366
+   - aside.sidebar nav button.nav span[data-i18n]→ index.html:62, 72, 85, 95, 106, 118, 131, 143
+   - aside.sidebar nav button.nav small          → index.html:73, 119, 132, style.css:476, 14455
+   - aside.sidebar nav button.nav.active         → index.html:51, style.css:468, 14400
+   - aside.sidebar .sidebar-bottom               → index.html:147, style.css:494, 5872, 14476
+   - .sidebar-status, .sidebar-status .dot       → index.html:148, style.css:502
+   - .sidebar-lang-box, .sidebar-lang-btn        → index.html:153-154, style.css:517, 521
+   - #sidebar-lang-toggle, #sidebar-lang-label   → index.html:154, 156, app.js:2718, 7002
+   - main                                        → index.html:162, style.css:546, 5727, 14210
+   - header                                      → index.html:163, style.css:555, 5732, 14517
+   - .breadcrumb, .breadcrumb b                  → index.html:164, style.css:572, 14536
+   - .header-actions                             → index.html:169, style.css:585, 5886, 14567
+   - #theme-toggle, #lang-toggle                 → index.html:170, 171, style.css:589
+   - .local-badge, .local-badge .dot             → index.html:172, style.css:599, 14623
+   - .workspace-grid                             → index.html:246, style.css:1702, 5704, 5738, 5788, 6109, 16149
+   - .configuration, .compact-config-flow        → index.html:248, style.css:326, 6120
+   - .monitor-column                             → index.html:648, style.css:2076, 5800, 6822, 16170
+   - .card.monitor, .monitor                     → index.html:649, style.css:6833, 15084
+   - .monitor-title, .monitor-heading-left       → index.html:650-651, style.css:6845
+   - .radial-gauge-container, .radial-gauge-wrap → index.html:659-660, style.css:6857, 15084
+   - .radial-gauge-svg, .gauge-bg, .gauge-fill   → index.html:661-663, style.css:6868
+   - .gauge-percent, .gauge-caption              → index.html:666-667, style.css:6883, 15086
+   - .progress-number, .progress-track           → index.html:672, 676, style.css:2090, 6898
+   - .progress-meta, #progress-text, #percent    → index.html:680-682, style.css:6905
+   - .metrics.metrics-grid, .metric-card         → index.html:685, 686, style.css:6912, 15086
+   - .metric-header, .metric-value               → index.html:687, 691, style.css:6920
+   - .source-summary, .live-passed               → index.html:702, 710, style.css:6928, 15088
+   - #start.mission-btn-start, .arrow-icon       → index.html:718, style.css:6934, 15089
+   - .secondary-btn-row, #resume, #stop          → index.html:723-725, style.css:6945, 15090
+   - .recheck-actions-row, .recheck-btn          → index.html:728-732, style.css:6955
+   - #targets, .target, .target-main-row         → app.js:3934-3935, style.css:6263, 15122, 15135, 15168
+   - .target-icon, .target-name-input            → app.js:3936-3937, style.css:15177, 15204
+   - .target-url-group, .target-proto-select     → app.js:3939-3940, style.css:15233
+   - .target-url-input, .target-col-method       → app.js:3944-3947, style.css:15255
+   - .target-col-status, .target-remove-btn      → app.js:3954-3963, style.css:15265, 15280
+   - .scenarios-grid, .scenario-card             → index.html:201-240, style.css:1460, 1637, 5742
+   - .scenario-meta, .scenario-tag               → index.html:204, 207, style.css:1645
+   - .field-grid, .clean-field-grid              → index.html:312, 363, 505, style.css:1348, 1520, 16178
+   - .cleanliness-grid, .clean-pane              → index.html:602, 604, style.css:1520, 6704
+   - .two-columns                                → index.html:1416, style.css:5760
+   - .mobile-grid, .guide-steps-grid             → index.html:1300, 1379, style.css:3944, 5764
+   - .gw-center-split, .gateway-tabs-wrap        → index.html:1179, 1181, style.css:3605, 5770, 7888
+   - .help-features-grid, .help-storage-grid     → index.html:2109, 2294, style.css:4500, 4764, 5773
+   - .pipeline-steps, .pipeline-step-item        → index.html:2069-2100, style.css:4421, 5768
+   - .results-compact-header, .view-tabs         → index.html:785, 791, style.css:2636, 8117
+   - .view-tab, .view-tab.active, .view-count    → index.html:792-796, style.css:8126, 8145, 8157
+   - .results-compact-toolbar                    → index.html:816, style.css:5750, 5814
+   - .results-tb-row-1, .results-tb-row-2        → index.html:818, 903, style.css:5792
+   - .filter-chip, .download-chip, #export       → index.html:827, 885, 886, style.css:5754
+   - .table-focus-card, .table-wrap              → index.html:1043-1044, style.css:3124, 5715, 7573
+   - .results-table, thead th, tbody td          → index.html:1045-1065, style.css:3129, 7578
+   - th.th-check, td.td-check, th.th-num         → index.html:1048-1049, style.css:7616, 7637
+   - .pagination, .compact-pagination, .nav-page-btn → index.html:1079-1085, style.css:3377
+   ========================================================================== */
+
+@media (min-width: 681px) and (max-width: 1100px) {
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+     1. GLOBAL TYPOGRAPHY & RESET CONTRACT (Floor >= 11px, Body 13px)
+     ═══════════════════════════════════════════════════════════════════════════ */
+
+  html,
+  body {
+    font-size: 13px !important;
+    line-height: 1.45 !important;
+    -webkit-text-size-adjust: 100% !important;
+    text-size-adjust: 100% !important;
+  }
+
+  h1,
+  .page-heading h1 {
+    font-size: 20px !important;
+    line-height: 1.25 !important;
+    letter-spacing: -0.02em !important;
+    margin: 0 0 4px 0 !important;
+  }
+
+  h2,
+  .card h2,
+  .section-title {
+    font-size: 15px !important;
+    line-height: 1.3 !important;
+    letter-spacing: -0.01em !important;
+  }
+
+  h3 {
+    font-size: 13px !important;
+    line-height: 1.35 !important;
+  }
+
+  p,
+  .lead,
+  .page-heading p {
+    font-size: 13px !important;
+    line-height: 1.45 !important;
+  }
+
+  /* Strict typography floor: eliminate fractional and < 11px fonts */
+  .eyebrow,
+  .badge,
+  .chip,
+  .tag,
+  .unit-badge,
+  .line-count-badge,
+  .code-editor-badge,
+  .scenarios-sub,
+  .scenario-tag,
+  .stat-label,
+  .nav-count,
+  #nav-count,
+  #nav-pool-count,
+  #nav-key-count,
+  .results-scope-hint,
+  .export-note,
+  .hint,
+  small,
+  .tb-mini-field,
+  .filter-chip,
+  .download-chip,
+  .results-table thead th,
+  .gauge-caption,
+  .mac-terminal-badge,
+  .country-count-label,
+  .regions-label,
+  .region-chip,
+  .breadcrumb,
+  .local-badge,
+  .status-badge {
+    font-size: 11px !important;
+  }
+
+  input,
+  select,
+  textarea,
+  button,
+  .button,
+  .mono-input,
+  .compact-select,
+  .compact-input {
+    font-size: 12px !important;
+  }
+
+  code,
+  pre,
+  .mono,
+  .code-editor-input,
+  .mono-textarea {
+    font-size: 12px !important;
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace) !important;
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+     2. SLIM ICON RAIL SIDEBAR (64px) & FLOATING OBSIDIAN TOOLTIPS
+     ═══════════════════════════════════════════════════════════════════════════ */
+
+  aside.sidebar {
+    position: fixed !important;
+    inset: 0 auto 0 0 !important;
+    width: 64px !important;
+    min-width: 64px !important;
+    max-width: 64px !important;
+    height: 100vh !important;
+    padding: 14px 8px !important;
+    padding-left: max(8px, env(safe-area-inset-left, 8px)) !important;
+    background: var(--bg-sidebar, #0b111a) !important;
+    border-right: 1px solid var(--line, rgba(255, 255, 255, 0.08)) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+    z-index: 50 !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Fallback scroll for short tablet screens */
+  @media (max-height: 520px) {
+    aside.sidebar {
+      overflow-y: auto !important;
+      overflow-x: clip !important;
+    }
+  }
+
+  /* Compact centered brand mark */
+  .brand {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 0 12px 0 !important;
+    margin: 0 auto !important;
+    width: 48px !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    text-decoration: none !important;
+    box-sizing: border-box !important;
+  }
+
+  .brand > span:not(.brand-icon) {
+    display: none !important;
+  }
+
+  .brand-icon {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    border-radius: var(--radius-sm, 6px) !important;
+    background: var(--teal-pale, rgba(52, 211, 153, 0.12)) !important;
+    border: 1px solid var(--teal-border, rgba(52, 211, 153, 0.28)) !important;
+    color: var(--teal, #34d399) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Subtle horizontal divider replacing text label */
+  .nav-label {
+    display: block !important;
+    width: 28px !important;
+    height: 1px !important;
+    min-height: 1px !important;
+    margin: 6px auto 10px auto !important;
+    padding: 0 !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
+    color: transparent !important;
+    text-indent: -9999px !important;
+    background: var(--line, rgba(255, 255, 255, 0.08)) !important;
+    border: none !important;
+    overflow: hidden !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Nav container */
+  aside.sidebar nav {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 6px !important;
+    width: 100% !important;
+    flex: 1 1 auto !important;
+  }
+
+  /* 44px Touch Target Icon Rail Item */
+  aside.sidebar nav button.nav {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    position: relative !important;
+    width: 48px !important;
+    height: 44px !important;
+    min-width: 48px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: var(--radius-md, 8px) !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: var(--muted, #8b9bb4) !important;
+    cursor: pointer !important;
+    box-sizing: border-box !important;
+    transition: opacity 150ms ease, box-shadow 150ms ease, transform 150ms ease !important;
+  }
+
+  aside.sidebar nav button.nav:hover {
+    background: var(--bg-surface-elevated, #162030) !important;
+    color: var(--ink, #f8fafc) !important;
+    border-color: var(--line, rgba(255, 255, 255, 0.08)) !important;
+    transform: translateY(-1px) !important;
+  }
+
+  aside.sidebar nav button.nav:active {
+    transform: scale(0.96) !important;
+  }
+
+  /* Active state with signature emerald glow & pill highlight */
+  aside.sidebar nav button.nav.active {
+    background: linear-gradient(135deg, rgba(52, 211, 153, 0.18) 0%, rgba(16, 185, 129, 0.06) 100%) !important;
+    border-color: var(--teal-border, rgba(52, 211, 153, 0.32)) !important;
+    color: var(--teal, #34d399) !important;
+    box-shadow: 0 0 14px rgba(52, 211, 153, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  }
+
+  aside.sidebar nav button.nav.active::before {
+    content: "" !important;
+    position: absolute !important;
+    left: 2px !important;
+    top: 10px !important;
+    bottom: 10px !important;
+    width: 3px !important;
+    border-radius: var(--radius-full, 9999px) !important;
+    background: var(--teal, #34d399) !important;
+    box-shadow: 0 0 8px var(--teal, #34d399) !important;
+  }
+
+  aside.sidebar nav button.nav svg {
+    width: 20px !important;
+    height: 20px !important;
+    flex-shrink: 0 !important;
+    stroke: currentColor !important;
+  }
+
+  /* Tooltip for Icon Rail (Pure CSS, transforms & opacity only) */
+  aside.sidebar nav button.nav > span[data-i18n] {
+    position: absolute !important;
+    left: calc(100% + 12px) !important;
+    top: 50% !important;
+    transform: translateY(-50%) translateX(-4px) !important;
+    background: var(--bg-surface-elevated, #162030) !important;
+    color: var(--ink, #f8fafc) !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.02em !important;
+    white-space: nowrap !important;
+    padding: 6px 11px !important;
+    border-radius: var(--radius-sm, 6px) !important;
+    border: 1px solid var(--border-soft, rgba(255, 255, 255, 0.12)) !important;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.25) !important;
+    pointer-events: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    transition: opacity 150ms ease, transform 150ms ease, visibility 150ms ease !important;
+    z-index: 100 !important;
+  }
+
+  /* Tooltip pointer arrow */
+  aside.sidebar nav button.nav > span[data-i18n]::before {
+    content: "" !important;
+    position: absolute !important;
+    right: 100% !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    border: 5px solid transparent !important;
+    border-right-color: var(--border-soft, rgba(255, 255, 255, 0.12)) !important;
+  }
+
+  aside.sidebar nav button.nav > span[data-i18n]::after {
+    content: "" !important;
+    position: absolute !important;
+    right: calc(100% - 1.5px) !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    border: 4px solid transparent !important;
+    border-right-color: var(--bg-surface-elevated, #162030) !important;
+  }
+
+  aside.sidebar nav button.nav:hover > span[data-i18n],
+  aside.sidebar nav button.nav:focus-visible > span[data-i18n] {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: translateY(-50%) translateX(0) !important;
+  }
+
+  /* Badge counters pinned directly on icon rail button */
+  aside.sidebar nav button.nav small {
+    position: absolute !important;
+    top: 2px !important;
+    right: 2px !important;
+    margin: 0 !important;
+    padding: 0 4px !important;
+    min-width: 16px !important;
+    height: 16px !important;
+    line-height: 14px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    border-radius: var(--radius-full, 9999px) !important;
+    background: var(--bg-surface-elevated, #162030) !important;
+    color: var(--muted, #8b9bb4) !important;
+    border: 1px solid var(--line-strong, rgba(255, 255, 255, 0.16)) !important;
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  aside.sidebar nav button.nav small.has-results {
+    background: var(--teal, #34d399) !important;
+    color: #090d13 !important;
+    border-color: var(--teal, #34d399) !important;
+    box-shadow: 0 0 8px rgba(52, 211, 153, 0.4) !important;
+  }
+
+  /* Sidebar bottom footer */
+  .sidebar-bottom {
+    width: 100% !important;
+    border-top: 1px solid var(--line, rgba(255, 255, 255, 0.08)) !important;
+    padding-top: 10px !important;
+    margin-top: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .sidebar-status {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 44px !important;
+    height: 24px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .sidebar-status span[data-i18n] {
+    display: none !important;
+  }
+
+  .sidebar-status .dot {
+    margin: 0 !important;
+  }
+
+  .sidebar-bottom p {
+    display: none !important;
+  }
+
+  .sidebar-lang-box {
+    width: 100% !important;
+    display: flex !important;
+    justify-content: center !important;
+    margin: 0 !important;
+  }
+
+  .sidebar-lang-btn {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: var(--bg-surface, #131a26) !important;
+    border: 1px solid var(--line, rgba(255, 255, 255, 0.08)) !important;
+    border-radius: var(--radius-sm, 6px) !important;
+    color: var(--muted, #8b9bb4) !important;
+    cursor: pointer !important;
+    transition: opacity 150ms ease, box-shadow 150ms ease, transform 150ms ease !important;
+  }
+
+  .sidebar-lang-btn:hover {
+    background: var(--bg-surface-elevated, #162030) !important;
+    color: var(--ink, #f8fafc) !important;
+    border-color: var(--line-strong, rgba(255, 255, 255, 0.16)) !important;
+    transform: translateY(-1px) !important;
+  }
+
+  .sidebar-lang-btn:active {
+    transform: scale(0.96) !important;
+  }
+
+  #sidebar-lang-label {
+    display: none !important;
+  }
+
+  .sidebar-lang-globe {
+    font-size: 16px !important;
+    line-height: 1 !important;
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+     3. MAIN APP SHELL & RESPONSIVE HEADER
+     ═══════════════════════════════════════════════════════════════════════════ */
+
+  main {
+    margin-left: 64px !important;
+    width: calc(100% - 64px) !important;
+    max-width: calc(100% - 64px) !important;
+    min-width: 0 !important;
+    padding: 16px 20px !important;
+    padding-right: max(20px, env(safe-area-inset-right, 20px)) !important;
+    padding-bottom: max(20px, env(safe-area-inset-bottom, 20px)) !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+  }
+
+  header {
+    height: 54px !important;
+    margin: -16px -20px 16px -20px !important;
+    padding: 0 max(20px, env(safe-area-inset-right, 20px)) 0 20px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    background: var(--bg-header, rgba(9, 13, 19, 0.88)) !important;
+    border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.08)) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    z-index: 40 !important;
+  }
+
+  .breadcrumb {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    font-size: 12px !important;
+    color: var(--muted, #8b9bb4) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+
+  .breadcrumb b {
+    color: var(--ink, #f8fafc) !important;
+    font-weight: 600 !important;
+  }
+
+  .header-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .header-actions .button {
+    height: 38px !important;
+    min-height: 44px !important;
+    padding: 0 10px !important;
+    font-size: 12px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: var(--radius-sm, 6px) !important;
+  }
+
+  .local-badge {
+    height: 28px !important;
+    padding: 0 8px !important;
+    font-size: 11px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+     4. WORKSPACE GRID & STICKY MONITOR INTERMEDIATE COMPOSITION
+     ═══════════════════════════════════════════════════════════════════════════ */
+
+  /* Override any mobile stack/column rules — maintain 2-column desktop composition */
+  .workspace-grid {
+    display: grid !important;
+    flex-direction: row !important;
+    gap: 14px !important;
+    align-items: start !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Intermediate grid columns across the tablet band */
+  @media (min-width: 681px) and (max-width: 880px) {
+    .workspace-grid {
+      grid-template-columns: minmax(0, 1fr) 270px !important;
+    }
+  }
+
+  @media (min-width: 881px) and (max-width: 1100px) {
+    .workspace-grid {
+      grid-template-columns: minmax(0, 1.35fr) minmax(280px, 310px) !important;
+      gap: 16px !important;
+    }
+  }
+
+  /* Configuration column */
+  .configuration,
+  .configuration.compact-config-flow {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  /* Monitor column stays sticky as right-hand mission control */
+  .monitor-column {
+    position: sticky !important;
+    top: calc(54px + 12px) !important;
+    max-height: calc(100vh - 78px) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    scrollbar-width: thin !important;
+    scrollbar-color: var(--line-strong, rgba(255, 255, 255, 0.16)) transparent !important;
+    order: 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    z-index: 10 !important;
+  }
+
+  /* Tightened padding for Monitor card */
+  .monitor-column .card.monitor,
+  .monitor-column .monitor {
+    padding: 12px 14px !important;
+    margin-bottom: 0 !important;
+    background: var(--bg-card, #0f1622) !important;
+    border: 1px solid var(--line, rgba(255, 255, 255, 0.08)) !important;
+    border-radius: var(--radius-md, 8px) !important;
+    box-sizing: border-box !important;
+  }
+
+  .monitor-title {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    margin-bottom: 6px !important;
+  }
+
+  .monitor-heading-left {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+
+  /* Radial Speedometer Gauge tightened rhythm */
+  .radial-gauge-container {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 2px 0 6px 0 !important;
+  }
+
+  .radial-gauge-wrap {
+    width: 104px !important;
+    height: 104px !important;
+    position: relative !important;
+  }
+
+  .radial-gauge-svg {
+    width: 104px !important;
+    height: 104px !important;
+  }
+
+  .gauge-center-content {
+    position: absolute !important;
+    inset: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .gauge-percent {
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    line-height: 1.1 !important;
+    color: var(--ink, #f8fafc) !important;
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace) !important;
+  }
+
+  .gauge-caption {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.06em !important;
+    color: var(--muted, #8b9bb4) !important;
+  }
+
+  .progress-number {
+    font-size: 18px !important;
+    text-align: center !important;
+    margin: 4px 0 !important;
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace) !important;
+  }
+
+  .progress-track {
+    height: 5px !important;
+    margin: 6px 0 !important;
+    border-radius: var(--radius-full, 9999px) !important;
+  }
+
+  .progress-meta {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    font-size: 11px !important;
+    margin-bottom: 8px !important;
+  }
+
+  /* Metrics grid */
+  .metrics.metrics-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    margin-bottom: 8px !important;
+  }
+
+  .metric-card {
+    padding: 6px 8px !important;
+    border-radius: var(--radius-sm, 6px) !important;
+    background: var(--bg-surface, #131a26) !important;
+    border: 1px solid var(--line, rgba(255, 255, 255, 0.08)) !important;
+  }
+
+  .metric-header {
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    margin-bottom: 2px !important;
+  }
+
+  .metric-header small {
+    font-size: 11px !important;
+  }
+
+  .metric-value {
+    font-size: 14px !important;
+    font-weight: 700 !important;
+  }
+
+  .source-summary {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 5px 8px !important;
+    margin-bottom: 6px !important;
+    font-size: 11px !important;
+    border-radius: var(--radius-xs, 4px) !important;
+    background: var(--bg-surface, #131a26) !important;
+    border: 1px solid var(--line, rgba(255, 255, 255, 0.08)) !important;
+  }
+
+  #job-detail {
+    margin: 6px 0 !important;
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+    color: var(--muted, #8b9bb4) !important;
+  }
+
+  /* Monitor Action Buttons: touch target >= 44px */
+  #start.mission-btn-start {
+    height: 44px !important;
+    min-height: 44px !important;
+    font-size: 13px !important;
+    font-weight: 650 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    border-radius: var(--radius-sm, 6px) !important;
+  }
+
+  .secondary-btn-row {
+    display: flex !important;
+    gap: 6px !important;
+    margin-top: 6px !important;
+  }
+
+  .secondary-btn-row .button {
+    height: 44px !important;
+    min-height: 44px !important;
+    font-size: 12px !important;
+    flex: 1 1 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .recheck-actions-row {
+    display: flex !important;
+    gap: 6px !important;
+    margin-top: 6px !important;
+  }
+
+  .recheck-actions-row .button {
+    height: 44px !important;
+    min-height: 44px !important;
+    font-size: 11px !important;
+    flex: 1 1 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+     5. SERVICE TARGET ROWS & FORM FIELDS ON TABLET
+     ═══════════════════════════════════════════════════════════════════════════ */
+
+  #targets {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    max-height: 320px !important;
+    overflow-y: auto !important;
+    padding: 2px !important;
+  }
+
+  .target {
+    padding: 8px 10px !important;
+    border-radius: var(--radius-md, 8px) !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Responsive reflow for service target rows in narrow tablet */
+  @media (max-width: 880px) {
+    .target-main-row {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      gap: 6px !important;
+      min-height: auto !important;
+    }
+
+    .target-icon {
+      flex: 0 0 32px !important;
+      width: 32px !important;
+      height: 32px !important;
+      min-width: 32px !important;
+    }
+
+    .target-name-input {
+      flex: 1 1 90px !important;
+      min-width: 80px !important;
+      height: 32px !important;
+      line-height: 32px !important;
+    }
+
+    .target-url-group {
+      flex: 1 1 100% !important;
+      width: 100% !important;
+      order: 3 !important;
+      height: 32px !important;
+    }
+
+    .target-col-method {
+      flex: 0 0 auto !important;
+      height: 32px !important;
+    }
+
+    .target-col-status {
+      flex: 0 0 auto !important;
+      height: 32px !important;
+    }
+
+    .target-col-actions {
+      flex: 0 0 auto !important;
+      margin-left: auto !important;
+    }
+  }
+
+  @media (min-width: 881px) and (max-width: 1100px) {
+    .target-main-row {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      gap: 6px !important;
+    }
+
+    .target-name-input {
+      flex: 0 1 110px !important;
+      width: 110px !important;
+      min-width: 80px !important;
+    }
+
+    .target-url-group {
+      flex: 1 1 140px !important;
+      min-width: 110px !important;
+    }
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+     6. EXPLICIT INTERMEDIATE COLUMNS FOR 2-COLUMN GRIDS
+     ═══════════════════════════════════════════════════════════════════════════ */
+
+  /* Scenarios Grid: intermediate 5 or 3 columns */
+  @media (min-width: 861px) and (max-width: 1100px) {
+    .scenarios-grid,
+    .scenarios-grid.one-line-grid {
+      display: grid !important;
+      grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+    }
+  }
+
+  @media (min-width: 681px) and (max-width: 860px) {
+    .scenarios-grid,
+    .scenarios-grid.one-line-grid {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+    }
+  }
+
+  .scenario-card {
+    padding: 8px 10px !important;
+    min-height: 44px !important;
+  }
+
+  .scenario-meta strong {
+    font-size: 11px !important;
+  }
+
+  .scenario-tag {
+    font-size: 11px !important;
+  }
+
+  /* Field grids across Scan, Pools, Keys, Settings */
+  .field-grid,
+  .clean-field-grid,
+  .field-grid.two {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px 12px !important;
+  }
+
+  .field-grid.three {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px 12px !important;
+  }
+
+  .field-grid.four {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px 12px !important;
+  }
+
+  /* Sources page: .two-columns */
+  @media (min-width: 861px) and (max-width: 1100px) {
+    .two-columns {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 16px !important;
+      align-items: start !important;
+    }
+  }
+
+  @media (min-width: 681px) and (max-width: 860px) {
+    .two-columns {
+      display: grid !important;
+      grid-template-columns: 1fr !important;
+      gap: 14px !important;
+    }
+  }
+
+  /* Cleanliness DNSBL grid */
+  @media (min-width: 861px) and (max-width: 1100px) {
+    .cleanliness-grid {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 12px !important;
+    }
+  }
+
+  @media (min-width: 681px) and (max-width: 860px) {
+    .cleanliness-grid {
+      display: grid !important;
+      grid-template-columns: 1fr !important;
+      gap: 10px !important;
+    }
+  }
+
+  /* Mobile & Clients page grids */
+  .mobile-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+    align-items: stretch !important;
+  }
+
+  .guide-steps-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+  }
+
+  /* Gateway page split */
+  @media (min-width: 861px) and (max-width: 1100px) {
+    .gw-center-split {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) 250px !important;
+      gap: 14px !important;
+    }
+  }
+
+  @media (min-width: 681px) and (max-width: 860px) {
+    .gw-center-split {
+      display: grid !important;
+      grid-template-columns: 1fr !important;
+      gap: 12px !important;
+    }
+  }
+
+  /* Help page feature and storage grids */
+  .help-features-grid,
+  .help-storage-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+  }
+
+  .pipeline-steps {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+
+  .pipeline-arrow {
+    display: none !important;
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+     7. RESULTS DATA TABLE (Tightened Padding, Zero Clipping, Smooth Overflow)
+     ═══════════════════════════════════════════════════════════════════════════ */
+
+  .results-compact-header {
+    margin-bottom: 10px !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+  }
+
+  .results-compact-actions {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  @media (min-width: 900px) and (max-width: 1100px) {
+    .results-compact-actions {
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+    }
+  }
+
+  /* Results View Tabs: Scroll affordance with edge-fade mask */
+  .view-tabs {
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    overflow-x: auto !important;
+    white-space: nowrap !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding: 3px !important;
+    background: var(--bg-surface, #131a26) !important;
+    border-radius: var(--radius-md, 8px) !important;
+    border: 1px solid var(--line, rgba(255, 255, 255, 0.08)) !important;
+    mask-image: linear-gradient(to right, transparent 0, black 12px, black calc(100% - 12px), transparent 100%) !important;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, black 12px, black calc(100% - 12px), transparent 100%) !important;
+  }
+
+  .view-tabs::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  .view-tab {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    height: 38px !important;
+    min-height: 44px !important;
+    padding: 0 12px !important;
+    font-size: 12px !important;
+    border-radius: var(--radius-sm, 6px) !important;
+    flex-shrink: 0 !important;
+    cursor: pointer !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    color: var(--muted, #8b9bb4) !important;
+    transition: opacity 150ms ease, box-shadow 150ms ease, transform 150ms ease !important;
+  }
+
+  .view-tab.active {
+    background: var(--bg-card, #0f1622) !important;
+    color: var(--teal, #34d399) !important;
+    border-color: var(--teal-border, rgba(52, 211, 153, 0.28)) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+    font-weight: 600 !important;
+  }
+
+  .view-count {
+    font-size: 11px !important;
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace) !important;
+    padding: 1px 5px !important;
+    border-radius: var(--radius-full, 9999px) !important;
+    background: var(--bg-surface-elevated, #162030) !important;
+  }
+
+  /* View tools row */
+  .view-tools {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+
+  .view-tools .button,
+  .view-tools .compact-select {
+    height: 36px !important;
+    min-height: 44px !important;
+    font-size: 12px !important;
+  }
+
+  /* Results Toolbar Rows */
+  .results-compact-toolbar {
+    padding: 10px 12px !important;
+    border-radius: var(--radius-md, 8px) !important;
+    background: var(--bg-card, #0f1622) !important;
+    border: 1px solid var(--line, rgba(255, 255, 255, 0.08)) !important;
+    margin-bottom: 10px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+
+  .results-tb-row-1 {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  .results-tb-search {
+    flex: 1 1 180px !important;
+    min-width: 150px !important;
+  }
+
+  .results-tb-search input {
+    height: 36px !important;
+    min-height: 44px !important;
+    font-size: 12px !important;
+  }
+
+  .results-tb-filter-chips {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+    align-items: center !important;
+  }
+
+  .filter-chip {
+    height: 30px !important;
+    min-height: 32px !important;
+    padding: 0 8px !important;
+    font-size: 11px !important;
+    border-radius: var(--radius-xs, 4px) !important;
+    position: relative !important;
+  }
+
+  /* Touch target expansion for filter chips */
+  .filter-chip::after {
+    content: "" !important;
+    position: absolute !important;
+    inset: -6px -2px !important;
+  }
+
+  .results-tb-country {
+    flex: 0 1 auto !important;
+  }
+
+  .country-input-box {
+    min-height: 44px !important;
+    height: 36px !important;
+  }
+
+  .results-tb-downloads {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    align-items: center !important;
+  }
+
+  .results-tb-downloads .btn-export-main {
+    min-height: 44px !important;
+    height: 36px !important;
+    font-size: 12px !important;
+    padding: 0 12px !important;
+  }
+
+  .download-chip {
+    min-height: 36px !important;
+    font-size: 11px !important;
+    padding: 0 8px !important;
+  }
+
+  /* Row 2: Secondary Filters */
+  .results-tb-row-2 {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px 10px !important;
+  }
+
+  .tb-mini-field {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    font-size: 11px !important;
+    color: var(--muted, #8b9bb4) !important;
+  }
+
+  .tb-mini-field select,
+  .tb-mini-field input {
+    height: 30px !important;
+    font-size: 11px !important;
+    padding: 0 6px !important;
+  }
+
+  .tb-copy-btn {
+    min-height: 36px !important;
+    font-size: 11px !important;
+  }
+
+  /* Results Table Container: Tightened Cell Rhythm */
+  .table-focus-card {
+    padding: 0 !important;
+    overflow: hidden !important;
+    border-radius: var(--radius-md, 8px) !important;
+    border: 1px solid var(--line, rgba(255, 255, 255, 0.08)) !important;
+    background: var(--bg-card, #0f1622) !important;
+  }
+
+  .table-wrap {
+    overflow-x: auto !important;
+    overflow-y: auto !important;
+    max-height: calc(100vh - 280px) !important;
+    scrollbar-width: thin !important;
+    scrollbar-color: var(--line-strong, rgba(255, 255, 255, 0.16)) transparent !important;
+    -webkit-overflow-scrolling: touch !important;
+    margin: 0 !important;
+  }
+
+  .results-table {
+    width: 100% !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+  }
+
+  .results-table thead th {
+    padding: 6px 8px !important;
+    height: 32px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.03em !important;
+    text-transform: uppercase !important;
+    color: var(--muted, #8b9bb4) !important;
+    background: var(--bg-surface-elevated, #162030) !important;
+    border-bottom: 1px solid var(--line-strong, rgba(255, 255, 255, 0.16)) !important;
+    white-space: nowrap !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 10 !important;
+  }
+
+  .results-table tbody tr {
+    height: 36px !important;
+    border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.08)) !important;
+  }
+
+  .results-table tbody tr:hover {
+    background: var(--bg-card-hover, #162030) !important;
+  }
+
+  .results-table tbody td {
+    padding: 4px 8px !important;
+    font-size: 12px !important;
+    height: 36px !important;
+    vertical-align: middle !important;
+    border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.08)) !important;
+    white-space: nowrap !important;
+    color: var(--ink, #f8fafc) !important;
+  }
+
+  /* Fixed sticky columns in results table */
+  .results-table thead th.th-check,
+  .results-table tbody td.td-check {
+    position: sticky !important;
+    left: 0 !important;
+    width: 36px !important;
+    min-width: 36px !important;
+    max-width: 36px !important;
+    text-align: center !important;
+    padding: 0 4px !important;
+    background: var(--bg-card, #0f1622) !important;
+    z-index: 6 !important;
+  }
+
+  .results-table thead th.th-check {
+    top: 0 !important;
+    z-index: 16 !important;
+    background: var(--bg-surface-elevated, #162030) !important;
+  }
+
+  .results-table thead th.th-num,
+  .results-table tbody td.td-num {
+    position: sticky !important;
+    left: 36px !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+    text-align: center !important;
+    padding: 0 4px !important;
+    font-size: 11px !important;
+    background: var(--bg-card, #0f1622) !important;
+    border-right: 1px solid var(--line-strong, rgba(255, 255, 255, 0.16)) !important;
+    box-shadow: 2px 0 4px -1px rgba(0, 0, 0, 0.35) !important;
+    z-index: 6 !important;
+  }
+
+  .results-table thead th.th-num {
+    top: 0 !important;
+    z-index: 16 !important;
+    background: var(--bg-surface-elevated, #162030) !important;
+  }
+
+  /* Pagination footer */
+  .pagination,
+  .pagination.compact-pagination {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 8px 12px !important;
+    border-top: 1px solid var(--line, rgba(255, 255, 255, 0.08)) !important;
+  }
+
+  .result-total-pill {
+    font-size: 11px !important;
+    color: var(--muted, #8b9bb4) !important;
+  }
+
+  .pagination-nav {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  .nav-page-btn {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 14px !important;
+  }
+
+  .page-badge {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+  }
+
+  /* Floating Selection Action Bar */
+  .floating-selection-bar {
+    padding: 8px 12px !important;
+    gap: 8px !important;
+    font-size: 11px !important;
+    border-radius: var(--radius-md, 8px) !important;
+  }
+
+  .floating-selection-bar .button {
+    min-height: 36px !important;
+    font-size: 11px !important;
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+     8. LIGHT THEME PARITY IN TABLET BAND
+     ═══════════════════════════════════════════════════════════════════════════ */
+
+  [data-theme="light"] aside.sidebar nav button.nav > span[data-i18n] {
+    background: var(--bg-surface-elevated, #ffffff) !important;
+    color: var(--ink, #0f172a) !important;
+    border-color: var(--line-strong, #cbd5e1) !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.08) !important;
+  }
+
+  [data-theme="light"] aside.sidebar nav button.nav > span[data-i18n]::after {
+    border-right-color: var(--bg-surface-elevated, #ffffff) !important;
+  }
+
+  [data-theme="light"] aside.sidebar nav button.nav > span[data-i18n]::before {
+    border-right-color: var(--line-strong, #cbd5e1) !important;
+  }
+
+  [data-theme="light"] .results-table thead th {
+    background: var(--bg-surface-elevated, #e2e8f0) !important;
+    color: var(--muted, #475569) !important;
+    border-bottom-color: var(--line-strong, #cbd5e1) !important;
+  }
+
+  [data-theme="light"] .results-table thead th.th-check,
+  [data-theme="light"] .results-table thead th.th-num {
+    background: var(--bg-surface-elevated, #e2e8f0) !important;
+  }
+
+  [data-theme="light"] .results-table tbody td.td-check,
+  [data-theme="light"] .results-table tbody td.td-num {
+    background: var(--bg-card, #ffffff) !important;
+    border-right-color: var(--line-strong, #cbd5e1) !important;
+  }
+}

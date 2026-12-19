@@ -1,4 +1,4 @@
-"""Assemble the classic browser scripts, preserving the existing lexical scopes."""
+"""Assemble Desktop sources, preserving script scopes, markup and style order."""
 from __future__ import annotations
 
 import argparse
@@ -11,8 +11,13 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent
 DESTINATION = ROOT.parent / 'proxy_workbench' / 'ui'
-BUNDLES = ('app', 'personal', 'providers', 'vpn-preview')
-INCLUDE = re.compile(r'^ *(?:// @include ([a-z0-9-]+\.js)|// @catalog (en|ru))$')
+BUNDLES = {'app': 'js', 'personal': 'js', 'providers': 'js', 'vpn-preview': 'js',
+           'index': 'html', 'style': 'css'}
+INCLUDE = {
+    'js': re.compile(r'^ *(?:// @include ([a-z0-9-]+\.js)|// @catalog (en|ru))$'),
+    'html': re.compile(r'^ *<!-- @include ([a-z0-9-]+\.html) -->$'),
+    'css': re.compile(r'^ */\* @include ([a-z0-9-]+\.css) \*/$'),
+}
 
 
 def read(path):
@@ -25,17 +30,21 @@ def assemble(directory):
     """Expand a fixed list of siblings. Never evaluate code or load files by arbitrary path."""
     if directory.is_symlink() or not directory.is_dir():
         raise ValueError(f'missing source directory: {directory.name}')
-    files = {path.name for path in directory.iterdir() if path.suffix in ('.js', '.mjs')}
-    used = {'entry.js'}
+    extension = BUNDLES[directory.name]
+    include = INCLUDE[extension]
+    entry = 'entry.' + extension
+    files = {path.name for path in directory.iterdir() if path.suffix in ('.js', '.mjs', '.html', '.css')}
+    used = {entry}
     parts = []
-    for line in read(directory / 'entry.js').splitlines(keepends=True):
-        match = INCLUDE.fullmatch(line.rstrip('\n'))
+    for line in read(directory / entry).splitlines(keepends=True):
+        match = include.fullmatch(line.rstrip('\n'))
         if not match:
-            if line.lstrip().startswith(('// @include', '// @catalog')):
-                raise ValueError(f'invalid directive in {directory.name}/entry.js')
+            if line.lstrip().startswith(('// @include', '// @catalog', '<!-- @include', '/* @include')):
+                raise ValueError(f'invalid directive in {directory.name}/{entry}')
             parts.append(line)
             continue
-        filename, language = match.groups()
+        filename = match[1]
+        language = match[2] if extension == 'js' else None
         name = filename or f'{language}.mjs'
         if name in used:
             raise ValueError(f'repeated include: {directory.name}/{name}')
@@ -43,7 +52,7 @@ def assemble(directory):
         content = read(directory / name)
         if not content.endswith('\n') or not content.strip():
             raise ValueError(f'empty or unterminated source: {name}')
-        if any(INCLUDE.fullmatch(part) for part in content.splitlines()):
+        if any(include.fullmatch(part) for part in content.splitlines()):
             raise ValueError(f'nested include in {name}')
         if language:
             if not content.startswith('export default {\n') or not content.endswith('\n  };\n'):
@@ -76,12 +85,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--check', action='store_true', help='report stale outputs without writing (default)')
-    mode.add_argument('--write', action='store_true', help='replace stale browser scripts with the assembled sources')
-    parser.add_argument('--only', choices=BUNDLES, help='limit the operation to one named script')
+    mode.add_argument('--write', action='store_true', help='replace stale browser files with the assembled sources')
+    parser.add_argument('--only', choices=BUNDLES, help='limit the operation to one named output')
     args = parser.parse_args()
     outputs = {}
     for bundle in (args.only,) if args.only else BUNDLES:
-        target = DESTINATION / f'{bundle}.js'
+        target = DESTINATION / f'{bundle}.{BUNDLES[bundle]}'
         assembled = assemble(ROOT / bundle)
         if not target.exists() or read(target) != assembled:
             outputs[target] = assembled
