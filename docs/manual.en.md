@@ -434,6 +434,8 @@ For regular checks, [save the pair in a personal profile](integrity.md#check-a-s
 
 **Source checkout.** If a check should run only on one network, [restrict its personal schedule for one hour](trusted-networks.md#limit-an-existing-personal-schedule-to-one-network). Losing trust stops that schedule’s check. Other schedules and manual checks remain available. For [one device port](trusted-networks.md#pause-a-personal-gateway-when-the-network-changes), you can separately allow pausing when the network changes and resuming when it returns. A pause requested on the phone stays in force. On Linux, changing the Ethernet interface or gateway IP pauses the check even if the gateway MAC stays the same.
 
+**After 3.2.0, from source.** For a large encrypted list, [resume a saved manual check](personal.md#continue-an-interrupted-manual-check) as before. Workbench now parses repeated profile details once per history and saves its events together. Completed entries still need a successful encrypted save.
+
 **After 3.2.0, from source.** After a restart, unlock the file if the plan or profile uses it. Next to an [unfinished personal check](personal.md#continue-after-restarting-desktop), choose **Load profile** for a matching saved profile. Review the form and confirm continuation separately. If no match is available, enter the original settings manually.
 
 **Source checkout.** If several personal proxies stop responding in sequence, check your connection and [resume unfinished checks](personal.md#continue-an-interrupted-manual-check). For persistent failures, [preview replacement candidates](provider-replacement.md#run-the-preview) without contacting the provider.

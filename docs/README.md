@@ -98,6 +98,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Measure the first API response after an update | [Timings with individual measurements](api-results-performance.md#different-measurements-on-each-row) |
 | Require a verified service reply on a personal port | [Review TLS evidence before starting a script](proxybroker.md#require-a-verified-https-check-before-serving) |
 | Verify an HTTPS service through your own Android phone | [One temporary USB forward with Desktop approval](personal-vpn-android.md#check-with-a-temporary-usb-forward-in-desktop) |
+| Resume personal checks with long histories | [Keep the remaining encrypted queue](personal.md#continue-an-interrupted-manual-check) |
 | Check a personal subscription | [Export split routes](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli) · [Linux test with private publishers](personal-nodes.md#linux-test-with-private-publishers) |
 | Investigate an interrupted write | [Check private records](update-preflight.md#check-what-happened-to-private-data) · [Check a saved GitHub branch](export-events.md#recover-a-lost-github-branch-reply) |
 | Upload a TXT without manual splitting | [Stage the files, resume and obtain IDs](api.md#stage-files-from-the-terminal) · [When the next result appears](run-stream-recovery.md#когда-видны-первые-результаты) |

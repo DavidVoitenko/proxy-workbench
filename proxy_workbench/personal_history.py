@@ -32,6 +32,8 @@ STATUSES = PROXY_FAILURES | SITE_FAILURES | {
     'rate_limited', 'target_unavailable', 'vault_locked', 'local_denied',
 }
 _ORIGIN = re.compile(r'https?://(?:[a-z0-9._-]+|\[[a-f0-9:.]+\])(?::[0-9]{1,5})?')
+_TASK = re.compile(r'[a-f0-9]{24}')
+_COUNTRY = re.compile(r'[a-zA-Z]{2}')
 # SQLite trim() defaults to ASCII space. Match str.strip() for provider
 # labels, excluding C0 controls which the history reader rejects outright.
 _PROVIDER_SPACES = (' \u0085\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006'
@@ -205,18 +207,24 @@ def _history_origin(origin):
     return f'{scheme}://[{version}]{port}'
 
 
-def _event(at, origin, task, status, latency, country, traffic, family=None):
-    if (not _number(at) or not isinstance(origin, str) or not isinstance(task, str)
-            or ((origin or task) and (not _ORIGIN.fullmatch(origin) or not re.fullmatch('[a-f0-9]{24}', task)))):
+def _event(at, origin, task, status, latency, country, traffic, family=None, *, profiles=None):
+    if not _number(at) or not isinstance(origin, str) or not isinstance(task, str):
         raise ValueError('invalid_history')
+    stored = profiles.get((origin, task)) if profiles is not None else None
+    if stored is None:
+        if (origin or task) and (not _ORIGIN.fullmatch(origin) or not _TASK.fullmatch(task)):
+            raise ValueError('invalid_history')
+        stored = _history_origin(origin)
+        if profiles is not None:
+            profiles[origin, task] = stored
     status = status if isinstance(status, str) and status in STATUSES else 'unknown'
     # A failed or truncated response cannot establish an exit country or IP
     # family. Apply this to previously stored observations as well as new ones.
     if status != 'passed' or not origin.startswith('https://'):
         country = family = None
-    return _Event(at, _history_origin(origin), task, status,
+    return _Event(at, stored, task, status,
                   latency if _number(latency) else None,
-                  country.upper() if isinstance(country, str) and re.fullmatch('[a-zA-Z]{2}', country) else None,
+                  country.upper() if isinstance(country, str) and _COUNTRY.fullmatch(country) else None,
                   traffic if type(traffic) is int and 0 <= traffic <= 2**40 else 0,
                   family if type(family) is int and family in (4, 6) else None)
 
@@ -227,10 +235,16 @@ def _events(raw):
     if not isinstance(raw, str) or len(raw) > MAX_HISTORY_BYTES:
         raise ValueError('invalid_history')
     items = json.loads(raw)
-    if (not isinstance(items, list) or len(items) > MAX_HISTORY
-            or not all(isinstance(item, list) and len(item) in (7, 8) for item in items)):
+    if not isinstance(items, list) or len(items) > MAX_HISTORY:
         raise ValueError('invalid_history')
-    return [_event(*item) for item in items]
+    # Share only validation and redaction of identical profile fields within
+    # this one decoded history. Re-read all observations on every admission.
+    profiles = {}
+    for index, item in enumerate(items):
+        if not isinstance(item, list) or len(item) not in (7, 8):
+            raise ValueError('invalid_history')
+        items[index] = _event(*item, profiles=profiles)
+    return items
 
 
 def _advance(status, streak):
@@ -262,7 +276,7 @@ def _facts(raw):
         at, task, reference, tunnel = item[:4]
         evidence = Evidence.parse(item[4]) if len(item) >= 5 else None
         quality = ExitQuality.parse(item[5]) if len(item) == 6 else None
-        if (not _number(at) or not isinstance(task, str) or not re.fullmatch('[a-f0-9]{24}', task)
+        if (not _number(at) or not isinstance(task, str) or not _TASK.fullmatch(task)
                 or (reference is not None and reference not in _REFERENCE_STATES)
                 or (tunnel is not None and tunnel is not True) or (at, task) in facts):
             raise ValueError('invalid_history')
@@ -306,6 +320,24 @@ def _save_facts(conn, access_id, revision, facts, events):
                      (access_id, revision, json.dumps(rows, separators=(',', ':'))))
     else:
         conn.execute('DELETE FROM personal_evidence WHERE id=?', (access_id,))
+
+
+def _pack_events(events):
+    """Encode the newest suffix together, trimming long histories by byte size."""
+    kept = events[-MAX_HISTORY:]
+    encoded = json.dumps(kept, separators=(',', ':'))
+    if len(encoded) <= MAX_HISTORY_BYTES:
+        return kept, encoded
+
+    # Compact ASCII JSON uses one comma between adjacent rows. Measure only
+    # the oldest rows needed to bring the remaining list under the byte cap.
+    size = len(encoded)
+    first = 0
+    while size > MAX_HISTORY_BYTES:
+        size -= len(json.dumps(kept[first], separators=(',', ':'))) + 1
+        first += 1
+    kept = kept[first:]
+    return kept, json.dumps(kept, separators=(',', ':'))
 
 
 def record(conn, access_id, revision, target, status, latency_ms, checked_at, *, country=None,
@@ -415,21 +447,13 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
     first = min(first, events[0].at) if _number(first) else events[0].at
     # Retain the newest suffix, even for long origins. The discarded prefix
     # carries forward only its last success and confirmed failure streak.
-    packed, size = [], 2
-    for item in reversed(events):
-        encoded = json.dumps(item, separators=(',', ':'))
-        # A future clock reading must not evict an otherwise valid week.
-        # Apply rolling time windows at read time, independently of retention.
-        if len(packed) >= MAX_HISTORY or size + len(encoded) > MAX_HISTORY_BYTES:
-            break
-        packed.append(encoded)
-        size += len(encoded) + 1
-    for item in events[:len(events) - len(packed)]:
+    # Apply rolling time windows at read time, independently of retention.
+    kept, serialized = _pack_events(events)
+    for item in events[:len(events) - len(kept)]:
         trimmed = item.at
         if item.status == 'passed':
             prior_ok = item.at
         streak = _advance(item.status, streak)
-    serialized = '[' + ','.join(reversed(packed)) + ']'
     written = conn.execute("""INSERT INTO personal_history(id,revision,first_seen,prior_ok,prior_streak,trimmed_at,events)
         SELECT p.id, p.revision, ?, ?, ?, ?, ? FROM personal p JOIN accesses a ON a.id=p.id
         WHERE p.id=? AND p.revision=? AND a.access_revision=p.revision AND p.status!='delete_pending'
@@ -438,7 +462,7 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
             trimmed_at=excluded.trimmed_at, events=excluded.events""",
                            (first, prior_ok, streak, trimmed, serialized, access_id, revision))
     if written.rowcount == 1 and (facts or extra or not saved):
-        _save_facts(conn, access_id, revision, facts, events[-len(packed):])
+        _save_facts(conn, access_id, revision, facts, kept)
     if written.rowcount == 1:
         from .wire_report import private_sample
         sample = private_sample(lesson, access[-1].partition(':')[0], origin.partition(':')[0])
