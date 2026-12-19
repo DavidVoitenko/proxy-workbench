@@ -16,6 +16,11 @@ from .vpn_profile_review import approved_default
 
 LABEL = "org.proxyworkbench.personal-tun"
 BASE = Path("/Library/PrivilegedHelperTools/ProxyWorkbench")
+IPV6_PROFILE = {
+    "ipv6_tcp": "via_approved_https",
+    "direct_ipv6": False,
+    "udp": "blocked_except_intercepted_dns",
+}
 
 
 def _launchd():
@@ -43,7 +48,7 @@ def _launchd():
     )
 
 
-def plan(profile, output, data, *, confirm_owner, confirm=None):
+def plan(profile, output, data, *, confirm_owner, confirm=None, confirm_ipv6=False):
     if sys.platform != "darwin" or os.getuid() != os.geteuid() or os.geteuid() == 0:
         raise VpnError("ordinary_macos_user_required")
     if confirm_owner is not True:
@@ -55,10 +60,13 @@ def plan(profile, output, data, *, confirm_owner, confirm=None):
     parent = directory.parent.lstat()
     vpn_distribution._safe(parent, directory=True)
     raw = device_bundle._read(source, 65536)
-    exit_, resolver = approved_default(raw, target="macos")
+    exit_, resolver = approved_default(raw, target="macos", ipv6_tcp=confirm_ipv6)
     path, pin, version = vpn_distribution.resolve_pinned(data)
     engine = vpn_core.Mihomo(path, pin, expected_version=version)
-    status = engine.check([exit_], default_resolver=resolver, target="macos")
+    status = engine.check(
+        [exit_], default_resolver=resolver, target="macos",
+        ipv6_tcp=confirm_ipv6, reviewed_default=raw if confirm_ipv6 else None,
+    )
     if status is not vpn_core.CheckStatus.OK:
         raise VpnError(status.code)
     # The input profile is the only file containing credentials. Do not copy
@@ -80,6 +88,8 @@ def plan(profile, output, data, *, confirm_owner, confirm=None):
         "firewall_verified": False,
         "sha256": hashes,
     }
+    if confirm_ipv6:
+        review.update(IPV6_PROFILE)
     digest = hashlib.sha256(b"proxy-workbench/mac-service/v1")
     for value in (
         os.fsencode(source),

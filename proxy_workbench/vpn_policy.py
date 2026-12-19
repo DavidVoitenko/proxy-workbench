@@ -504,6 +504,7 @@ def main(argv=None):
         action = controls.add_parser(operation, allow_abbrev=False)
         if operation not in ('pf-status', 'pf-release'):
             action.add_argument('--profile', required=True)
+            action.add_argument('--confirm-ipv6', action='store_true')
         action.add_argument('--team-id', required=True)
         if operation == 'pf-arm':
             action.add_argument('--accept-disconnect', action='store_true', required=True)
@@ -523,6 +524,8 @@ def main(argv=None):
     mac.add_argument('--data', type=Path, required=True, help='Workbench folder containing the verified Mac core')
     mac.add_argument('--output', type=Path, required=True, help='New folder under a private directory')
     mac.add_argument('--confirm-owner', action='store_true', required=True, help='I control this profile and exit')
+    mac.add_argument('--confirm-ipv6', action='store_true',
+                     help='Require the macOS TCP/IPv6 export via the approved HTTPS proxy. No direct IPv6')
     mac.add_argument('--confirm', help='Write only the reviewed plist and checksum without credentials')
     guard = commands.add_parser('linux-guard', allow_abbrev=False,
                                 help='Review or save a Linux firewall pair for a personal default TUN profile')
@@ -605,7 +608,8 @@ def main(argv=None):
         if args.command == 'macos-service':
             from . import vpn_macos_service
             plan = vpn_macos_service.plan(args.profile, args.output, args.data,
-                                           confirm_owner=args.confirm_owner, confirm=args.confirm)
+                                           confirm_owner=args.confirm_owner, confirm=args.confirm,
+                                           confirm_ipv6=args.confirm_ipv6)
             print(json.dumps(plan))
             return 0
         if args.command == 'linux-guard':

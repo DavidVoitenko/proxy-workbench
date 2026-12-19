@@ -252,6 +252,7 @@ def main(argv=None):
     if args in (['--help'], ['-h']):
         print('usage: proxy-workbench vpn-policy macos-status\n'
               'Check the local macOS launch daemon, process and routes as an ordinary user.\n'
+              'An IPv6 route to a utun does not show whether the profile allows IPv6 TCP.\n'
               'Interface ownership, DNS operation and traffic protection remain unverified.\n'
               'Use macos-status installed --help for the signed administrator handoff.')
         return 0

@@ -174,10 +174,64 @@ class Handoff(unittest.TestCase):
             self.assertFalse(self.target.exists())
 
     @unittest.skipUnless(
+        sys.platform == "darwin" and os.geteuid() != 0, "macOS local preflight"
+    )
+    def test_ipv6_check_requires_exact_file_and_explicit_consent(self):
+        raw = vpn_core._default_bytes(
+            self.exits, RESOLVER, target="macos", ipv6_tcp=True
+        ).to_bytes()
+        with (
+            patch.object(
+                vpn_distribution, "resolve_pinned",
+                return_value=(Path("/private/demo"), "1" * 64, "v1.19.35"),
+            ) as resolve,
+            patch.object(vpn_core.Mihomo, "check", return_value=vpn_core.CheckStatus.OK) as check,
+        ):
+            flag = "--confirm-ipv6"
+            self.assertEqual(self.cli(flag, ok=False)["error"], "invalid_default_tun")
+            self.source.write_bytes(raw + b" ")
+            self.assertEqual(self.cli(flag, ok=False)["error"], "invalid_default_tun")
+            self.source.write_bytes(raw)
+            self.assertEqual(self.cli(ok=False)["error"], "invalid_default_tun")
+            resolve.assert_not_called()
+            check.assert_not_called()
+            review = self.cli(flag)
+            self.assertEqual(review["profile_check"], "syntax_only")
+            self.assertEqual(review["ipv6_tcp"], "via_approved_https")
+            self.assertFalse(review["direct_ipv6"] or review["firewall_verified"])
+            self.assertEqual(review["udp"], "blocked_except_intercepted_dns")
+            self.assertIsNone(check.call_args.args[0][0].ipv6)
+            self.assertEqual(check.call_args.kwargs, dict(
+                target="macos", default_resolver=RESOLVER, ipv6_tcp=True, reviewed_default=raw,
+            ))
+            confirm = ["--confirm", review["confirmation"]]
+            self.assertEqual(self.cli(*confirm, ok=False)["error"], "invalid_default_tun")
+            check.return_value = vpn_core.CheckStatus.INVALID_CONFIG
+            self.assertEqual(self.cli(flag, *confirm, ok=False)["error"], "invalid_config")
+            check.return_value = vpn_core.CheckStatus.OK
+            self.source.write_bytes(raw.replace(PASSWORD.encode(), b"changed"))
+            self.assertEqual(self.cli(flag, *confirm, ok=False)["error"], "plan_changed")
+            self.assertFalse(self.target.exists())
+
+    @unittest.skipUnless(
         sys.platform == "darwin" and os.environ.get(ARCHIVE),
         "local Mac and pinned core",
     )
     def test_cli_with_installed_core_and_apple_plist_parser(self):
+        self.check_installed_core()
+
+    @unittest.skipUnless(
+        sys.platform == "darwin" and os.environ.get(ARCHIVE),
+        "local Mac and pinned core",
+    )
+    def test_ipv6_cli_with_installed_core_and_apple_plist_parser(self):
+        self.source.write_bytes(vpn_core._default_bytes(
+            self.exits, RESOLVER, target="macos", ipv6_tcp=True
+        ).to_bytes())
+        self.base.append("--confirm-ipv6")
+        self.check_installed_core()
+
+    def check_installed_core(self):
         vpn_distribution.install(self.home, archive=Path(os.environ[ARCHIVE]))
         review = self.cli()
         self.assertFalse(review["written"] or review["installed"] or review["started"])
