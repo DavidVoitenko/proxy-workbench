@@ -266,7 +266,7 @@ class PostRoutesMixin:
             if path == '/api/maintenance/retention':
                 return self.respond(200, self.app.retention_apply(payload))
             if path == '/api/maintenance/backups':
-                return self.respond(200, self.app.backups_view())
+                return self.respond(200, self.app.backups_view(payload))
             if path == '/api/maintenance/backup':
                 return self.respond(200, self.app.backup_create())
             if path == '/api/maintenance/restore-preview':

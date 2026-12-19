@@ -379,9 +379,10 @@
         <p class="hint" data-i18n="maint.restoreLead">A restore never overwrites the folder you are working in: it writes a copy into a new, empty folder and leaves the current data exactly where it is. The copy goes through SQLite's own backup API, so a database with a write-ahead log is copied consistently.</p>
         <div class="maint-block">
           <div class="card-title">
-            <h3 id="backup-list-heading" tabindex="-1" data-i18n="maint.backupsTitle" data-tool-aliases="maint.backupCreate">Local database backups</h3>
+            <h3 id="backup-list-heading" tabindex="-1" data-i18n="maint.backupsTitle" data-tool-aliases="maint.backupCreate maint.backupCompare">Local database backups</h3>
             <div class="catalog-head-meta">
               <button type="button" class="button light" id="backup-refresh" data-i18n="common.refresh" aria-controls="restore-backup">Refresh</button>
+              <button type="button" class="button light" id="backup-compare" data-i18n="maint.backupCompare" aria-controls="backup-comparison">Verify and compare</button>
               <button type="button" class="button primary" id="backup-create" data-i18n="maint.backupCreate">Create backup</button>
             </div>
           </div>
@@ -394,6 +395,25 @@
             </label>
           </div>
           <p class="hint" id="backup-status" role="status"></p>
+          <div id="backup-comparison" hidden>
+            <p class="hint" data-i18n="maint.compareHelp">0 means empty. A dash means the table is missing. Choose a verified copy and preview a new folder outside the workspace.</p>
+            <div class="matrix-wrap" tabindex="0" id="backup-verified">
+              <table class="matrix-table" aria-labelledby="backup-list-heading">
+                <thead><tr>
+                  <th scope="col" data-i18n="results.select">Select</th>
+                  <th scope="col" data-i18n="keys.created">Created</th>
+                  <th scope="col" data-i18n="maint.compareSchema">Schema</th>
+                  <th scope="col" data-i18n="maint.compareLists">Private lists</th>
+                  <th scope="col" data-i18n="maint.compareEntries">List entries</th>
+                  <th scope="col" data-i18n="maint.compareProfiles">Profiles</th>
+                  <th scope="col" data-i18n="maint.compareSchedules">Schedules</th>
+                  <th scope="col">SHA-256</th>
+                </tr></thead>
+                <tbody id="backup-rows"></tbody>
+              </table>
+            </div>
+            <div class="matrix-wrap" id="backup-skipped"></div>
+          </div>
         </div>
         <div class="field-grid">
           <label>

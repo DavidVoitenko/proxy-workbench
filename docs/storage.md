@@ -141,9 +141,35 @@ use `--last-good --before` as described below.
 
 ### Compare backups after an accidental deletion
 
-**Source checkout.** A newer backup can pass every check after a list
-was deleted. Close Workbench and compare saved counts before choosing a
-copy. Keep the workspace and its backup folder in place.
+A newer backup can pass every check after a list was deleted. Compare the
+saved counts before choosing a copy. Keep the workspace and its backup
+folder in place.
+
+**Desktop, after 3.2.0 from source.** Open **How it works → Local database
+backups**. Opening the panel or choosing **Refresh** reads the local
+inventory without scanning database rows.
+
+1. Choose **Verify and compare**. Workbench checks each local backup and
+   its adjacent manifest. The table shows verified copies newest first,
+   with local creation time, schema version, the four counts below and a
+   SHA-256 prefix. Zero means no matching entries. A dash means the table
+   is absent. Skipped files appear separately with reasons. A checksum
+   mismatch means the file differs from its manifest. Keep damaged pairs
+   separate and choose another verified row.
+2. Select the row from before the deletion. Check the source filename in
+   the selector, especially for identical copies. Enter a folder that
+   does not yet exist outside the workspace. Choose **Preview** and
+   review the destination and full backup SHA-256. Leave space for a
+   temporary copy and a rebuilt database.
+3. Choose **Restore** to confirm. Desktop checks the exact file, manifest
+   and destination again before publishing the database. If the file
+   changed, compare and preview again. Editing the source manually leaves
+   the comparison selection. Changing the destination clears approval.
+   The original workspace remains active. Quit Desktop before opening
+   the recovered folder separately and checking the missing data.
+
+**Command line, from source.** Close Workbench and run the following
+command to compare the same counts offline.
 
 ```sh
 python -m proxy_workbench backup verify --all --counts --data ./work
