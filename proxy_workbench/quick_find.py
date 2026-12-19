@@ -120,14 +120,18 @@ def _eligible_member(endpoint, address, declared, protocol, countries, geo):
     return not countries or country in countries, country
 
 
+def _has_access_index(conn):
+    return conn.execute("SELECT 1 FROM sqlite_master WHERE type='index' "
+                        "AND tbl_name='accesses' AND name='accesses_by_endpoint'").fetchone() is not None
+
+
 def _restricted_member_sql(conn):
     """Match restricted access on membership alias m, including old read-only databases."""
     # The first tracked measurement creates the optional lookup index. With it,
     # use a point lookup so a small private collection costs only its own rows.
     # Older databases need a single scan, never a scan per collection member.
     predicate = "mode IS NOT 'none' OR secret_ref IS NOT NULL OR access_revision IS NOT 1"
-    if conn.execute("SELECT 1 FROM sqlite_master WHERE type='index' "
-                    "AND tbl_name='accesses' AND name='accesses_by_endpoint'").fetchone():
+    if _has_access_index(conn):
         return f"EXISTS (SELECT 1 FROM accesses a WHERE a.endpoint_id=m.endpoint_id AND ({predicate}))"
     return f"m.endpoint_id IN (SELECT endpoint_id FROM accesses WHERE {predicate})"
 
@@ -140,16 +144,72 @@ def _owned_member_sql(conn):
     return f"{owned} AND NOT ({_restricted_member_sql(conn)})"
 
 
+_ADDRESS_JOIN = 'endpoints e CROSS JOIN membership m ON e.id=m.endpoint_id'
+_MEMBER_JOIN = 'membership m CROSS JOIN endpoints e ON e.id=m.endpoint_id'
+
+
+def _sparse_width(conn, collection, max_items, owned_only):
+    """Bound a short queue's index probe by one page and by local membership."""
+    if (not conn.in_transaction or not max_items or 4 * max_items > engine.CANDIDATE_PAGE
+            or conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) < 4):
+        return 0
+    members, = conn.execute('SELECT count(*) FROM (SELECT 1 FROM membership WHERE collection_id=? LIMIT ?)',
+                            (collection, engine.CANDIDATE_PAGE)).fetchone()
+    # Allow for interleaved addresses and country mismatches. Even the
+    # optional country probe must fit inside the local membership budget.
+    if members < max(256, 4 * max_items):
+        return 0
+    # Legacy access restrictions need a table scan. Keep that to one
+    # statement instead of rebuilding it for the prefix, tail and count.
+    if owned_only and not _has_access_index(conn) and conn.execute('SELECT 1 FROM accesses LIMIT 1').fetchone():
+        return 0
+    return min(members, 32 * max_items)
+
+
+def _selection_rows(conn, membership, where, params, lower, upper, width):
+    """Stream ordered rows, switching to local membership beyond a sparse prefix."""
+    country = 'c.country'
+    metadata = 'LEFT JOIN candidate_meta c ON c.proxy=e.canonical'
+    if conn.in_transaction and not conn.execute('SELECT 1 FROM candidate_meta LIMIT 1').fetchone():
+        country, metadata = 'NULL', ''
+
+    def ordered(source, condition, values):
+        query = (f'SELECT m.endpoint_id,e.canonical,{country} FROM {source} {metadata} '
+                 f'WHERE {where}{condition} ORDER BY e.canonical')
+        return conn.execute(query, (*params, *values))
+
+    start, end = (' AND e.canonical>=?', ' AND e.canonical<?') if lower else ('', '')
+    bounds = (lower, upper) if lower else ()
+    if width:
+        edge = conn.execute(f'SELECT e.canonical FROM endpoints e WHERE 1{start}{end} '
+                            'ORDER BY e.canonical LIMIT 1 OFFSET ?', (*bounds, width - 1)).fetchone()
+        if edge is not None:
+            # Give SQLite just one upper bound. With two (even an implicit
+            # GLOB bound), it may walk the remainder of an unrelated range.
+            yield from ordered(_ADDRESS_JOIN, start + ' AND e.canonical<=?', (*bounds[:1], edge[0]))
+            yield from ordered(_MEMBER_JOIN, ' AND e.canonical>?' + end, (edge[0], *bounds[1:]))
+            return
+        # The complete range fits in the probe, including an empty scheme.
+        membership = _ADDRESS_JOIN
+    yield from ordered(membership, start + end, bounds)
+
+
 def _selection(conn, collection, protocol, countries, geo, *, owned_only=False, finished_job=None, max_items=None):
     """Freeze local eligibility before starting any probes. Never infer an exit country."""
     items, selected = [], {}
     size = 0
     # A dense collection can stream the canonical index and stop at the
-    # approved prefix. A sparse collection or finished job should sort
-    # just its own members. Keep all protocols in the checkpoint count.
+    # approved prefix. In a sparse collection, cap the index walk by
+    # both the local membership and the requested queue size.
     by_address = finished_job is None and engine._prefer_protocol_index(conn, collection, ['*'])
-    source = ('endpoints e CROSS JOIN membership m' if by_address else 'membership m JOIN endpoints e')
-    membership = f'{source} ON e.id=m.endpoint_id'
+    width = 0
+    membership = 'membership m JOIN endpoints e ON e.id=m.endpoint_id'
+    if by_address:
+        membership = _ADDRESS_JOIN
+    elif finished_job is None:
+        width = _sparse_width(conn, collection, max_items, owned_only)
+        if width:
+            membership = _MEMBER_JOIN
     where = 'm.collection_id=?'
     params = (collection,)
     if owned_only:
@@ -157,40 +217,33 @@ def _selection(conn, collection, protocol, countries, geo, *, owned_only=False, 
     # Count out-of-range positions in the same snapshot. They are part of
     # the checkpoint, but need no metadata join or Python normalization.
     lower = upper = None
-    if by_address and conn.in_transaction and protocol in engine.PROTOCOLS and protocol != 'all':
+    if (by_address or width) and conn.in_transaction and protocol in engine.PROTOCOLS and protocol != 'all':
         lower = commonprefix(_protocol_prefixes(protocol))
         upper = lower[:-1] + chr(ord(lower[-1]) + 1)
     countries = frozenset(countries)
     rare = None
-    if (by_address and countries and not geo
+    if ((by_address or width) and countries and not geo
             and len(countries) + 3 <= conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER)):
         # Country is an endpoint attribute. Without a local GeoIP fallback,
         # missing metadata cannot qualify. Keep the legacy spelling bucket.
         rare = _rare_country_range(conn, sorted(countries), 'c.proxy>=? AND c.proxy<?' if lower else '1',
                                    (lower, upper) if lower else (), max_items or 1024)
-    if rare:
-        join, _, condition, values = rare
-        query = f'SELECT m.endpoint_id,e.canonical,c.country FROM {join} WHERE {where} AND {condition}'
-        params += values
-    else:
-        if conn.in_transaction and not conn.execute('SELECT 1 FROM candidate_meta LIMIT 1').fetchone():
-            query = f'SELECT m.endpoint_id,e.canonical,NULL FROM {membership} WHERE {where}'
-        else:
-            query = (f'SELECT m.endpoint_id,e.canonical,c.country FROM {membership} '
-                     f'LEFT JOIN candidate_meta c ON c.proxy=e.canonical WHERE {where}')
-        if lower:
-            query += ' AND e.canonical>=? AND e.canonical<?'
-            params += (lower, upper)
     if finished_job is not None:
         # A later measurement can replace a result with the same endpoint.
         # Only the observation attached to the original verdict is exportable.
-        query += """ AND m.endpoint_id IN (
+        where += """ AND m.endpoint_id IN (
             SELECT j.endpoint_id FROM job_item j JOIN results r ON r.endpoint_id=j.endpoint_id
             AND r.observation_id IS j.observation_id
             WHERE j.job_id=? AND j.state IN ('done','partial')
             AND r.profile_id=? AND r.profile_revision=? AND r.access_id=? AND r.access_revision=1)"""
         params += (finished_job.id, finished_job.profile_id, finished_job.profile_revision, engine.PUBLIC_ACCESS_ID)
-    for endpoint, address, declared in conn.execute(query + ' ORDER BY e.canonical', params):
+    if rare:
+        join, _, condition, values = rare
+        query = f'SELECT m.endpoint_id,e.canonical,c.country FROM {join} WHERE {where} AND {condition}'
+        rows = conn.execute(query + ' ORDER BY e.canonical', (*params, *values))
+    else:
+        rows = _selection_rows(conn, membership, where, params, lower, upper, width)
+    for endpoint, address, declared in rows:
         size += 1
         # Count even a mismatch, but avoid parsing and hashing its address.
         # Missing metadata still needs the offline GeoIP fallback if available.
@@ -204,18 +257,24 @@ def _selection(conn, collection, protocol, countries, geo, *, owned_only=False, 
             items.append(jobs.QueueItem(endpoint, access_id=engine.PUBLIC_ACCESS_ID, access_revision=1))
         if max_items is not None and len(selected) >= max_items:
             break
-    if rare:
+    # No earlier positions need counting when the requested protocol
+    # already starts the catalogue and its range filled the queue.
+    full = max_items is not None and len(selected) >= max_items
+    if width and lower and not rare and full and not conn.execute(
+            'SELECT 1 FROM endpoints WHERE canonical<? LIMIT 1', (lower,)).fetchone():
+        return size, items, selected
+    if rare or (width and lower):
         # Count every eligible membership through the last chosen address,
         # including other countries and schemes, just like the ordered scan.
         count = f'SELECT count(*) FROM {membership} WHERE {where}'
-        if max_items is not None and len(selected) >= max_items:
+        if full:
             size, = conn.execute(count + ' AND e.canonical<=?', (collection, next(reversed(selected)))).fetchone()
         else:
             size, = conn.execute(count, (collection,)).fetchone()
     elif lower:
         count = f'SELECT count(*) FROM {membership} WHERE {where} AND e.canonical'
         size += conn.execute(count + '<?', (collection, lower)).fetchone()[0]
-        if max_items is None or len(selected) < max_items:
+        if not full:
             # Only a scan that ran to the end would have visited later schemes.
             size += conn.execute(count + '>=?', (collection, upper)).fetchone()[0]
     return size, items, selected
