@@ -7,7 +7,9 @@ import hashlib
 import ipaddress
 import json
 import os
+from pathlib import Path
 import re
+import stat
 import sys
 
 import httpx
@@ -111,6 +113,10 @@ def _parser():
                         metavar=('HAR', 'HAR_SHA256', 'FORMAT', 'BODY_SHA256'),
                         help='offline only, repeat for 2 to 32 exchanges (json or text), '
                              'use --confirm-replay with --entry N --output FILE or --replay-all')
+    parser.add_argument('--save-manifest', metavar='FILE', action=_Selection,
+                        help='verify --replay-series and save a new private JSON manifest beside the HARs, offline')
+    parser.add_argument('--replay-manifest', nargs=2, metavar=('FILE', 'MANIFEST_SHA256'), action=_Selection,
+                        help='verify a saved series with its separately approved digest, --replay-all --confirm-replay')
     parser.add_argument('--replay-all', action='store_true',
                         help='run the full verified --replay-series offline and print a body-free report. '
                              'Also accepts --replay-series HAR HAR_SHA256 diagnostic - for a status only')
@@ -170,6 +176,11 @@ def _request(args):
 
 
 def _read(path, limit=owner_fetch_har.MAX_HAR_BYTES):
+    with web_bot_keys._parent(path) as (parent, name):
+        return _read_at(parent, name, limit)
+
+
+def _read_at(parent, name, limit):
     # Keep the key reader's 0600 and single-link rules but allow longer timelines.
     def snapshot(info):
         web_bot_keys._private_file(info)
@@ -177,18 +188,17 @@ def _read(path, limit=owner_fetch_har.MAX_HAR_BYTES):
             raise ValueError
         return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, snapshot_time_ns(info)
 
-    with web_bot_keys._parent(path) as (parent, name):
-        before = snapshot(os.stat(name, dir_fd=parent, follow_symlinks=False))
-        fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
-        with os.fdopen(fd, 'rb') as stream:
-            if snapshot(os.fstat(fd)) != before:
-                raise ValueError
-            data = stream.read(limit + 1)
-            if (len(data) != before[2]
-                    or snapshot(os.fstat(fd)) != before
-                    or snapshot(os.stat(name, dir_fd=parent, follow_symlinks=False)) != before):
-                raise ValueError
-            return data
+    before = snapshot(os.stat(name, dir_fd=parent, follow_symlinks=False))
+    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
+    with os.fdopen(fd, 'rb') as stream:
+        if snapshot(os.fstat(fd)) != before:
+            raise ValueError
+        data = stream.read(limit + 1)
+        if (len(data) != before[2]
+                or snapshot(os.fstat(fd)) != before
+                or snapshot(os.stat(name, dir_fd=parent, follow_symlinks=False)) != before):
+            raise ValueError
+        return data
 
 
 def _header_token(path):
@@ -537,7 +547,9 @@ def replay_transport(path, har_sha256, *, fixture_sha256=None, text_sha256=None,
     return series._replay_transport(report)
 
 
-def _series_reports(items, *, diagnostics=False):
+def _series_reports(items, *, diagnostics=False, read=None):
+    if read is None:
+        read = _read
     if type(items) not in (list, tuple) or not 2 <= len(items) <= owner_fetch_har.MAX_FIXTURE_ENTRIES:
         raise ValueError
     originals = []
@@ -546,10 +558,10 @@ def _series_reports(items, *, diagnostics=False):
             raise ValueError
         path, digest, format_name, pin = item
         if diagnostics and format_name == 'diagnostic' and pin == '-':
-            originals.append({'diagnostic': _read(path), 'har_sha256': digest})
+            originals.append({'diagnostic': read(path), 'har_sha256': digest})
             continue
         field = {'json': 'fixture_sha256', 'text': 'text_sha256'}[format_name]
-        originals.append({'har': _read(path).decode('utf-8'), 'har_sha256': digest, field: pin})
+        originals.append({'har': read(path).decode('utf-8'), 'har_sha256': digest, field: pin})
     return series.review_exchange_series(originals, diagnostics=diagnostics)
 
 
@@ -598,7 +610,109 @@ def _replay_exchange(args):
     return 0
 
 
+_HAR_NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]{0,119}\.har')
+_DIGEST = re.compile('[0-9a-f]{64}')
+_MANIFEST_LIMIT = 12 * 1024
+
+
+def _new_manifest(path, items):
+    if not 2 <= len(items) <= owner_fetch_har.MAX_FIXTURE_ENTRIES:
+        raise ValueError
+    entries = []
+    directory = Path(path).absolute().parent
+    for filename, digest, representation, pin in items:
+        source = Path(filename)
+        if (source.absolute().parent != directory or not _HAR_NAME.fullmatch(os.path.basename(filename))
+                or '..' in source.parts or ':' in filename):
+            raise ValueError
+        entries.append(dict(name_sha256=hashlib.sha256(source.name.encode('ascii')).hexdigest(),
+                            har_sha256=digest, format=representation, body_sha256=pin))
+    return dict(schema=1, kind='owner_replay_manifest', entries=entries)
+
+
+def _manifest_reports(parent, manifest):
+    if (type(manifest) is not dict or set(manifest) != {'schema', 'kind', 'entries'}
+            or type(manifest['schema']) is not int or manifest['schema'] != 1
+            or manifest['kind'] != 'owner_replay_manifest'):
+        raise ValueError
+    entries = manifest['entries']
+    if type(entries) is not list or not 2 <= len(entries) <= owner_fetch_har.MAX_FIXTURE_ENTRIES:
+        raise ValueError
+    pending = set()
+    for row in entries:
+        if (type(row) is not dict or set(row) != {'name_sha256', 'har_sha256', 'format', 'body_sha256'}
+                or not _DIGEST.fullmatch(row['name_sha256']) or row['name_sha256'] in pending
+                or not _DIGEST.fullmatch(row['har_sha256'])
+                or row['format'] not in ('json', 'text', 'diagnostic')
+                or (row['body_sha256'] != '-' if row['format'] == 'diagnostic'
+                    else not _DIGEST.fullmatch(row['body_sha256']))):
+            raise ValueError
+        pending.add(row['name_sha256'])
+
+    # The manifest never supplies a path. Match exact names in the pinned
+    # directory, then open only selected files, in approved playback order.
+    names = {}
+    with os.scandir(parent) as files:
+        for file in files:
+            if _HAR_NAME.fullmatch(file.name):
+                key = hashlib.sha256(file.name.encode('ascii')).hexdigest()
+                if key in pending:
+                    names[key] = file.name
+                    pending.remove(key)
+                    if not pending:
+                        break
+    if pending:
+        raise ValueError
+    items = [(names[row['name_sha256']], row['har_sha256'], row['format'], row['body_sha256'])
+             for row in entries]
+    return _series_reports(items, diagnostics=True,
+                           read=lambda name: _read_at(parent, name, owner_fetch_har.MAX_HAR_BYTES))
+
+
+def _manifest(args):
+    saving = args.save_manifest is not None
+    allowed = {'save_manifest', 'replay_series'} if saving else {'replay_manifest', 'replay_all', 'confirm_replay'}
+    ready = args.replay_series if saving else args.replay_all and args.confirm_replay
+    if (not ready
+            or any(v is not None and v is not False for key, v in vars(args).items() if key not in allowed)):
+        raise _Error('use --save-manifest with --replay-series only, '
+                     'or --replay-manifest with --replay-all --confirm-replay only')
+    try:
+        if saving:
+            path = args.save_manifest
+            manifest = _new_manifest(path, args.replay_series)
+        else:
+            path, digest = args.replay_manifest
+            if not _DIGEST.fullmatch(digest):
+                raise ValueError
+        if (any(char in path for char in ':~$*?[]{}\\`')
+                or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,119}\.json', os.path.basename(path))):
+            raise ValueError
+        with web_bot_keys._parent(path) as (parent, name):
+            if stat.S_IMODE(os.fstat(parent).st_mode) != 0o700:
+                raise ValueError
+            if not saving:
+                raw = _read_at(parent, name, _MANIFEST_LIMIT)
+                if hashlib.sha256(raw).hexdigest() != digest:
+                    raise ValueError
+                manifest = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+            reports = _manifest_reports(parent, manifest)
+            if saving:
+                raw = (json.dumps(manifest, separators=(',', ':')) + '\n').encode('ascii')
+                web_bot_keys._publish(parent, name, raw)
+                result = dict(kind=manifest['kind'], entries=len(reports),
+                              manifest_sha256=hashlib.sha256(raw).hexdigest())
+            else:
+                result = series._replay_all(tuple(series._reply(report) for report in reports))
+    except (OSError, ValueError, KeyError, TypeError, RecursionError, OverflowError, NotImplementedError, httpx.HTTPError):
+        raise _Error('offline manifest failed, check the 0700 folder, 0600 files, names and SHA-256 values') from None
+    print(json.dumps(result, allow_nan=False))
+    return 0
+
+
 def _run(args):
+    if args.save_manifest is not None or args.replay_manifest is not None:
+        return _manifest(args)
     if args.replay_all:
         allowed = {'replay_series', 'replay_all', 'confirm_replay'}
         if (not args.replay_series or not args.confirm_replay or any(

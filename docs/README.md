@@ -34,6 +34,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Resume a manual check after a restart | [Load a matching saved profile in Desktop](personal.md#continue-after-restarting-desktop) |
 | Check IPv6 stability offline | [Compare two consecutive private checkpoints](personal-history.md#confirm-the-same-lines-in-two-checkpoints) |
 | Move a Linux desktop profile | [AppImage launch and relocation on x86-64](portable.md#x86-64-fuse) |
+| Replay an ordered private HAR series | [Keep a manifest and independently approved SHA-256](owner-fetch.md#save-and-replay-a-private-manifest) |
 | Apply signed limits to a personal search | [Start and resume with the approved revision](region-presets.md#limit-a-protected-private-search) |
 | Check the phone connection from Desktop | [Verify a manually forwarded Android port](personal-vpn-android.md#verify-a-manual-forward-in-desktop) |
 | Follow the Windows tunnel | [Observe the service and both IP route families](vpn-windows-service.md#follow-a-confirmed-service-command) |

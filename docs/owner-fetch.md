@@ -1534,7 +1534,8 @@ report and pending results. Confirm again to repeat the run.
 Use `--replay-all --confirm-replay` without `--entry` or `--output`.
 Each `--replay-series` adds one step. The entire selection is checked
 before the first in-memory GET. No file is written and no URL from a HAR
-is requested.
+is requested. To reuse an ordered selection,
+[save a private manifest](#save-and-replay-a-private-manifest).
 
 An `--exchange` file always contains a verified HTTP 200 test body. To
 include a recorded failure, insert a [single diagnostic HAR](#review-http-failures-offline)
@@ -1613,6 +1614,62 @@ The selection defines playback order. Exchange timestamps are placeholders,
 and scope tags cannot establish that different recording modes share an
 endpoint. Use your own trusted recordings for the intended scenario.
 Playback does not reproduce delays or change any live pause.
+
+#### Save and replay a private manifest
+
+To repeat the same test without retyping the files and pins, put the
+2–32 original HARs in one local POSIX folder you own (mode 0700).
+Use regular files you own, each with mode 0600 and one link. Run these
+commands in that folder. Choose simple names ending in `.har` and a new
+name ending in `.json` for the manifest. Before the extension use 1–120
+ASCII letters, digits, dots, underscores or hyphens, starting with a
+letter or digit. Keep the exact case. Avoid links, subfolders, `..`,
+patterns and URLs.
+
+Check the **number and order** against your own approved list. A first
+save cannot detect a file you never supplied. Use the original HAR
+digests and the separately approved test body pins from the
+[whole series example](#whole-series-cli-and-report).
+
+~~~sh
+proxy-workbench owner-har \
+  --replay-series first.har "$first_digest" json "$first_pin" \
+  --replay-series outage.har "$outage_digest" diagnostic - \
+  --replay-series second.har "$second_digest" text "$second_pin" \
+  --save-manifest scenario.json &&
+  shasum -a 256 scenario.json
+~~~
+
+Saving checks every recording before creating the private manifest.
+It never overwrites a file or runs a replay. On exit 0, compare the
+printed `entries` count and `manifest_sha256` with your expected count
+and the independent digest above. Approve the exact selection and store
+that digest separately in a trusted place. A checksum detects changes
+relative to that approval. It cannot prove who made the files or
+authenticate a recording.
+
+The manifest (up to 12 KiB) lists the format, the SHA-256 of each exact
+filename and file, and the approved body digest or `-` for a diagnostic.
+It contains no filenames, paths, URLs, credentials, headers or bodies.
+Keep it private because hashes of predictable values can be guessed.
+You can move the folder as a unit, preserving names, bytes and permissions.
+
+For each run, set `approved_sha256` to the **separately saved** 64 lowercase
+hexadecimal digits. Never take this value from the copy being opened.
+
+~~~sh
+proxy-workbench owner-har --replay-manifest scenario.json "$approved_sha256" \
+  --replay-all --confirm-replay
+~~~
+
+The CLI checks the manifest bytes before matching names in that folder.
+It reads only the listed recordings and rechecks the full series,
+including the 4 KiB per-file limit and diagnostic order, before playback.
+Unlisted files never join the series. Exit 0 prints the same
+[body-free report](#whole-series-cli-and-report) in saved order. A changed
+manifest, renamed or missing recording, failed check or playback mismatch
+returns exit 2 without a partial report. To change the selection, save
+and approve a new manifest. Both operations work with Desktop stopped.
 
 ## Record a verified test response
 
