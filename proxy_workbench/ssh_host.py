@@ -57,6 +57,12 @@ class _HostParser(ssh_port._Parser):
             _require(ssh_port_saved.NAME.fullmatch(options.journal_name or options.check_journal or ''))
             _require(sys.platform in ('darwin', 'linux', 'win32'), 'private_storage_unavailable')
             options.checking_closure = options.check_journal is not None
+        if options.check_subscription is not None:
+            _require(len(options.check_subscription) == 1 and not options.checking_closure
+                     and options.subscription_format == 'sing-box')
+            options.check_subscription = options.check_subscription[0]
+        if options.confirm_client_check:
+            _require(options.check_subscription and options.confirm is not None)
         if options.checking_closure:
             _require(all(v is None for v in launch))
             _require(options.subscription_format == 'base64' and not (
@@ -95,6 +101,10 @@ def parser():
     launch.add_argument('--https-port', type=int, help='separate HTTPS subscription port')
     result.add_argument('--sing-box', action='store_const', dest='subscription_format', const='sing-box', default='base64',
                         help='serve a restricted sing-box JSON profile and Android import QR instead of Base64')
+    result.add_argument('--check-subscription', nargs=2, action='append', metavar=('SING_BOX', 'REQUIREMENTS'),
+                        help='with --sing-box, enforce minClientVer and check the exact profile offline before SSH')
+    result.add_argument('--confirm-client-check', action='store_true',
+                        help='allow local execution of the pinned, network-isolated sing-box validator')
     result.add_argument('--check-nodes', action='store_true',
                         help='also authorize one HTTPS HEAD / per node through installed Mihomo before export')
     result.add_argument('--data', type=Path)
@@ -118,6 +128,54 @@ def _archive(value):
                     _require(os.path.samestat(info, named), 'review_changed')
                     return path, arch, digest, raw, _stamp(named)
     raise VpnError('archive_mismatch')
+
+
+def _review_clients(args):
+    """Match the server release and each requested program to a local minClientVer policy."""
+    from . import device_bundle_check as check
+    from .sing_box_pins import SING, SING_VERSION, VALIDATOR_TARGETS
+
+    program, requirements = args.check_subscription
+    target = vpn_distribution._target()
+    _require(target in VALIDATOR_TARGETS, 'check_unavailable')
+    _require(Path(program).is_absolute(), 'invalid_client_pin')
+    binary = vpn_distribution._local(program)
+    source = vpn_distribution._local(requirements)
+    stamps = tuple((str(path), _stamp(path.lstat())) for path in (source, binary))
+    _, raw, policy, _ = device_bundle._server_requirements(source)
+    _require(policy['serverVersion'] == ssh_host_worker.VERSION, 'server_version_mismatch')
+    limits = policy['minClientVer']
+
+    def require_minimum(kind, name, actual):
+        _require(name in limits, 'invalid_server_requirements')
+        minimum = check.approved_minimum(kind, limits[name])
+        check.require_release(kind, check.release(actual), minimum)
+        return minimum
+
+    require_minimum('sing-box', 'sing-box', SING_VERSION)
+    summary = dict(program='sing-box', platform=target, version=SING_VERSION, sha256=SING[target].sha256,
+                   minimum=limits['sing-box'], policy_sha256=hashlib.sha256(raw).hexdigest(),
+                   status='pending', network_access=False)
+    if args.client_pin is not None:
+        require_minimum('clash', 'mihomo', args.client_pin[2].removeprefix('v'))
+        summary['mihomo_minimum'] = limits['mihomo']
+    _require(os.access(binary, os.X_OK), 'invalid_binary')
+    with vpn_distribution._read(binary, private=False) as (stream, info):
+        _require(info.st_size == SING[target].size, 'invalid_binary')
+        vpn_distribution._verify(stream, info.st_size, SING[target].sha256, 'wrong_hash')
+    _require(all(_stamp(Path(name).lstat()) == stamp for name, stamp in stamps), 'review_changed')
+    return summary, stamps
+
+
+def _check_profile(args, settings):
+    from . import device_bundle_check as check
+
+    review = args.subscription_client
+    pin = check.Pin(args.subscription_stamps[1][0], review['sha256'])
+    result = check.check('sing-box', review['version'], pin, settings['body'].encode('ascii'),
+                         server=check.approved_minimum('sing-box', review['minimum']))
+    _require(result['status'] == 'passed', result['status'])
+    return dict(review, status='passed')
 
 
 def _policy(args):
@@ -480,6 +538,14 @@ async def _session(args, plan, arch, blob, output, parent, folder, policy):
     def validate():
         _validate(args, plan, policy)
 
+    checks = {}
+    if args.check_subscription:
+        # Keep new credentials local until the exact subscription is accepted.
+        # Check the selection before and after the isolated process. A failure
+        # consumes no journal slot and starts no remote session.
+        validate()
+        checks['subscription_client'] = _check_profile(args, settings)
+        validate()
     if args.journal:
         validate()
         args.journal.reserve(receipt)
@@ -515,13 +581,12 @@ async def _session(args, plan, arch, blob, output, parent, folder, policy):
             validate()
             _require(proc.returncode is None and time.monotonic() - start < args.seconds, 'host_closed')
 
-        checks = {}
         if args.check_nodes:
             live()
             stop = threading.Event()
             try:
-                checks = await asyncio.to_thread(_check_nodes, args.data, folder, raw, plan['label'],
-                                                 args.client_pin, stop)
+                checks.update(await asyncio.to_thread(_check_nodes, args.data, folder, raw, plan['label'],
+                                                      args.client_pin, stop))
             finally:
                 stop.set()
         live()
@@ -633,7 +698,13 @@ def _run(args, windows=None):
                         hashlib.sha256(ssh_host_worker.PROGRAM.encode()).hexdigest())
     if args.saved:
         args.host_review += ('saved-host-v1', args.saved, *saved_profile[1:], archive_stamp)
+    if args.check_subscription:
+        args.subscription_client, args.subscription_stamps = _review_clients(args)
+        args.host_review += ('subscription-validator-v1', args.subscription_client, args.subscription_stamps)
     plan = _profile_plan(args, windows, saved_profile)
+    if args.check_subscription:
+        plan['stamps'] += args.subscription_stamps
+        _require(ssh_port._same(plan), 'review_changed')
     if args.saved:
         plan['stamps'] += ((str(path), archive_stamp),)
         _require(ssh_port._same(plan), 'review_changed')
@@ -650,9 +721,12 @@ def _run(args, windows=None):
                               linux_arch=arch, core_version=ssh_host_worker.VERSION, core_sha256=pin,
                               seconds=args.seconds, output=str(output), confirm=plan['review'], system_routes=False,
                               service_requests=2 if args.check_nodes else 0,
-                              client_version=args.client_pin[2] if args.client_pin else None)))
+                              client_version=args.client_pin[2] if args.client_pin else None,
+                              **(dict(subscription_client=args.subscription_client)
+                                 if args.check_subscription else {}))))
         return 0
-    _require(args.confirm_owner and args.confirm_credentials and args.confirm_deploy, 'confirmation_required')
+    _require(args.confirm_owner and args.confirm_credentials and args.confirm_deploy and
+             (not args.check_subscription or args.confirm_client_check), 'confirmation_required')
     try:
         with (args.journal.exclusive() if args.journal else nullcontext(),
               tempfile.TemporaryDirectory(prefix='pwb-ssh-host-') as temp):

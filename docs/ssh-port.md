@@ -849,6 +849,68 @@ was acknowledged. Local files and downloaded profiles remain. Stop
 using them, remove old copies and choose a new output directory and
 review for each new session.
 
+### Verify the subscription before sending it to the server
+
+**After 3.2.0, from source.** On macOS or Linux, a server owner can
+require an offline check of the actual sing-box configuration before
+the first SSH connection. Use the local sing-box 1.14.9 executable for
+this computer, a [saved host](#use-one-saved-ssh-profile-for-hosting)
+and a private UTF-8 server requirements file. On a Mac with Apple silicon
+choose the ARM64 executable, including when Workbench runs under Rosetta.
+The server archive remains the Linux build for the server's own processor.
+
+Save the following as `requirements.json` with owner-only permissions.
+`serverVersion` describes the server archive. `minClientVer` is the
+operator's policy. Include `mihomo` whenever you also approve the
+[separate HTTPS checks](#review-start-and-stop) with `--check-nodes`.
+
+```json
+{
+  "schema": 1,
+  "serverVersion": "1.14.9",
+  "minClientVer": {"sing-box": "1.14.9", "mihomo": "1.19.35"}
+}
+```
+
+For example, to review one saved host without enabling the extra requests,
+use absolute paths for `LOCAL_SING_BOX` and `REQUIREMENTS` and the
+variables from the saved-host example.
+
+```sh
+set -- ssh-port host --saved files --data "$DATA" \
+  --core-archive "$LINUX_ARCHIVE" --tls-name "$SERVER_NAME" \
+  --port 18443 --https-port 19443 --output "$NEW_DIR" --sing-box \
+  --check-subscription "$LOCAL_SING_BOX" "$REQUIREMENTS"
+proxy-workbench "$@"
+```
+
+1. Review the normal host details and `subscription_client`. Check the
+   local platform, executable digest, policy digest, version and minimum.
+   `pending` means the validator has not run. The review starts no
+   process on the server and makes no service request.
+2. Only if you also consent to running the local validator with a private
+   temporary copy of the exact profile, repeat the complete command
+   within five minutes with the additional flag below. This step starts
+   the approved host **after** the local check succeeds.
+
+   ```sh
+   proxy-workbench "$@" --confirm-owner --confirm-deploy --confirm-credentials \
+     --confirm-client-check --confirm "$REVIEW"
+   ```
+
+3. In the `serving` event, require `subscription_client.status` to be
+   `passed`. The pinned validator ran without network access, and the
+   subscription read back from the server matched the original bytes.
+   Import and connectivity on the phone require their own checks.
+
+A missing program minimum, a different server version or a client below
+the approved minimum blocks launch. If the binary, policy or bookmark
+changes, start a new review. When isolation is unavailable or the validator
+rejects the profile, Workbench sends nothing over SSH and reserves no
+session receipt. The optional local check is separate from permission to
+send HTTPS requests. Keep the approved local files unchanged while the
+session is running.
+
 ### Import a temporary profile in sing-box for Android
 
 1. Add `--sing-box` to the saved or manual launch arguments **before**
