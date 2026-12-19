@@ -346,13 +346,40 @@ def _profile_key(event):
     return _digest([event.task, event.stored_origin])
 
 
+def _selection_profiles(p, entry, row, samples):
+    # Keep the original policy order even after the access disappears. A
+    # profile without a known origin stays unbound rather than inferred later.
+    known = {e.task: e for events in samples.values() for e in events if e.task in p['owned_profiles']}
+    series = [e for e in samples[entry['id']] if row['first_at'] <= e.at <= row['last_at']]
+    profiles = [[_profile_key(known[task]) if task in known else None, len({e.at for e in series if e.task == task})]
+                for task in p['owned_profiles']]
+    return json.dumps(dict(version=2, profiles=profiles), separators=(',', ':'))
+
+
+def _saved_profiles(context):
+    saved = json.loads(context['failed_profiles'], object_pairs_hook=unique_fields)
+    if isinstance(saved, list):
+        # Older submissions retain only the sorted failing digests.
+        profiles = [(key, None) for key in saved]
+    else:
+        _require(isinstance(saved, dict) and saved.get('version') == 2, 'missing_context')
+        profiles = saved.get('profiles')
+        _require(isinstance(profiles, list) and all(isinstance(pair, list) and len(pair) == 2
+                 and type(pair[1]) is int and 0 <= pair[1] <= history.MAX_HISTORY for pair in profiles),
+                 'missing_context')
+    keys = [key for key, count in profiles if key is not None or count != 0]
+    _require(1 <= len(profiles) <= 10 and any(count != 0 for _, count in profiles)
+             and all(isinstance(key, str) and re.fullmatch('[a-f0-9]{64}', key) for key in keys)
+             and len(keys) == len(set(keys)), 'missing_context')
+    return profiles
+
+
 def _remember(conn, p, entry, review, row, samples):
     account = provider_sync._account(conn, p['source'])
-    profiles = {_profile_key(e) for e in samples[entry['id']] if row['first_at'] <= e.at <= row['last_at']}
     conn.execute(_CONTEXT)
     conn.execute('INSERT INTO provider_replacement_context VALUES(?,?,?,?,?)',
                  (review, provider_sync._account_id('system', p['source'], account['ref']),
-                  account['last_sync'], _digest(entry), json.dumps(sorted(profiles))))
+                  account['last_sync'], _digest(entry), _selection_profiles(p, entry, row, samples)))
     # A missing baseline must never be reconstructed from a later inventory.
     # Keep ordinary submissions available even for partially readable lists.
     matches, complete = _inventory(conn, p['source'])
@@ -420,13 +447,14 @@ def observe_change(conn, review, record, access, now):
                   _digest(record.identity), now))
 
 
-def _passing_evidence(conn, entry, recorded, profiles, now):
+def _passing_evidence(conn, entry, recorded, context, now):
     # Require fresh passes on every originally failing profile after the
     # most recent contradictory observation. A tie cannot prove recovery.
+    profiles = {key for key, count in _saved_profiles(context) if count != 0}
     for _, _, _, _, _, _, cut, events in history._rows(conn, now, access_ids=[entry['id']]):
         after = max(recorded, cut or 0, max((e.at for e in events if e.status != 'passed'), default=0))
         passed = {_profile_key(e) for e in events if e.at > after and e.at >= now - _FRESH}
-        if profiles and set(profiles) <= passed:
+        if profiles and profiles <= passed:
             return _digest([cut, events])
     return None
 
@@ -454,7 +482,7 @@ def _outcome(conn, entry, decision, context, account, connected, inventory, now)
         return 'unknown', 'entry_unavailable'
     if not entry or access != entry['id'] or revision != entry['revision']:
         return 'present', 'access_changed'
-    if _passing_evidence(conn, entry, decision['recorded_at'], json.loads(context['failed_profiles']), now):
+    if _passing_evidence(conn, entry, decision['recorded_at'], context, now):
         return 'recovered', 'fresh_pass'
     return 'present', 'recovery_unverified'
 
@@ -485,6 +513,124 @@ def _receipt(row):
                 last_sync=row['last_sync'], check_at_match='fresh_pass')
 
 
+def _receipt_binding(conn, entry, context, address, matched, synced, approval):
+    # Keep the approval and a second digest in the existing private slot.
+    # A provider row swap or endpoint edit must not redirect a saved match.
+    link = conn.execute('SELECT a.id,a.access_revision,a.endpoint_id,a.mode,a.secret_ref,a.created_at,a.rotated_at,l.row_key '
+                        'FROM accesses a JOIN provider_link l ON l.access_id=a.id WHERE a.id=?',
+                        (entry['id'],)).fetchone()
+    _require(link, 'access_changed')
+    return _digest([context['review'], context['account_id'], context['entry_key'], context['failed_profiles'],
+                    address, tuple(link), float(matched), float(synced), approval])
+
+
+def _verify_binding(conn, entry, context, receipt):
+    if re.fullmatch('[a-f0-9]{64}', receipt['revision']):
+        return False  # Older receipt with only the approval digest.
+    saved = json.loads(receipt['revision'])
+    _require(isinstance(saved, list) and len(saved) == 2, 'missing_context')
+    approval, binding = saved
+    _require(isinstance(approval, str) and re.fullmatch('[a-f0-9]{64}', approval) and binding == _receipt_binding(
+        conn, entry, context, receipt['address_key'], receipt['matched_at'], receipt['last_sync'], approval),
+        'identity_conflict')
+    return True
+
+
+def _check_result(status):
+    if status == 'passed':
+        return 'passed'
+    if status == 'connect_refused':
+        return 'refused'
+    if status in history.PROXY_FAILURES or status in history.SITE_FAILURES or status == 'failed':
+        return 'failed'
+    return 'inconclusive'
+
+
+def _after_profile(number, key, before, events, synced, paused, now):
+    # One sample per time and profile. An interrupted or conflicting latest
+    # attempt cannot silently fall back to an earlier successful check.
+    checks = []
+    for at, group in groupby(events, key=lambda e: e.at):
+        results = {_check_result(e.status) for e in group}
+        checks.append((at, results.pop() if len(results) == 1 else 'inconclusive'))
+    first = checks[0][0] if checks else None
+    last, result = checks[-1] if checks else (None, None)
+    if not key:
+        state = 'missing_context'
+    elif not checks:
+        state = 'no_checks'
+    elif last <= synced:
+        state = 'before_sync'
+    elif last < now - _FRESH:
+        state = 'stale'
+    elif events[-1].stored_origin in paused:
+        state = 'check_cooldown'
+    else:
+        state = result
+    passes = [at for at, status in checks if status == 'passed']
+    failures = [at for at, status in checks if status in ('refused', 'failed')]
+    return dict(profile=number, before_failures=before, state=state, first_at=first, last_at=last,
+                last_result=result, checks=len(checks), passed=len(passes), failures=len(failures),
+                refusals=sum(status == 'refused' for _, status in checks),
+                inconclusive=len(checks) - len(passes) - len(failures),
+                last_pass_at=passes[-1] if passes else None, last_failure_at=failures[-1] if failures else None,
+                gaps_over_1h=sum(b[0] - a[0] > history.FAILURE_GAP_SECONDS for a, b in zip(checks, checks[1:])))
+
+
+def _after_match(conn, decision, context, receipt, row, account, inventory, now):
+    # The original decision and receipt stay readable even if the replacement
+    # can no longer be attributed to this connection and exact access revision.
+    if row['state'] != 'missing':
+        reason = row['reason'] if row['state'] == 'unknown' else 'identity_conflict'
+        return dict(reason=reason, profiles=[])
+    try:
+        matched, synced, address = receipt['matched_at'], receipt['last_sync'], receipt['address_key']
+        _require(matched <= now and decision['recorded_at'] < synced <= account['last_sync'], 'sync_required')
+        _require(row.get('webshare_state', 'completed') == 'completed', 'identity_conflict')
+        group = inventory[0].get(address, ())
+        _require(group, 'access_changed')
+        _require(len(group) == 1, 'ambiguous_address')
+        access, revision, status, _, _ = group[0]
+        entry = dict(id=access, revision=revision)
+        _require(_valid_entry(entry) and _digest(entry) == receipt['entry_key'], 'access_changed')
+        _require(status not in ('delete_pending', 'unavailable', 'expired'), 'entry_unavailable')
+        if not _verify_binding(conn, entry, context, receipt):
+            # Old approvals only have a digest. Apply the same inventory and
+            # provider identity checks as reopening the existing match.
+            _, baseline = _submission(conn, decision['source'], _request_code(decision['review']))
+            change = None
+            if _has_ledger(conn, 'provider_replacement_change'):
+                change = conn.execute('SELECT * FROM provider_replacement_change WHERE review=? AND entry_key=?',
+                                      (decision['review'], receipt['entry_key'])).fetchone()
+            _candidate(conn, decision['source'], entry, decision, baseline, now,
+                       change=change, matched=True, inventory=inventory)
+        profiles = _saved_profiles(context)
+        # Read the full retained suffix. The standard seven-day summary
+        # discards older trim markers, which still matter for an old match.
+        saved = None
+        if _has_ledger(conn, 'personal_history'):
+            saved = conn.execute('SELECT trimmed_at,events FROM personal_history WHERE id=? AND revision=?',
+                                 (access, revision)).fetchone()
+        cut, raw = saved or (None, None)
+        _require(cut is None or (history._number(cut) and cut <= now), 'sync_required')
+        selected = {key: [] for key, _ in profiles}
+        origins = set()
+        for event in sorted(history._events(raw), key=lambda e: e.at):
+            if max(matched, cut or 0) < event.at <= now and (key := _profile_key(event)) in selected:
+                selected[key].append(event)
+                origins.add(event.stored_origin)
+        paused = (_paused_origins(conn, origins, now)
+                  if origins and _has_ledger(conn, 'private_check_delay') else set())
+        return dict(numbering='log' if profiles[0][1] is None else 'selection',
+                    trimmed_at=cut if cut and cut > matched else None,
+                    profiles=[_after_profile(i, key, before, selected[key], account['last_sync'], paused, now)
+                              for i, (key, before) in enumerate(profiles, 1)])
+    except _Refused as exc:
+        return dict(reason=str(exc), profiles=[])
+    except (TypeError, ValueError, RecursionError):
+        return dict(reason='missing_context', profiles=[])
+
+
 def _webshare_job(conn, review):
     if _has_ledger(conn, 'provider_webshare_job'):
         return conn.execute('SELECT * FROM provider_webshare_job WHERE review=?', (review,)).fetchone()
@@ -508,7 +654,7 @@ def _follow_up(conn, p, now, *, archive=False, desktop_view=False):
             'WHERE d.source=? AND d.period_start=?', (p['source'], p['period_start']))}
     receipts = {}
     if submitted and _has_ledger(conn, 'provider_replacement_receipt'):
-        receipts = {row['review']: _receipt(row) for row in conn.execute(
+        receipts = {row['review']: row for row in conn.execute(
             'SELECT r.* FROM provider_replacement_receipt r JOIN provider_replacement d USING(review) '
             'WHERE d.source=? AND d.period_start=?', (p['source'], p['period_start']))}
     connected = provider_sync._account_id('system', p['source'], account['ref']) if account else None
@@ -553,8 +699,10 @@ def _follow_up(conn, p, now, *, archive=False, desktop_view=False):
                 if plan is not None:
                     row['single_plan_id'] = str(plan)
         if decision['review'] in receipts:
-            row['receipt'] = receipts[decision['review']]
+            receipt = receipts[decision['review']]
+            row['receipt'] = _receipt(receipt)
             row['receipt']['provider_confirmed'] = row.get('webshare_state') == 'completed'
+            row['after_match'] = _after_match(conn, decision, context, receipt, row, account, inventory, now)
         rows.append(row)
         counts[state] += 1
     used = p['prior_used'] + len(submitted)
@@ -746,8 +894,9 @@ def _reconcile(data, request, revision, *, suggested=False, entries=None):
         after = summary['last_sync']
         if receipt:
             _require(new == receipt['address_key'], 'identity_conflict')
+            _verify_binding(conn, entry, context, receipt)
             after = max(after, _receipt(receipt)['matched_at'])
-        evidence = _passing_evidence(conn, entry, after, json.loads(context['failed_profiles']), now)
+        evidence = _passing_evidence(conn, entry, after, context, now)
         report = dict(schema='provider-replacement-reconciliation/1', source=source, code=code,
                       provider_changes=0, provider_confirmed=bool(job), dry_run=revision is None,
                       generated_at=now, recorded_at=decision['recorded_at'], original='missing',
@@ -765,8 +914,9 @@ def _reconcile(data, request, revision, *, suggested=False, entries=None):
             return dict(report, state='confirmation_required', revision=digest)
         _require(digest == revision, 'revision_conflict')
         conn.execute(_RECEIPT)
+        binding = _receipt_binding(conn, entry, context, new, now, summary['last_sync'], revision)
         conn.execute('INSERT INTO provider_replacement_receipt VALUES(?,?,?,?,?,?)',
-                     (review, new, _digest(entry), now, summary['last_sync'], revision))
+                     (review, new, _digest(entry), now, summary['last_sync'], json.dumps([revision, binding])))
         return dict(report, state='operator_matched', matched_at=now)
 
 
@@ -1087,7 +1237,7 @@ def _parser():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--list-periods', action='store_true', help='list periods with locally recorded requests')
     mode.add_argument('--archive', action='append', nargs=3, metavar=('SOURCE', 'START', 'END'),
-                      help='check a recorded period from --list-periods without the original policy')
+                      help='read requests and checks after matching by profile without the original policy')
     mode.add_argument('--reconcile', action='append', type=Path, metavar='FILE',
                       help='compare a submitted request code with a new entry in a private JSON file')
     parser.add_argument('--confirm-replacement', action='append_const', const=True,
@@ -1113,7 +1263,7 @@ def _parser():
                         help='ordered proposal numbers, e.g. 3,1. Keep the original --revision for every step')
     parser.add_argument('--confirm-zero-cost', action='append_const', const=True,
                         help='confirm that this queued submission is included at no additional charge')
-    mode.add_argument('--follow-up', action='store_true', help='compare logged submissions with the local synced list')
+    mode.add_argument('--follow-up', action='store_true', help='read local submission and matched profile results')
     mode.add_argument('--record', action='append', choices=('submitted', 'kept'), help='local decision only')
     parser.add_argument('--item', action='append', type=int, help='one-based position in the static list')
     parser.add_argument('--revision', action='append', help='exact review digest')

@@ -119,6 +119,50 @@
       /^(?:https?|socks5h?):\/\/(?:[a-z0-9.-]+|\[[a-f0-9:]+\]):\d+$/i.test(row.proxy);
   }
 
+  function afterResult(state) {
+    switch (state) {
+      case 'passed': return uiLabel('failures.passed');
+      case 'failed': return uiLabel('personal.checkFailed');
+      case 'inconclusive': return uiLabel('failures.unknown');
+      case 'stale': return uiLabel('ipv6History.stale');
+      case 'check_cooldown': case 'missing_context': return label('reason.' + state);
+      case 'refused': case 'before_sync': case 'no_checks': return label('after.' + state);
+      default: return '—';
+    }
+  }
+
+  function afterMatch(row, generated) {
+    const report = row.after_match;
+    const area = node('section', '', node('h4', '', label('after.title', {
+      request:row.code ?? (row.item == null ? '—' : '#' + row.item)})));
+    if (report.reason) {
+      const key = ['access_changed', 'sync_required', 'policy_entry_changed'].includes(report.reason)
+        ? 'reason.' + report.reason : matchError(report.reason);
+      area.append(hint(key));
+      return area;
+    }
+    area.append(node('p', 'hint', label('after.rules', {time:utc(generated)})),
+      hint(report.numbering === 'log' ? 'after.legacy' : 'after.order'));
+    if (report.trimmed_at != null) area.append(node('p', 'hint', label('after.trim', {time:utc(report.trimmed_at)})));
+    const body = node('tbody');
+    for (const profile of report.profiles) {
+      const latest = node('td');
+      if (profile.last_at == null) latest.append('—');
+      else latest.append(afterResult(profile.last_result), node('div', '', utc(profile.last_at)));
+      const totals = node('td', '', label('after.totals', profile));
+      if (profile.gaps_over_1h) totals.append(node('div', '', uiLabel('personal.hourGaps') + ' · ' + profile.gaps_over_1h));
+      const times = node('td', '', uiLabel('personal.lastOk') + ' · ' +
+        (profile.last_pass_at == null ? '—' : utc(profile.last_pass_at)),
+        node('div', '', label('after.lastFailure') + ' · ' +
+          (profile.last_failure_at == null ? '—' : utc(profile.last_failure_at))));
+      body.append(node('tr', '', node('th', '', '#' + profile.profile), node('td', '', node('strong', '',
+        afterResult(profile.state))), latest, node('td', '', String(profile.before_failures ?? '—')), totals, times));
+    }
+    area.append(table([uiLabel('ipv6History.site'), label('after.current'), uiLabel('personal.lastCheckAt') + ' (UTC)',
+      label('after.original'), uiLabel('ownerArchive.sample'), 'UTC'], body));
+    return area;
+  }
+
   function showFollow(results, report, address, openMatch, checkJob, recoverSingle, selectJob) {
     const sync = report.last_sync == null ? '—' : utc(report.last_sync);
     results.append(node('p', '', label('followBudget', {...report, sync})),
@@ -138,7 +182,8 @@
           label('consent', {plan:row.approved_plan_id, time:utc(row.recorded_at)})));
       }
       if (row.receipt) {
-        line.lastElementChild.append(node('p', 'hint', label('matchReceipt', {
+        const key = row.receipt.provider_confirmed ? 'after.receipt' : 'matchReceipt';
+        line.lastElementChild.append(node('p', 'hint', label(key, {
           matched:utc(row.receipt.matched_at), sync:utc(row.receipt.last_sync)})));
       }
       if (!address) {
@@ -161,6 +206,9 @@
       body.append(line);
     }
     results.append(table(titles, body));
+    for (const row of report.rows) {
+      if (row.after_match) results.append(afterMatch(row, report.generated_at));
+    }
   }
 
   function matchError(code) {
@@ -762,8 +810,13 @@
         const services = node('div', 'field-grid two');
         const checks = Array.from(profiles, ([id, origin]) => {
           const check = input('checkbox');
-          services.append(node('label', 'check-label', check, node('span', '', origin + ' · ' + id.slice(0, 8))));
-          return {check, id};
+          const number = node('strong');
+          services.append(node('label', 'check-label', check, node('span', '', number, origin + ' · ' + id.slice(0, 8))));
+          return {check, id, number};
+        });
+        services.addEventListener('change', () => {
+          let selected = 0;
+          for (const {check, number} of checks) number.textContent = check.checked ? '#' + (++selected) + ' · ' : '';
         });
         const start = input('date'), end = input('date'), limit = input('number'), used = input('number');
         used.value = '0';

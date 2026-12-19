@@ -119,7 +119,9 @@ only after verifying your actual allowance independently.
    you made separately and have yet to record here. Pick **Control** for
    independent entries on different IPs. Leave other entries at **Skip**.
    Select only profiles of services you own. The origin and short profile
-   ID match the ones in the seven-day history.
+   ID match the ones in the seven-day history. Note the numbers beside your
+   final selection. They identify the profiles in the
+   [report after matching](#read-checks-after-matching).
 3. Enter the first day and the **excluded** end date of the current UTC
    period, the replacement limit and the number already used outside this
    log. Include the marked external requests in that number. Keep decisions
@@ -366,6 +368,11 @@ selection, use the original request code with [CLI recovery](#recover-a-lost-que
    time and read the [state and reason](#follow-up-on-submitted-requests).
    A missing IP proves only that it is absent from the local list. No
    provider request or check runs and no slot is released.
+4. For a saved pair, find **Checks after matching** below the request table
+   by its local request code. Compare **Original failures** and the saved
+   checks on the replacement for each profile. Read **Current result**
+   separately from **Latest check**. Choose **Check saved list** again
+   to update this snapshot. See [how to read the report](#read-checks-after-matching).
 
 If you still have the original selections, you can also use **Follow up on
 recorded requests** in the review form to match requests to addresses.
@@ -502,7 +509,7 @@ Older changes are never reconstructed from a missing address.
    choose **Check saved list** again before retrying.
 
 The local receipt appears in both history and follow-up. It shows the
-match and sync times in UTC and records that checks passed at the time.
+match and sync times in UTC and records that affected profiles passed at the time.
 The original row still describes the old IP. Matching sends nothing to the
 provider, leaves the allowance unchanged and cannot verify current health
 or billing.
@@ -1076,8 +1083,9 @@ strictly after the decision. For `account_unavailable`, check for errors
 and pending list reviews. Reconnecting creates a new connection, so
 `account_changed` prevents attribution to the old one. Ambiguous addresses,
 unavailable entries and incomplete lists can also prevent a match.
-New submissions save the connection identifier, refresh time and digests
-of the entry with its revision and the failing profiles in the private log.
+New submissions save the connection identifier, refresh time, a digest
+of the entry with its revision and the ordered profile digests and failure
+counts in the private log.
 Older submissions without this context return `missing_context`. In
 `--follow-up` their `item` is null, as it is for `policy_entry_changed` when
 the original ID and revision are absent from the policy. In `--archive`,
@@ -1089,6 +1097,59 @@ Local inventory states cannot confirm a replacement, a charge or a refund. Verif
 the provider separately. Repeating the report never changes the log, frees
 a slot or makes an address eligible again. The reported `used` and
 `remaining` apply to the selected period only.
+
+### Read checks after matching
+
+Run either [follow-up command](#follow-up-on-submitted-requests) or open
+[Request history](#follow-up-in-desktop). Find the request you matched.
+Its row still describes the **old** entry. The receipt records the check
+at acceptance. A separate `rows[].after_match` describes the replacement.
+Reading it starts no checks and changes no records or allowances.
+
+Each item in `after_match.profiles` represents one service profile.
+With `numbering=selection`, `profile` starts at 1 in the original
+`owned_profiles` order, even if you reorder the policy later.
+`before_failures` counts distinct failure times for that profile in the
+original series. Two profiles can fail at the same time, so their counts
+can add up to more than the request's failure count. Zero means the
+profile was selected but had no failure in that series. Only the affected
+profiles had to pass before matching.
+
+For example, profile 1 may have three original failures and two checks after
+matching, one pass followed by a TCP refusal. If the refusal is fresh,
+its `state` is `refused`. A simultaneous pass on profile 2 leaves that
+refusal visible. If there are no subsequent checks on profile 2,
+`state=no_checks` even though the receipt still says `fresh_pass`.
+
+| What to read | Meaning |
+| --- | --- |
+| `checks`, `passed`, `failures`, `inconclusive` | Saved checks strictly after matching, one per profile and timestamp. `refusals` counts TCP refusals within failures. |
+| `first_at`, `last_at`, `last_result` | First and latest retained check times and the latest saved outcome. Times are Unix seconds in JSON and UTC in Desktop. |
+| `last_pass_at`, `last_failure_at`, `gaps_over_1h` | Most recent pass and failure, plus intervals longer than one hour between observations. Gaps cannot establish continuous service or downtime. |
+| `state` | The latest profile result at report time. A current check must be within 15 minutes and strictly after both matching and the latest sync. |
+
+`passed`, `refused` and `failed` describe the saved attempt only. They
+cannot establish the cause. An interrupted or conflicting latest attempt
+can give `inconclusive`. A saved active pause can give `check_cooldown`.
+`stale`, `before_sync` and `no_checks` give no current result. The separate
+Webshare **Review matched entry** summary requires fresh passes on every
+affected profile after any contradictory observation.
+
+The report uses the retained history for the same provider connection,
+managed entry, access revision and exact service profile. The history
+holds up to 128 events per entry and may be shorter. If `trimmed_at` is
+present and non-null, counts include only checks strictly after that time.
+Future observations are excluded. A null time means no retained observation.
+No check on a different profile, even on the same site, can fill a gap.
+
+With `numbering=log`, an older submission saved only the affected profiles
+in log order. Its numbers cannot reconstruct the original selection and
+`before_failures` is null. A selected profile with no known origin at
+submission gives `missing_context`. If the connection, access or match
+cannot be verified, the report gives a `reason` and an empty profile list.
+Check the original account, list and revision. A new login on the same IP
+does not inherit results. A reconnect or pending list review can also
+prevent attribution. The historical receipt stays available.
 
 ## Match a completed replacement in the CLI
 
@@ -1167,5 +1228,7 @@ It makes no claim about current health.
 Keep the data directory private. New submissions save digests of the
 managed IPs, provider row identifiers and original access in the existing
 local index. A receipt adds digests for the selected IP, entry revision
-and approval plus the two timestamps. The report omits those private
-identifiers and addresses.
+and approval plus the two timestamps. New receipts also bind the provider
+row, access and profile selection by digest. The report omits those private
+identifiers and addresses. Use the [profile results](#read-checks-after-matching)
+to review later checks.

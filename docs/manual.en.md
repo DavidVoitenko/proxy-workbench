@@ -275,6 +275,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** If you lose the reply after [importing an encrypted list](personal.md#open-an-encrypted-file), reopen the same file and check the saved rows. The whole batch is saved before the list is returned. An existing address and login pair keeps its password.
 
+**After 3.2.0, from source.** After you have matched a replacement, [compare saved checks for each service](provider-replacement.md#read-checks-after-matching) in Request history, `--archive` or `--follow-up`. The receipt describes the moment of matching. Use the latest recorded result to see whether a service has since stopped working.
+
 **After 3.2.0, from source.** To [resume checking Webshare requests](provider-replacement.md#resume-an-interrupted-desktop-check), reopen the history for that period and choose **Select unfinished jobs**. Review the rows and confirm the status check. Selecting jobs makes no requests.
 
 **After 3.2.0, from source.** For an interrupted [Webshare Dedicated download](webshare-dedicated.md#resume-an-interrupted-dedicated-list), unlock the original file and choose **Resume from page …**. Workbench checks the plan and all earlier pages before showing the changes. For an [offline replacement review](provider-replacement.md#review-an-encrypted-copy), use `provider-replacement --file-copy` on a locked backup. The review sends no order.
