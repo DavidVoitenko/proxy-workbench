@@ -113,7 +113,7 @@ def verify(path):
                        'provider_allowlist_desktop', 'personal_udp_desktop', 'personal_via', 'corporate_pac_fetch',
                        'route_listener', 'dns_lab_sing_box',
                        'ssh_port', 'ssh_port_panel', 'desktop_updates_receipt', 'dns_gateway_desktop', 'personal_history_family',
-                       'owner_fetch_cli', 'corporate_pac_desktop', 'target_health_batch',
+                       'owner_fetch_cli', 'owner_manifest_windows', 'corporate_pac_desktop', 'target_health_batch',
                        'vpn_port_windows', 'export_events_live', 'vpn_two_hop', 'vpn_trust',
                        'host_vpn_windows', 'host_vpn_windows_api', 'private_find_advance',
                        'corporate_pac_gateway', 'asset_catalog_geoip', 'corporate_pac_port',

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from contextlib import ExitStack
+import ctypes
 import hashlib
 import ipaddress
 import json
@@ -114,7 +115,8 @@ def _parser():
                         help='offline only, repeat for 2 to 32 exchanges (json or text), '
                              'use --confirm-replay with --entry N --output FILE or --replay-all')
     parser.add_argument('--save-manifest', metavar='FILE', action=_Selection,
-                        help='verify --replay-series and save a new private JSON manifest beside the HARs, offline')
+                        help='verify --replay-series and save a new private JSON manifest beside the HARs, '
+                             'offline on POSIX or Windows')
     parser.add_argument('--replay-manifest', nargs=2, metavar=('FILE', 'MANIFEST_SHA256'), action=_Selection,
                         help='verify a saved series with its separately approved digest, --replay-all --confirm-replay')
     parser.add_argument('--replay-all', action='store_true',
@@ -611,26 +613,63 @@ def _replay_exchange(args):
 
 
 _HAR_NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]{0,119}\.har')
+_MANIFEST_NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]{0,119}\.json')
 _DIGEST = re.compile('[0-9a-f]{64}')
 _MANIFEST_LIMIT = 12 * 1024
 
 
-def _new_manifest(path, items):
+def _manifest_path(raw, pattern):
+    if os.name == 'nt':
+        from .owner_manifest_windows import local_path
+        path = local_path(raw)
+    else:
+        if (not raw or not raw.isprintable() or raw.startswith('//') or '..' in Path(raw).parts
+                or os.path.basename(raw) != Path(raw).name or any(char in raw for char in ':~$*?[]{}\\`')):
+            raise ValueError
+        path = Path(raw).absolute()
+    if not pattern.fullmatch(path.name):
+        raise ValueError
+    return path
+
+
+class _PosixManifest:
+    def __init__(self, stack, path):
+        self.parent, self.name = stack.enter_context(web_bot_keys._parent(path))
+        self.inputs = {}
+        self.check()
+
+    def check(self):
+        info = os.fstat(self.parent)
+        if info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o700:
+            raise ValueError
+        for name, raw in self.inputs.items():
+            if _read_at(self.parent, name, len(raw)) != raw:
+                raise ValueError
+
+    def read(self, name, limit):
+        raw = _read_at(self.parent, name, limit)
+        self.inputs[name] = raw
+        return raw
+
+    def publish(self, raw):
+        web_bot_keys._publish(self.parent, self.name, raw)
+
+
+def _new_manifest(target, items):
     if not 2 <= len(items) <= owner_fetch_har.MAX_FIXTURE_ENTRIES:
         raise ValueError
     entries = []
-    directory = Path(path).absolute().parent
     for filename, digest, representation, pin in items:
-        source = Path(filename)
-        if (source.absolute().parent != directory or not _HAR_NAME.fullmatch(os.path.basename(filename))
-                or '..' in source.parts or ':' in filename):
+        source = _manifest_path(filename, _HAR_NAME)
+        # Compare spelling even where Windows path equality ignores case.
+        if str(source.parent) != str(target.parent):
             raise ValueError
         entries.append(dict(name_sha256=hashlib.sha256(source.name.encode('ascii')).hexdigest(),
                             har_sha256=digest, format=representation, body_sha256=pin))
     return dict(schema=1, kind='owner_replay_manifest', entries=entries)
 
 
-def _manifest_reports(parent, manifest):
+def _manifest_reports(files, manifest):
     if (type(manifest) is not dict or set(manifest) != {'schema', 'kind', 'entries'}
             or type(manifest['schema']) is not int or manifest['schema'] != 1
             or manifest['kind'] != 'owner_replay_manifest'):
@@ -652,8 +691,8 @@ def _manifest_reports(parent, manifest):
     # The manifest never supplies a path. Match exact names in the pinned
     # directory, then open only selected files, in approved playback order.
     names = {}
-    with os.scandir(parent) as files:
-        for file in files:
+    with os.scandir(files.parent) as listing:
+        for file in listing:
             if _HAR_NAME.fullmatch(file.name):
                 key = hashlib.sha256(file.name.encode('ascii')).hexdigest()
                 if key in pending:
@@ -665,8 +704,7 @@ def _manifest_reports(parent, manifest):
         raise ValueError
     items = [(names[row['name_sha256']], row['har_sha256'], row['format'], row['body_sha256'])
              for row in entries]
-    return _series_reports(items, diagnostics=True,
-                           read=lambda name: _read_at(parent, name, owner_fetch_har.MAX_HAR_BYTES))
+    return _series_reports(items, diagnostics=True, read=lambda name: files.read(name, owner_fetch_har.MAX_HAR_BYTES))
 
 
 def _manifest(args):
@@ -679,33 +717,38 @@ def _manifest(args):
                      'or --replay-manifest with --replay-all --confirm-replay only')
     try:
         if saving:
-            path = args.save_manifest
-            manifest = _new_manifest(path, args.replay_series)
+            target = _manifest_path(args.save_manifest, _MANIFEST_NAME)
+            manifest = _new_manifest(target, args.replay_series)
         else:
             path, digest = args.replay_manifest
             if not _DIGEST.fullmatch(digest):
                 raise ValueError
-        if (any(char in path for char in ':~$*?[]{}\\`')
-                or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,119}\.json', os.path.basename(path))):
-            raise ValueError
-        with web_bot_keys._parent(path) as (parent, name):
-            if stat.S_IMODE(os.fstat(parent).st_mode) != 0o700:
-                raise ValueError
+            target = _manifest_path(path, _MANIFEST_NAME)
+        with ExitStack() as stack:
+            if os.name == 'nt':
+                from .owner_manifest_windows import WindowsManifest
+                files = WindowsManifest(stack, target)
+            else:
+                files = _PosixManifest(stack, target)
             if not saving:
-                raw = _read_at(parent, name, _MANIFEST_LIMIT)
+                raw = files.read(target.name, _MANIFEST_LIMIT)
                 if hashlib.sha256(raw).hexdigest() != digest:
                     raise ValueError
                 manifest = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
-            reports = _manifest_reports(parent, manifest)
+            reports = _manifest_reports(files, manifest)
+            files.check()
             if saving:
                 raw = (json.dumps(manifest, separators=(',', ':')) + '\n').encode('ascii')
-                web_bot_keys._publish(parent, name, raw)
+                files.publish(raw)
                 result = dict(kind=manifest['kind'], entries=len(reports),
                               manifest_sha256=hashlib.sha256(raw).hexdigest())
             else:
                 result = series._replay_all(tuple(series._reply(report) for report in reports))
-    except (OSError, ValueError, KeyError, TypeError, RecursionError, OverflowError, NotImplementedError, httpx.HTTPError):
-        raise _Error('offline manifest failed, check the 0700 folder, 0600 files, names and SHA-256 values') from None
+                files.check()
+    except (OSError, ValueError, KeyError, TypeError, RecursionError, OverflowError, NotImplementedError,
+            AttributeError, ctypes.ArgumentError, httpx.HTTPError):
+        storage = 'fixed local drive and owner-only ACLs' if os.name == 'nt' else '0700 folder, 0600 files'
+        raise _Error(f'offline manifest failed, check the {storage}, names and SHA-256 values') from None
     print(json.dumps(result, allow_nan=False))
     return 0
 
@@ -1008,7 +1051,8 @@ def _run(args):
 def main(argv=None):
     try:
         args = _parser().parse_args(argv)
-        if os.name != 'posix' or not hasattr(os, 'O_NOFOLLOW'):
+        windows_manifest = os.name == 'nt' and (args.save_manifest is not None or args.replay_manifest is not None)
+        if not windows_manifest and (os.name != 'posix' or not hasattr(os, 'O_NOFOLLOW')):
             raise _Error('private recording requires POSIX file protection')
         return _run(args)
     except _Error as exc:

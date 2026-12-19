@@ -1025,7 +1025,7 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 **After 3.2.0, from source.** In **Results**, [replay a complete test series](owner-fetch.md#replay-a-whole-series-offline) with **Replay entire series offline**. Choose 2–32 of your own HAR files in order, verify the digests and confirm. Compare adjacent results and save a verified text or JSON response. No request goes to the service.
 
-**After 3.2.0, from source.** To [save the order and composition of a HAR series](owner-fetch.md#save-and-replay-a-private-manifest), add `--save-manifest scenario.json` to your reviewed file list. Keep the SHA-256 separately. Use the same names in a private POSIX folder when replaying offline.
+**After 3.2.0, from source.** To [save the order and composition of a HAR series](owner-fetch.md#save-and-replay-a-private-manifest), add `--save-manifest scenario.json` to your reviewed file list. Keep the SHA-256 separately. Keep the HAR names unchanged. On Windows, use a private folder on a fixed local drive, with owner-only permissions and inheritance disabled on the folder and every file. Other CLI recording operations require POSIX.
 
 **After 3.2.0, from source.** To [replay a private HAR series offline](owner-fetch.md#replay-a-whole-series-offline), give `owner-har` each `--replay-series` in order and add `--replay-all --confirm-replay`. All 2–32 files must pass verification before replay. A diagnostic entry represents a recorded failure without its body.
 
