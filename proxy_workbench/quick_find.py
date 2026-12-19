@@ -749,7 +749,7 @@ def _cached_ranges(conn, collection, pattern, after, bounds, cap, by_address, by
 
 
 def _cached_member_rows(conn, args, countries, geo, cap, defer_country=False, *, after=None, added_by=None,
-                        bounds=None, by_address=False):
+                        bounds=None, by_address=False, resume_after=None):
     """Stream eligible private members in canonical order. The caller owns the prefix limit."""
     # One ordered range includes aliases (socks5 and socks5h). The exact
     # protocol and canonical identity are still checked by _eligible_member.
@@ -761,6 +761,10 @@ def _cached_member_rows(conn, args, countries, geo, cap, defer_country=False, *,
     if after is not None:
         filters += ' AND m.added_at <= ?'
         params.append(added_by)
+    else:
+        # A batch already read part of this snapshot without a country
+        # filter. Unlike a saved plan, it needs no added_at cutoff.
+        after = resume_after
     # The country index can bind the selection twice. With a small SQLite
     # variable limit retain the ordinary membership walk and filter in Python.
     indexed_countries = countries
@@ -816,14 +820,15 @@ def _saved_windows(conn, ids):
 
 def _ordered_matches(members, ranked, read, want, latency_key):
     """Yield admitted rows in order, pausing between delivery and replacements."""
-    candidates = list(members) if ranked is None else [row[-1] for row in ranked]
+    # Ranked groups can lazily filter a shared order. Only inspect the
+    # next bound before deciding whether to read another page.
+    candidates = iter(members if ranked is None else ranked)
     best = []
-    start = 0
-    while start < len(candidates):
+    step = min(64, max(16, want)) if ranked is not None else 400
+    for first in candidates:
         cutoff = None
-        step = 400
         if ranked is not None:
-            bound = ranked[start][:-1]
+            bound = first[:-1]
             if latency_key is not None:
                 # Every unread key is at least bound. A rejected row never
                 # enters the heap, and ambiguous keys are all inspected first.
@@ -831,11 +836,15 @@ def _ordered_matches(members, ranked, read, want, latency_key):
                     yield heapq.heappop(best)[1]
             elif len(best) == want and bound >= (-best[-1]['valid_until'], best[-1]['proxy']):
                 break
-            step = min(64, max(16, want)) if start == 0 else 64
-        elif latency_key is None and len(best) == want:
-            cutoff = best[-1]['valid_until']
-        rows = read(candidates[start:start + step], cutoff)
-        start += step
+            page = [first[-1]]
+            page.extend(row[-1] for row in islice(candidates, step - 1))
+            step = 64
+        else:
+            if latency_key is None and len(best) == want:
+                cutoff = best[-1]['valid_until']
+            page = [first]
+            page.extend(islice(candidates, step - 1))
+        rows = read(page, cutoff)
         if latency_key is not None:
             for row in rows:
                 heapq.heappush(best, (latency_key(row), row))
