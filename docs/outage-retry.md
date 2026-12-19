@@ -130,6 +130,12 @@ job stays `partial` with `E_LIMIT_BUDGET`. Check the reported `stop_reason`
 for a service pause, deadline or write failure. Zero unfinished positions
 alone cannot confirm that every measurement was saved.
 
+The worker acquires SQLite's write lock before reading the records it needs
+to save a batch of measurements and their costs. The API may wait briefly
+to record its audit entry. If a write failure pauses the job with
+`E_DATA_WRITE`, review the saved progress and remaining limits before
+resuming. Requests already spent still count against the budget.
+
 If the reply is lost, resend **the same body and Idempotency-Key** with
 the same operator key. An accepted request returns its original receipt
 even after approval expiry or an API restart, subject to current access

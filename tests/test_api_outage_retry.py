@@ -259,6 +259,35 @@ class OutageRetry(unittest.TestCase):
         self.assertEqual((saved['requests'], saved['budget_remaining']['requests']), (1, 0))
         self.assertEqual(self.detail(child)['progress']['unfinished'], 1)
 
+    def test_concurrent_audit_cannot_invalidate_the_retry_measurement(self):
+        self.original()
+        self.review()
+        lookup = db.ensure_observation_lookup
+        # The fixture key manager uses a separate connection to the same WAL.
+        # Try the competing write synchronously, without waiting on ourselves.
+        self.keys.conn.execute('PRAGMA busy_timeout=0')
+        blocked = []
+
+        def audit_during_lookup(conn):
+            db.read_header(conn)
+            try:
+                self.keys._audit(self.admin, 'fixture.concurrent')
+            except sqlite3.OperationalError as exc:
+                blocked.append(exc.sqlite_errorcode)
+            return lookup(conn)
+
+        with patch.object(db, 'ensure_observation_lookup', audit_during_lookup):
+            child = self.post(self.retry, 202, self.body, idem='concurrent')['job_id']
+            saved = self.wait(child)
+        self.assertEqual(blocked, [sqlite3.SQLITE_BUSY])
+        self.assertEqual(self.calls, [0])
+        self.assertEqual((saved['checked'], saved['requests'], saved['budget_remaining']['requests']), (1, 1, 0))
+        self.assertEqual(self.detail(child)['state'], 'succeeded')
+        audits = self.conn.execute(
+            "SELECT count(*) FROM audit_log WHERE operation='jobs.outage_retry' AND result='ok'"
+        ).fetchone()[0]
+        self.assertEqual(audits, 1)
+
     def test_zero_unfinished_cannot_substitute_for_this_jobs_observations(self):
         self.conn.execute("""
             CREATE TRIGGER unrelated_measurement AFTER INSERT ON observations
