@@ -923,6 +923,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 **После 3.2.0, в исходниках.** Чтобы [сверить один свой аккаунт с локальными списками](proxybroker.md#check-and-pin-local-filters), используйте `proxybroker preflight --check-files`. Передайте полученную сумму в `serve --confirm-preflight`. При обнаружении изменений файла порт остановится.
 
+**После 3.2.0, в исходниках.** Для [личного порта с проверкой POST](proxybroker.md#require-a-personal-post-check) сначала выполните проверенный GET в «Моих прокси». Только на собственном безопасном тестовом URL просмотрите `proxybroker post-check` и отдельно подтвердите один пустой POST. Даже пустой POST может изменить данные на сервере. `serve --post` использует сохранённый результат без повтора.
+
 **После 3.2.0, в исходниках.** После проверки своего сервиса в разделе «Мои прокси» используйте [`proxybroker --verify-ssl serve`](proxybroker.md#require-a-verified-https-check-before-serving). Для выбранной записи файлового хранилища нужен последний GET с ответом 200, подтверждённым сертификатом и именем сервера. Повторного запроса при запуске порта нет.
 
 **После 3.2.0, в исходниках.** Чтобы [сверить параметры ProxyBroker](proxybroker.md#check-a-serve-command-before-migration) без запуска порта, выполните `proxybroker preflight -- proxybroker serve --types HTTP --port 8181`. Устраните несовместимости до запуска.

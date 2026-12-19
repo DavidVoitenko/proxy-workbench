@@ -318,8 +318,10 @@ def _read_bytes(file):
 class PersonalLease:
     """A temporary view of a live personal port. The owner retains the listener."""
 
-    def __init__(self, port, seconds, *, timeout=3, max_conn=200, verify_ssl=False):
+    def __init__(self, port, seconds, *, timeout=3, max_conn=200, verify_ssl=False, post=False, max_resp_time=None):
         self._verify_ssl = verify_ssl
+        self._post = post
+        self._post_ceiling = max_resp_time
         self._port = port
         self._loop = asyncio.get_running_loop()
         self._deadline = self._loop.time() + seconds
@@ -418,10 +420,16 @@ class PersonalLease:
         except Exception:
             self._finish('gateway_unavailable')
         self._require_active()
-        if self._verify_ssl:
-            from . import personal_tls
+        if self._verify_ssl or self._post:
+            from . import personal_post, personal_tls
             desk = self._binding._owner
-            if not await asyncio.to_thread(self._matches_account, lambda row: personal_tls.matches(desk, row)):
+
+            def permitted(row):
+                if self._post:
+                    return personal_post.matches(desk, row, self._post_ceiling)
+                return personal_tls.matches(desk, row)
+
+            if not await asyncio.to_thread(self._matches_account, permitted):
                 self._finish('account_filter_mismatch')
             self._require_active()
 
@@ -760,11 +768,11 @@ class Broker(_QueueProducer):
                 raise BrokerError('invalid_lifetime')
             if (prefer_connect is not _UNSET and type(prefer_connect) is not bool
                     or backlog is not None and (type(backlog) is not int or not 1 <= backlog <= 100)
-                    or post is not False or dnsbl is not None):
+                    or type(post) is not bool or dnsbl is not None):
                 raise BrokerError('unsupported_mode')
             limits = _quality_limits(min_req_proxy, max_error_rate, http_allowed_codes, max_resp_time, max_tries)
             lease = self._lease = PersonalLease(port, seconds, timeout=self._timeout, max_conn=self._max_conn,
-                                               verify_ssl=self._verify_ssl)
+                                               verify_ssl=self._verify_ssl, post=post, max_resp_time=max_resp_time)
             try:
                 async with asyncio.timeout_at(lease._deadline):
                     if self._selection is None:
@@ -1278,11 +1286,17 @@ def main(argv=None, *, app=None):
             raise BrokerError('invalid_source')
         if args.show_stats and args.command not in ('find', 'grab'):
             raise BrokerError('invalid_arguments')
-        if args.command in ('scopes', 'run', 'preflight'):
+        if args.command in ('scopes', 'run', 'preflight', 'post-check'):
             if args.global_timeout or args.global_connections or args.global_tries or args.provider_files or args.global_log:
                 raise BrokerError('invalid_arguments')
             if args.command == 'run':
                 return _run_script(args, app)
+            if args.command == 'post-check':
+                from . import personal_post, proxybroker_serve
+                try:
+                    return personal_post.run(args)
+                except proxybroker_serve.ServeError as exc:
+                    raise BrokerError(str(exc)) from None
             if args.command == 'preflight':
                 from .proxybroker_preflight import run
                 return run(args)
@@ -1298,6 +1312,9 @@ def main(argv=None, *, app=None):
         if args.command == 'serve':
             from .proxybroker_serve import ServeError, run
             _split_directory(args)
+            if (args.post or 0) > 1:
+                raise BrokerError('invalid_arguments')
+            args.post = bool(args.post)
             if ((args.script or args.script_args) and not args.confirm_preflight
                     or (args.list_accounts and (providers or args.input_file or args.strict or log))
                     or args.passphrase_stdin and args.input_file and '-' in args.input_file):

@@ -247,6 +247,17 @@ def _parser() -> argparse.ArgumentParser:
                         help='Read the named local filters for a confirmed account and pin a matching review')
     review.add_argument('--line-stdin', action='store_true', help='Read a single quoted command from stdin instead of -- ARGS')
     review.add_argument('legacy', nargs=argparse.REMAINDER, help='Use -- followed by the old serve command and arguments')
+    proof = commands.add_parser('post-check', allow_abbrev=False,
+                                help='Review or separately approve one empty POST to your own checked HTTPS service')
+    proof.add_argument('--workbench-data', dest='data', required=True, action='append', metavar='DIR')
+    proof.add_argument('--account', action='append', required=True)
+    proof.add_argument('--revision', type=int, action='append', required=True)
+    proof.add_argument('--target', action='append', required=True, metavar='HTTPS_URL',
+                       help='Your exact previously verified GET URL without a query')
+    proof.add_argument('--passphrase-stdin', action='store_true', help='Read one line from a private pipe')
+    proof.add_argument('--confirm-owner', action='count', required=True, help='Confirm ownership of account and service')
+    proof.add_argument('--confirm-post', action='append', metavar='REVIEW_SHA256',
+                       help='Send one empty POST. Use only a test path where this cannot cause an unwanted action')
     serve = commands.add_parser('serve', allow_abbrev=False,
                                 help='Serve one recently checked account from your encrypted file on loopback')
     for command in (review, serve):
@@ -257,6 +268,8 @@ def _parser() -> argparse.ArgumentParser:
     serve.add_argument('--data', action='append',
                        help='Private directory with Desktop stopped, or an address filter with --workbench-data')
     _workbench_directory(serve)
+    serve.add_argument('--post', action='count',
+                       help='Require the matching verified post-check result. The listener never sends a POST')
     serve.add_argument('-i', '--input-file', action='append', metavar='FILE',
                        help='Require the selected account in this local address list, report or redirected stdin (-)')
     serve.add_argument('--provider', '--providers', dest='providers', nargs='+', action='extend', metavar='FILE',

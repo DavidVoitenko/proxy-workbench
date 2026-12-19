@@ -105,8 +105,9 @@ are separate. The following results apply to the temporary import on Python 3.14
 The upstream README's `grab` flags work with a local source and a new
 output file. Its `find --lvl High` example needs your private collection
 and exact saved HTTP judge URL. The parser comparison covers the original
-flag names. `grab` and `find` have all of them. `serve` lacks
-`--lvl`, `--dnsbl` and `--post` because personal accounts have no matching
+flag names. `grab` and `find` have all of them. `serve` supports
+[`--post` for an approved personal account](#require-a-personal-post-check).
+It lacks `--lvl` and `--dnsbl` because personal accounts have no matching
 measurements. The original global flag names are present, with the local
 restrictions above. A saved collection judge cannot apply to a personal
 port. [`--verify-ssl serve`](#require-a-verified-https-check-before-serving)
@@ -397,9 +398,10 @@ setting it to `False`.
   SOCKS5 handshake, `SOCKS5`. Other GETs in the profile contribute no types
   to this selection. Plain HTTP does not authenticate the service or protect
   its traffic. Use the separate HTTPS mode below for certificate evidence.
-- Fresh JSON, address reports and personal accounts cannot establish a POST.
-  A report can still narrow a valid private selection by address.
-  The `grab` and `serve` commands do not accept this flag.
+- Fresh JSON, address reports and personal accounts cannot establish a
+  collection POST. A report can still narrow a valid private selection by
+  address. The `grab` command does not accept this flag. The
+  [personal port](#require-a-personal-post-check) uses separate evidence.
 
 ### Read a verified HTTPS POST
 
@@ -433,7 +435,8 @@ observation, job and current private result must still agree. Keep both
 flags on later pages. The TLS mode rejects a plain HTTP POST or a mixed
 profile. An incompatible profile has no fallback to another method.
 For a [personal lease](#require-a-verified-https-check-before-serving)
-the verified check remains an HTTPS GET.
+start with a verified HTTPS GET and then approve a separate empty
+[POST for the same account](#require-a-personal-post-check) if needed.
 
 ## Require verified service certificates
 
@@ -1493,11 +1496,11 @@ proxy-workbench proxybroker preflight -- serve --types HTTP --lvl High --dnsbl z
 ```
 
 The first report is `pending` until you select an account. The second is
-`blocked` and lists three missing measurements. The personal account has no
-HTTP level tied to a judge baseline, clear answers for the requested DNSBL
-zones or approved POST result. Its checks use GET or HEAD. A saved collection
-result for the same address cannot establish these facts for this login.
-If you require those filters, keep them on [saved results](#select-a-saved-judge).
+`blocked` because a personal check cannot establish a judge baseline
+or clear DNSBL answers. An approved POST cannot establish either of
+those measurements. Keep the judge and zone filters on
+[saved results](#select-a-saved-judge). A collection result for an address
+cannot qualify a personal account using that address.
 
 For an existing command saved in a private text file, use
 `proxy-workbench proxybroker preflight --line-stdin < command.txt`.
@@ -1602,6 +1605,72 @@ on `local_proxybroker` to require the check for every script in that
 scope. A script using the constructor default cannot turn the host's
 requirement off. A changed or missing measurement ends the handoff
 on a subsequent readiness check. The Desktop owner retains the port.
+
+### Require a personal POST check
+
+**After 3.2.0, from source.** Use this option only for a test endpoint
+you operate. **Even an empty POST can change server state.** Before
+confirming, make sure that the service accepts an empty POST without
+creating a resource, starting a job or making a purchase.
+
+1. In **My proxies**, check exactly one authenticated account from the
+   encrypted file with an ordinary HTTPS GET to your test URL. It must
+   return HTTP 200 with a verified hostname and certificate. Use the
+   default status range or select 200 explicitly. Leave additional body
+   rules, references, IPv6 pins and manual service CAs off. Use the
+   default HTTPS port and a nonsensitive path without a query string.
+   The URL will be visible in command arguments. Close Desktop.
+
+2. Obtain the [account and revision](#start-a-personal-port-from-the-cli).
+   Substitute them and the local data folder in this **offline preview**.
+   Use the same URL as in step 1. The commands below use POSIX shell syntax.
+
+   ```sh
+   set -- --workbench-data DATA --account ACCOUNT_ID --revision REVISION --confirm-owner
+   proxy-workbench proxybroker post-check "$@" --target https://status.example.org/health
+   ```
+
+   `state: preview` gives `confirm_post` and `expires_at`. Review
+   `warning`. The approval window ends within five minutes of the GET.
+   A changed account, encrypted file, selection or local denylist can
+   invalidate the preview. Neither the GET nor a lookup is repeated.
+
+3. **Only for the approved test service**, replace `REVIEW_SHA256` with
+   `confirm_post`. This command can send **one empty POST through that
+   private account**. It reads at most 4,096 response body bytes, checks
+   TLS and requires HTTP 200. It follows no redirect and never retries.
+   The service can log the request and your provider can count the traffic.
+
+   ```sh
+   proxy-workbench proxybroker post-check "$@" --target https://status.example.org/health \
+     --confirm-post REVIEW_SHA256
+   ```
+
+   The encrypted file records a reservation before the connection.
+   After a lost reply repeat step 2. A recorded response returns
+   `attempted_now: false`. `passed` is the only success. `service_pause`
+   requires checking the service's limits. `failed` or `unconfirmed`
+   cannot establish success or authorize another POST. A reserved but
+   interrupted request can have reached the service. Check the service
+   logs before choosing another test. A new GET invalidates the previous
+   POST qualification.
+
+4. Only after a pass, use the same file account for [an offline migration
+   review](#check-a-serve-command-before-migration) and, separately, a
+   personal TCP listener. For example, for an HTTP proxy use the following.
+
+   ```sh
+   proxy-workbench proxybroker preflight "$@" -- --verify-ssl serve --types HTTP --post
+   proxy-workbench proxybroker --verify-ssl serve "$@" --types HTTP --post --seconds 60
+   ```
+
+   Use `--confirm-preflight` with the review digest to pin all reviewed
+   options. The listener checks the saved GET and POST again while
+   running. `--max-resp-time` applies to both. The same condition works
+   in Python with `broker.serve(post=True, port=approved_port)` on an
+   existing personal listener. The adapter sends no POST when starting
+   or monitoring a listener. The condition neither inspects nor restricts
+   the HTTP methods of applications using the local port.
 
 ### Check and pin local filters
 

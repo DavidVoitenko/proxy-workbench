@@ -26,7 +26,7 @@ class ServeError(ValueError):
 
 
 def _validate(args):
-    if args.verify_ssl and (args.list_accounts or args.udp_target or args.pac or args.dns_profile):
+    if (args.verify_ssl or args.post) and (args.list_accounts or args.udp_target or args.pac or args.dns_profile):
         raise ServeError('invalid_arguments')
     if args.host != '127.0.0.1':
         raise ServeError('invalid_arguments')
@@ -130,9 +130,15 @@ def _serve(desk, args, stop, ready=None):
             raise ServeError('check_first')
         if not args.matches(item) or args.prefer_connect and not item['proxy'].startswith(('http://', 'https://')):
             raise ServeError('account_filter_mismatch')
-        if args.verify_ssl:
-            from . import personal_tls
-            if not personal_tls.matches(desk, item):
+        if args.verify_ssl or args.post:
+            from . import personal_post, personal_tls
+
+            def permitted():
+                if args.post:
+                    return personal_post.matches(desk, item, args.max_resp_time[0] if args.max_resp_time else None)
+                return personal_tls.matches(desk, item)
+
+            if not permitted():
                 raise ServeError('account_filter_mismatch')
         if args.logger:
             args.logger.debug('serve: selected one checked personal account')
@@ -219,9 +225,9 @@ def _serve(desk, args, stop, ready=None):
                 if guard and (guard.time_remaining() <= 0 or stop.is_set()):
                     break
                 raise
-            if args.verify_ssl:
+            if args.verify_ssl or args.post:
                 with system_proxy_gateway._locked(desk.lock):
-                    if not personal_tls.matches(desk, item):
+                    if not permitted():
                         raise ServeError('account_filter_mismatch')
             if args.review:
                 args.review.require_current()
@@ -282,7 +288,7 @@ def _file_desk(directory, piped):
         raise
     except personal.PersonalError as exc:
         known = ('check_selection_changed', 'invalid_selection', 'vault_unauthorized', 'vault_unsupported',
-                 'vault_password', 'vault_changed', 'check_first', 'blocked', 'budget_exhausted')
+                 'vault_password', 'vault_changed', 'check_first', 'blocked', 'budget_exhausted', 'check_cooldown')
         raise ServeError(exc.code if exc.code in known else 'gateway_unavailable') from None
     except (OSError, ValueError, RuntimeError, sqlite3.Error, file_vault.VaultError,
             system_proxy.ProxyError):

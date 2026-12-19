@@ -925,6 +925,8 @@ To read fresh results without starting another check, use [the saved matches end
 
 **After 3.2.0, from source.** Use [`proxybroker preflight --check-files`](proxybroker.md#check-and-pin-local-filters) to match one authorized account against your local lists. Supply the returned digest with `serve --confirm-preflight`. A detected file change stops this port.
 
+**After 3.2.0, from source.** For a [personal listener requiring POST](proxybroker.md#require-a-personal-post-check), start with a verified GET in **My proxies**. Only on a safe test URL you own, review `proxybroker post-check` and explicitly approve one empty POST. It can change server state. `serve --post` reads the saved result and never repeats the POST.
+
 **After 3.2.0, from source.** Use [`proxybroker --verify-ssl serve`](proxybroker.md#require-a-verified-https-check-before-serving) after checking your service in **My proxies**. The latest GET on the selected file account must have returned 200 with a verified certificate and hostname. The check is local and never replays the request.
 
 **After 3.2.0, from source.** To [check a ProxyBroker command](proxybroker.md#check-a-serve-command-before-migration) without starting a listener, run `proxybroker preflight -- proxybroker serve --types HTTP --port 8181`. Resolve any incompatible options before using the actual listener.

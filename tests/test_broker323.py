@@ -217,7 +217,7 @@ class AgainstRelease(unittest.TestCase):
         current = dict(commands_and_flags(proxybroker._parser()))
         gaps = {name: flags - current[name] for name, flags in commands_and_flags(original)}
         self.assertEqual(gaps, {'root': set(), 'find': set(), 'grab': set(),
-                                'serve': {'--lvl', '--dnsbl', '--post'}})
+                                'serve': {'--lvl', '--dnsbl'}})
 
     def test_same_client_and_reuse_thresholds_as_original_032_pool(self):
         upstream_pool = release_pool()

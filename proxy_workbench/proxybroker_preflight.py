@@ -17,7 +17,6 @@ _MISSING = {
     'judge': 'Personal history has no verified echo from the requested judge URL for this access.',
     'lvl': 'Personal history has no HTTP level measured against a verified judge baseline for this access.',
     'dnsbl': 'Personal history has no dated clear DNSBL answers for every requested zone and this access.',
-    'post': 'Personal checks record GET or HEAD. There is no approved HTTP POST result for this access and target.',
 }
 
 
@@ -109,8 +108,9 @@ class _Filters:
         self.settings = {key: values.get(key) for key in (
             'timeout', 'max_conn', 'max_tries', 'backlog', 'types', 'countries', 'limit', 'log',
             'min_req_proxy', 'max_error_rate', 'max_resp_time', 'http_allowed_codes')}
-        if values.get('verify_ssl'):
-            self.settings['verify_ssl'] = True
+        for key in ('verify_ssl', 'post'):
+            if values.get(key):
+                self.settings[key] = True
         self.settings.update(host=values.get('host', broker._LOOPBACK), port=values.get('port', 0),
                              strict=bool(values.get('strict')), prefer_connect=bool(values.get('prefer_connect')))
 
@@ -196,7 +196,7 @@ def confirmed_filters(args, providers, log):
     """Bind the reviewed TCP listener to its TLS requirement and any explicitly selected files."""
     if (len(args.confirm_preflight) != 1 or not re.fullmatch('[a-f0-9]{64}', args.confirm_preflight[0])
             or args.list_accounts or args.pac or args.udp_target or args.dns_profile
-            or not (args.script or args.input_file or providers or args.verify_ssl) or len(args.input_file or ()) > 1):
+            or not (args.script or args.input_file or providers or args.verify_ssl or args.post) or len(args.input_file or ()) > 1):
         raise broker.BrokerError('invalid_arguments')
     args.script_args = _script_args(args.script, args.script_args or ())
     if args.script and (len(args.script) != 1 or args.json):
@@ -253,10 +253,17 @@ def _report(options, item, piped, *, desk=None, review=None, line_stdin=False, s
         else:
             values[key] = entries if key == 'provider' else entries[0]
 
+    if values.get('post'):
+        from . import personal_post
+        if options.keys() & _MISSING.keys():
+            add('post', 'blocked', 'A personal HTTP POST result cannot prove level, DNSBL answers or a judge verdict.')
+        else:
+            match('post', lambda row: personal_post.matches(desk, row, values.get('max_resp_time')),
+                  'Require an approved HTTP POST result for the latest verified GET on this file account.')
     if values.get('verify_ssl'):
         from . import personal_tls
         if options.keys() & _MISSING.keys():
-            add('verify_ssl', 'blocked', 'A personal HTTPS check cannot establish TLS for a separate judge or POST.')
+            add('verify_ssl', 'blocked', 'A personal HTTPS check cannot establish TLS for a separate judge.')
         else:
             match('verify_ssl', lambda row: personal_tls.matches(desk, row),
                   'The latest check must be a verified HTTPS GET with status 200 through this file account.')
@@ -376,7 +383,7 @@ def check(argv, data, account, revision, confirm_owner, piped, *, check_files=Fa
     script_args = _script_args(script, script_args)
     if (type(piped) is not bool or type(confirm_owner) is not bool or type(check_files) is not bool
             or script is not None and not check_files
-            or check_files and (line_stdin or script is None and not options.keys() & {'data', 'provider', 'verify_ssl'})):
+            or check_files and (line_stdin or script is None and not options.keys() & {'data', 'provider', 'verify_ssl', 'post'})):
         raise broker.BrokerError('invalid_arguments')
     if data is account is revision is None and not confirm_owner and not piped and not check_files:
         return _report(options, None, False, line_stdin=line_stdin)
@@ -392,7 +399,7 @@ def check(argv, data, account, revision, confirm_owner, piped, *, check_files=Fa
             store = desk._store('file')
             if not store.usable(desk._access(store, item)):
                 raise serve.ServeError('check_first')
-            pin = check_files or ('verify_ssl' in options and not options.keys() & {'data', 'provider'})
+            pin = check_files or (options.keys() & {'verify_ssl', 'post'} and not options.keys() & {'data', 'provider'})
             review = _Filters({k: entries[0] for k, entries in options.items()}) if pin else None
             report = _report(options, item, piped, desk=desk, review=review, line_stdin=line_stdin,
                              script=script, script_args=script_args)

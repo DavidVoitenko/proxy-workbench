@@ -112,6 +112,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Read an owned HTTPS POST without replay | [Match service TLS to the recorded method](proxybroker.md#read-a-verified-https-post) |
 | Approve and resume a signed private search in the terminal | [Use signed-find with a local API](signed-find.md) |
 | Check signed policy delivery | [See which subscriptions requested the current full profile](vpn-subscription.md#check-downloads-with-signed-rules) |
+| Require a successful POST on a personal account | [Review one request and reuse its receipt offline](proxybroker.md#require-a-personal-post-check) |
 | Check a personal subscription | [Export split routes](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli) · [Linux test with private publishers](personal-nodes.md#linux-test-with-private-publishers) |
 | Investigate an interrupted write | [Check private records](update-preflight.md#check-what-happened-to-private-data) · [Check a saved GitHub branch](export-events.md#recover-a-lost-github-branch-reply) |
 | Upload a TXT without manual splitting | [Stage the files, resume and obtain IDs](api.md#stage-files-from-the-terminal) · [When the next result appears](run-stream-recovery.md#когда-видны-первые-результаты) |
