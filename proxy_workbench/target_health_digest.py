@@ -83,7 +83,7 @@ def _run(conn, job, config, execution, directory, total, rules, store):
     return dict(goal=goal, successor=successor, found=found, stopped_at_goal=reached, reused=0, reused_confirmed=0)
 
 
-def _private(conn, key, directory, now, rules, *, store=None):
+def _private(conn, key, directory, now, rules, *, store=None, compare_paths=False):
     """Require the same recent private, credential-free queue accepted by interruption review."""
     store = store or jobs.JobStore(conn)
     job = store.job(key)
@@ -102,7 +102,8 @@ def _private(conn, key, directory, now, rules, *, store=None):
     execution = outage_retry._execution(conn, key)
     interruption = None
     if 'interruption' in execution:
-        interruption = outage_retry._continuation(conn, job, execution, rules, directory, observation_only=True, at=now)
+        interruption = outage_retry._continuation(conn, job, execution, rules, directory, observation_only=True,
+                                                  at=now, compare_paths=compare_paths)
         latest = interruption['windows'][-1]
         if (interruption.get('reason') == 'changed' or latest['offset'] > now - job.created_at
                 or latest['checked'] != interruption['finished']
@@ -188,7 +189,8 @@ def read(directory, key, now, *, collection_id=None):
                 if path.is_symlink() or path.exists() and not path.is_file():
                     raise ValueError
                 rules = proxytool.load_local_denylist(directory)
-                scope, config, interruption, search, job = _private(conn, key, directory, now, rules)
+                scope, config, interruption, search, job = _private(
+                    conn, key, directory, now, rules, compare_paths=collection_id is None)
                 period = private.Period(conn, job, config, rules)
                 keys = None  # Public controls never supplement private observations.
                 if collection_id is not None and conn.execute("""
@@ -397,6 +399,9 @@ def _runs(result, interruption, services):
     windows = interruption['windows']
     result['runs'] = len(windows)
     result['last_run'] = windows[-1]['reason']
+    if 'path_recovery' in interruption:
+        result['path_recovery'] = interruption['path_recovery']
+        result['summary'] += ' ' + interruption['path_recovery']['summary']
     for i, series in enumerate(interruption['service_history']):
         latest = series['windows'][-1]
         service = services[i]
@@ -405,8 +410,9 @@ def _runs(result, interruption, services):
         if 'refusals' in windows[-1]:
             service['runs']['last_refusals'] = windows[-1]['refusals'][i]
         if latest['event'] == 'recovery':
-            service['summary'] = ('All observed attempts in the latest run passed after an earlier failure. '
-                                  'The set of paths may have changed.')
+            note = ('See path_recovery for the original entries.' if 'path_recovery' in interruption
+                    else 'The set of paths may have changed.')
+            service['summary'] = 'All observed attempts in the latest run passed after an earlier failure. ' + note
         elif latest['finding'].startswith('http_'):
             service['summary'] = f"Every observed attempt in the latest run returned HTTP {latest['finding'][5:]}."
         elif latest['finding'] == 'rate_limit':

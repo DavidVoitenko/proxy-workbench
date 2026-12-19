@@ -269,10 +269,12 @@ def protected_context(workbench, job, cfg, options, previous):
             and previous['interruption']['goal'] != options['want']):
         raise RetryError('changed')
     armed = bool(windows) or target_health_pause._recent_pass(conn, job, cfg)
-    return {'armed': armed, 'digest': digest, 'previous': windows, 'created': job.created_at, 'queue': queue}
+    return dict(armed=armed, digest=digest, previous=windows, created=job.created_at, queue=queue,
+                job_id=job.id, prior_paths=target_health_pause.saved_paths(job.id, previous, len(queue)))
 
 
-def _continuation(conn, job, execution, rules, data, *, observation_only=False, at=None, snapshot=None):
+def _continuation(conn, job, execution, rules, data, *, observation_only=False, at=None, snapshot=None,
+                  compare_paths=False):
     cfg, digest = _profile(conn, job, snapshot=snapshot)
     windows = target_health_pause.history(execution, digest, len(cfg['targets']))
     store = jobs.JobStore(conn)
@@ -313,6 +315,8 @@ def _continuation(conn, job, execution, rules, data, *, observation_only=False, 
     report['remaining'] = balance
     report['windows'], report['service_history'] = target_health_pause.review_history(
         windows, progress, execution, cfg['attempts'])
+    if compare_paths and any(window['reason'] in target_health_pause.STOPS for window in windows):
+        report['path_recovery'] = target_health_pause.path_recovery(job.id, execution, progress, cfg['attempts'])
     if job.terminal:
         if execution['interruption']['limited']:
             report['reason'] = 'rate'

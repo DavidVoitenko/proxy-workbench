@@ -317,7 +317,7 @@ def _protection(wb, job, plan, previous, args):
         raise Refusal('protected_profile_required' if exc.code == 'profile' else 'plan_changed') from None
 
 
-def _review(wb, job, plan, state):
+def _review(wb, job, plan, state, *, compare_paths=False):
     """Only publish the bounded evidence, never the profile or its request data."""
     from . import outage_retry
     if 'interruption' not in state:
@@ -330,11 +330,12 @@ def _review(wb, job, plan, state):
             if until and until > time.time():
                 return {'status': 'wait', 'until': until}
         return {'status': 'not_recorded'}
-    report = outage_retry._continuation(wb.conn, job, state, plan[6], wb.data)
+    report = outage_retry._continuation(wb.conn, job, state, plan[6], wb.data, compare_paths=compare_paths)
     status = report.get('reason') or ('eligible' if 'resume_seq' in report else 'history')
     if status == 'changed':
         raise Refusal('plan_checkpoint_changed')
     return dict(status=status, windows=report['windows'], services=report['service_history'],
+                **({'path_recovery': report['path_recovery']} if 'path_recovery' in report else {}),
                 **({'until': report['until']} if status == 'wait' else {}))
 
 
@@ -674,7 +675,7 @@ def run(args, data, countries, output, *, approved=None):
             if wb.conn.execute('PRAGMA data_version').fetchone()[0] != version:
                 _history(wb, pointer)
             if protected:
-                review = _review(wb, job, plan, state)
+                review = _review(wb, job, plan, state, compare_paths=True)
             now, items = _results(wb, queues, plan, want)
             can_advance = False
             if len(items) < want:

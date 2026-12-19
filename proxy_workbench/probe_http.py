@@ -240,6 +240,7 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
     )
     from . import http_outcomes, pipeline as chain
     deferred_response = None
+    device_offline = False
     usage = {}
     expected = target.get('max_body_bytes')
     exact_length = (type(expected) is int and expected > 0
@@ -360,6 +361,7 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
         local = local_os_error(exc)
         if local is not None:
             if isinstance(rate, Rate) and _network_down(local):
+                device_offline = True
                 rate.network_down()
             # This machine ran out of sockets: no verdict about the proxy.
             raise
@@ -427,7 +429,7 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
             # Keep length-only evidence separate from SHA-256 counters.
             result['exact_length'] = length or 'unverified'
         if start is not None and (observe := getattr(rate, 'observe_interruption', None)):
-            observe(target, result, deferred_response)
+            observe(proxy, target, result, deferred_response, device_offline)
     return result
 
 

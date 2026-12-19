@@ -98,6 +98,7 @@ match count stays at three.
 | `fresh` | The summary requires full coverage, unexpired observations at most 60 seconds old and a fresh comparison when used. `queue.fresh` counts recent unexpired rows. Ages are measured from observation starts. An unexpired pass may outlast the comparison window. |
 | `services[].attempts` | Counts by outcome from saved numbered attempts. `repeats` counts slots after the first and is already included. The separate `observations` counts give one classification per measured entry. |
 | `services[].runs` | A private interruption can retain up to 20 runs. The latest run's counts include provisional requests. Never add them to the saved attempts. `event: recovery` here means all observed attempts for this service passed in a later run. The set of tested entries can change. |
+| [`path_recovery`](#compare-the-same-path-after-a-pause) | For a paused or finished private job with a saved interruption, compare each affected entry and service with later attempts in this queue. |
 | `services[].read_examples` | Up to three original positions with a client limit or interrupted read. Compare the observed byte range and the limit. HTTP 200 alone only confirms a response status. |
 
 A private `isolated_observation` requires one failed entry across services
@@ -205,6 +206,10 @@ cannot enable this option for the CLI.
    result loses its credit and the worker leaves that finished entry alone.
    It can only check unfinished entries from the approved queue.
 
+To [check which paths recovered](#compare-the-same-path-after-a-pause),
+read the same job with `service-evidence --digest --job-id` before or
+after continuing. This offline report cannot continue the search.
+
 For example, with `want` of 3 and `max_items` of 5, one still valid match
 before the pause and two more after it meet the goal. The job can end
 with `want_reached` and two unchecked entries. Those entries have no new
@@ -267,6 +272,55 @@ The panel cannot confirm direct access, recovery on every earlier path,
 continuous downtime or the cause of the interruption. It offers the
 single-entry comparison only for a full, uninterrupted run. Opening or
 refreshing this history makes no new checks.
+
+### Compare the same path after a pause
+
+**After 3.2.0, from source.** Copy the original private job ID from Jobs.
+Run this command while the queue is paused and again after continuing it
+or reaching the goal.
+
+```sh
+python -m proxy_workbench service-evidence --data ./data --digest --job-id job-0123456789abcdef
+```
+
+Read `path_recovery` near the top of the report. Each path is one
+`service` in the approved profile and one `item` in the original queue.
+Both numbers start at 1. Only a dispatched request on an entry left
+unfinished at an interruption can open a comparison. The first failure
+can be silence (`connection`), a device disconnect (`device_network`) or
+a rejected HTTP 502, 503 or 504. A service that the worker never reached
+gets no failure. An earlier saved match, a different entry or a successor
+job cannot supply a follow-up.
+
+| List | What the latest attempt on this path showed |
+| --- | --- |
+| `recovered` | All planned attempts for this service passed its rules in a later run. Another service can still keep the entry pending. |
+| `still_failing` | All observed attempts in the latest run to reach this path showed the same failure within that run. It can differ from the first failure. |
+| `unconfirmed` | No later attempt, an incomplete pass, conflicting results, HTTP 429 or another inconclusive outcome. Without a later request, `last_run` and `last_result` are absent. |
+
+For example, service 2 returned HTTP 503 on entries 2, 3 and 4. After
+continuation, entry 2 passed and met the search goal. The service summary
+can say `recovery`. Only entry 2 appears in `path_recovery.recovered`.
+Entries 3 and 4 remain in `unconfirmed`.
+
+Use `first_failure` and `first_run` for the interruption. Compare
+`last_result` and `last_run` for the latest follow-up. If `last_pass_run`
+precedes a later failure, the path passed and failed again. Run numbers
+start at 1 in the oldest of up to 20 retained runs. Older checkpoints
+can lack positions. `unavailable_runs` lists gaps and comparisons start
+after the last gap. Never infer recovery from aggregate counts alone.
+
+The worker saves only a result code per position and service for this
+comparison. There are no additional probes. Results describe the saved
+attempts, including provisional ones. They give no new verdict, proof
+of direct access or guarantee of availability now. Check `queue` for
+current confirmation and the original pause or budget for any limits.
+
+A [protected CLI plan](quick-find.md#пауза-при-сбое-связи-в-cli) includes
+the same lists under `recovery.path_recovery` in its normal `quick-find`
+JSON output. Keep that JSON to review it offline. A CLI plan is outside
+the scope of `service-evidence`. Running `quick-find --resume` can start
+new requests as soon as the wait expires.
 
 ### Continue the same queue
 

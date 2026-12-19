@@ -187,6 +187,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** For saved CLI searches, add [`--pause-on-interruption`](quick-find.md#пауза-при-сбое-связи-в-cli) when creating a `quick-find --plan` for up to 500 personal entries. Continue with `quick-find --data DIR --resume FILE --json`. You cannot change the approved queue, skip a rate limit or enable protection during recovery.
 
+**After 3.2.0, from source.** After an interrupted private check, [compare each service and queue entry](target-health.md#compare-the-same-path-after-a-pause) with `service-evidence --digest --job-id ID`. The offline report separates confirmed recoveries, repeated failures and missing follow-up measurements.
+
 **After 3.2.0, from source.** For a [saved search](target-health.md#explain-a-saved-https-queue), select the original queue or a specific continuation under **Jobs and their progress**. The report separates new attempts from results reused for the goal. The CLI accepts the same job ID with `service-evidence --digest --job-id ID`.
 
 **After 3.2.0, from source.** To [explain an HTTPS queue](target-health.md#explain-a-saved-https-queue) in Desktop, open **Pools & Schedules → Jobs and their progress** and choose **Explain HTTPS queue** on the job. The summary uses stored evidence only. Select the job again to update the report.

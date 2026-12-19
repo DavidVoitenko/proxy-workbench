@@ -22,6 +22,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Trace recurring HTTPS failures | [Compare private checks of the same paths](target-health.md#compare-private-checks-of-the-same-paths) |
 | Compare recorded exchanges | [Replay a whole test series offline in Desktop](owner-fetch.md#replay-a-whole-series-offline) |
 | Limit subscriptions to specific ports | [Review allowed TCP destination ports](region-presets.md#limit-tcp-destination-ports) |
+| Check recovery on the same connection | [Read the service and queue position after a pause](target-health.md#compare-the-same-path-after-a-pause) |
 | Apply signed limits to a personal search | [Start and resume with the approved revision](region-presets.md#limit-a-protected-private-search) |
 | Check the phone connection from Desktop | [Verify a manually forwarded Android port](personal-vpn-android.md#verify-a-manual-forward-in-desktop) |
 | Follow the Windows tunnel | [Observe the service and both IP route families](vpn-windows-service.md#follow-a-confirmed-service-command) |
