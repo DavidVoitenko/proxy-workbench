@@ -196,10 +196,13 @@
           show(report);
           if (report.exits.every(exit => exit.expires_at))
             document.dispatchEvent(new CustomEvent('pwb:schedule-vpn-exits', {detail:scope}));
-        } catch {
-          if (visible()) stale();
+        } catch (error) {
+          if (!visible()) return;
+          if (error?.code === 'busy') output.replaceChildren(hint(uiLabel('grantDesk.busy')));
+          else stale();
         } finally { setup.disabled = false; }
       });
+      setup.hidden = true;
       panel.append(setup);
       const time = stamp => new Date(stamp * 1000).toLocaleString(lang);
       const results = {before:title('watchBefore'), late:title('watchLate'), skipped:t('sched.skipped'),

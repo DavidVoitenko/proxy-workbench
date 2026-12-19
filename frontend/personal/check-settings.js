@@ -358,12 +358,16 @@
       minutes.value = String(restoredInterval || (scheduleScope ? 15 : 60));
       box.open = !!restoredInterval || !!scheduleScope;
       restoredInterval = null;
+      function clearReview(message) {
+        for (const control of createButtons.values()) control.hidden = true;
+        plans.replaceChildren(hint(message));
+      }
       const scoped = async payload => {
         try {
           return await post('vpn-preview', {...scheduleScope, ...payload});
         } catch (error) {
           if (['not_active', 'preview_expired', 'unknown_grant', 'check_selection_changed'].includes(error?.code)) {
-            plans.replaceChildren(hint(uiLabel('vpn.exitsChanged')));
+            clearReview(uiLabel('vpn.exitsChanged'));
             throw Object.assign(new Error(), {code:'check_selection_changed'});
           }
           throw error;
@@ -373,6 +377,7 @@
         if (!scheduleScope) return post('schedule', {action:'list', saved:true});
         return scoped({action:'exit-schedule-review'});
       };
+      let stopping = false;
       const change = (body, entry) => run(async () => {
         if (scheduleScope && entry) {
           const plan = body.saved ? {saved:body.saved} :
@@ -381,8 +386,23 @@
           await scoped({action:'exit-schedule-start',
             plan, spec:entry.spec, confirm:true});
         } else await post('schedule', body);
+        if (scheduleScope) {
+          // A successful write stands even if the following review is busy.
+          // Retire its controls before asking for a fresh, authorized selection.
+          const removed = body.action === 'delete';
+          clearReview(removed ? t('sched.removed') : t('sched.title') + ' ✓');
+          // Removing an in-flight plan signals Stop. The worker can still be
+          // winding down, during which a device review must refuse admission.
+          if (removed && (await post('check-progress', {})).running) {
+            stopping = true;
+            return null;
+          }
+        }
         return load();
-      }, show);
+      }, result => {
+        if (stopping) nextProgress(500);
+        else show(result);
+      });
       const scopeNote = scheduleScope && uiLabel('vpn.watchScope', {device:scheduleScope.id.slice(-8)});
       function describe(entry, temporary) {
         return scheduleScope ? [temporary ? uiLabel('vpn.timerTitle') : scopeNote, ...originals(entry.storage).map(key =>
@@ -508,6 +528,7 @@
         }
       };
       box.addEventListener('toggle', () => {
+        if (scheduleScope && (data.running || stopping)) return;
         if (box.open) run(load, show);
         else plans.replaceChildren();
       });

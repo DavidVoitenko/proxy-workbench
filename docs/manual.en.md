@@ -466,7 +466,7 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 **After 3.2.0, from source.** After a confirmed [Windows tunnel command](vpn-windows-service.md#follow-a-confirmed-service-command), leave the panel open for up to 30 seconds. Desktop compares the service and both IP route families twice. The result cannot establish that DNS or application traffic was protected.
 
-**After 3.2.0, from source.** In **VPN setup**, open [Track check deadlines](vpn-personal.md#track-check-deadlines) for an active device. Review a matching schedule in **My proxies**. A scheduled attempt can still finish after a check expires. If an SSH host session ended unexpectedly, use [`--check-closure`](ssh-port.md#verify-one-host-session-after-a-disconnect) with its receipt to verify the result separately.
+**After 3.2.0, from source.** In **VPN setup**, open [Track check deadlines](vpn-personal.md#track-check-deadlines) for an active device. Review a matching schedule in **My proxies**. A scheduled attempt can still finish after a check expires. If an SSH host session ended unexpectedly, use [`--check-closure`](ssh-port.md#verify-one-host-session-after-a-disconnect) with its receipt to verify the result separately. You can keep the deadline monitor open while changing a schedule. After removing an active timer, wait for the in-flight check to finish and the list to refresh.
 
 **After 3.2.0, from source.** To use a [checked personal subscription in a split tunnel](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli), choose **Split TUN** on a passed row in Desktop. Review each route, then approve the recheck and credential export. In the CLI use `--from-check` with `--tun`. Only the separate client can start this profile.
 
