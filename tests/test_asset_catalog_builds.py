@@ -245,12 +245,16 @@ class DesktopBuilds(Builds, unittest.TestCase):
 
         self.release = arm
         self.start()
-        self.target.side_effect = native
-        self.enterContext(patch.object(dist, 'sys', SimpleNamespace(platform='darwin', version_info=sys.version_info)))
-        self.enterContext(patch.object(dist.platform, 'machine', return_value='x86_64'))
-        translated = self.enterContext(patch.object(dist, '_translated_mac', return_value=True))
+        # Restrict the emulation to CPU selection. Darwin path aliases would
+        # otherwise turn a Linux temporary directory into /private/tmp/...
+        with (patch.object(dist, 'sys', SimpleNamespace(platform='darwin')),
+              patch.object(dist.platform, 'machine', return_value='x86_64'),
+              patch.object(dist, '_translated_mac', return_value=True) as translated):
+            self.target.return_value = native()
+        translated.assert_called_once_with()
+        self.target.reset_mock()
         plan = self.choose()
-        translated.assert_called()
+        self.target.assert_called()
         self.assertEqual(plan['core']['target'], 'darwin-arm64')
         self.assertNotIn('choices', plan)
         for build in ('standard', 'compatible'):
