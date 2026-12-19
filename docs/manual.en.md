@@ -233,6 +233,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** For [signed search limits in Desktop](quick-find.md#подписанные-ограничения-в-desktop), save the approved public key as `region-publisher.pub` in your data folder. In **Find in my collection**, preview the limits and approve the revision before starting or resuming.
 
+**After 3.2.0, from source.** In **Recent private collection searches**, [find shared addresses](quick-find.md#общие-адреса-нескольких-поисков) across 2–8 saved searches of one collection. Copy or save TXT or JSON after reviewing the count. The panel checks the selection again and asks you to review any change.
+
 **After 3.2.0, from source.** Use the [intersection of saved results](api.md#read-addresses-shared-by-private-jobs) to find which addresses passed several checks in one private collection. Request `matches=true&intersection_want=2` with two to eight job IDs. A shortfall returns counts and an empty list. No new checks run.
 
 **After 3.2.0, from source.** For the same request in a terminal, use [`watch-jobs --snapshot-matches --intersection-want 2`](watch-jobs.md#find-addresses-that-passed-every-selected-service) with one `--job` per service. The Python client provides `read_match_intersection`.
