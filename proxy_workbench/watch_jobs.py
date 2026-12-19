@@ -996,8 +996,8 @@ def _digest_page(raw, ids):
             raise WatchError('invalid_response') from None
         rows.append(dict(job_id=job, status=200, kind=item['kind'], digest=digest, **counts))
         visible += 1
-        for field in totals:
-            totals[field] += counts[field]
+        for counter in totals:
+            totals[counter] += counts[counter]
     supplied = page.get('totals')
     _require(_number(page.get('visible')) and page['visible'] == visible and isinstance(supplied, dict)
              and all(_number(supplied.get(k)) and supplied[k] == v for k, v in totals.items()))

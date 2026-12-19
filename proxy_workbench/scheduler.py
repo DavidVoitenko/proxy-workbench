@@ -891,11 +891,9 @@ class Scheduler:
         skipped = 0
         day = first_day
         while day <= last_day:
-            allowed = False
             for slot in spec.slots:
                 if WEEKDAY_NAMES[day.weekday()] not in slot.weekdays:
                     continue
-                allowed = True
                 moment = slot.instant_on(tz, day, spec.dst_policy)
                 if moment is None:
                     skipped += 1

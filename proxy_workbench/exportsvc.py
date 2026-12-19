@@ -29,7 +29,6 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
-import ipaddress
 import json
 import os
 import re
@@ -37,13 +36,11 @@ import secrets
 import shutil
 import sqlite3
 import stat
-import subprocess
 import sys
-import tempfile
 import time
 from collections.abc import Mapping
 from contextlib import closing
-from dataclasses import dataclass, field, replace
+from dataclasses import replace
 from itertools import islice
 from pathlib import Path
 from typing import Any, Iterable, Sequence
@@ -53,30 +50,36 @@ from . import core, exit_regions, formats
 
 # Preserve existing imports, including the helpers used by readers outside __all__.
 from .export_clients import (
-    CLIENT_BINARY_ENV, CLIENT_SIDECAR_NAME, CLIENT_TARGET_ENV, CLIENT_TARGET_SOURCES,
-    SINGBOX_LEGACY_OPTIN, SINGBOX_MAX_VERIFIED, SINGBOX_MIN_VERIFIED, SINGBOX_RULE_ACTIONS_FROM,
+    CLIENT_BINARY_ENV, CLIENT_SIDECAR_NAME, CLIENT_TARGET_ENV,
+    CLIENT_TARGET_SOURCES as CLIENT_TARGET_SOURCES, SINGBOX_LEGACY_OPTIN as SINGBOX_LEGACY_OPTIN,
+    SINGBOX_MAX_VERIFIED, SINGBOX_MIN_VERIFIED, SINGBOX_RULE_ACTIONS_FROM as SINGBOX_RULE_ACTIONS_FROM,
     CompatReport, ResolvedClientTarget, SingBoxTarget, Unsupported, _capabilities, _compatibility,
-    _format_report, _is_ip, _is_ipv6, _version_text, check_singbox, client_check,
-    read_client_sidecar, resolve_client_target, singbox_target,
+    _format_report, _is_ip, _is_ipv6 as _is_ipv6, _version_text, check_singbox as check_singbox,
+    client_check, read_client_sidecar, resolve_client_target, singbox_target,
 )
 from .export_contract import (
-    ARTIFACT_KINDS, CREDENTIALS_MODES, CREDENTIALS_PERMISSION, CREDENTIALS_REDACT, CREDENTIALS_REFERENCE,
-    DIAGNOSTIC_POINTER_NAME, EMPTY_ERROR, EMPTY_FAIL_CLOSED, EMPTY_POLICIES, EXPORT_CODES,
-    GENERATION_PATTERN, GENERATION_PREFIX, MERGE_MODES, POINTER_NAME, ROW_FIELDS,
-    SNAPSHOT_SCHEMA_VERSION, SUPPORTED_SCHEMA_VERSIONS, Artifact, ExportError, ExportOptions,
-    ExportScope, LoadedSnapshot, Pointer, SecretGrant, SnapshotStatus, _age, _as_float, _as_int,
-    _as_text, _digest, _reason_text, _row_freshness, build_status, counts_scope, generation_name,
-    status_from_dict, valid_generation_name,
+    ARTIFACT_KINDS, CREDENTIALS_MODES as CREDENTIALS_MODES,
+    CREDENTIALS_PERMISSION as CREDENTIALS_PERMISSION, CREDENTIALS_REDACT as CREDENTIALS_REDACT,
+    CREDENTIALS_REFERENCE as CREDENTIALS_REFERENCE, DIAGNOSTIC_POINTER_NAME, EMPTY_ERROR,
+    EMPTY_FAIL_CLOSED as EMPTY_FAIL_CLOSED, EMPTY_POLICIES as EMPTY_POLICIES, EXPORT_CODES,
+    GENERATION_PATTERN as GENERATION_PATTERN, GENERATION_PREFIX, MERGE_MODES, POINTER_NAME, ROW_FIELDS,
+    SNAPSHOT_SCHEMA_VERSION, SUPPORTED_SCHEMA_VERSIONS, Artifact, ExportError, ExportOptions, ExportScope,
+    LoadedSnapshot, Pointer, SecretGrant, SnapshotStatus, _age as _age, _as_float as _as_float,
+    _as_int as _as_int, _as_text as _as_text, _digest, _reason_text, _row_freshness as _row_freshness,
+    build_status, counts_scope as counts_scope, generation_name, status_from_dict, valid_generation_name,
 )
 from .export_reports import (
-    _REPORT_CHECKSUM, _REPORT_COUNTS, _REPORT_FILES, _REPORT_MEMBER_BYTES, _REPORT_METADATA_BYTES,
-    _report_comparison_key, _report_json, _report_members, _retained_report,
-    compare_export_reports, list_export_reports,
+    _REPORT_CHECKSUM, _REPORT_COUNTS as _REPORT_COUNTS, _REPORT_FILES as _REPORT_FILES,
+    _REPORT_MEMBER_BYTES as _REPORT_MEMBER_BYTES, _REPORT_METADATA_BYTES as _REPORT_METADATA_BYTES,
+    _report_comparison_key, _report_json, _report_members as _report_members,
+    _retained_report as _retained_report, compare_export_reports, list_export_reports,
 )
 from .i18n import tr
-from .proxytool import (PROTOCOL_ALIASES, PROTOCOL_EXPORTS, PROTOCOLS, PROXYCHAINS_TYPES,
-                        _EncodedSamples, _FAST_IPV4_PROXY, normalize_custom, proxy_protocol,
-                        reputation_status, retry_file_access)
+from .proxytool import (
+    PROTOCOL_ALIASES as PROTOCOL_ALIASES, PROTOCOL_EXPORTS, PROTOCOLS as PROTOCOLS, PROXYCHAINS_TYPES,
+    _EncodedSamples, _FAST_IPV4_PROXY, normalize_custom, proxy_protocol, reputation_status,
+    retry_file_access,
+)
 
 __all__ = [
     'ARTIFACT_KINDS', 'CLIENT_BINARY_ENV', 'CLIENT_SIDECAR_NAME', 'CLIENT_TARGET_ENV', 'DIAGNOSTIC_POINTER_NAME',
