@@ -26,6 +26,8 @@ still have no verdict. A timeout alone cannot locate a fault. Check the
 measurement ages and the separate counts for each service. A private run
 can show a successful check after a failure even if different entries were
 tested. Its provisional attempts are separate from the saved totals.
+For a saved interruption, use [Same paths after a pause](#compare-the-same-path-after-a-pause)
+to see which original entries passed a later check on the same service.
 A warning about the current state means the evidence is old or incomplete,
 or a comparison is missing. **Refresh** in Jobs reads the same saved job
 again. Neither button contacts any service, changes a verdict or resumes
@@ -207,8 +209,9 @@ cannot enable this option for the CLI.
    It can only check unfinished entries from the approved queue.
 
 To [check which paths recovered](#compare-the-same-path-after-a-pause),
-read the same job with `service-evidence --digest --job-id` before or
-after continuing. This offline report cannot continue the search.
+open **Explain HTTPS queue** on the original job in Desktop or use
+`service-evidence --digest --job-id` before or after continuing. This
+offline report cannot continue the search.
 
 For example, with `want` of 3 and `max_items` of 5, one still valid match
 before the pause and two more after it meet the goal. The job can end
@@ -275,9 +278,25 @@ refreshing this history makes no new checks.
 
 ### Compare the same path after a pause
 
-**After 3.2.0, from source.** Copy the original private job ID from Jobs.
-Run this command while the queue is paused and again after continuing it
-or reaching the goal.
+**After 3.2.0, from source.** In Desktop, open **Pools & Schedules →
+Jobs and their progress → Explain HTTPS queue** on the original private
+job. Read **Same paths after a pause**. One queue entry can count once
+for each service where its check was interrupted.
+
+Expand **Passed later**, **Failed again** or **Unconfirmed** under a
+service to see the original row numbers. Follow the arrows from the first
+failure to the latest attempt. A pass between them shows that the path
+worked at least once before that later result. **No later attempt** means
+the worker never reached that pair again. For longer lists use **Previous**
+and **Next** to browse 25 rows at a time without another request.
+
+Choose **Refresh** after continuing the same job or reaching the goal.
+Desktop checks membership, credential-free access and the local denylist
+again, including for finished entries. If run positions are missing, the
+report lists the gaps and uses only the runs after the last gap. An empty
+comparison cannot establish recovery.
+
+In the CLI, copy the original private job ID from Jobs and run this command.
 
 ```sh
 python -m proxy_workbench service-evidence --data ./data --digest --job-id job-0123456789abcdef
@@ -300,8 +319,9 @@ job cannot supply a follow-up.
 
 For example, service 2 returned HTTP 503 on entries 2, 3 and 4. After
 continuation, entry 2 passed and met the search goal. The service summary
-can say `recovery`. Only entry 2 appears in `path_recovery.recovered`.
-Entries 3 and 4 remain in `unconfirmed`.
+can say `recovery`. In Desktop, service 2 shows one path under **Passed
+later** and two under **Unconfirmed**. In the CLI, only entry 2 appears in
+`path_recovery.recovered`. Entries 3 and 4 remain in `unconfirmed`.
 
 Use `first_failure` and `first_run` for the interruption. Compare
 `last_result` and `last_run` for the latest follow-up. If `last_pass_run`
