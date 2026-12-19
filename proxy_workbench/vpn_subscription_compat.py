@@ -6,7 +6,8 @@ import json
 import time
 
 from . import corporate_bundle, device_bundle, device_bundle_check, device_bundle_panel
-from . import route_policy, vpn_core, vpn_distribution, vpn_grants, vpn_subscription
+from . import offline_kit, route_policy, vpn_core, vpn_distribution, vpn_grants, vpn_subscription
+from .sing_box_pins import SING, SING_VERSION
 from .vpn_exits import VpnError
 
 
@@ -70,6 +71,7 @@ def _compare(row, proposed, limits, now):
                   server_minimum_version=None, minimum_version=None, reasons=[])
     if 'platform' in proposed:
         result['proposed_platform'] = proposed['platform']
+        result['proposed_file_kind'] = proposed['file_kind']
     reasons = result['reasons']
     if row['expires_at'] <= now:
         reasons.append('expired')
@@ -113,6 +115,26 @@ def _report(devices, clients, server, now):
                 server_version=server['serverVersion'], import_verified=False, devices=rows)
 
 
+def client_releases():
+    """Only this offline comparison accepts whole archives in addition to executables."""
+    releases = {digest: dict(row, file_kind='binary')
+                for digest, row in device_bundle_panel._releases().items()}
+
+    def add_archive(pin, program, version, platform):
+        digest = device_bundle_panel._digest(pin.archive_sha256)
+        if (digest in releases or type(pin.archive_size) is not int
+                or not 0 < pin.archive_size <= vpn_core._MAX_BINARY):
+            raise VpnError('invalid_manifest')
+        releases[digest] = dict(program=program, version=version, platform=platform,
+                                file_kind='archive', size=pin.archive_size)
+
+    for target, pin in offline_kit._current().items():
+        add_archive(pin, 'mihomo', pin.version[1:], target)
+    for target, pin in SING.items():
+        add_archive(pin, 'sing-box', SING_VERSION, target)
+    return releases
+
+
 def compare_active(requirements, server_json, proposals, now):
     """Pair positional version entries with a revalidated, server-owned list only."""
     if type(server_json) is not str or len(server_json) > device_bundle._MAX_REQUIREMENTS:
@@ -135,12 +157,13 @@ def compare_active(requirements, server_json, proposals, now):
             continue
         if type(item) is not dict or devices[key]['client'] is None:
             raise VpnError('invalid_client')
-        if set(item) == {'observed_sha256'}:
+        if set(item) in ({'observed_sha256'}, {'observed_archive_sha256'}):
             # Browser reports a catalog digest, never evidence of installation.
             if releases is None:
-                releases = device_bundle_panel._releases()
-            digest = item['observed_sha256']
-            if type(digest) is not str or digest not in releases:
+                releases = client_releases()
+            field, digest = next(iter(item.items()))
+            kind = 'archive' if field == 'observed_archive_sha256' else 'binary'
+            if type(digest) is not str or digest not in releases or releases[digest]['file_kind'] != kind:
                 raise VpnError('invalid_client')
             clients[key] = releases[digest]
             continue
@@ -155,7 +178,7 @@ def compare_active(requirements, server_json, proposals, now):
 
 
 def _client_file(path, releases):
-    """Read an unpacked executable as bounded data, without requiring execute permission."""
+    """Hash bounded bytes only. Never inspect members, extract or run the file."""
     with vpn_distribution._read(path, private=False) as (stream, info):
         remaining = info.st_size
         if not 0 < remaining <= vpn_core._MAX_BINARY:
@@ -169,7 +192,10 @@ def _client_file(path, releases):
             digest.update(block)
         if stream.read(1):
             raise ValueError
-    return releases[digest.hexdigest()]
+    release = releases[digest.hexdigest()]
+    if release['file_kind'] == 'archive' and info.st_size != release['size']:
+        raise ValueError
+    return release
 
 
 def _parser():
@@ -182,7 +208,8 @@ def _parser():
     parser.add_argument('--client', action='append', nargs=3, metavar=('GRANT_ID', 'PROGRAM', 'VERSION'),
                         help='repeat for each grant, using mihomo or sing-box and an X.Y.Z release')
     parser.add_argument('--client-file', action='append', nargs=2, metavar=('GRANT_ID', 'FILE'),
-                        help='identify an unpacked core by packaged SHA-256 without running it, instead of --client')
+                        help='identify an executable or official release archive by SHA-256 '
+                             'without extracting or running it, instead of --client')
     return parser
 
 
@@ -211,7 +238,7 @@ def main(argv=None):
                     key not in devices or key in clients or devices[key]['client'] is None for key in files):
                 raise ValueError
             error = 'invalid_client_file'
-            releases = device_bundle_panel._releases()
+            releases = client_releases()
             paths = {key: corporate_bundle.local_path(name) for key, name in files.items()}
             stamps = {path: device_bundle._stamp(path) for path in paths.values()}
             identified = {path: _client_file(path, releases) for path in stamps}

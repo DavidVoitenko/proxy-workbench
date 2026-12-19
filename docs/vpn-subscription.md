@@ -921,14 +921,25 @@ refused on loopback HTTP, other formats and country-routed profiles.
 Use this check before upgrading clients or changing the server minimum.
 Desktop and the CLI compare each device with a reviewed
 [server.json policy](device-bundle.md#use-a-saved-snapshot-offline).
-Enter the version from the app or select a local copy of its **unpacked
-Mihomo or sing-box executable** (up to 256 MiB). Workbench recognizes
-exact SHA-256 matches in its current client catalog, even if the file was
-renamed. Archives, modified files and uncatalogued builds cannot identify
-a release. A match identifies the selected bytes. It cannot confirm which
-build is installed or running on the device. Neither check runs a client,
-contacts the server, changes delivery settings or verifies an import or
-a connection.
+Enter the version from the app or select a local **Mihomo or sing-box
+executable or official release archive** (up to 256 MiB). For example,
+you can check a saved download before unpacking it.
+
+| Client | Official release archives in the current catalog |
+| --- | --- |
+| Mihomo 1.19.35 | macOS and Linux `.gz`, Windows `.zip`, each for amd64 and arm64 |
+| sing-box 1.14.9 | macOS and Linux `.tar.gz` for arm64 |
+
+Workbench compares the SHA-256 of the entire file with the bundled
+catalog. Archives must also match the recorded size. Renaming a file
+preserves the match. Repacking an archive or changing a byte breaks it,
+even if the executable inside is unchanged. The comparison never opens
+archive members, extracts files, runs a client or downloads a release.
+
+The result identifies the selected file. It cannot confirm which build
+is installed or running on the device. Neither check contacts the remote
+server, changes delivery settings or verifies an import or a connection.
+Other checks that require an executable still require the unpacked file.
 
 ### In Desktop
 
@@ -941,21 +952,23 @@ a connection.
    Desktop checks the file contents. The browser cannot verify filesystem
    permissions, the file’s origin or later changes to the server.
 3. Match each row to the subscription by the last eight characters of its
-   ID. Select **Core file** on that row or enter the program and **X.Y.Z**
-   version manually. Leave unknown versions blank. A file selection clears
-   the manual entry. Use **Enter manually** to remove the file.
-4. Choose **Check all versions**. For a recognized file the row shows the
-   program, release and platform. If a file is unknown or changes during
-   the check, choose a fresh copy or enter a version you verified separately.
+   ID. Select **Core file or official archive** on that row or enter the
+   program and **X.Y.Z** version manually. Leave unknown versions blank.
+   Selecting a file clears the manual entry. Use **Enter manually** to remove the file.
+4. Choose **Check all versions**. For a recognized file the row shows
+   **Executable** or **Official archive** with the program, release and
+   platform. If a file is unknown or changes during the check, choose a
+   fresh copy or enter a version you verified separately.
    Each row shows the required minimum and any discrepancies. A dash means
    the server minimum is missing. Plain links and Base64 appear with an
    explanation and prevent an all-clear.
 
 Keep profiles, links and passwords out of this check. The browser hashes
-each core locally and repeats the check before showing the result. It
-sends the reviewed policy text, manual entries or known catalog hashes,
-and list and session revisions to the local Desktop endpoint. Core bytes,
-paths, filenames and unknown hashes stay in the browser.
+each selected client file locally and repeats the check before showing
+the result. It sends the reviewed policy text, manual entries or known
+catalog hashes, and list and session revisions to the local Desktop
+endpoint. Client file contents, paths, filenames and unknown hashes stay
+in the browser.
 Desktop reads the active subscriptions again before and after comparison.
 While the panel is open it periodically checks the list. If a subscription
 is revoked, expires or changes, refresh the list and enter the versions again.
@@ -982,7 +995,7 @@ The CLI reads two private snapshots and any selected core files offline.
 2. Obtain the current reviewed [server.json policy](device-bundle.md#use-a-saved-snapshot-offline).
    Include the server minimum for every relevant core in `minClientVer`.
 3. Match each full grant ID with its device in the owner's status.
-   Use `--client-file GRANT_ID FILE` for a local executable or
+   Use `--client-file GRANT_ID FILE` for an executable or archive, or
    `--client GRANT_ID PROGRAM VERSION` for a version read inside the app.
    Supply one entry per grant in any order, including separate entries
    for devices using the same program. For example, to check one Clash
@@ -991,7 +1004,7 @@ The CLI reads two private snapshots and any selected core files offline.
 ```sh
 proxy-workbench vpn-compat \
   --devices ./client-requirements.json --server-requirements ./server.json \
-  --client-file "$LAPTOP_ID" ./mihomo \
+  --client-file "$LAPTOP_ID" ./mihomo-windows-amd64-v1.19.35.zip \
   --client "$PHONE_ID" sing-box 1.14.9 \
   --client "$TABLET_ID" sing-box 1.13.0
 ```
@@ -1002,7 +1015,8 @@ check the file type, size and release against the current catalog. For
 
 The JSON result lists each `id`, `format`, settings `revision`, saved
 `client`, `proposed_program` and `proposed_version`. Recognized files also
-show `proposed_platform`. Both checks compare a pinned release by version.
+show `proposed_platform` and `proposed_file_kind` (`binary` or `archive`).
+Both checks compare a pinned release by version.
 The owner snapshot omits the original executable hash, so they cannot
 confirm a byte-for-byte match to that earlier file.
 

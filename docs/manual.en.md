@@ -482,7 +482,7 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 **After 3.2.0, from source.** For an active sing-box subscription on a supported ARM64 system, [install the approved core privately](vpn-subscription.md#check-the-installed-sing-box-core-from-desktop). Select **Review installed sing-box**, check the release and consent to testing the entire profile offline before pinning. If a device has just finished downloading the profile, Desktop allows up to 100 ms for the delivery journal to release its locks at each step. If it stays busy, refresh the device list and review again.
 
-**After 3.2.0, from source.** For [active subscriptions](vpn-subscription.md#compare-core-versions-for-all-active-subscriptions-offline), select the unpacked core for each device or use `vpn-compat --client-file GRANT_ID FILE`. Workbench identifies known builds by SHA-256 without running them. An unknown file needs independent review.
+**After 3.2.0, from source.** For [active subscriptions](vpn-subscription.md#compare-core-versions-for-all-active-subscriptions-offline), choose the executable or its official release archive for each device, or use `vpn-compat --client-file GRANT_ID FILE`. Workbench checks known files by SHA-256 without extracting or running them. A match does not establish installation. An unknown file needs independent review.
 
 **After 3.2.0, from source.** For [device bundle checks](device-bundle.md#compare-selected-bundles-in-desktop), choose the unpacked executable first. **Release identified by SHA-256** fills the program, version and digest for a known release. Verify the platform and enter the approved minimum. For an unknown file use independently confirmed values. The client file stays in the browser.
 
