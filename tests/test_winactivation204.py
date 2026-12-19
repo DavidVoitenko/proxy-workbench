@@ -56,18 +56,20 @@ class WindowsTunnelKit(unittest.TestCase):
         self.pin()
         self.options = dict(arch='amd64', service_sha256=sha(image()), approval=self.approval)
 
-    def pin(self, core=image() + b'core', extra=False):
-        member = 'mihomo-windows-amd64.exe'
+    def pin(self, core=image() + b'core', extra=False, arch='amd64'):
+        member = f'mihomo-windows-{arch}.exe'
         with zipfile.ZipFile(self.archive, 'w') as archive:
             archive.writestr(member, core)
             if extra:
                 archive.writestr('../outside.exe', 'other')
         record = dict(archive=self.archive.name, member=member, archive_size=self.archive.stat().st_size,
                       archive_sha256=sha(self.archive.read_bytes()), size=len(core), sha256=sha(core))
-        self.manifest.write_text(json.dumps(dict(version='v1.2.3', targets={'windows-amd64': record})))
+        self.manifest.write_text(json.dumps(dict(version='v1.2.3', targets={'windows-' + arch: record})))
 
-    def cli(self, operation='prepare', *, refused=False, confirm=True, guard=True, **changes):
+    def cli(self, operation='prepare', *, refused=False, confirm=True, guard=True, ipv6=False, **changes):
         args = [operation]
+        if ipv6:
+            args.append('--confirm-ipv6')
         options = self.options.copy()
         if operation == 'prepare':
             options.update(service=self.service, archive=self.archive, profile=self.profile, output=self.output)
@@ -109,6 +111,31 @@ class WindowsTunnelKit(unittest.TestCase):
             self.assertEqual(self.output.stat().st_mode & 0o777, 0o700)
             for path in self.output.iterdir():
                 self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+
+    def test_ipv6_requires_separate_confirmations_for_prepare_and_verify(self):
+        self.assertEqual(self.cli(ipv6=True, refused=True)['error'], 'invalid_default_tun')
+        raw = (ROOT / 'native/windows-tun/testdata/ipv6.json').read_bytes()
+        self.profile.write_bytes(raw)
+        self.assertEqual(self.cli(ipv6=True, refused=True)['error'], 'profile_mismatch')
+        self.approval.write_bytes((sha(raw) + '\n').encode())
+        for arch, machine in (('amd64', 0x8664), ('arm64', 0xAA64)):
+            with self.subTest(arch=arch):
+                self.output = self.home / arch
+                self.service.write_bytes(image(machine))
+                self.archive = self.home / f'mihomo-windows-{arch}-v1.2.3.zip'
+                self.pin(core=image(machine) + b'core', arch=arch)
+                self.options.update(arch=arch, service_sha256=sha(image(machine)))
+                self.assertEqual(self.cli(refused=True)['error'], 'invalid_default_tun')
+                self.assertEqual(self.cli(ipv6=True, guard=False, refused=True)['error'],
+                                 'network_loss_confirmation_required')
+                self.assertFalse(self.output.exists())
+                prepared = self.cli(ipv6=True)
+                self.assertEqual(self.cli('verify', refused=True)['error'], 'invalid_default_tun')
+                self.assertEqual(self.cli('verify', ipv6=True)['checksums_sha256'], prepared['checksums_sha256'])
+                marker = self.output / 'guard.approval'
+                self.assertEqual(marker.read_bytes(), b'pwb-wfp-v1 ' + self.approval.read_bytes())
+                marker.write_bytes(b'pwb-wfp-v1 ' + (sha(self.raw) + '\n').encode())
+                self.assertEqual(self.cli('verify', ipv6=True, refused=True)['error'], 'kit_mismatch')
 
     def test_guard_requires_explicit_consent_to_network_loss(self):
         self.assertEqual(self.cli(refused=True, guard=False)['error'], 'network_loss_confirmation_required')

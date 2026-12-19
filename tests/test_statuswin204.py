@@ -127,6 +127,29 @@ class ProfileRoutes(unittest.TestCase):
                          ['GetAdaptersAddresses'] + ['GetBestInterfaceEx'] * 16 + ['GetAdaptersAddresses'])
         self.assertEqual(self.path.read_bytes(), self.raw)
 
+    def test_ipv6_choice_must_match_before_any_observation(self):
+        args = [*self.args, '--confirm-ipv6']
+        for invalid in (['--confirm-ipv6'], ['--confirm-ipv6', '--split-stdin'], args[:-2] + args[-1:],
+                        args + ['--confirm-ipv6'], ['--profile', '--confirm-ipv6', str(self.path), '--confirm-owner']):
+            self.run_cli(2, args=invalid, error='invalid_arguments')
+        self.identity.assert_not_called()
+        self.run_cli(2, args=args, error='invalid_profile')
+        raw = (Path(__file__).resolve().parents[1] / 'native/windows-tun/testdata/ipv6.json').read_bytes()
+        self.path.write_bytes(raw)
+        self.run_cli(2, error='invalid_profile')
+        for change in (raw.replace(b'2000::/3', b'::/0'), raw.replace(b'fdfe:dcba', b'fdfe:abcd'),
+                       raw.replace(b'NETWORK,UDP,REJECT', b'NETWORK,UDP,DIRECT')):
+            self.path.write_bytes(change)
+            self.run_cli(2, args=args, error='invalid_profile')
+        self.load.assert_not_called()
+        self.path.write_bytes(raw)
+        self.run_cli(0, args=args)
+        self.assertFalse(any(self.paths.values()))
+        self.assertEqual(self.run_cli(1, args=['--confirm-ipv6', *self.args],
+                                      routes={V6: [22, 22]})['hint'], 'review_both_routes')
+        self.assertEqual(self.run_cli(1, args=args, routes={PROXY: [11, 11]})['hint'], 'review_proxy_route')
+        self.assertEqual(self.run_cli(1, args=args, routes={DOH: [21, 21]})['hint'], 'review_dns_routes')
+
     def test_leak_and_loop_indicators(self):
         for addr, index, field, state, hint in (
                 (PROXY, 11, 'proxy', 'adapter', 'review_proxy_route'),

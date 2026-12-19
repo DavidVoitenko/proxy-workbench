@@ -148,13 +148,13 @@ def _result(details):
     return 0, 'verify_ownership_and_traffic_separately'
 
 
-def check(profile):
+def check(profile, *, confirm_ipv6=False):
     from .wireguard_port_windows import _identity, _local_paths
 
     _identity()
     _local_paths(Path(profile).parent, profile)
     raw = device_bundle._read(profile, 65536)
-    exit_, doh = vpn_profile_review.approved_default(raw, target='windows')
+    exit_, doh = vpn_profile_review.approved_default(raw, target='windows', ipv6_tcp=confirm_ipv6)
     proxy, resolver = ip.split_targets([exit_.entry.endpoint.host, doh])
     try:
         details = _observe(proxy, resolver)
