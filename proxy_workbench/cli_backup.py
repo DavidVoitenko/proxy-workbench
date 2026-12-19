@@ -172,11 +172,29 @@ def _cmd_backup_rebind(workbench, args):
     return emit(args, body, tr('Секреты перепривязаны.', 'secrets rebound.'))
 
 
-def _summary(item):
+def _summary(item, counts=None):
     from pathlib import Path
 
-    return dict(name=Path(item.path).name, created_at=item.created_at, bytes=item.bytes,
-                schema_version=item.schema_version, sha256=item.sha256)
+    row = dict(name=Path(item.path).name) if counts is None else dict(counts=counts[item.sha256])
+    row.update(created_at=item.created_at, bytes=item.bytes, schema_version=item.schema_version, sha256=item.sha256)
+    return row
+
+
+def _count_line(row):
+    from datetime import UTC, datetime
+    from .proxytool import tr
+
+    try:
+        when = datetime.fromtimestamp(row['created_at'], UTC).isoformat().replace('+00:00', 'Z')
+    except (ValueError, OSError, OverflowError):
+        when = str(row['created_at'])
+    counts = row['counts']
+    labels = (('private_lists', tr('личных списков', 'private lists')),
+              ('private_entries', tr('записей', 'entries')),
+              ('profiles', tr('профилей', 'profiles')),
+              ('schedules', tr('расписаний', 'schedules')))
+    values = ', '.join(f"{label} {counts[key] if counts[key] is not None else '—'}" for key, label in labels)
+    return f"{when}  {values}\n  SHA-256 {row['sha256']}"
 
 
 def _skipped_lines(skipped):
@@ -196,33 +214,40 @@ def _skipped_lines(skipped):
         'incompatible_database': tr('несовместимая база', 'incompatible database'),
         'credentials_detected': tr('открытые учётные данные', 'plaintext credentials'),
     }
-    return [tr('Пропуск', 'Skipped') + f" {row['name'] or '—'} — {reasons[row['reason']]}"
-             for row in skipped]
+    return [tr('Пропуск', 'Skipped') + (f" {row['name'] or '—'}" if 'name' in row else '')
+            + f" — {reasons[row['reason']]}" for row in skipped]
 
 
 def _verify_all(workbench, args):
     from . import backup_recovery as recovery, db
     from .proxytool import emit, tr
 
+    counts = {} if args.backup_counts else None
     try:
-        verified, skipped = recovery.inspect_pairs(workbench.data / db.BACKUP_DIRNAME)
+        verified, skipped = recovery.inspect_pairs(workbench.data / db.BACKUP_DIRNAME, counts=counts)
     except (OSError, ValueError, RuntimeError):
         emit(args, dict(ok=False, applied=False, selected=None, reason='unavailable_directory'),
              tr('Не удалось прочитать каталог копий. Проверьте путь, ссылки и права доступа.',
                 'Cannot read the backup folder. Check the path, links and permissions.'))
         return 2
 
+    if counts is not None:
+        skipped = [dict(reason=row['reason']) for row in skipped]
     lines = _skipped_lines(skipped)
     copies, rows = {}, []
     for item in verified:
-        row = _summary(item)
-        name = row['name']
-        line = tr('Проверена', 'Verified') + f' {name} (SHA-256 {item.sha256})'
-        if item.sha256 in copies:
-            row['duplicate_of'] = copies[item.sha256]
-            line += tr(' — копия файла ', ' — duplicate of ') + row['duplicate_of']
+        row = _summary(item, counts)
+        if counts is not None:
+            line = _count_line(row)
+            if item.sha256 in copies:
+                row['duplicate'] = True
+                line += tr(' — дубликат', ' — duplicate')
         else:
-            copies[item.sha256] = name
+            line = tr('Проверена', 'Verified') + f" {row['name']} (SHA-256 {item.sha256})"
+            if item.sha256 in copies:
+                row['duplicate_of'] = copies[item.sha256]
+                line += tr(' — копия файла ', ' — duplicate of ') + row['duplicate_of']
+        copies.setdefault(item.sha256, row.get('name'))
         rows.append(row)
         lines.append(line)
 
@@ -233,7 +258,13 @@ def _verify_all(workbench, args):
     lines.append(tr(f'Исправных копий {len(rows)} из {count}.',
                     f'Usable backups {len(rows)} of {count}.'))
     if selected:
-        lines.append(tr('Последняя исправная копия', 'Newest usable backup') + ' — ' + selected['name'])
+        if counts is None:
+            lines.append(tr('Последняя исправная копия', 'Newest usable backup') + ' — ' + selected['name'])
+        else:
+            lines.append(tr('Сначала новые копии. Прочерк означает отсутствие таблицы.',
+                            'Newest first. A dash means the table is absent.'))
+            lines.append('backup preview --backup-sha256 SHA256 --data ' + tr('ПАПКА --to-data НОВАЯ_ПАПКА',
+                                                                            'FOLDER --to-data NEW_FOLDER'))
     else:
         body['reason'] = 'no_usable_backup' if count else 'no_backups'
         lines.append(tr('Нет исправной локальной копии.', 'No usable local backup.'))
@@ -249,12 +280,14 @@ def _last_good(workbench, args, action):
     from .proxytool import Path, WorkbenchError, emit, tr
 
     confirm = args.confirm_restore
+    sha256 = getattr(args, 'backup_sha256', None)
+    selector = f'--backup-sha256 {sha256}' if sha256 else '--last-good'
     if (not args.last_good or action not in ('', 'list', 'verify', 'preview', 'restore')
             or len(args.items or []) > 1 or (args.apply and action != 'restore')
             or (confirm is not None) != args.apply):
         raise WorkbenchError(tr(
-            'Для восстановления укажите backup restore --last-good --apply --confirm-restore SHA256.',
-            'To apply use backup restore --last-good --apply --confirm-restore SHA256.'),
+            f'Для восстановления укажите backup restore {selector} --apply --confirm-restore SHA256.',
+            f'To apply use backup restore {selector} --apply --confirm-restore SHA256.'),
             'E_VALIDATION_FIELD')
     try:
         data = workbench.data.resolve()
@@ -271,7 +304,11 @@ def _last_good(workbench, args, action):
                                         'Choose a new folder outside the working data directory.'),
                                      'E_PATH_CONFLICT')
         before = int(args.before.timestamp()) if args.before is not None else None
-        selected, skipped = recovery.select(data / db.BACKUP_DIRNAME, before=before)
+        counts = {} if sha256 else None
+        directory = (workbench.data if sha256 else data) / db.BACKUP_DIRNAME
+        selected, skipped = recovery.select(directory, before=before, sha256=sha256, counts=counts)
+        if sha256:
+            skipped = [dict(reason=row['reason']) for row in skipped]
         body = dict(ok=selected is not None, selected=None, skipped=skipped, applied=False)
         lines = _skipped_lines(skipped)
         before_option = ''
@@ -281,16 +318,25 @@ def _last_good(workbench, args, action):
             before_option = f' --before {stamp}'
             lines.insert(0, tr('Строго до', 'Strictly before') + f' {stamp}')
         if selected is None:
-            lines.append(tr('Нет исправной локальной копии.', 'No usable local backup.'))
+            if sha256:
+                body['reason'] = 'no_matching_backup'
+                lines.append(tr('Нет исправной копии с этим SHA-256.', 'No usable backup with this SHA-256.'))
+            else:
+                lines.append(tr('Нет исправной локальной копии.', 'No usable local backup.'))
             emit(args, body, '\n'.join(lines))
             return 2
-        name = Path(selected.path).name
-        body['selected'] = _summary(selected)
-        lines.append(tr('Проверена', 'Verified') + f' {name} (SHA-256 {selected.sha256})')
+        body['selected'] = _summary(selected, counts)
+        if sha256:
+            lines.append(_count_line(body['selected']))
+        else:
+            name = Path(selected.path).name
+            lines.append(tr('Проверена', 'Verified') + f' {name} (SHA-256 {selected.sha256})')
         if target is not None:
             required, available = recovery.recovery_space(selected, parent)
-            body.update(target_path=str(target), required_bytes=required, available_bytes=available)
-            lines.append(tr('Новая папка', 'New folder') + f' {target}')
+            if not sha256:
+                body['target_path'] = str(target)
+                lines.append(tr('Новая папка', 'New folder') + f' {target}')
+            body.update(required_bytes=required, available_bytes=available)
             lines.append(tr(f'Нужно {required} байт, доступно {available}.',
                             f'Required {required} bytes, available {available}.'))
             if available < required:
@@ -299,10 +345,10 @@ def _last_good(workbench, args, action):
                                 'Insufficient space. Free up space or choose another volume.'))
                 emit(args, body, '\n'.join(lines))
                 return 2
-            digest = recovery.plan_digest(selected, target, parent, before=before)
+            digest = recovery.plan_digest(selected, target, parent, before=before, sha256=sha256)
             if not args.apply:
                 body['restore_sha256'] = digest
-                lines.append(f'backup restore --last-good{before_option} --apply --confirm-restore {digest} '
+                lines.append(f'backup restore {selector}{before_option} --apply --confirm-restore {digest} '
                              + tr('(с теми же --data и --to-data)', '(keep --data and --to-data unchanged)'))
             elif digest != confirm:
                 body.update(ok=False, reason='plan_mismatch')
@@ -311,8 +357,12 @@ def _last_good(workbench, args, action):
                 emit(args, body, '\n'.join(lines))
                 return 2
             else:
-                result = recovery.restore(selected, target, digest, parent, before=before)
-                body.update(applied=True, verified=True, restore_sha256=digest, manifest=result.to_dict())
+                result = recovery.restore(selected, target, digest, parent, before=before, sha256=sha256)
+                body.update(applied=True, verified=True, restore_sha256=digest)
+                if sha256:
+                    body['restored_sha256'] = result.sha256
+                else:
+                    body['manifest'] = result.to_dict()
                 lines.append(tr('Копия восстановлена и проверена.', 'Backup restored and verified.'))
         return emit(args, body, '\n'.join(lines))
     except WorkbenchError:

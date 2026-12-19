@@ -92,6 +92,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Explain a repeated HTTPS failure | [Identify the same paths across saved private jobs](target-health.md#did-the-same-failure-return) |
 | Reopen an approved offline HAR series | [Use the same manifest in Desktop and CLI](owner-fetch.md#desktop-manifests) |
 | Check schedules after an interrupted update | [Separate schedule settings and run counters](update-preflight.md#check-saved-schedules) |
+| Find a backup made before an accidental deletion | [Review counts and restore a chosen file by its digest](storage.md#compare-backups-after-an-accidental-deletion) |
 | Check a personal subscription | [Export split routes](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli) · [Linux test with private publishers](personal-nodes.md#linux-test-with-private-publishers) |
 | Investigate an interrupted write | [Check private records](update-preflight.md#check-what-happened-to-private-data) · [Check a saved GitHub branch](export-events.md#recover-a-lost-github-branch-reply) |
 | Upload a TXT without manual splitting | [Stage the files, resume and obtain IDs](api.md#stage-files-from-the-terminal) · [When the next result appears](run-stream-recovery.md#когда-видны-первые-результаты) |

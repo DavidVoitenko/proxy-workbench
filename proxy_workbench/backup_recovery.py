@@ -38,12 +38,39 @@ def _complete_schema(reader, version):
     return True
 
 
-def _check(manifest):
-    if not db.verify_backup(manifest, deep=False):
+def _saved_counts(reader):
+    """Count saved memberships per private list, including archived lists."""
+    tables = set(db.tables(reader))
+    counts = dict(private_lists=None, private_entries=None, profiles=None, schedules=None)
+    if 'collections' in tables:
+        counts['private_lists'] = reader.execute(
+            "SELECT count(*) FROM collections WHERE kind='private'").fetchone()[0]
+        if 'membership' in tables:
+            counts['private_entries'] = reader.execute("""
+                SELECT coalesce(sum((SELECT count(*) FROM membership WHERE collection_id=c.id)), 0)
+                FROM collections c WHERE c.kind='private'""").fetchone()[0]
+    for table in ('profiles', 'schedules'):
+        if table in tables:
+            counts[table] = reader.execute(f'SELECT count(*) FROM {table}').fetchone()[0]
+    return counts
+
+
+def _same_artifact(original, current):
+    return (regular_file(current) and current.st_nlink == 1 and os.path.samestat(original, current)
+            and current.st_size == original.st_size and current.st_mtime_ns == original.st_mtime_ns
+            and current.st_ctime_ns == original.st_ctime_ns)
+
+
+def _check(manifest, *, counts=None):
+    path = Path(manifest.path)
+    original = path.lstat()
+    if not regular_file(original) or original.st_nlink != 1:
+        return 'linked_file'
+    if not db.verify_backup(manifest, deep=False) or not _same_artifact(original, path.lstat()):
         return 'checksum_mismatch'
     # A read-only WAL connection can still create sidecars. Inspect only
     # the standalone main file after checking for pending work.
-    uri = Path(manifest.path).as_uri() + '?mode=ro&immutable=1'
+    uri = path.as_uri() + '?mode=ro&immutable=1'
     with closing(sqlite3.connect(uri, uri=True)) as reader:
         reader.execute('PRAGMA trusted_schema=OFF')
         if (reader.execute('PRAGMA integrity_check(1)').fetchone() != ('ok',)
@@ -57,6 +84,13 @@ def _check(manifest):
             return 'invalid_database'
         if db.database_contains_credentials(reader):
             return 'credentials_detected'
+        if counts is not None:
+            # Stay on the same immutable connection used for verification.
+            saved = _saved_counts(reader)
+    if not _same_artifact(original, path.lstat()):
+        return 'checksum_mismatch'
+    if counts is not None:
+        counts[manifest.sha256] = saved
     return None
 
 
@@ -108,14 +142,13 @@ def _pair(artifact):
     current = independent_file(artifact)
     if data['bytes'] <= 0 or data['bytes'] != original.st_size or data['bytes'] != current.st_size:
         raise _Rejected('size_mismatch')
-    if (not os.path.samestat(original, current) or current.st_mtime_ns != original.st_mtime_ns
-            or current.st_ctime_ns != original.st_ctime_ns):
+    if not _same_artifact(original, current):
         raise _Rejected('checksum_mismatch')
     manifest = db.BackupManifest.from_dict(dict(data, path=str(artifact)))
     return manifest, hashlib.sha256(raw).hexdigest()
 
 
-def inspect_pairs(directory, *, before=None, first_only=False):
+def inspect_pairs(directory, *, before=None, first_only=False, sha256=None, counts=None):
     """Check local pairs newest first, breaking timestamp ties by filename."""
     try:
         directory = corporate_bundle.local_path(directory)
@@ -153,11 +186,13 @@ def inspect_pairs(directory, *, before=None, first_only=False):
             continue
         skipped.append(dict(name=name, reason=reason))
     for candidate in sorted(candidates, key=lambda m: -m.created_at):
+        if sha256 is not None and candidate.sha256 != sha256:
+            continue
         if before is not None and candidate.created_at >= before:
             skipped.append(dict(name=Path(candidate.path).name, reason='at_or_after_cutoff'))
             continue
         try:
-            reason = _check(candidate)
+            reason = _check(candidate, counts=counts)
         except OSError:
             reason = 'unreadable_file'
         except (sqlite3.Error, ValueError, RecursionError, OverflowError):
@@ -171,9 +206,9 @@ def inspect_pairs(directory, *, before=None, first_only=False):
     return verified, skipped
 
 
-def select(directory, *, before=None):
+def select(directory, *, before=None, sha256=None, counts=None):
     """Stop deep verification at the first usable backup during recovery."""
-    verified, skipped = inspect_pairs(directory, before=before, first_only=True)
+    verified, skipped = inspect_pairs(directory, before=before, first_only=True, sha256=sha256, counts=counts)
     return (verified[0] if verified else None), skipped
 
 
@@ -202,7 +237,7 @@ def recovery_space(manifest, parent):
     return manifest.bytes + (rebuild + 2) * page, shutil.disk_usage(parent).free
 
 
-def plan_digest(manifest, target, parent, *, before=None):
+def plan_digest(manifest, target, parent, *, before=None, sha256=None):
     """Bind approval to the local artifact, its metadata and the output path."""
     current, metadata = _pair(Path(manifest.path))
     if current != manifest:
@@ -212,12 +247,16 @@ def plan_digest(manifest, target, parent, *, before=None):
                str(target), str(parent), info.st_dev, info.st_ino]
     if before is not None:
         payload.append({'before': before})
+    if sha256 is not None:
+        if manifest.sha256 != sha256:
+            raise ValueError('backup changed')
+        payload.append({'sha256': sha256})
     return hashlib.sha256(json.dumps(payload).encode()).hexdigest()
 
 
-def restore(manifest, target, confirmation, anchor, *, before=None):
+def restore(manifest, target, confirmation, anchor, *, before=None, sha256=None):
     """Rebuild from private, checksum-pinned bytes before publishing the result."""
-    if plan_digest(manifest, target, anchor, before=before) != confirmation:
+    if plan_digest(manifest, target, anchor, before=before, sha256=sha256) != confirmation:
         raise ValueError('backup changed')
     target.parent.mkdir(parents=True, exist_ok=True)
     parent = target.parent.lstat()
@@ -242,8 +281,9 @@ def restore(manifest, target, confirmation, anchor, *, before=None):
         db.write_json(db.manifest_path(rebuilt.path), result.to_dict())
         # Scan again immediately before publication. A newer valid copy may
         # have appeared, or the original may have changed during the rebuild.
-        latest, _ = select(Path(manifest.path).parent, before=before)
-        if latest != manifest or plan_digest(manifest, target, anchor, before=before) != confirmation:
+        latest, _ = select(Path(manifest.path).parent, before=before, sha256=sha256)
+        if (latest != manifest
+                or plan_digest(manifest, target, anchor, before=before, sha256=sha256) != confirmation):
             raise ValueError('backup changed')
         # Verify the actual pair left on disk after rewriting the paths.
         if (db.as_manifest(rebuilt.path) != result
