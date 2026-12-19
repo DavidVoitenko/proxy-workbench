@@ -166,6 +166,97 @@
   window.addEventListener('pagehide', hideQuotaAlerts);
   noticeTimer = setTimeout(quotaAlerts, 0);
 
+  // Only a local comparison against one quota-watch snapshot. Changes
+  // invalidate even a response still in flight. Never fetch while typing.
+  let quotaRevision = 0;
+  for (const event of ['pwb:personal-change','pwb:provider-change','pwb:private-port-changed']) {
+    document.addEventListener(event, () => {
+      quotaRevision++;
+      root.querySelector('[name="quota-session-gb"]')?.dispatchEvent(new Event('input'));
+    });
+  }
+  const quotaAmount = n => Number.isSafeInteger(n) && n >= 0 ? gb(n) + ' GB' : '—';
+
+  function sessionPlan(data, revision) {
+    const plan = el('section'), controls = el('div'), provider = el('select'), volume = el('input');
+    const results = el('div'), note = hint('');
+    controls.className = 'field-grid two';
+    volume.name = 'quota-session-gb';
+    volume.autocomplete = 'off';
+    volume.inputMode = 'decimal';
+    for (const group of data.groups) provider.add(new Option(group.provider));
+    for (const [title, field] of [[uiLabel('personal.provider'), provider], [quotaText('sessionGB'), volume]]) {
+      const row = el('label');
+      row.append(el('span', title), field);
+      controls.append(row);
+    }
+    results.setAttribute('aria-live', 'polite');
+    plan.append(el('h3', quotaText('plan')), controls, note, results);
+
+    // Expire at UTC or local midnight (window or access date change),
+    // or after ten minutes, whichever comes first.
+    const issued = data.as_of * 1000;
+    const until = Math.min(issued + 600000, new Date(issued).setHours(24,0,0,0),
+      new Date(issued).setUTCHours(24,0,0,0));
+    function expire() {
+      volume.disabled = provider.disabled = true;
+      results.textContent = quotaText('planStale');
+    }
+    function confirmed(m) {
+      return ['low','predicted','exhausted','within_limit','insufficient'].includes(m.state) &&
+        [m.limit_bytes, m.used_bytes, m.remaining_bytes].every(n => Number.isSafeInteger(n) && n >= 0) &&
+        m.remaining_bytes === Math.max(0, m.limit_bytes - m.used_bytes) &&
+        (m.state === 'exhausted') === (m.remaining_bytes === 0) &&
+        (m.scope === 'lifetime' ? m.period === 'total' && m.reset_at === null :
+          ['shared','individual'].includes(m.scope) && ['day','month'].includes(m.period) &&
+          validDeadline(m.reset_at) && m.reset_at * 1000 >= until);
+    }
+    const scopes = subset => subset.map(m => quotaText(m.scope)).join(' + ');
+    function calculate() {
+      const now = Date.now();
+      if (revision !== quotaRevision || !(issued <= now && now < until)) return expire();
+      const group = data.groups[provider.selectedIndex];
+      const shared = group.shared;
+      note.textContent = shared ? quotaText('planNote') : uiLabel('allowance.paymentUnknown');
+      const requested = bytes(volume.value);
+      volume.setAttribute('aria-invalid', String(!!volume.value && !requested));
+      results.replaceChildren();
+      if (!requested) {
+        if (volume.value) results.textContent = quotaText('planInvalid');
+        return;
+      }
+      const busy = shared && group.accounts.some(item => item.running);
+      results.append(el('strong', shared ? quotaText('shared') + ' · ' +
+        (confirmed(shared) ? quotaAmount(shared.remaining_bytes) : quotaText('unconfirmed')) :
+        uiLabel('allowance.disabled')));
+      const list = el('ul');
+      for (const item of group.accounts) {
+        const row = el('li');
+        row.append(el('strong', 'personal-' + item.entry_code));
+        const meters = shared ? [shared, ...item.meters] : item.meters;
+        const pending = meters.filter(m => !confirmed(m));
+        const detail = [];
+        if (item.expired) detail.push(quotaText('expired') + ' ' + item.expires);
+        if (pending.length) detail.push(quotaText('unconfirmed') + ' · ' + scopes(pending));
+        if (busy || item.running) detail.push(quotaText('planBusy'));
+        if (!meters.length) detail.push(quotaText('no_limit'));
+        if (!detail.length) {
+          const left = Math.min(...meters.map(m => m.remaining_bytes));
+          const first = meters.filter(m => m.remaining_bytes === left);
+          detail.push(quotaText('planFirst', {amount:quotaAmount(left)}), scopes(first),
+            quotaText(left >= requested ? 'planFits' : 'planShort', {amount:quotaAmount(Math.abs(left - requested))}));
+        }
+        row.append(' · ' + detail.join(' · '));
+        list.append(row);
+      }
+      results.append(list);
+    }
+    provider.onchange = volume.oninput = calculate;
+    calculate();
+    if (!volume.disabled) pauseTimer = setTimeout(expire, until - Date.now());
+    return plan;
+  }
+
   function quotaWatch(initial = 'session') {
     const current = ++turn;
     discard();
@@ -199,12 +290,12 @@
       const block = el('div');
       const title = quotaText(m.scope) + ' · ' + quotaText(m.state);
       block.append(el(m.alert ? 'strong' : 'span', title));
-      const detail = [uiLabel('allowance.used') + ' ' + humanBytes(m.used_bytes) + ' / ' + humanBytes(m.limit_bytes),
-        uiLabel('allowance.remaining') + ' ' + humanBytes(m.remaining_bytes)];
+      const detail = [uiLabel('allowance.used') + ' ' + quotaAmount(m.used_bytes) + ' / ' + quotaAmount(m.limit_bytes),
+        uiLabel('allowance.remaining') + ' ' + quotaAmount(m.remaining_bytes)];
       if (m.reset_at) detail.push(uiLabel('allowance.resets') + ' ' + stamp(m.reset_at));
-      if (m.daily_bytes != null) detail.push(uiLabel('allowance.dailyUsage') + ' ' + humanBytes(m.daily_bytes));
-      if (m.projected_bytes != null) detail.push(uiLabel('allowance.atReset') + ' ' + humanBytes(m.projected_bytes));
-      if (m.excess_bytes) detail.push(uiLabel('allowance.excess') + ' ' + humanBytes(m.excess_bytes));
+      if (m.daily_bytes != null) detail.push(uiLabel('allowance.dailyUsage') + ' ' + quotaAmount(m.daily_bytes));
+      if (m.projected_bytes != null) detail.push(uiLabel('allowance.atReset') + ' ' + quotaAmount(m.projected_bytes));
+      if (m.excess_bytes) detail.push(uiLabel('allowance.excess') + ' ' + quotaAmount(m.excess_bytes));
       if (m.exhaust_at) detail.push(uiLabel('allowance.runsOut') + ' ' + stamp(m.exhaust_at));
       if (m.missing_days) detail.push(uiLabel('allowance.missingDays', {days:m.missing_days}));
       if (m.reasons.includes('unassigned')) detail.push(uiLabel('ledger.unassignedNote'));
@@ -224,7 +315,7 @@
       }
       return block;
     };
-    function show(data) {
+    function show(data, revision) {
       if (data.schema !== 'provider-quota-watch/1' || data.storage !== store.value) throw new Error();
       const prefs = data.settings;
       enabled.checked = prefs.enabled;
@@ -234,6 +325,7 @@
       fields.hidden = false;
       status.textContent = quotaText('active', {count:data.alerts}) + ' · ' + stamp(data.as_of);
       if (!data.groups.length) table.append(hint(uiLabel('provider.limitEmpty')));
+      else table.append(sessionPlan(data, revision));
       for (const group of data.groups) {
         const section = el('details');
         section.open = !!group.shared?.alert || group.accounts.some(a => a.meters.some(m => m.alert));
@@ -260,7 +352,8 @@
     }
     async function load(action = 'quota-watch', args = {}) {
       if (current !== turn || writing) return;
-      const id = ++sequence;
+      const id = ++sequence, revision = quotaRevision;
+      clearTimeout(pauseTimer);
       writing = action !== 'quota-watch';
       store.disabled = refresh.disabled = writing;
       fields.hidden = true;
@@ -269,7 +362,7 @@
       try {
         const data = await quotaRead({storage:store.value, action, ...args});
         if (id !== sequence || current !== turn) return;
-        show(data);
+        show(data, revision);
         if (writing) quotaAlerts();
       } catch (e) {
         if (id === sequence && current === turn) status.textContent =

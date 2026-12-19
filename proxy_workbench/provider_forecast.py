@@ -161,13 +161,18 @@ def _report(desk, conn, storage, settings):
                     used += max(0, active.total_bytes() - active.accounted_bytes)
                     hold = active.prior_hold
                 limit = item['limit_mb'] * 1_000_000
-                if (type(used) is not int or not 0 <= used <= budget._MAX or limit > budget._MAX
-                        or hold is not None and (type(hold) is not int or not 0 <= hold <= budget._MAX)):
+                if (type(used) is not int or used < 0
+                        or hold is not None and (type(hold) is not int or hold < 0)):
                     raise PersonalError('invalid_limits')
-                balance = dict(limit_bytes=limit, used_bytes=used, unconfirmed=hold is not None,
+                # Personal limits allow up to 10**12 MB. An unsafe byte value
+                # must neither round in Desktop nor hide the other logins.
+                unsafe = max(used, hold or 0, limit) > budget._MAX
+                balance = dict(limit_bytes=limit, used_bytes=used, unconfirmed=unsafe or hold is not None,
                                remaining_bytes=max(0, limit - max(used, hold or 0)),
                                reset_at=None, period_start=None, period='total')
                 total = _meter('lifetime', login_key, balance, usage, unknown, settings, muted, now)
+                if unsafe:
+                    total.update(limit_bytes=None, used_bytes=None, remaining_bytes=None)
             meters = [m for m in (individual, total) if m]
             states = [m['state'] for m in meters]
             if common:
@@ -175,7 +180,7 @@ def _report(desk, conn, storage, settings):
             expired = bool(item['expires'] and item['expires'] < today)
             state = 'expired' if expired else next((s for s in _PRIORITY if s in states), 'no_limit')
             accounts.append(dict(account_id=account, entry_code=entry[-12:], expires=item['expires'],
-                                 expired=expired, state=state, meters=meters,
+                                 expired=expired, state=state, meters=meters, running=active is not None,
                                  first_at=usage['first_at'], last_at=usage['last_at']))
         current = [item['label'] for item in logins[key] if not item['expires'] or item['expires'] >= today]
         label = min(current) if current else min(item['label'] for item in logins[key])

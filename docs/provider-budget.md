@@ -183,6 +183,38 @@ disable a cap. Review the report to see muted meters. Session preferences
 end when Workbench closes. System and encrypted-file preferences and mutes
 are saved in their corresponding private indexes.
 
+### Plan one gateway session
+
+In **Account readiness and quota alerts**, choose the store and find
+**Plan one gateway session**. Select the provider and enter the combined
+upload and download volume for one session. Use decimal GB, a dot or
+comma, and up to nine fractional digits. The range is 0.000000001 to
+9007199.254740991 GB. Each edit recalculates from the open report,
+without a request, reservation, charge or change to your limits.
+
+Match each `personal-` suffix to the login in the report. The first
+limit is the smallest confirmed remaining amount among the shared
+provider window, that login’s window and its saved cumulative limit.
+All ties are shown. Each row compares the whole planned session with
+that amount. An exact fit leaves zero. **Do not add rows together.**
+For example, with 2 GB shared and 1 GB left on a login, a 1.2 GB
+session is short by 0.2 GB on that login. Every other row still uses
+the same 2 GB shared figure.
+
+The comparison uses current local counters even when there is too little
+history to estimate future demand. It cannot verify the provider’s
+balance, payment or access. No local limit means there is no measured
+ceiling to compare with. An expired login, an unresolved reservation
+or an uncertain balance prevents a fit result. This also applies to an
+active gateway on the login or on any login using the same shared cap.
+Refresh after it stops. A missing expiry date does not verify access.
+
+Refresh after any usage or change. Desktop clears results on detected
+account, provider or private port changes, after ten minutes, or at the
+next local or UTC midnight, whichever comes first. Refreshing, switching
+stores and closing the panel discard the entered amount. The existing
+warning count continues to refresh independently.
+
 ### Local warning actions
 
 Use the authenticated **POST** route `/api/provider-ledger`. The original
@@ -197,7 +229,11 @@ ledger requests without an `action` field are unchanged.
 
 Use `session`, `system` or an unlocked `file`. Times are Unix seconds.
 The short window identifier ties a mute to the selected store's meter
-and period. A stale window requires refreshing the report.
+and period. A stale window requires refreshing the report. In the watch
+report, `running` identifies an active login. When a cumulative limit,
+hold or counter exceeds the exact integer range of Desktop, that meter
+is `unconfirmed` and its limit, used and remaining byte fields are null.
+The planned volume stays in the browser.
 
 ## Forecast usage before reset
 
