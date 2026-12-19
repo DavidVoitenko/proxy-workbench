@@ -281,8 +281,10 @@ def verify_restricted_profile(kind, data, exits, include_credentials, document, 
     raise VpnError('invalid_policy')
 
 
-def _transfer(kind, pool, include_credentials, confirm, version, destination_policy=None):
+def _transfer(kind, pool, include_credentials, confirm, version, destination_policy=None, *, allowed_ports=None):
     """Run the real renderer per access and for the group. Counts and positions only."""
+    if allowed_ports is not None and destination_policy is None:
+        raise VpnError('invalid_policy')
     if destination_policy is not None and kind not in ('sing-box', 'clash'):
         return dict(export='refused', refusal='unsupported_policy', included=0, skipped=len(pool),
                     credentials_omitted=0, identical=0, reasons={'unsupported_policy': len(pool)},
@@ -291,6 +293,8 @@ def _transfer(kind, pool, include_credentials, confirm, version, destination_pol
     options = dict(include_credentials=include_credentials, confirm=confirm)
     if destination_policy is not None:
         options['destination_policy'] = route_policy.Policy(destination_policy).document()
+    if allowed_ports is not None:
+        options['allowed_ports'] = allowed_ports
     if kind == 'sing-box':
         options['version'] = version
     outcomes, delivered = {}, []
@@ -304,7 +308,8 @@ def _transfer(kind, pool, include_credentials, confirm, version, destination_pol
             code = 'render_failed'
         else:
             try:
-                code = 'ready' if _records(kind, data, (item,), destination_policy) == [expected] else 'render_mismatch'
+                records = _records(kind, data, (item,), destination_policy, allowed_ports=allowed_ports)
+                code = 'ready' if records == [expected] else 'render_mismatch'
             except _PARSE_ERRORS:
                 code = 'render_mismatch'
         if code == 'ready' and item.entry.username is not None and not include_credentials:
@@ -325,7 +330,7 @@ def _transfer(kind, pool, include_credentials, confirm, version, destination_pol
     else:
         try:
             expected_rows = [_expected(kind, item, include_credentials) for item in ordered]
-            complete = _records(kind, data, ordered, destination_policy) == expected_rows
+            complete = _records(kind, data, ordered, destination_policy, allowed_ports=allowed_ports) == expected_rows
         except _PARSE_ERRORS:
             complete = False
         refusal = 'render_mismatch' if not complete else 'incomplete_export' if skipped else None

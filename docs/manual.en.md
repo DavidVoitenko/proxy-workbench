@@ -488,6 +488,8 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 **After 3.2.0, from source.** In **Advanced mode → Mobile & Clients**, choose [Check device bundles before or after copying](device-bundle.md#compare-selected-bundles-in-desktop). Supply independent hashes and the current server requirements. The report checks file integrity and version limits. Test the actual import on the client separately.
 
+**After 3.2.0, from source.** When you [transfer a profile between Clash and sing-box](device-bundle.md#keep-tcp-destination-limits), review `allowed_tcp_port_count`. Zero blocks all destinations. A local copy keeps the restrictions without subscribing to future updates.
+
 **After 3.2.0, from source.** Before distributing [several client profiles](device-bundle.md#test-each-protocol-across-several-bundles), use `--confirm-loopback-check` with the local server snapshot. If one protocol fails, Workbench stops the batch reissue. For [signed regional updates](vpn-subscription.md#follow-signed-regional-updates), select and approve each set of links. Local DNS changes require a new measurement using the approved CA.
 
 **After 3.2.0, from source.** For one local file in **My nodes**, choose **Check all nodes** and [prepare the next node early](personal-nodes.md#prepare-the-next-node-early). The CLI flag is `--prepare-next` at preview and confirmation. A second local core can start while the first is running. This needs extra memory. Service requests remain sequential.
