@@ -55,7 +55,7 @@ class _HostParser(ssh_port._Parser):
             _require(options.saved and not options.checking_closure
                      and (options.journal_name is None or options.check_journal is None))
             _require(ssh_port_saved.NAME.fullmatch(options.journal_name or options.check_journal or ''))
-            _require(sys.platform in ('darwin', 'linux'), 'private_storage_unavailable')
+            _require(sys.platform in ('darwin', 'linux', 'win32'), 'private_storage_unavailable')
             options.checking_closure = options.check_journal is not None
         if options.checking_closure:
             _require(all(v is None for v in launch))
@@ -84,9 +84,9 @@ def parser():
     result.add_argument('--retry-unconfirmed', action='append', metavar='RETRY',
                         help='use the last retry value with --check-closures to skip confirmed rows')
     result.add_argument('--journal', dest='journal_name', action='append', metavar='NAME',
-                        help='save up to 8 launch receipts with --saved (macOS and Linux)')
+                        help='save up to 8 launch receipts with --saved')
     result.add_argument('--check-journal', action='append', metavar='NAME',
-                        help='review unresolved receipts with --saved (macOS and Linux)')
+                        help='review unresolved receipts with --saved')
     result.add_argument('--confirm-check', action='store_true', help='approve the read-only closure check')
     launch = result.add_argument_group('Required for hosting (omit for closure checks)')
     for name, label in (('core-archive', 'TAR_GZ'), ('tls-name', 'HOSTNAME'), ('output', 'NEW_DIR')):
@@ -112,7 +112,11 @@ def _archive(value):
             if info.st_size == size:
                 raw = stream.read(size + 1)
                 if len(raw) == size and hashlib.sha256(raw).hexdigest() == digest:
-                    return path, arch, digest, raw, _stamp(info)
+                    # _same rechecks by pathname. Windows can report different
+                    # change times for lstat(path) and fstat(handle).
+                    named = path.lstat()
+                    _require(os.path.samestat(info, named), 'review_changed')
+                    return path, arch, digest, raw, _stamp(named)
     raise VpnError('archive_mismatch')
 
 
@@ -590,12 +594,25 @@ def _profile_plan(args, windows, saved_profile):
 
 
 def _run(args, windows=None):
+    name = args.journal_name or args.check_journal
+    if name and sys.platform == 'win32' and args.data is None:
+        # The default layout resolves an environment override, which can
+        # follow a junction or contact a remote share before the drive check.
+        from .desktop_profile import DATA_ENV
+
+        if override := os.environ.get(DATA_ENV):
+            args.data = Path(override)
     args.data = args.data or paths.default_data()
     args.journal = None
-    if args.journal_name or args.check_journal:
-        from .ssh_host_journal import Journal
+    if name:
+        if sys.platform == 'win32':
+            from .ssh_host_journal_windows import WindowsJournal
 
-        args.journal = Journal(args.data, args.journal_name or args.check_journal, args.saved)
+            args.journal = WindowsJournal(args.data, name, args.saved, windows)
+        else:
+            from .ssh_host_journal import Journal
+
+            args.journal = Journal(args.data, name, args.saved)
     saved_profile = _saved_profile(args, windows) if args.saved else None
     if args.checking_closure:
         return _check_closure(args, windows, saved_profile)

@@ -688,7 +688,7 @@ In the [browser extension](browser-extension.md#optional-manual-ip-measurement),
 
 **Source checkout.** You can [let a phone stop and restart one device port](phone-control.md#stop-and-start-one-limited-personal-port) for up to five minutes. Clients must reconnect after a stop. Usage counters and deadlines still apply.
 
-**After 3.2.0, from source.** For a saved SSH host on macOS or Linux, add `--journal morning` to both launch commands. After an interruption, [recover the receipts](ssh-port.md#recover-host-receipts-from-a-local-journal) with `--check-journal morning`. Confirm a read-only check for the unresolved sessions.
+**After 3.2.0, from source.** For a saved SSH host, add `--journal morning` to both launch commands. On Windows use Python 3.13 or newer for launch and an owner-only data folder on a fixed local drive. After an interruption, [recover the receipts](ssh-port.md#recover-host-receipts-from-a-local-journal) with `--check-journal morning`. Confirm a read-only check for the unresolved sessions.
 
 **After 3.2.0, from source.** To [verify closure of several temporary sessions](ssh-port.md#verify-several-host-sessions-after-a-disconnect), use `ssh-port host --saved NAME --check-closures FILE` for one saved host. After a lost reply, add `--retry-unconfirmed` with the last retry value and review the remaining sessions again.
 

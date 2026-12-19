@@ -749,8 +749,8 @@ different address from the server and a lifetime of 30–3600 seconds.
 Replace `files` with the saved name. Set the variables to your own values
 and choose a new output folder outside the SSH profile directories.
 This example verifies the subscription only. Add `--check-nodes` before
-review for the optional service requests described below. On macOS and
-Linux, add `--journal morning` before review to [recover receipts after
+review for the optional service requests described below. On macOS, Linux
+or Windows, add `--journal morning` before review to [recover receipts after
 a disconnect](#recover-host-receipts-from-a-local-journal).
 
 ```sh
@@ -893,13 +893,39 @@ confirm a download by the phone.
 
 ### Recover host receipts from a local journal
 
-On macOS or Linux, add `--journal morning` to the [saved host
+Add `--journal morning` to the [saved host
 arguments](#use-one-saved-ssh-profile-for-hosting) for both preview and
 launch. Verify `journal` and `journal_row` alongside the usual launch
 details before approval. Choose a non-sensitive local name of 1–32
 lowercase letters, digits, hyphens or underscores starting with a letter.
 One name holds up to eight launches on the same saved profile. For
 `journal_full`, use a new name. Existing rows stay available.
+
+On **Windows**, use a [non-elevated terminal](#windows-command-line)
+and Python 3.13 or newer for hosting. Use the same absolute data path
+each time, on a fixed local drive with persistent access controls. Avoid
+network drives, junctions, links and alternate data streams. In
+**Properties → Security → Advanced**, verify that you own the data folder
+and that inheritance from its parent is disabled. A suitable private
+folder gives your login **Full control → This folder, subfolders and
+files**. Workbench creates the journal and lock with access for your
+login only. It stops if the required checks fail. It never changes
+existing permissions.
+
+For a PowerShell launch preview, set `$Data`, `$LinuxArchive`, `$ServerName`
+and `$NewDir` to the [saved hosting](#use-one-saved-ssh-profile-for-hosting)
+values. Review all [launch details](#review-start-and-stop) before using
+the confirmation flags.
+
+```powershell
+$launch = @('ssh-port', 'host', '--saved', 'files', '--data', $Data,
+  '--core-archive', $LinuxArchive, '--tls-name', $ServerName, '--port', '18443',
+  '--https-port', '19443', '--output', $NewDir, '--journal', 'morning')
+proxy-workbench @launch
+```
+
+Only after approval, set `$Review` to that preview’s `confirm` value and run
+`proxy-workbench @launch --confirm-owner --confirm-deploy --confirm-credentials --confirm $Review`.
 
 The approved launch writes an `unconfirmed` receipt **before starting
 SSH**. A confirmed shutdown changes that row to `closed`. A crash or
@@ -915,6 +941,13 @@ set -- ssh-port host --saved files --data "${DATA:?}" --check-journal morning
 proxy-workbench "$@"
 ```
 
+In PowerShell, set `$Data` to the original path and use the same saved name.
+
+```powershell
+$check = @('ssh-port', 'host', '--saved', 'files', '--data', $Data, '--check-journal', 'morning')
+proxy-workbench @check
+```
+
 This step is offline. If all rows are `closed`, it reports the stored
 results and finishes. Otherwise verify `action` is `check_journal`,
 `read_only` is true, and the server, SSH port, login, fingerprint and
@@ -925,6 +958,9 @@ approve within five minutes.
 ```sh
 proxy-workbench "$@" --confirm-owner --confirm-check --confirm "${REVIEW:?}"
 ```
+
+In PowerShell, set `$Review` to the new check preview’s `confirm` value
+and run `proxy-workbench @check --confirm-owner --confirm-check --confirm $Review`.
 
 The [read-only check](#verify-one-host-session-after-a-disconnect) runs
 once per selected session. It never uploads the archive or restarts a
@@ -939,8 +975,11 @@ access for other accounts. Protect `ssh-host-morning.json` and its
 integrity tag. It omits addresses, keys, credentials and QR content.
 For `journal_busy`, wait for the other command to finish. For
 `journal_missing`, `journal_changed` or `ssh_storage`, check the original
-folder, name, permissions and profile. Preserve existing files. If you
-still have the printed receipt, you can also check it individually.
+folder, name, permissions and profile. On Windows, `unsafe_path`,
+`unsafe_permissions` or `private_storage_unavailable` can indicate an
+unsupported drive, missing Windows APIs or unsuitable access controls.
+Preserve existing files. If you still have the printed receipt, you
+can also check it individually.
 
 ### Verify one host session after a disconnect
 
@@ -1059,6 +1098,9 @@ With simulated SSH, a local CLI process exited after the final upload
 chunk and before any response. A fresh command recovered the receipt
 from the journal. Tests also interrupted a group check and a status write,
 then verified that the next review skipped previously saved closures.
+The Windows journal CLI tests simulated file handles, permissions, lock
+contention, write failures and SSH. The native Windows storage test
+requires a Windows host and was not run on macOS.
 
 A Linux ARM64 guest with no external network adapter used a dedicated
 unprivileged login, real OpenSSH, sing-box and Mihomo. A changed port
