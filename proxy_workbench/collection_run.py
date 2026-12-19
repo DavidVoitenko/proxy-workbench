@@ -36,6 +36,8 @@ COLLECT_WRITE_BATCH = 10_000
 LOCAL_ITEM_WINDOW = 256
 # Coalesce repeated addresses across lookahead windows in the same transaction.
 LOCAL_WRITE_WINDOW = 1024
+# Distinct local addresses remembered across committed batches.
+_PUBLISHED_LIMIT = 65_536
 
 
 #: Backoff after N consecutive failures of one source, and the quarantine that
@@ -338,7 +340,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                 # eviction or restart take the ordinary path, including any
                 # repairs to legacy rows for an existing manual membership.
                 version = db.execute('PRAGMA data_version').fetchone()[0]
-                if version != published_version or len(published) + len(local) > 65_536:
+                if version != published_version:
                     published.clear()
                     published_version = version
             stamp = clock() if max_items is None else None
@@ -346,6 +348,11 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                                             membership_candidates=local_reserved, published=published)
             collection_budget['items'] += added
             if published is not None:
+                # Even a full cache remains valid for this transaction.
+                # Count only distinct additions before deciding to evict.
+                slots = _PUBLISHED_LIMIT - len(published)
+                if len(local) > slots and len(local.keys() - published) > slots:
+                    published.clear()
                 published.update(local)
             local.clear()
             local_reserved = None
