@@ -77,6 +77,42 @@ under Rosetta with the network disabled. The installer itself required
 ARM64 on this computer. Windows package checks and cross-compilation
 do not establish that the service starts on a physical Windows machine.
 
+### Check for AVX2 before installing
+
+**After 3.2.0, from source.** In **VPN setup**, choose **Check component
+files**. The report tells you which x86-64 build is selected if its file
+passed verification. Before the first installation it can also suggest
+the [compatible build](#older-intel-or-amd-computers). In a terminal run
+the following with your own data folder.
+
+```sh
+proxy-workbench vpn --data ./data --inventory --cpu-info
+```
+
+Read `cpu_info.avx2` separately from `ok`. The usual exit status and
+`active.verified` describe the installed files. For example, before the
+first installation the result can include `code: not_installed`, exit 1
+and `cpu_info.suggestion: compatible` together. No directory is created.
+
+| AVX2 signal | Interpretation |
+| --- | --- |
+| `reported` | The operating system reports AVX2. This does not establish support for all v3 instructions. |
+| `not_reported` | The operating system did not report AVX2. If the standard build fails, consider the compatible archive. |
+| `unknown` | The feature could not be checked consistently. No x86-64 build change is suggested. |
+| `not_required` | Use the native ARM64 core, including on Apple silicon under Rosetta. |
+
+The hint reads only one operating system feature. It neither executes a
+core nor selects or downloads one. The result contains no raw processor
+flags or model. The Linux reader looks for `avx2` in the
+[kernel's CPU flags](https://docs.kernel.org/arch/x86/cpuinfo.html).
+A virtual machine can expose a different instruction set from its host.
+An absent flag alone cannot establish the capabilities of the physical
+CPU. On Intel Macs Workbench reads
+[`hw.optional.avx2_0`](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/kern/kern_mib.c).
+On Windows 10 version 2004 and newer the check uses
+[`IsProcessorFeaturePresent`](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-isprocessorfeaturepresent)
+with `PF_AVX2_INSTRUCTIONS_AVAILABLE`.
+
 ### Optional public mirrors
 
 Prepare your own public GCS or S3 bucket first. Workbench supplies no bucket.

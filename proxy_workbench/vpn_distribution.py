@@ -670,6 +670,91 @@ def inventory(data: Path) -> dict:
     return result
 
 
+def _linux_avx2():
+    # Report what the OS exposes, never a CPUID guarantee. If processors
+    # differ or the file is incomplete we cannot describe the whole host.
+    with open('/proc/cpuinfo', 'rb') as stream:
+        limit = 4 * 1024**2
+        raw = stream.read(limit + 1)
+    if len(raw) > limit or not raw.endswith(b'\n'):
+        return None
+    signals = set()
+    for block in raw.strip().split(b'\n\n'):
+        flags = [row.partition(b':')[2].split() for row in block.splitlines()
+                 if row.partition(b':')[0].strip() == b'flags']
+        if len(flags) != 1 or not flags[0]:
+            return None
+        signals.add(b'avx2' in flags[0])
+    return signals.pop() if len(signals) == 1 else None
+
+
+def _mac_avx2():
+    import ctypes
+
+    query = ctypes.CDLL(None, use_errno=True).sysctlbyname
+    query.argtypes = [ctypes.c_char_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_size_t),
+                      ctypes.c_void_p, ctypes.c_size_t]
+    query.restype = ctypes.c_int
+    flag = ctypes.c_int(-1)
+    size = ctypes.c_size_t(ctypes.sizeof(flag))
+    if (query(b'hw.optional.avx2_0', ctypes.byref(flag), ctypes.byref(size), None, 0) == 0
+            and size.value == ctypes.sizeof(flag) and flag.value in (0, 1)):
+        return bool(flag.value)
+    return None
+
+
+def _windows_avx2():
+    import ctypes
+
+    # PF_AVX2_INSTRUCTIONS_AVAILABLE is defined from Windows 10 2004.
+    if sys.getwindowsversion().build < 19041:
+        return None
+    query = ctypes.WinDLL('kernel32.dll', winmode=0x800).IsProcessorFeaturePresent
+    query.argtypes = [ctypes.c_uint32]
+    query.restype = ctypes.c_int
+    return bool(query(40))
+
+
+def _avx2():
+    import ctypes
+    try:
+        if sys.platform == 'linux':
+            return _linux_avx2()
+        if sys.platform == 'darwin':
+            return _mac_avx2()
+        if sys.platform == 'win32':
+            return _windows_avx2()
+    except (AttributeError, ctypes.ArgumentError, OSError, TypeError, ValueError, OverflowError):
+        pass
+    return None
+
+
+def cpu_inventory(data):
+    """Add an explicitly requested local hint. Never change selection or file verification."""
+    result = inventory(data)
+    host = result['platform'] or ''
+    active = result['active']
+    info = {'selected': None, 'avx2': 'unknown', 'suggestion': None}
+    result['cpu_info'] = info
+    if host.endswith('-arm64'):
+        info['avx2'] = 'not_required'
+        info['suggestion'] = 'arm64'
+    elif host + '-compatible' in COMPATIBLE_TARGETS:
+        signal = _avx2()
+        info['avx2'] = 'unknown' if signal is None else 'reported' if signal else 'not_reported'
+        if active.get('verified'):
+            info['selected'] = result.get('cpu', 'standard')
+        if (signal is False and info['selected'] != 'compatible'
+                and result['code'] in ('ok', 'not_installed')):
+            try:
+                # The build must actually be pinned for the current host.
+                _pins(host + '-compatible')
+                info['suggestion'] = 'compatible'
+            except VpnError:
+                pass
+    return result
+
+
 def install(data: Path, *, archive: Path | None = None, download: bool = False,
             mirrors: tuple[str, ...] | list[str] | None = None, cpu: str | None = None, guard=None) -> dict:
     if cpu not in (None, 'standard', 'compatible'):
@@ -826,10 +911,14 @@ def main(argv=None):
     parser.add_argument('--mirror', action='append', metavar='SOURCE',
                         help='with --download only: github, gcs:BUCKET or s3:BUCKET in request order')
     action.add_argument('--status', action='store_true')
+    parser.add_argument('--cpu-info', action='store_true',
+                        help='with --inventory, read local AVX2 availability without starting the core')
     action.add_argument('--inventory', action='store_true',
                         help='check the selected and rollback files and report offline recovery options')
     action.add_argument('--rollback', action='store_true')
     args = parser.parse_args(argv)
+    if args.cpu_info and not args.inventory:
+        parser.error('invalid_arguments')
     if args.cpu is not None and (len(args.cpu) != 1 or not (args.archive or args.download)):
         parser.error('invalid_arguments')
     if args.mirror is not None and not args.download:
@@ -838,7 +927,7 @@ def main(argv=None):
         if args.status:
             result = status(args.data)
         elif args.inventory:
-            result = inventory(args.data)
+            result = cpu_inventory(args.data) if args.cpu_info else inventory(args.data)
         elif args.rollback:
             result = rollback(args.data)
         elif args.move_from_intel is not None:

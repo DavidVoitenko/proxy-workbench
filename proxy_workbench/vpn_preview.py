@@ -572,6 +572,8 @@ class Preview:
             return dict(guides=vpn_invite_guides.for_page(owner._data, owner._clock()))
         if action == 'invite-pictures':
             return self.share.pictures(body)
+        if action == 'inventory' and set(body) == {'action', 'cpu_info'} and body['cpu_info'] is True:
+            return vpn_distribution.cpu_inventory(self.desk.path.parent)
         if body == {'action':'inventory'}:
             return vpn_distribution.inventory(self.desk.path.parent)
         if action in ('reach-receipt', 'reach-verify'):

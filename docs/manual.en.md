@@ -546,6 +546,8 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 **After 3.2.0, from source.** [Signed catalog updates](asset-catalog.md#keep-the-selected-mihomo-cpu-build) keep your installed CPU build. If the matching archive is missing, obtain a catalog with the correct variant and review it again.
 
+**After 3.2.0, from source.** In **VPN setup**, choose [Check component files](vpn-distribution.md#check-for-avx2-before-installing) to see whether your Intel or AMD system reports AVX2. The same hint is available with `vpn --inventory --cpu-info`. It never changes the installed build.
+
 **After 3.2.0, from source.** On an M-series Mac, choose the ARM64 core even under Rosetta. The [helper checks the same platform](vpn-helper.md#check-the-installed-core). If `vpn --inventory` reports a previous Intel selection, [move to the native core](vpn-distribution.md#move-a-previous-intel-selection-to-apple-silicon) with `vpn --data DIR --move-from-intel ARCHIVE`. Check the status before starting Desktop.
 
 **After 3.2.0, from source.** For an active sing-box subscription on macOS 26+ or Linux (ARM64 or x86-64), [install the approved core privately](vpn-subscription.md#check-the-installed-sing-box-core-from-desktop). Select **Review installed sing-box**, check the release and consent to testing the entire profile offline before pinning. If a device has just finished downloading the profile, Desktop allows up to 100 ms for the delivery journal to release its locks at each step. If it stays busy, refresh the device list and review again.

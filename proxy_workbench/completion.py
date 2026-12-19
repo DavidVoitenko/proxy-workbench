@@ -42,7 +42,7 @@ _TOOLS = {
     'verify-release/save': '--commit= --proof= --json',
     'verify-release/check': '--commit= --proof= --proof-sha256= --file= --checksums= --platform= --subset --json',
     'wireguard-profile': '--conf= --stdin --register-nm --connect-nm= --disconnect-nm= --export-nm= --nm-user= --confirm=',
-    'vpn': '--data= --archive= --move-from-intel= --repair= --download --cpu= --mirror= --status --inventory --rollback',
+    'vpn': '--data= --archive= --move-from-intel= --repair= --download --cpu= --cpu-info --mirror= --status --inventory --rollback',
     'vpn-leaks': '--before= --after= --policy= --webrtc-before= --webrtc-after= --timezone',
     'history-snapshots': '--point= --keep-latest= --pin= --retired= --budget-bytes=',
     'invite-guides': '--data= --install=',
