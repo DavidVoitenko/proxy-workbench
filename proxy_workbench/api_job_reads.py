@@ -40,7 +40,23 @@ class ProgressVersion:
         self._pending_reads = {}
         self._counts = {}
         self._result_gaps = {}
+        self._digest_batch = None
         self._version = None
+
+    def digest_batch(self, version, reader):
+        """Candidates only. Each job needs fresh authorization and a content match."""
+        with self._lock:
+            batch = self._digest_batch
+            if self._version == version and batch is not None and batch[0] == reader:
+                return batch[1].copy()
+        return {}
+
+    def remember_digests(self, version, reader, entries):
+        # A writer can change just one queue. Across commits keep only the
+        # last batch of compact, individually fingerprinted measurements.
+        with self._lock:
+            if self._version == version and version is not None:
+                self._digest_batch = reader, entries.copy()
 
     def queue_progress(self, path, version, store, job):
         """Reuse only queue counters for an already authorized job."""
@@ -162,6 +178,7 @@ class ProgressVersion:
     def _reset(self):
         self._counts.clear()
         self._result_gaps.clear()
+        self._digest_batch = None
         self._version = None
         if self._conn is not None:
             self._cleanup()

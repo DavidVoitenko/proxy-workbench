@@ -2,10 +2,14 @@
 from __future__ import annotations
 
 import copy
+import hashlib
+import json
 import math
 import time
 
-from . import apiv1, db, jobs, outage_retry, proxytool, target_health_digest as digest, target_health_private as history
+from . import apiv1, db, jobs, outage_retry, proxytool, quality
+from . import target_health_digest as digest
+from . import target_health_private as history
 from .api_job_reads import progress_summary
 from .api_jobs import _job_visible
 from .api_service import _scope_values
@@ -62,16 +66,50 @@ def _rules(directory):
     return rules
 
 
+def _fingerprint(conn, scope, config, job, interruption, period, policy):
+    """Hash the actual inputs to measure, after the entire queue passed access checks."""
+    stamp = hashlib.sha256(json.dumps((scope, config, job.kind, job.state, job.created_at,
+                                       job.finished_at, interruption, period.valid, policy)).encode())
+    # Mirror target_health_history._records for a private queue (no direct
+    # control). Sort only item rowids, then stream one bounded verdict at a
+    # time. A correction can leave all item IDs and event sequences intact.
+    rows = conn.execute("""
+        SELECT i.endpoint_id,i.state,i.observation_id,i.error_code IS NULL,
+               o.started_at,o.finished_at,o.access_id,o.access_revision,e.canonical,
+               CASE WHEN i.state='done' AND a.mode='none' AND a.secret_ref IS NULL
+                         AND length(CAST(o.verdict AS BLOB))<=? THEN CAST(o.verdict AS BLOB) END
+        FROM job_item i LEFT JOIN observations o ON o.id=i.observation_id AND o.job_id=i.job_id
+             AND o.endpoint_id=i.endpoint_id AND o.profile_id=? AND o.profile_revision=?
+        LEFT JOIN accesses a ON a.id=o.access_id AND a.endpoint_id=o.endpoint_id
+             AND a.access_revision=o.access_revision
+        LEFT JOIN endpoints e ON e.id=i.endpoint_id AND length(CAST(e.canonical AS BLOB))<=512
+        WHERE i.rowid IN (SELECT rowid FROM job_item WHERE job_id=?) ORDER BY i.rowid
+    """, (quality.VERDICT_LIMIT, job.profile_id, job.profile_revision, job.id))
+    positions = {}
+    for pos, row in enumerate(rows, 1):
+        endpoint, state, observation, clean = row[:4]
+        raw = row[-1]
+        if not clean or not (state == 'pending' and observation is None or state == 'done' and raw):
+            return None, None
+        positions[endpoint] = pos
+        stamp.update(repr((*row[:-1], len(raw or b''))).encode())
+        if raw:
+            stamp.update(raw)
+    return stamp.digest(), positions
+
+
 class _Snapshot:
     """One bounded set of validated periods, shared only inside this transaction."""
 
-    def __init__(self, service, store, now, deadline):
+    def __init__(self, service, store, now, deadline, candidates=None):
         self.store = store
         self.conn = store._conn
         self.directory = service.data
         self.now, self.deadline = now, deadline
         self.until = math.inf
         self.entries = {}
+        self.candidates = candidates
+        self.measured = {}
         self.rules = _rules(self.directory)
 
     def entry(self, key):
@@ -108,9 +146,26 @@ class _Snapshot:
                 self.store.job(source)
                 verified.add(source)
         period = history.Period(self.conn, job, config, self.rules)
+        stamp = None
+        # Partial stops depend on the execution journal, and a search can
+        # refer to other queues. Keep those on the full measurement path.
+        if (self.candidates is not None and job.kind in ('check', 'recheck')
+                and job.state in ('paused', 'succeeded') and self.store.shareable):
+            stamp, positions = _fingerprint(self.conn, scope, config, job, interruption, period, self.rules.digest)
+            candidate = self.candidates.get(key)
+            if stamp is not None and candidate is not None:
+                old, start, end, payload = candidate
+                if old == stamp and start <= self.now < end:
+                    self.until = min(self.until, end)
+                    self.measured[key] = candidate
+                    result, times = json.loads(payload)
+                    if times:
+                        period.first, period.newest, period.end, period.expires = times
+                        period.positions = positions
+                    return result, period if times else None
         result, report, observations = digest.measure(
             self.conn, scope, config, self.now, None, search, period, interruption)
-        self.until = min(self.until, observations.next_change)
+        end = observations.next_change
         # Keep validators stable between actual changes. Clients can count
         # down to an absolute deadline without polling a relative timer.
         if interruption:
@@ -122,9 +177,21 @@ class _Snapshot:
         if result.get('pause', {}).pop('remaining_s', 0):
             result['wait_until'] = outage_retry._execution(self.conn, key)['next_attempt_at']
         if 'wait_until' in result:
-            self.until = min(self.until, result['wait_until'])
+            end = min(end, result['wait_until'])
+        self.until = min(self.until, end)
         result.pop('last_run_age_s', None)
-        return result, period if period.complete(report) else None
+        result['queue'].pop('oldest_age_s', None)
+        result['queue'].pop('newest_age_s', None)
+        period = period if period.complete(report) else None
+        # The history comparison is always rebuilt in this reader's scope.
+        # Store only fixed codes, counts and times. Never retain identifiers
+        # of measured paths, transport markers, profile data or verdicts.
+        if stamp is not None and not result['queue']['unavailable'] and not (period and any(period.failures)):
+            times = (period.first, period.newest, period.end, period.expires) if period else None
+            payload = json.dumps((digest.codes(result), times)).encode()
+            if len(payload) <= 32768:
+                self.measured[key] = stamp, self.now, end, payload
+        return result, period
 
     def report(self, key):
         recent = self.store.recent
@@ -145,9 +212,8 @@ class _Snapshot:
                     break
                 periods.append(prior)
         history.attach(result, periods, self.now)
-        for part in (result['history'], result['queue']):
-            part.pop('oldest_age_s', None)
-            part.pop('newest_age_s', None)
+        result['history'].pop('oldest_age_s', None)
+        result['history'].pop('newest_age_s', None)
         return digest.codes(result)
 
 
@@ -162,6 +228,11 @@ def read(service, call, ids):
         raise apiv1.field_error('ids', 'invalid digest batch size')
     collections = _scope_values(call.principal, 'collections')
     pools = _scope_values(call.principal, 'pools')
+    identity = None
+    if len(ids) > 1:
+        p = call.principal
+        identity = apiv1.digest_of((p.key_id, p.kind, p.collections, p.pools, sorted(p.permissions),
+                                    p.expires_at, p.revoked_at, p.rotation_grace_until))
 
     def scan(request, previous):
         deadline = time.monotonic() + (request.deadline_s or 15)
@@ -176,7 +247,10 @@ def read(service, call, ids):
                 if not any(key in store.recent for key in ids):
                     return {}, None
                 now = service.clock()
-                snapshot = _Snapshot(service, store, now, deadline)
+                candidates = None
+                if version is not None and identity is not None:
+                    candidates = service._progress_version.digest_batch(version, identity)
+                snapshot = _Snapshot(service, store, now, deadline, candidates)
                 if previous is not None:
                     stamp, policy, start, end, rows = previous
                     if (stamp == version == service._progress_version.sample(service.db_path)
@@ -193,6 +267,8 @@ def read(service, call, ids):
             shared = None
             if version is not None and store.shareable:
                 shared = version, snapshot.rules.digest, now, snapshot.until, visible
+                if candidates is not None:
+                    service._progress_version.remember_digests(version, identity, snapshot.measured)
             return visible, shared
         raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
 
