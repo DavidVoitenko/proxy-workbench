@@ -22,6 +22,7 @@
 | Региональные отчёты | [region_report.py](../proxy_workbench/region_report.py) | [Входные данные](../proxy_workbench/region_report_inputs.py), [сверка географии и результатов](../proxy_workbench/region_report_verdicts.py) |
 | Конфликты сетевых настроек | [vpn_conflicts.py](../proxy_workbench/vpn_conflicts.py) | [Тексты предупреждений и действия](../proxy_workbench/vpn_conflict_guidance.py) |
 | Объяснение результатов | [check_explanation.py](../proxy_workbench/check_explanation.py) | [Проверка и классификация попыток](../proxy_workbench/check_attempts.py) |
+| Личные записи | [personal.py](../proxy_workbench/personal.py) | [Проверки и лимиты](../proxy_workbench/personal_check_run.py), [локальный порт и учёт](../proxy_workbench/personal_listener.py) |
 | Управление в браузере | [index.html](../proxy_workbench/ui/index.html) и [app.js](../proxy_workbench/ui/app.js) | В числе отдельных модулей — [список результатов](../proxy_workbench/ui/result-rows.js), [сервисы](../proxy_workbench/ui/service-catalog.js), [источники](../proxy_workbench/ui/source-catalog.js) и [пулы](../proxy_workbench/ui/pools.js) |
 
 Проверка закрытой рабочей папки вынесена в [workspace_guard.py](../proxy_workbench/workspace_guard.py). При чтении блокировок и журнала SQLite не загружаются Desktop, сетевой API и хранилища учётных данных. В [workspace_transfer.py](../proxy_workbench/workspace_transfer.py) сохранены прежние импорты.

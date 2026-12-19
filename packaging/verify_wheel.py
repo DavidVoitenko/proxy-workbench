@@ -29,6 +29,7 @@ def verify(path):
                        'region_report_inputs', 'region_report_verdicts',
                        'vpn_conflict_guidance',
                        'check_attempts',
+                       'personal_check_run', 'personal_listener',
                        'desktop_artifacts', 'desktop_autostart', 'desktop_commands', 'desktop_tun_session', 'desktop_profile',
                        'desktop_tray', 'desktop_wake', 'proxybroker_post', 'target_health_digest', 'target_health_private',
                        'device_bundle_panel', 'provider_budget_combined', 'node_port_pipeline', 'sing_box_pins',
