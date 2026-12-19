@@ -342,9 +342,41 @@ def _xray_node(row, names):
     return _validated_node(kind, host, str(port), tls['serverName'], credential, None, None)
 
 
+def _sip008_nodes(document):
+    """SIP008 v1 metadata identifies entries within this document only."""
+    if (document.keys() - {'version', 'servers', 'bytes_used', 'bytes_remaining'}
+            or type(document['version']) is not int or document['version'] != 1
+            or 'bytes_remaining' in document and 'bytes_used' not in document):
+        raise ValueError
+    for field in ('bytes_used', 'bytes_remaining'):
+        if field in document and (type(document[field]) is not int or document[field] < 0):
+            raise ValueError
+    rows = document['servers']
+    if type(rows) is not list or not 1 <= len(rows) <= MAX_NODES:
+        raise ValueError
+    identities = set()
+    nodes = []
+    required = {'id', 'remarks', 'server', 'server_port', 'method', 'password'}
+    for row in rows:
+        if (type(row) is not dict or row.pop('plugin', '') != '' or row.pop('plugin_opts', '') != ''
+                or row.keys() != required or type(row['server_port']) is not int):
+            raise ValueError
+        identity = _identity(row['id'])
+        remarks = row['remarks']
+        if (identity in identities or type(remarks) is not str or len(remarks) > 128
+                or not remarks.isprintable()):
+            raise ValueError
+        identities.add(identity)
+        nodes.append(_validated_node('ss', row['server'], str(row['server_port']), None,
+                                     row['password'], row['method'], None))
+    return tuple(nodes)
+
+
 def _structured_nodes(text):
     if text.lstrip().startswith('{'):
         document = json.loads(text, object_pairs_hook=unique_fields)
+        if 'servers' in document:
+            return _sip008_nodes(document)
     else:
         from . import _node_yaml
         document = _node_yaml.loads(text, max_bytes=wireguard_profile.MAX_CONF_BYTES, max_nodes=MAX_NODES)

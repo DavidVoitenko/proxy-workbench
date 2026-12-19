@@ -12,8 +12,9 @@ Keep one through eight nodes in a private local UTF-8 file with the
 extension `.conf`. Use one link per line, a Base64 encoding of the complete
 link list, a Clash or Mihomo list in [YAML](#import-a-clash-or-mihomo-yaml-list)
 or [JSON](#import-a-clash-or-mihomo-json-list), a
-[sing-box JSON list](#import-a-sing-box-json-list) or an
-[Xray or V2Ray JSON list](#import-an-xray-or-v2ray-json-list).
+[sing-box JSON list](#import-a-sing-box-json-list), an
+[Xray or V2Ray JSON list](#import-an-xray-or-v2ray-json-list) or a
+[Shadowsocks SIP008 list](#import-a-shadowsocks-sip008-list).
 The limit is 16 KiB for the file and 4,096 ASCII characters per link.
 [Desktop](#combine-several-private-files-in-desktop) and the
 [CLI](#combine-several-private-files-in-the-cli) can combine several
@@ -50,6 +51,53 @@ file. Certificate exceptions, plaintext or unauthenticated ciphers, plugins,
 arbitrary core settings and legacy links that wrap the entire Shadowsocks
 address in Base64 are unsupported. Never paste a link in command arguments,
 logs or screenshots. The file contains credentials.
+
+### Import a Shadowsocks SIP008 list
+
+Save a [SIP008 version 1](https://shadowsocks.org/doc/sip008.html)
+JSON object as a private `nodes.conf`. Use one to eight Shadowsocks
+servers you operate. Replace the three placeholders with your own values.
+
+```json
+{
+  "version": 1,
+  "servers": [
+    {
+      "id": "<server UUID>",
+      "remarks": "Office",
+      "server": "<public IPv4>",
+      "server_port": 443,
+      "method": "aes-256-gcm",
+      "password": "<private password>"
+    }
+  ]
+}
+```
+
+All six server fields are required. Give each entry a unique nonzero
+hyphenated UUID. `remarks` accepts up to 128 printable characters and
+can be empty or repeated. Use a literal public IPv4 and an integer port
+from 1 to 65535. Follow the [Shadowsocks rules above](#prepare-a-private-list)
+for the five supported methods. Enter a literal password or a single
+padded Base64 key for Shadowsocks 2022, using only JSON escaping.
+Omit `plugin` and `plugin_opts` or set them to empty strings.
+
+The only optional top-level fields are nonnegative integer byte counters.
+Include `bytes_used` whenever you include `bytes_remaining`. Workbench
+checks and discards both counters, IDs and remarks. Counters do not set a
+local quota. A duplicate key, UUID or node, an extra setting or a single
+invalid entry rejects the whole list with `invalid_node_list`.
+
+Open **Gateway → Personal nodes**, enter the full path and your HTTPS
+service name, then choose **Review nodes**. In the [CLI](#use-the-cli)
+use `node-port --conf`. Check the numbered Shadowsocks rows in file
+order before confirming. To [export a client profile](#export-a-local-port-for-mihomo-or-sing-box),
+select the row number shown in the preview.
+
+Your [pinned private HTTPS subscription](#fetch-a-pinned-private-subscription)
+can return the same JSON. Keep only the URL in `source.conf`. Obtain
+the SHA-256 separately and approve the fetch and node checks in separate
+steps. Even a change to a counter requires a new digest and review.
 
 ### Import a Clash or Mihomo YAML list
 
@@ -1726,6 +1774,13 @@ the selected Trojan/TLS row. They verify the exact transfer file and
 withhold it when the second service returns HTTP 429. Simulated checks
 cover eight services, incomplete rows, timeouts and expiry. The tests
 end at file delivery on the computer.
+
+The [SIP008 tests](../tests/test_sipfiles186.py) use a loopback HTTPS
+publisher, simulated core and service checks, the CLI and the Desktop
+handler. They cover changed counters, invalid documents, separate approvals
+and a single-use split profile download. On macOS ARM64, sing-box 1.14.9
+accepted all five synthetic CLI exports with its offline `check` command.
+No tunnel or client listener was started.
 
 The [Xray and V2Ray import tests](../tests/test_xray_import179.py)
 compare all three protocols with equivalent links and check rejection
