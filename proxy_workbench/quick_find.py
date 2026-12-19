@@ -15,7 +15,7 @@ import time
 from . import core, db, geoip, jobrunner, jobs, maintenance, proxytool as engine
 from .i18n import tr
 from .redirect_compare import write_new_file
-from .source_assessment import Refusal, _local, _Parser
+from .local_arguments import Refusal, _local, _Parser
 
 
 def _parser(*, resume=False, batch=False, inspect=False):

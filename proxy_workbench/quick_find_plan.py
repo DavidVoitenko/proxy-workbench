@@ -22,7 +22,7 @@ from . import private_matches, quick_find
 from .http_outcomes import service_stop
 from .i18n import tr
 from .redirect_compare import write_new_file
-from .source_assessment import Refusal, _local
+from .local_arguments import Refusal, _local
 
 
 def _encoded(value):

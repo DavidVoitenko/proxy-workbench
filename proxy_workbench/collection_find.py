@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from . import db, geoip, jobrunner, jobs, proxytool, quick_find
 from . import quick_find_plan as plan
 from .http_outcomes import service_stop
-from .source_assessment import Refusal
+from .local_arguments import Refusal
 
 
 _SEARCH_FIELDS = frozenset({'action', 'collection_id', 'profile_id', 'profile_revision',

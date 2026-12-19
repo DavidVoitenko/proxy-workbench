@@ -12,7 +12,7 @@ import time
 from typing import NamedTuple
 
 from . import apiv1, core, geoip, jobs, private_find_advance, proxytool as engine, quick_find
-from .source_assessment import Refusal
+from .local_arguments import Refusal
 
 
 def _encoded(value):

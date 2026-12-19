@@ -51,7 +51,7 @@ class PrivateCollection:
                 or not _valid_scope(self.profile, self.profile_revision) or self.profile == 'unprofiled'):
             raise BrokerError('invalid_scope')
         # A trusted legacy program may change its working directory before find().
-        from .source_assessment import Refusal, _local
+        from .local_arguments import Refusal, _local
         try:
             object.__setattr__(self, 'data', _local(os.fspath(self.data)))
         except (OSError, ValueError, TypeError, AttributeError, Refusal):
@@ -322,7 +322,7 @@ def _read(file):
 @contextmanager
 def _database(directory):
     from . import db, proxytool
-    from .source_assessment import _local
+    from .local_arguments import _local
     try:
         data = _local(os.fspath(directory)).resolve()
         path = data / db.DB_FILENAME
