@@ -49,5 +49,31 @@
       "archive_size": 22403183,
       "member": "mihomo-windows-amd64.exe"
     }
+  },
+  "compatible": {
+    "darwin-amd64-compatible": {
+      "archive": "mihomo-darwin-amd64-compatible-v1.19.35.gz",
+      "archive_sha256": "59d6ff6d2e9d38ea5716e430edb400c3492eafb4e9e3eda6b3d933dd5f6f6147",
+      "sha256": "fd30b232d11f0e3c7e5ac049bbf26bf84d9aeecca5de528eb739a84e2ddb18ed",
+      "size": 60890144,
+      "archive_size": 22234904,
+      "member": null
+    },
+    "linux-amd64-compatible": {
+      "archive": "mihomo-linux-amd64-compatible-v1.19.35.gz",
+      "archive_sha256": "798912cbd19709af3851cfa774870c60750f6475d78dbf3379b56c68cd81ed6f",
+      "sha256": "ca4825ba317d5c3bdc0822e64216c0f103fa58e4d80e1b2ee38f4e6f073526d4",
+      "size": 61997182,
+      "archive_size": 22782316,
+      "member": null
+    },
+    "windows-amd64-compatible": {
+      "archive": "mihomo-windows-amd64-compatible-v1.19.35.zip",
+      "archive_sha256": "ef7dd4dfd66a3c0f89325b6a69a946ca0962f5419c2e35df70d64647cde5dc6a",
+      "sha256": "c9fd94ddd922bbf0151d046f3b3db4f4be02da9f8bfc32cf288acde0cd507f27",
+      "size": 61241856,
+      "archive_size": 22436776,
+      "member": "mihomo-windows-amd64-compatible.exe"
+    }
   }
 }

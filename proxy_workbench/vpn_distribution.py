@@ -119,13 +119,18 @@ def _unique(pairs):
     return result
 
 
+COMPATIBLE_TARGETS = ('darwin-amd64-compatible', 'linux-amd64-compatible', 'windows-amd64-compatible')
+
+
 def _pins(target):
+    section = 'compatible' if target in COMPATIBLE_TARGETS else 'targets'
+
     def pin(entry):
         version = entry['version']
         if not _VERSION.fullmatch(version):
             raise ValueError
         win = target.startswith('windows-')
-        record = _Pin(target=target, version=version, **entry['targets'][target])
+        record = _Pin(target=target, version=version, **entry[section][target])
         if (record.archive != f'mihomo-{target}-{version}.' + ('zip' if win else 'gz')
                 or record.member != (f'mihomo-{target}.exe' if win else None)
                 or type(record.archive_size) is not int or not 0 < record.archive_size <= 64 * 1024**2
@@ -141,7 +146,10 @@ def _pins(target):
             raise ValueError
         manifest = json.loads(raw, object_pairs_hook=_unique)
         current = pin(manifest)
-        previous = pin(manifest['previous']) if manifest.get('previous') is not None else None
+        previous = manifest.get('previous')
+        if section == 'compatible' and previous is not None and 'compatible' not in previous:
+            previous = None
+        previous = pin(previous) if previous is not None else None
         if previous and _number(previous) >= _number(current):
             raise ValueError
         return {p.version: p for p in (current, previous) if p}
