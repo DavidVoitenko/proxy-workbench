@@ -697,7 +697,10 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         """Store and count the same verdict that advanced the search goal."""
         nonlocal completed, passed
         if not db.in_transaction:
-            db.execute('BEGIN')
+            # Reserve the writer before reading history or the access schema.
+            # A concurrent API audit could otherwise invalidate this WAL
+            # snapshot and prevent both the result and its checkpoint writes.
+            db.execute('BEGIN IMMEDIATE')
             if dirty_batch is not None:
                 dirty_batch.set()
         endpoint, merged = prepare_measurement(proxy, row)
