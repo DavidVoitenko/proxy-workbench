@@ -749,7 +749,9 @@ different address from the server and a lifetime of 30–3600 seconds.
 Replace `files` with the saved name. Set the variables to your own values
 and choose a new output folder outside the SSH profile directories.
 This example verifies the subscription only. Add `--check-nodes` before
-review for the optional service requests described below.
+review for the optional service requests described below. On macOS and
+Linux, add `--journal morning` before review to [recover receipts after
+a disconnect](#recover-host-receipts-from-a-local-journal).
 
 ```sh
 set -- ssh-port host --saved files --data "${DATA:?}" \
@@ -889,6 +891,57 @@ TUN, DNS configuration or automatic probe. Import leaves device traffic
 unchanged. The CLI digest covers the JSON checked by Workbench and cannot
 confirm a download by the phone.
 
+### Recover host receipts from a local journal
+
+On macOS or Linux, add `--journal morning` to the [saved host
+arguments](#use-one-saved-ssh-profile-for-hosting) for both preview and
+launch. Verify `journal` and `journal_row` alongside the usual launch
+details before approval. Choose a non-sensitive local name of 1–32
+lowercase letters, digits, hyphens or underscores starting with a letter.
+One name holds up to eight launches on the same saved profile. For
+`journal_full`, use a new name. Existing rows stay available.
+
+The approved launch writes an `unconfirmed` receipt **before starting
+SSH**. A confirmed shutdown changes that row to `closed`. A crash or
+failed connection can leave an unconfirmed row even if the server never
+started. This status alone tells you neither that a server ran nor that
+it stopped.
+
+After a disconnect, use the same local login, data folder, journal name
+and saved profile. You need no launch files or copied receipt.
+
+```sh
+set -- ssh-port host --saved files --data "${DATA:?}" --check-journal morning
+proxy-workbench "$@"
+```
+
+This step is offline. If all rows are `closed`, it reports the stored
+results and finishes. Otherwise verify `action` is `check_journal`,
+`read_only` is true, and the server, SSH port, login, fingerprint and
+session IDs are correct. Review `check_rows`, which selects every
+unconfirmed row. Set `REVIEW` to this preview's `confirm` value and
+approve within five minutes.
+
+```sh
+proxy-workbench "$@" --confirm-owner --confirm-check --confirm "${REVIEW:?}"
+```
+
+The [read-only check](#verify-one-host-session-after-a-disconnect) runs
+once per selected session. It never uploads the archive or restarts a
+server. Each verified closure is saved locally before the next check.
+After interruption or `cleanup_unconfirmed`, allow the original deadline
+to pass and repeat the preview. Only unresolved rows need fresh approval.
+Ask the administrator to verify any session that remains uncertain.
+
+Keep the local data folder under your ownership, without links or write
+access for other accounts. Protect `ssh-host-morning.json` and its
+`.lock` sibling. The owner-only JSON contains receipts, statuses and an
+integrity tag. It omits addresses, keys, credentials and QR content.
+For `journal_busy`, wait for the other command to finish. For
+`journal_missing`, `journal_changed` or `ssh_storage`, check the original
+folder, name, permissions and profile. Preserve existing files. If you
+still have the printed receipt, you can also check it individually.
+
 ### Verify one host session after a disconnect
 
 Use the original login, identity, pinned Ed25519 key and SSH profile.
@@ -932,8 +985,9 @@ A running session, a lost completion file, leftover directory, broken SSH
 connection or unexpected reply cannot confirm closure. For
 `cleanup_unconfirmed`, allow the original deadline to pass and repeat the
 review and check. For `invalid_receipt`, verify the exact receipt and
-original profile. If the receipt was lost, the CLI was killed before it
-printed one, or closure remains uncertain, ask the server administrator to
+original profile. If the receipt was lost, use the
+[local journal](#recover-host-receipts-from-a-local-journal) if enabled.
+If no receipt is available or closure remains uncertain, ask the server administrator to
 verify this session before relaunching. Keep its completion file for as
 long as you need to repeat the check.
 
@@ -1000,6 +1054,11 @@ confirmation, ask the server administrator to verify that session before
 relaunching.
 
 ### What the hosting check covered
+
+With simulated SSH, a local CLI process exited after the final upload
+chunk and before any response. A fresh command recovered the receipt
+from the journal. Tests also interrupted a group check and a status write,
+then verified that the next review skipped previously saved closures.
 
 A Linux ARM64 guest with no external network adapter used a dedicated
 unprivileged login, real OpenSSH, sing-box and Mihomo. A changed port

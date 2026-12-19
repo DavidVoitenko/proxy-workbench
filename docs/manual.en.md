@@ -678,6 +678,8 @@ In the [browser extension](browser-extension.md#optional-manual-ip-measurement),
 
 **Source checkout.** You can [let a phone stop and restart one device port](phone-control.md#stop-and-start-one-limited-personal-port) for up to five minutes. Clients must reconnect after a stop. Usage counters and deadlines still apply.
 
+**After 3.2.0, from source.** For a saved SSH host on macOS or Linux, add `--journal morning` to both launch commands. After an interruption, [recover the receipts](ssh-port.md#recover-host-receipts-from-a-local-journal) with `--check-journal morning`. Confirm a read-only check for the unresolved sessions.
+
 **After 3.2.0, from source.** To [verify closure of several temporary sessions](ssh-port.md#verify-several-host-sessions-after-a-disconnect), use `ssh-port host --saved NAME --check-closures FILE` for one saved host. After a lost reply, add `--retry-unconfirmed` with the last retry value and review the remaining sessions again.
 
 **After 3.2.0, from source.** For a temporary server you control, add `--sing-box` to both the preview and confirmation of `ssh-port host`. [Read the QR in sing-box for Android](ssh-port.md#import-a-temporary-profile-in-sing-box-for-android), turn off automatic updates and confirm the import. The profile only covers the approved service. After shutdown, delete the local copy on the phone.

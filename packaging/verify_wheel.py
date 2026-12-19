@@ -71,7 +71,7 @@ def verify(path):
                        'desktop_updates_database', 'asset_catalog_restore', 'ipv6_pair_checkpoint',
                        'telegram_probe', 'vpn_linux_recovery', '_node_yaml',
                        'asset_catalog_filter', 'target_health_https', 'ssh_port_cost',
-                       'ssh_host', 'ssh_host_worker', 'vpn_trust_panel', 'vpn_invite_guides',
+                       'ssh_host', 'ssh_host_journal', 'ssh_host_worker', 'vpn_trust_panel', 'vpn_invite_guides',
                        'match_union', 'backup_recovery', 'workspace_guard', 'migration_plan', 'db_startup',
                        'owner_fetch_har_series', 'cli_sources', 'cli_direct', 'cli_backup', 'cli_pool', 'cli_schedule',
                        'cli_management', 'cli_diagnose', 'cli_export', 'run_inputs', 'stage_inputs',
