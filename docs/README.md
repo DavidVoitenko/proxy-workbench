@@ -137,6 +137,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Fetch a signed Desktop update for several computers | [One catalog, selected platforms and resumable transfer](update-mirrors.md#fetch-for-several-computers-in-one-pass) |
 | Reuse ProxyBroker argument groups inside an existing Python CLI | [Write a report from a private file](proxybroker.md#reuse-argument-groups-in-your-own-parser) |
 | Review checks for each service after a provider replacement | [Saved evidence and the current result](provider-replacement.md#read-checks-after-matching) |
+| Detect a replaced GitHub attachment, including reuploads of identical bytes | [Compare release IDs and files](signing.md#detect-a-replaced-release-attachment) |
 | Check a personal subscription | [Export split routes](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli) · [Linux test with private publishers](personal-nodes.md#linux-test-with-private-publishers) |
 | Investigate an interrupted write | [Check private records](update-preflight.md#check-what-happened-to-private-data) · [Check a saved GitHub branch](export-events.md#recover-a-lost-github-branch-reply) |
 | Upload a TXT without manual splitting | [Stage the files, resume and obtain IDs](api.md#stage-files-from-the-terminal) · [When the next result appears](run-stream-recovery.md#когда-видны-первые-результаты) |

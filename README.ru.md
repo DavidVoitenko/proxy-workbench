@@ -25,6 +25,8 @@ macOS · `shasum -a 256 'FILE'`
 python3 packaging/check_download.py --all ./downloads docs/checksums-v3.2.0.txt --json
 ```
 
+**В исходниках после 3.2.0.** Повторную загрузку файла с прежней контрольной суммой можно обнаружить командой [`proxy-workbench verify-release inventory v3.2.0 --github --all ./downloads`](docs/signing.md#detect-a-replaced-release-attachment). Команда получает публичные сведения о выпуске без ключа. Происхождение сборки она не подтверждает.
+
 ## 🚀 Быстрый старт
 
 Для установки из Git нужны Python 3.11 или новее, Git и pipx.

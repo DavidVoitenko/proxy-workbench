@@ -153,6 +153,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** To [copy a workspace](storage.md#copy-a-workspace-in-desktop), choose an empty destination in **How it works → Move the data folder**. Check the staged TXT count, then review the backup path and SHA-256 after copying. Desktop stays on the original folder. Keep personal vaults separately.
 
+**After 3.2.0, from source.** For releases 3.2.0 and 3.1.0, [check the identity of each attachment](signing.md#detect-a-replaced-release-attachment) with `verify-release inventory`. Choose saved GitHub metadata or one public request. Add `--all DIR` to check the downloaded bytes too. This does not verify a build attestation.
+
 **After 3.2.0, from source.** For [one signed update on several computers](update-mirrors.md#fetch-for-several-computers-in-one-pass), repeat `--fetch-target` in `update-preflight --fetch-version`. Choose two or three distinct platforms and a separate cache. If interrupted, repeat the same command. Each recipient stages just the local installer.
 
 **After 3.2.0, from source.** To [require proof of a mirrored build before staging](update-mirrors.md#require-offline-build-origin-before-staging), add `--proof FILE --proof-sha256 HASH --commit COMMIT` to `update-preflight --stage-version VERSION`. Use independently reviewed values. Check the platform signature separately.

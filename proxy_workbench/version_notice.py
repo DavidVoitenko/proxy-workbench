@@ -30,13 +30,16 @@ def _notes(body):
     return text if len(text) <= MAX_NOTES else text[:MAX_NOTES - 1] + '…'
 
 
-def _latest_release(transport):
+def _latest_release(transport, *, tag=None):
     """Read only the fixed GitHub metadata resource, never URLs from its body."""
+    if tag is not None and tag not in ('v3.1.0', 'v3.2.0'):
+        raise ValueError('unknown release snapshot')
+    url = LATEST_URL if tag is None else LATEST_URL.removesuffix('latest') + 'tags/' + tag
     headers = {'User-Agent': PRODUCT_ID, 'Accept': 'application/json', 'Accept-Encoding': 'identity'}
     deadline = time.monotonic() + 12
     with httpx.Client(transport=transport, headers=headers, trust_env=False,
                       timeout=5.0, follow_redirects=False) as client:
-        with client.stream('GET', LATEST_URL) as response:
+        with client.stream('GET', url) as response:
             if response.status_code != 200 or response.headers.get('content-encoding', 'identity') != 'identity':
                 raise ValueError('release unavailable')
             if int(response.headers.get('content-length', 0)) > MAX_RESPONSE:
