@@ -13,6 +13,21 @@ The basic check takes no arguments. To [prepare commands for an installed
 job](vpn-macos-service.md#control-an-installed-job), use the separate
 `installed` subcommand. Use `-h` or `--help` for usage.
 
+For an [IPv6 TCP export](vpn-macos-service.md#choose-the-ipv6-policy),
+prepare a profile comparison with the administrator as follows.
+
+```sh
+proxy-workbench vpn-policy macos-status installed status \
+  --profile ./macos-personal-default-tun.yaml --confirm-ipv6 --team-id "${TEAM_ID:?}"
+```
+
+Omit `--confirm-ipv6` for the default profile that rejects IPv6. The
+preview checks your private copy and prepares a command for the
+administrator to verify the installed digest. It cannot verify the
+protected file itself. Both profiles can show `"ipv6": "utun"` in the
+basic check because both capture IPv6. Verify the actual destination
+and exit separately before relying on IPv6 TCP.
+
 ## Follow an administrator command in Desktop
 
 For an installed, signed Mac build, launch Desktop as an ordinary user with

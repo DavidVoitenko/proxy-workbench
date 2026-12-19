@@ -34,6 +34,24 @@ approve credentials separately if present. Protect the downloaded file.
 The exported profile can contain plaintext credentials and is independent
 of future changes in Desktop.
 
+## Choose the IPv6 policy
+
+By default, the Mac default-route profile captures and rejects IPv6.
+To allow TCP to public IPv6 destinations through the same HTTPS proxy,
+select **Allow IPv6 TCP through this HTTPS proxy** before export.
+This requires the most recent successful check of this access to show
+both an IPv6 destination and an IPv6 exit in the same observation.
+The proxy itself still has an IPv4 address. The profile keeps DNS over
+HTTPS through that proxy and blocks other UDP, including QUIC.
+
+Both versions use the filename `macos-personal-default-tun.yaml`. Keep
+each in its own private directory. Use `--confirm-ipv6` for every
+command below that takes `--profile` **only** for the IPv6 TCP export.
+The command checks the exact file bytes against the chosen policy.
+A mismatch in either direction fails with `invalid_default_tun`. Check
+your original export and repeat the review if needed. The file and the
+syntax check cannot establish current IPv6 reachability.
+
 ## Prepare the administrator handoff
 
 For the default route only, on a Mac with the pinned core installed in
@@ -46,11 +64,19 @@ umask 077
 chmod 600 macos-personal-default-tun.yaml
 set -- vpn-policy macos-service --profile ./macos-personal-default-tun.yaml \
   --data "${DATA:?}" --output ./mac-service --confirm-owner
+```
+
+For the IPv6 TCP export only, run `set -- "$@" --confirm-ipv6` in the
+same shell. Then preview the selected profile.
+
+```sh
 proxy-workbench "$@"
 ```
 
-Check the version and hashes before proceeding. The preview creates
-nothing. Use the returned `confirmation` to write the two files.
+Check the version and hashes before proceeding. For IPv6 TCP, also check
+`ipv6_tcp` is `via_approved_https` and `direct_ipv6` is false. These fields
+describe the profile rules. The preview creates nothing. Keep the same
+arguments and use the returned `confirmation` to write the two files.
 
 ```sh
 proxy-workbench "$@" --confirm "${CONFIRMATION:?}"
@@ -153,6 +179,12 @@ proxy-workbench vpn-policy macos-status installed "$ACTION" \
   --profile ./macos-personal-default-tun.yaml --team-id "${TEAM_ID:?}"
 ```
 
+For the IPv6 TCP export, append `--confirm-ipv6` to `approve-install`,
+`status`, `start`, `stop` and `pf-arm` previews. The generated administrator
+command binds the choice through the exact profile digest. Keep that
+command unchanged. The separate `pf-status` and `pf-release` operations
+take no profile or IPv6 flag.
+
 1. Check the returned action and observed service state. This preview
    validates the export format, checks the helper's Developer ID signature
    and Team ID, and reads the loaded job twice. It cannot read the installed
@@ -219,7 +251,9 @@ The administrator must verify that filtering covers the relevant interfaces,
 that no other policy skips it and that nobody else manages the anchor.
 If this setup is absent, stop here. Workbench never provisions the hook,
 changes root rules, enables PF or flushes existing states. Keep an authorized
-local terminal open and check recovery first.
+local terminal open and check recovery first. With either profile, the
+filter still blocks new outbound IPv6 off the selected tunnel on covered
+interfaces. The proxy connection uses IPv4.
 
 1. As an ordinary user prepare the two commands below. Each prints a
    preview. Keep the two reviewed `administrator_command` values offline.
@@ -292,8 +326,9 @@ on this workflow.
 ## Verification scope
 
 On macOS ARM64, Chrome exported a test account after explicit consent.
-Mihomo 1.19.35 accepted the profile with its syntax check. The CLI
-generated both files and Apple's `plutil -lint` accepted the property list.
+Mihomo 1.19.35 accepted both default-route variants in offline syntax
+checks. For each, the CLI generated both files and Apple's `plutil -lint`
+accepted the property list.
 The ordinary CLI, Rust control and service paths were tested together with
 private fixtures and simulated OS responses. [These tests](../tests/test_macguard155.py)
 cover approval, mismatched signatures, changed installations, stale starts,

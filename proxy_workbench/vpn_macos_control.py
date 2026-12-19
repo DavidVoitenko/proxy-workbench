@@ -13,7 +13,7 @@ from pathlib import Path
 from . import device_bundle, vpn_distribution, vpn_macos_status as status
 from .branding import PRODUCT_NAME, PRODUCT_VERSION
 from .vpn_exits import VpnError
-from .vpn_macos_service import BASE
+from .vpn_macos_service import BASE, IPV6_PROFILE
 from .vpn_profile_review import approved_default
 
 _BUNDLE = Path('/Applications') / (PRODUCT_NAME + '.app')
@@ -69,9 +69,9 @@ def _helper(team):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
-def _preview(action, profile, team):
+def _preview(action, profile, team, *, confirm_ipv6=False):
     raw = device_bundle._read(profile, 65536)
-    approved_default(raw, target='macos')
+    approved_default(raw, target='macos', ipv6_tcp=confirm_ipv6)
     helper = _helper(team)
     paired = action != 'stop' and _paired()
     if action == 'approve-install' and paired:
@@ -104,6 +104,8 @@ def _preview(action, profile, team):
         command.append('--accept-disconnect')
     report = dict(service=service, action=action, administrator_command=' '.join(command),
                   requested=False, installed_profile_verified=False, protection_verified=False)
+    if confirm_ipv6:
+        report.update(IPV6_PROFILE)
     if desktop:
         report.update(desktop_version=PRODUCT_VERSION, desktop_signature_verified=True)
     if action != 'stop':
@@ -116,10 +118,11 @@ def _preview(action, profile, team):
 def main(args):
     if args in (['-h'], ['--help']):
         print('usage: proxy-workbench vpn-policy macos-status installed ACTION [OPTIONS]\n'
-              '  {approve-install,status,start,stop} --profile FILE --team-id TEAM\n'
-              '  pf-arm --profile FILE --team-id TEAM --accept-disconnect\n'
+              '  {approve-install,status,start,stop} --profile FILE [--confirm-ipv6] --team-id TEAM\n'
+              '  pf-arm --profile FILE [--confirm-ipv6] --team-id TEAM --accept-disconnect\n'
               '  pf-status --team-id TEAM\n'
               '  pf-release --team-id TEAM --accept-direct\n'
+              'Use --confirm-ipv6 only for the TCP/IPv6 export via the approved HTTPS proxy.\n'
               'approve-install binds a stopped job to the signed /Applications Desktop build.\n'
               'WARNING: PF may disconnect this Mac until local recovery. Release permits direct traffic.\n'
               'Release requires a stopped or unloaded job and fresh administrator terminal confirmation.\n'
@@ -135,6 +138,9 @@ def main(args):
                 raise VpnError('disconnect_consent_required' if action == 'pf-arm' else 'direct_consent_required')
             options.remove(flag)
         independent = action in ('pf-status', 'pf-release')
+        confirm_ipv6 = not independent and '--confirm-ipv6' in options
+        if confirm_ipv6:
+            options.remove('--confirm-ipv6')
         required = {'--team-id'} if independent else {'--profile', '--team-id'}
         if (not independent and action not in ('approve-install', 'status', 'start', 'stop', 'pf-arm')
                 or len(options) != 2 * len(required) or set(options[::2]) != required):
@@ -154,7 +160,7 @@ def main(args):
             report = dict(action=action, administrator_command=' '.join(command), requested=False,
                           installed_profile_verified=False, protection_verified=False)
         else:
-            report = _preview(action, options['--profile'], team)
+            report = _preview(action, options['--profile'], team, confirm_ipv6=confirm_ipv6)
         if action.startswith('pf-'):
             report['warning'] = ('Use a local administrator console. Arming may disconnect this Mac '
                                  'even after the job exits. Release allows direct traffic.')
