@@ -543,9 +543,9 @@ grants. Each new HTTP request starts with no saved derivation.
 on either the single job or [batch request](#poll-several-jobs-in-one-snapshot).
 The same saved-history rule as `collections/{id}/matches` applies to
 eligible completed members of each approved queue before its goal,
-`match_limit`, quotas or a union. It uses only history visible to the
+`match_limit`, quotas, union or intersection. It uses only history visible to the
 same API key. A shortfall never expands `max_items` or starts a check.
-The selection (`matches` or `union`) echoes `stable_only: true`. If present,
+The selection (`matches`, `union` or `intersection`) echoes `stable_only: true`. If present,
 `history_until` is the exclusive Unix time to refresh the selection, even
 an empty one. `min_valid_seconds` applies only to measurement `valid_until`.
 An ETag can change at either deadline without a write.
@@ -1206,6 +1206,55 @@ workbench_api "$base/jobs/progress?ids=${first_id:?},${second_id:?}&matches=true
   filters and add `wait_s`. HTTP 304 retains the previous snapshot.
   On a new HTTP 200, replace it in full. Never combine addresses
   from different polls.
+
+### Read addresses shared by private jobs
+
+**After 3.2.0, from source.** To find addresses that passed checks for
+several of your services, add `intersection_want=N` to `matches=true` on
+`GET /v1/jobs/progress`. For example, request two addresses shared by
+your calendar and file service jobs, with over a minute of validity left.
+
+```sh
+workbench_api "$base/jobs/progress?ids=${calendar_job:?},${files_job:?}&matches=true&intersection_want=2&sort=latency&min_valid_seconds=60" |
+  jq '.intersection | {ready, found, missing, at_limit, items}'
+```
+
+Use the [same API key permissions](#read-private-matches-for-several-jobs-together)
+and supply 2–8 distinct `private_find` job IDs from **one private collection**.
+Choose jobs with the service profiles you need. Two jobs may reuse a
+measurement, so the job count alone does not prove independent checks.
+The server reads only the approved queues in one snapshot. It starts no
+checks and adds no candidates.
+
+- Each filtered list keeps its original goal unless you lower it with
+  `match_limit`. N must be positive and fit every list's effective goal.
+  N times the job count must fit 1000, and the actual lists together
+  must contain at most 1000 entries before intersection. Use
+  `until_unique` and `min_per_job` separately. Invalid combinations or
+  mixed collections return HTTP 400. A missing or hidden job returns
+  HTTP 404 for the whole request. A changed queue or profile revision
+  can return HTTP 409.
+- The result appears under `intersection`. Progress rows omit `matches`.
+  An address counts once, and its protocol, host and port must agree in
+  **every** list. `found` counts shared addresses up to N. `missing` is
+  N minus that count. When `ready=true`, `items` contains exactly N
+  addresses. A shortfall returns HTTP 200 with `ready=false` and an empty
+  `items` array. If `at_limit=true`, at least one list reached its cap.
+  Other matches may exist beyond that list. A small `match_limit` can
+  hide an overlap even when both services have enough results.
+- Each item reports the oldest `checked_at` and earliest `valid_until`
+  across jobs, and a country only when all agree. `reused` is true if
+  any job reused the measurement. The group counts such items in its
+  delivered list. Reused addresses come first, then canonical address
+  order. With `sort=latency`, the smallest worst-case `latency_ms` wins
+  first, with that same order for ties. An incomplete timing sorts last
+  and omits `latency_ms`. A `max_latency_ms` ceiling requires a passing
+  measurement in every job.
+- The [same expiry and stability filters](#poll-the-results-of-a-private-job)
+  apply to every list. Check the shared `as_of`, each `valid_until` and
+  any `history_until` before use. To [wait for a change](#wait-for-selected-jobs-to-change),
+  reuse the ETag with identical IDs in the same order and the same
+  filters. Replace the whole snapshot on HTTP 200.
 
 ### Wait for selected jobs to change
 

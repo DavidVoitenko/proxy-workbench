@@ -154,6 +154,11 @@ class Route:
                          'instead of per-job matches. Every job must be visible or the request fails with 404. '
                          'match_limit defaults to N. Optional min_per_job=M reserves M distinct addresses per job. '
                          'The combined minima must fit N and the effective job limits must cover the request')
+            notes.append(f'With matches=true and intersection_want=N, supply 2 to {MATCH_GROUP_LIMIT} visible private '
+                         'search jobs in one collection. A missing or hidden job returns 404. Use separately from '
+                         'until_unique and min_per_job. Each approved goal and any match_limit must cover N. '
+                         f'At most {MATCH_TOTAL_LIMIT} matches across the input lists before intersection. '
+                         'Return only addresses including protocol present in every filtered, capped list')
         if self.operation == 'jobs.get':
             notes.append('With digest=true and path_service=N, return id and path_recovery for one service '
                          'of an interrupted private queue. Use path_limit for 1 to 100 rows and path_cursor '
@@ -201,6 +206,14 @@ class Route:
                     'type': 'object', 'required': list(union), 'properties': dict(union, **stability),
                     'description': ('Only with until_unique. Items are empty unless ready. Found counts distinct '
                                     'addresses up to the goal. Missing may be zero when a job minimum fails.')}
+                common = dict(snapshot, type={'const': 'matches.intersection'}, ready={'type': 'boolean'},
+                              at_limit={'type': 'boolean', 'description': 'At least one input list reached its cap.'},
+                              items=dict(snapshot['items'], maxItems=MATCH_TOTAL_LIMIT // 2))
+                answer['properties']['intersection'] = {
+                    'type': 'object', 'required': list(common), 'properties': dict(common, **stability),
+                    'description': ('Only with intersection_want. Found counts shared addresses up to N. '
+                                    'Items are empty unless ready. Each address has the earliest check and expiry, '
+                                    'reused if any job reused it and the slowest latency when all timings are known.')}
                 answer = answer['properties']['items']['items']
             answer.setdefault('properties', {})['matches'] = {
                 'type': 'object', 'required': list(snapshot), 'properties': dict(snapshot, **stability)}
@@ -723,6 +736,7 @@ ROUTES = (
                  Field('recurrence', 'bool'), Field('match_limit', 'int', minimum=1, maximum=1000),
                  Field('until_unique', 'int', minimum=1, maximum=1000),
                  Field('min_per_job', 'int', minimum=1, maximum=1000),
+                 Field('intersection_want', 'int', minimum=1, maximum=MATCH_TOTAL_LIMIT // 2),
                  Field('min_valid_seconds', 'int', minimum=0, maximum=86400), STABLE_ONLY,
                  Field('sort', choices=('latency',)), Field('max_latency_ms', 'float', minimum=0, maximum=600000),
                  Field('wait_s', 'float', minimum=0, maximum=PROGRESS_WAIT_MAX)), tags=('jobs',)),

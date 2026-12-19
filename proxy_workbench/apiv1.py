@@ -718,7 +718,7 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
                 raise field_error('count', f'<= {self.config.max_limit}')
         if route.operation in ('jobs.get', 'jobs.progress'):
             selection = ('sort', 'max_latency_ms', 'min_valid_seconds', 'match_limit', 'until_unique', 'min_per_job',
-                         'stable_only')
+                         'intersection_want', 'stable_only')
             values = parse_qs(request.query, keep_blank_values=True)
             options = {'digest', 'ids'} if route.operation == 'jobs.progress' else {'digest'}
             path_fields = {'path_service', 'path_limit', 'path_cursor'}
@@ -770,6 +770,14 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
                 if query.get('digest') and count > DIGEST_LIMIT:
                     raise field_error('ids', f'at most {DIGEST_LIMIT} jobs for digest=true')
                 target = query.get('until_unique')
+                if 'intersection_want' in query:
+                    common = query['intersection_want']
+                    if not 2 <= count <= MATCH_GROUP_LIMIT:
+                        raise field_error('ids', f'expected 2 to {MATCH_GROUP_LIMIT} jobs for intersection_want')
+                    if target is not None or 'min_per_job' in query:
+                        raise field_error('intersection_want', 'incompatible with until_unique or min_per_job')
+                    if common > query.get('match_limit', common) or common * count > MATCH_TOTAL_LIMIT:
+                        raise field_error('intersection_want', 'exceeds the individual or combined match limit')
                 if target is not None and count * query.get('match_limit', target) < target:
                     raise field_error('until_unique', 'exceeds the combined match limits')
                 if 'min_per_job' in query:

@@ -120,6 +120,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Choose a signed Mihomo build for an Intel or AMD computer | [First install, updates and switching builds](asset-catalog.md#keep-the-selected-mihomo-cpu-build) |
 | Check for AVX2 before choosing an Intel or AMD build | [Local CPU hint](vpn-distribution.md#check-for-avx2-before-installing) |
 | Open a private Shadowsocks SIP008 v1 list | [Local file or pinned HTTPS](personal-nodes.md#import-a-shadowsocks-sip008-list) |
+| Find addresses that passed several private checks together | [Shared matches in one API response](api.md#read-addresses-shared-by-private-jobs) |
 | Check a personal subscription | [Export split routes](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli) · [Linux test with private publishers](personal-nodes.md#linux-test-with-private-publishers) |
 | Investigate an interrupted write | [Check private records](update-preflight.md#check-what-happened-to-private-data) · [Check a saved GitHub branch](export-events.md#recover-a-lost-github-branch-reply) |
 | Upload a TXT without manual splitting | [Stage the files, resume and obtain IDs](api.md#stage-files-from-the-terminal) · [When the next result appears](run-stream-recovery.md#когда-видны-первые-результаты) |
