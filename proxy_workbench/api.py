@@ -171,6 +171,23 @@ _CHECK_STOP_REASONS = api_job_reads._CHECK_STOP_REASONS
 _SEARCH_STOP_REASONS = api_job_reads._SEARCH_STOP_REASONS
 
 
+# Share the few supported protocol names across rows without interning
+# arbitrary strings from the ranking.
+_PUBLIC_PROTOCOLS = {name: name for name in proxytool.PROTOCOLS}
+
+# A copy reserves all output slots in their wire order. Only immutable
+# defaults belong here. In particular every row gets its own source list.
+_PUBLIC_ROW = dict(
+    proxy=None, endpoint_id=None, protocol=None, host=None, port=None,
+    country=None, anonymity=None, exit_ip=None, exit_country=None, asn=None,
+    provider=None, hosting=None, latency_ms=None, mbps=None, jitter_ms=None,
+    source_keys=None, reliability=None, uptime=None, checks=None, score=None,
+    checked_at=None, valid_until=None, collection_id=None, profile_id=None, profile_revision=None,
+    age_seconds=None, admission_reason=None, time_state=None, max_age_seconds=None,
+    ttl_backfilled=False, freshness='unknown', reputation_status='unknown', reputation_sources='',
+)
+
+
 def public_row(row, now=None, *, _timing=None):
     """Stable, compact record of one exported proxy.
 
@@ -184,11 +201,11 @@ def public_row(row, now=None, *, _timing=None):
     scheme, _, address = proxy.partition('://')
     host, _, port = address.rpartition(':')
     history = row.get('history') or row_history(row)
-    verdict = row.get('reputation')
-    dnsbl = verdict.get('dnsbl') if isinstance(verdict, dict) else None
     source_keys = row.get('source_keys')
     if not source_keys:
         source_keys = []
+    elif type(source_keys) is list:
+        source_keys = source_keys.copy()
     elif isinstance(source_keys, str):
         source_keys = [source_keys]
     elif isinstance(source_keys, (list, tuple, set)):
@@ -196,55 +213,69 @@ def public_row(row, now=None, *, _timing=None):
     else:
         source_keys = []
     collection = row.get('collection_id')
-    return {
-        'proxy': proxy,
-        # The stable id of the address.  A path segment cannot carry a full
-        # address (`ID_PATTERN` has no `/`), so this is what `/v1/results/{id}`
-        # and `/v1/results/{id}/observations` are addressed by; without it those
-        # two declared operations could never find anything.
-        'endpoint_id': row.get('endpoint_id'),
-        'protocol': proxytool.PROTOCOL_ALIASES.get(scheme, scheme),
-        'host': host.strip('[]'),
-        'port': int(port),
-        'country': row.get('country') or None,
-        'anonymity': (row.get('anonymity') or {}).get('level'),
-        'exit_ip': row.get('exit_ip') or None,
-        'exit_country': row.get('exit_country') or None,
-        'asn': row.get('asn') or None,
-        'provider': row.get('provider') or None,
-        'hosting': row.get('hosting'),
-        'latency_ms': row.get('latency_ms'),
-        'mbps': (row.get('speed') or {}).get('mbps'),
-        'jitter_ms': row.get('jitter_ms'),
-        'source_keys': source_keys,
-        'reliability': row.get('reliability'),
-        'uptime': round(history['passes'] / history['checks'], 4) if history['checks'] else None,
-        'checks': history['checks'],
-        'score': row.get('score'),
-        'checked_at': row.get('checked_at'),
-        'valid_until': row.get('valid_until'),
-        # Legacy ranked files can contain arbitrarily shaped JSON. Only
-        # a string can identify a collection or match a restricted key.
-        'collection_id': collection if isinstance(collection, str) else None,
-        'profile_id': row.get('profile_id'),
-        'profile_revision': row.get('profile_revision'),
-        'age_seconds': timing['age'],
-        'admission_reason': row.get('admission_reason'),
-        # One decision about the clock, taken now, for both fields: a row must
-        # not report one time state and the freshness of another.
-        'time_state': TIME_STATE_CODES.get(timing['state']),
-        # A legacy row that carries no recorded lifetime is read with a one-time
-        # backfill, and the fact that it was backfilled is visible here.  Without
-        # these two the API showed a fresh row with no way to tell it apart from
-        # one whose lifetime was really measured.
-        'max_age_seconds': row.get('max_age_seconds') or READ_POLICY.max_age_seconds,
-        'ttl_backfilled': bool(timing.get('ttl_backfilled')),
-        'freshness': FRESHNESS_BY_STATE.get(timing['state'], 'unknown'),
-        'reputation_status': reputation_status(row) if verdict is not None else 'unknown',
-        'reputation_sources': (','.join(item.get('zone', '') for item in dnsbl
-                                        if isinstance(item, dict) and item.get('status') == 'listed')
-                               if isinstance(dnsbl, list) and dnsbl else ''),
-    }
+    result = _PUBLIC_ROW.copy()
+    result['proxy'] = proxy
+    # The stable id of the address.  A path segment cannot carry a full
+    # address (`ID_PATTERN` has no `/`), so this is what `/v1/results/{id}`
+    # and `/v1/results/{id}/observations` are addressed by; without it those
+    # two declared operations could never find anything.
+    result['endpoint_id'] = row.get('endpoint_id')
+    result['protocol'] = proxytool.PROTOCOL_ALIASES.get(scheme, _PUBLIC_PROTOCOLS.get(scheme, scheme))
+    result['host'] = host.strip('[]')
+    result['port'] = int(port)
+    result['country'] = row.get('country') or None
+    if anonymity_info := row.get('anonymity'):
+        result['anonymity'] = anonymity_info.get('level')
+    result['exit_ip'] = row.get('exit_ip') or None
+    result['exit_country'] = row.get('exit_country') or None
+    result['asn'] = row.get('asn') or None
+    result['provider'] = row.get('provider') or None
+    result['hosting'] = row.get('hosting')
+    result['latency_ms'] = row.get('latency_ms')
+    if speed := row.get('speed'):
+        result['mbps'] = speed.get('mbps')
+    result['jitter_ms'] = row.get('jitter_ms')
+    result['source_keys'] = source_keys
+    result['reliability'] = row.get('reliability')
+    checks = history['checks']
+    result['checks'] = checks
+    if checks:
+        passes = history['passes']
+        # A complete run has exact uptime. Preserve normal division and
+        # rounding for mixed types and partial histories.
+        if type(checks) is int and type(passes) is int and passes == checks:
+            result['uptime'] = 1.0
+        else:
+            result['uptime'] = round(passes / checks, 4)
+    result['score'] = row.get('score')
+    result['checked_at'] = row.get('checked_at')
+    result['valid_until'] = row.get('valid_until')
+    # Legacy ranked files can contain arbitrarily shaped JSON. Only
+    # a string can identify a collection or match a restricted key.
+    result['collection_id'] = collection if isinstance(collection, str) else None
+    result['profile_id'] = row.get('profile_id')
+    result['profile_revision'] = row.get('profile_revision')
+    result['age_seconds'] = timing['age']
+    result['admission_reason'] = row.get('admission_reason')
+    # One decision about the clock, taken now, for both fields: a row must
+    # not report one time state and the freshness of another.
+    result['time_state'] = TIME_STATE_CODES.get(timing['state'])
+    # A legacy row that carries no recorded lifetime is read with a one-time
+    # backfill, and the fact that it was backfilled is visible here.  Without
+    # these two the API showed a fresh row with no way to tell it apart from
+    # one whose lifetime was really measured.
+    result['max_age_seconds'] = row.get('max_age_seconds') or READ_POLICY.max_age_seconds
+    result['ttl_backfilled'] = bool(timing.get('ttl_backfilled'))
+    result['freshness'] = FRESHNESS_BY_STATE.get(timing['state'], 'unknown')
+    verdict = row.get('reputation')
+    if verdict is not None:
+        result['reputation_status'] = reputation_status(row)
+        dnsbl = verdict.get('dnsbl') if isinstance(verdict, dict) else None
+        if isinstance(dnsbl, list) and dnsbl:
+            result['reputation_sources'] = ','.join(
+                item.get('zone', '') for item in dnsbl
+                if isinstance(item, dict) and item.get('status') == 'listed')
+    return result
 
 
 #: The policy a reader applies when a snapshot does not declare one.
@@ -608,16 +639,18 @@ class Exports:
         # A scan can stamp a whole batch at once. Reuse core's answer only
         # within this pass, with exactly the same clock inputs. In particular
         # True and 1 compare equal but have different meanings to core.
-        last_clock = None
+        last_checked = last_expires = None
         for index in indices:
             row = rows[index]
             checked = row.get('checked_at')
             expires = row.get('valid_until')
-            clock = (checked, expires) if (type(checked) in _NUMERIC_TYPES
-                                            and type(expires) in _NUMERIC_OR_NONE) else None
-            if clock is None or clock != last_clock:
+            # Keep two scalars instead of allocating a pair per measurement.
+            if type(checked) not in _NUMERIC_TYPES or type(expires) not in _NUMERIC_OR_NONE:
                 timing = time_state_of(row, now)
-                last_clock = clock
+                last_checked = None
+            elif checked != last_checked or expires != last_expires:
+                timing = time_state_of(row, now)
+                last_checked, last_expires = checked, expires
             state = timing['state']
             if records is not None and (reused is None or not reused[index]):
                 rows[index] = public_row(row, now, _timing=timing)
