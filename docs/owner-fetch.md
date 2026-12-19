@@ -284,6 +284,8 @@ variable and restart the desktop to revoke this permission.
 ## Record and compare with the local client
 
 Use `owner-har` on POSIX with the same version of the client and Desktop.
+On Windows the CLI supports [saving and replaying a private manifest](#save-and-replay-a-private-manifest)
+offline from existing recordings.
 [Configure Desktop](#configure-the-desktop) with the script capability,
 the [health preset](#named-request-presets) and
 `PROXY_WORKBENCH_FETCH_HAR=1` before launch. Start the approved group.
@@ -1531,7 +1533,7 @@ report and pending results. Confirm again to repeat the run.
 
 #### Whole series CLI and report
 
-Use `--replay-all --confirm-replay` without `--entry` or `--output`.
+On POSIX use `--replay-all --confirm-replay` without `--entry` or `--output`.
 Each `--replay-series` adds one step. The entire selection is checked
 before the first in-memory GET. No file is written and no URL from a HAR
 is requested. To reuse an ordered selection,
@@ -1617,10 +1619,22 @@ Playback does not reproduce delays or change any live pause.
 
 #### Save and replay a private manifest
 
-To repeat the same test without retyping the files and pins, put the
-2–32 original HARs in one local POSIX folder you own (mode 0700).
-Use regular files you own, each with mode 0600 and one link. Run these
-commands in that folder. Choose simple names ending in `.har` and a new
+To repeat the same test without retyping the files and pins, put your
+2–32 approved original HARs in one local folder. Use regular files you
+own, each with one link. Run the commands in that folder.
+
+- **POSIX** requires mode 0700 on the folder and 0600 on each file.
+- **Windows** requires a fixed local drive with persistent access control
+  lists (ACLs), such as NTFS. In **Properties → Security → Advanced**,
+  check the folder and each file, including a manifest copied from
+  elsewhere. Your Windows account must own them. Disable inheritance on
+  each and keep one explicit **Allow** entry giving your account **Full
+  control**. For the folder, apply the entry to **This folder, subfolders
+  and files**. The CLI leaves existing permissions unchanged. Avoid
+  network or removable drives, junctions and other reparse points,
+  reserved device names, short aliases and alternate data streams.
+
+Choose simple names ending in `.har` and a new
 name ending in `.json` for the manifest. Before the extension use 1–120
 ASCII letters, digits, dots, underscores or hyphens, starting with a
 letter or digit. Keep the exact case. Avoid links, subfolders, `..`,
@@ -1631,6 +1645,8 @@ save cannot detect a file you never supplied. Use the original HAR
 digests and the separately approved test body pins from the
 [whole series example](#whole-series-cli-and-report).
 
+On POSIX, use the following command.
+
 ~~~sh
 proxy-workbench owner-har \
   --replay-series first.har "$first_digest" json "$first_pin" \
@@ -1638,6 +1654,20 @@ proxy-workbench owner-har \
   --replay-series second.har "$second_digest" text "$second_pin" \
   --save-manifest scenario.json &&
   shasum -a 256 scenario.json
+~~~
+
+In PowerShell, set the same digest and body pin variables from your
+approved list and run the following commands.
+
+~~~powershell
+proxy-workbench owner-har `
+  --replay-series first.har $first_digest json $first_pin `
+  --replay-series outage.har $outage_digest diagnostic - `
+  --replay-series second.har $second_digest text $second_pin `
+  --save-manifest scenario.json
+if ($LASTEXITCODE -eq 0) {
+    (Get-FileHash -LiteralPath .\scenario.json -Algorithm SHA256).Hash.ToLowerInvariant()
+}
 ~~~
 
 Saving checks every recording before creating the private manifest.
@@ -1652,14 +1682,17 @@ The manifest (up to 12 KiB) lists the format, the SHA-256 of each exact
 filename and file, and the approved body digest or `-` for a diagnostic.
 It contains no filenames, paths, URLs, credentials, headers or bodies.
 Keep it private because hashes of predictable values can be guessed.
-You can move the folder as a unit, preserving names, bytes and permissions.
+You can move the folder between POSIX and Windows. Preserve the exact
+names and bytes, including line endings, and check permissions on the
+destination before replay.
 
 For each run, set `approved_sha256` to the **separately saved** 64 lowercase
 hexadecimal digits. Never take this value from the copy being opened.
 
+The same single line works in a POSIX shell and PowerShell.
+
 ~~~sh
-proxy-workbench owner-har --replay-manifest scenario.json "$approved_sha256" \
-  --replay-all --confirm-replay
+proxy-workbench owner-har --replay-manifest scenario.json "$approved_sha256" --replay-all --confirm-replay
 ~~~
 
 The CLI checks the manifest bytes before matching names in that folder.
@@ -1670,6 +1703,9 @@ Unlisted files never join the series. Exit 0 prints the same
 manifest, renamed or missing recording, failed check or playback mismatch
 returns exit 2 without a partial report. To change the selection, save
 and approve a new manifest. Both operations work with Desktop stopped.
+Windows holds the selected files open against writes and renames until
+the operation finishes. If access fails, close editors using the files
+and recheck ownership and permissions.
 
 ## Record a verified test response
 
