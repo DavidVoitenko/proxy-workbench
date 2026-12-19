@@ -87,7 +87,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Copy local data and resume work | [Move the data folder](storage.md#copy-a-workspace-in-desktop) · [TXT reading time](api.md#estimate-remaining-work) · [Continue signed data downloads](asset-catalog.md#resume-an-interrupted-pair-download) |
 | Track availability | [Check recovery by service](target-health.md#follow-one-service-across-continuations) · [Review device schedules](vpn-personal.md#track-check-deadlines) · [Verify a disconnected SSH session](ssh-port.md#verify-one-host-session-after-a-disconnect) |
 | Control access to saved jobs | [Collection and pool boundaries](api.md#list-jobs-for-a-status-dashboard) · [Reuse a JSON queue page](proxybroker.md#reuse-a-saved-json-report) |
-| Read an existing private Xray or V2Ray configuration | [Import the TCP and TLS outbounds](personal-nodes.md#import-an-xray-or-v2ray-json-list) |
+| Read an existing private Xray or V2Ray configuration | [Import supported TCP/TLS and Shadowsocks entries](personal-nodes.md#import-an-xray-or-v2ray-json-list) |
 | Determine what changed between IPv6 checks | [Compare two runs without repeating a request](personal-history.md#compare-two-site-and-echo-checkpoints) |
 | Explain a repeated HTTPS failure | [Identify the same paths across saved private jobs](target-health.md#did-the-same-failure-return) |
 | Reopen an approved offline HAR series | [Use the same manifest in Desktop and CLI](owner-fetch.md#desktop-manifests) |

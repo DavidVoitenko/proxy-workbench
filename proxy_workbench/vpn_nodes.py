@@ -302,13 +302,32 @@ def _single_record(values):
     return values[0]
 
 
+def _xray_shadowsocks(settings):
+    """Xray inline server or the single-server V2Ray wrapper, never both."""
+    server = _single_record(settings['servers']) if settings.keys() == {'servers'} else settings
+    level, email = server.pop('level', 0), server.pop('email', '')
+    if (server.keys() != {'address', 'port', 'method', 'password'} or type(server['port']) is not int
+            or type(level) is not int or level != 0
+            or type(email) is not str or len(email) > 128 or not email.isprintable()):
+        raise ValueError
+    return _validated_node('ss', server['address'], str(server['port']), None,
+                           server['password'], server['method'], None)
+
+
 def _xray_node(row, names):
-    """One explicit TCP/TLS endpoint and credential, with no core defaults or overrides."""
+    """One explicit endpoint and credential, with no core defaults or overrides."""
     _check_label(row, 'tag', names)
+    kind, settings = row['protocol'], row['settings']
+    if type(settings) is not dict:
+        raise ValueError
+    if kind == 'shadowsocks':
+        if row.keys() != {'protocol', 'settings'}:
+            raise ValueError
+        return _xray_shadowsocks(settings)
     if row.keys() != {'protocol', 'settings', 'streamSettings'}:
         raise ValueError
-    kind, settings, stream = row['protocol'], row['settings'], row['streamSettings']
-    if (kind not in ('vless', 'vmess', 'trojan') or type(settings) is not dict
+    stream = row['streamSettings']
+    if (kind not in ('vless', 'vmess', 'trojan')
             or type(stream) is not dict or stream.keys() != {'network', 'security', 'tlsSettings'}
             or stream['network'] != 'tcp' or stream['security'] != 'tls'):
         raise ValueError

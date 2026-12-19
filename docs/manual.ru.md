@@ -534,7 +534,7 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 **После 3.2.0, в исходниках.** В «Шлюз → Мои узлы» можно проверить [личный список SIP008](personal-nodes.md#import-a-shadowsocks-sip008-list) из файла или своей закреплённой HTTPS-подписки. В списке может быть до восьми записей. Счётчики из файла не меняют локальные лимиты.
 
-**После 3.2.0, в исходниках.** Чтобы [импортировать личный список Xray или V2Ray](personal-nodes.md#import-an-xray-or-v2ray-json-list), оставьте в верхнем объекте JSON только массив `outbounds`. Перед подтверждением сверьте параметры TCP и TLS для каждой записи VLESS, VMess или Trojan.
+**После 3.2.0, в исходниках.** Чтобы [импортировать личный список Xray или V2Ray](personal-nodes.md#import-an-xray-or-v2ray-json-list), оставьте в верхнем объекте JSON только массив `outbounds`. Перед подтверждением сверьте параметры TCP и TLS для каждой записи VLESS, VMess или Trojan. В этот же список можно добавить Shadowsocks. Укажите один сервер прямо в `settings` или в массиве `settings.servers` из одного элемента. Опустите `streamSettings`.
 
 **После 3.2.0, в исходниках.** Для [раздельного туннеля из проверенной личной подписки](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli) выберите **Split TUN** у прошедшей проверку строки. Проверьте каждый маршрут и подтвердите повторную проверку и сохранение реквизитов. В CLI используйте `--from-check` с `--tun`. Профиль запускается в отдельном клиенте.
 
