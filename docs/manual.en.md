@@ -1051,6 +1051,8 @@ Compare your version with the [published releases](https://github.com/DavidVoite
 
 **After 3.2.0, from source.** If the Windows service stops after exhausting its retries, [check the service code](vpn-windows-service.md#restart-after-an-unexpected-service-exit) and correct the cause before confirming a restart. Keep the network guard enabled. Check both IPv4 and IPv6 routes afterward. A [system proxy rollback](platform-tray.md#system-proxy-indicator-on-all-three-platforms) can restore gateway controls in the tray after the original settings are back.
 
+**After 3.2.0, from source.** In **Gateway → Proxy network check**, review the [group of marked exits](connection-review.md#pause-marked-exits-on-one-page) on the current page. One confirmation pauses them for one hour. Workbench combines repeated IPs. After a write error, refresh the list before trying again.
+
 **After 3.2.0, from source.** Review the publisher and date of your [local IP2Proxy file](connection-review.md#pause-a-measured-exit-offline) before pausing an exit for an hour. Two labels in the same historical file come from one publisher. They cannot establish that a device is compromised. The offline pause requires confirmation and leaves existing connections open.
 
 **Source checkout.** If Webshare stopped responding, [retry verification in Desktop](provider-allowlist.md#retry-verification-on-an-unstable-connection). The additional reads do not repeat the change. On the phone, [restore an interrupted report](vpn-share-tls.md#repeat-a-check-after-an-interruption) in the original tab before the deadline.

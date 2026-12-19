@@ -176,7 +176,8 @@ class OwnerPanelsMixin:
                 return self.respond(404, dict(code='disabled'))
             from .tailnet_panel import handler
         elif path == '/api/connection-review':
-            if (isinstance(payload, dict) and payload.get('action') in ('risk-page', 'risk-self', 'risk-exit')
+            if (isinstance(payload, dict) and isinstance(payload.get('action'), str)
+                    and payload['action'].startswith('risk-')
                     and self.server.server_address[0] != '127.0.0.1'):
                 return self.respond(404, dict(code='disabled'))
             from .connection_review import handler
