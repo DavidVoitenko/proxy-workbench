@@ -3041,7 +3041,60 @@
           refresh();
         });
       });
-      function familyHistory(selection, runs) {
+      function familyChanges(output, selection, changes) {
+        const positions = familyPositions(selection);
+        const headings = {site:uiLabel('family.siteTarget'), exit:uiLabel('family.siteEcho')};
+        const labels = {lost:'family.trendLost', restored:'family.trendRestored', stable:'family.trendStable',
+          unknown:'family.uncertain', not_comparable:'personal.referenceUnverified'};
+        const reasons = {missing:'family.trendMissing', times:'family.trendTimes', pause:'family.trendPause',
+          unverified:'family.trendLink', network:'family.recheckNetwork', local_denied:'trial.denied',
+          unavailable:'personal.unavailable', policy:'blocklist.failed'};
+        const observations = {passed:'family.trendPassed', failed:'personal.checkFailed',
+          echo_failed:'personal.checkFailed', family_unknown:'family.noExit', proxy_failure:'family.proxy_failure',
+          inconclusive:'family.inconclusive', missing:'family.missing', interrupted:'family.interrupted'};
+        const outcome = value => ({ipv4:'IPv4', ipv6:'IPv6'})[value] || uiLabel(observations[value]);
+        const group = change => change.startsWith('stable_') ? 'stable' : change;
+        const time = stamp => stamp ? new Date(stamp * 1000).toLocaleString(lang) : '—';
+        const filter = node('select'), table = node('tbody');
+        filter.append(new Option(uiLabel('family.rows') + ' · ' + fmt(changes.rows.length), ''));
+        output.append(node('strong', '', uiLabel('family.trendTitle')), hint(uiLabel('family.trendHelp')));
+        for (const [side, title] of Object.entries(headings)) {
+          const totals = node('div', 'imp-counters');
+          const counts = {};
+          for (const [change, count] of Object.entries(changes.counts[side])) {
+            const key = group(change);
+            counts[key] = (counts[key] || 0) + count;
+          }
+          for (const [key, name] of Object.entries(labels)) {
+            if (!counts[key]) continue;
+            totals.append(counter(uiLabel(name), counts[key]));
+            filter.append(new Option([title, uiLabel(name), fmt(counts[key])].join(' · '), side + '/' + key));
+          }
+          output.append(node('strong', '', title), totals);
+        }
+        const head = node('tr');
+        for (const title of [uiLabel('family.rows'), uiLabel('family.trendStarts'), ...Object.values(headings)])
+          head.append(node('th', '', title));
+        function showRows() {
+          table.replaceChildren();
+          const [side, key] = filter.value.split('/');
+          for (const row of changes.rows) {
+            if (side && group(row[side].change) !== key) continue;
+            const tr = node('tr', '', node('td', '', String(positions[row.position - 1])),
+              node('td', '', time(row.previous_started), hint('→ ' + time(row.started))));
+            for (const {change, previous, current, reason} of [row.site, row.exit]) {
+              const detail = reason ? uiLabel(reasons[reason]) : outcome(previous) + ' → ' + outcome(current);
+              tr.append(node('td', '', node('strong', '', uiLabel(labels[group(change)])), hint(detail)));
+            }
+            table.append(tr);
+          }
+        }
+        filter.addEventListener('change', showRows);
+        showRows();
+        output.append(label(uiLabel('family.siteFilter'), filter),
+          node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), table)));
+      }
+      function familyHistory(selection, runs, changes) {
         const output = node('div'), picker = node('select');
         edit.replaceChildren(hint(uiLabel('family.historyHelp')), output);
         if (!runs.length) {
@@ -3051,14 +3104,24 @@
         for (const entry of runs)
           picker.append(new Option(new Date(entry.started * 1000).toLocaleString(lang) + ' · ' + entry.code +
             (entry.site_echo ? ' · ' + uiLabel('family.siteCheck') : ''), entry.run));
+        const compare = button(uiLabel('family.trendTitle'), () => {
+          picker.value = 'changes';
+          show();
+        });
+        if (changes) picker.append(new Option(uiLabel('family.trendTitle'), 'changes'));
         function show() {
           output.replaceChildren();
+          compare.hidden = picker.value === 'changes';
+          if (compare.hidden) {
+            familyChanges(output, selection, changes);
+            return;
+          }
           const report = runs.find(entry => entry.run === picker.value);
           if (!report.site_echo) output.append(hint(uiLabel('family.historyHelp')));
           familyTable(output, report, selection);
         }
         picker.addEventListener('change', show);
-        edit.replaceChildren(label(uiLabel('family.history'), picker), output);
+        edit.replaceChildren(label(uiLabel('family.history'), picker), ...(changes ? [compare] : []), output);
         show();
       }
       const checkFamilies = button(uiLabel('family.check'), () => familyForm(false));
@@ -3070,7 +3133,10 @@
         }
         const selection = familySelection();
         const history = button(uiLabel('family.history'), () => run(() => post('family-history', selection),
-          data => familyHistory(selection, data.runs)));
+          data => {
+            if (JSON.stringify(selection) === JSON.stringify(familySelection()))
+              familyHistory(selection, data.runs, data.changes);
+          }));
         if (selection.ids.some(id => !checkable.includes(id))) {
           edit.replaceChildren(hint(uiLabel('family.selection')), history);
           return;
