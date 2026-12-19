@@ -302,6 +302,28 @@
             stopGateway));
       }
       const savedQueues = node('div');
+      function matchedProfiles(listing, plan) {
+        return (plan?.matching_profiles || []).map(index => listing.profiles[index]);
+      }
+      function restoreProfile(plan, entry) {
+        // Positions belong to a single listing. Recheck the plan and the
+        // visible profile before touching the form, even after a vault lock.
+        run(() => post(networks ? 'network-inventory' : 'list', {}), latest => {
+          const current = latest.saved_checks.find(p => p.token === plan.token);
+          const match = matchedProfiles(latest, current).find(p =>
+            p.storage === entry.storage && p.id === entry.id && p.name === entry.name);
+          if (!match || latest.running) {
+            render(latest);
+            status.textContent = uiLabel('resumeOwn.stale');
+            return;
+          }
+          controls.box.open = true;
+          controls.load(match);
+          requestAnimationFrame(() => {
+            if (active() && area.contains(target)) target.focus();
+          });
+        });
+      }
       function savedControls(onContinue) {
         if (running) return;
         for (const plan of data.saved_checks || []) {
@@ -313,6 +335,9 @@
           if (plan.retry_at) {
             const time = new Date(plan.retry_at * 1000).toLocaleString(lang);
             box.append(hint(uiLabel('keepCheck.wait', {time})));
+          }
+          if (onContinue) for (const entry of matchedProfiles(data, plan)) {
+            box.append(profileRow(entry, () => restoreProfile(plan, entry)));
           }
           if (onContinue) actions.append(button(uiLabel('keepCheck.resume'), () => {
             if (plan.retry_at && Date.now() < plan.retry_at * 1000) {

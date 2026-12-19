@@ -162,19 +162,13 @@ class Remaining:
         return result
 
     def select(self, desk, body):
-        from . import personal_check, personal_profiles
         if self.waiting():
             raise PersonalError('check_cooldown')
         if (body.get('confirm') is not True or body.get('retry_quarantined', False) is not self.retry or
                 set(body) - {'token', 'confirm', 'retry_quarantined', 'target', 'expected_status',
                              'reference', 'reference_pair', 'ipv6_pin', 'contains', 'interval_min', 'exit_lookup'}):
             raise PersonalError('invalid_request')
-        try:
-            task, config, minutes = personal_profiles.validate(body)
-            task = personal_check.bind_manual_ca(desk.path.parent, task, config)
-        except (ValueError, KeyError, TypeError):
-            raise PersonalError('invalid_target') from None
-        if (task, config['exit_lookup'], minutes) != self.spec:
+        if _manual_spec(desk, body) != self.spec:
             raise PersonalError('check_profile_changed')
         return self.rows(desk)
 
@@ -196,6 +190,16 @@ class Remaining:
         if desk.listener and desk.listener.access_id in records:
             raise PersonalError('disconnect_first')
         return [records[key] for key in wanted]
+
+
+def _manual_spec(desk, body):
+    from . import personal_check, personal_profiles
+    try:
+        task, config, minutes = personal_profiles.validate(body)
+        task = personal_check.bind_manual_ca(desk.path.parent, task, config)
+    except (ValueError, KeyError, TypeError):
+        raise PersonalError('invalid_target') from None
+    return task, config['exit_lookup'], minutes
 
 
 def _digest(salt, *values):
@@ -320,6 +324,9 @@ class Saved:
             raise PersonalError('invalid_record')
         return cls(storage, *row)
 
+    def matches(self, spec):
+        return hmac.compare_digest(self.profile, _digest(self.salt, 'profile', spec, self.retry))
+
     def summary(self, desk):
         # A browser token cannot outlive this process or the current file unlock.
         key = desk._check_seed if self.storage == 'system' else desk._file.unlock_id
@@ -376,7 +383,6 @@ class Saved:
         return plan
 
     def select(self, desk, body):
-        from . import personal_check, personal_profiles
         from .personal import CHECK_WORKERS, _provider_name
         if self.retry_at and self.retry_at > time.time():
             raise PersonalError('check_cooldown')
@@ -384,13 +390,8 @@ class Saved:
                 set(body) - {'token', 'confirm', 'retry_quarantined', 'target', 'expected_status',
                              'reference', 'reference_pair', 'ipv6_pin', 'contains', 'interval_min', 'exit_lookup'}):
             raise PersonalError('invalid_request')
-        try:
-            task, config, minutes = personal_profiles.validate(body)
-            task = personal_check.bind_manual_ca(desk.path.parent, task, config)
-        except (ValueError, KeyError, TypeError):
-            raise PersonalError('invalid_target') from None
-        self.spec = task, config['exit_lookup'], minutes
-        if not hmac.compare_digest(self.profile, _digest(self.salt, 'profile', self.spec, self.retry)):
+        self.spec = _manual_spec(desk, body)
+        if not self.matches(self.spec):
             raise PersonalError('check_profile_changed')
         store = desk._store(self.storage)
         queue = list(store.conn.execute('SELECT identity,ceiling FROM private_check_tail ORDER BY position'))
@@ -448,6 +449,30 @@ def saved_checks(desk):
         plan = Saved.load(desk, storage)
         if plan is not None:
             yield plan
+
+
+def saved_summaries(desk, profiles):
+    """Only link to positions in this listing. Never export or persist the comparison keys."""
+    from . import personal_check
+    plans = list(saved_checks(desk))
+    summaries = [plan.summary(desk) for plan in plans]
+    if not plans:
+        return summaries
+    for index, entry in enumerate(profiles):
+        body = entry['spec']
+        try:
+            # Visible pairs already contain the approved local snapshot. For
+            # ordinary profiles resolve the same defaults as check-resume.
+            if 'reference_pair' not in body:
+                body = personal_check.with_saved_reference(desk.path.parent, body, desk._db)
+            spec = _manual_spec(desk, body)
+        except (PersonalError, ValueError):
+            # An unavailable local reference or CA must not hide the plan.
+            continue
+        for plan, summary in zip(plans, summaries):
+            if plan.matches(spec):
+                summary.setdefault('matching_profiles', []).append(index)
+    return summaries
 
 
 def resolve(desk, token):
