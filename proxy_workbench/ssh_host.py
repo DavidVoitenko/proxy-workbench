@@ -5,7 +5,7 @@ import asyncio
 import base64
 import hashlib
 import hmac
-from contextlib import suppress
+from contextlib import nullcontext, suppress
 import html
 import json
 import os
@@ -41,7 +41,7 @@ class _HostParser(ssh_port._Parser):
             if options.seconds is None:
                 options.seconds = 600
         launch = (options.core_archive, options.tls_name, options.output, options.port, options.https_port)
-        for name in ('check_closure', 'check_closures', 'retry_unconfirmed'):
+        for name in ('check_closure', 'check_closures', 'retry_unconfirmed', 'journal_name', 'check_journal'):
             values = getattr(options, name)
             if values is not None:
                 _require(len(values) == 1)
@@ -51,6 +51,12 @@ class _HostParser(ssh_port._Parser):
         else:
             _require(options.retry_unconfirmed is None)
         options.checking_closure = options.check_closure is not None or options.check_closures is not None
+        if options.journal_name is not None or options.check_journal is not None:
+            _require(options.saved and not options.checking_closure
+                     and (options.journal_name is None or options.check_journal is None))
+            _require(ssh_port_saved.NAME.fullmatch(options.journal_name or options.check_journal or ''))
+            _require(sys.platform in ('darwin', 'linux'), 'private_storage_unavailable')
+            options.checking_closure = options.check_journal is not None
         if options.checking_closure:
             _require(all(v is None for v in launch))
             _require(options.subscription_format == 'base64' and not (
@@ -77,8 +83,12 @@ def parser():
                         help='review 1–8 receipts in a private file, one per line, with --saved')
     result.add_argument('--retry-unconfirmed', action='append', metavar='RETRY',
                         help='use the last retry value with --check-closures to skip confirmed rows')
+    result.add_argument('--journal', dest='journal_name', action='append', metavar='NAME',
+                        help='save up to 8 launch receipts with --saved (macOS and Linux)')
+    result.add_argument('--check-journal', action='append', metavar='NAME',
+                        help='review unresolved receipts with --saved (macOS and Linux)')
     result.add_argument('--confirm-check', action='store_true', help='approve the read-only closure check')
-    launch = result.add_argument_group('Required for hosting (omit with --check-closure or --check-closures)')
+    launch = result.add_argument_group('Required for hosting (omit for closure checks)')
     for name, label in (('core-archive', 'TAR_GZ'), ('tls-name', 'HOSTNAME'), ('output', 'NEW_DIR')):
         launch.add_argument('--' + name, metavar=label)
     launch.add_argument('--port', type=int, help='same port for UDP and TCP on the Linux host')
@@ -274,6 +284,8 @@ def _receipt(args, plan, session):
 
 def _validate(args, plan, policy):
     _require(ssh_port._same(plan) and _policy(args) == policy, 'review_changed')
+    if args.journal:
+        args.journal.check()
 
 
 async def _spawn(args, plan, folder, policy):
@@ -361,13 +373,19 @@ async def _inspect_rows(args, plan, policy, rows):
                 # A missing acknowledgement applies to just this receipt.
                 _validate(args, plan, policy)
             else:
+                if args.journal:
+                    args.journal.close_row(row['row'])
                 row['state'] = 'closed'
 
 
 def _check_closures(args, plan, policy, receipts, rows):
     interrupted = False
     try:
-        asyncio.run(_inspect_rows(args, plan, policy, rows))
+        with args.journal.exclusive() if args.journal else nullcontext():
+            if args.journal:
+                # Even an unanswered check consumes this exact reviewed snapshot.
+                args.journal.save()
+            asyncio.run(_inspect_rows(args, plan, policy, rows))
     except KeyboardInterrupt:
         interrupted = True
     finally:
@@ -375,16 +393,24 @@ def _check_closures(args, plan, policy, receipts, rows):
         states = ''.join('c' if row['state'] == 'closed' else 'u' for row in rows)
         closed = 'u' not in states
         state = 'closed' if closed else 'cleanup_unconfirmed'
+        extra = {}
+        if args.journal:
+            extra['journal'] = args.journal.name
+        elif not closed:
+            extra['retry'] = _retry_token(plan, receipts, states)
         print(json.dumps(dict(state='interrupted' if interrupted else state, rows=rows,
-                              cleanup_confirmed=closed, read_only=True, system_routes=False,
-                              **({} if closed else {'retry': _retry_token(plan, receipts, states)}))), flush=True)
+                              cleanup_confirmed=closed, read_only=True, system_routes=False, **extra)), flush=True)
     if interrupted:
         return 130
     return 0 if closed else 2
 
 
 def _check_closure(args, windows, saved_profile):
-    if args.check_closures is not None:
+    if args.check_journal:
+        receipts, source = (), None
+        action = 'check_journal'
+        scope = ('check-journal-v1',)
+    elif args.check_closures is not None:
         receipts, source = _receipt_file(args.check_closures, windows)
         action = 'check_closures'
         scope = ('check-closures-v1', receipts, source, args.retry_unconfirmed)
@@ -406,9 +432,17 @@ def _check_closure(args, windows, saved_profile):
         _require(hmac.compare_digest(_receipt(args, plan, session), receipt), 'invalid_receipt')
     if source:
         plan['stamps'] += (source,)
+    if source or args.journal:
         _validate(args, plan, policy)
-        rows = _closure_rows(plan, receipts, sessions, args.retry_unconfirmed)
+        rows = args.journal.rows() if args.journal else _closure_rows(plan, receipts, sessions, args.retry_unconfirmed)
         details = dict(rows=rows, check_rows=[row['row'] for row in rows if row['state'] == 'unconfirmed'])
+        if args.journal:
+            details['journal'] = args.journal.name
+            if not details['check_rows']:
+                _require(args.confirm is None and not (args.confirm_check or args.confirm_owner))
+                print(json.dumps(dict(state='closed', action=action, profile=args.saved, **details,
+                                      read_only=True, cleanup_confirmed=True, system_routes=False)))
+                return 0
     else:
         session, = sessions
         details = dict(session=session)
@@ -420,7 +454,7 @@ def _check_closure(args, windows, saved_profile):
                               read_only=True, confirm=plan['review'], system_routes=False)))
         return 0
     _require(args.confirm_owner and args.confirm_check, 'confirmation_required')
-    if source:
+    if source or args.journal:
         return _check_closures(args, plan, policy, receipts, rows)
     try:
         with tempfile.TemporaryDirectory(prefix='pwb-ssh-host-') as temp:
@@ -442,6 +476,9 @@ async def _session(args, plan, arch, blob, output, parent, folder, policy):
     def validate():
         _validate(args, plan, policy)
 
+    if args.journal:
+        validate()
+        args.journal.reserve(receipt)
     proc = await _spawn(args, plan, folder, policy)
     transferred = False
     closed = None
@@ -453,7 +490,10 @@ async def _session(args, plan, arch, blob, output, parent, folder, policy):
                 # The remote worker cannot launch the core with a partial archive.
                 if args.saved and start:
                     _require(ssh_port._same(plan), 'review_changed')
-                transferred = start + 256 * 1024 >= len(blob)
+                last = start + 256 * 1024 >= len(blob)
+                if args.journal and last:
+                    args.journal.check()
+                transferred = last
                 proc.stdin.write(blob[start:start + 256 * 1024])
                 await proc.stdin.drain()
             line = await proc.stdout.readline()
@@ -513,6 +553,8 @@ async def _session(args, plan, arch, blob, output, parent, folder, policy):
             raise VpnError('cleanup_unconfirmed')
         if transferred:
             args.closed_session = session
+            if args.journal:
+                args.journal.close_row(len(args.journal.entries))
     print(json.dumps(dict(state='closed', session=session, cleanup_confirmed=True,
                           system_routes=False)), flush=True)
 
@@ -533,6 +575,8 @@ def _saved_profile(args, windows):
 
 
 def _profile_plan(args, windows, saved_profile):
+    if args.journal:
+        args.host_review += (args.journal.review,)
     plan = ssh_port._plan(args, windows)
     if saved_profile:
         saved, stamps, bookmark = saved_profile
@@ -540,11 +584,18 @@ def _profile_plan(args, windows, saved_profile):
         _require(saved == dict(ssh_port_saved.binding(args, plan), https=saved['https']), 'review_changed')
         plan['stamps'] += (bookmark,)
         _require(ssh_port._same(plan), 'review_changed')
+    if args.journal:
+        args.journal.load(plan['receipt_key'], lambda s: _receipt(args, plan, s), args.checking_closure)
     return plan
 
 
 def _run(args, windows=None):
     args.data = args.data or paths.default_data()
+    args.journal = None
+    if args.journal_name or args.check_journal:
+        from .ssh_host_journal import Journal
+
+        args.journal = Journal(args.data, args.journal_name or args.check_journal, args.saved)
     saved_profile = _saved_profile(args, windows) if args.saved else None
     if args.checking_closure:
         return _check_closure(args, windows, saved_profile)
@@ -574,6 +625,8 @@ def _run(args, windows=None):
         _require(not any((args.confirm_owner, args.confirm_credentials, args.confirm_deploy)))
         print(json.dumps(dict(state='preview', host_fingerprint=plan['fingerprint'], server=args.server,
                               **({'profile': args.saved} if args.saved else {}),
+                              **(dict(journal=args.journal.name, journal_row=len(args.journal.entries) + 1)
+                                 if args.journal else {}),
                               user=args.user, ssh_port=args.ssh_port, destination=args.allow, tls_name=args.tls_name,
                               tcp_port=args.port, udp_port=args.port, subscription_port=args.https_port,
                               subscription_format=args.subscription_format,
@@ -584,7 +637,8 @@ def _run(args, windows=None):
         return 0
     _require(args.confirm_owner and args.confirm_credentials and args.confirm_deploy, 'confirmation_required')
     try:
-        with tempfile.TemporaryDirectory(prefix='pwb-ssh-host-') as temp:
+        with (args.journal.exclusive() if args.journal else nullcontext(),
+              tempfile.TemporaryDirectory(prefix='pwb-ssh-host-') as temp):
             asyncio.run(_session(args, plan, arch, blob, output, parent, Path(temp).resolve(), policy))
     except KeyboardInterrupt:
         session = getattr(args, 'closed_session', None)
