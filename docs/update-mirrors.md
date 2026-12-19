@@ -159,6 +159,48 @@ and preview always detect the actual host and reject `--fetch-target`.
 The explicit selection only downloads files. It grants no permission to
 open a package.
 
+### Fetch for several computers in one pass
+
+**After 3.2.0, from source.** If the same signed release is needed on
+two or three platforms, request the complete set in one command. Use a
+dedicated private cache outside the Desktop cache. Obtain the public
+key and catalog SHA-256 independently as [above](#fetch-and-check-a-release).
+Remove the line for any platform you do not need.
+
+```sh
+proxy-workbench update-preflight \
+  --fetch-version "$VERSION" --publisher-key "$PUBLIC_KEY_HEX" \
+  --confirm-sha256 "$CATALOG_SHA256" --cache "$HOME/pwb-mixed-cache" \
+  --mirror https://downloads.example.org/releases \
+  --fetch-target macos-arm64 \
+  --fetch-target macos-x86_64 \
+  --fetch-target windows-x64
+```
+
+Workbench authenticates one catalog, checks all requested entries and
+their schema compatibility, then retrieves the packages in the specified
+order. It verifies all files again before making one `vVERSION` directory
+available. A missing target prevents every installer request. A failed
+verification leaves the version directory unpublished. Repeated platform
+names are invalid. Include every target on the first fetch because a
+verified version cannot be extended in place.
+
+On success look for `updates_fetched`, `artifacts` in request order and
+`total_size` in bytes. Allow free space for twice that package total.
+All transfers share a 120-second network deadline. If interrupted, repeat
+the same command. Workbench fetches and verifies the catalog again and
+rechecks the complete local copies against it. Only incomplete or missing
+packages need another download. Keep `.part` and `.resume` files private.
+A single target retains the `update_fetched` response with `artifact`,
+`size` and `sha256`.
+
+For each recipient, copy the version folder or just `updates.json` and the
+matching installer inside that folder to a separate private cache.
+[Stage the release](#stage-the-release-for-desktop) on that computer.
+The stage operation chooses the local platform and handles only its
+installer. The signature of the publisher's catalog and the platform's
+own signature and launch checks are separate. Fetching installs nothing.
+
 ## Resume an interrupted fetch
 
 If the installer transfer breaks, Workbench asks the next approved mirror

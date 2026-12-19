@@ -134,6 +134,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | See whether the same service also failed directly | [Saved owner checks across comparable jobs](target-health.md#compare-saved-direct-results-for-the-same-failure) |
 | Compare one provider sample across several services | [Desktop](provider-trial-ui.md#test-the-same-accesses-on-two-to-four-services) and [local request format](provider-trial.md#multi-profile-series) |
 | Restore a signed portable Windows kit without installing Python | [Windows x64 CLI recovery](windows-kit-recovery.md) |
+| Fetch a signed Desktop update for several computers | [One catalog, selected platforms and resumable transfer](update-mirrors.md#fetch-for-several-computers-in-one-pass) |
 | Check a personal subscription | [Export split routes](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli) · [Linux test with private publishers](personal-nodes.md#linux-test-with-private-publishers) |
 | Investigate an interrupted write | [Check private records](update-preflight.md#check-what-happened-to-private-data) · [Check a saved GitHub branch](export-events.md#recover-a-lost-github-branch-reply) |
 | Upload a TXT without manual splitting | [Stage the files, resume and obtain IDs](api.md#stage-files-from-the-terminal) · [When the next result appears](run-stream-recovery.md#когда-видны-первые-результаты) |
