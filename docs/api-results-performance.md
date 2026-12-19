@@ -284,6 +284,72 @@ Run `python -B -m unittest tests.test_recovery_snapshot167 tests.test_watch_reco
 to check the number of reads, response equality, scope, changed rules, time
 boundaries and key revocation over loopback HTTP.
 
+## Polling private HTTPS digests
+
+**After 3.2.0, from source.** Keep sending the previous `ETag` as
+`If-None-Match` on [batch reads](api.md#explain-saved-private-https-checks)
+with `GET /v1/jobs/progress?ids=ID1,ID2&digest=true`. When one job changes,
+the server can skip decoding unchanged observations for the other jobs.
+It still reads the current queues and verdicts, checks access, membership,
+profile and local rules, and compares the visible history again. A resumed
+job has status 404 while running. The response includes only eligible
+paused and completed jobs in its totals.
+
+Each server process remembers one batch for one API key and set of grants.
+It keeps up to 20 summaries of at most 32 KiB each, with fingerprints and
+time bounds. Addresses, raw verdicts and credentials stay out of this cache.
+Reuse applies to multi-ID reads of eligible `paused` and `succeeded` checks
+and rechecks. Single-ID reads, searches, partial stops, missing measurements
+and comparisons requiring stored failure details use the full calculation.
+A different fingerprint, an expired observation or wait, or a clock reading
+before the saved interval also requires a fresh calculation.
+
+### Loopback comparison with `df150144`
+
+One client polled 20 completed private checks with six synthetic entries
+and two mock HTTPS services each. Before a changed poll, one transaction
+switched the expiry of one observation per affected job between past and
+future. Job events and progress counters stayed fixed. The client received
+304 for unchanged polls and 200 after updates. Response checksums matched
+after replacing random job IDs with their positions.
+
+Each cell lists the three runs in paired order on macOS ARM64 with CPython
+3.14.10 and SQLite 3.54.1. Each process measured its first read separately,
+then took the median of ten polls per case. The API clock was fixed.
+Process CPU includes the HTTP client and server. Database writes were
+outside the timed interval. Other workloads on this host varied considerably.
+
+| Jobs changed | HTTP before, ms | HTTP after, ms | CPU before, ms | CPU after, ms |
+| --- | ---: | ---: | ---: | ---: |
+| First read | 59.49, 300.75, 365.05 | 102.90, 237.69, 57.81 | 38.06, 80.05, 65.40 | 48.97, 65.61, 49.05 |
+| 0 | 206.40, 306.34, 330.73 | 38.42, 72.07, 18.41 | 37.24, 58.29, 49.80 | 13.12, 16.65, 12.23 |
+| 1 | 255.82, 450.46, 434.56 | 36.48, 110.99, 46.69 | 39.27, 57.00, 47.26 | 16.05, 20.10, 16.94 |
+| 4 | 148.85, 360.62, 323.49 | 34.57, 118.68, 41.13 | 36.66, 56.01, 54.97 | 20.56, 26.27, 19.58 |
+| 20 | 248.71, 274.33, 335.20 | 78.93, 671.19, 170.60 | 36.74, 55.29, 57.28 | 43.41, 64.13, 50.67 |
+
+With one changed job, process CPU fell by 59–65% in the three pairs.
+With four, it fell by 44–64%. On the first read or a full replacement,
+fingerprinting adds work and no previous summary can be reused. With all
+20 changed, CPU increased by 18% and 16% in two pairs and fell by 12% in
+the third. These timings cover one client and small queues.
+
+To reproduce from the repository root with the test dependencies installed,
+run the same [benchmark](../packaging/benchmark_api_digest.py) on both versions.
+
+```sh
+before=$(mktemp -d)
+git archive df150144 proxy_workbench tests | tar -xf - -C "$before"
+mkdir "$before/packaging"
+cp packaging/benchmark_api_digest.py "$before/packaging/"
+for tree in "$before" . . "$before" "$before" .; do
+    python -B "$tree/packaging/benchmark_api_digest.py"
+done
+```
+
+Run `python -B -m unittest tests.test_api_digest_batch174 tests.test_api_digest170 tests.test_watch_jobs_digest171`
+for a second process writing the database, changed grants during a read,
+20 paused queues, cancellation, time boundaries and history updates.
+
 ## Reproduce the local timing
 
 The table shows median CPU milliseconds per call to the list handler on
