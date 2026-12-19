@@ -4,8 +4,10 @@ from __future__ import annotations
 from functools import partial
 import json
 import os
+from pathlib import Path
 import re
 import socket
+import stat
 import subprocess
 import sys
 import time
@@ -150,6 +152,33 @@ def _snapshot(*, history=False, deadline=None, evidence=None):
     return report
 
 
+def _service_binary(arch):
+    """Check only the public, fixed executable. The checksum list also pins a private profile."""
+    from . import vpn_distribution as dist, vpn_linux_guard as guard
+    from .vpn_exits import VpnError
+
+    try:
+        pin = guard.core_pin(arch)
+        platform = pin.target.removesuffix('-compatible')
+        if dist._target() != platform:
+            return dict(result='wrong_platform')
+        binary = Path(guard.SERVICE_BINARY)
+        for directory in reversed(binary.parents):
+            info = directory.lstat()
+            if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022:
+                return dict(result='unsafe_path')
+        with dist._read(binary, private=False) as (stream, info):
+            if info.st_uid != 0 or stat.S_IMODE(info.st_mode) != 0o755:
+                return dict(result='unsafe_path')
+            dist._verify(stream, pin.size, pin.sha256, 'binary_mismatch')
+    except VpnError as exc:
+        return dict(result=exc.code)
+    except OSError:
+        return dict(result='unavailable')
+    return dict(result='matched', platform=platform, cpu='compatible' if arch == 'amd64-compatible' else 'standard',
+                version=pin.version, size=pin.size, sha256=pin.sha256)
+
+
 def _inspect(args, *, deadline=None, evidence=None):
     report = _snapshot(history=True, deadline=deadline, evidence=evidence)
     if '--home' in args:
@@ -203,7 +232,7 @@ def _obstacle(report, evidence, since):
     return None
 
 
-def _wait(args, seconds):
+def _wait(args, seconds, *, arch=None):
     since = _now()
     deadline = since + seconds * 1_000_000_000
     previous = None
@@ -217,10 +246,15 @@ def _wait(args, seconds):
         if reason == 'paused':
             # An old completion cannot close a later observed interruption.
             since = sampled
+        checked = _now()
+        if reason is None and arch:
+            # Hash only candidates for success, never every second of a long outage.
+            report['service_binary'] = _service_binary(arch)
+            if report['service_binary']['result'] != 'matched':
+                reason = 'service_binary_failed'
         if reason is None:
             # A stop or a new pause during receipt verification invalidates this sample.
             latest = {}
-            checked = _now()
             core, pid = _unit(_CORE, latest, read=partial(_read, deadline=deadline))
             if core != 'running' or pid != evidence['pid'] or latest != evidence['details']:
                 reason = 'core_changed'
@@ -232,7 +266,7 @@ def _wait(args, seconds):
             reason = 'timeout'
             break
         if reason in ('manual_stop', 'core_stopped', 'core_failed', 'recovery_blocked',
-                      'firewall_mismatch', 'invalid_recovery'):
+                      'firewall_mismatch', 'invalid_recovery', 'service_binary_failed'):
             break
         if reason is None:
             if previous == evidence:
@@ -254,10 +288,12 @@ def _wait(args, seconds):
 
 
 def main(argv=None):
+    from .vpn_linux_guard import SYSTEMD_ARCHES
     args = list(sys.argv[1:] if argv is None else argv)
     if args in (['--help'], ['-h']):
-        print('usage: proxy-workbench vpn-policy linux-status [--verify-firewall] [--home] [--wait-recovered SECONDS]\n'
+        print('usage: proxy-workbench vpn-policy linux-status [--arch ARCH] [--verify-firewall] [--home] [--wait-recovered SECONDS]\n'
               'Check local Linux units, interface and both route families as an ordinary user.\n'
+              f'--arch ({", ".join(SYSTEMD_ARCHES)}) also checks the host and installed service binary.\n'
               'By default the firewall is unchecked. --verify-firewall also requires a matching\n'
               'administrator snapshot of the nftables guard at most 30 seconds old.\n'
               '--home also requires the dedicated home forwarding service to be active.\n'
@@ -266,23 +302,38 @@ def main(argv=None):
               'matching firewall snapshot and two successful checks one second apart.\n'
               'No live firewall guarantee or connectivity test.')
         return 0
-    seconds = None
-    if '--wait-recovered' in args:
-        index = args.index('--wait-recovered')
-        value = args[index + 1] if index + 1 < len(args) else ''
-        if re.fullmatch('[1-9][0-9]{0,2}', value) and 3 <= int(value) <= 120:
-            seconds = int(value)
-            del args[index:index + 2]
-    if len(set(args)) != len(args) or set(args) - {'--verify-firewall', '--home'}:
+    arch = seconds = None
+    flags = set()
+    while args:
+        option = args[0]
+        if option in ('--verify-firewall', '--home') and option not in flags:
+            flags.add(args.pop(0))
+        elif option == '--arch' and arch is None and len(args) > 1 and args[1] in SYSTEMD_ARCHES:
+            arch = args[1]
+            del args[:2]
+        elif (option == '--wait-recovered' and seconds is None and len(args) > 1
+              and re.fullmatch('[1-9][0-9]{0,2}', args[1]) and 3 <= int(args[1]) <= 120):
+            seconds = int(args[1])
+            del args[:2]
+        else:
+            break
+    if args:
         error = 'invalid_arguments'
     elif sys.platform != 'linux':
         error = 'unsupported_platform'
     elif os.geteuid() == 0 or os.getuid() != os.geteuid() or os.getgid() != os.getegid():
         error = 'ordinary_user_required'
     else:
-        report = _wait(args, seconds) if seconds is not None else _inspect(args)
+        if seconds is not None:
+            report = _wait(flags, seconds, arch=arch)
+        else:
+            binary = _service_binary(arch) if arch else None
+            report = _inspect(flags)
+            if binary:
+                report.update(service_binary=binary, ready=report['ready'] and binary['result'] == 'matched')
         print(json.dumps(report))
         if ('unknown' in report.values() or report.get('firewall_result') == 'stale'
+                or report.get('service_binary', {}).get('result') not in (None, 'matched', 'binary_mismatch', 'wrong_platform')
                 or report.get('wait', {}).get('timed_out')):
             return 2
         return 0 if report['ready'] else 1

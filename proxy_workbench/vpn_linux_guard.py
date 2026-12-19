@@ -21,12 +21,23 @@ def _endpoint(raw, *, ipv6_tcp=False):
 _MANAGERS = 'systemd-networkd.service NetworkManager.service networking.service'
 
 
-def _service_files(arch, uid, profile, rules, *, always_on, home=None, resume=False, pause_on_portal=False):
-    if arch not in ('arm64', 'amd64'):
+SYSTEMD_ARCHES = ('arm64', 'amd64', 'amd64-compatible')
+SERVICE_BINARY = '/usr/local/libexec/proxy-workbench/mihomo'
+
+
+def core_pin(arch):
+    if arch not in SYSTEMD_ARCHES:
         raise VpnError('invalid_target')
-    core = next(iter(vpn_distribution._pins('linux-' + arch).values()))
+    target = 'linux-' + arch
+    pin = next(iter(vpn_distribution._pins(target).values()))
+    if pin.target != target:
+        raise VpnError('invalid_manifest')
+    return pin
+
+
+def _service_files(core, uid, profile, rules, *, always_on, home=None, resume=False, pause_on_portal=False):
     base = '/etc/proxy-workbench'
-    binary = '/usr/local/libexec/proxy-workbench/mihomo'
+    binary = SERVICE_BINARY
     # No user-supplied paths, profile text, environment, commands or secrets in units.
     # The administrator installs the exact root-owned files in these fixed locations.
     pins = f"{core.sha256}  {binary}\n{hashlib.sha256(profile).hexdigest()}  {base}/personal-default-tun.yaml\n"
@@ -72,9 +83,14 @@ RestartMaxDelaySec=8s"""
         # An automatic systemd restart would discard the supervisor's
         # invocation binding, outage deadline and retry budget.
         restart = 'Restart=no\nNotifyAccess=main'
+    # Reject a different build's checklist even if someone also copied its matching binary.
+    architecture = variant_check = ''
+    if core.target == 'linux-amd64-compatible':
+        architecture = 'AssertArchitecture=x86-64\n'
+        variant_check = f'ExecStartPre=/usr/bin/grep -Fxq "{core.sha256}  {binary}" {base}/core.sha256\n'
     service = f"""[Unit]
 Description=Proxy Workbench personal TUN
-Requires=proxy-workbench-guard.service
+{architecture}Requires=proxy-workbench-guard.service
 After=proxy-workbench-guard.service network.target
 StartLimitIntervalSec=120
 StartLimitBurst=5
@@ -100,7 +116,7 @@ WorkingDirectory=/run/proxy-workbench-tun
 Environment=HOME=/run/proxy-workbench-tun
 LimitCORE=0
 ExecStartPre=/usr/bin/test ! -e /sys/class/net/pwbtun0
-ExecStartPre=/usr/bin/sha256sum --strict --status -c {base}/core.sha256
+{variant_check}ExecStartPre=/usr/bin/sha256sum --strict --status -c {base}/core.sha256
 ExecStartPre={binary} -t -d /run/proxy-workbench-tun -f {base}/personal-default-tun.yaml
 ExecStart={command}
 ExecStartPost=/usr/bin/python3 -I -S -B {base}/ready.py
@@ -306,7 +322,8 @@ def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None,
         rules += commands.encode('ascii')
     files = {'enable.nft': rules, 'remove.nft': f'delete table inet {table}\n'.encode('ascii')}
     if systemd is not None:
-        files.update(_service_files(systemd, uid, raw, files, always_on=always_on, home=home,
+        core = core_pin(systemd)
+        files.update(_service_files(core, uid, raw, files, always_on=always_on, home=home,
                                     resume=resume_on_network_change, pause_on_portal=pause_on_portal))
     hashes = {k: hashlib.sha256(v).hexdigest() for k, v in files.items()}
     review = dict(ok=True, scope='linux_local_output_all_users', applied=False, core_uid=uid,
@@ -315,6 +332,10 @@ def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None,
         review.update(ipv6_tcp='via_approved_https', direct_ipv6=False, udp='blocked_except_intercepted_dns')
     if systemd is not None:
         review['systemd'] = systemd
+        if systemd == 'amd64-compatible':
+            review['service_binary'] = dict(platform='linux-amd64', cpu='compatible', version=core.version,
+                                            archive=core.archive, archive_sha256=core.archive_sha256,
+                                            size=core.size, sha256=core.sha256)
     if always_on:
         review.update(always_on=True, core_autostart=False, network_managers=_MANAGERS.split(),
                       warning='Enabling this guard can disconnect all users and block network access on every boot.')
