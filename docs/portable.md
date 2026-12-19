@@ -1224,6 +1224,16 @@ HTTP and unmounted on exit. The gallery profile was identical across
 the four runs. This test used the recovery utility from source. The
 AppImages in this run predate the built-in recovery command.
 
+A later x86-64 run used the built-in commands from `b3d521e2`. Debian
+had no installed Python, a virtual display and no external network
+adapter. Desktop ran from FUSE before backup and after recovery.
+After moving the original away, the separate trusted image restored
+the backup, rejected an incorrect ID and verified the restored pair.
+The restored program ran `appimage verify-restored` against itself
+before the first normal launch. Both checks agreed. File contents
+stayed the same, the gallery profile matched and both mounts were
+released after `--quit`.
+
 The desktop checks used a program that recorded the browser URL. Rendering
 in a desktop browser, physical media and other Linux architectures need
 separate checks. The simulated Windows fixture does not verify native
