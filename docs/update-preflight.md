@@ -341,6 +341,33 @@ header for an unsupported transition. This extra check never changes
 `changed_files`, the exit code or the recommended recovery action. Keep the
 original data separate even if every private record matches.
 
+#### Check saved schedules
+
+In the same report, read `schedules.status` separately from `user_data.status`.
+It uses the four statuses above for schedules saved in the main database.
+The counts `unchanged`, `changed`, `missing` and `added` refer to settings.
+Replacing a schedule with a new ID counts as one missing and one added,
+even if the total stays the same. The report omits names, IDs and values.
+
+The CLI checks the saved interval or slots, time zone, windows, limits,
+notifications, action, scope, name, revision, enabled state and pause settings.
+For a linked pool it also checks the collection and the profile ID and revision.
+Read `user_data.profiles` for changes to the profiles themselves.
+
+`runtime_changed` counts schedules present on both sides whose run times,
+activation or update time, skipped runs or counters differ. A schedule can
+also have changed settings. For example, if only the next run moved, expect
+`schedules.status` to be `unchanged`, `runtime_changed` to be 1 and the full
+result to be `workspace_changed`. This check never runs a task. It excludes
+run history, separate files, vault schedules and in-memory timers.
+
+For supported upgrades the CLI accounts for the defaults added by schemas
+17 and 19. If a comparison lacks evidence, for example on a schema before
+7, an unsupported transition or a missing linked pool, expect `unknown`
+without counts. A failed command can omit the section entirely. Keep both
+copies and review enabled and paused schedules before restarting. The full
+comparison still determines the exit code and recovery action.
+
 ### Check the running app after an update
 
 After final approval and the last package checks, Desktop saves a private receipt in `.desktop-install/last.json` in the data folder before handing off to Windows or macOS. If saving fails, the handoff stops. Cancelling the native confirmation keeps the backup and leaves any earlier receipt unchanged. Approval does not prove that the system completed the installation.
