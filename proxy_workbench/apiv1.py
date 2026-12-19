@@ -702,6 +702,24 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
                          'stable_only')
             values = parse_qs(request.query, keep_blank_values=True)
             options = {'digest', 'ids'} if route.operation == 'jobs.progress' else {'digest'}
+            path_fields = {'path_service', 'path_limit', 'path_cursor'}
+            if query.keys() & path_fields:
+                if (route.operation != 'jobs.get' or not query.get('digest') or 'path_service' not in query
+                        or any(len(values.get(name, ())) > 1 for name in path_fields)):
+                    raise field_error('path_service', 'use digest=true and one service number on a single job')
+                options.update(path_fields)
+                maximum = min(self.config.max_limit, 100)
+                if query.setdefault('path_limit', maximum) > maximum:
+                    raise field_error('path_limit', f'<= {maximum}')
+                if 'path_cursor' in query:
+                    cursor = query['path_cursor']
+                    try:
+                        stream, offset, _ = decode_cursor(cursor)
+                    except (ApiError, OverflowError):
+                        raise field_error('path_cursor', 'invalid page cursor') from None
+                    if (not re.fullmatch(r'paths:[0-9a-f]{64}', stream) or not 1 <= offset < 500
+                            or cursor != encode_cursor(stream, offset)):
+                        raise field_error('path_cursor', 'invalid page cursor')
             if len(values.get('digest', ())) > 1 or query.get('digest') and query.keys() - options:
                 raise field_error('digest', 'request the HTTPS digest separately')
             allowed = {'recovery'} if route.operation == 'jobs.get' else {'recovery', 'ids', 'wait_s'}
