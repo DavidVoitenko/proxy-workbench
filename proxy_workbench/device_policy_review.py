@@ -8,9 +8,17 @@ from . import personal, route_policy, vpn_sensitive
 
 
 # Up to 1000 exits with two 1024-byte fields (possibly JSON-escaped), TLS
-# metadata, membership lists and up to 256 destination rules.
+# metadata, membership lists and up to 256 destinations with 32 ports each.
 _MAX_BYTES = 8 * 1024 * 1024
 _TAG = re.compile(r'exit-[0-9a-f]{64}')
+_PORT_RULE = re.compile(r'AND,\(\(NETWORK,TCP\),\(DOMAIN,([a-z0-9.-]+)\),\(DST-PORT,([1-9][0-9]{0,4})\)\),Personal')
+
+
+def valid_ports(ports):
+    """Bound the Clash expansion to 32 rules per destination."""
+    return (type(ports) in (list, tuple) and len(ports) <= 32
+            and all(type(p) is int and 1 <= p <= 65535 for p in ports)
+            and list(ports) == sorted(set(ports)))
 
 
 def _members(rows, *, clash):
@@ -60,7 +68,7 @@ def _members(rows, *, clash):
     return tags
 
 
-def _clash(doc):
+def _clash(doc, allowed_ports=None):
     if (set(doc) != {'mode', 'allow-lan', 'ipv6', 'proxies', 'proxy-groups', 'rules'}
             or doc['mode'] != 'rule' or doc['allow-lan'] is not False or doc['ipv6'] is not False):
         raise ValueError
@@ -70,14 +78,25 @@ def _clash(doc):
     rules = doc['rules']
     if type(rules) is not list or rules[0] != 'NETWORK,UDP,REJECT' or rules[-1] != 'MATCH,REJECT':
         raise ValueError
-    for line in rules[1:-1]:
+    lines = iter(rules[1:-1])
+    for line in lines:
+        if allowed_ports is not None and line.startswith('AND,'):
+            domain = None
+            for i, port in enumerate(allowed_ports):
+                match = _PORT_RULE.fullmatch(next(lines, '') if i else line)
+                if not match or (domain and match[1] != domain) or int(match[2]) != port:
+                    raise ValueError
+                domain = match[1]
+            yield domain, 'allow'
+            continue
         kind, domain, target = line.split(',')
-        if kind != 'DOMAIN' or target not in ('Personal', 'REJECT'):
+        if (kind != 'DOMAIN' or target not in ('Personal', 'REJECT')
+                or target == 'Personal' and allowed_ports is not None):
             raise ValueError
         yield domain, 'allow' if target == 'Personal' else 'block'
 
 
-def _sing_box(doc):
+def _sing_box(doc, allowed_ports=None):
     if set(doc) != {'outbounds', 'route'} or set(doc['route']) != {'rules'}:
         raise ValueError
     selector, *members = doc['outbounds']
@@ -93,14 +112,21 @@ def _sing_box(doc):
             raise ValueError
         if set(row) == {'domain', 'action'} and row['action'] == 'reject':
             yield row['domain'][0], 'block'
-        elif (set(row) == {'domain', 'action', 'outbound'} and row['action'] == 'route'
-              and row['outbound'] == 'Personal'):
+        elif row['action'] == 'route' and row['outbound'] == 'Personal':
+            fields = {'domain', 'action', 'outbound'}
+            if allowed_ports is not None:
+                fields.update(('network', 'port'))
+                if (row['network'] != 'tcp' or row['port'] != list(allowed_ports)
+                        or any(type(p) is not int for p in row['port'])):
+                    raise ValueError
+            if set(row) != fields:
+                raise ValueError
             yield row['domain'][0], 'allow'
         else:
             raise ValueError
 
 
-def verify(content: bytes, kind: str, destination_policy: dict) -> bool:
+def verify(content: bytes, kind: str, destination_policy: dict, *, allowed_ports=None) -> bool:
     """Check normalized policy and selector structure, not the identity or reachability of exits."""
     if (type(content) is not bytes or not 0 < len(content) <= _MAX_BYTES
             or type(kind) is not str or kind not in ('clash', 'sing-box')
@@ -112,7 +138,10 @@ def verify(content: bytes, kind: str, destination_policy: dict) -> bool:
                 type(name) is not str or vpn_sensitive._name(name) != name for name, _ in policy.rules):
             return False
         doc = json.loads(content.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
-        rules = _clash(doc) if kind == 'clash' else _sing_box(doc)
+        if allowed_ports is not None and (type(allowed_ports) is not tuple or not allowed_ports
+                                           or not valid_ports(allowed_ports)):
+            return False
+        rules = _clash(doc, allowed_ports) if kind == 'clash' else _sing_box(doc, allowed_ports)
         return tuple(rules) == policy.rules
     except (ValueError, KeyError, TypeError, IndexError, AttributeError, RecursionError,
             OverflowError, personal.PersonalError):

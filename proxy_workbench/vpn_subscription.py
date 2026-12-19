@@ -126,13 +126,13 @@ def _mihomo_profile(body, origin, token, hours):
 _TAG = re.compile(r'(?:W/)?"[\x21\x23-\x7e\x80-\xff]*"')
 
 
-def _matches(headers, tag):
+def _matches(headers, tag, *, wildcard=True):
     values = headers.get_all('If-None-Match') or []
     if not values or sum(map(len, values)) > 8192:
         return False
     field = ','.join(values).strip(' \t')
     if field == '*':
-        return True
+        return wildcard
     # Weak comparison for GET. Commas inside quoted opaque tags are data.
     found = False
     while field:
@@ -368,13 +368,17 @@ def _policy_digest(document):
     return hashlib.sha256(vpn_grants._policy_text(document).encode('ascii')).digest()
 
 
-def render_profile(exits, kind, credentials, confirm, document):
+def render_profile(exits, kind, credentials, confirm, document, *, allowed_ports=None):
     # Give the renderer an independent copy. Its output is compared with
     # the original approved rules even if a renderer mutates its argument.
     options = {} if document is None else {'destination_policy': route_policy.Policy(document).document()}
+    if allowed_ports is not None:
+        if document is None or kind not in ('sing-box', 'clash'):
+            raise VpnError('invalid_policy')
+        options['allowed_ports'] = allowed_ports
     content = _RENDER[kind](exits, include_credentials=credentials, confirm=confirm, **options).to_bytes()
     if document is not None:
-        vpn_devices.verify_restricted_profile(kind, content, exits, credentials, document)
+        vpn_devices.verify_restricted_profile(kind, content, exits, credentials, document, allowed_ports=allowed_ports)
     return content
 
 
@@ -1151,8 +1155,8 @@ class Subscriptions:
         return self._store
 
     @staticmethod
-    def _render(exits, kind, credentials, document=None):
-        return render_profile(exits, kind, credentials, credentials, document)
+    def _render(exits, kind, credentials, document=None, *, allowed_ports=None):
+        return render_profile(exits, kind, credentials, credentials, document, allowed_ports=allowed_ports)
 
     def _end(self, grant_id):
         try:
@@ -1603,7 +1607,8 @@ class Subscriptions:
                     else:
                         scope = served.kind + ':region:' + served.region_updates.digest
                         tag = _entity_tag(match.group(1), scope, body)
-                        unchanged = _matches(handler.headers, tag)
+                        # A wildcard cannot prove the cached copy includes the current restrictions.
+                        unchanged = _matches(handler.headers, tag, wildcard=served.region_updates.mode != 'rules')
                         # The CLI can revoke a grant during the final signature
                         # or DNS file checks even while we hold the listener lock.
                         metadata = self._validate_delivery(grant, served, refresh, rows)

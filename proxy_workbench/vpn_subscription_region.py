@@ -20,6 +20,12 @@ class RestrictedProfile:
     policy: dict
 
 
+@dataclass(repr=False)
+class RuleFloor:
+    """Shared by the original HTTPS group, including devices that skip a refresh."""
+    rules: dict
+
+
 @dataclass(frozen=True, repr=False)
 class Follow:
     country: str
@@ -27,13 +33,12 @@ class Follow:
     provisioned: bool
     revision: int
     digest: str
-    # The reviewed HTTPS group shares its floor even if a member skips a refresh.
     # None identifies a local grant that already has per-client DNS consent.
-    blocked: set[int] | None
+    floor: RuleFloor | None
 
     @property
     def mode(self):
-        return 'dns' if self.blocked is None else 'rules'
+        return 'dns' if self.floor is None else 'rules'
 
 
 def _below_floor(revision, digest, floor):
@@ -66,16 +71,21 @@ def _read(owner, key, country, provisioned):
     return revision, digest, countries[country]
 
 
-def _restrict(document, item, blocked):
+def _restrict(document, item, floor=None):
     """Only turn existing exact-host allows into rejects. Never change their order."""
     rules = item.get('subscription_rules')
-    if not document or not rules or len(document['rules']) != rules['count'] or not blocked.issubset(rules['block']):
+    if (not document or not rules or len(document['rules']) != rules['count']
+            or floor and region_presets._relaxes_rules(floor.rules, rules)):
         raise VpnError('invalid_policy')
     narrowed = [dict(row) for row in document['rules']]
     for position in rules['block']:
         if narrowed[position - 1]['action'] != 'allow':
             raise VpnError('invalid_policy')
         narrowed[position - 1]['action'] = 'block'
+    if rules.get('allowed_ports') == []:
+        # Empty port matchers can mean "any" to clients. Send only rejections.
+        for row in narrowed:
+            row['action'] = 'block'
     return dict(schema=1, rules=narrowed)
 
 
@@ -102,13 +112,15 @@ def _impact(preview, served, grant, item, key, pinned):
         return dict(status='measure', transport=ref['transport'])
     if not shared or not preview.share.accepts(served.grant_id) or served.regional_dns or served.binding:
         return dict(status='paused', reason='access')
+    rules, accepted = item.get('subscription_rules'), follow.floor.rules
     try:
-        _restrict(policy, item, follow.blocked)
+        _restrict(policy, item, follow.floor)
     except VpnError:
-        rules = item.get('subscription_rules')
-        relaxed = rules and not follow.blocked.issubset(rules['block'])
+        relaxed = rules and region_presets._relaxes_rules(accepted, rules)
         return dict(status='paused', reason='relaxed' if relaxed else 'incompatible')
-    added = sorted(set(item['subscription_rules']['block']) - follow.blocked)
+    added = sorted(set(rules['block']).difference(accepted['block']))
+    if rules.get('allowed_ports') != accepted.get('allowed_ports'):
+        return dict(status='restrict', added=added, allowed_ports=rules['allowed_ports'])
     return dict(status='restrict', added=added) if added else dict(status='unchanged')
 
 
@@ -140,7 +152,7 @@ def package_impact(preview, payload, key, digest, plan):
                                      country=follow.country, revision=follow.revision,
                                      **_impact(preview, served, grant, item, key, pinned)))
                     state.append([served.grant_id, served.refresh.revision, grant['expires_at'], grant['renewals'],
-                                  follow.digest, sorted(follow.blocked or ())])
+                                  follow.digest, follow.floor and follow.floor.rules])
             # A hidden newer release cannot be replaced with a lower revision.
             floor = owner._region_floor
             if _below_floor(payload['revision'], digest, floor):
@@ -173,7 +185,7 @@ def _candidate(preview, served, follow, item):
         if any(report.transfers.get(k, {}).get('full') for k in ('startup', 'page_startup')):
             raise VpnError('invalid_kind')
         owner._shared_members(served)
-        _restrict(policy, item, set())
+        _restrict(policy, item)
         details.update(mode='rules', rules=item['subscription_rules'])
     else:
         if not served.regional_dns:
@@ -218,7 +230,9 @@ def _comparison(preview, device, grant, item, key, pinned, revision, digest, ava
                country=follow.country, revision=follow.revision)
     binding = device.regional_dns
     if follow.mode == 'rules':
-        row.update(accepted=sorted(follow.blocked), rules=item and item.get('subscription_rules'))
+        row.update(accepted=list(follow.floor.rules['block']), rules=item and item.get('subscription_rules'))
+        if 'allowed_ports' in follow.floor.rules:
+            row['accepted_ports'] = list(follow.floor.rules['allowed_ports'])
     elif binding:
         approved = binding.measured
         row.update(profile=approved.profile, transport=approved.transport, client_version=binding.sing_box_version,
@@ -236,6 +250,8 @@ def _comparison(preview, device, grant, item, key, pinned, revision, digest, ava
         except VpnError:
             return dict(row, status='paused', reason='access'), None
         row['added'] = impact.get('added', [])
+        if 'allowed_ports' in impact:
+            row['allowed_ports'] = impact['allowed_ports']
     else:
         try:
             binding = _next_dns(owner, binding, revision, digest)
@@ -259,7 +275,7 @@ def _advance(preview, body, ids, key, pinned, applying):
         raise VpnError('plan_changed')
     # A GET shares a monotonic floor with the original HTTPS group. Never
     # tighten another active link implicitly during an explicit owner action.
-    omitted = [served[k].region_updates.blocked for k in grants.keys() - set(ids)]
+    omitted = [served[k].region_updates.floor for k in grants.keys() - set(ids)]
     available = owner._pool.candidates().identities
     rows, state, staged = [], [], []
     measured = None
@@ -272,7 +288,7 @@ def _advance(preview, body, ids, key, pinned, applying):
         row, binding = _comparison(preview, device, grant, item, key, pinned, revision, digest, available)
         if binding:
             measured = binding.measured
-        if row.get('added') and any(follow.blocked is blocks for blocks in omitted):
+        if (row.get('added') or 'allowed_ports' in row) and any(follow.floor is floor for floor in omitted):
             row.update(status='paused', reason='group')
         rows.append(row)
         state.append([grant['expires_at'], grant['renewals'], follow.digest, device.refresh.revision,
@@ -309,7 +325,7 @@ def _advance(preview, body, ids, key, pinned, applying):
     owner._region_floor = revision, digest
     for device, follow, binding, refresh in staged:
         if follow.mode == 'rules':
-            follow.blocked.update(countries[country]['subscription_rules']['block'])
+            follow.floor.rules = countries[country]['subscription_rules']
         device.region_updates, device.regional_dns, device.refresh = follow, binding, refresh
         device.receipt = device.sealed = None
     return dict(country=country, revision=revision, ids=ids, advanced=[s.grant_id for s, *_ in staged])
@@ -382,7 +398,7 @@ def action(preview, body):
             raise VpnError('plan_changed') from None
         if not applying:
             return dict(plan, preview_sha256=proof)
-        rules = replace(follow, blocked=set(item['subscription_rules']['block'])) if policies else None
+        rules = replace(follow, floor=RuleFloor(item['subscription_rules'])) if policies else None
         for details in rows:
             device = served[details['id']]
             device.region_updates = rules if details['mode'] == 'rules' else follow
@@ -408,8 +424,10 @@ def render(owner, served, body, publication):
         if (served.grant_id not in owner._https_only or binding or served.binding
                 or not isinstance(body, RestrictedProfile)):
             raise VpnError('not_active')
-        document = _restrict(body.policy, item, follow.blocked)
-        body = owner._render(body.exits, served.kind, served.credentials, document)
+        document = _restrict(body.policy, item, follow.floor)
+        ports = item['subscription_rules'].get('allowed_ports')
+        options = dict(allowed_ports=tuple(ports)) if ports else {}
+        body = owner._render(body.exits, served.kind, served.credentials, document, **options)
         if served.client and served.kind == 'sing-box' and not vpn_devices._structure_ok(
                 json.loads(body), served.client.version):
             raise VpnError('incompatible_target')
@@ -424,7 +442,7 @@ def commit(owner, served, candidate):
     if binding:
         vpn_subscription_dns.check_current(owner._desk, binding.measured)
     else:
-        follow.blocked.update(item['subscription_rules']['block'])
+        follow.floor.rules = item['subscription_rules']
     if served.region_updates.revision != follow.revision:
         served.refresh = replace(served.refresh, revision=served.refresh.revision + 1)
         served.receipt = served.sealed = None
