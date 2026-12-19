@@ -56,6 +56,10 @@ Put standalone utilities first, before their options. For example, type `proxy-w
 | `exit-sample --echo-url https://echo.invalid/ --con` | `--confirm-owner` |
 | `vpn --sta` | `--status` |
 | `vpn-policy dry-run example.invalid --ex` | `--exit-id` |
+| `vpn-policy linux-guard --confirm-ip` | `--confirm-ipv6` |
+| `vpn-compat --client-f` | `--client-file` |
+| `doctor --migration-plan --rehe` | `--rehearse-in` |
+| `watch-jobs --snapshot-d` | `--snapshot-digest` |
 | `group-plan apply groups.json --con` | `--confirm` |
 | `profile-gallery export --mai` | `--maintainer` |
 | `research-report --bef` | `--before` |

@@ -161,6 +161,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** In **How it works → Version notifications**, [check downloads offline](signing.md#check-downloads-offline-in-desktop). Select release 3.2.0 or 3.1.0, then choose your files. For all attachments, select **Entire release**. Matching SHA-256 values do not verify the publisher or the build origin.
 
+**After 3.2.0, from source.** After updating this checkout, [regenerate shell completions](completion.md) for the new `doctor`, `watch-jobs`, `vpn-compat` and `vpn-policy` options. Generate a fresh [offline gallery](profile-gallery.md#создать-отдельный-репозиторий-сообщества) to include the SQLite startup module.
+
 **After 3.2.0, from source.** After updating the source, [check the launcher](guide.md#start-from-source-after-an-update) with `./Start.command --version` on Mac, `./run.sh --version` on Linux or `Start.bat --version` on Windows. The launcher checks imports and versions locally before deciding whether pip is needed. A normal first start may [upgrade the database](storage.md#workbench-database-backups). Keep a backup.
 
 **After 3.2.0, from source.** To [stop Desktop](guide.md#stop-a-running-desktop-on-macos-and-linux) on macOS or Linux, use `./run.sh --quit` with the same data folder. A normal `SIGTERM` also requests cleanup during an active session. Wait for the process to exit before reopening that profile.

@@ -468,17 +468,7 @@ class _Parser(argparse.ArgumentParser):
         raise VpnError('invalid_arguments')
 
 
-def main(argv=None):
-    argv = list(sys.argv[1:] if argv is None else argv)
-    if argv[:1] == ['windows-status']:
-        from . import vpn_windows_status
-        return vpn_windows_status.main(argv[1:])
-    if argv[:1] == ['macos-status']:
-        from . import vpn_macos_status
-        return vpn_macos_status.main(argv[1:])
-    if argv[:1] == ['linux-status']:
-        from . import vpn_linux_status
-        return vpn_linux_status.main(argv[1:])
+def _parser():
     parser = _Parser(prog='python -m proxy_workbench.vpn_policy', description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True)
     linux = commands.add_parser('linux-status', allow_abbrev=False,
@@ -598,6 +588,21 @@ def main(argv=None):
     preview.add_argument('--answer', action='append', help='Synthetic DNS answer, repeat for every address')
     for command in (validate, explain, admission, preview):
         command.add_argument('--blocklist', type=Path, action='append', help='One compiled local domain list')
+    return parser
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ['windows-status']:
+        from . import vpn_windows_status
+        return vpn_windows_status.main(argv[1:])
+    if argv[:1] == ['macos-status']:
+        from . import vpn_macos_status
+        return vpn_macos_status.main(argv[1:])
+    if argv[:1] == ['linux-status']:
+        from . import vpn_linux_status
+        return vpn_linux_status.main(argv[1:])
+    parser = _parser()
     try:
         args = parser.parse_args(argv)
         if args.command == 'windows-service':

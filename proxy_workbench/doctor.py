@@ -575,8 +575,10 @@ def parser(*, lookup=False):
                                 'Count leftovers of interrupted writes or restores in the --data folder. '
                                 'Removes nothing.'))
     parser.add_argument('--migration-plan', action='store_true', default=argparse.SUPPRESS,
-                        help=tr('Отдельно проверить закрытую базу --data. Для пробы на копии добавьте --rehearse-in ПАПКА.',
-                                'Inspect a stopped --data profile only. Add --rehearse-in FOLDER to upgrade a copy.'))
+                        help=tr('Проверить закрытую базу в папке --data.', 'Inspect a stopped --data profile only.'))
+    parser.add_argument('--rehearse-in', metavar='FOLDER', default=argparse.SUPPRESS,
+                        help=tr('Для --migration-plan выполнить обновление на временной копии в личной папке.',
+                                'With --migration-plan, upgrade a disposable copy inside a private directory.'))
     parser.add_argument('--explain', metavar='CODE', action='append', default=argparse.SUPPRESS,
                         help=tr('Объяснить один код ошибки без запуска проверок.',
                                 'Explain one error code without running checks.'))
@@ -601,7 +603,7 @@ def main(argv=None):
         from . import migration_plan
         return migration_plan.run(argv)
     args = command.parse_args(argv)
-    if getattr(args, 'migration_plan', False):
+    if getattr(args, 'migration_plan', False) or hasattr(args, 'rehearse_in'):
         command.error(tr('Укажите --migration-plan полностью.', 'Spell out --migration-plan in full.'))
     # Keep old abbreviations such as --api-p without letting a new prefix
     # silently authorize the only outbound operation.

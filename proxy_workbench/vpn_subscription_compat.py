@@ -172,7 +172,7 @@ def _client_file(path, releases):
     return releases[digest.hexdigest()]
 
 
-def main(argv=None):
+def _parser():
     parser = device_bundle._Parser(prog='proxy-workbench vpn-compat',
                                    description=__doc__, allow_abbrev=False)
     parser.add_argument('--devices', action='append', required=True, metavar='FILE',
@@ -183,9 +183,13 @@ def main(argv=None):
                         help='repeat for each grant, using mihomo or sing-box and an X.Y.Z release')
     parser.add_argument('--client-file', action='append', nargs=2, metavar=('GRANT_ID', 'FILE'),
                         help='identify an unpacked core by packaged SHA-256 without running it, instead of --client')
+    return parser
+
+
+def main(argv=None):
     error = 'invalid_arguments'
     try:
-        args = parser.parse_args(argv)
+        args = _parser().parse_args(argv)
         if len(args.devices) != 1 or len(args.server_requirements) != 1:
             raise ValueError
         error = 'invalid_subscription_requirements'

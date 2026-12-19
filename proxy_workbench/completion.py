@@ -46,7 +46,6 @@ _TOOLS = {
     'vpn-leaks': '--before= --after= --policy= --webrtc-before= --webrtc-after= --timezone',
     'history-snapshots': '--point= --keep-latest= --pin= --retired= --budget-bytes=',
     'invite-guides': '--data= --install=',
-    'vpn-compat': '--devices= --server-requirements= --client=',
     'vpn-grants': '--data=',
     'run-eta': '--data= --job=',
     'vpn-grants/status': '',
@@ -59,24 +58,7 @@ _TOOLS = {
     'vpn-grants/revoke-batch': '--id= --expires-within-hours= --reason= --confirm=',
     'vpn-grants/shorten': '--id= --until= --reason= --confirm=',
     'home-metrics': '--data= --min= --max-age= --label= --format= --write=',
-    'vpn-policy/admission': '--file= --app= --blocklist= --transport= --reference= --reference-sha256= --measurements= --history= --save-review= --check-review=',
-    'vpn-policy/explain': '--file= --blocklist= --transport= --app= --profile=',
-    'vpn-policy/linux-status': '--verify-firewall --home --wait-recovered=',
     'ipv6-pair/serve-echo': '--ipv4= --ipv6= --confirm-owned= --port= --seconds= --cert= --key=',
-    'vpn-policy/windows-service': '--profile= --output= --arch= --confirm-owner --confirm=',
-    'vpn-policy/windows-status': '--split-stdin --profile= --confirm-owner',
-    'vpn-policy/macos-status': '',
-    'vpn-policy/macos-status/installed/approve-install': '--profile= --team-id=',
-    'vpn-policy/macos-status/installed/status': '--profile= --team-id=',
-    'vpn-policy/macos-status/installed/start': '--profile= --team-id=',
-    'vpn-policy/macos-status/installed/stop': '--profile= --team-id=',
-    'vpn-policy/macos-status/installed/pf-arm': '--profile= --team-id= --accept-disconnect',
-    'vpn-policy/macos-status/installed/pf-status': '--team-id=',
-    'vpn-policy/macos-status/installed/pf-release': '--team-id= --accept-direct',
-    'vpn-policy/macos-service': '--profile= --output= --data= --confirm-owner --confirm=',
-    'vpn-policy/linux-guard': '--profile= --output= --core-uid= --systemd= --always-on --confirm-network-loss --resume-on-network-change --pause-on-portal --confirm-resume --confirm-home-resume --home-link= --home-address= --home-client= --confirm-home --confirm-owner --confirm=',
-    'vpn-policy/validate': '--blocklist=',
-    'vpn-policy/dry-run': '--file= --app= --exit-id= --answer= --blocklist=',
     'vpn-conflicts': '--local --format= --json --data-dir= --lang= --guidance',
     'vpn-port-windows': '--data=',
     'vpn-readiness': '--data= --leaks= --conflicts=',
@@ -150,6 +132,9 @@ def _grammar(names):
 
     flags(cli)
     flags(doctor.parser(), 'doctor')
+    from . import vpn_policy, vpn_subscription_compat
+    flags(vpn_policy._parser(), 'vpn-policy')
+    flags(vpn_subscription_compat._parser(), 'vpn-compat')
     flags(_parser(), 'completion')
     flags(dns_lab._parser(), 'dns-lab')
     flags(orphans._parser(), 'orphans')
@@ -299,10 +284,6 @@ def _grammar(names):
     table['value/vpn-conflicts/--lang'] = vpn_conflicts.LANGUAGES
     from . import release_provenance
     table['value/verify-release/check/--platform'] = release_provenance.PLATFORMS
-    table['value/vpn-policy/windows-service/--arch'] = ['amd64', 'arm64']
-    table['value/vpn-policy/linux-guard/--systemd'] = ['arm64', 'amd64']
-    table['value/vpn-policy/admission/--transport'] = ['tcp', 'udp', 'quic']
-    table['value/vpn-policy/explain/--transport'] = ['tcp', 'udp', 'quic']
     from . import filter_presets
     table['value/domain-blocklist/preset/--name'] = tuple(filter_presets.PRESETS)
     for sub in ('inspect', 'compile'):
