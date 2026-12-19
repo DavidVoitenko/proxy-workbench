@@ -685,7 +685,7 @@ def inventory(data: Path) -> dict:
 
 
 def install(data: Path, *, archive: Path | None = None, download: bool = False,
-            mirrors: tuple[str, ...] | list[str] | None = None, cpu: str | None = None) -> dict:
+            mirrors: tuple[str, ...] | list[str] | None = None, cpu: str | None = None, guard=None) -> dict:
     if cpu not in (None, 'standard', 'compatible'):
         raise VpnError('invalid_arguments')
     if type(download) is not bool or (archive is None) != download:
@@ -727,11 +727,20 @@ def install(data: Path, *, archive: Path | None = None, download: bool = False,
                 # A rollback identifies an older *version* in the same
                 # family. Never relabel a different CPU build as that file.
                 previous = active if active.target == pin.target else None
+            if guard is not None:
+                # A higher-level catalog approval is bound to the exact build.
+                guard(pin)
+                if _destination(root / 'active.json') != before:
+                    raise VpnError('changed_file')
             with _publish(root / pin.filename, pin=pin, selection=before) as output:
                 _unpack(verified, pin, output)
             _binary(root, pin)
             if _destination(root / 'active.json') != before:
                 raise VpnError('changed_file')
+            if guard is not None:
+                guard(pin)
+                if _destination(root / 'active.json') != before:
+                    raise VpnError('changed_file')
             _select(root, pin, previous, selection=before)
         return status(data)
 
