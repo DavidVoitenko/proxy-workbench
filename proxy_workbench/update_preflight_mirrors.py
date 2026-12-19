@@ -1,7 +1,7 @@
 """Fetch or stage one pinned Desktop catalog and its local target without launching it."""
 from __future__ import annotations
 
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 import hashlib
 from http.client import HTTPException, IncompleteRead
@@ -392,43 +392,46 @@ def _fetch(args, *, guard=None):
                 publisher_verified=True, package_verified=True, applied=False)
 
 
-def _copy_package(source, package, parent, candidate, recheck):
-    """Stream through private local storage, then link exclusively within the destination volume."""
-    from . import corporate_bundle
-
-    folder = package.parent
-    with ExitStack() as stack:
-        fd = stack.enter_context(corporate_bundle._directory(folder))
-        if fd is not None and not os.path.samestat(parent, os.fstat(fd)):
-            raise check.Refusal('changed_during_check')
-        stage = kit._Stage(folder, parent, fd, stack)
-        tmp = folder / ('.pwb-kit-' + os.urandom(16).hex()) / package.name
+@contextmanager
+def _local_copy(target, pending, recheck):
+    """Link an independently verified temporary copy and track only our own new links."""
+    folder = target.parent
+    parent, fd = pending.directories[folder]
+    stage = kit._Stage(folder, parent, fd, pending.stack)
+    tmp = folder / ('.pwb-kit-' + os.urandom(16).hex()) / target.name
+    try:
+        stage.mkdir(tmp.parent)
+        yield tmp, stage
+        stamp = check._file_stamp(stage.files[tmp])
+        recheck()
+        stage.check()
+        src, src_fd = stage._entry(tmp)
+        dst, dst_fd = stage._entry(target)
         try:
-            stage.mkdir(tmp.parent)
-            with dist._read(source) as (stream, _), stage.write(tmp) as output:
-                dist._verify(stream, candidate.size, candidate.sha256, 'artifact_mismatch', output)
-            stamp = check._verify_package(tmp, candidate)
-            recheck()
-            stage.check()
-            src, src_fd = stage._entry(tmp)
-            dst, dst_fd = stage._entry(package)
-            try:
-                os.link(src, dst, src_dir_fd=src_fd, dst_dir_fd=dst_fd)
-            except FileExistsError:
-                raise check.Refusal('output_exists') from None
-        finally:
-            stage.cleanup()
-    if check._stamp(package)[:4] != stamp[:4]:  # Link count changes ctime.
+            os.link(src, dst, src_dir_fd=src_fd, dst_dir_fd=dst_fd)
+        except FileExistsError:
+            raise check.Refusal('output_exists') from None
+        pending.files[target] = stage.files[tmp]
+    finally:
+        stage.cleanup()
+    if check._stamp(target)[:4] != stamp[:4]:  # Link count changes ctime.
         raise check.Refusal('changed_during_check')
 
 
-def _publish(source, folder, candidate, pin, recheck):
+def _publish(artifact, folder, candidate, pin, recheck, stack, *, require_origin):
     """Publish the catalog last. An interrupted copy can reuse only exact, verified files."""
-    from . import workspace_transfer as transfer
+    from . import corporate_bundle, workspace_transfer as transfer
 
     parent = folder.lstat()
     dist._safe(parent, directory=True)
-    package, catalog = folder / check._target(candidate.version), folder / _CATALOG
+    fd = stack.enter_context(corporate_bundle._directory(folder))
+    if fd is not None and not os.path.samestat(parent, os.fstat(fd)):
+        raise check.Refusal('changed_during_check')
+    pending = kit._Stage(folder, parent, fd, stack)
+    if require_origin:
+        # A late refusal must also withdraw the installer if the catalog link fails.
+        stack.callback(pending.cleanup)
+    package, catalog = folder / artifact.name, folder / _CATALOG
     existing = {}
     if os.path.lexists(catalog):
         dist._safe(catalog.lstat())
@@ -442,18 +445,29 @@ def _publish(source, folder, candidate, pin, recheck):
             check._require_unchanged(path, stamp)
 
     if not os.path.lexists(package):
-        _copy_package(source / package.name, package, parent, candidate, unchanged)
+        with _local_copy(package, pending, unchanged) as (tmp, stage):
+            with dist._read(artifact) as (stream, _), stage.write(tmp) as output:
+                dist._verify(stream, candidate.size, candidate.sha256, 'artifact_mismatch', output)
+            check._verify_package(tmp, candidate)
     dist._safe(package.lstat())
     existing[package] = check._verify_package(package, candidate)
     unchanged()
     if catalog not in existing:
-        raw, _ = transfer._read_regular_file(source / _CATALOG, check.MAX_MANIFEST)
+        raw, _ = transfer._read_regular_file(artifact.parent / _CATALOG, check.MAX_MANIFEST)
         if hashlib.sha256(raw).hexdigest() != pin:
             raise check.Refusal('catalog_mismatch')
-        transfer._publish_file(catalog, raw, parent, unchanged)
+        if require_origin:
+            with _local_copy(catalog, pending, unchanged) as (tmp, stage):
+                kit._write_new(tmp, raw, stage)
+                check._read_pointer(tmp, expected_sha256=pin)
+            if fd is not None:
+                os.fsync(fd)
+        else:
+            transfer._publish_file(catalog, raw, parent, unchanged)
         dist._safe(catalog.lstat())
         existing[catalog], _ = check._read_pointer(catalog, expected_sha256=pin)
     unchanged()
+    return pending
 
 
 def _trusted_paths(cache, data, *, creating=False):
@@ -619,6 +633,44 @@ def inspect_cache(data):
         return dict(code='invalid_manifest')
 
 
+def _check_origin(args, artifact, candidate):
+    """Run the single-file offline verifier. Keep its inputs pinned until publication."""
+    from argparse import Namespace
+    from . import release_proof as proof, release_provenance as origin
+
+    tag = 'v' + candidate.version
+    report = {}
+    try:
+        evidence = dist._local(args.proof)
+        index = dist._local(args.checksums) if args.checksums else artifact.with_name(origin.INDEX)
+        stamps = {path: proof.file_stamp(path) for path in (evidence, index)}
+        request = Namespace(action='check', tag=tag, file=[artifact], commit=args.commit,
+                            proof=evidence, proof_sha256=args.proof_sha256, checksums=index)
+        pin, verified = proof.verify(request, report=report)
+    except proof.InvalidProof:
+        raise check.Refusal('origin_invalid_proof') from None
+    except origin.VerificationError as exc:
+        raise check.Refusal('origin_' + exc.code) from None
+    except (OSError, ValueError, RecursionError, check.Refusal, VpnError):
+        raise check.Refusal('origin_local_files') from None
+    if (verified != sorted((origin.INDEX, artifact.name))
+            or report['digests'][artifact.name] != candidate.sha256):
+        raise check.Refusal('origin_mismatch')
+
+    def unchanged():
+        try:
+            if all(proof.file_stamp(dist._local(path)) == stamp for path, stamp in stamps.items()):
+                return
+        except (OSError, VpnError, check.Refusal):
+            pass
+        raise check.Refusal('changed_during_check')
+
+    details = dict(offline=True, repository=origin.REPOSITORY, workflow=origin.WORKFLOW,
+                   tag=tag, commit=args.commit, proof_sha256=pin, verified_files=verified,
+                   checksums_sha256=report['digests'][origin.INDEX])
+    return details, unchanged
+
+
 def _stage(args):
     from . import desktop_updates as updates, update_preflight_recovery as recovery, workspace_transfer as transfer
 
@@ -629,6 +681,7 @@ def _stage(args):
     if args.publisher_key is not None and args.publisher_key.lower() != public.lower():
         raise check.Refusal('publisher_key_mismatch')
     source = cache / ('v' + version)
+    artifact = source / name
     folder = dist._local(data / updates.DIRECTORY)
     state_path = dist._local(data / updates.STATE_NAME)
     state_stamp = check._stamp(state_path) if os.path.lexists(state_path) else None
@@ -637,17 +690,26 @@ def _stage(args):
     if not os.path.lexists(database):
         raise check.Refusal('database_required')
     db_stamp = check._stamp(database)
+    require_origin = getattr(args, 'proof', None) is not None
+    origin = guard = pending = None
 
     def publish(pointer, current, unchanged):
+        nonlocal origin, guard, pending
         candidate = desktop.read_manifest(pointer)
         if candidate.version != version:
             raise check.Refusal('version_mismatch')
+        if candidate.url.rsplit('/', 1)[-1] != name:
+            raise check.Refusal('wrong_artifact_pointer')
         if current is None:
             raise check.Refusal('database_required')
         check._check_schema(candidate, db.SCHEMA_VERSION)
+        if require_origin:
+            origin, guard = _check_origin(args, artifact, candidate)
 
         def recheck():
             unchanged()
+            if guard:
+                guard()
             updates._require_key(key_path, key_stamp)
             check._require_unchanged(database, db_stamp)
             if os.path.lexists(data / (desktop.UPDATE_STATE_NAME + '.pending')):
@@ -674,19 +736,26 @@ def _stage(args):
 
                 recovery._read_settings(data)
                 ready()
-                _publish(source, folder, candidate, pin, ready)
+                pending = _publish(artifact, folder, candidate, pin, ready, stack, require_origin=require_origin)
         except (VpnError, transfer.WorkspaceTransferError) as exc:
             raise check.Refusal(exc.code) from None
         return dict(ok=True, code='update_staged', sha256=candidate.sha256, size=candidate.size,
                     key_id=candidate.key_id, catalog_sha256=pin, next_action='verify_local_package')
 
-    with dist._writer(cache):
+    with dist._writer(cache), ExitStack() as stack:
         if _highest(cache) != version:
             raise check.Refusal('latest_cached_version_required')
         dist._safe((source / _CATALOG).lstat())
-        dist._safe((source / name).lstat())
-        return check._preview(source / _CATALOG, source, data, publisher_key=public, catalog=True,
-                              create=publish, expected_sha256=pin)
+        dist._safe(artifact.lstat())
+        result = check._preview(source / _CATALOG, source, data, publisher_key=public, catalog=True,
+                                create=publish, expected_sha256=pin)
+        if require_origin:
+            result['origin_verified'] = result['ok']
+            if result['ok']:
+                guard()
+                result['origin'] = origin
+                pending.files.clear()  # Commit our links, still close every handle.
+        return result
 
 
 def stage_desktop(data, selection):

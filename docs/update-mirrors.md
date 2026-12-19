@@ -248,6 +248,10 @@ digest. Save the independently authenticated publisher key in
 [Signed catalog notifications](update-preflight.md#signed-catalog-notifications).
 Quit Desktop and all writers. Replace the sample path with the existing data
 folder containing your database. The cache and data folder must be separate.
+If you require GitHub Actions attestations, use the
+[offline proof command](#require-offline-build-origin-before-staging) below
+for every staging attempt. The standard command and the Desktop cache button
+skip that check.
 
 ```sh
 proxy-workbench update-preflight \
@@ -271,8 +275,8 @@ Look for `update_staged`, `next_action` set to `verify_local_package` and
 folder. In **How it works → Version notifications → Signed desktop catalog**,
 choose **Check catalog** and compare the version, filename, size, SHA-256 and
 key ID with the report. Choose **Verify local package** and confirm the native
-signature check. Staging neither verifies GitHub attestations nor creates a
-backup or grants permission to run the installer.
+signature check. Staging creates no backup and grants no permission to run
+the installer.
 
 - On macOS, [Back up and open DMG](update-preflight.md#open-a-dmg-from-macos-desktop)
   requires the signed app and a matching live GitHub check in this session.
@@ -289,6 +293,47 @@ It rechecks both sources and any existing destination files, adds missing files
 and never overwrites a different copy. If the destination already contains an
 older catalog, check it and keep it separately before retrying. Never open
 temporary files or continue with a failed check.
+
+### Require offline build origin before staging
+
+**After 3.2.0, from source.** Add `--proof` to require the
+[single-file offline check](signing.md#repeat-the-check-offline) before
+copying the installer. You need a trusted `gh` on PATH, the complete proof
+created by `verify-release save` for the release tag and the original common
+`SHA256SUMS`. Releases 3.2.0 and 3.1.0 lack the required attestations.
+
+Keep the evidence outside the cache in regular local files without links.
+The proof contains the trust roots. Obtain its SHA-256 and the reviewed
+40-digit hexadecimal commit independently of those files. Keep the separate
+catalog digest and publisher key required for [staging](#stage-the-release-for-desktop).
+With Desktop and all writers stopped, run
+
+```sh
+proxy-workbench update-preflight \
+  --stage-version "${VERSION:?stable version required}" \
+  --confirm-sha256 "${CATALOG_SHA256:?catalog digest required}" \
+  --cache "$HOME/.proxy-workbench-desktop-updates" --data /local/offline-data \
+  --proof ./evidence/proof.json --proof-sha256 "${PROOF_SHA256:?proof digest required}" \
+  --commit "${COMMIT:?reviewed commit required}" --checksums ./evidence/SHA256SUMS
+```
+
+The CLI selects the host installer from the signed catalog and derives the
+tag by adding `v` to the version. It checks the complete proof inventory,
+matches the installer bytes to both records and asks `gh` to verify the
+saved attestations for the installer and the list under the project's
+release workflow, tag and commit. Omit `--checksums` only if `SHA256SUMS`
+is beside the cached installer. An explicit path takes precedence.
+
+Require exit 0, `update_staged` and `origin_verified: true`. Compare
+`origin.tag`, `origin.commit`, `origin.proof_sha256` and `origin.verified_files`
+against your records. The check runs again on retries. It does not download,
+extract or run anything from the release. It cannot detect later changes on
+GitHub. Continue with the separate Desktop checks above, including Windows
+Authenticode or macOS signing and notarization.
+
+If `gh` is missing, either attestation fails, or an input changes, stop and
+keep the package closed. Check the original evidence and retry with the
+same options. Never drop `--proof` to work around a refusal.
 
 ## Check GitHub once on macOS
 
@@ -363,6 +408,8 @@ version history. The command cannot discover the latest published version.
 | `separate_cache_required` | Choose a platform-specific cache outside `.proxy-workbench-desktop-updates` for `--fetch-target`. |
 | `invalid_cache`, `changed_file`, `changed_during_check` | Stop concurrent writes and check the cache. Restore the last intact backup if needed. The highest cached catalog must authenticate under the supplied key and match its folder. |
 | `catalog_mismatch`, `version_mismatch`, `publisher_key_mismatch`, `invalid_publisher_signature`, `artifact_mismatch` | Leave all files closed. Confirm the publisher, version and original catalog digest independently. |
+| `origin_invalid_proof`, `origin_local_files`, `origin_mismatch`, `origin_changed` | Check the complete proof, independent pin, commit, tag, original installer and common list. Stop concurrent writes. |
+| `origin_gh_missing`, `origin_attestation` | Check your trusted GitHub CLI and both saved attestations. No online lookup or weaker check follows. |
 | `invalid_mirrors`, `download_refused`, `download_failed`, `download_timeout` | Check the approved mirror addresses, certificate, direct object availability and connection. Never use files from a temporary `.pwb-kit-*` directory. |
 
 ## Mirror layout and transport
