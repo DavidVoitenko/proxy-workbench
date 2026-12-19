@@ -16,13 +16,15 @@ if __name__ == '__main__':
     sys.path.insert(0, str(ROOT))
 
 from proxy_workbench import corporate_bundle, device_bundle, vpn_distribution as dist
-from proxy_workbench import vpn_profile_review, workspace_transfer
+from proxy_workbench import vpn_profile_review, vpn_windows_service, workspace_transfer
 from proxy_workbench.vpn_exits import VpnError
 
-_MACHINES = {'amd64': 0x8664, 'arm64': 0xAA64}
+_MACHINES = {arch: {'amd64': 0x8664, 'arm64': 0xAA64}[native]
+             for arch, native in vpn_windows_service.HOST_ARCH.items()}
 _LICENSES = (ROOT / 'LICENSE', *(ROOT / 'native/windows-tun' / name
                                for name in ('LICENSE-x-sys', 'LICENSE-wf', 'LICENSE-netipx')))
 _SERVICE_LIMIT = 64 * 1024**2
+_APPROVAL_LIMIT = 256
 _RUNTIME = {'service.exe', 'mihomo.exe', 'profile.json', 'profile.sha256', 'guard.approval'}
 
 
@@ -78,11 +80,11 @@ def _notices(pin):
 def _files(args, pin, service, core, profile, approval):
     if _sha(service) != args.service_sha256 or args.service_sha256 == pin.sha256:
         raise VpnError('service_mismatch')
-    if len(core) != pin.size or _sha(core) != pin.sha256:
+    if pin.target != 'windows-' + args.arch or len(core) != pin.size or _sha(core) != pin.sha256:
         raise VpnError('binary_mismatch')
     _check_pe(service, args.arch)
     _check_pe(core, args.arch)
-    if approval != (_sha(profile) + '\n').encode('ascii'):
+    if approval != vpn_windows_service.approval_bytes(_sha(profile), pin):
         raise VpnError('profile_mismatch')
     access, _ = vpn_profile_review.approved_default(profile, target='windows', ipv6_tcp=args.confirm_ipv6)
     # Go's canonical JSON encoder escapes these separators, unlike the Python export.
@@ -113,7 +115,7 @@ def _prepare(args, pin):
     with dist._local_archive(args.archive, pin) as archive, io.BytesIO() as unpacked:
         dist._unpack(archive, pin, unpacked)
         files = _files(args, pin, service, unpacked.getvalue(), device_bundle._read(args.profile, 65536),
-                       device_bundle._read(args.approval, 65))
+                       device_bundle._read(args.approval, _APPROVAL_LIMIT))
 
     def recheck():
         if before != snapshot():
@@ -127,7 +129,7 @@ def _verify(args, pin):
     folder = corporate_bundle.local_path(args.kit)
     names = _RUNTIME | {p.name for p in _LICENSES} | {'NOTICE.txt', 'SHA256SUMS'}
     before = device_bundle._inventory(folder, names)
-    approval = device_bundle._read(args.approval, 65)
+    approval = device_bundle._read(args.approval, _APPROVAL_LIMIT)
     if args.approval.samefile(folder / 'profile.sha256'):
         raise VpnError('external_approval_required')
     files = _files(args, pin, device_bundle._read(folder / 'service.exe', _SERVICE_LIMIT),
@@ -153,7 +155,8 @@ def _arguments(argv):
     prepare = commands.add_parser('prepare', help='write a new private folder', allow_abbrev=False)
     verify = commands.add_parser('verify', help='recheck a complete folder offline', allow_abbrev=False)
     for command in (prepare, verify):
-        command.add_argument('--arch', choices=_MACHINES, required=True)
+        command.add_argument('--arch', choices=_MACHINES, required=True,
+                             help='same target as the windows-service approval, including the x64 variant')
         command.add_argument('--service-sha256', required=True, help='independently approved service digest')
         command.add_argument('--confirm-ipv6', action='store_true',
                              help='require the exact IPv6 TCP export via the approved HTTPS proxy')
@@ -187,6 +190,7 @@ def main(argv=None):
         pin = next(iter(dist._pins('windows-' + args.arch).values()))
         files = (_prepare if args.operation == 'prepare' else _verify)(args, pin)
         print(json.dumps(dict(ok=True, operation=args.operation, arch=args.arch, core=pin.version,
+                              core_bytes=pin.size, core_sha256=pin.sha256,
                               checksums_sha256=_sha(files['SHA256SUMS']), installed=False, executed=False)))
         return 0
     except VpnError as error:

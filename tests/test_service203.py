@@ -106,6 +106,24 @@ class Handoff(unittest.TestCase):
         self.assertEqual(self.cli(*options,expected=2)['error'],'output_exists')
 
     @unittest.skipUnless(os.name=='posix','offline POSIX handoff')
+    def test_baseline_requires_explicit_review_of_the_exact_x64_core(self):
+        raw = self.render()
+        self.cli_args[-2] = 'arm64-compatible'
+        self.assertEqual(self.cli(expected=2)['error'], 'invalid_arguments')
+        self.cli_args[-2] = 'amd64'
+        standard = self.cli()
+        self.cli_args[-2] = 'amd64-compatible'
+        self.assertEqual(self.cli('--confirm', standard['confirmation'], expected=2)['error'], 'plan_changed')
+        plan = self.cli()
+        self.assertEqual(plan['arch'], 'amd64-compatible')
+        self.assertNotEqual(plan['core_sha256'], standard['core_sha256'])
+        self.assertEqual(plan['core_bytes'], 61241856)
+        self.assertTrue(self.cli('--confirm', plan['confirmation'])['written'])
+        self.assertEqual((self.output/'profile.sha256').read_bytes(),
+                         (hashlib.sha256(raw).hexdigest() + '\npwb-core-v1 windows-amd64-compatible '
+                          '61241856 ' + plan['core_sha256'] + '\n').encode())
+
+    @unittest.skipUnless(os.name=='posix','offline POSIX handoff')
     def test_refuse_another_os_extra_settings_or_an_unprotected_file(self):
         self.render(platform='linux')
         self.assertEqual(self.cli(expected=2)['error'],'invalid_default_tun')

@@ -504,10 +504,11 @@ def _parser():
                                   help='Prepare the approval digest for the administrator-installed Windows tunnel')
     service.add_argument('--profile', type=Path, required=True, help='Exact private Windows default-route export')
     service.add_argument('--output', type=Path, required=True, help='New approval directory')
-    service.add_argument('--arch', choices=('amd64', 'arm64'), required=True)
+    service.add_argument('--arch', choices=('amd64', 'arm64', 'amd64-compatible'), required=True,
+                         help='Choose amd64-compatible for baseline x64, arm64 for Windows on ARM')
     service.add_argument('--confirm-owner', action='store_true', required=True)
     service.add_argument('--confirm-ipv6', action='store_true', help='Require the reviewed IPv6 TCP profile')
-    service.add_argument('--confirm', help='Write only the approved digest, without credentials')
+    service.add_argument('--confirm', help='Write the approved profile and core receipt without credentials')
     mac = commands.add_parser('macos-service', allow_abbrev=False,
                               help='Check a macOS profile and prepare launchd files. Never installs or starts')
     mac.add_argument('--profile', type=Path, required=True, help='Exact macos-personal-default-tun.yaml')

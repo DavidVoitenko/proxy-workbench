@@ -21,23 +21,27 @@ control, cloud sync, support reports and public release artifacts.
 
 1. Follow [profile approval and service build](vpn-windows-service.md).
    Obtain the original Windows default-route export and **separately** the
-   reviewed `profile.sha256`. Compare its hash value through an independent
-   trusted channel. Preserve the 64 lowercase hex characters and one LF.
+   reviewed `profile.sha256`. Compare all lines through an independent
+   trusted channel. Preserve the 64 lowercase hex characters and LF on
+   the first line. Baseline x64 also requires the second line that
+   approves the exact core size and SHA-256.
 2. Obtain the current guard-capable `service.exe` for the target computer
    and the administrator-approved SHA-256 of those exact final bytes from
    an independent build record. Never derive the expected hash from the
    received EXE. The tool cannot identify the service version or establish
    publisher identity from a PE header.
 3. Bring the matching unmodified [pinned Mihomo ZIP](../proxy_workbench/vpn-cores.json).
-   Keep its exact release filename. Use `amd64` for Windows x64 or `arm64`
-   for Windows ARM64 throughout. The machine doing the preparation may
-   have a different architecture.
+   Keep its exact release filename. Use the same [Windows core choice](vpn-windows-service.md#choose-the-windows-core)
+   throughout. Set `$arch` to `amd64` for standard x64, `amd64-compatible`
+   for baseline x64 or `arm64` for Windows ARM64. The machine doing the
+   preparation may have a different architecture.
 
 ## Create and verify
 
 The PowerShell example uses absolute paths below an existing private
-folder. Set `$serviceHash` to the independently approved SHA-256. For ARM64
-change `$arch` and provide the matching inputs. Use an ordinary console.
+folder. Set `$serviceHash` to the independently approved SHA-256. For
+baseline x64 or ARM64 change `$arch` and provide the matching inputs.
+Both x64 choices use the native x64 service. Use an ordinary console.
 
 ```powershell
 $work = Join-Path $HOME 'TunnelReview'
@@ -74,7 +78,8 @@ revision, with the receiving paths and independently supplied approvals.
 python $tool verify @trusted --kit $kit
 ```
 
-Compare the two `checksums_sha256` values before installation. On any failure
+Compare both `core_bytes` and `core_sha256` to the reviewed preview and
+compare the two `checksums_sha256` values before installation. On any failure
 (exit code 2), stop and review the inputs. Do not edit the kit in place.
 Verification checks the exact file set, both PE32+ console images and their
 architecture, executable hashes, canonical Windows profile, approvals and

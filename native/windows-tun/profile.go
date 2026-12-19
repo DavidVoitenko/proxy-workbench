@@ -6,8 +6,10 @@ package main
 import (
 	"bytes"
 	"crypto/sha256"
+	"debug/pe"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"net/netip"
 	"strings"
 	"unicode/utf8"
@@ -136,17 +138,43 @@ type pin struct {
 }
 
 var cores = map[string]pin{
-	"amd64": {61185024, "ae3ac5ffb692123e0ab06a0a2620a73381d945a5222ed9c3a843038e0c203db0"},
-	"arm64": {55825920, "3e673a3fe151bc27648a04a48067512fc51cf2995703869d4d0ce4045b9a4d16"},
+	"amd64":            {61185024, "ae3ac5ffb692123e0ab06a0a2620a73381d945a5222ed9c3a843038e0c203db0"},
+	"amd64-compatible": {61241856, "c9fd94ddd922bbf0151d046f3b3db4f4be02da9f8bfc32cf288acde0cd507f27"},
+	"arm64":            {55825920, "3e673a3fe151bc27648a04a48067512fc51cf2995703869d4d0ce4045b9a4d16"},
+}
+
+// Never infer a native host from the executable's architecture under emulation.
+func approvedCore(arch string, native uint16, observed pin) bool {
+	switch {
+	case arch == "amd64" && native == pe.IMAGE_FILE_MACHINE_AMD64:
+		return observed == cores["amd64"] || observed == cores["amd64-compatible"]
+	case arch == "arm64" && native == pe.IMAGE_FILE_MACHINE_ARM64:
+		return observed == cores["arm64"]
+	default:
+		return false
+	}
 }
 
 const consentPrefix = "pwb-wfp-v1 "
+const approvalLimit = 256
 
 // The separate, versioned consent binds persistent filtering to these exact
 // bytes. Installing a new binary over a pre-guard profile never opts it in.
-func guardEndpoint(raw, receipt, consent []byte) (netip.AddrPort, bool) {
+func guardEndpoint(raw, receipt, consent []byte, core pin) (netip.AddrPort, bool) {
+	if string(consent) != consentPrefix+string(receipt) {
+		return netip.AddrPort{}, false
+	}
+	// Match vpn_windows_service.approval_bytes. The original one-line receipt
+	// authorizes only the standard build, including on an initial activation.
+	if core == cores["amd64-compatible"] {
+		suffix := []byte(fmt.Sprintf("pwb-core-v1 windows-amd64-compatible %d %s\n", core.Size, core.SHA256))
+		if !bytes.HasSuffix(receipt, suffix) {
+			return netip.AddrPort{}, false
+		}
+		receipt = bytes.TrimSuffix(receipt, suffix)
+	}
 	var p fields
-	if !approved(raw, receipt) || string(consent) != consentPrefix+string(receipt) || json.Unmarshal(raw, &p) != nil {
+	if !approved(raw, receipt) || json.Unmarshal(raw, &p) != nil {
 		return netip.AddrPort{}, false
 	}
 	target := p.Proxies[0]

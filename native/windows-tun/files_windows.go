@@ -95,6 +95,10 @@ func (l *locked) open(name string, dir bool) (*os.File, error) {
 	return file, nil
 }
 func (l *locked) verify() error {
+	var process, native uint16
+	if windows.IsWow64Process2(windows.CurrentProcess(), &process, &native) != nil || process != 0 {
+		return refused
+	}
 	base, err := windows.KnownFolderPath(windows.FOLDERID_ProgramFiles, 0)
 	if err != nil || len(filepath.VolumeName(base)) != 2 {
 		return refused
@@ -123,13 +127,11 @@ func (l *locked) verify() error {
 	if err != nil {
 		return err
 	}
-	expected, ok := cores[runtime.GOARCH]
-	if !ok {
-		return refused
-	}
+	limit := max(cores["amd64"].Size, cores["amd64-compatible"].Size, cores["arm64"].Size)
 	sum := sha256.New()
-	length, err := io.Copy(sum, io.LimitReader(core, expected.Size+1))
-	if err != nil || length != expected.Size || hex.EncodeToString(sum.Sum(nil)) != expected.SHA256 {
+	length, err := io.Copy(sum, io.LimitReader(core, limit+1))
+	observed := pin{length, hex.EncodeToString(sum.Sum(nil))}
+	if err != nil || !approvedCore(runtime.GOARCH, native, observed) {
 		return refused
 	}
 	profile, err := l.open("profile.json", false)
@@ -144,7 +146,7 @@ func (l *locked) verify() error {
 	if err != nil {
 		return err
 	}
-	receipt, err := io.ReadAll(io.LimitReader(digest, 66))
+	receipt, err := io.ReadAll(io.LimitReader(digest, approvalLimit+1))
 	if err != nil {
 		return refused
 	}
@@ -152,14 +154,15 @@ func (l *locked) verify() error {
 	if err != nil {
 		return refused
 	}
-	consent, err := io.ReadAll(io.LimitReader(marker, int64(len(consentPrefix)+66)))
+	consent, err := io.ReadAll(io.LimitReader(marker, int64(len(consentPrefix)+approvalLimit+1)))
 	if err != nil {
 		return refused
 	}
-	l.endpoint, ok = guardEndpoint(raw, receipt, consent)
+	var ok bool
+	l.endpoint, ok = guardEndpoint(raw, receipt, consent, observed)
 	if !ok {
 		return refused
 	}
-	l.identity = installationID(hex.EncodeToString(image.Sum(nil)), expected.SHA256, hash(raw))
+	l.identity = installationID(hex.EncodeToString(image.Sum(nil)), observed.SHA256, hash(raw))
 	return nil
 }

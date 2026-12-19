@@ -17,16 +17,44 @@ func TestConsentBindsToOneWindowsExport(t *testing.T) {
 		}
 		receipt := hash(raw) + "\n"
 		correct := consentPrefix + receipt
-		endpoint, ok := guardEndpoint(raw, []byte(receipt), []byte(correct))
+		endpoint, ok := guardEndpoint(raw, []byte(receipt), []byte(correct), cores["amd64"])
 		if !ok || endpoint.String() != "93.184.216.34:8443" {
 			t.Fatal(name, endpoint, ok)
 		}
 		for _, invalid := range []string{"", receipt, previous, correct + "\n", correct[:len(correct)-1], correct + "x"} {
-			if _, ok = guardEndpoint(raw, []byte(receipt), []byte(invalid)); ok {
+			if _, ok = guardEndpoint(raw, []byte(receipt), []byte(invalid), cores["amd64"]); ok {
 				t.Fatal("unapproved activation", name)
 			}
 		}
 		previous = correct
+	}
+}
+
+func TestGuardRequiresExactCoreApproval(t *testing.T) {
+	for _, name := range []string{"login", "ipv6"} {
+		raw, err := os.ReadFile("testdata/" + name + ".json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		regular := hash(raw) + "\n"
+		baseline := regular + "pwb-core-v1 windows-amd64-compatible 61241856 " + cores["amd64-compatible"].SHA256 + "\n"
+		for arch, core := range cores {
+			want := regular
+			if arch == "amd64-compatible" {
+				want = baseline
+			}
+			for _, receipt := range []string{regular, baseline, baseline + "\n", baseline[:len(baseline)-1],
+				regular + "pwb-core-v1 windows-amd64-compatible 61185024 " + cores["amd64-compatible"].SHA256 + "\n",
+				regular + "pwb-core-v1 windows-amd64-compatible 61241856 " + cores["amd64"].SHA256 + "\n",
+				regular + "pwb-core-v1 linux-amd64-compatible 61241856 " + cores["amd64-compatible"].SHA256 + "\n"} {
+				for _, consent := range []string{regular, baseline, receipt} {
+					_, ok := guardEndpoint(raw, []byte(receipt), []byte(consentPrefix+consent), core)
+					if ok != (receipt == want && consent == want) {
+						t.Fatal("wrong receipt or guard accepted", name, arch)
+					}
+				}
+			}
+		}
 	}
 }
 

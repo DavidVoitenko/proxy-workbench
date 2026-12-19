@@ -20,11 +20,32 @@ Use the external client workflow for [split routes](vpn-windows-status.md#export
 Export the Windows default route using [VPN setup](vpn-windows-status.md#export-a-personal-profile).
 Keep the original file private. The credential is readable in this file.
 The following steps use a source checkout, Python 3.13 or later and
-PowerShell. Specify absolute local paths on Windows. Set the target
-architecture to `amd64` or `arm64` according to the host running the service.
+PowerShell. Specify absolute local paths on Windows.
 
-Use the commands below unchanged for the profile that rejects IPv6. For
-the optional IPv6 TCP export, add `$options += '--confirm-ipv6'` **before**
+### Choose the Windows core
+
+Choose one value for `--arch` during approval and both private kit commands.
+Use that same value for `-Arch` during offline preflight.
+
+| Target Windows machine | Choice | Mihomo build |
+| --- | --- | --- |
+| x64 with x86-64-v3 support | `amd64` | Standard x64 |
+| x64 needing the baseline instruction set | `amd64-compatible` | x86-64-v1 |
+| ARM64, including a Desktop app running under x64 emulation | `arm64` | ARM64 |
+
+For baseline x64, change `'amd64'` to `'amd64-compatible'` in the
+examples below and set `$arch = 'amd64-compatible'` in the
+[private kit procedure](windows-tunnel-kit.md). Use
+`mihomo-windows-amd64-compatible-v1.19.35.zip` unchanged. The service and
+embedded Wintun DLL are still x64. Set `$env:GOAMD64 = 'v1'` before
+building the x64 service with the Go commands below. The service has
+no automatic CPU fallback. The per-user core selection cannot change
+the system service.
+
+### Review the profile
+
+For the profile that rejects IPv6, set the architecture as above. For
+the optional IPv6 TCP export, also add `$options += '--confirm-ipv6'` **before**
 the first invocation. Keep that option for the write. Review
 `ipv6_tcp=via_approved_https` and `direct_ipv6=false` in the preview.
 These describe the rules in the file. The digest check cannot repeat the
@@ -47,11 +68,20 @@ the core. After review, use its `confirmation` for the write.
 python -m proxy_workbench @options --confirm $confirmation
 ```
 
-The new private directory contains only `profile.sha256`. Keep its
-lowercase hex digest and single LF intact. Transfer the reviewed profile
-and its digest to the administrator securely. Compare the digest through
-an independent channel. The file protects against mismatches, and is
-not proof of the publisher's identity.
+The new private directory contains only `profile.sha256`. Its first line
+is the lowercase profile digest. For `amd64-compatible` it also contains
+a required second line with `pwb-core-v1 windows-amd64-compatible`, the
+core byte count and its SHA-256, separated by spaces. Preserve every
+line including its final LF. Transfer the reviewed profile and approval
+securely. Compare the entire approval through an independent channel.
+It detects mismatches and cannot establish publisher identity.
+
+Switching between the x64 builds requires a new approval, a new kit
+and a new guard approval even if the personal profile is unchanged.
+Check `core_bytes` and `core_sha256` against the preview when preparing
+and verifying the kit. For an existing installation, follow the
+[replacement procedure](#troubleshooting-and-removal) first. Never
+swap the executable in place.
 
 For the IPv6 TCP export, also pass `--confirm-ipv6` to **both** `prepare`
 and `verify` in the [private kit procedure](windows-tunnel-kit.md).
@@ -129,12 +159,14 @@ if ($LASTEXITCODE -ne 0) { throw 'Stop before installation' }
 ```
 
 Require exit code 0 and `preflight=ok` with the expected architecture for
-Windows, the service, Mihomo and embedded Wintun. The verifier obtains
+Windows, the service, Mihomo and embedded Wintun. A baseline kit reports
+`mihomo=amd64-compatible` and `amd64` for the other three. The verifier obtains
 the native OS architecture with `IsWow64Process2`, checks the complete kit
 and canonical profile, and compares the regenerated listing to the trusted
 hash. It checks the embedded Wintun DLL's PE32+ header and exact SHA-256
 inside the pinned Mihomo executable. Do not add a separate DLL. Repeat
-the review of both embedded images whenever the core pins change.
+the review of each embedded image whenever the core pins change,
+including the separate offset in the baseline build.
 
 On `preflight=blocked` (exit 2), stop at the first reported problem. Treat
 any other output or inability to run the script as an incomplete check.
@@ -181,7 +213,8 @@ before delegating any access.
    files, `service.exe`, `mihomo.exe`, `profile.json`, `profile.sha256`
    and `guard.approval`, as ordinary files without additional hard links.
    Check the resulting ownership and ACLs. The separate approval contains
-   `pwb-wfp-v1`, one space and the complete digest file including LF.
+   `pwb-wfp-v1`, one space and all bytes of `profile.sha256`, including
+   the second line for baseline x64.
    An older four-file installation cannot activate this service. Do not
    copy any DLL, writable working directory or previous approval.
 3. Independently compare both executable hashes and the exact profile
@@ -217,8 +250,9 @@ observed service and Desktop network state for at most 60 seconds. If the
 state changes, refresh the panel. Selecting another account in the export
 form does not change the installed profile.
 
-The service verifies the protected files, core digest, exact default-route
-structure and configuration syntax. It refuses to start over an existing
+The service verifies the native Windows architecture, protected files,
+approved core size and digest, exact default-route structure and
+configuration syntax. It refuses to start over an existing
 `pwbtun0`. It waits for the adapter and two route samples before reporting
 a running service. The core starts in a private [Windows job](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects)
 with a single-process limit and termination on last handle close.
@@ -448,8 +482,12 @@ before retiring its files. Revoke compromised credentials at the provider.
 ## What was verified
 
 On macOS ARM64 we cross-compiled x64 and ARM64 Windows service and test
-executables. The portable Go tests verified exact agreement with four
-Python exports including IPv6 TCP, rejected altered rules, DNS settings,
+executables. Both default and IPv6 TCP fixtures passed offline approval,
+kit preparation, verification and the embedded DLL check with the three
+pinned Windows ZIPs. Portable Go tests rejected mixed core sizes and
+hashes, host architecture mismatches and swapped x64 approvals. They
+verified exact agreement with four Python exports including IPv6 TCP,
+rejected altered rules, DNS settings,
 endpoints and receipts from the other mode, and exercised the
 readiness state machine. [Portable guard tests](../native/windows-tun/guard_test.go)
 checked approval binding, the rolling retry limit and teardown ordering.
