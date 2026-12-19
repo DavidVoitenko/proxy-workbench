@@ -432,11 +432,17 @@ Physical USB, SIM service and carrier behavior remain untested.
 
 ### Check with a temporary USB forward in Desktop
 
-This source-checkout option starts **off**. Use a regular macOS or Linux
-account, the running Desktop app and its own local data folder. The folder
-must be yours and other accounts must not have write access. Desktop and
-the CLI need the same account. On Windows or if the local profile cannot
-be verified, use the [CLI check](#check-with-a-temporary-usb-forward) or
+This source-checkout option starts **off**. Run Desktop and the CLI under
+the same ordinary macOS, Linux or Windows account. Open the full Desktop
+app with its own local data folder. The folder must be yours and other
+users must not have write access.
+
+On **Windows** use Python 3.13 or later and a regular PowerShell window.
+The profile, local AppData and platform-tools must be on fixed drives
+with file permissions. Desktop checks the owner and permissions of the
+profile and its instance lock. Shared profiles, junctions and mapped drives
+are refused. If the profile cannot be verified, use the
+[CLI check](#check-with-a-temporary-usb-forward) or
 [verify a manual forward](#verify-a-manual-forward-in-desktop).
 
 1. Complete [steps 1–2](#mobile-proxy-over-usb). Leave Android open with
@@ -452,6 +458,8 @@ be verified, use the [CLI check](#check-with-a-temporary-usb-forward) or
    you approved on the phone. These arguments can appear in process lists
    and shell history.
 
+   **macOS or Linux**
+
    ```sh
    proxy-workbench trusted-networks android-usb \
      --allow-desktop-once "/absolute/path/to/PROFILE" \
@@ -460,7 +468,23 @@ be verified, use the [CLI check](#check-with-a-temporary-usb-forward) or
      --confirm-forward --confirm-owned-service
    ```
 
-3. The command checks the file and prints a private 32-character
+   **Windows PowerShell**
+
+   Check three files against a trusted copy of the same platform-tools
+   release. Replace `EXE_SHA256`, `WINAPI_SHA256` and `WINUSBAPI_SHA256`
+   with the separate SHA-256 values for `adb.exe`, `AdbWinApi.dll` and
+   `AdbWinUsbApi.dll`, respectively. Keep the two DLLs beside `adb.exe`.
+   Use the actual profile path in place of `PROFILE`.
+
+   ```powershell
+   proxy-workbench trusted-networks android-usb `
+     --allow-desktop-once "PROFILE" --adb "C:\platform-tools\adb.exe" `
+     --adb-sha256 EXE_SHA256 --adb-winapi-sha256 WINAPI_SHA256 `
+     --adb-winusbapi-sha256 WINUSBAPI_SHA256 --serial SERIAL --phone-port PHONE_PORT `
+     --host HOSTNAME --address PUBLIC_IPV4 --confirm-forward --confirm-owned-service
+   ```
+
+3. The command verifies the files and prints a private 32-character
    `desktop_code`. It runs no ADB command and needs no phone password.
    In Desktop enter that code, the same hostname and IPv4, and the
    43-character password shown on Android. Keep both secrets out of logs
@@ -470,9 +494,12 @@ be verified, use the [CLI check](#check-with-a-temporary-usb-forward) or
    Then verify your service name and public IPv4 and approve **one**
    HTTPS `HEAD /` on port 443. Declining either prompt spends the reviewed
    code without starting ADB. A fresh code replaces the previous approval.
-   A restart, expired code or changed executable requires a fresh approval.
-5. The guard checks the SHA-256 again as it makes a private executable copy,
-   verifies the physical USB transport and allocates its own local port.
+   Restarting Desktop, letting a code expire or changing a tool file
+   requires a fresh approval.
+5. The guard verifies each SHA-256 again while making a private copy.
+   On Windows it copies only the three approved files and keeps them
+   locked against writes and removal while running ADB. It verifies
+   the physical USB transport and allocates its own local port.
    Desktop shows the HTTP result and elapsed time after cleanup. **Temporary
    forward removed** confirms removal. **Cancel** requests cancellation,
    which may arrive after the service received the request. Wait for
@@ -481,7 +508,7 @@ be verified, use the [CLI check](#check-with-a-temporary-usb-forward) or
 The local profile holds at most one encrypted approval in
 `.android-usb.once`. A successful review consumes it. An unused expired
 record may remain until replaced. Neither secret is saved in the profile.
-The page cannot choose the executable, serial or port. The check uses the
+The page cannot choose the executable, DLLs, serial or port. The check uses the
 [same pairing, TLS and redirect rules](#verify-a-forward-from-the-computer)
 as the CLI. There are no automatic checks or retries.
 
@@ -492,8 +519,12 @@ retry, recheck the cable, local ADB server, USB authorization, phone limits
 and service details. Use a new code and the current phone password.
 
 [Desktop tests](../tests/test_android_usb_desktop179.py) use Chrome, a
-simulated ADB executable and loopback TLS. They do not test physical USB,
-a real ADB server or carrier service.
+simulated ADB executable and loopback TLS. The
+[Windows tests](../tests/test_android_usb_windows180.py) exercise the
+CLI, Desktop and guard with simulated ADB responses and a loopback phone.
+The Windows file and permission checks were exercised in simulation only.
+The native Windows tests, physical USB, real Windows ADB and carrier
+service remain unverified.
 
 ### Verify a manual forward in Desktop
 

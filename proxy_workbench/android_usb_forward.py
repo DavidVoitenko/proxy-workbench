@@ -15,6 +15,8 @@ from types import SimpleNamespace
 from . import mobile_install, offline_kit, paths, vpn_distribution as files
 from .vpn_exits import VpnError
 
+WINDOWS = os.name == 'nt'
+
 
 def validate(adb, serial, confirmed):
     if not confirmed:
@@ -22,7 +24,7 @@ def validate(adb, serial, confirmed):
     if (not serial or not mobile_install._SERIAL.fullmatch(serial)
             or serial.startswith('emulator-') or '_adb-tls-' in serial):
         raise VpnError('invalid_usb_serial')
-    if not adb or not adb.is_absolute() or adb.name != ('adb.exe' if os.name == 'nt' else 'adb'):
+    if not adb or not adb.is_absolute() or adb.name != ('adb.exe' if WINDOWS else 'adb'):
         raise VpnError('invalid_tool_location')
 
 
@@ -97,8 +99,13 @@ def _verify(tools, device, local, owner):
 
 
 @contextmanager
-def _owned(args):
-    with offline_kit._errors('android_tools_unavailable'), tempfile.TemporaryDirectory(prefix='pwb-usb-') as tmp:
+def _tools(args):
+    if WINDOWS and getattr(args, 'adb_sha256', None) is not None:
+        from .android_usb_windows import staged
+        with staged(args) as (work, adb):
+            yield mobile_install._Tools(work, {'adb': adb})
+        return
+    with tempfile.TemporaryDirectory(prefix='pwb-usb-') as tmp:
         adb = files._local(args.adb)
         files._safe(adb.lstat(), private=False)
         if not os.access(adb, os.X_OK):
@@ -116,10 +123,18 @@ def _owned(args):
             adb = directory / 'adb'
         # Reuse the isolated runner and local server protocol check. No
         # inherited server address, password pipe, vendor keys or serial.
-        tools = mobile_install._Tools(Path(tmp).resolve(), {'adb': adb})
+        yield mobile_install._Tools(Path(tmp).resolve(), {'adb': adb})
+
+
+@contextmanager
+def _owned(args):
+    with offline_kit._errors('android_tools_unavailable'), _tools(args) as tools:
         device = _device(tools, args.serial)
         before = _forwards(tools)
         owner = args.serial, f'tcp:{args.phone_port}'
+        if WINDOWS and getattr(args, 'adb_sha256', None) is not None:
+            from .android_usb_approval import check_expiry
+            check_expiry(args.wall, args.mono)
         try:
             value = tools.target(device[0], 'forward', '--no-rebind', 'tcp:0', owner[1])
         except (OSError, VpnError):
@@ -127,7 +142,8 @@ def _owned(args):
             # from a table diff, which could belong to a concurrent client.
             raise VpnError('usb_forward_unconfirmed') from None
         local = f'tcp:{value}'
-        if not re.fullmatch('[1-9][0-9]{3,4}', value) or not 1024 <= int(value) <= 65535 or local in before:
+        if (not re.fullmatch('[1-9][0-9]{3,4}', value) or not 1024 <= int(value) <= 65535
+                or value == '5037' or local in before):
             raise VpnError('usb_forward_unconfirmed')
         # Never remove a forward for which ownership was not established.
         try:
@@ -155,12 +171,21 @@ def worker(argv):
             return 2
         try:
             raw = sys.stdin.buffer.readline(16384)
-            path, serial, port, digest = json.loads(raw)
+            request = json.loads(raw)
+            if type(request) is not list or len(request) != (9 if WINDOWS else 4):
+                return 2
+            path, serial, port, digest = request[:4]
             if (not raw.endswith(b'\n') or type(path) is not str or type(serial) is not str
                     or type(port) is not int or not 1024 <= port <= 65535
                     or type(digest) is not str or not re.fullmatch('[a-f0-9]{64}', digest)):
                 return 2
             args = SimpleNamespace(adb=Path(path), serial=serial, phone_port=port, adb_sha256=digest)
+            if WINDOWS:
+                api, usb, args.stamp, args.wall, args.mono = request[4:]
+                if (type(args.wall) is not int or type(args.mono) is not int or type(args.stamp) is not list
+                        or not all(type(pin) is str and re.fullmatch('[a-f0-9]{64}', pin) for pin in (api, usb))):
+                    return 2
+                args.dlls = (api, usb)
         except (ValueError, TypeError, RecursionError):
             return 2
     else:
@@ -174,6 +199,9 @@ def worker(argv):
     announced = False
     try:
         validate(args.adb, args.serial, True)
+        if WINDOWS and argv == ['--desktop-once']:
+            from .android_usb_approval import check_expiry
+            check_expiry(args.wall, args.mono)
         with _owned(args) as port:
             sys.stdout.buffer.write(f'{port}\n'.encode('ascii'))
             sys.stdout.buffer.flush()
@@ -194,7 +222,7 @@ def temporary(args):
     # SIGKILL during creation. It receives no password, hostname or service IP.
     validate(args.adb, args.serial, args.confirm_forward)
     options = (dict(creationflags=subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP)
-               if os.name == 'nt' else dict(start_new_session=True))
+               if WINDOWS else dict(start_new_session=True))
     if paths.FROZEN:
         command = [sys.executable, '--android-usb-guard']
         options['env'] = dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT='1')
@@ -204,7 +232,10 @@ def temporary(args):
         directory = paths.PACKAGE.parent
     if getattr(args, 'adb_sha256', None) is not None:
         command.append('--desktop-once')
-        request = json.dumps([str(args.adb), args.serial, args.phone_port, args.adb_sha256]).encode('ascii') + b'\n'
+        fields = [str(args.adb), args.serial, args.phone_port, args.adb_sha256]
+        if WINDOWS:
+            fields.extend([*args.dlls, args.stamp, args.wall, args.mono])
+        request = json.dumps(fields).encode('ascii') + b'\n'
     else:
         command.extend(['--confirm-forward', str(args.adb), args.serial, str(args.phone_port)])
         request = b'F'
