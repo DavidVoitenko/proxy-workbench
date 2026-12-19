@@ -420,6 +420,14 @@ def checked_url(config, index):
     return url
 
 
+class ResolutionFailure(local_failures.LocalFailureError):
+    """No DNS result, distinct from an address rejected by policy."""
+
+    def __init__(self, *, timed_out):
+        super().__init__('control_dns')
+        self.timed_out = timed_out
+
+
 def _lookup(host, timeout):
     """Bound the system resolver without changing the GUI's global socket timeout."""
     import queue
@@ -431,6 +439,8 @@ def _lookup(host, timeout):
     def resolve():
         try:
             rows = socket.getaddrinfo(host + '.', 443, type=socket.SOCK_STREAM, proto=socket.IPPROTO_TCP)
+        except TimeoutError:
+            rows = None
         except OSError:
             rows = ()
         result.put(rows)
@@ -439,10 +449,10 @@ def _lookup(host, timeout):
     try:
         return result.get(timeout=timeout)
     except queue.Empty:
-        return ()
+        return None
 
 
-async def _direct_status(url, address, limits, remaining, body):
+async def _direct_status(url, address, limits, remaining, body, *, trace=None):
     """Use one verified literal, preserving Host and TLS SNI. Read headers only by default."""
     import asyncio
     import httpx
@@ -453,6 +463,8 @@ async def _direct_status(url, address, limits, remaining, body):
     headers = merge_headers(limits.request_profile, {'Host': target.host, 'Connection': 'close'})
     request = httpx.Request('GET', target.copy_with(host=address), headers=headers,
                             extensions={'sni_hostname': target.host, 'timeout': {'connect': limits.connect_timeout_s}})
+    if trace is not None:
+        request.extensions['trace'] = trace
     status = None
     try:
         async with asyncio.timeout(min(remaining(), limits.per_check_timeout_s)), httpx.AsyncHTTPTransport(
@@ -482,7 +494,7 @@ def single_address(target, timeout):
     host = urlsplit(target['url']).hostname
     rows = _lookup(host, timeout)
     if not rows:
-        raise local_failures.LocalFailureError('control_dns')
+        raise ResolutionFailure(timed_out=rows is None)
     try:
         address = _public_address(rows)
         if address in FORBIDDEN_HOSTS or len({row[4][0] for row in rows}) != 1:

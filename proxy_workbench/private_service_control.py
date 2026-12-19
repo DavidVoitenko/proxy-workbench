@@ -26,6 +26,13 @@ from .route_policy import unique_fields
 _NAME = 'private_service_control_v1'
 _LIMIT = proxytool.TARGET_OUTAGE_WINDOW_S
 _CERTIFICATE = 'certificate_verification'
+_REQUEST_STAGES = {
+    'connection.connect_tcp': 'tcp',
+    'connection.start_tls': 'tls',
+    'http11.send_request_headers': 'send',
+    'http11.send_request_body': 'send',
+    'http11.receive_response_headers': 'headers',
+}
 
 
 def _selection(conn, folder, args, now):
@@ -82,6 +89,8 @@ def _validate(conn, folder, scope, job, config, period, report, rules, index):
     ])
     view = {'service': index + 1, 'paths': len(period.positions), 'failed_paths': len(period.failures[index]),
             'path_status': code, 'path_result': path_result}
+    if path_result == 'timeout':
+        view['path_stage'] = failure[2]
     return job, config, identity, until, view
 
 
@@ -110,13 +119,18 @@ def _receipt(conn, key):
     return value
 
 
-def _fact(identity, service, started, end=None, status=None, *, failure=None):
+def _fact(identity, service, started, end=None, status=None, *, failure=None, stage=None):
     observed = {'service': service, 'started': started, 'finished': end, 'status': status}
-    # Keep the original v1 binding for reservations, HTTP and unknown failures.
+    # Omit absent facts to preserve all original v1 bindings.
     if failure is not None:
         if failure not in (_CERTIFICATE, 'timeout') or end is None or status is not None:
             raise LocalFailureError('control_changed')
         observed['direct_result'] = failure
+    if stage is not None:
+        if (stage not in ('dns', *_REQUEST_STAGES.values()) or end is None or status is not None
+                or failure == _CERTIFICATE):
+            raise LocalFailureError('control_changed')
+        observed['direct_stage'] = stage
     return dict(observed, binding=jobrunner._sample_profile_digest([identity, observed]))
 
 
@@ -124,7 +138,7 @@ def _describe(selection, saved, now):
     job, _, identity, until, view = selection
     failure = saved.get('direct_result')
     if (saved != _fact(identity, view['service'], saved['started'], saved['finished'], saved['status'],
-                       failure=failure)
+                       failure=failure, stage=saved.get('direct_stage'))
             or not health._timestamp(saved['started']) or saved['started'] > now
             or not job.finished_at <= saved['started'] < until
             or saved['finished'] is None and saved['status'] is not None):
@@ -149,8 +163,14 @@ def _describe(selection, saved, now):
         direct, finding = 'http_error', 'same_response'
     else:
         direct, finding = 'http_error', 'different_response'
-    return dict(view, state='recorded', direct_result=direct, direct_status=status, finding=finding,
-                fresh=end is not None and now < until)
+    result = dict(view, state='recorded', direct_result=direct, direct_status=status, finding=finding,
+                  fresh=end is not None and now < until)
+    if direct == _CERTIFICATE:
+        # The existing certificate code already identifies TLS, including in older records.
+        result['direct_stage'] = 'tls'
+    elif 'direct_stage' in saved:
+        result['direct_stage'] = saved['direct_stage']
+    return result
 
 
 def comparison(conn, folder, scope, job, config, period, report, rules, now, *, desktop=False):
@@ -222,23 +242,27 @@ def attach_history(result, periods, comparisons, now, *, desktop=False):
     """Owner-only observations. Never add a vote to the proxy diagnosis."""
     if len(periods) < 2 or len(result['services']) < 2 or result['attempts_per_service'] < 2:
         return
-    unconfirmed = 'unconfirmed', None, 'unconfirmed'
+    unconfirmed = 'unconfirmed', None, 'unconfirmed', None
     for index, service in enumerate(result['services']):
         for group, numbers in _groups(periods, index):
             answers = {}
             for n in numbers:
                 view = comparisons.get(periods[-n])
                 if view and view['state'] == 'recorded' and view['service'] == index + 1:
-                    outcome = view['direct_result'], view['direct_status'], view['finding']
+                    outcome = view['direct_result'], view['direct_status'], view['finding'], view.get('direct_stage')
                 else:
                     outcome = unconfirmed
                 answers.setdefault(outcome, []).append(n)
             if len(numbers) == 1 and unconfirmed in answers:
                 continue
             deadline = min(min(periods[-n].first + _LIMIT, periods[-n].expires) for n in numbers)
-            group.update(jobs=len(numbers), historical=now >= deadline, outcomes=[
-                dict(direct_result=code, direct_status=status, finding=finding, count=len(ids), jobs=ids)
-                for (code, status, finding), ids in answers.items()])
+            outcomes = []
+            for (code, status, finding, stage), ids in answers.items():
+                row = dict(direct_result=code, direct_status=status, finding=finding, count=len(ids), jobs=ids)
+                if stage is not None:
+                    row['direct_stage'] = stage
+                outcomes.append(row)
+            group.update(jobs=len(numbers), historical=now >= deadline, outcomes=outcomes)
             if desktop:
                 group['fresh_ms'] = max(0, int((deadline - now) * 1000))
             service['history'].setdefault('direct_checks', []).append(group)
@@ -274,6 +298,32 @@ def _approve(conn, folder, args, now, expected=None):
     return selection
 
 
+def _request(url, address, limits, remaining):
+    # ConnectTimeout alone cannot distinguish the TCP and TLS handshakes.
+    # Retain only the operation name of a failed trace, never its payload.
+    stage = None
+
+    async def trace(event, info):
+        nonlocal stage
+        operation, _, state = event.rpartition('.')
+        if state == 'failed':
+            stage = _REQUEST_STAGES.get(operation)
+        elif operation in _REQUEST_STAGES and state == 'started':
+            # HTTP/1.1 may still receive a response after a write error.
+            stage = None
+
+    try:
+        status = _run(history._direct_status(url, address, limits, remaining, None, trace=trace))
+        return status, None, None
+    except (httpx.HTTPError, OSError) as exc:
+        if isinstance(exc, ssl.SSLCertVerificationError) or (
+                isinstance(exc, httpx.ConnectError)
+                and diagnostics._connect_tls_failure(exc) == ('tls', 'TLS_CERT_INVALID')):
+            return None, _CERTIFICATE, None
+        timeout = isinstance(exc, (TimeoutError, httpx.ConnectTimeout, httpx.ReadTimeout, httpx.WriteTimeout))
+        return None, 'timeout' if timeout else None, stage
+
+
 def _compare(folder, args, *, guard=None):
     with _write(folder) as conn:
         started, origin = time.time(), time.monotonic()
@@ -297,26 +347,21 @@ def _compare(folder, args, *, guard=None):
     # probes, fallback resolver, redirects or retry after ambiguous I/O.
     target = config['targets'][args.service - 1]
     limits = diagnostics.ControlLimits(max_redirects=0, request_profile=config['request_profile'])
-    address = history.single_address(target, min(remaining(), limits.connect_timeout_s))
-    with history.journal(folder) as conn:
-        _approve(conn, folder, args, time.time(), reserved)
-    remaining()
-    failure = None
     try:
-        status = _run(history._direct_status(target['url'], address, limits, remaining, None))
-    except (httpx.HTTPError, OSError) as exc:
-        status = None
-        if isinstance(exc, ssl.SSLCertVerificationError) or (
-                isinstance(exc, httpx.ConnectError)
-                and diagnostics._connect_tls_failure(exc) == ('tls', 'TLS_CERT_INVALID')):
-            failure = _CERTIFICATE
-        elif isinstance(exc, (TimeoutError, httpx.ConnectTimeout, httpx.ReadTimeout, httpx.WriteTimeout)):
-            failure = 'timeout'
+        address = history.single_address(target, min(remaining(), limits.connect_timeout_s))
+    except history.ResolutionFailure as exc:
+        remaining()
+        status, failure, stage = None, 'timeout' if exc.timed_out else None, 'dns'
+    else:
+        with history.journal(folder) as conn:
+            _approve(conn, folder, args, time.time(), reserved)
+        remaining()
+        status, failure, stage = _request(target['url'], address, limits, remaining)
     with _write(folder) as conn:
         remaining(dispatch=False)
         finished = time.time()
         actual = _approve(conn, folder, args, finished, reserved)
-        saved = _fact(identity, args.service, started, finished, status, failure=failure)
+        saved = _fact(identity, args.service, started, finished, status, failure=failure, stage=stage)
         result = _describe(actual, saved, finished)
         conn.execute('UPDATE checkpoint SET state_json=? WHERE job_id=? AND name=?',
                      (json.dumps(saved), job.id, _NAME))

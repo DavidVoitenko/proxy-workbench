@@ -914,6 +914,12 @@
   const digestLabel = (key, values) => uiLabel('digest.' + key, values);
   const serviceName = n => t('targetHealth.service', {number:fmt(n)});
   const privateLabel = (key, values) => uiLabel('privateDirect.' + key, values);
+  function directOutcome(info, label) {
+    if (!['timeout', 'no_response'].includes(info.direct_result)) return label;
+    const stages = {dns:'stageDns', tcp:'stageTcp', tls:'stageTls', send:'stageSend', headers:'stageHeaders'};
+    const key = Object.hasOwn(stages, info.direct_stage) ? stages[info.direct_stage] : 'stageUnknown';
+    return privateLabel(key) + ' · ' + label;
+  }
   function privateComparison(info, selection, started, current, refresh) {
     const section = node('section');
     section.dataset.privateComparison = info.state;
@@ -930,13 +936,14 @@
     const until = started + info.fresh_ms;
     section.append(node('h3', '', batchLabel('httpsSelected', {number:fmt(service)})),
       node('p', '', privateLabel('paths', {failed:fmt(failed_paths), total:fmt(paths)}) +
-        ' · ' + outcome(info.path_result, info.path_status)));
+        ' · ' + (info.path_stage ? t('diag.stage.' + info.path_stage) + ' · ' : '') +
+        outcome(info.path_result, info.path_status)));
     if (info.state === 'recorded') {
       if (info.finding === 'unconfirmed') {
         section.append(node('strong', '', privateLabel('unconfirmed')));
         return section;
       }
-      const direct = outcome(info.direct_result, info.direct_status);
+      const direct = directOutcome(info, outcome(info.direct_result, info.direct_status));
       section.append(node('strong', '', privateLabel('saved') + ' · ' + direct));
       const advice = {
         direct_passed:privateLabel('passed'), same_response:privateLabel('same'),
@@ -1235,7 +1242,7 @@
         block.append(node('details', '', node('summary', '', batchLabel('planSelected')), numbers(failed_items)));
       const list = node('ul');
       for (const row of outcomes) {
-        const label = outcome(row.direct_result, row.direct_status);
+        const label = directOutcome(row, outcome(row.direct_result, row.direct_status));
         const item = node('li', '', node('strong', '', label + ' × ' + fmt(row.count)), ' · ',
           privateLabel('jobList', {jobs:numbers(row.jobs)}));
         if (row.finding === 'direct_limited') item.append(' · ', t('targetHealth.tip.rate_limit'));
