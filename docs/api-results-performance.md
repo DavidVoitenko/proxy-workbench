@@ -88,6 +88,62 @@ Run `python -B -m unittest tests.test_publication_replace177 tests.test_ranked_c
 for four simultaneous clients, a complete replacement, sparse changes,
 expiry, malformed attempts, a damaged companion file and its repair.
 
+#### Different measurements on each row
+
+**After 3.2.0, from source.** The API now starts each public record with
+a copy of the ordered fields and their immutable defaults. This avoids
+growing a dictionary for each address. Each record gets its own source
+list. Rows can share the names of known protocols without caching
+arbitrary protocol strings. Equal nonzero integer counts of passes and
+checks give an exact uptime of 1.0. Other ratios still use four-place
+rounding. The reader keeps the previous two clock inputs separately
+during the pass. Manifest
+verification, eligibility, the time policy and the response fields are
+unchanged. No client or publication changes are needed.
+
+Against `9cddf45a`, building the public records alone took **42.23 ms**
+of CPU instead of **63.64 ms** for 30,000 different measurements. This
+used already decoded records and clock decisions, four pairs of fresh
+processes and five passes each after warm-up. The local readers produced
+the same checksum of all public records in order and all eligibility bits.
+
+The table covers the first `GET /proxies?country=DE&limit=16` after
+each pointer switch. CPU measures the server thread in `Exports._view`.
+HTTP includes receiving the body. RSS is the process high-water mark
+after the last switch. Each process ran one loopback client and server
+on macOS ARM64 with CPython 3.14.10. Three pairs of processes per input took
+turns going first at every switch. Each read the initial publication and
+switched ten times. Times are medians over 30 switches per version per input.
+All 99 pairs of response bodies matched by checksum, including startup.
+
+| Input | CPU before, ms | CPU after, ms | HTTP before, ms | HTTP after, ms | Peak RSS before, MiB | Peak RSS after, MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 30,000 new addresses, individual times | 260.08 | 238.60 | 272.77 | 249.79 | 148.42 | 147.67 |
+| 30 new addresses, individual times | 75.00 | 72.68 | 82.42 | 80.26 | 148.42 | 147.73 |
+| 30,000 new addresses, repeated measurements | 149.28 | 130.08 | 157.66 | 140.72 | 115.02 | 113.06 |
+
+Load on this host varied considerably. A separate comparison grouped
+five switches together before running the other version. With six pairs
+of processes per input, full replacements with individual times took
+312.35 to 322.78 ms of CPU and 327.46 to 339.00 ms over HTTP. Sparse
+updates took 88.17 to 90.31 ms over HTTP. Repeated measurements took
+189.37 to 183.39 ms. All 108 response pairs matched. The improvement in
+projection alone does not guarantee a faster request under every load.
+
+To reproduce, start with the two sets of 30,000 measurements from
+[`benchmark_api_soak.py`](../packaging/benchmark_api_soak.py) above. Fix
+publication time at 1800000000 and the request clock 60 seconds later.
+For individual times, pass `age=10+i/1000` and `latency=10.0+i%227`
+to `ws.measurement` for zero-based row `i`. Add
+`source_keys=[f'feed-{i%41}', f'other-{i%23}']` and
+`provider={'name': f'{prefix}-{i}', 'region': {'code': i%53}}`.
+For the sparse input, change the prefix only at multiples of 1,000.
+Save both pointers and alternate them by atomic replacement.
+
+Run `python -B -m unittest tests.test_publication_projection179 tests.test_ranked_chunks170 tests.test_snapshot_reload160 tests.test_api_expiry_windows`
+for both GET routes, field order, source ownership, malformed history,
+scope, expiration and clock rollback.
+
 ### Reissuing the same measurements
 
 **After 3.2.0, from source.** When two consecutive publications have
