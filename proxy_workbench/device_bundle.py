@@ -68,6 +68,9 @@ def _parser():
                         help='with --server-data, specify the server minimum for each program (mihomo, sing-box or hiddify-core)')
     parser.add_argument('--confirm-client-check', action='store_true',
                         help='allow pinned local programs to check private profiles offline, even in preview')
+    parser.add_argument('--client-cache-mib', action='append', metavar='MIB',
+                        help='cap verified executable bytes for offline matrices and rechecks '
+                             f'(0–{device_bundle_check.MAX_CACHE_MIB} MiB, 0 streams SHA-256, default automatic)')
     parser.add_argument('--require-client-matrix', action='store_true',
                         help='require at least two distinct pinned client releases against one server policy '
                              'and fail even preview if any client cannot pass')
@@ -714,12 +717,12 @@ def _approved_profiles(raw, digest):
 
 
 def _scan(folder, names):
-    from . import offline_kit, workspace_transfer
+    from . import offline_kit, workspace_guard
 
     info = corporate_bundle.local_path(folder).lstat()
     vpn_distribution._safe(info, directory=True)
     files, unexpected = offline_kit._inventory(folder, names)
-    return workspace_transfer._stat_stamp(info), files, unexpected
+    return workspace_guard._stat_stamp(info), files, unexpected
 
 
 def _inventory(folder, names):
@@ -1475,9 +1478,17 @@ def _bundle(args):
     with ExitStack() as resources:
         args.snapshots = None
         # Saved manifests can require the matrix even without the CLI flag.
-        if ((args.require_client_matrix or args.recheck or args.recheck_bundle)
-                and not (args.confirm_loopback_check or args.running_server)):
-            args.snapshots = device_bundle_check.BinarySnapshots(resources)
+        offline = ((args.require_client_matrix or args.recheck or args.recheck_bundle)
+                   and not (args.confirm_loopback_check or args.running_server))
+        limit = device_bundle_check.MAX_CACHE_MIB
+        if args.client_cache_mib is not None:
+            values = args.client_cache_mib
+            if (not offline or len(values) != 1 or not re.fullmatch('[0-9]{1,3}', values[0])
+                    or int(values[0]) > limit):
+                raise VpnError('invalid_arguments')
+            limit = int(values[0])
+        if offline and limit:
+            args.snapshots = device_bundle_check.BinarySnapshots(resources, limit)
         return _run_bundle(args)
 
 

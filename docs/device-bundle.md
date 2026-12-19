@@ -560,12 +560,6 @@ It runs the version probe in a fresh directory, checks the executable again
 and only then supplies a profile if needed. A confirmed write starts over.
 Keep the original programs in place until the command finishes.
 
-Workbench retains up to 144 MiB of executable bytes per command. Programs
-that exceed the remaining budget and hard-linked originals use fresh
-copies and streaming SHA-256 checks. Tests with a running server or
-temporary loopback pair keep their separate copies. The installed server
-core still undergoes its independent manifest checks.
-
 Keep the flag for the confirmed write. With `--with-manifest`, the
 trusted manifest carries `client_matrix_required` into rechecks and
 reissues automatically. An installed-core matrix still needs
@@ -573,6 +567,37 @@ reissues automatically. An installed-core matrix still needs
 release give `duplicate_client` even if each file passes individually.
 Older Workbench versions may reject these manifests. You can add the
 flag when reissuing an older bundle to require it for the new one.
+
+### Limit memory for offline checks
+
+On a small machine, add `--client-cache-mib 0` to the offline matrix
+command above to use fresh copies and streaming SHA-256 throughout.
+For a smaller cache, use a whole number of MiB from 1 through 144, for
+example `--client-cache-mib 64`. The setting applies to one command.
+Repeat it on the confirmed write if you want the same limit. Changing
+the limit preserves the approval and manifest.
+
+Use the option once with an offline `--require-client-matrix` export,
+`--recheck` or `--recheck-bundle`, including reissues. Other uses,
+including `--verify-files`, a running server or a temporary loopback
+pair, return `invalid_arguments`. Those modes have no executable cache.
+
+By default, Workbench retains up to 144 MiB of verified executable
+bytes across all clients and the installed core. It also caps retention
+at one quarter of estimated available memory, even with an explicit
+limit. On Linux this estimate includes readable cgroup v2 limits up the
+parent chain and a finite process address-space limit. Workbench samples
+once when checking the first eligible executable. If the estimate is
+unavailable, it streams. The cap covers only retained executable bytes.
+Allow additional memory for Workbench, each validator and the OS.
+
+Hard-linked originals and programs that exceed the remaining budget
+use fresh copies and full streaming hashes. If memory allocation fails
+during capture or comparison, Workbench drops the retained blocks and
+restarts the interrupted check from byte zero with streaming SHA-256.
+It still verifies the original and the private copy before reuse.
+A mismatch stops that check. The installed core keeps its independent
+manifest checks. See [measurements for two clients](#offline-matrix-work-per-command).
 
 ### Approve individual URI omissions
 
@@ -1153,6 +1178,21 @@ runs. With reuse, direct comparisons account for 906,255,964 of those
 bytes. These are application reads. Physical disk traffic depends on the
 operating system. The Linux timings above predate this change. Performance
 under emulation remains unmeasured with reuse.
+
+A later macOS ARM64 run measured the same five operations in fresh CLI
+processes using the same two releases. The table shows the median elapsed
+time and median peak resident size reported across the five commands.
+The run used a synthetic profile and the ordinary offline sandbox.
+
+| Client cache setting | Median peak RSS | Median elapsed time |
+| --- | ---: | ---: |
+| Automatic, both validators fit | 203 MiB | 2.74 s |
+| `--client-cache-mib 64`, only Mihomo fit | 121 MiB | 3.39 s |
+| `--client-cache-mib 0`, streaming | 65 MiB | 3.74 s |
+
+All modes produced matching files at reissue. These local measurements
+include CLI startup. They do not predict peak memory for an entire
+container with child processes or measure network speed.
 
 ## Reissue several bundles together
 
