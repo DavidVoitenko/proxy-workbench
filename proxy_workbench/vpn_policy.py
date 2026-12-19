@@ -469,10 +469,13 @@ class _Parser(argparse.ArgumentParser):
 
 
 def _parser():
+    from .vpn_linux_guard import SYSTEMD_ARCHES
     parser = _Parser(prog='python -m proxy_workbench.vpn_policy', description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True)
     linux = commands.add_parser('linux-status', allow_abbrev=False,
                                 help='Read Linux units, interface and route status without sending network traffic')
+    linux.add_argument('--arch', choices=SYSTEMD_ARCHES,
+                       help='Require the installed Linux service binary to match this build and host')
     linux.add_argument('--home', action='store_true',
                        help='Require the active dedicated home forwarding service')
     linux.add_argument('--verify-firewall', action='store_true',
@@ -527,7 +530,7 @@ def _parser():
                        help='I control this profile and exit. Installing these rules affects every local user')
     guard.add_argument('--confirm-ipv6', action='store_true',
                        help='Require the Linux IPv6 TCP profile reviewed with this HTTPS exit. No direct IPv6')
-    guard.add_argument('--systemd', choices=('arm64', 'amd64'),
+    guard.add_argument('--systemd', '--arch', choices=SYSTEMD_ARCHES, action='append',
                        help='Also prepare systemd units for a dedicated Linux UID and GID with the same number')
     guard.add_argument('--always-on', action='store_true',
                        help='Prepare the guard for startup before network setup. Requires --systemd and '
@@ -620,8 +623,11 @@ def main(argv=None):
             return 0
         if args.command == 'linux-guard':
             from . import vpn_linux_guard
+            if args.systemd and len(args.systemd) != 1:
+                raise VpnError('invalid_arguments')
             plan = vpn_linux_guard.plan(args.profile, args.output, args.core_uid,
-                                        confirm_owner=args.confirm_owner, confirm=args.confirm, systemd=args.systemd,
+                                        confirm_owner=args.confirm_owner, confirm=args.confirm,
+                                        systemd=args.systemd[0] if args.systemd else None,
                                         always_on=args.always_on, confirm_network_loss=args.confirm_network_loss,
                                         home_link=args.home_link, home_address=args.home_address,
                                         home_clients=args.home_client, confirm_home=args.confirm_home,

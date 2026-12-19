@@ -87,7 +87,8 @@ running as that UID.
 
 Run this example as the profile owner in a local private directory with
 mode 0700. Set `TUN_UID` to the dedicated service UID and select the target
-architecture (`arm64` or `amd64`). Choose a new output directory.
+architecture (`arm64`, `amd64` or [`amd64-compatible`](#older-x86-64-linux-hosts)).
+Choose a new output directory.
 
 ```sh
 umask 077
@@ -127,8 +128,53 @@ The preview writes nothing. The second command rechecks the input and creates
 the complete directory without replacing an earlier one. Neither runs nftables.
 The report and configuration hashes are private. The generated pair contains
 no login or password. It does contain the exit address. Protect the whole
-directory. Omitting `--systemd` produces only `enable.nft` and `remove.nft`
-for administrators managing the lifecycle separately.
+directory. Use either `--systemd` or its alias `--arch` once. Omitting both
+produces only `enable.nft` and `remove.nft` for administrators managing
+the lifecycle separately.
+
+### Older x86-64 Linux hosts
+
+**After 3.2.0, from source.** If the destination uses an older x86-64
+CPU without the standard build's x86-64-v3 features, request the
+x86-64-v1 build explicitly. Replace `--systemd arm64` in the example
+above with `--arch amd64-compatible` for both preview and confirmation.
+The destination can differ from the computer preparing the files.
+Use `arm64` on ARM. There is no automatic switch between builds.
+
+1. Check `systemd: amd64-compatible` and `service_binary` in the preview.
+   Verify the separately obtained archive against `archive_sha256` and
+   the decompressed executable against `sha256` and `size`. These values
+   come from `compatible → linux-amd64-compatible` in the
+   [core manifest](../proxy_workbench/vpn-cores.json). The digest under
+   `sha256["core.sha256"]` covers the checksum file itself.
+2. Confirm that preview and follow [administrator installation](#administrator-installation).
+   The compatible unit requires x86-64 and uses `/usr/bin/grep` to check
+   for its exact digest in `core.sha256` before verifying all listed files. Recovery
+   rechecks the same installation and checksums before restarting.
+   To change builds, stop the tunnel, prepare a fresh pair with a new
+   confirmation and install the matching set. Keep the guard procedure
+   unchanged. Desktop's **Start installed tunnel** uses that system unit.
+   `vpn --inventory` describes the separate core in your user account.
+3. On the destination, run the following as an ordinary user.
+
+   ```sh
+   proxy-workbench vpn-policy linux-status --arch amd64-compatible
+   ```
+
+   Look for `service_binary.result` equal to `matched`, `platform` equal
+   to `linux-amd64` and `cpu` equal to `compatible`. This checks the
+   architecture, protected path, permissions and exact bytes of the
+   installed file against the current Workbench manifest. It cannot
+   identify a previously launched process or prove CPU feature support.
+   A stopped tunnel still reports `ready: false`. A different host or
+   binary fails the check. Without `--arch`, status skips this file check.
+
+The [recovery wait](vpn-linux-status.md) accepts the same `--arch` option.
+It checks the executable on both candidate success readings and reports
+`service_binary_failed` if either fails. A timeout before the routes and
+guard recover may produce no executable report. The [offline tests](../tests/test_linuxcpu184.py)
+simulate systemd, the recovery supervisor and Desktop actions without
+changing host routes.
 
 ## Recover after a network change
 

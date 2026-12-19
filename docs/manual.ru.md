@@ -540,6 +540,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 **После 3.2.0, в исходниках.** На [Windows x64](vpn-windows-service.md#choose-the-windows-core) выберите `--arch amd64-compatible` при одобрении, подготовке и проверке комплекта службы. В PowerShell укажите `-Arch amd64-compatible`. Для смены варианта нужно новое одобрение.
 
+**После 3.2.0, в исходниках.** На [старой машине Linux x86‑64](vpn-linux-tun.md#older-x86-64-linux-hosts) добавьте `--arch amd64-compatible` при подготовке комплекта через `vpn-policy linux-guard`. Для сверки установленного файла укажите ту же архитектуру в `vpn-policy linux-status`.
+
 **После 3.2.0, в исходниках.** На Mac с чипом M используйте ядро ARM64 даже под Rosetta. [Помощник проверяет ту же архитектуру](vpn-helper.md#check-the-installed-core). Если `vpn --inventory` сообщает о прежнем выборе Intel, [перейдите на родное ядро](vpn-distribution.md#move-a-previous-intel-selection-to-apple-silicon) командой `vpn --data DIR --move-from-intel ARCHIVE`. Перед запуском Desktop проверьте статус.
 
 **После 3.2.0, в исходниках.** Для действующей подписки sing-box в macOS 26 и новее или Linux (ARM64 и x86-64) [установите утверждённое ядро локально](vpn-subscription.md#check-the-installed-sing-box-core-from-desktop). Выберите «Сверить установленный sing-box». Перед закреплением версии подтвердите офлайн-проверку всего профиля. Если устройство только что получило профиль, Desktop на каждом этапе ждёт освобождения журнала до 100 мс. Если приложение всё ещё занято, обновите список устройств и повторите сверку.
