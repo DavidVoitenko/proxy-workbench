@@ -9,7 +9,7 @@ import (
 )
 
 func TestWindowsExport(t *testing.T) {
-	for _, name := range []string{"login", "public", "unicode"} {
+	for _, name := range []string{"login", "ipv6", "public", "unicode"} {
 		raw, err := os.ReadFile("testdata/" + name + ".json")
 		if err != nil {
 			t.Fatal(err)
@@ -30,6 +30,9 @@ func TestWindowsExport(t *testing.T) {
 			{"93.184.216.35", "192.168.10.1"},
 			{"skip-cert-verify\":false", "skip-cert-verify\":true"},
 			{"MATCH,REJECT", "MATCH,DIRECT"},
+			{"NETWORK,UDP,REJECT", "NETWORK,UDP,Personal"},
+			{"DST-PORT,53,REJECT", "DST-PORT,53,Personal"},
+			{"IP-CIDR6,::/0,REJECT", "IP-CIDR6,::/0,Personal"},
 			{"strict-route\":true", "strict-route\":false"},
 			{"auto-detect-interface\":true", "auto-detect-interface\":true,\"dns-hijack\":[]"},
 			{"allow-lan\":false", "allow-lan\":true,\"allow-lan\":false"},
@@ -40,6 +43,37 @@ func TestWindowsExport(t *testing.T) {
 			if bytes.Equal(bad, raw) || approved(bad, []byte(hash(bad)+"\n")) {
 				t.Fatal("unsafe profile mutation", edit[0])
 			}
+		}
+	}
+}
+
+func TestIPv6ExportRequiresExactDNSRulesAndDigest(t *testing.T) {
+	raw, err := os.ReadFile("testdata/ipv6.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacy, err := os.ReadFile("testdata/login.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if approved(raw, []byte(hash(legacy)+"\n")) || approved(legacy, []byte(hash(raw)+"\n")) {
+		t.Fatal("receipt from the other mode accepted")
+	}
+	for _, edit := range [][2]string{
+		{`"ipv6":true`, `"ipv6":false`},
+		{`"ipv6":true`, `"ipv6":false,"ipv6":true`},
+		{`"fake-ip-range6":"fdfe:dcba:9876::1/64",`, ""},
+		{"fdfe:dcba:9876::1/64", "fdfe:dcba:9876::1/48"},
+		{"2000::/3", "::/0"},
+		{"2000::/3,no-resolve", "2000::/3"},
+		{"AND,((NETWORK,TCP)", "AND,((NETWORK,UDP)"},
+		{"no-resolve)),Personal", "no-resolve)),DIRECT"},
+		{`"AND,((NETWORK,TCP),(IP-CIDR6,2000::/3,no-resolve)),Personal",`, ""},
+		{"fixture", `escaped\u2028separator`},
+	} {
+		bad := bytes.Replace(raw, []byte(edit[0]), []byte(edit[1]), 1)
+		if bytes.Equal(raw, bad) || approved(bad, []byte(hash(bad)+"\n")) {
+			t.Fatal("unsafe IPv6 profile mutation", edit[0])
 		}
 	}
 }

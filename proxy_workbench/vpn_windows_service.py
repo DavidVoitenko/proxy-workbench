@@ -28,7 +28,7 @@ _RIGHTS = {'status':0, 'start':0x10, 'stop':0x20}
 _STATE = {1:'stopped', 2:'transition', 3:'transition', 4:'active'}
 
 
-def prepare(profile, output, arch, *, confirm_owner=False, confirm=None):
+def prepare(profile, output, arch, *, confirm_owner=False, confirm_ipv6=False, confirm=None):
     """Produce only the digest of the already exported private Windows profile."""
     if confirm_owner is not True:
         raise VpnError('confirmation_required')
@@ -40,7 +40,7 @@ def prepare(profile, output, arch, *, confirm_owner=False, confirm=None):
         _local_paths(output, profile)
     dest, parent = device_bundle._destination(output)
     raw = device_bundle._read(profile, 65536)
-    exit_, _ = vpn_profile_review.approved_default(raw, target='windows')
+    exit_, _ = vpn_profile_review.approved_default(raw, target='windows', ipv6_tcp=confirm_ipv6)
     for text in (exit_.entry.username, exit_.entry.password):
         if text and ('\u2028' in text or '\u2029' in text):
             raise VpnError('unsupported_credentials')
@@ -50,6 +50,8 @@ def prepare(profile, output, arch, *, confirm_owner=False, confirm=None):
                 profile_sha256=digest, contains_credentials=exit_.entry.password is not None,
                 persistent_guard_required=True, network_loss_possible=True,
                 installed=False, applied=False, protection_verified=False)
+    if confirm_ipv6:
+        info.update(ipv6_tcp='via_approved_https', direct_ipv6=False, udp='blocked_except_intercepted_dns')
     scope = ['windows-tun-handoff-v1',info,str(Path(profile).absolute()),str(dest),parent.st_dev,parent.st_ino]
     token = hashlib.sha256(json.dumps(scope, sort_keys=True).encode()).hexdigest()
     if confirm is None:

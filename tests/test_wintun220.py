@@ -62,7 +62,7 @@ class Preflight(unittest.TestCase):
         self.adapter = self.enterContext(patch.object(probe.ip, '_adapter', return_value=probe.ip._Link('missing')))
         self.route = self.enterContext(patch.object(probe.ip, '_route', return_value=8))
 
-    def fixture(self, arch='amd64'):
+    def fixture(self, arch='amd64', *, ipv6=False):
         self.native.return_value = arch
         machine = command._MACHINES[arch]
         dll = wintun(machine)
@@ -72,11 +72,11 @@ class Preflight(unittest.TestCase):
         pin = SimpleNamespace(version='v1.2.3', target='windows-' + arch, size=len(core), sha256=sha(core),
                               archive='test.zip', archive_sha256='f'*64)
         self.pins.return_value = {pin.version: pin}
-        raw = (HERE / 'testdata/login.json').read_bytes()
+        raw = (HERE / 'testdata' / ('ipv6.json' if ipv6 else 'login.json')).read_bytes()
         receipt = (sha(raw) + '\n').encode()
         self.approval.write_bytes(receipt)
         self.approval.chmod(0o600)
-        files = command._files(SimpleNamespace(arch=arch, service_sha256=sha(service)),
+        files = command._files(SimpleNamespace(arch=arch, service_sha256=sha(service), confirm_ipv6=ipv6),
                                pin, service, core, raw, receipt)
         for name, data in files.items():
             target = self.kit / name
@@ -103,6 +103,21 @@ class Preflight(unittest.TestCase):
             self.paths.assert_called_with(self.kit, self.approval)
             self.api.OpenServiceW.assert_called_with(42, 'ProxyWorkbenchTunnel', 4)
             self.api.CloseServiceHandle.assert_called_with(42)
+
+    def test_preflight_requires_matching_ipv6_choice_before_host_queries(self):
+        self.fixture()
+        self.args.append('--confirm-ipv6')
+        self.run_check('invalid_default_tun')
+        for arch in ('amd64', 'arm64'):
+            self.fixture(arch, ipv6=True)
+            self.api.OpenSCManagerW.reset_mock()
+            self.run_check('invalid_default_tun')
+            self.args.append('--confirm-ipv')
+            self.run_check('preflight_unavailable')
+            self.api.OpenSCManagerW.assert_not_called()
+            self.args[-1] = '--confirm-ipv6'
+            self.run_check()
+            self.api.OpenSCManagerW.assert_called_once()
 
     def test_no_arch_fallback_or_unsafe_paths(self):
         self.fixture()

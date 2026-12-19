@@ -10,7 +10,7 @@ import (
 
 func TestConsentBindsToOneWindowsExport(t *testing.T) {
 	var previous string
-	for _, name := range []string{"login", "public", "unicode"} {
+	for _, name := range []string{"login", "ipv6", "public", "unicode"} {
 		raw, err := os.ReadFile("testdata/" + name + ".json")
 		if err != nil {
 			t.Fatal(err)

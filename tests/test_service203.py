@@ -29,9 +29,11 @@ class Handoff(unittest.TestCase):
         self.cli_args = ['vpn-policy','windows-service','--profile',str(self.input),'--output',str(self.output),
                          '--arch','arm64','--confirm-owner']
 
-    def render(self,auth='user:fixture@',platform='windows'):
+    def render(self,auth='user:fixture@',platform='windows', *, ipv6=False):
         endpoint = parse_exit('https://' + auth + '93.184.216.34:8443',source=Source.OWNER_APPROVED)
-        raw = vpn_core.default_route_document([endpoint], '93.184.216.35', target=platform).to_bytes()
+        if ipv6:
+            endpoint = endpoint.confirmed(ipv6=True)
+        raw = vpn_core.default_route_document([endpoint], '93.184.216.35', target=platform, ipv6_tcp=ipv6).to_bytes()
         self.input.write_bytes(raw)
         self.input.chmod(0o600)
         return raw
@@ -49,6 +51,35 @@ class Handoff(unittest.TestCase):
         folder = Path(__file__).resolve().parents[1]/'native'/'windows-tun'/'testdata'
         for name,auth in [('login','user:fixture@'),('public',''),('unicode','test-user:пароль%26%3C%3E@')]:
             self.assertEqual((folder/(name+'.json')).read_bytes(),self.render(auth))
+        self.assertEqual((folder/'ipv6.json').read_bytes(), self.render(ipv6=True))
+
+    @unittest.skipUnless(os.name=='posix','offline POSIX handoff')
+    def test_ipv6_requires_matching_owner_choice_and_fresh_digest(self):
+        for arch in ('amd64', 'arm64'):
+            with self.subTest(arch=arch):
+                self.cli_args[-2] = arch
+                self.output = self.home/arch
+                self.cli_args[self.cli_args.index('--output')+1] = str(self.output)
+                self.render()
+                old = self.cli()
+                self.assertEqual(self.cli('--confirm-ipv6', expected=2)['error'], 'invalid_default_tun')
+                raw = self.render(ipv6=True)
+                self.assertEqual(self.cli(expected=2)['error'], 'invalid_default_tun')
+                plan = self.cli('--confirm-ipv6')
+                self.assertEqual(plan['ipv6_tcp'], 'via_approved_https')
+                self.assertFalse(plan['direct_ipv6'] or plan['protection_verified'])
+                self.assertTrue(plan['persistent_guard_required'] and plan['network_loss_possible'])
+                self.assertEqual(self.cli('--confirm-ipv6', '--confirm', old['confirmation'], expected=2)['error'],
+                                 'plan_changed')
+                options = ('--confirm', plan['confirmation'])
+                self.assertEqual(self.cli(*options, expected=2)['error'], 'invalid_default_tun')
+                self.input.write_bytes(raw.replace(b'2000::/3', b'::/0'))
+                self.assertEqual(self.cli('--confirm-ipv6', *options, expected=2)['error'], 'invalid_default_tun')
+                self.assertFalse(self.output.exists())
+                self.render(ipv6=True)
+                self.assertTrue(self.cli('--confirm-ipv6', *options)['written'])
+                self.assertEqual((self.output/'profile.sha256').read_bytes(),
+                                 hashlib.sha256(raw).hexdigest().encode()+b'\n')
 
     @unittest.skipUnless(os.name=='posix','offline POSIX handoff')
     def test_only_the_personal_profile_digest_is_written(self):
