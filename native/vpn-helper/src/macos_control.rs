@@ -26,6 +26,10 @@ struct Request<'a> {
 }
 
 impl<'a> Request<'a> {
+    fn needs_core(&self) -> bool {
+        !matches!(self.action, "pf-status" | "pf-release")
+    }
+
     fn parse(args: &[&'a str]) -> Result<Self, Denied> {
         let (fields, options) = match args {
             ["pf-status", team, helper] => (
@@ -421,7 +425,7 @@ fn control(
         .arg(std::process::id().to_string());
     call(cmd).map_err(|_| "signature unverified")?;
     helper.check().map_err(|_| "helper changed")?;
-    if matches!(request.action, "pf-status" | "pf-release") {
+    if !request.needs_core() {
         return pf::recover(root, uid, request.action == "pf-release", firewall, || {
             helper.check()?;
             stopped(&mut inspect)
@@ -430,8 +434,9 @@ fn control(
     let plist = install
         .plist()
         .map_err(|_| "untrusted or unexpected plist")?;
+    let release = install.release.ok_or("unsupported core")?;
     let (core, digest, profile, pin) =
-        installed(root, uid, install.release).map_err(|_| "invalid core or profile")?;
+        installed(root, uid, release).map_err(|_| "invalid core or profile")?;
     if pin != request.profile {
         return Err("profile changed");
     }
@@ -552,7 +557,7 @@ pub fn macos_control(args: &[OsString]) -> Result<(), &'static str> {
     if request.action != "pf-status" {
         paths.extend([CTL.into(), "/bin/ps".into()]);
     }
-    if !matches!(request.action, "pf-status" | "pf-release") {
+    if request.needs_core() {
         paths.extend([PathBuf::from(PLIST), "/usr/sbin/lsof".into()]);
     }
     if request.action.starts_with("pf-") || matches!(request.action, "start" | "approve-install") {
@@ -575,9 +580,10 @@ pub fn macos_control(args: &[OsString]) -> Result<(), &'static str> {
             TrustedFile::open(path, 0, Kind::Executable).map_err(|_| untrusted_path)?;
         }
     }
+    let install = Installation::system(request.needs_core()).map_err(|_| "unsupported core")?;
     let result = control(
         request,
-        &Installation::system().map_err(|_| "unsupported core")?,
+        &install,
         read,
         |cmd| invoke(Step::Signature, cmd, None),
         &mut pf::System,
@@ -646,13 +652,13 @@ fn python_control_handoff() {
                     plist: &root.join("job.plist"),
                     app: &root.join("Desktop.app"),
                     uid,
-                    release: (
+                    release: Some((
                         3,
                         Revision::parse(
                             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
                         )
                         .unwrap(),
-                    ),
+                    )),
                 },
                 |tool, args| match tool {
                     CTL => {

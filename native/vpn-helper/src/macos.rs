@@ -51,7 +51,7 @@ pub fn macos_service() -> Result<(), Denied> {
     let _pfctl = TrustedFile::open(control::pf::TOOL.into(), 0, Kind::Executable)?;
     control::check_service_tools()?;
     start(
-        &Installation::system()?,
+        &Installation::system(true)?,
         invoke,
         &mut control::pf::System,
         control::service_generation,
@@ -61,17 +61,18 @@ pub fn macos_service() -> Result<(), Denied> {
 struct Installation<'a> {
     root: &'a Path,
     uid: u32,
-    release: (u64, Revision),
+    release: Option<(u64, Revision)>,
     plist: &'a Path,
     app: &'a Path,
 }
 
 impl Installation<'static> {
-    fn system() -> Result<Self, Denied> {
+    fn system(with_core: bool) -> Result<Self, Denied> {
         Ok(Self {
             root: Path::new(ROOT),
             uid: 0,
-            release: preflight::release()?,
+            // PF recovery must still work when the core cannot be identified.
+            release: with_core.then(preflight::release).transpose()?,
             plist: Path::new(PLIST),
             app: Path::new(APP),
         })
@@ -218,6 +219,7 @@ fn start(
     mut generation: impl FnMut() -> Result<u32, Denied>,
 ) -> Result<(), Denied> {
     let (root, uid) = (install.root, install.uid);
+    let release = install.release.ok_or(Denied)?;
     directory(root, uid, false)?;
     let helper = TrustedFile::open(root.join(HELPER), uid, Kind::Executable)?;
     // launchctl kickstart may briefly overlap its requesting controller.
@@ -245,7 +247,7 @@ fn start(
     call(Step::Signature, verify, None)?;
     helper.check()?;
 
-    let (core, digest, profile, profile_pin) = installed(root, uid, install.release)?;
+    let (core, digest, profile, profile_pin) = installed(root, uid, release)?;
     pairing.verify(&helper, profile_pin, |cmd| call(Step::Signature, cmd, None))?;
 
     let run = root.join("run");

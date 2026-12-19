@@ -49,13 +49,21 @@ const RELEASES: [(&str, &str, u64, &str); 4] = [
 ];
 
 pub(crate) fn release() -> Result<(u64, Revision), Denied> {
-    let os = match std::env::consts::OS {
-        "macos" => "darwin",
-        os => os,
-    };
-    let arch = match std::env::consts::ARCH {
-        "x86_64" => "amd64",
-        "aarch64" => "arm64",
+    #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
+    let translated = vpn_helper_peer::rosetta::is_translated();
+    #[cfg(not(all(target_os = "macos", target_arch = "x86_64")))]
+    let translated = None;
+    release_for(std::env::consts::OS, std::env::consts::ARCH, translated)
+}
+
+// Mihomo runs in its own process. Match vpn_distribution._target() even
+// when the controller, worker or launchd helper itself runs under Rosetta.
+fn release_for(os: &str, arch: &str, translated: Option<bool>) -> Result<(u64, Revision), Denied> {
+    let (os, arch) = match (os, arch, translated) {
+        ("macos", "x86_64", Some(true)) | ("macos", "aarch64", None) => ("darwin", "arm64"),
+        ("macos", "x86_64", Some(false)) => ("darwin", "amd64"),
+        ("linux", "x86_64", None) => ("linux", "amd64"),
+        ("linux", "aarch64", None) => ("linux", "arm64"),
         _ => return Err(Denied),
     };
     let (_, _, size, pin) = RELEASES
@@ -225,6 +233,28 @@ impl Runtime for Worker {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_translated_macos_x86_64_changes_the_core_pin_and_size() {
+        for (os, arch, translated, target, cpu) in [
+            ("macos", "x86_64", Some(true), "darwin", "arm64"),
+            ("macos", "x86_64", Some(false), "darwin", "amd64"),
+            ("macos", "aarch64", None, "darwin", "arm64"),
+            ("linux", "x86_64", None, "linux", "amd64"),
+            ("linux", "aarch64", None, "linux", "arm64"),
+        ] {
+            let (size, pin) = release_for(os, arch, translated).unwrap();
+            assert!(RELEASES.contains(&(
+                target,
+                cpu,
+                size,
+                std::str::from_utf8(pin.as_bytes()).unwrap()
+            )));
+        }
+        assert!(release_for("macos", "x86_64", None).is_err());
+        assert!(release_for("macos", "x86", Some(true)).is_err());
+        assert!(release_for("other", "x86_64", Some(true)).is_err());
+    }
 
     #[test]
     fn release_pins_match_the_current_distribution_manifest() {

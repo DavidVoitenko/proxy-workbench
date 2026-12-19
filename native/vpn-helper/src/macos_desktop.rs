@@ -43,6 +43,7 @@ struct Reviewed<'a> {
     team: String,
     helper: Revision,
     profile: Revision,
+    core: Revision,
     launcher: TrustedFile,
     app: Revision,
 }
@@ -71,6 +72,7 @@ impl<'a> Reviewed<'a> {
             team: team.into(),
             helper,
             profile,
+            core: install.release.ok_or(Denied)?.1,
             launcher,
             app,
         })
@@ -83,7 +85,7 @@ impl<'a> Reviewed<'a> {
             hex(&self.helper),
             hex(&self.profile),
             hex(&self.app),
-            hex(&self.install.release.1)
+            hex(&self.core)
         )
     }
 

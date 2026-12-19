@@ -227,9 +227,13 @@ fn preflight_wrong_digest_has_no_success_receipt_and_cleans_up() {
     if !ordinary_user() {
         return;
     }
+    const MAC_ARM: u64 = 56733090;
+    const MAC_INTEL: u64 = 60832800;
     let size = match (std::env::consts::OS, std::env::consts::ARCH) {
-        ("macos", "aarch64") => 56733090,
-        ("macos", "x86_64") => 60832800,
+        ("macos", "aarch64") => MAC_ARM,
+        #[cfg(target_os = "macos")]
+        ("macos", "x86_64") if vpn_helper_peer::rosetta::is_translated().unwrap() => MAC_ARM,
+        ("macos", "x86_64") => MAC_INTEL,
         ("linux", "aarch64") => 57344126,
         ("linux", "x86_64") => 61939838,
         _ => return,
@@ -247,7 +251,7 @@ fn preflight_wrong_digest_has_no_success_receipt_and_cleans_up() {
         .unwrap();
     let link = dir.join("link");
     symlink(&path, &link).unwrap();
-    for (file, failure) in [(&link, "runtime unavailable"), (&path, "denied")] {
+    let assert_failure = |file: &Path, failure: &str| {
         let child = cli()
             .args(["local", "--preflight"])
             .arg(file)
@@ -256,13 +260,27 @@ fn preflight_wrong_digest_has_no_success_receipt_and_cleans_up() {
         let output = finish_before(child, Duration::from_secs(22));
         assert!(!output.status.success());
         assert!(output.stdout.is_empty());
-        // A symlink fails staging. A correctly sized, unpinned file reaches
-        // the supervised worker and cannot acknowledge Start.
         let error = String::from_utf8(output.stderr).unwrap();
         assert!(!error.contains("private-test"));
         assert!(error.contains(failure), "{error}");
-    }
+    };
+    // A symlink fails staging. A correctly sized, unpinned file reaches
+    // the supervised worker and cannot acknowledge Start.
+    assert_failure(&link, "runtime unavailable");
+    assert_failure(&path, "denied");
     assert_eq!(fs::metadata(&path).unwrap().len(), size);
+    #[cfg(target_os = "macos")]
+    {
+        // A core sized for the other Mac architecture must fail at staging.
+        let other = if size == MAC_ARM { MAC_INTEL } else { MAC_ARM };
+        File::options()
+            .write(true)
+            .open(&path)
+            .unwrap()
+            .set_len(other)
+            .unwrap();
+        assert_failure(&path, "runtime unavailable");
+    }
     fs::remove_file(link).unwrap();
     fs::remove_file(path).unwrap();
     fs::remove_dir(dir).unwrap();
