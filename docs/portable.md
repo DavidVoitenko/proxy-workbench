@@ -274,6 +274,38 @@ matching intact backup and trusted ID. The ID covers the archive name and
 digest, publisher, profile file paths and contents, including empty folders.
 Do not substitute a new ID derived from a suspect copy.
 
+### Check a restored Windows folder before first launch
+
+If the restore response was lost but the destination appeared, keep the
+programs closed. From the trusted checkout use the saved backup ID,
+original ZIP digest and publisher thumbprint. Supply the original kit ZIP
+with its original name, for example the one in the backup.
+
+```powershell
+$check = @(
+  'verify-restored', 'D:\Safe\Before\proxy-workbench-3.1.0-windows-x64-portable-kit.zip',
+  '--current', 'C:\Private\Recovered', '--backup-id', 'BACKUP_ID',
+  '--sha256', 'OLD_SHA256', '--publisher', 'CERTIFICATE_THUMBPRINT'
+)
+python -B packaging/build_portable.py @check
+```
+
+The check needs only the ZIP from the backup. Its trusted digest binds
+the unpacked files and the expected install receipt to that release.
+A local receipt alone cannot establish which bytes were in the ZIP.
+Both installed EXEs must also pass the timestamped Authenticode and
+publisher checks. The command checks private ACLs and required access,
+the portable markers, the database and the saved contents of every
+profile folder. Even an empty runtime lock is unexpected in this copy.
+
+Require exit 0, `action` equal to `verify-restored` and `status` equal to
+`verified`. Check `current`, `data`, `version` and `schema` before following
+the first-launch instructions. This command has no confirmation step.
+It never installs, launches or writes to the copy. It cannot test actual
+writes or application startup. On exit 2, leave the folder untouched and
+check your trusted records, ZIP, signing tools and access rights.
+If incomplete, restore from the intact backup to another unused folder.
+
 ## Upgrade a Linux AppImage and keep the previous copy
 
 Use a trusted source checkout with Python 3.11+ and the project dependencies
@@ -379,6 +411,32 @@ the recorded ID and locate the intact matching backup. A new backup of
 suspect files cannot verify their history. After a storage error or
 interruption, keep the backup, check available space and preview again
 with an unused destination. Never launch from `.pwb-recovery-*`.
+
+### Check a restored AppImage before first launch
+
+If the destination appeared but you missed the final restore response,
+keep the pair closed. Use the original SHA-256 and backup ID recorded
+separately when the backup completed. The old disk can be offline.
+
+```sh
+python3 -B packaging/verify_portable_linux.py \
+  --verify-restored-appimage "$HOME/Recovered/Workbench.AppImage" \
+  --current-sha256 OLD_HASH --backup-id BACKUP_ID
+```
+
+The directory must contain exactly the restored executable and its
+matching `.profile` folder. The check compares the type-2 image, marker,
+profile contents and permissions against the backup and restore rules.
+It checks the stopped database and schema without writing or starting
+the image. Neither digest proves the publisher's identity.
+
+Require exit 0, `action` equal to `verify-restored` and `status` equal to
+`verified`. Check `image`, `data`, `schema` and the reported `arch` against
+the intended machine before the first launch above. No `--confirm` is
+needed. The check cannot test startup or actual storage writes. After
+first use the profile may have changed, so the backup ID can differ.
+On exit 2, leave the pair alone. Check the trusted values, path and
+permissions. For an incomplete copy, restore again into a fresh folder.
 
 ## Transfer settings between Windows and Linux
 

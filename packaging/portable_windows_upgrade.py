@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from contextlib import ExitStack
 import ctypes
+from ctypes import wintypes
 import hashlib
 import json
 import os
@@ -21,14 +22,15 @@ from proxy_workbench import workspace_plan_store as store, workspace_upgrade as 
 from proxy_workbench.workspace_plan_store import WorkspaceStoreError as Refusal
 
 
-def _platform(current, into, old, archive):
+def _platform(current, archive, into=None, old=None):
     if not vpn_core_windows.supported() or ctypes.sizeof(ctypes.c_void_p) != 8:
         raise Refusal('windows_python_313_x64_required')
     win._identity()
-    win._local_paths(current, into)
-    win._local_paths(old, archive)
-    for path in (current, into, old, archive):
-        if not vpn_core_windows._supports_acls(Path(path).anchor):
+    win._local_paths(current, archive)
+    if into is not None:
+        win._local_paths(into, old)
+    for path in (current, archive, into, old):
+        if path is not None and not vpn_core_windows._supports_acls(Path(path).anchor):
             raise Refusal('persistent_acls_required')
     if not check._windows_x64_available():
         raise Refusal('unsupported_desktop_target')
@@ -131,12 +133,118 @@ def _backup_id(release, publisher, trees):
         publisher=publisher, folders={name: tree['contents'] for name, tree in trees.items()}))
 
 
+def _profile_trees(source, folders):
+    trees = {name: _tree(source / name, stopped=name == 'data') for name in folders}
+    if (trees['data']['contents'].get(desktop.PORTABLE_PROFILE_ID)
+            != hashlib.sha256(profile.PROFILE_CONTENT).hexdigest()):
+        raise Refusal('invalid_profile')
+    return trees
+
+
+def _profile_bytes(trees):
+    return sum(size for tree in trees.values() for rel, _, size in tree['entries']
+               if rel in tree['contents'])
+
+
+def _require_access(path, rights):
+    """Ask the current token for access to an existing object. Never create or write."""
+    kernel = ctypes.WinDLL('kernel32.dll', winmode=0x800)
+    kernel.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID,
+                                   wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+    kernel.CreateFileW.restype = wintypes.HANDLE
+    # OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT.
+    handle = wintypes.HANDLE(kernel.CreateFileW(str(path), rights, 7, None, 3, 0x02200000, None))
+    if not handle.value or handle.value == wintypes.HANDLE(-1).value:
+        raise Refusal('required_access_denied')
+    if not kernel.CloseHandle(handle):
+        raise Refusal('access_check_failed')
+
+
+def _verify_restored(args):
+    """Rebuild the v1 backup identity from the installed tree and independent ZIP."""
+    _platform(args.current, args.archive)
+    publisher = signing.thumbprint(args.publisher)
+    source = workspace.resolve_source_dir(args.current)
+    archive = store.resolve_target_dir(args.archive)
+    if any(part.casefold().startswith(profile.UPGRADE_STAGE_PREFIX) for part in source.parts):
+        raise Refusal('incomplete_installation')
+    with ExitStack() as stack:
+        pins = {}
+
+        def pin(path, directory=True):
+            pins[path, directory] = stack.enter_context(storage._pin(path, directory=directory))
+
+        pin(source.parent)
+        pin(source)
+        pin(archive, False)
+        root = workspace._stat_stamp(source.lstat())
+        if profile._incomplete_windows_copy(source):
+            raise Refusal('incomplete_installation')
+        stamp = check._stamp(archive)
+        release = kit.inspect_archive(archive, sha256=args.sha256)
+        if release['format'] != 'kit':
+            raise Refusal('marked_kit_required')
+        programs, folders = _programs(stack, source, release, publisher)
+        expected = kit._receipt_bytes(release, release['members'], 'installed')
+        if (kit.INSTALL_RECEIPT not in programs
+                or programs[kit.INSTALL_RECEIPT][1] != hashlib.sha256(expected).hexdigest()):
+            raise Refusal('install_receipt_mismatch')
+        for name, (_, _, acl) in programs.items():
+            pins[source / name, False] = acl
+        for name in kit.SUBSYSTEMS:
+            _require_access(source / name, 0x20)  # FILE_EXECUTE
+        if 'data' not in folders:
+            raise Refusal('invalid_profile')
+        # FILE_ADD_FILE | FILE_ADD_SUBDIRECTORY
+        _require_access(source, 0x06)
+        for name in folders:
+            pin(source / name)
+            _require_access(source / name, 0x06)
+        data = source / 'data'
+        # Recovery omits runtime locks entirely. They are outside the saved
+        # identity, so even a new empty lock invalidates a pre-launch check.
+        if any(path.name.casefold() in workspace._LOCK_SET for path in data.iterdir()):
+            raise Refusal('unexpected_runtime_lock')
+        _, recheck = stack.enter_context(workspace._stopped_source_guard(data))
+        trees = _profile_trees(source, folders)
+        for rel, _, _ in trees['data']['entries']:
+            name = Path(rel).name.casefold()
+            if rel.casefold() in workspace._LOCK_SET:
+                raise Refusal('unexpected_runtime_lock')
+            if (name.startswith(('.pw-store-', '.pw-write-', *workspace._PENDING_TEMP_PREFIXES))
+                    or name.endswith(('.tmp', *workspace._WAL_SUFFIXES))):
+                raise Refusal('pending_changes')
+        identity = _backup_id(release, publisher, trees)
+        if args.backup_id != identity:
+            raise Refusal('backup_id_mismatch')
+        if not trees['data']['contents'].get(db.DB_FILENAME):
+            raise Refusal('profile_database_required')
+        _require_access(data / db.DB_FILENAME, 0xC0000000)  # GENERIC_READ | GENERIC_WRITE
+        schema = check._database(data)
+        if schema is None:
+            raise Refusal('profile_database_required')
+        if any(_tree(source / name) != tree for name, tree in trees.items()):
+            raise Refusal('source_changed')
+        for (path, directory), acl in pins.items():
+            with storage._pin(path, directory=directory) as current:
+                if current != acl:
+                    raise Refusal('source_changed')
+        recheck()
+        check._require_unchanged(archive, stamp)
+        if (workspace._stat_stamp(source.lstat()) != root
+                or any(workspace._stat_stamp((source / name).lstat()) != pin[0] for name, pin in programs.items())):
+            raise Refusal('source_changed')
+    return dict(action=args.command, status='verified', current=str(source), data=str(data),
+                archive=str(archive), sha256=release['sha256'], version=release['version'],
+                schema=schema, publisher=publisher, backup_id=identity, profile_bytes=_profile_bytes(trees))
+
+
 def _prepare(args):
     upgrading = args.command == 'upgrade'
     restoring = args.command == 'restore'
     current = Path(args.archive).parent if restoring else args.current
     original = args.current_kit if upgrading else args.archive
-    _platform(current, args.into, original, args.archive)
+    _platform(current, args.archive, args.into, original)
     publisher = signing.thumbprint(args.publisher)
     source = workspace.resolve_source_dir(current)
     target = workspace.resolve_target_dir_for_upgrade(args.into, source)
@@ -177,14 +285,9 @@ def _prepare(args):
                 with storage._pin(data / name, directory=False) as acl:
                     pins[name] = acl
         _, recheck = stack.enter_context(workspace._stopped_source_guard(data))
-        trees = {name: _tree(source / name, stopped=name == 'data') for name in folders}
-        if (trees['data']['contents'].get(desktop.PORTABLE_PROFILE_ID)
-                != hashlib.sha256(profile.PROFILE_CONTENT).hexdigest()):
-            raise Refusal('invalid_profile')
+        trees = _profile_trees(source, folders)
         report = dict(archive=str(archive), sha256=release['sha256'], version=release['version'],
-                      publisher=publisher, profile_bytes=sum(
-                          size for tree in trees.values() for rel, _, size in tree['entries']
-                          if rel in tree['contents']))
+                      publisher=publisher, profile_bytes=_profile_bytes(trees))
         if upgrading:
             report.update(current=str(source), current_kit=str(old), current_sha256=previous['sha256'],
                           previous_version=previous['version'], rollback=str(source / kit.GUI_EXE))
@@ -266,7 +369,7 @@ def _prepare(args):
 
 def main(args):
     try:
-        report = _prepare(args)
+        report = _verify_restored(args) if args.command == 'verify-restored' else _prepare(args)
     except Refusal as exc:
         error = exc.code
     except check.Refusal as exc:
@@ -276,7 +379,7 @@ def main(args):
     except kit.PortableError:
         error = 'kit_verification_failed'
     except (OSError, sqlite3.Error, ValueError, RecursionError, ctypes.ArgumentError, zipfile.BadZipFile, zlib.error):
-        error = 'portable_upgrade_failed'
+        error = 'restore_verification_failed' if args.command == 'verify-restored' else 'portable_upgrade_failed'
     else:
         print(json.dumps(report, indent=2, sort_keys=True))
         return 0

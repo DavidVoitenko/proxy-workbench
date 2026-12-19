@@ -181,6 +181,8 @@ proxy-workbench
 
 **После 3.2.0, в исходниках.** Для [проверки частной сборки](asset-catalog.md#verify-the-publishers-in-a-desktop-build) запустите `asset-catalog publishers` с `--expect-assets` и `--expect-desktop`. Оба отпечатка заранее получите у издателя по независимому каналу. При отсутствии ожидаемого ключа проверка завершится ошибкой.
 
+**После 3.2.0, в исходниках.** Если ответ о восстановлении потерялся, до первого запуска сверьте закрытую [папку Windows](portable.md#check-a-restored-windows-folder-before-first-launch) или [AppImage и профиль Linux](portable.md#check-a-restored-appimage-before-first-launch) с сохранённым идентификатором резервной копии и данными выпуска.
+
 **После 3.2.0, в исходниках.** В Linux [соберите переносимую версию](portable.md#build-a-private-linux-copy-with-two-publisher-keys) с этими двумя открытыми ключами. Сверьте отпечатки через программу, которую собираетесь запускать.
 
 **После 3.2.0, в исходниках.** Для подписанного обновления можно [выбрать до пяти зеркал](asset-catalog.md#use-a-direct-github-tree). Укажите `github:OWNER/REPO@COMMIT` для загрузки напрямую или `jsdelivr:OWNER/REPO@COMMIT` для CDN. До подтверждения сверьте полный идентификатор коммита и порядок зеркал.

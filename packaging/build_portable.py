@@ -8,6 +8,8 @@
         --publisher THUMBPRINT --into BACKUP [--confirm PLAN]
     python packaging/build_portable.py restore BACKUP/KIT.zip --backup-id HEX
         --sha256 HEX --publisher THUMBPRINT --into NEW [--confirm PLAN]
+    python packaging/build_portable.py verify-restored KIT.zip --current RECOVERED
+        --backup-id HEX --sha256 HEX --publisher THUMBPRINT
     python packaging/build_portable.py install KIT.zip --into FOLDER --sha256 HEX [--update] [--dry-run]
 
 The kit is one ZIP with one folder in it.  Unpacked anywhere - a USB stick, a
@@ -734,6 +736,12 @@ def _stage_member(archive, source_name, folder, name, wanted):
     return temporary
 
 
+def _receipt_bytes(source, installed, marker):
+    receipt = dict(schema=1, product=PRODUCT, version=source['version'], format=source['format'],
+                   archive=source['archive'], archive_sha256=source['sha256'], files=installed, marker=marker)
+    return (json.dumps(receipt, ensure_ascii=False, indent=2, sort_keys=True) + '\n').encode('utf-8')
+
+
 def install_kit(path, target, *, sha256, update=False, expected=None, dry_run=False):
     """Install a portable folder from an archive, or update one in place.
 
@@ -759,9 +767,7 @@ def install_kit(path, target, *, sha256, update=False, expected=None, dry_run=Fa
     else:
         marker = 'installed' if MARKER in names else 'absent'
     installed = {name: source['members'][name] for name in names}
-    receipt = dict(schema=1, product=PRODUCT, version=source['version'], format=source['format'],
-                   archive=source['archive'], archive_sha256=source['sha256'], files=installed, marker=marker)
-    receipt_bytes = (json.dumps(receipt, ensure_ascii=False, indent=2, sort_keys=True) + '\n').encode('utf-8')
+    receipt_bytes = _receipt_bytes(source, installed, marker)
     plan = dict(ok=True, action=state['action'], target=str(target), version=source['version'],
                 previous_version=previous, format=source['format'], archive_sha256=source['sha256'],
                 written=sorted(names + [INSTALL_RECEIPT]), marker=marker,
@@ -854,21 +860,23 @@ def main(argv=None):
         'upgrade': 'upgrade a stopped Windows kit into a new folder',
         'backup': 'save the signed kit ZIP and stopped profile together',
         'restore': 'recover a verified Windows backup into a new folder',
+        'verify-restored': 'verify a restored Windows folder before first use, without launching or writing',
     }
     for action, help_text in actions.items():
         cmd = commands.add_parser(action, allow_abbrev=False, help=help_text)
         cmd.add_argument('archive', help='portable kit ZIP (inside the backup folder for restore)')
-        if action == 'restore':
+        if action in ('restore', 'verify-restored'):
             cmd.add_argument('--backup-id', required=True, help='trusted backup_id saved when backing up')
-        else:
+        if action != 'restore':
             cmd.add_argument('--current', required=True, help='stopped marked portable folder')
         if action == 'upgrade':
             cmd.add_argument('--current-kit', required=True, help='original portable kit ZIP for that folder')
             cmd.add_argument('--current-sha256', required=True, help='trusted SHA-256 of the original kit')
         cmd.add_argument('--sha256', required=True, help='trusted SHA-256 of the specified ZIP')
         cmd.add_argument('--publisher', required=True, help='trusted certificate thumbprint for all programs')
-        cmd.add_argument('--into', required=True, help='unused folder under a private local parent')
-        cmd.add_argument('--confirm', help='plan_id from the preview')
+        if action != 'verify-restored':
+            cmd.add_argument('--into', required=True, help='unused folder under a private local parent')
+            cmd.add_argument('--confirm', help='plan_id from the preview')
     args = parser.parse_args(argv)
     if args.command in actions:
         import portable_windows_upgrade
