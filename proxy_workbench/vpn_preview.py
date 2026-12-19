@@ -495,8 +495,8 @@ class Preview:
                       'subscription-region-compare', 'subscription-region-advance'):
             from . import vpn_subscription_region
             return vpn_subscription_region.action(self, body)
-        if action in ('subscription-compat', 'subscription-compat-current'):
-            from .vpn_subscription_compat import compare_active
+        if action in ('subscription-compat', 'subscription-compat-current', 'subscription-compat-releases'):
+            from .vpn_subscription_compat import client_releases, compare_active
             fields = {'action', 'delivery_revision', 'requirements_revision'}
             if action == 'subscription-compat':
                 fields.update(('server_json', 'clients'))
@@ -505,6 +505,8 @@ class Preview:
             requirements = self._active_requirements(body)
             if action == 'subscription-compat-current':
                 return dict(current=True)
+            if action == 'subscription-compat-releases':
+                return dict(releases=client_releases())
             result = compare_active(requirements, body['server_json'], body['clients'], self._now())
             # Other processes can revoke a grant while the preview lock is held.
             self._active_requirements(body)

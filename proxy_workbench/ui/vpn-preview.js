@@ -1816,7 +1816,10 @@
         if (bytes.byteLength !== core.size) throw new Error();
         const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
         const digest = Array.from(hash, b => b.toString(16).padStart(2, '0')).join('');
-        return Object.hasOwn(releases, digest) ? digest : null;
+        if (!Object.hasOwn(releases, digest)) return null;
+        const known = releases[digest];
+        return known.file_kind === 'binary' || (known.file_kind === 'archive' && known.size === core.size)
+          ? digest : null;
       }
       const compare = button(label('check'), async () => {
         if (!visible() || form.disabled) return;
@@ -1842,15 +1845,17 @@
             const digest = await identify(core, releases).catch(() => undefined);
             if (!active()) return false;
             const row = rows[i], known = releases[digest], device = report?.devices[i];
+            const field = known?.file_kind === 'archive' ? 'observed_archive_sha256' : 'observed_sha256';
             if (row.core.files[0] !== core || !digest || (report && (
-                clients[i].observed_sha256 !== digest || device.proposed_program !== known.program ||
+                clients[i][field] !== digest || device.proposed_file_kind !== known.file_kind ||
+                device.proposed_program !== known.program ||
                 device.proposed_version !== known.version || device.proposed_platform !== known.platform))) {
               row.feedback.textContent = digest === null && !report ? label('unknownFile') :
                 uiLabel('deviceBundle.changed');
               result.textContent = label('review_required');
               return false;
             }
-            if (!report) clients[i] = {observed_sha256:digest};
+            if (!report) clients[i] = {[field]:digest};
           }
           return active();
         }
@@ -1859,7 +1864,7 @@
           if (!active()) return;
           if (cores.some(Boolean)) {
             result.textContent = uiLabel('personal.working');
-            ({releases} = await api('/api/device-bundle-review', {action:'client_releases'}));
+            ({releases} = await post({action:'subscription-compat-releases', ...binding}));
             if (!await verifyCores()) return;
           }
           const report = await post({action:'subscription-compat', ...binding, server_json, clients});
@@ -1881,8 +1886,8 @@
           report.devices.forEach((device, i) => {
             if (!device.client) return;
             const reasons = device.reasons.length ? device.reasons.map(label) : [label('match')];
-            const identity = cores[i] ? [uiLabel('deviceBundle.recognized'), device.proposed_program,
-              device.proposed_version, device.proposed_platform] : [];
+            const identity = cores[i] ? [label(device.proposed_file_kind), uiLabel('deviceBundle.recognized'),
+              device.proposed_program, device.proposed_version, device.proposed_platform] : [];
             rows[i].feedback.textContent = [...identity, label('minimum') + ' ' + (device.minimum_version || '—'),
               ...reasons].join(' · ');
           });
