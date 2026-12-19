@@ -418,6 +418,12 @@ def parser(*, defaults=True):
     p.add_argument('--all', dest='verify_all', action='count', default=0,
                    help=tr('backup verify: проверить все локальные копии без открытия рабочей базы',
                            'backup verify: check every local backup without opening the live database'))
+    p.add_argument('--counts', dest='backup_counts', action='count', default=0,
+                   help=tr('backup verify --all: сравнить число личных списков, записей, профилей и расписаний без имён',
+                           'backup verify --all: compare private lists, entries, profiles and schedules by count only'))
+    p.add_argument('--backup-sha256', action='append', metavar='SHA256',
+                   help=tr('backup preview/restore: выбрать копию по полному SHA-256 из backup verify --all --counts',
+                           'backup preview/restore: select a file by its full SHA-256 from backup verify --all --counts'))
     p.add_argument('--last-good', action='store_true',
                    help=tr('backup list/verify/preview/restore: найти последнюю исправную местную копию',
                            'backup list/verify/preview/restore: find the newest usable local backup'))
@@ -425,8 +431,8 @@ def parser(*, defaults=True):
                    help=tr('backup --last-good: только копии, созданные строго до указанного времени UTC',
                            'backup --last-good: only consider backups created strictly before this UTC time'))
     p.add_argument('--confirm-restore', metavar='SHA256',
-                   help=tr('backup restore --last-good --apply: хеш плана из предпросмотра',
-                           'backup restore --last-good --apply: plan digest from the preview'))
+                   help=tr('backup restore --apply: хеш плана из предпросмотра',
+                           'backup restore --apply: plan digest from the preview'))
     p.add_argument('--target', default='',
                    help=tr('backup retention: через запятую observations,results',
                            'backup retention: observations,results, comma separated'))
@@ -602,6 +608,20 @@ def _check_arguments(p, argv):
     # is distinguishable from the absence of an override.
     fields = ('timeout', 'workers', 'max_bytes', 'rate', 'request_profile')
     args = p.parse_intermixed_args(argv, argparse.Namespace(**dict.fromkeys(fields)))
+    if args.backup_counts and (args.backup_counts != 1 or not args.verify_all):
+        p.reject(tr('Используйте backup verify --all --counts.', 'Use backup verify --all --counts.'))
+    if args.backup_sha256 is not None:
+        import re
+
+        if (args.command != 'backup' or args.items not in (['preview'], ['restore'])
+                or args.verify_all or args.last_good or args.before is not None
+                or args.protect_history or args.vacuum or args.keep_lock or args.mapping is not None
+                or len(args.backup_sha256) != 1 or not re.fullmatch('[0-9a-fA-F]{64}', args.backup_sha256[0])):
+            p.reject(tr('Укажите один полный --backup-sha256 для backup preview или restore без --last-good.',
+                        'Supply one full --backup-sha256 for backup preview or restore without --last-good.'))
+        args.backup_sha256 = args.backup_sha256[0].lower()
+        # Route through standalone recovery before any workspace initialization.
+        args.last_good = True
     if args.verify_all:
         if (args.verify_all != 1 or args.command != 'backup' or args.items != ['verify']
                 or args.last_good or args.before is not None or args.apply or args.to_data is not None

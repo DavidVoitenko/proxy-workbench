@@ -136,9 +136,60 @@ SQLite journal or restore target. Use a direct local path without links.
 Exit status **0** means at least one copy was found and all passed. Status
 **2** means a pair failed, the directory was unavailable or no backups
 were found. A failed audit can still identify a usable copy. Review the
-reasons before starting a separate recovery preview. Use `--all` on its
-own with `backup verify`. For a time limit, use `--last-good --before`
-as described below.
+reasons before starting a separate recovery preview. For a time limit,
+use `--last-good --before` as described below.
+
+### Compare backups after an accidental deletion
+
+**Source checkout.** A newer backup can pass every check after a list
+was deleted. Close Workbench and compare saved counts before choosing a
+copy. Keep the workspace and its backup folder in place.
+
+```sh
+python -m proxy_workbench backup verify --all --counts --data ./work
+```
+
+The report shows verified copies newest first, with their UTC creation
+times and full file SHA-256 values. Names, addresses and paths are omitted.
+Add `--json` to read `verified[].counts`. A dash (`null` in JSON) means
+the schema lacks the table. Zero means the table exists and has no
+matching rows.
+
+| Field | What the copy contains |
+| --- | --- |
+| `private_lists` | All private lists, including archived lists |
+| `private_entries` | Entries in those lists. An address in two lists counts twice |
+| `profiles` | All saved profile rows |
+| `schedules` | All schedules, including disabled ones |
+
+These counts cover the Workbench database only. Back up your separate
+credential store as described above. Equal counts can hide different
+contents. Check the restored data before using it.
+
+If the newest copy has zero entries, find a row with the expected counts.
+Replace `FILE_SHA256` with that row's complete `sha256`. Choose a new
+folder outside the workspace. Check both folder arguments yourself
+because this report also omits paths.
+
+```sh
+python -m proxy_workbench backup preview --backup-sha256 FILE_SHA256 --data ./work --to-data ./recovered --json
+```
+
+Review `selected.counts` and available space. Keep the same arguments
+and replace `PLAN_SHA256` with the preview's separate `restore_sha256`.
+
+```sh
+python -m proxy_workbench backup restore --backup-sha256 FILE_SHA256 --data ./work --to-data ./recovered --apply --confirm-restore PLAN_SHA256
+```
+
+Do not combine this selector with `--last-good` or `--before`.
+Only verified local files matching the chosen digest qualify. For identical
+files, the newest usable pair wins, with ties resolved by filename.
+Further verified copies have `duplicate: true` in the comparison.
+If the chosen pair changes, preview again. If no match passes verification,
+the command exits with status 2 and `no_matching_backup`. A different
+digest is never substituted. The final check and publication into a new
+folder follow the same steps as last-good recovery below.
 
 ### Recover the last good database backup
 
