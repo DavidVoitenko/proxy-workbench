@@ -224,9 +224,9 @@ class Proxy:
 class ProxyPool:
     """One local queue selection shared by concurrent HTTP(S) consumers.
 
-    Buffer through the single end marker, even if a bounded producer has more
-    results than there are clients. No pending task or second queue reader is
-    needed. As in 0.3.2, prefer returned proxies over as yet unused ones.
+    A normal get reads through the final marker. Inside "async with",
+    one scoped reader wakes waiting consumers as checked rows arrive.
+    Both paths prefer returned results over as yet unused ones.
     """
 
     def __init__(self, proxies, min_req_proxy=5, max_error_rate=0.5, max_resp_time=8):
@@ -245,58 +245,137 @@ class ProxyPool:
         self._ready = []
         self._borrowed = {}
         self._complete = False
+        self._pump = None
+        self._changed = None
+        self._closed = False
+        self._invalid = False
+        self._received = 0
 
     def _check_scope(self):
         """A temporary import additionally requires its original open session."""
 
-    async def get(self, scheme):
+    def _check_open(self):
         self._check_scope()
+        if self._closed:
+            raise BrokerError('scope_closed')
+        if self._invalid:
+            raise BrokerError('invalid_results')
+
+    async def __aenter__(self):
+        self._check_open()
+        _check_script_loop(_queue_loop(self._proxies, None))
+        if self._pump is not None or self._reader.locked() or self._complete or self._pending:
+            raise BrokerError('queue_busy')
+        self._changed = asyncio.Event()
+        self._pump = asyncio.create_task(self._receive())
+        return self
+
+    async def __aexit__(self, kind, value, tb):
+        self._closed = True
+        self._changed.set()
+        try:
+            if not self._pump.done():
+                self._pump.cancel()
+            result, = await asyncio.gather(self._pump, return_exceptions=True)
+            # A bounded writer may have just queued the final item and
+            # sentinel. Acknowledge only this selection, never a later one.
+            while not self._complete and not self._proxies.empty():
+                self._accept(self._proxies.get_nowait())
+            if kind is None:
+                if isinstance(result, BaseException) and not isinstance(result, asyncio.CancelledError):
+                    raise result
+                if self._invalid:
+                    raise BrokerError('invalid_results')
+        finally:
+            self._pump = None
+            self._pending.clear()
+            self._ready.clear()
+            self._borrowed.clear()
+
+    def _accept(self, row):
+        self._proxies.task_done()
+        self._check_scope()
+        if row is None:
+            self._complete = True
+            return
+        # Limit the total selection, even if clients return each result
+        # before the next arrives. Keep draining a bounded producer on error.
+        self._received += 1
+        if type(row) is not Proxy or self._received > personal.MAX_ROWS:
+            self._invalid = True
+            self._pending.clear()
+        if not self._invalid and not self._closed:
+            self._pending.append(row)
+
+    async def _receive(self):
+        try:
+            while not self._complete:
+                self._accept(await self._proxies.get())
+                self._changed.set()
+        finally:
+            self._changed.set()
+
+    def _next(self, scheme):
+        now = time.time()
+        for index, row in enumerate(self._ready):
+            if scheme in row.schemes and row.checked_at <= now < row.valid_until:
+                self._borrowed[id(row)] = self._ready.pop(index)
+                return row
+        while self._pending:
+            row = self._pending.popleft()
+            if not row.checked_at <= now < row.valid_until:
+                continue
+            if scheme in row.schemes:
+                self._borrowed[id(row)] = row
+                return row
+            # The original pool also applies its reuse thresholds to
+            # skipped entries before offering them for another scheme.
+            self._retain(row)
+        return None
+
+    async def get(self, scheme):
+        self._check_open()
         _check_script_loop(_queue_loop(self._proxies, None))
         if type(scheme) is not str or not scheme.isascii() or scheme.upper() not in ('HTTP', 'HTTPS'):
             raise BrokerError('invalid_filter')
         scheme = scheme.upper()
+        if self._pump is not None:
+            # One reader, any number of waiters. An absent protocol must
+            # never monopolise the lock while another protocol is ready.
+            while True:
+                self._check_open()
+                if self._pump.done():
+                    self._pump.result()
+                row = self._next(scheme)
+                if row is not None:
+                    return row
+                if self._complete:
+                    raise NoProxyError('No more available proxies')
+                self._changed.clear()
+                await self._changed.wait()
+
         async with self._reader:
             # Keep partial input across cancellation. Only this consumer
             # acknowledges the marker, regardless of the number of callers.
             self._check_scope()
             while not self._complete:
-                row = await self._proxies.get()
-                self._proxies.task_done()
-                self._check_scope()
-                if row is None:
-                    self._complete = True
-                    break
-                if type(row) is not Proxy or len(self._pending) >= personal.MAX_ROWS:
-                    self._pending.clear()
-                    self._complete = True
-                    raise BrokerError('invalid_results')
-                self._pending.append(row)
-
-            now = time.time()
-            for index, row in enumerate(self._ready):
-                if scheme in row.schemes and row.checked_at <= now < row.valid_until:
-                    self._borrowed[id(row)] = self._ready.pop(index)
-                    return row
-            while self._pending:
-                row = self._pending.popleft()
-                if not row.checked_at <= now < row.valid_until:
-                    continue
-                if scheme in row.schemes:
-                    self._borrowed[id(row)] = row
-                    return row
-                # The original pool also applies its reuse thresholds to
-                # skipped entries before offering them for another scheme.
-                self._retain(row)
-            raise NoProxyError('No more available proxies')
+                self._accept(await self._proxies.get())
+                self._check_open()
+            result = self._next(scheme)
+            if result is None:
+                raise NoProxyError('No more available proxies')
+            return result
 
     def put(self, proxy):
         """Return this pool's exact borrowed result at most once."""
-        self._check_scope()
+        self._check_open()
         if type(proxy) is not Proxy or self._borrowed.pop(id(proxy), None) is not proxy:
             raise BrokerError('invalid_proxy')
         if not proxy.checked_at <= time.time() < proxy.valid_until:
             return
         self._retain(proxy)
+        if self._pump is not None:
+            self._changed.set()
 
     def _retain(self, proxy):
         limits = self._limits
