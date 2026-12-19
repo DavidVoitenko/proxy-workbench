@@ -800,6 +800,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 **Рабочая ветка.** Для телефона можно [разрешить остановку и запуск одного порта](phone-control.md#stop-and-start-one-limited-personal-port) на пять минут. После остановки клиентам придётся подключиться заново. Исходные сроки и расход трафика сохраняются.
 
+**После 3.2.0, в исходниках.** Для одного разрешённого сервиса HTTPS можно [подготовить профиль Mihomo](ssh-port.md#import-a-temporary-profile-in-mihomo) командой `ssh-port host --mihomo`. Импортируйте `mihomo.json` целиком и выберите один из двух вариантов. Параметр `--check-subscription installed REQUIREMENTS` проверит файл установленным клиентом до подключения к серверу.
+
 **После 3.2.0, в исходниках.** При использовании `ssh-port host --sing-box` в macOS и Linux можно [проверить файл подписки до подключения к серверу](ssh-port.md#verify-the-subscription-before-sending-it-to-the-server). Добавьте `--check-subscription SING_BOX REQUIREMENTS`, сверьте версии и суммы и отдельно подтвердите локальную проверку с `--confirm-client-check`. Чтобы выдавать подписку только после успешной проверки обоих путей, перед просмотром также задайте [`--check-nodes --require-all-nodes`](ssh-port.md#review-start-and-stop).
 
 **После 3.2.0, в исходниках.** Для сохранённого сервера SSH добавьте `--journal morning` при просмотре и подтверждении запуска. В Windows для запуска нужен Python 3.13 или новее и доступная только владельцу папка данных на встроенном локальном диске. После обрыва [найдите квитанции](ssh-port.md#recover-host-receipts-from-a-local-journal) через `--check-journal morning`. Подтвердите проверку оставшихся сеансов в режиме чтения.

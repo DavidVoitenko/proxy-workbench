@@ -802,6 +802,8 @@ In the [browser extension](browser-extension.md#optional-manual-ip-measurement),
 
 **Source checkout.** You can [let a phone stop and restart one device port](phone-control.md#stop-and-start-one-limited-personal-port) for up to five minutes. Clients must reconnect after a stop. Usage counters and deadlines still apply.
 
+**After 3.2.0, from source.** Use `ssh-port host --mihomo` to [prepare a manual Mihomo profile](ssh-port.md#import-a-temporary-profile-in-mihomo) for one approved HTTPS service. Import `mihomo.json` as a complete profile and choose one of the two entries. Use `--check-subscription installed REQUIREMENTS` to verify it with the installed client before connecting to the server.
+
 **After 3.2.0, from source.** For `ssh-port host --sing-box` on macOS and Linux, [verify the exact subscription locally](ssh-port.md#verify-the-subscription-before-sending-it-to-the-server) with `--check-subscription SING_BOX REQUIREMENTS`. Review the version, minimum and file digests. The additional `--confirm-client-check` approval runs the local check before SSH. If both paths must pass before you share the file, also select [`--check-nodes --require-all-nodes`](ssh-port.md#review-start-and-stop) before review.
 
 **After 3.2.0, from source.** For a saved SSH host, add `--journal morning` to both launch commands. On Windows use Python 3.13 or newer for launch and an owner-only data folder on a fixed local drive. After an interruption, [recover the receipts](ssh-port.md#recover-host-receipts-from-a-local-journal) with `--check-journal morning`. Confirm a read-only check for the unresolved sessions.

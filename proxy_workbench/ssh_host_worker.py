@@ -176,7 +176,7 @@ def reply(sock, context, settings):
                 stream.sendall(b'HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n')
                 return
             body = settings['body'].encode('ascii')
-            media = b'application/json' if settings['subscription_format'] == 'sing-box' else b'text/plain'
+            media = b'application/json' if settings['subscription_format'] in ('sing-box', 'mihomo') else b'text/plain'
             stream.sendall(b'HTTP/1.1 200 OK\r\nCache-Control: no-store\r\nContent-Type: ' + media + b'\r\n'
                            b'Connection: close\r\nContent-Length: ' + str(len(body)).encode() + b'\r\n\r\n' + body)
 
