@@ -669,6 +669,9 @@ and place the independently verified publisher key in
 in the server's data folder. The API accepts only a country and an integer
 revision. It cannot install a file, accept a publisher key or fetch a URL.
 
+For a terminal workflow with a private plan file and explicit confirmation,
+see [signed-find](signed-find.md#start-a-search).
+
 Use the same scoped API key with `jobs.submit` and `read.results` for both
 steps. To allow [manual continuation after an interruption](#resume-an-interrupted-signed-search),
 include `jobs.read` and `jobs.control` from the start.
@@ -728,7 +731,10 @@ the general job controls.
 
 ### Resume an interrupted signed search
 
-**After 3.2.0, from source.** Keep the original `job_id` and API key.
+**After 3.2.0, from source.** In the terminal, use
+[signed-find resume-plan and resume](signed-find.md#continue-a-paused-job)
+or [recover a lost receipt](signed-find.md#recover-a-lost-confirmation-response).
+Keep the original `job_id` and API key.
 The same key needs unchanged permissions and scope, including `jobs.control`,
 `jobs.read`, `jobs.submit` and `read.results`. Rotation invalidates the
 original approval. Queues created before the server recorded the approving

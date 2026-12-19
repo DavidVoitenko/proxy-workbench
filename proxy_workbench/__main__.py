@@ -327,6 +327,9 @@ def main(argv=None):
     if argv[:1] == ['stage-inputs']:
         from . import stage_inputs
         return stage_inputs.main(argv[1:])
+    if argv[:1] == ['signed-find']:
+        from . import signed_find
+        return signed_find.main(argv[1:])
     if argv[:1] == ['watch-jobs']:
         from . import watch_jobs
         return watch_jobs.main(argv[1:])

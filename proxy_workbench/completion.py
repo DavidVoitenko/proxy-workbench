@@ -189,9 +189,10 @@ def _grammar(names):
     from . import history_archive, router_profile, region_presets, delivery_signature
     flags(history_archive._parser(), 'history-archive')
     flags(router_profile._parser(), 'router-profile')
-    from . import watch_jobs, stage_inputs, tailnet_exit, reference_pack, corporate_personal_ca
+    from . import signed_find, watch_jobs, stage_inputs, tailnet_exit, reference_pack, corporate_personal_ca
     flags(stage_inputs._parser(), 'stage-inputs')
     table['value/stage-inputs/--collection'] = names.get('collections', ())
+    flags(signed_find._parser(), 'signed-find')
     flags(watch_jobs._parser(), 'watch-jobs')
     flags(tailnet_exit._parser(), 'tailnet-exit')
     from . import vpn_observe
