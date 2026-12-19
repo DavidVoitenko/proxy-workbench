@@ -1033,6 +1033,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 **After 3.2.0, from source.** If the private GitHub snapshot loses the final reply, [check the recovery result](export-events.md#recover-a-lost-github-branch-reply). `reconciled: true` means that Workbench verified the intended commit and all five files by reading the destination again.
 
+**After 3.2.0, from source.** In **Results → Inspect saved exchanges**, [save a manifest](owner-fetch.md#desktop-manifests) and keep its SHA-256 separately. To reopen the series, supply the digest and select the manifest together with all 2–32 HAR files in any order. Review the series before confirming offline replay.
+
 **After 3.2.0, from source.** In **Results**, [replay a complete test series](owner-fetch.md#replay-a-whole-series-offline) with **Replay entire series offline**. Choose 2–32 of your own HAR files in order, verify the digests and confirm. Compare adjacent results and save a verified text or JSON response. No request goes to the service.
 
 **After 3.2.0, from source.** To [save the order and composition of a HAR series](owner-fetch.md#save-and-replay-a-private-manifest), add `--save-manifest scenario.json` to your reviewed file list. Keep the SHA-256 separately. Keep the HAR names unchanged. On Windows, use a private folder on a fixed local drive, with owner-only permissions and inheritance disabled on the folder and every file. Other CLI recording operations require POSIX.
