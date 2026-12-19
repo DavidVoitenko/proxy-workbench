@@ -223,7 +223,7 @@ def _client_pins(args, targets):
             target = _target(value)
             if target not in required or target in pins:
                 raise VpnError('invalid_client_pin')
-            pins[target] = device_bundle_check.Pin(path, digest.lower())
+            pins[target] = device_bundle_check.Pin(path, digest.lower(), snapshots=args.snapshots)
         if pins.keys() != required:
             raise VpnError('missing_client_pin')
     minimums = {}
@@ -363,7 +363,8 @@ class _Server:
 
     def recheck(self):
         if self.pin:
-            if device_bundle_check.server_core(self.directory) != (self.pin, self.snapshot['serverVersion']):
+            current = device_bundle_check.server_core(self.directory, snapshots=self.pin.snapshots)
+            if current != (self.pin, self.snapshot['serverVersion']):
                 raise VpnError('plan_changed')
         self.recheck_running()
         if self.path and (_read(self.path, _MAX_REQUIREMENTS) != self.raw or _stamp(self.path) != self.stamp):
@@ -408,7 +409,7 @@ def _server(args, targets, has_minimums):
         if limits.keys() != required:
             raise VpnError('invalid_server_requirements')
         directory = corporate_bundle.local_path(args.server_data[0])
-        pin, version = device_bundle_check.server_core(directory)
+        pin, version = device_bundle_check.server_core(directory, snapshots=args.snapshots)
         current = dict(schema=1, serverVersion=version, minClientVer=limits)
         if doc is not None and doc != current:
             raise VpnError('stale_server_requirements')
@@ -742,7 +743,7 @@ def _client_outcome(rows, matrix):
     return 'ok'
 
 
-def _verify_plan(groups, server, check_source):
+def _verify_plan(groups, server, check_source, *, publishing=False):
     checked = [(row['client'], pins[row['client'], row['version']], row['client_check']['installed_version'])
                for rows, pins in groups for row in rows
                if 'client_check' in row and row['client_check']['status'] == 'passed']
@@ -750,6 +751,11 @@ def _verify_plan(groups, server, check_source):
     with device_bundle_check.verified_versions(list(dict.fromkeys(checked))):
         if server:
             server.recheck()
+        if publishing and checked:
+            # Finish temporary file cleanup before the atomic directory rename.
+            snapshots = checked[0][1].snapshots
+            if snapshots:
+                snapshots.resources.close()
         check_source()
 
 
@@ -1250,7 +1256,8 @@ def _batch(args, pairs):
         for item in saved:
             item.check_source()
 
-    _publish(output, parent, {}, lambda: _verify_plan(groups, server, final_check), bundles=directories)
+    _publish(output, parent, {}, lambda: _verify_plan(groups, server, final_check, publishing=True),
+             bundles=directories)
     for row in bundles:
         row['written'] = True
     result['written'] = True
@@ -1465,6 +1472,16 @@ def _bundle(args):
         raise VpnError('invalid_arguments')
     if args.verify_files:
         return _verify_files(args)
+    with ExitStack() as resources:
+        args.snapshots = None
+        # Saved manifests can require the matrix even without the CLI flag.
+        if ((args.require_client_matrix or args.recheck or args.recheck_bundle)
+                and not (args.confirm_loopback_check or args.running_server)):
+            args.snapshots = device_bundle_check.BinarySnapshots(resources)
+        return _run_bundle(args)
+
+
+def _run_bundle(args):
     if args.recheck or args.recheck_bundle:
         return _recheck(args)
     if (args.reissue or args.manifest_sha256 or not args.input or not args.input_format or not args.output or not args.client
@@ -1604,7 +1621,7 @@ def _finish(plan, files, source, original, output, parent, server, pins, check_s
         raise VpnError('plan_changed')
 
     def recheck():
-        _verify_plan([(plan['clients'], pins)], server, check_source)
+        _verify_plan([(plan['clients'], pins)], server, check_source, publishing=True)
 
     _publish(output, parent, files, recheck)
     return dict(plan, ok=True, written=True)

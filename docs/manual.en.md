@@ -500,6 +500,8 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 **After 3.2.0, from source.** For [active subscriptions](vpn-subscription.md#compare-core-versions-for-all-active-subscriptions-offline), choose the executable or its official release archive for each device, or use `vpn-compat --client-file GRANT_ID FILE`. Workbench checks known files by SHA-256 without extracting or running them. A match does not establish installation. An unknown file needs independent review.
 
+**After 3.2.0, from source.** Keep the original programs in place while [checking a device bundle offline](device-bundle.md#require-every-client-to-pass-in-offline-ci). During one command Workbench can reuse a verified executable after comparing both files byte for byte. It checks the client version again.
+
 **After 3.2.0, from source.** For [device bundle checks](device-bundle.md#compare-selected-bundles-in-desktop), choose the unpacked executable first. **Release identified by SHA-256** fills the program, version and digest for a known release. Verify the platform and enter the approved minimum. For an unknown file use independently confirmed values. The client file stays in the browser.
 
 **After 3.2.0, from source.** In **Advanced mode → Mobile & Clients**, choose [Check device bundles before or after copying](device-bundle.md#compare-selected-bundles-in-desktop). Supply independent hashes and the current server requirements. The report checks file integrity and version limits. Test the actual import on the client separately.

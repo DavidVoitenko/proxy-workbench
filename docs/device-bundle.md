@@ -553,6 +553,19 @@ problem is an inconclusive or skipped check, expect `client_unverified`.
 Both failures withhold confirmation and keep the per-client results
 even when you supplied an earlier confirmation.
 
+Within one offline matrix command, Workbench can reuse a private executable
+after checking its SHA-256. Before reuse, it reads both the original and the
+private copy and compares every byte with the verified bytes held in memory.
+It runs the version probe in a fresh directory, checks the executable again
+and only then supplies a profile if needed. A confirmed write starts over.
+Keep the original programs in place until the command finishes.
+
+Workbench retains up to 144 MiB of executable bytes per command. Programs
+that exceed the remaining budget and hard-linked originals use fresh
+copies and streaming SHA-256 checks. Tests with a running server or
+temporary loopback pair keep their separate copies. The installed server
+core still undergoes its independent manifest checks.
+
 Keep the flag for the confirmed write. With `--with-manifest`, the
 trusted manifest carries `client_matrix_required` into rechecks and
 reissues automatically. An installed-core matrix still needs
@@ -1105,6 +1118,27 @@ under whole-system CPU emulation. The standard CI test commands exceeded
 their subprocess timeouts under emulation. The separate CLI run verifies
 these operations only. Hardware latency, complete CI and external
 connectivity remain outside this check.
+
+### Offline matrix work per command
+
+A separate macOS ARM64 run compared the same five operations before and
+after executable reuse with Mihomo 1.19.35 serving as both installed
+core and Clash validator, plus sing-box 1.14.9. Each command used one
+synthetic profile and ran all eight version and configuration checks.
+The counts include the independent installed-core checks.
+
+| Work per successful command | Before | With reuse |
+| --- | ---: | ---: |
+| Executable copies | 6 | 2 |
+| Bytes copied | 396,394,892 | 141,464,356 |
+| Full executable SHA-256 calculations | 16 | 6 |
+| Bytes hashed | 1,019,722,144 | 368,396,716 |
+
+Executable staging and verification read 1,416,117,036 bytes in both
+runs. With reuse, direct comparisons account for 906,255,964 of those
+bytes. These are application reads. Physical disk traffic depends on the
+operating system. The Linux timings above predate this change. Performance
+under emulation remains unmeasured with reuse.
 
 ## Reissue several bundles together
 
