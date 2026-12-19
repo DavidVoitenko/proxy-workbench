@@ -967,6 +967,8 @@ To read fresh results without starting another check, use [the saved matches end
 
 **After 3.2.0, from source.** Use [`proxybroker find --post`](proxybroker.md#filter-by-a-saved-post) only for private collections with a saved, approved HTTP POST from a Python profile. This reads evidence locally. The adapter sends no POST and accepts no body or credentials.
 
+**After 3.2.0, from source.** For a large private collection, submit [overlapping country and protocol filters](quick-find.md#пересекающиеся-фильтры-по-протоколам-и-странам) together. In a saved batch, an all-protocol group can share its read with HTTP or SOCKS5 groups. Each group keeps its own selection limit.
+
 **After 3.2.0, from source.** For several filters on the same personal collection, use [`quick-find --cached-batch`](quick-find.md#сравнить-несколько-фильтров-из-файла). Matching groups can share an ordered list within one snapshot. Each keeps its own `max_items`, `want`, thresholds and `stable_only` setting.
 
 **After 3.2.0, from source.** Use the same [stability filter](quick-find.md#выбрать-только-стабильные-адреса) for long histories. The CLI and local API can stop reading older verdicts once a failure decides the result. They still check tied timestamps, visibility and history limits.
