@@ -1119,6 +1119,20 @@ their subprocess timeouts under emulation. The separate CLI run verifies
 these operations only. Hardware latency, complete CI and external
 connectivity remain outside this check.
 
+#### Retest with executable reuse
+
+On `6894ee7a` the same five CLI actions took 30.54, 37.46, 37.28,
+37.76 and 37.67 seconds in a separate guest. Both clients passed at
+each step. All four files in the reissued bundle matched byte for byte.
+These individual timings reflect whole-system emulation and host load.
+
+The subsequent runs used the original 65-second per-command timeout.
+[Initial verification and reissue](../tests/test_proof227.py) passed
+in one guest. [Client-specific selection](../tests/test_kit239.py)
+and [publication after an upgrade](../tests/test_kit240.py) passed
+in another. All three ran on the guest's loopback-only system. The
+tests used no external providers or hardware networking.
+
 ### Offline matrix work per command
 
 A separate macOS ARM64 run compared the same five operations before and

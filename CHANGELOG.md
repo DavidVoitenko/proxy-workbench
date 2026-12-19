@@ -4,6 +4,24 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Search recovery and private checks
+
+- Preview and resume one private API search with signed limits. Review the original queue, charges and remaining budget after a lost connection.
+- Reduce work on overlapping TXT imports, varied API results, long encrypted histories and offline client checks.
+- Track recurring private HTTPS failures in Desktop. In the CLI, compare one failed service with a separately approved direct GET. A timeout on one service preserves the other services’ successful observations.
+- Import private Xray and V2Ray TCP/TLS JSON lists. Require a verified service response before opening a personal ProxyBroker port. Compare IPv6 echo and site checks across saved runs.
+- Restore a chosen database backup by its digest and check schedule changes after an interrupted update.
+- Reopen local HAR manifests in Desktop, refresh your own Telegram HTML and approve a temporary Android USB check for a single HTTPS service.
+
+### Восстановление поиска и личные проверки
+
+- В API можно продолжить личный поиск с подписанными лимитами и перед подтверждением проверить остаток очереди, затраты и доступный бюджет.
+- Сокращены повторные операции при сборе из пересекающихся TXT, обновлении рейтинга, чтении длинной истории из зашифрованного файла и проверке клиентских комплектов.
+- В Desktop видны повторные отказы сервисов. В CLI доступно отдельное сравнение с прямым GET по согласию владельца. При тайм-ауте одного сервиса сохраняются успешные наблюдения остальных.
+- Добавлены импорт личных списков Xray и V2Ray в JSON для TCP с TLS, условие проверки сертификата для порта ProxyBroker и сравнение двух сохранённых проверок IPv6.
+- Можно выбрать резервную копию по контрольной сумме и увидеть, как изменились расписания после прерванного обновления.
+- Desktop открывает наборы собственных HAR по манифесту, обновляет личную страницу Telegram и поддерживает одноразовое подтверждение USB-проверки через Android.
+
 ### Search, private queues and desktop clients
 
 - Inspect a saved search with `quick-find --inspect-plan` without restarting it. Compare the same service and queue position across retries in Desktop, `service-evidence`, the jobs API and `watch-jobs`.
