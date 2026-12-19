@@ -1179,8 +1179,6 @@ def _input_data(args):
 
 
 def _run_script(args, app):
-    import runpy
-
     if args.port is not None:
         # A port number is never authority to attach to a separate process.
         if app is None:
@@ -1195,14 +1193,20 @@ def _run_script(args, app):
                               legacy_output=args.legacy_output, verified_types=args.verified_types,
                               verify_ssl=args.verify_ssl, judges=args.judges, app=app, port=args.port[0] if args.port else None,
                               max_latency_ms=args.max_latency_ms, sort=args.sort, data=_input_data(args))
+    return _execute_script(scope, args.script, args.script_args)
+
+
+def _execute_script(scope, filename, arguments, *, review=None):
+    import runpy
+
     argv, path = sys.argv, sys.path
     runner = host_loop = None
     try:
         # Stop any synchronous serve monitors before closing a loop we own.
         with scope:
             try:
-                script = _local_path(args.script)
-                if not script.endswith('.py') or not stat.S_ISREG(os.lstat(script).st_mode):
+                script = _local_path(filename)
+                if review is None and (not script.endswith('.py') or not stat.S_ISREG(os.lstat(script).st_mode)):
                     raise ValueError
             except (OSError, ValueError):
                 raise BrokerError('invalid_script') from None
@@ -1217,9 +1221,20 @@ def _run_script(args, app):
                 if loop.is_closed() or loop.is_running():
                     raise BrokerError('wrong_loop')
                 host_loop = loop
-            sys.argv = [script, *args.script_args]
+            sys.argv = [script, *arguments]
             sys.path = [os.path.dirname(os.path.abspath(script)), *path]
-            runpy.run_path(script, init_globals=_script_globals(), run_name='__main__')
+            if review is None:
+                runpy.run_path(script, init_globals=_script_globals(), run_name='__main__')
+            else:
+                review.require_current()
+                previous = sys.modules['__main__']
+                entry = ModuleType('__main__')
+                entry.__dict__.update(_script_globals(), __file__=script, __package__='')
+                try:
+                    sys.modules['__main__'] = entry
+                    exec(review.program, vars(entry))  # noqa: S102 - owner-confirmed entry snapshot only
+                finally:
+                    sys.modules['__main__'] = previous
     finally:
         sys.argv, sys.path = argv, path
         # A modern asyncio.run() inside the script clears the current loop.
@@ -1234,10 +1249,11 @@ def _run_script(args, app):
 
 
 def preflight(argv, *, data=None, account=None, revision=None, confirm_owner=False, passphrase_stdin=False,
-              check_files=False):
+              check_files=False, script=None, script_args=()):
     """Assess 0.3.2 serve arguments or a quoted command line without executing it."""
     from .proxybroker_preflight import check
-    return check(argv, data, account, revision, confirm_owner, passphrase_stdin, check_files=check_files)
+    return check(argv, data, account, revision, confirm_owner, passphrase_stdin, check_files=check_files,
+                 script=script, script_args=script_args)
 
 
 def main(argv=None, *, app=None):
@@ -1275,7 +1291,8 @@ def main(argv=None, *, app=None):
         if args.command == 'serve':
             from .proxybroker_serve import ServeError, run
             _split_directory(args)
-            if ((args.list_accounts and (providers or args.input_file or args.strict or log))
+            if ((args.script or args.script_args) and not args.confirm_preflight
+                    or (args.list_accounts and (providers or args.input_file or args.strict or log))
                     or args.passphrase_stdin and args.input_file and '-' in args.input_file):
                 raise BrokerError('invalid_arguments')
             args.logger = _local_logger(log[0]) if log else None
