@@ -105,6 +105,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Distinguish a private path error from a direct service reply | [Approve one comparison and reopen it offline](target-health.md#compare-one-private-service-directly) |
 | Plan for an interrupted local import | [Reserve bytes](stage-inputs.md#allow-for-a-rolled-back-batch) · [Check the remaining allowance](stage-inputs.md#check-the-remaining-budget-before-resuming) |
 | Follow recurring failures in the job API | [Request only the history your key can read](api.md#trace-recurring-private-https-failures) |
+| Inspect a USB modem group after an interruption | [Read the local group journal](usb-modems.md#save-and-read-one-group-journal-offline) |
 | Check a personal subscription | [Export split routes](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli) · [Linux test with private publishers](personal-nodes.md#linux-test-with-private-publishers) |
 | Investigate an interrupted write | [Check private records](update-preflight.md#check-what-happened-to-private-data) · [Check a saved GitHub branch](export-events.md#recover-a-lost-github-branch-reply) |
 | Upload a TXT without manual splitting | [Stage the files, resume and obtain IDs](api.md#stage-files-from-the-terminal) · [When the next result appears](run-stream-recovery.md#когда-видны-первые-результаты) |

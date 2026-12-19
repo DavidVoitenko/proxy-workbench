@@ -472,6 +472,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Подключить приложение к шлюзу
 
+**После 3.2.0, в исходниках.** Для [разбора сеанса USB-модемов офлайн](usb-modems.md#save-and-read-one-group-journal-offline) передайте строки JSON одной группы на вход `trusted-networks modems --read-journal`. В POSIX ключ `--save-journal ФАЙЛ` также сохраняет закрытую копию. При обрыве итоговый расход может остаться неизвестным.
+
 **После 3.2.0, в исходниках.** В [Windows](personal-vpn-android.md#check-with-a-temporary-usb-forward-in-desktop) выдайте одноразовое разрешение от обычного пользователя с Python 3.13 или новее. Кроме контрольной суммы `adb.exe` укажите `--adb-winapi-sha256` и `--adb-winusbapi-sha256` для двух библиотек platform-tools.
 
 **После 3.2.0, в исходниках.** На macOS и Linux можно [проверить свой HTTPS-сервис через временную привязку USB-порта Android](personal-vpn-android.md#check-with-a-temporary-usb-forward-in-desktop). В CLI разрешите одно устройство и укажите контрольную сумму локального adb. В течение пяти минут введите одноразовый код в Desktop и подтвердите проверку.
