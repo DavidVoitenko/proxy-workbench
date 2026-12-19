@@ -13,7 +13,7 @@ import sqlite3
 
 from .db_connection import (
     DB_FILENAME, DbError, E_MIGRATION_FAILED, E_PATH_CONFLICT, RetentionError, _database_file,
-    _ident, _now, _sql_literal, _table_exists, columns, read_header, tables,
+    _ident, _sql_literal, _table_exists, columns, read_header, tables,
 )
 
 
@@ -506,7 +506,7 @@ def retention_preview(conn, policy=None, *, now=None):
     referrers that hold them, so the caller learns it here instead of from a
     failed cleanup.
     """
-    from .db import database_bytes, table_bytes
+    from .db import _now, database_bytes, table_bytes
 
     policy = policy or RetentionPolicy()
     now = _now(now)
@@ -527,7 +527,7 @@ def _history_counts(history):
 
 def apply_retention(conn, policy=None, *, now=None, vacuum=False, expected_counts=None):
     """Recompute the plan under the write lock and delete its rows atomically."""
-    from .db import database_bytes, retention_preview
+    from .db import _now, database_bytes, retention_preview
 
     policy = policy or RetentionPolicy()
     now = _now(now)
