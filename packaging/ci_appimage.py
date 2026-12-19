@@ -30,6 +30,38 @@ def check_reports(profile, paths, doctor):
         raise ValueError('Offline doctor did not confirm the bundled resources')
 
 
+def verify_recovery(run, image, digest):
+    """Use only the image's bundled subcommands after the desktop has quit."""
+    backup = image.parent / 'Backup'
+    restored = image.parent / 'Recovered'
+    trusted = ['--current-sha256', digest]
+
+    def copy(operation, source, destination, *extra):
+        args = ['appimage', operation, str(source), *trusted, '--into', str(destination), *extra]
+        plan = json.loads(run(*args))
+        if (plan['status'] != 'preview' or plan['action'] != operation or plan['sha256'] != digest
+                or plan['image'] != str(source) or plan['destination'] != str(destination / image.name)
+                or destination.exists()):
+            raise ValueError('AppImage recovery did not return the expected preview')
+        ready = json.loads(run(*args, '--confirm', plan['plan_id']))
+        if ready != dict(plan, status='ready'):
+            raise ValueError('AppImage recovery receipt differs from the preview')
+        return ready['backup_id']
+
+    receipt = copy('backup', image, backup)
+    if (backup / image.name).stat().st_mode & 0o111:
+        raise ValueError('The backup image must not be executable')
+    proof = ['--backup-id', receipt]
+    if copy('restore', backup / image.name, restored, *proof) != receipt:
+        raise ValueError('AppImage backup identity changed during recovery')
+    target = restored / image.name
+    result = json.loads(run('appimage', 'verify-restored', str(target), *trusted, *proof))
+    if (result['action'] != 'verify-restored' or result['status'] != 'verified'
+            or result['backup_id'] != receipt or result['sha256'] != digest
+            or result['image'] != str(target) or result['data'] != str(restored / (image.name + '.profile') / 'data')):
+        raise ValueError('The restored AppImage and stopped profile were not verified')
+
+
 def verify(source, receipt, work):
     image = work / 'Proxy Workbench.AppImage'
     shutil.copy(source, image)
@@ -57,7 +89,8 @@ def verify(source, receipt, work):
                 raise RuntimeError('AppImage desktop did not exit cleanly')
         finally:
             stop(process)
-    print(json.dumps(dict(arch=receipt['arch'], sha256=receipt['sha256'],
+    verify_recovery(run, image, receipt['sha256'])
+    print(json.dumps(dict(arch=receipt['arch'], sha256=receipt['sha256'], recovery='verified',
                           doctor_checks=len(doctor['checks']), service_catalog=services)))
 
 
