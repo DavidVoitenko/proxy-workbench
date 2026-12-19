@@ -1507,7 +1507,9 @@ the same 2–32 private files and checksums as for [one entry](#replay-one-entry
    single diagnostic HAR. Its body digest stays disabled. Keep diagnostics
    for the same request in chronological order, even across intervening
    exchanges. Duplicate recordings and journals are rejected.
-3. Choose **Replay entire series offline** and confirm the count. Cancel
+3. To keep the series for another session, you can now
+   [save a manifest](#desktop-manifests) without replaying it.
+   To run it now, choose **Replay entire series offline** and confirm the count. Cancel
    to keep the selection without submitting it. The browser checks the
    original bytes, then sends the selected contents and digests to the
    authenticated local Desktop handler. Desktop verifies the entire
@@ -1706,6 +1708,37 @@ and approve a new manifest. Both operations work with Desktop stopped.
 Windows holds the selected files open against writes and renames until
 the operation finishes. If access fails, close editors using the files
 and recheck ownership and permissions.
+
+#### Desktop manifests
+
+1. In **Results → Inspect saved exchanges**, prepare your own 2–32 test
+   recordings as in [steps 1 and 2](#desktop). Use distinct simple
+   `.har` names following the [CLI rules](#save-and-replay-a-private-manifest).
+   Verify the count and order against your approved list.
+2. Choose **Verify and save manifest**. Desktop verifies every file and
+   offers **scenario.json** as a browser download without replaying.
+   Check the downloaded file’s SHA-256 against the displayed value and
+   keep the approved digest separately. Store the file privately alongside
+   the HARs. Browser downloads may change the name or permissions. Before
+   using the CLI, check both against the rules above.
+3. Choose **Clear** or open the empty panel in a later session. Enter
+   **Expected manifest SHA-256** from your separate record (64 lowercase
+   hexadecimal digits). Choose **Open manifest and HARs**. In the same
+   file picker select the one `.json` manifest (up to 12 KiB) and **all**
+   its original `.har` files in any order. A CLI-created manifest works too.
+4. Desktop restores the saved order, formats and digests only after checking
+   the exact set. Extra files, missing or renamed HARs, duplicate entries
+   or keys, changed bytes and invalid recordings block the whole import.
+   Check the count. Choose **Replay entire series offline** and confirm
+   separately to run it. Cancel leaves the selection ready for inspection.
+
+Only file contents and checksums, including hashes of the exact HAR
+basenames, go to the authenticated local Desktop handler. The browser
+cannot verify file ownership, permissions or directory membership. It
+never searches a directory. Changing the selection discards the previous
+verification result. **Clear**, leaving Results and switching language
+forget the selection and pending results. Save and approve a new manifest
+if you change the series.
 
 ## Record a verified test response
 

@@ -241,8 +241,8 @@ def _journal_reference(text, entry):
     return dict(journal=har.journal_selection(journal_id, entry))
 
 
-def _pinned_document(raw, digest):
-    if (not 0 < len(raw) <= har.MAX_HAR_BYTES or type(digest) is not str or not re.fullmatch('[a-f0-9]{64}', digest)
+def _pinned_document(raw, digest, maximum=har.MAX_HAR_BYTES):
+    if (not 0 < len(raw) <= maximum or type(digest) is not str or not re.fullmatch('[a-f0-9]{64}', digest)
             or not hmac.compare_digest(hashlib.sha256(raw).hexdigest(), digest)):
         raise ValueError('invalid_exchange_digest')
     return json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
@@ -422,18 +422,52 @@ def _verify_selection(items, target, digest):
         raise ValueError
 
 
-def _desktop_replay_all(payload):
-    if (set(payload) != {'mode', 'series', 'selection_sha256', 'confirm_replay'}
-            or payload['confirm_replay'] is not True):
-        raise ValueError
-    items = payload['series']
+def _desktop_series(items):
     if type(items) is not list or not 2 <= len(items) <= har.MAX_FIXTURE_ENTRIES:
         raise ValueError
     # The CLI supplies the original diagnostic bytes. Desktop accepts UTF-8 content only.
     originals = [dict(item, diagnostic=_uploaded(item['diagnostic'], har.MAX_HAR_BYTES))
                  if type(item) is dict and 'diagnostic' in item else item for item in items]
-    reports = review_exchange_series(originals, diagnostics=True)
-    _verify_selection(originals, 'all', payload['selection_sha256'])
+    return review_exchange_series(originals, diagnostics=True)
+
+
+def _desktop_manifest(payload):
+    """Check the exact UTF-8 manifest and ordered selection without opening any paths or replaying."""
+    if set(payload) != {'mode', 'series', 'names', 'manifest', 'manifest_sha256'}:
+        raise ValueError
+    limit = 12 * 1024
+    digest = payload['manifest_sha256']
+    document = _pinned_document(_uploaded(payload['manifest'], limit), digest, limit)
+    names, items = payload['names'], payload['series']
+    if (type(document) is not dict or type(document.get('schema')) is not int
+            or type(items) is not list or type(names) is not list
+            or not 2 <= len(names) == len(items) <= har.MAX_FIXTURE_ENTRIES
+            or any(type(name) is not str or not re.fullmatch('[a-f0-9]{64}', name) for name in names)
+            or len(set(names)) != len(names)):
+        raise ValueError
+    # Rebuild the CLI schema from the independent file selection. The browser
+    # hashes exact basenames locally. No name or path is needed here.
+    entries = []
+    for name, item in zip(names, items):
+        if 'diagnostic' in item:
+            fmt, pin = 'diagnostic', '-'
+        elif 'text_sha256' in item:
+            fmt, pin = 'text', item['text_sha256']
+        else:
+            fmt, pin = 'json', item['fixture_sha256']
+        entries.append(dict(name_sha256=name, har_sha256=item['har_sha256'], format=fmt, body_sha256=pin))
+    if document != dict(schema=1, kind='owner_replay_manifest', entries=entries):
+        raise ValueError
+    _desktop_series(items)
+    return dict(kind=document['kind'], entries=len(entries), manifest_sha256=digest)
+
+
+def _desktop_replay_all(payload):
+    if (set(payload) != {'mode', 'series', 'selection_sha256', 'confirm_replay'}
+            or payload['confirm_replay'] is not True):
+        raise ValueError
+    reports = _desktop_series(payload['series'])
+    _verify_selection(payload['series'], 'all', payload['selection_sha256'])
     return _replay_all(tuple(_reply(report) for report in reports))
 
 
@@ -467,6 +501,8 @@ def _desktop_exchange(payload):
 
 def desktop(payload):
     """Inspect a saved series or compare two, without the live fetch service."""
+    if type(payload) is dict and payload.get('mode') == 'verify_manifest':
+        return _desktop_manifest(payload)
     if type(payload) is dict and payload.get('mode') == 'replay_all':
         return _desktop_replay_all(payload)
     if type(payload) is dict and set(payload) == {'mode', 'series'} and payload['mode'] == 'exchange':

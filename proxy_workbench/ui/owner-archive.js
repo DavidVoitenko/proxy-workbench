@@ -461,7 +461,21 @@
     output.append(node('p', 'hint', exchange('excluded')));
   }
 
-  function resetExchange() {
+  function resetExchange(restored = []) {
+    const save = node('button', 'button light', exchange('saveManifest'));
+    const open = node('button', 'button light', exchange('openManifest'));
+    save.type = open.type = 'button';
+    const expected = node('input');
+    expected.type = 'password';
+    expected.autocomplete = 'off';
+    expected.spellcheck = false;
+    const picker = node('input');
+    picker.type = 'file';
+    picker.accept = '.json,.har';
+    picker.hidden = picker.multiple = true;
+    picker.setAttribute('aria-label', open.textContent);
+    const load = node('div', '', node('p', 'hint', exchange('manifestHint')),
+      node('div', 'button-row', node('label', '', node('span', '', exchange('expected')), expected), open, picker));
     const submit = node('button', 'button', exchange('view'));
     const all = node('button', 'button', exchange('replayAll'));
     all.type = 'button';
@@ -481,6 +495,11 @@
       const ready = !busy && series.every(complete);
       all.hidden = series.length < 2;
       all.disabled = all.hidden || !ready;
+      save.hidden = all.hidden;
+      save.disabled = all.disabled;
+      load.hidden = compare.checked || series.length > 1 || Boolean(first.file);
+      if (load.hidden) expected.value = '';
+      open.disabled = busy || load.hidden || !validPin(expected);
       submit.hidden = series.some(diagnostic);
       submit.disabled = submit.hidden || !ready || (compare.checked && !complete(second));
     }
@@ -500,7 +519,7 @@
       remove.hidden = series.length === 1;
       compare.disabled = series.length > 1;
     }
-    function side(name) {
+    function side(name, saved) {
       const choose = node('button', 'button light', typeof name === 'number'
         ? exchange('chooseEntry', {entry: name}) : fields(name === 'before' ? 'chooseBefore' : 'chooseAfter'));
       choose.type = 'button';
@@ -530,6 +549,13 @@
       const row = node('div', '', node('div', 'button-row', choose, picker, selection),
         node('div', 'button-row', field('fileDigest', digest), field('format', format), field('pin', pin)));
       const control = {row, digest, pin, format, diagnosticOption, file: null};
+      if (saved) {
+        control.file = saved.file;
+        digest.value = saved.digest;
+        pin.value = saved.pin;
+        format.value = saved.format;
+        selection.textContent = label('selected', {count: 1});
+      }
       choose.addEventListener('click', () => picker.click());
       picker.addEventListener('change', () => {
         const file = picker.files[0];
@@ -546,9 +572,15 @@
       return Array.from(hash, n => n.toString(16).padStart(2, '0')).join('');
     }
 
+    const encode = text => new TextEncoder().encode(text);
+
+    function snapshot({file, digest, pin, format}) {
+      return {file, digest: digest.value, pin: pin.value, format: format.value};
+    }
+
     async function selection({file, digest, pin, format}) {
       const bytes = await file.arrayBuffer();
-      if (await sha256(bytes) !== digest.value) throw new Error();
+      if (await sha256(bytes) !== digest) throw new Error();
       const har = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(bytes);
       // A mistaken file selection must not send arbitrary local content to Desktop.
       // Preserve the original bytes for the strict server-side check, including duplicate keys.
@@ -557,21 +589,21 @@
           entries[0].request.url !== 'https://owner.invalid/') throw new Error();
       const [row] = entries;
       const {text, mimeType} = row.response.content;
-      if (format.value === 'diagnostic') {
+      if (format === 'diagnostic') {
         if (!Number.isInteger(row._observedAt) || text !== undefined || mimeType !== '' ||
             !['GET', 'CONNECT'].includes(row.request.method)) throw new Error();
-        return {diagnostic: har, har_sha256: digest.value};
+        return {diagnostic: har, har_sha256: digest};
       }
       if (!row._workbenchRoute || !row._workbenchRedaction) throw new Error();
-      const media = format.value === 'fixture_sha256' ? 'application/json' : 'text/plain';
+      const media = format === 'fixture_sha256' ? 'application/json' : 'text/plain';
       if (mimeType !== media || typeof text !== 'string' ||
-          await sha256(new TextEncoder().encode(text)) !== pin.value) throw new Error();
-      return {har, har_sha256: digest.value, [format.value]: pin.value};
+          await sha256(encode(text)) !== pin) throw new Error();
+      return {har, har_sha256: digest, [format]: pin};
     }
 
     async function binding(items, target) {
       const selection = items.map(item => item.har_sha256).join('') + ':' + target;
-      return sha256(new TextEncoder().encode(selection));
+      return sha256(encode(selection));
     }
 
     function offerReplay(before, report, items, entry, target = output) {
@@ -658,7 +690,7 @@
         save.disabled = true;
         try {
           // Save only the pinned local bytes after the entire mock run matched.
-          const bytes = new TextEncoder().encode(content.text);
+          const bytes = encode(content.text);
           if (await sha256(bytes) !== (item.fixture_sha256 || item.text_sha256)) throw new Error();
           if (!current(ticket)) return;
           await saveAsFallback(new Blob([bytes], {type: content.mimeType}), name);
@@ -706,9 +738,9 @@
       status.textContent = exchange('allDone', {count: rows.length});
     }
 
-    const first = side('before');
-    const series = [first];
-    const extra = node('div');
+    const first = side('before', restored[0]);
+    const series = [first, ...restored.slice(1).map((saved, i) => side(i + 2, saved))];
+    const extra = node('div', '', ...series.slice(1).map(item => item.row));
     const add = node('button', 'button light', exchange('add'));
     const remove = node('button', 'button light', exchange('remove'));
     add.type = remove.type = 'button';
@@ -742,6 +774,102 @@
       resetExchange();
       inspector.querySelector('button').focus();
     });
+    const manifestKind = 'owner_replay_manifest';
+    const formats = new Map([['json', 'fixture_sha256'], ['text', 'text_sha256'], ['diagnostic', 'diagnostic']]);
+
+    async function nameHash(file) {
+      if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,119}\.har$/.test(file.name) || !file.size || file.size > 4096) {
+        throw new Error();
+      }
+      return sha256(encode(file.name));
+    }
+
+    async function restore(files, approved) {
+      if (files.length < 3 || files.length > 33) throw new Error();
+      const json = files.find(file => /^[A-Za-z0-9][A-Za-z0-9._-]{0,119}\.json$/.test(file.name));
+      if (!json?.size || json.size > 12288) throw new Error();
+      const bytes = await json.arrayBuffer();
+      if (await sha256(bytes) !== approved) throw new Error();
+      // Keep the exact text. Desktop rejects duplicate keys even if JSON.parse hid them.
+      const manifest = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(bytes);
+      const doc = JSON.parse(manifest);
+      if (doc.kind !== manifestKind || doc.schema !== 1 || Object.keys(doc).length !== 3 ||
+          !Array.isArray(doc.entries) || doc.entries.length !== files.length - 1) throw new Error();
+      const available = new Map();
+      for (const file of files) {
+        if (file !== json) available.set(await nameHash(file), file);
+      }
+      const names = [];
+      const ordered = doc.entries.map(row => {
+        const file = available.get(row.name_sha256);
+        const format = formats.get(row.format);
+        if (!file || !format || Object.keys(row).length !== 4 || !/^[0-9a-f]{64}$/.test(row.har_sha256) ||
+            (format === 'diagnostic' ? row.body_sha256 !== '-' : !/^[0-9a-f]{64}$/.test(row.body_sha256))) {
+          throw new Error();
+        }
+        available.delete(row.name_sha256);
+        names.push(row.name_sha256);
+        return {file, format, digest: row.har_sha256, pin: format === 'diagnostic' ? '' : row.body_sha256};
+      });
+      return {ordered, names, manifest, digest: approved};
+    }
+
+    async function prepareManifest() {
+      const ordered = series.map(snapshot);
+      const names = await Promise.all(ordered.map(item => nameHash(item.file)));
+      if (new Set(names).size !== ordered.length) throw new Error();
+      const entries = ordered.map(({digest, format, pin}, index) => ({
+        name_sha256: names[index], har_sha256: digest,
+        format: format === 'diagnostic' ? 'diagnostic' : format === 'text_sha256' ? 'text' : 'json',
+        body_sha256: pin || '-'
+      }));
+      // Same field order, compact JSON and final LF as owner-har --save-manifest.
+      const manifest = JSON.stringify({schema: 1, kind: manifestKind, entries}) + '\n';
+      return {ordered, names, manifest, digest: await sha256(encode(manifest))};
+    }
+
+    async function verifyManifest(files) {
+      const ticket = ++revision;
+      const approved = expected.value;
+      actions(true);
+      output.replaceChildren();
+      status.textContent = label('busy');
+      try {
+        const {ordered, names, manifest, digest} = files ? await restore(files, approved) : await prepareManifest();
+        if (!current(ticket)) return;
+        const items = await Promise.all(ordered.map(selection));
+        if (!current(ticket)) return;
+        const report = await api('/api/owner-archive', {
+          mode: 'verify_manifest', manifest, manifest_sha256: digest, names, series: items
+        });
+        if (!current(ticket)) return;
+        if (report.kind !== manifestKind || report.entries !== items.length || report.manifest_sha256 !== digest) {
+          throw new Error();
+        }
+        if (files) {
+          resetExchange(ordered);
+        } else {
+          await saveAsFallback(new Blob([manifest], {type: 'application/json'}), 'scenario.json');
+          if (!current(ticket)) return;
+          status.textContent = exchange('manifestSaved', {count: items.length});
+          output.append(node('pre', '', digest));
+        }
+      } catch {
+        if (current(ticket)) update(exchange('manifestFailed'));
+      } finally {
+        if (current(ticket)) actions(false);
+      }
+    }
+
+    expected.addEventListener('input', () => update());
+    open.addEventListener('click', () => picker.click());
+    picker.addEventListener('change', () => {
+      const files = Array.from(picker.files);
+      picker.value = '';
+      if (!open.disabled && files.length) verifyManifest(files);
+    });
+    save.addEventListener('click', () => verifyManifest());
+
     async function inspect(replayAll) {
       if (replayAll && !window.confirm(exchange('allConfirm', {count: series.length}))) return;
       const ticket = ++revision;
@@ -749,7 +877,7 @@
       output.replaceChildren();
       status.textContent = label('busy');
       try {
-        const items = await Promise.all((compare.checked ? [first, second] : series).map(selection));
+        const items = await Promise.all((compare.checked ? [first, second] : series).map(snapshot).map(selection));
         if (!current(ticket)) return;
         if (replayAll) {
           const selection_sha256 = await binding(items, 'all');
@@ -783,7 +911,8 @@
       node('p', 'hint', exchange('intro')), node('p', 'hint', exchange('hint')), first.row,
       extra, node('p', 'hint', exchange('seriesHint')), node('div', 'button-row', add, remove),
       node('label', 'check', compare, exchange('second')), second.row,
-      node('div', 'button-row', submit, all, clear), status, output));
+      node('div', 'button-row', submit, all, save, clear), load, status, output));
+    update(restored.length ? exchange('manifestOpened', {count: restored.length}) : '');
   }
 
   function resetPanels() {
