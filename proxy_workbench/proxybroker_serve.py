@@ -26,6 +26,8 @@ class ServeError(ValueError):
 
 
 def _validate(args):
+    if args.verify_ssl and (args.list_accounts or args.udp_target or args.pac or args.dns_profile):
+        raise ServeError('invalid_arguments')
     if args.host != '127.0.0.1':
         raise ServeError('invalid_arguments')
     if args.backlog is not None or args.prefer_connect or args.max_tries is not None or args.limits is not None:
@@ -128,6 +130,10 @@ def _serve(desk, args, stop, ready=None):
             raise ServeError('check_first')
         if not args.matches(item) or args.prefer_connect and not item['proxy'].startswith(('http://', 'https://')):
             raise ServeError('account_filter_mismatch')
+        if args.verify_ssl:
+            from . import personal_tls
+            if not personal_tls.matches(desk, item):
+                raise ServeError('account_filter_mismatch')
         if args.logger:
             args.logger.debug('serve: selected one checked personal account')
         if args.limits is not None:
@@ -213,6 +219,10 @@ def _serve(desk, args, stop, ready=None):
                 if guard and (guard.time_remaining() <= 0 or stop.is_set()):
                     break
                 raise
+            if args.verify_ssl:
+                with system_proxy_gateway._locked(desk.lock):
+                    if not personal_tls.matches(desk, item):
+                        raise ServeError('account_filter_mismatch')
             if args.review:
                 args.review.require_current()
                 if not _fresh(item):
@@ -298,7 +308,8 @@ def _serve_script(desk, args, stop):
             port = ready.result()
             if port is None or stop.is_set():
                 raise ServeError('gateway_unavailable')
-            scope = broker.local_proxybroker(app=SimpleNamespace(personal=desk), port=port, confirm_owner=True)
+            scope = broker.local_proxybroker(app=SimpleNamespace(personal=desk), port=port,
+                                             confirm_owner=True, verify_ssl=args.verify_ssl)
             arguments = [str(port) if arg == '{port}' else arg for arg in args.script_args]
             try:
                 broker._execute_script(scope, args.review.program.co_filename, arguments, review=args.review)

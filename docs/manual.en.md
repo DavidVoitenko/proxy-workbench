@@ -891,6 +891,8 @@ To read fresh results without starting another check, use [the saved matches end
 
 **After 3.2.0, from source.** Use [`proxybroker preflight --check-files`](proxybroker.md#check-and-pin-local-filters) to match one authorized account against your local lists. Supply the returned digest with `serve --confirm-preflight`. A detected file change stops this port.
 
+**After 3.2.0, from source.** Use [`proxybroker --verify-ssl serve`](proxybroker.md#require-a-verified-https-check-before-serving) after checking your service in **My proxies**. The latest GET on the selected file account must have returned 200 with a verified certificate and hostname. The check is local and never replays the request.
+
 **After 3.2.0, from source.** To [check a ProxyBroker command](proxybroker.md#check-a-serve-command-before-migration) without starting a listener, run `proxybroker preflight -- proxybroker serve --types HTTP --port 8181`. Resolve any incompatible options before using the actual listener.
 
 **After 3.2.0, from source.** Use [`proxybroker find --post`](proxybroker.md#filter-by-a-saved-post) only for private collections with a saved, approved HTTP POST from a Python profile. This reads evidence locally. The adapter sends no POST and accepts no body or credentials.

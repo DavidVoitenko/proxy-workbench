@@ -108,8 +108,10 @@ and exact saved HTTP judge URL. The parser comparison covers the original
 flag names. `grab` and `find` have all of them. `serve` lacks
 `--lvl`, `--dnsbl` and `--post` because personal accounts have no matching
 measurements. The original global flag names are present, with the local
-restrictions above. For example, a saved judge or TLS filter cannot apply
-to a personal port. `serve --strict` checks the single account's transport.
+restrictions above. A saved collection judge cannot apply to a personal
+port. [`--verify-ssl serve`](#require-a-verified-https-check-before-serving)
+uses the selected personal account's own check. `serve --strict` checks
+the single account's transport.
 Run [an offline preflight](#check-a-serve-command-before-migration) to
 see which settings and measurements your existing command would need.
 The adapter exposes no public discovery, SMTP, SOCKS4, updater, raw proxy
@@ -438,8 +440,8 @@ cannot relax that requirement.
   on subsequent cursor pages.
 - A queue read makes no new connection. The result describes the saved
   check with the trust roots available at that time. Keep certificate
-  verification enabled in your own HTTP client. Fresh JSON, personal
-  ports and `serve` cannot supply this evidence.
+  verification enabled in your own HTTP client. Fresh JSON cannot supply
+  this evidence. A personal port uses [its own saved check](#require-a-verified-https-check-before-serving).
 
 ## Require verified protocols
 
@@ -1516,6 +1518,57 @@ for check in report["checks"]:
     if check["status"] == "blocked":
         print(check["option"], check["detail"])
 ```
+
+### Require a verified HTTPS check before serving
+
+**After 3.2.0, from source.** In **My proxies**, check your authenticated
+file account against your own HTTPS service. Use a GET that returns 200
+with a trusted certificate for that hostname. Close Desktop. Place
+`--verify-ssl` or `-ssl` once **before** `serve`. For an account whose
+proxy address starts with `http://`, use the following commands.
+
+```sh
+proxy-workbench proxybroker preflight --workbench-data DATA \
+  --account ACCOUNT_ID --revision REVISION --confirm-owner \
+  -- --verify-ssl serve --types HTTP --port 8181
+```
+
+Read the `--verify-ssl` entry in `checks`. If the result is `matched`,
+copy `preflight_sha256` into the next command as `PLAN_SHA256`. The
+confirmation binds the option, port, account revision and encrypted
+file snapshot. When using lists or a trusted script, also
+[review the files](#check-and-pin-local-filters) before confirming.
+
+```sh
+proxy-workbench proxybroker --verify-ssl serve --types HTTP --port 8181 \
+  --workbench-data DATA --account ACCOUNT_ID --revision REVISION \
+  --confirm-owner --confirm-preflight PLAN_SHA256 --seconds 60
+```
+
+The type describes the proxy address. Choose `HTTPS` for `https://`
+and `SOCKS5` for `socks5://`. Workbench needs a successful tunnel
+setup and a verified response on the service connection. It checks
+the requested hostname, certificate verification and successful
+GET on that connection. A successful CONNECT response alone cannot
+qualify. The encrypted file retains a digest tied to the exact
+access, revision, endpoint, service profile and observation. The
+digest adds no URL, certificate, login or body to the stored example.
+
+The **latest** check must pass and be fresh. A later unsuccessful
+check, an older record without the evidence, an ambiguous timestamp,
+a manual service CA, a paired reference or an IPv6 pin cannot supply
+this confirmation. Run an ordinary check again if necessary. Only
+the standard personal TCP listener is eligible. Keep the DNS override,
+PAC and UDP modes separate. The filter makes no extra requests and
+does not inspect later traffic. Keep TLS verification on in your
+own clients. Other local users may reach the port on a shared host.
+
+For an [existing live listener](#serve-an-existing-personal-port),
+use `Broker(queue, app=app, verify_ssl=True)` or set `verify_ssl=True`
+on `local_proxybroker` to require the check for every script in that
+scope. A script using the constructor default cannot turn the host's
+requirement off. A changed or missing measurement ends the handoff
+on a subsequent readiness check. The Desktop owner retains the port.
 
 ### Check and pin local filters
 

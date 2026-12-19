@@ -370,6 +370,7 @@ class _Measurement(tuple):
     reference_status = None
     reference_encoding = None
     https_connect = None
+    service_tls = None
     country_evidence = None
     lesson = None
     no_reply = False
@@ -548,6 +549,10 @@ async def _single(store, access, endpoint, config, limiter, rules, *, countries=
     if share_address and status == 'passed':
         measurement.proxy_address = address.address if isinstance(address, personal_dial.Route) else address
     measurement.lesson = private_sample(sample, endpoint.scheme, target['url'].partition(':')[0].lower())
+    if (status == 'passed' and not bound and sample.get('tls_verified') is True
+            and not sample.get('budget_limited') and sample.get('socks5_rep') is None
+            and sample.get('error_stage') is None and access.mode != vaults.MODE_NONE):
+        measurement.service_tls = sample.get('tls_binding')
     measurement.country_evidence = evidence
     measurement.reference_status = sample.get('reference_status')
     measurement.reference_encoding = encoding

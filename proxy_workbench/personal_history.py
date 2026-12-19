@@ -310,7 +310,7 @@ def _save_facts(conn, access_id, revision, facts, events):
 
 def record(conn, access_id, revision, target, status, latency_ms, checked_at, *, country=None,
            traffic_bytes=0, family=None, reference_status=None, https_connect=None, country_evidence=None,
-           exit_quality=None, reference_encoding=None, lesson=None, reference_parts=None):
+           exit_quality=None, reference_encoding=None, lesson=None, reference_parts=None, service_tls=None):
     """Append once under the desk lock. The caller owns the transaction."""
     if type(revision) is not int or revision < 1 or not _number(checked_at):
         return False
@@ -442,6 +442,9 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
     if written.rowcount == 1:
         from .wire_report import private_sample
         sample = private_sample(lesson, access[-1].partition(':')[0], origin.partition(':')[0])
+        if service_tls is not None and sample:
+            from . import personal_tls
+            personal_tls.bind(sample, service_tls, access_id, revision, access[-1], event, target)
         _update_lesson(conn, access_id, revision, task, checked_at, trimmed, sample)
         if paired:
             conn.execute(_PAIR_DETAILS)
