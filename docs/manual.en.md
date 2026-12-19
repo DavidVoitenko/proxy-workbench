@@ -532,6 +532,8 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+**After 3.2.0, from source.** With [`app-routes run-mac-plan`](app-routes.md#несколько-https-запросов-на-mac), select your approved HTTPS requests by name. Each uses a separate verified child process. The first refusal stops the sequence.
+
 **Source checkout.** On Mac, use [app-routes run-mac](app-routes.md#запуск-из-командной-строки-на-mac) to test a reviewed profile with system curl or nc. On Linux, regenerate and reinstall the service kit to detect [address changes on an existing connection](vpn-linux-tun.md#address-changes-without-a-new-activation).
 
 **Source checkout.** In **Personal nodes**, [check several HTTPS services](personal-nodes.md#check-several-services-on-the-same-node) by entering up to eight names separated by commas without spaces. The port opens after all of them pass. For split TUN, enter the corresponding IPv4 addresses in the same order.

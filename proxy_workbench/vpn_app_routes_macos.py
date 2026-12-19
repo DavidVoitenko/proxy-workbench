@@ -4,6 +4,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import ctypes
+import hashlib
 from http.client import HTTPException, HTTPResponse
 from ipaddress import IPv4Address
 import json
@@ -33,6 +34,11 @@ _SANDBOX = """(version 1)
 (deny file-write*)
 (allow file-write* (subpath (param "LAB")) (literal "/dev/null"))
 """
+
+
+def _require_macos_user():
+    if sys.platform != 'darwin' or os.geteuid() == 0:
+        raise VpnError('macos_user_required')
 
 
 def _process_path(pid):
@@ -110,8 +116,7 @@ def _connect(child, sock, port, app, pid):
 @contextmanager
 def _bound(data, exit_, app, include_credentials, confirm, *, log=subprocess.DEVNULL, routed_app=None,
            direct_port=None):
-    if sys.platform != 'darwin' or os.geteuid() == 0:
-        raise VpnError('macos_user_required')
+    _require_macos_user()
     pid = os.getpid()
     vpn_app_routes.validate_apps([app], [], [], False)
     if _app() != app:
@@ -203,6 +208,7 @@ def open_tunnel(data, exit_, app, host, port, *, include_credentials=False, conf
 
 
 _CURL = Path('/usr/bin/curl')
+SYSTEM_APPS = ('curl', 'nc')
 _MAX_BODY = 1024 * 1024
 _CLIENT_SANDBOX = """(version 1)
 (allow default)
@@ -252,8 +258,7 @@ def route_export(data, exit_, client, children, profile, host, port, *, sha256,
     For local DIRECT exceptions supply the separately reviewed exact name
     list. The caller closes client on both success and refusal.
     """
-    if sys.platform != 'darwin' or os.geteuid() == 0:
-        raise VpnError('macos_user_required')
+    _require_macos_user()
     vpn_devices._check_consent(include_credentials, confirm)
     if approved_direct is not None:
         if type(approved_direct) is not list:
@@ -288,8 +293,7 @@ def route_application(data, exit_, client, apps, host, port, *, children=None, b
 
 def _route(data, exit_, client, children, apps, host, port, blocked_apps, include_credentials, confirm, *,
            include_self, approved_direct=None):
-    if sys.platform != 'darwin' or os.geteuid() == 0:
-        raise VpnError('macos_user_required')
+    _require_macos_user()
     _check_target(host, port)
     if type(children) is not dict:
         raise VpnError('unverified_client')
@@ -407,24 +411,32 @@ def _listener():
         yield Path(name).resolve(), listener
 
 
-def run_export(data, exit_, profile, app, host, port, path='/', *, sha256, ca_file=None,
-               confirm_credentials=False):
-    """Run one fixed system client for one HTTPS GET through a reviewed Desktop profile."""
-    if sys.platform != 'darwin' or os.geteuid() == 0:
-        raise VpnError('macos_user_required')
-    _check_target(host, port)
-    _check_path(path)
-    if type(app) is not str or app not in ('curl', 'nc'):
-        raise VpnError('invalid_apps')
+def _approve_clients(profile, sha256, exit_, apps, confirm_credentials):
     allowed, _ = _export_rules(profile, sha256, exit_)
-    if app not in allowed:
+    if any(app not in SYSTEM_APPS or app not in allowed for app in apps):
         raise VpnError('app_blocked')
     credentials = exit_.entry.username is not None
     vpn_devices._check_consent(credentials, confirm_credentials)
+    return credentials
+
+
+def run_export(data, exit_, profile, app, host, port, path='/', *, sha256, ca_file=None,
+               confirm_credentials=False, ca_sha256=None):
+    """Run one fixed system client for one HTTPS GET through a reviewed Desktop profile."""
+    _require_macos_user()
+    _check_target(host, port)
+    _check_path(path)
+    if type(app) is not str or app not in SYSTEM_APPS:
+        raise VpnError('invalid_apps')
+    credentials = _approve_clients(profile, sha256, exit_, [app], confirm_credentials)
+    if ca_sha256 is not None and (ca_file is None or type(ca_sha256) is not str):
+        raise VpnError('ca_mismatch')
 
     def route(client, child, binary):
         # Re-read the pinned file after launch. Do not select by the CLI name
         # alone: route_export verifies both socket endpoints and the actual path.
+        if binary != Path('/usr/bin') / app:
+            raise VpnError('unverified_client')
         route_export(data, exit_, client, {child: binary}, profile, host, port, sha256=sha256,
                      include_credentials=credentials, confirm=confirm_credentials)
 
@@ -435,8 +447,14 @@ def run_export(data, exit_, profile, app, host, port, path='/', *, sha256, ca_fi
                 with vpn_distribution._read(vpn_distribution._local(ca_file), private=False) as (stream, info):
                     if not 0 < info.st_size <= _MAX_BODY:
                         raise VpnError('invalid_ca')
-                    ca = directory / 'ca.pem'
-                    ca.write_bytes(stream.read(info.st_size))
+                    raw = stream.read(info.st_size + 1)
+                if len(raw) != info.st_size:
+                    raise VpnError('invalid_ca')
+                if ca_sha256 is not None and hashlib.sha256(raw).hexdigest() != ca_sha256.lower():
+                    raise VpnError('ca_mismatch')
+                ca = directory / 'ca.pem'
+                with vpn_core._new_file(ca) as output:
+                    output.write(raw)
             if app == 'curl':
                 return _curl(directory, listener, f'https://{host}:{port}{path}', route, ca)
             return _nc(directory, listener, host, port, path, route, ca)
@@ -446,8 +464,7 @@ def run_export(data, exit_, profile, app, host, port, path='/', *, sha256, ca_fi
 
 def curl_get(data, exit_, host, port, path='/', *, https=True, include_credentials=False, confirm=False):
     """Run one verified system curl GET. Return a 2xx body up to 1 MiB."""
-    if sys.platform != 'darwin' or os.geteuid() == 0:
-        raise VpnError('macos_user_required')
+    _require_macos_user()
     _check_target(host, port)
     _check_path(path)
     if type(https) is not bool:
