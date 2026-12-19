@@ -14,7 +14,9 @@ fn pair() -> (UnixStream, UnixStream) {
     let (a, b) = UnixStream::pair().unwrap();
     // Bound even the independent synthetic clients in the tests.
     for socket in [&a, &b] {
-        socket.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+        socket
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
     }
     (a, b)
 }
@@ -83,9 +85,15 @@ fn paired_wrong_user_or_policy_never_gets_a_token() {
     for (mut gate, command) in [
         (Gate::new(0, Role::Observer, None), Command::Status),
         (Gate::new(wrong, Role::Observer, None), Command::Status),
-        (Gate::with_peer_check(wrong, Role::Observer, None, forged), Command::Status),
+        (
+            Gate::with_peer_check(wrong, Role::Observer, None, forged),
+            Command::Status,
+        ),
         (Gate::new(uid, Role::Observer, None), Command::Stop),
-        (Gate::new(uid, Role::Operator, Some(revision("a"))), Command::Start(revision("b"))),
+        (
+            Gate::new(uid, Role::Operator, Some(revision("a"))),
+            Command::Start(revision("b")),
+        ),
     ] {
         let (mut client, server) = pair();
         assert!(gate.issue_to(command, server).is_err());
@@ -129,7 +137,11 @@ fn paired_client_rejects_malformed_challenges() {
     let mut path = valid.clone();
     path[13..17].copy_from_slice(b"/tmp");
     for bad in [
-        invalid_magic, zero_id, zero_token, path, valid[..108].to_vec(),
+        invalid_magic,
+        zero_id,
+        zero_token,
+        path,
+        valid[..108].to_vec(),
         [valid.as_slice(), b"--config=payload"].concat(),
     ] {
         let (client, mut server) = pair();

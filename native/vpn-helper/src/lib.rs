@@ -208,7 +208,8 @@ impl Gate {
         }
         self.reserve(command, || {
             let mut token = [0; 32];
-            open().and_then(|mut source| source.read_exact(&mut token))
+            open()
+                .and_then(|mut source| source.read_exact(&mut token))
                 .map_err(|_| Denied)?;
             Ok(token)
         })
@@ -350,8 +351,12 @@ mod tests {
         let unavailable = || Err::<io::Empty, _>(io::ErrorKind::WouldBlock.into());
         assert!(gate.issue_from(Command::Status, unavailable).is_err());
         assert_eq!(gate.confirm(Command::Status, [7; 32]), Err(Denied));
-        assert!(gate.issue_from(Command::Status, || Ok(&[7; 31][..])).is_err());
-        assert!(gate.issue_from(Command::Status, || Ok(&[0; 32][..])).is_err());
+        assert!(gate
+            .issue_from(Command::Status, || Ok(&[7; 31][..]))
+            .is_err());
+        assert!(gate
+            .issue_from(Command::Status, || Ok(&[0; 32][..]))
+            .is_err());
         assert!(gate.pending.is_none());
         assert_eq!(gate.issue(Command::Status).unwrap().id(), 1);
     }
