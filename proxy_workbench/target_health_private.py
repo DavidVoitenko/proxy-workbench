@@ -143,7 +143,7 @@ _EPISODE_SUMMARIES = {
 }
 
 
-def _recurrence(periods, index, fresh_jobs):
+def _recurrence(periods, index, fresh_jobs, *, desktop=False):
     """Match only uniform failure episodes separated by a complete service pass."""
     if len(periods) < 2:
         return dict(finding='unknown', evidence='insufficient_jobs',
@@ -182,6 +182,8 @@ def _recurrence(periods, index, fresh_jobs):
             episode['failed_item'] = periods[0].positions[next(iter(failures))]
         if outcome[0] == 'http':
             episode['http_status'] = outcome[1]
+        elif desktop and outcome[0] == 'connection' and outcome[1] in health._PRE_HTTP_TIMEOUTS:
+            episode['timeout'] = True
 
         # A known signature requires the same outcome on every failed path.
         identity = kind, frozenset(failures), outcome
@@ -210,7 +212,7 @@ def _recurrence(periods, index, fresh_jobs):
                 recurrences=sum('returned_from' in e for e in episodes))
 
 
-def attach(result, periods, now, *, include_recurrence=False):
+def attach(result, periods, now, *, include_recurrence=False, desktop_recurrence=False):
     coverage = dict(jobs=len(periods), paths=result['queue']['total'], direct_confirmed=False)
     if periods:
         coverage.update(oldest_age_s=math.ceil(now - periods[-1].first),
@@ -222,8 +224,13 @@ def attach(result, periods, now, *, include_recurrence=False):
     else:
         coverage['summary'] = (f"Compared {len(periods)} saved jobs on the same {coverage['paths']} proxy paths. "
                                "Failed path counts run from oldest to newest. No direct checks confirm a cause.")
+    if desktop_recurrence and len(periods) >= 2:
+        # The earliest comparison can expire before the selected queue.
+        deadline = min(min(p.expires, p.first + proxytool.TARGET_OUTAGE_WINDOW_S) for p in periods)
+        coverage['fresh_ms'] = max(0, math.floor(1000 * (deadline - now)))
     result['history'] = coverage
     for index, service in enumerate(result['services']):
         service['history'] = describe(periods, index)
-        if include_recurrence:
-            service['history']['recurrence'] = _recurrence(periods, index, coverage.get('fresh_jobs', 0))
+        if include_recurrence or desktop_recurrence:
+            service['history']['recurrence'] = _recurrence(
+                periods, index, coverage.get('fresh_jobs', 0), desktop=desktop_recurrence)

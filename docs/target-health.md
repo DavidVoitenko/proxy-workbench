@@ -175,6 +175,30 @@ a gap. A continued job still counts once. Its run counters stay separate.
 
 #### Did the same failure return?
 
+**After 3.2.0, from source.** In **Jobs and their progress**, choose
+**Explain HTTPS queue** on a private job, then **Failures after recovery**.
+Read each service separately. The jobs run from 1 (oldest) to the selected
+job. A range groups consecutive jobs with failures. A single failed path
+is shown by its position in the selected queue, even if the order changed.
+
+For example, if service 2 shows a timeout at position 3 in job 1, all
+paths passed in job 2 and the same timeout returned in job 3, look for
+**Same failure as in job 1**. If service 1 passed throughout, its history
+shows those passes separately. A different path, a change in which
+services failed or a different result can explain why two failures with
+the same count do not match. Mixed failures break the comparison. With
+fewer than two comparable jobs the report cannot trace a return.
+
+The history can go out of date before the selected queue does. A warning
+appears when the first compared job leaves the freshness window. Counts
+and ages are measured when you open or refresh the report. **Refresh**
+rechecks access and rebuilds the comparison for the same job. To move
+the end of the comparison, close the dialog and choose another job.
+The action adds `recurrence: true` to the authenticated local Desktop
+request described above. It reads saved proxy measurements only. It
+cannot establish direct service availability, resume a queue or send
+a probe.
+
 In the private CLI digest, read `services[].history.recurrence` for the
 service in question. The ordinary `services[].history.finding` describes
 consecutive jobs. After a pass, `recurrence.finding` can show

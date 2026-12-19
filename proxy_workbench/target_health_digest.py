@@ -147,13 +147,15 @@ def _private_history(conn, directory, now, keys, rules, selected, period, report
 
 def desktop(directory, body):
     """The owner must explicitly select one Jobs row. No latest-job fallback."""
-    if (type(body) is not dict or set(body) != {'digest', 'job_id', 'collection_id'}
+    if (type(body) is not dict or set(body) - {'recurrence'} != {'digest', 'job_id', 'collection_id'}
+            or body.get('recurrence', True) is not True
             or body['digest'] is not True or type(body['job_id']) is not str
             or not outage_retry._JOB.fullmatch(body['job_id'])
             or type(body['collection_id']) is not str or not 1 <= len(body['collection_id']) <= 128):
         raise local_failures.LocalFailureError('invalid_request')
     try:
-        result = read(directory, body['job_id'], time.time(), collection_id=body['collection_id'])
+        result = read(directory, body['job_id'], time.time(), collection_id=body['collection_id'],
+                      recurrence='recurrence' in body)
     except (ValueError, KeyError, TypeError, RecursionError, OverflowError, AttributeError, IndexError):
         raise local_failures.LocalFailureError('job_unavailable') from None
     return codes(result)
@@ -168,12 +170,16 @@ def codes(result):
         entry.pop('recommendation', None)
         if 'history' in entry:
             entry['history'].pop('summary', None)
+            if 'recurrence' in entry['history']:
+                entry['history']['recurrence'].pop('summary', None)
         if 'comparison' in entry:
             entry['comparison'].pop('recommendation', None)
     return result
 
 
-def read(directory, key, now, *, collection_id=None):
+def read(directory, key, now, *, collection_id=None, recurrence=False):
+    if recurrence and collection_id in (None, db.PUBLIC_COLLECTION_ID):
+        raise ValueError
     with history.journal(directory) as conn:
         if collection_id is not None and not conn.execute(
                 "SELECT 1 FROM job WHERE id=? AND collection_id=?", (key, collection_id)).fetchone():
@@ -205,7 +211,8 @@ def read(directory, key, now, *, collection_id=None):
             result, report, observations = measure(conn, scope, config, now, keys, search, period, interruption)
             if period:
                 periods = _private_history(conn, directory, now, private_keys, rules, job, period, report)
-                private.attach(result, periods, now, include_recurrence=collection_id is None)
+                private.attach(result, periods, now, include_recurrence=collection_id is None,
+                               desktop_recurrence=recurrence)
             if collection_id is not None and interruption:
                 latest = interruption['windows'][-1]
                 result['last_run_offset_s'] = latest['offset']

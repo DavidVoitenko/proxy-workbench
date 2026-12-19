@@ -924,7 +924,11 @@
       if (failed_item) parts.push(batchLabel('httpsPosition', {item:fmt(failed_item)}));
       switch (finding) {
         case 'device_offline': parts.push(explainLabel('kind.device_network')); break;
-        case 'timeout': parts.push(t('targetHealth.timeout'), text('pairedUnknown')); break;
+        case 'timeout':
+          parts.push(t('targetHealth.timeout'));
+          if (service && data.history?.jobs) parts.push(digestLabel('episodes.peers'));
+          parts.push(text('pairedUnknown'));
+          break;
         case 'service_pause':
           if (!data.pause) parts.push(uiLabel('outage.interrupted', {status:http_status}));
           break;
@@ -961,6 +965,7 @@
       else if (data.sequence) parts.push(periodGap(data.sequence.finding));
     }
     if (finding === 'rate_limit') advice = uiLabel('outage.rate') + ' ' + t('targetHealth.tip.rate_limit');
+    else if (finding === 'timeout' && service && data.history?.jobs) advice = batchLabel('reviewGateway');
     else if (['timeout','device_offline','internet_connection','possible_internet_connection','dns_failure'].includes(finding))
       advice = batchLabel('check_network');
     else if (['service_pause','gateway_response','gateway_observed','target'].includes(finding) ||
@@ -1032,18 +1037,57 @@
     });
     return details;
   }
+  const episodeLabel = (key, values) => digestLabel('episodes.' + key, values);
+  function episodeRow(row) {
+    const {first_job, last_job, scope, stage, failed_item, failed_paths, returned_from, recovered_job} = row;
+    const jobs = first_job === last_job ? fmt(first_job) : fmt(first_job) + '–' + fmt(last_job);
+    const line = node('li', '', node('strong', '', episodeLabel('jobs', {jobs})), ' · ');
+    if (scope === 'mixed') {
+      line.append(episodeLabel('mixed'));
+      return line;
+    }
+    const parts = [scope === 'path' ? batchLabel('httpsPosition', {item:fmt(failed_item)}) :
+      episodeLabel(scope, {count:fmt(failed_paths)})];
+    if (stage === 'http') parts.push('HTTP ' + row.http_status);
+    else if (stage === 'connection') parts.push(row.timeout ? t('targetHealth.timeout') : text('connection'));
+    else if (stage === 'certificate_verification') parts.push(batchLabel('httpsCertificate'));
+    else if (stage === 'tls_negotiation') parts.push(batchLabel('httpsHandshake'));
+    if (returned_from) parts.push(episodeLabel('returned', {job:fmt(returned_from)}));
+    for (const change of row.changes || []) parts.push(episodeLabel('changed_' + change));
+    if (recovered_job) parts.push(episodeLabel('pass', {job:fmt(recovered_job)}));
+    line.append(parts.join(' · '));
+    return line;
+  }
+  function episodeReport(report, jobs) {
+    const {finding, evidence, episodes, recoveries, recurrences} = report;
+    const block = node('div');
+    block.dataset.digestRecurrence = finding;
+    if (evidence === 'insufficient_jobs') {
+      block.append(episodeLabel('insufficient'));
+      return block;
+    }
+    const title = finding === 'passed' ? digestLabel('trend.passed', {count:fmt(jobs)}) :
+      episodeLabel(finding === 'unknown' ? 'mixed' : finding);
+    block.append(node('strong', '', title));
+    if (episodes.length) block.append(' ', episodeLabel('counts', {
+      recoveries:fmt(recoveries), recurrences:fmt(recurrences)}), node('ul', '', ...episodes.map(episodeRow)));
+    return block;
+  }
   function digestService(service, total, paths) {
     const {comparison, runs, observations, attempts} = service;
     const area = node('section', '', node('h4', '', serviceName(service.service) + ' · ' +
       digestLabel('passes', {count:fmt(service.confirmed), total:fmt(total)})));
     area.dataset.digestService = service.service;
+    const recurrence = service.history?.recurrence;
+    if (recurrence) area.append(episodeReport(recurrence, service.history.failed_paths?.length));
     if (service.history?.failed_paths) {
       const {finding, failed_item, failed_paths, http_status, consecutive} = service.history;
       const reading = [digestLabel('trend.' + finding, {count:fmt(consecutive || 0)})];
       if (failed_item) reading.push(batchLabel('httpsPosition', {item:fmt(failed_item)}));
       if (http_status) reading.push('HTTP ' + http_status);
-      const trend = node('div', '', node('strong', '', reading.join(' · ')),
-        node('div', 'hint', digestLabel('trend.failed', {series:failed_paths.map(n => fmt(n)).join(' → ')})));
+      const trend = node('div');
+      if (!recurrence || !['unknown', 'passed'].includes(finding)) trend.append(node('strong', '', reading.join(' · ')));
+      trend.append(node('div', 'hint', digestLabel('trend.failed', {series:failed_paths.map(n => fmt(n)).join(' → ')})));
       trend.dataset.digestHistory = finding;
       area.append(trend);
     }
@@ -1087,7 +1131,7 @@
     }
     return area;
   }
-  async function loadDigest(content, selection, current) {
+  async function loadDigest(content, selection, current, compare) {
     const started = performance.now();
     try {
       const data = await api(path, {digest:true, ...selection}, {timeoutMs:60000});
@@ -1119,6 +1163,20 @@
         else time.append(node('br'), node('strong', '', digestLabel('trend.coverage', {
           jobs:fmt(jobs), paths:fmt(paths)})), ' ', digestLabel('trend.ages', {
           old:fmt(oldest_age_s), recent:fmt(newest_age_s), fresh:fmt(fresh_jobs)}));
+      }
+      if (selection.recurrence) {
+        if (data.history?.direct_confirmed !== false || data.services.some(s => !s.history?.recurrence))
+          throw new Error();
+        time.append(node('br'), node('strong', '', episodeLabel('open')));
+        if (data.history.jobs >= 2) {
+          time.append(' ', episodeLabel('guide', {jobs:fmt(data.history.jobs)}));
+          const expire = () => { if (current()) time.append(' ', node('strong', '', episodeLabel('historical'))); };
+          const remaining = data.history.fresh_ms - (performance.now() - started);
+          if (remaining > 0) setTimeout(expire, remaining);
+          else expire();
+        }
+      } else if (data.scope === 'private' && compare) {
+        time.append(node('br'), button(episodeLabel('open'), compare));
       }
       const paths = data.scope === 'private' && data.path_recovery;
       content.replaceChildren(scope, digestConclusion(data), coverage, time,
@@ -1152,14 +1210,20 @@
     title.id = 'https-digest-title';
     const close = button(t('common.close'), clearDigest);
     const refresh = button(t('common.refresh'), read);
+    const selection = {job_id:row.id, collection_id:row.collection_id};
     function read() {
       const content = node('div', '', uiLabel('provider.loading'));
       content.setAttribute('role', 'status');
       digestDialog.replaceChildren(node('div', 'dialog-heading', title, refresh, close), content);
       digestDialog.setAttribute('aria-labelledby', title.id);
       if (!digestDialog.open) digestDialog.showModal();
-      loadDigest(content, {job_id:row.id, collection_id:row.collection_id},
-        () => digestDialog.open && digestDialog.contains(content));
+      const current = () => digestDialog.open && digestDialog.contains(content);
+      loadDigest(content, selection, current, () => {
+        if (!current()) return;
+        selection.recurrence = true;
+        read();
+        refresh.focus();
+      });
     }
     read();
   });
