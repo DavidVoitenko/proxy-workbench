@@ -38,8 +38,12 @@ def add_arguments(usb):
     usb.add_argument('--serial', action=_Once, help='exact USB serial for --phone-port')
     usb.add_argument('--adb', action=_Once, type=Path, help='absolute platform-tools adb path for --phone-port')
     usb.add_argument('--allow-desktop-once', metavar='PROFILE', action=_Once, type=Path,
-                     help='issue one 5-minute Desktop code for this running local macOS/Linux profile')
+                     help='issue one 5-minute Desktop code for this running local macOS/Linux/Windows profile')
     usb.add_argument('--adb-sha256', action=_Once, help='trusted lowercase adb SHA-256 for --allow-desktop-once')
+    usb.add_argument('--adb-winapi-sha256', action=_Once,
+                     help='Windows Desktop only: trusted lowercase SHA-256 of AdbWinApi.dll next to adb.exe')
+    usb.add_argument('--adb-winusbapi-sha256', action=_Once,
+                     help='Windows Desktop only: trusted lowercase SHA-256 of AdbWinUsbApi.dll next to adb.exe')
     usb.add_argument('--confirm-forward', action='store_true', help='allow one temporary USB forward and its removal')
     usb.add_argument('--host', required=True, action=_Once, help='service name as approved on the phone')
     usb.add_argument('--address', required=True, action=_Once, help='public IPv4 approved on the phone')
@@ -147,6 +151,10 @@ def check(args, stream):
         raise VpnError('confirmation_required')
     if args.allow_desktop_once is None and args.adb_sha256 is not None:
         raise VpnError('invalid_arguments')
+    if args.adb_winapi_sha256 is not None or args.adb_winusbapi_sha256 is not None:
+        from . import android_usb_forward
+        if args.allow_desktop_once is None or not android_usb_forward.WINDOWS:
+            raise VpnError('invalid_arguments')
     if args.phone_port is not None:
         from . import android_usb_forward
         android_usb_forward.validate(args.adb, args.serial, args.confirm_forward)

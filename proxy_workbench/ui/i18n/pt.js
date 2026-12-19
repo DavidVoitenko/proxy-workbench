@@ -7077,7 +7077,7 @@
     'workspace.usbModems.binding': "Não é possível vincular o socket a esta interface",
     'workspace.usbModems.noSim': "SIM indisponível",
     'workspace.usbModems.unavailable': "Não foi possível verificar a rota. Confira NetworkManager, ModemManager e IPv4 e tente novamente.",
-    'workspace.androidUsb.temporary': "Usar encaminhamento USB temporário (macOS ou Linux)",
+    'workspace.androidUsb.temporary': "Usar encaminhamento USB temporário",
     'workspace.androidUsb.code': "Código de uso único do Desktop",
     'workspace.androidUsb.temporaryHint': "Execute este comando localmente com a pasta de dados do Desktop, o SHA-256 verificado do adb e os dados do telefone e do serviço. Insira desktop_code em até 5 minutos. Mantenha o aplicativo Android aberto. Pode haver cobrança de dados móveis.",
     'workspace.androidUsb.temporaryFinish': "Ao terminar, encerre a sessão no telefone e desative a depuração USB. Em caso de interrupção, verifique os encaminhamentos do ADB.",

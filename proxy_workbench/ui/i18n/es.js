@@ -7077,7 +7077,7 @@
     'workspace.usbModems.binding': "No se puede vincular el socket a esta interfaz",
     'workspace.usbModems.noSim': "SIM no disponible",
     'workspace.usbModems.unavailable': "No se pudo verificar la ruta. Revisa NetworkManager, ModemManager e IPv4 y vuelve a intentarlo.",
-    'workspace.androidUsb.temporary': "Usar una redirección USB temporal (macOS o Linux)",
+    'workspace.androidUsb.temporary': "Usar una redirección USB temporal",
     'workspace.androidUsb.code': "Código de un solo uso de Desktop",
     'workspace.androidUsb.temporaryHint': "Ejecute este comando localmente con la carpeta de datos de Desktop, el SHA-256 verificado de adb y los datos del teléfono y del servicio. Introduzca desktop_code en 5 minutos. Mantenga abierta la aplicación de Android. Pueden aplicarse cargos por datos móviles.",
     'workspace.androidUsb.temporaryFinish': "Al terminar, finalice la sesión del teléfono y desactive la depuración USB. Si se interrumpe, compruebe las redirecciones de ADB.",

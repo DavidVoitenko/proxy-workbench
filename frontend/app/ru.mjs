@@ -7080,7 +7080,7 @@ export default {
     'workspace.usbModems.binding': "Не удалось привязать сокет к интерфейсу",
     'workspace.usbModems.noSim': "SIM недоступна",
     'workspace.usbModems.unavailable': "Не удалось подтвердить маршрут. Проверьте NetworkManager, ModemManager и IPv4 и повторите попытку.",
-    'workspace.androidUsb.temporary': "Временно перенаправить порт по USB (macOS или Linux)",
+    'workspace.androidUsb.temporary': "Временно перенаправить порт по USB",
     'workspace.androidUsb.code': "Одноразовый код Desktop",
     'workspace.androidUsb.temporaryHint': "Запустите команду на компьютере. Укажите папку данных Desktop, проверенную сумму SHA-256 для adb, данные телефона и сервиса. Введите desktop_code в течение 5 минут. Оставьте приложение Android открытым. Возможна плата за трафик.",
     'workspace.androidUsb.temporaryFinish': "После проверки остановите сеанс на телефоне и отключите отладку по USB. При прерывании проверьте перенаправления ADB.",

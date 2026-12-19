@@ -468,6 +468,8 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 ## Connect an application
 
+**After 3.2.0, from source.** On [Windows](personal-vpn-android.md#check-with-a-temporary-usb-forward-in-desktop), issue a one-time approval from an ordinary account using Python 3.13 or later. Include `--adb-winapi-sha256` and `--adb-winusbapi-sha256` for the two platform-tools libraries alongside the `adb.exe` digest.
+
 **After 3.2.0, from source.** On macOS or Linux, [verify your own HTTPS service over a temporary Android USB forward](personal-vpn-android.md#check-with-a-temporary-usb-forward-in-desktop). Approve one device and a pinned local adb in the CLI. Enter the five-minute code in Desktop and confirm the check before it starts.
 
 **After 3.2.0, from source.** In **Android pool**, select [Encrypt the Android pool](personal-nodes.md#send-approved-rows-to-workbench-vpn-for-android) before review. Enter the phrase twice at final confirmation. For [existing Linux client bundles](device-bundle.md#recheck-several-bundles-through-one-running-server), `--confirm-running-protocols` checks SOCKS5 alongside the required HTTP CONNECT exchange in an isolated setup.

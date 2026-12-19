@@ -7077,7 +7077,7 @@
     'workspace.usbModems.binding': "无法将套接字绑定到此接口",
     'workspace.usbModems.noSim': "SIM 卡不可用",
     'workspace.usbModems.unavailable': "无法确认路由。请检查 NetworkManager、ModemManager 和 IPv4 后重试。",
-    'workspace.androidUsb.temporary': "使用临时 USB 端口转发（macOS 或 Linux）",
+    'workspace.androidUsb.temporary': "使用临时 USB 端口转发",
     'workspace.androidUsb.code': "Desktop 一次性代码",
     'workspace.androidUsb.temporaryHint': "填写 Desktop 数据文件夹、已验证的 adb SHA-256 值、手机及服务信息，在本机运行此命令。请在 5 分钟内输入 desktop_code。保持 Android 应用开启。可能会产生移动数据费用。",
     'workspace.androidUsb.temporaryFinish': "检查结束后，请停止手机上的会话并关闭 USB 调试。如遇中断，请检查 ADB 转发。",

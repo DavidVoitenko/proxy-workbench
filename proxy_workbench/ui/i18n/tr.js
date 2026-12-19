@@ -7077,7 +7077,7 @@
     'workspace.usbModems.binding': "Soket bu arayüze bağlanamıyor",
     'workspace.usbModems.noSim': "SIM kullanılamıyor",
     'workspace.usbModems.unavailable': "Yol doğrulanamadı. NetworkManager, ModemManager ve IPv4 ayarlarını denetleyip yeniden deneyin.",
-    'workspace.androidUsb.temporary': "Geçici USB yönlendirmesi kullan (macOS veya Linux)",
+    'workspace.androidUsb.temporary': "Geçici USB yönlendirmesi kullan",
     'workspace.androidUsb.code': "Tek kullanımlık Desktop kodu",
     'workspace.androidUsb.temporaryHint': "Bu komutu bilgisayarınızda Desktop veri klasörü, doğrulanmış adb SHA-256 değeri, telefon ve hizmet bilgileriyle çalıştırın. desktop_code değerini 5 dakika içinde girin. Android uygulamasını açık tutun. Mobil veri ücreti alınabilir.",
     'workspace.androidUsb.temporaryFinish': "İşiniz bittiğinde telefondaki oturumu sonlandırın ve USB hata ayıklamayı kapatın. Kesinti olursa ADB yönlendirmelerini kontrol edin.",

@@ -7080,7 +7080,7 @@ export default {
     'workspace.usbModems.binding': "Cannot bind to this interface",
     'workspace.usbModems.noSim': "SIM unavailable",
     'workspace.usbModems.unavailable': "Cannot verify this path. Check NetworkManager, ModemManager and IPv4, then try again.",
-    'workspace.androidUsb.temporary': "Use a temporary USB forward (macOS or Linux)",
+    'workspace.androidUsb.temporary': "Use a temporary USB forward",
     'workspace.androidUsb.code': "One-time Desktop code",
     'workspace.androidUsb.temporaryHint': "Run this command locally with your Desktop data folder, trusted adb SHA-256, phone and service details. Enter desktop_code within 5 minutes. Keep Android open. Mobile charges may apply.",
     'workspace.androidUsb.temporaryFinish': "Stop the phone session and turn off USB debugging when done. If interrupted, check your ADB forwards.",

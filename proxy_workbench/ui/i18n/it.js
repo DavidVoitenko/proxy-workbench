@@ -7077,7 +7077,7 @@
     'workspace.usbModems.binding': "Impossibile associare il socket a questa interfaccia",
     'workspace.usbModems.noSim': "SIM non disponibile",
     'workspace.usbModems.unavailable': "Percorso non verificato. Controlla NetworkManager, ModemManager e IPv4 e riprova.",
-    'workspace.androidUsb.temporary': "Usa un inoltro USB temporaneo (macOS o Linux)",
+    'workspace.androidUsb.temporary': "Usa un inoltro USB temporaneo",
     'workspace.androidUsb.code': "Codice monouso di Desktop",
     'workspace.androidUsb.temporaryHint': "Esegui questo comando in locale con la cartella dati di Desktop, lo SHA-256 verificato di adb e i dati del telefono e del servizio. Inserisci desktop_code entro 5 minuti. Tieni aperta l’app Android. Il traffico dati mobile potrebbe comportare costi.",
     'workspace.androidUsb.temporaryFinish': "Al termine, arresta la sessione sul telefono e disattiva il debug USB. In caso di interruzione, controlla gli inoltri ADB.",

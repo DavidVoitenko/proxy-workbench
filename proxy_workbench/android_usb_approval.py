@@ -29,6 +29,9 @@ _LIMIT = 16384
 
 
 def _account():
+    if forward.WINDOWS:
+        from .android_usb_windows import account
+        return account()
     if (sys.platform not in ('darwin', 'linux') or not os.getuid()
             or os.getuid() != os.geteuid() or os.getgid() != os.getegid()):
         raise VpnError('usb_private_profile_required')
@@ -39,6 +42,11 @@ def _account():
 def _profile(data, *, issuing=False):
     """Serialize issue and redemption on the owner's existing local profile."""
     uid = _account()
+    if forward.WINDOWS:
+        from .android_usb_windows import profile
+        with profile(data, uid, issuing=issuing) as receipt:
+            yield receipt
+        return
     import fcntl
 
     try:
@@ -72,7 +80,7 @@ def _profile(data, *, issuing=False):
                     raise ValueError
                 # A restart or another profile must invalidate even an unused code.
                 identity = [uid, str(data), info.st_dev, info.st_ino, _file_stamp(lock)]
-            yield data / _NAME, identity
+            yield _Receipt(data / _NAME, identity)
         finally:
             os.close(fd)
     except VpnError:
@@ -81,8 +89,46 @@ def _profile(data, *, issuing=False):
         raise VpnError('usb_private_profile_required') from None
 
 
-def _binding(identity, info, host, address):
-    return json.dumps(['android-usb/1', identity, info.st_dev, info.st_ino, host, address]).encode('ascii')
+@dataclass(frozen=True)
+class _Receipt:
+    path: Path
+    identity: list
+
+    def pending(self):
+        return os.path.lexists(self.path)
+
+    def write(self, seal):
+        if self.pending():
+            files._safe(self.path.lstat())
+        fd, tmp = tempfile.mkstemp(dir=self.path.parent, prefix=_NAME + '-')
+        try:
+            with os.fdopen(fd, 'wb') as stream:
+                info = os.fstat(stream.fileno())
+                files._safe(info)
+                stream.write(seal((info.st_dev, info.st_ino)))
+            os.replace(tmp, self.path)
+        finally:
+            with suppress(FileNotFoundError):
+                os.unlink(tmp)
+
+    def consume(self, unseal):
+        with files._read(self.path) as (stream, info):
+            if not 28 < info.st_size <= _LIMIT:
+                raise ValueError
+            result = unseal((info.st_dev, info.st_ino), stream.read(_LIMIT + 1))
+        self.path.unlink()
+        return result
+
+
+def _binding(identity, file_id, host, address):
+    return json.dumps(['android-usb/1', identity, *file_id, host, address]).encode('ascii')
+
+
+def _stamp(path, digest, dlls):
+    if forward.WINDOWS:
+        from .android_usb_windows import verify
+        return verify(path, (digest, *dlls))
+    return list(forward.verify_adb(path, digest))
 
 
 def issue(args):
@@ -92,28 +138,28 @@ def issue(args):
         raise VpnError('invalid_arguments')
     if not args.adb_sha256 or not re.fullmatch('[a-f0-9]{64}', args.adb_sha256):
         raise VpnError('invalid_adb_sha256')
-    stamp = forward.verify_adb(args.adb, args.adb_sha256)
+    dlls = (args.adb_winapi_sha256, args.adb_winusbapi_sha256) if forward.WINDOWS else ()
+    stamp = _stamp(args.adb, args.adb_sha256, dlls)
     code = secrets.token_bytes(16)
     nonce = secrets.token_bytes(12)
-    with _profile(args.allow_desktop_once, issuing=True) as (path, identity):
-        if os.path.lexists(path):
-            files._safe(path.lstat())
+    with _profile(args.allow_desktop_once, issuing=True) as receipt:
         body = json.dumps([str(args.adb), args.adb_sha256, args.serial, args.phone_port,
-                           stamp, time.time_ns(), time.monotonic_ns()]).encode('ascii')
+                           stamp, time.time_ns(), time.monotonic_ns(), *dlls]).encode('ascii')
         if len(body) + 28 > _LIMIT:
             raise VpnError('invalid_tool_location')
-        fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=_NAME + '-')
-        try:
-            with os.fdopen(fd, 'wb') as stream:
-                info = os.fstat(stream.fileno())
-                files._safe(info)
-                aad = _binding(identity, info, args.host, args.address)
-                stream.write(nonce + AESGCM(code).encrypt(nonce, body, aad))
-            os.replace(tmp, path)
-        finally:
-            with suppress(FileNotFoundError):
-                os.unlink(tmp)
+
+        def seal(file_id):
+            aad = _binding(receipt.identity, file_id, args.host, args.address)
+            return nonce + AESGCM(code).encrypt(nonce, body, aad)
+
+        receipt.write(seal)
     return dict(outcome='approved', desktop_code=code.hex(), expires_in_seconds=_TTL)
+
+
+def check_expiry(wall, mono):
+    if any(not 0 <= age < _TTL * 10**9 for age in (
+            time.time_ns() - wall, time.monotonic_ns() - mono)):
+        raise VpnError('stale_review')
 
 
 @dataclass(frozen=True, repr=False)
@@ -127,22 +173,21 @@ class Approval:
     mono: int
     identity: list
     confirm_forward: bool = True
+    dlls: tuple = ()
 
     def current(self):
-        if any(not 0 <= age < _TTL * 10**9 for age in (
-                time.time_ns() - self.wall, time.monotonic_ns() - self.mono)):
-            raise VpnError('stale_review')
+        check_expiry(self.wall, self.mono)
 
     def validate(self):
         self.current()
         forward.validate(self.adb, self.serial, self.confirm_forward)
-        if list(forward.verify_adb(self.adb, self.adb_sha256)) != self.stamp:
+        if _stamp(self.adb, self.adb_sha256, self.dlls) != self.stamp:
             raise VpnError('android_tools_changed')
 
     def recheck(self, data):
         self.validate()
-        with _profile(data) as (path, identity):
-            if identity != self.identity or os.path.lexists(path):
+        with _profile(data) as receipt:
+            if receipt.identity != self.identity or receipt.pending():
                 raise VpnError('stale_review')
         self.current()
 
@@ -152,16 +197,15 @@ def redeem(data, code, host, address):
     if type(code) is not str or not re.fullmatch('[0-9a-f]{32}', code):
         raise VpnError('invalid_request')
     try:
-        with _profile(data) as (path, identity):
-            with files._read(path) as (stream, info):
-                if not 28 < info.st_size <= _LIMIT:
-                    raise ValueError
-                raw = stream.read(_LIMIT + 1)
-                aad = _binding(identity, info, host, address)
+        with _profile(data) as receipt:
+            def unseal(file_id, raw):
+                aad = _binding(receipt.identity, file_id, host, address)
                 plain = AESGCM(bytes.fromhex(code)).decrypt(raw[:12], raw[12:], aad)
-                adb, pin, serial, port, stamp, wall, mono = _strict_json(plain)
-                approval = Approval(Path(adb), pin, serial, port, stamp, wall, mono, identity)
-            path.unlink()
-        return approval
+                adb, pin, serial, port, stamp, wall, mono, *dlls = _strict_json(plain)
+                if len(dlls) != (2 if forward.WINDOWS else 0):
+                    raise ValueError
+                return Approval(Path(adb), pin, serial, port, stamp, wall, mono, receipt.identity, dlls=tuple(dlls))
+
+            return receipt.consume(unseal)
     except (OSError, ValueError, TypeError, InvalidTag):
         raise VpnError('usb_approval_required') from None

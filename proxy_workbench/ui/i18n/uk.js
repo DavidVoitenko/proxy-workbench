@@ -7077,7 +7077,7 @@
     'workspace.usbModems.binding': "Не вдалося прив’язати сокет до інтерфейсу",
     'workspace.usbModems.noSim': "SIM недоступна",
     'workspace.usbModems.unavailable': "Не вдалося підтвердити маршрут. Перевірте NetworkManager, ModemManager та IPv4 і повторіть спробу.",
-    'workspace.androidUsb.temporary': "Тимчасово перенаправити порт через USB (macOS або Linux)",
+    'workspace.androidUsb.temporary': "Тимчасово перенаправити порт через USB",
     'workspace.androidUsb.code': "Одноразовий код Desktop",
     'workspace.androidUsb.temporaryHint': "Виконайте команду на комп’ютері. Укажіть папку даних Desktop, перевірену суму SHA-256 для adb, дані телефона й сервісу. Введіть desktop_code протягом 5 хвилин. Залиште застосунок Android відкритим. Можлива плата за трафік.",
     'workspace.androidUsb.temporaryFinish': "Після перевірки зупиніть сеанс на телефоні й вимкніть налагодження через USB. У разі переривання перевірте перенаправлення ADB.",

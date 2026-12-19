@@ -409,8 +409,12 @@
     const mode = node('label', '', temporary, node('span', '', usbText('temporary')));
     const intro = hint('');
     const finish = hint('');
-    const example = node('code', '', 'proxy-workbench trusted-networks android-usb --allow-desktop-once PROFILE ' +
-      '--adb /path/to/adb --adb-sha256 SHA256 --serial SERIAL --phone-port PHONE_PORT ' +
+    const adb = /^Win/i.test(navigator.userAgentData?.platform || navigator.platform) ?
+      '--adb "C:\\platform-tools\\adb.exe" --adb-sha256 SHA256 ' +
+      '--adb-winapi-sha256 AdbWinApi.dll_SHA256 --adb-winusbapi-sha256 AdbWinUsbApi.dll_SHA256 ' :
+      '--adb /path/to/adb --adb-sha256 SHA256 ';
+    const example = node('code', '', 'proxy-workbench trusted-networks android-usb --allow-desktop-once "PROFILE" ' +
+      adb + '--serial SERIAL --phone-port PHONE_PORT ' +
       '--host HOSTNAME --address PUBLIC_IPV4 --confirm-forward --confirm-owned-service');
     const port = field('port', 5);
     port.inputMode = 'numeric';

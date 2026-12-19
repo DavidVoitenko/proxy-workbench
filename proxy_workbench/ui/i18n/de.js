@@ -7077,7 +7077,7 @@
     'workspace.usbModems.binding': "Socketbindung an diese Schnittstelle nicht möglich",
     'workspace.usbModems.noSim': "SIM nicht verfügbar",
     'workspace.usbModems.unavailable': "Route nicht bestätigt. Prüfen Sie NetworkManager, ModemManager und IPv4 und versuchen Sie es erneut.",
-    'workspace.androidUsb.temporary': "Temporäre USB-Portweiterleitung verwenden (macOS oder Linux)",
+    'workspace.androidUsb.temporary': "Temporäre USB-Portweiterleitung verwenden",
     'workspace.androidUsb.code': "Einmalcode für Desktop",
     'workspace.androidUsb.temporaryHint': "Führen Sie diesen Befehl lokal mit Ihrem Desktop-Datenordner, der geprüften SHA-256-Prüfsumme von adb sowie den Telefon- und Dienstdaten aus. Geben Sie desktop_code innerhalb von 5 Minuten ein. Lassen Sie die Android-App geöffnet. Es können Mobilfunkkosten anfallen.",
     'workspace.androidUsb.temporaryFinish': "Beenden Sie anschließend die Sitzung am Telefon und deaktivieren Sie USB-Debugging. Prüfen Sie bei einem Abbruch die ADB-Weiterleitungen.",

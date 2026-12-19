@@ -7077,7 +7077,7 @@
     'workspace.usbModems.binding': "このインターフェースにバインドできません",
     'workspace.usbModems.noSim': "SIM を確認できません",
     'workspace.usbModems.unavailable': "経路を確認できません。NetworkManager、ModemManager、IPv4 を確認して再試行してください。",
-    'workspace.androidUsb.temporary': "一時的な USB ポート転送を使う（macOS または Linux）",
+    'workspace.androidUsb.temporary': "一時的な USB ポート転送を使う",
     'workspace.androidUsb.code': "Desktop のワンタイムコード",
     'workspace.androidUsb.temporaryHint': "Desktop のデータフォルダー、確認済みの adb の SHA-256、端末とサービスの情報を指定して、このコマンドをパソコンで実行します。5 分以内に desktop_code を入力してください。Android アプリは開いたままにしてください。モバイル通信料がかかる場合があります。",
     'workspace.androidUsb.temporaryFinish': "確認後は端末のセッションを停止し、USB デバッグを無効にしてください。中断した場合は ADB のポート転送を確認してください。",

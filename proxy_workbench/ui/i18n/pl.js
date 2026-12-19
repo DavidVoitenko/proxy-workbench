@@ -7077,7 +7077,7 @@
     'workspace.usbModems.binding': "Nie można powiązać gniazda z tym interfejsem",
     'workspace.usbModems.noSim': "Karta SIM niedostępna",
     'workspace.usbModems.unavailable': "Nie udało się potwierdzić trasy. Sprawdź NetworkManager, ModemManager i IPv4 i spróbuj ponownie.",
-    'workspace.androidUsb.temporary': "Użyj tymczasowego przekierowania USB (macOS lub Linux)",
+    'workspace.androidUsb.temporary': "Użyj tymczasowego przekierowania USB",
     'workspace.androidUsb.code': "Jednorazowy kod Desktop",
     'workspace.androidUsb.temporaryHint': "Uruchom to polecenie lokalnie, podając folder danych Desktop, zweryfikowaną sumę SHA-256 pliku adb oraz dane telefonu i usługi. Wpisz desktop_code w ciągu 5 minut. Pozostaw aplikację Android otwartą. Mogą obowiązywać opłaty za transmisję danych.",
     'workspace.androidUsb.temporaryFinish': "Po sprawdzeniu zakończ sesję na telefonie i wyłącz debugowanie USB. Po przerwaniu sprawdź przekierowania ADB.",
