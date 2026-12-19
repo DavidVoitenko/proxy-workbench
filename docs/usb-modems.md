@@ -118,6 +118,74 @@ even when the active list changes.
   Otherwise the group exits after its last port with 0 for normal completion
   or 3 for a failure. No watcher or permission survives process exit.
 
+## Save and read one group journal offline
+
+Use the **JSON lines from standard output** of one approved Linux
+`--start-ports` group, with or without `--watch-profile`. Include the
+opening `listening` line. Keep the private start input, preflight reviews,
+Desktop data and single-port output out of this stream. Both journal
+commands work offline. Neither opens a port, checks a device, connects to
+a service, resumes a session or changes a limit.
+
+Feed the existing stream to the first command on standard input. For
+example, if it is available through a private named pipe called
+`group-output.fifo`, use the following commands in your own local directory.
+
+```sh
+python -m proxy_workbench trusted-networks modems --save-journal run-01.jsonl < group-output.fifo
+python -m proxy_workbench trusted-networks modems --read-journal < run-01.jsonl
+```
+
+You can also pipe the original output straight into `--read-journal` for
+a report without saving. Terminal input and combinations with live
+options are refused. Each command prints one JSON report after EOF.
+Keep the reader running until the source closes. The named file appears
+only after validation, even if the source ended early. Interrupting the
+reader itself before then can leave no published file.
+
+Saving requires a local POSIX filesystem with hard links and a fresh
+filename. The private file (mode `0600`) omits ports, usernames, addresses,
+service names, device and SIM identifiers, passwords and reviews.
+`mobile_journal_exists` leaves the existing file untouched.
+`mobile_journal_unavailable` means a read or write failed. Use one file
+per run. The parser accepts up to 128 MiB of ASCII JSON lines, each up to
+16 KiB including its newline.
+
+### Interpret the report
+
+- Match each `slots` row by its original `selected` number. Compare
+  `interruptions`, `resumptions` and `reactivations`. For example, two
+  resumptions and one reactivation mean one return on the original
+  activation and one on a new activation. See `last_interruption_reason`,
+  `last_resume` and `last_state` for the latest evidence. An earlier return
+  can precede a later pause.
+- `stop_reason` preserves the recorded code, including `signal`,
+  `mobile_sim_mismatch`, `mobile_resume_timeout` and `group_traffic_limit`.
+  It stays `null` without a stop event. The log cannot identify which
+  signal was sent or explain a process crash.
+- Each stopped slot has final `used_bytes` and `remaining_bytes`. The
+  separate `group_budget` uses the
+  [shared allowance](trusted-networks.md#share-one-data-allowance-across-reviewed-ports)
+  and needs the closing `group_stopped` line for final totals. Without
+  a shared cap, `group_budget` is `null`. If a final count is unknown,
+  both byte fields are `null`. `last_observed_used_bytes` is a lower
+  bound. A neighbor can spend bytes while a slot waits. These counters
+  measure tunnel traffic for one run and cannot establish carrier credit.
+
+Exit **0** means the journal is complete, including sessions that ended
+in a modem failure. Exit **1** means a usable but incomplete journal.
+`truncated_line: true` marks an unfinished last JSON object at EOF.
+Only the preceding valid records count. A valid final object without
+a newline still counts. Exit **3** rejects invalid input or a file error.
+`invalid_mobile_journal` includes duplicate fields, extra data after the
+end, impossible state changes, conflicting counters or mixed sessions.
+
+New group streams carry a fresh random `session_id` and a consecutive
+`sequence` starting at 1. Saving replaces the tag with a fresh one.
+For older output, `session_checked: false` warns that a splice of otherwise
+consistent untagged rows may be undetectable. Use only your own intact
+streams. Tags catch accidental mixing and cannot authenticate a file.
+
 ## What must match
 
 Desktop observation and `--watch-profile` read the active SIM object and its ICCID locally through

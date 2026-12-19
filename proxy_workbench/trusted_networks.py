@@ -684,6 +684,10 @@ def _parser():
                               help='check an approved service over an existing or temporary Android USB forward')
     android_usb.add_arguments(usb)
     modems = commands.add_parser('modems', allow_abbrev=False, help='inspect active Linux USB modems or serve one owned HTTPS destination')
+    modems.add_argument('--save-journal', action='append', metavar='FILE',
+                        help='validate one group JSONL stream on stdin and save a new private journal offline')
+    modems.add_argument('--read-journal', action='store_true',
+                        help='summarize one group JSONL stream or saved journal on stdin offline')
     modems.add_argument('--select', type=int, help='one-based USB profile (primary only for inspection)')
     modems.add_argument('--gateway', type=int, help='also check this metered Desktop port (owner session on stdin)')
     modems.add_argument('--preflight', type=int, nargs='+', action='extend', metavar='SLOT',
@@ -753,12 +757,24 @@ def main(argv=None, *, stdin=None, stdout=None):
             _emit(stdout, dict(result, command='android-usb', applied=False))
             return 0 if result['outcome'] in ('passed', 'approved') else 1
         if args.command == 'modems':
+            if args.save_journal or args.read_journal:
+                from . import trusted_modems_journal
+                summary = trusted_modems_journal.run(args, stdin)
+                _emit(stdout, dict(command='modems', applied=False, **summary))
+                return 0 if summary['complete'] else 1
             if (args.preflight is not None or args.start_ports is not None or args.require_review or args.watch_profile
                     or args.confirm_owned_service
                     or args.diagnostic_port is not None or args.seconds is not None or args.max_bytes is not None):
                 from . import trusted_modems_port
 
+                session_id = secrets.token_hex(16) if args.start_ports else None
+                sequence = 0
+
                 def report(**event):
+                    nonlocal sequence
+                    if session_id:
+                        sequence += 1
+                        event.update(session_id=session_id, sequence=sequence)
                     _emit(stdout, dict(command='modems', applied=False, **event))
 
                 return trusted_modems_port.run(args, stdin, report)
