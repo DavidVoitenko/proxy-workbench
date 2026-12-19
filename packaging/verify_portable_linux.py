@@ -153,13 +153,13 @@ if __name__ == '__main__':
         try:
             os.umask(0o077)
             if args.verify_restored_appimage:
-                from portable_appimage_recovery import verify_restored
+                from proxy_workbench.portable_appimage import verify_restored
                 report = verify_restored(args.verify_restored_appimage, args.current_sha256.lower(), args.backup_id)
             elif args.upgrade_appimage:
                 report = upgrade.upgrade(args.upgrade_appimage, args.image, args.into,
                                          args.current_sha256.lower(), args.sha256.lower(), args.confirm)
             else:
-                from portable_appimage_recovery import recover
+                from proxy_workbench.portable_appimage import recover
                 report = recover(args.backup_appimage or args.restore_appimage, args.into,
                                  args.current_sha256.lower(), args.backup_id, args.confirm)
             print(json.dumps(report))

@@ -1,11 +1,14 @@
 """Offline recovery of a previously working Linux AppImage and stopped profile."""
+import argparse
+import json
 import os
 from pathlib import Path
+import sqlite3
 import stat
 import tempfile
 
-from proxy_workbench import db, portable_upgrade as upgrade
-from proxy_workbench.portable_upgrade import Refusal, check, profile, store, workspace
+from . import db, portable_upgrade as upgrade
+from .portable_upgrade import Refusal, check, profile, store, workspace
 
 
 def _identity(data, snapshot, name, sha256):
@@ -145,3 +148,66 @@ def recover(image, into, sha256, backup_id=None, confirm=None):
                 unchanged()
                 store._publish_dir_noreplace(fd, str(stage.relative_to(target.parent)), target.name, target.parent)
         return dict(report, status='ready', plan_id=plan)
+
+
+class _Once(argparse.Action):
+    def __call__(self, parser, namespace, value, option_string=None):
+        if getattr(namespace, self.dest) is not None:
+            parser.error(f'supply {option_string} only once')
+        setattr(namespace, self.dest, value)
+
+
+def _digest(text):
+    if len(text) != 64 or any(c not in 'abcdefABCDEF0123456789' for c in text):
+        raise argparse.ArgumentTypeError('expected a 64-digit SHA-256 value')
+    return text.lower()
+
+
+def _parser():
+    parser = argparse.ArgumentParser(prog='proxy-workbench appimage', allow_abbrev=False,
+        description='Check or copy a stopped Linux AppImage and its adjacent profile. '
+                    'Use a trusted copy of Workbench. The selected files are never launched.')
+    actions = parser.add_subparsers(dest='operation', required=True)
+    for name, description in (
+        ('backup', 'Save the working image and its profile in a new directory'),
+        ('upgrade', 'Pair a new image with a copy of the current profile'),
+        ('restore', 'Restore a verified backup into a new directory'),
+        ('verify-restored', 'Verify a restored image and profile before first launch'),
+    ):
+        cmd = actions.add_parser(name, allow_abbrev=False, help=description, description=description)
+        cmd.add_argument('source', metavar='APPIMAGE', type=Path, help='path to the current, backup or restored file')
+        cmd.add_argument('--current-sha256', type=_digest, action=_Once, metavar='HASH', required=True,
+                         help='trusted SHA-256 of the source image')
+        if name == 'upgrade':
+            cmd.add_argument('--image', type=Path, required=True, action=_Once, help='replacement AppImage')
+            cmd.add_argument('--sha256', type=_digest, required=True, action=_Once, metavar='HASH',
+                             help='trusted SHA-256 of the replacement image')
+        if name in ('restore', 'verify-restored'):
+            cmd.add_argument('--backup-id', type=_digest, required=True, action=_Once, metavar='ID',
+                             help='backup_id saved independently when creating the backup')
+        if name != 'verify-restored':
+            cmd.add_argument('--into', type=Path, required=True, action=_Once, metavar='DIR',
+                             help='new directory inside an existing private local directory')
+            cmd.add_argument('--confirm', type=_digest, action=_Once, metavar='PLAN',
+                             help='apply the preview with this exact plan_id')
+    return parser
+
+
+def main(argv=None):
+    """Run before the portable launcher opens or creates any profile."""
+    parser = _parser()
+    args = parser.parse_args(argv)
+    try:
+        if args.operation == 'verify-restored':
+            report = verify_restored(args.source, args.current_sha256, args.backup_id)
+        elif args.operation == 'upgrade':
+            report = upgrade.upgrade(args.source, args.image, args.into, args.current_sha256, args.sha256, args.confirm)
+        else:
+            report = recover(args.source, args.into, args.current_sha256, getattr(args, 'backup_id', None),
+                             args.confirm)
+    except (Refusal, check.Refusal) as exc:
+        parser.error(str(exc))
+    except (OSError, sqlite3.Error, ValueError, RecursionError):
+        parser.error('portable_upgrade_failed' if args.operation == 'upgrade' else 'portable_recovery_failed')
+    print(json.dumps(report))
+    return 0

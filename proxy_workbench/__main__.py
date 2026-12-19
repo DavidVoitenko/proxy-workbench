@@ -168,6 +168,9 @@ def main(argv=None):
     if argv[:1] == ['asset-catalog']:
         from . import asset_catalog
         return asset_catalog.main(argv[1:])
+    if argv[:1] == ['appimage']:
+        from . import portable_appimage
+        return portable_appimage.main(argv[1:])
     if argv[:1] == ['update-preflight']:
         from . import update_preflight
         return update_preflight.main(argv[1:])

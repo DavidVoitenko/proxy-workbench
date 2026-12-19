@@ -16,6 +16,7 @@ a privileged system helper still require their own setup.
 For a signed Windows kit, use the [Windows upgrade](#upgrade-a-signed-windows-kit-and-keep-the-previous-copy)
 to keep the previous folder available for rollback.
 On Linux, use the [side-by-side upgrade](#upgrade-a-linux-appimage-and-keep-the-previous-copy) to retain the old image and its own profile.
+Newer builds also support [backup and recovery directly from the AppImage](#manage-a-linux-appimage-without-a-python-installation).
 For [a private WireGuard port](wireguard-port.md), run the image once with
 `--print-paths` and install the pinned core in its own data directory. Pass
 that same directory to `wireguard-port --data`. The child supervisor uses
@@ -26,6 +27,10 @@ chmod u+x "Proxy Workbench.AppImage"
 "./Proxy Workbench.AppImage" --print-paths
 "./Proxy Workbench.AppImage"
 ```
+
+`--print-paths` shows where the files belong. On first use, start Desktop
+or run `"./Proxy Workbench.AppImage" profile list --json` to initialize
+the database before installing an example with `profile-gallery`.
 
 The AppImage opens the local interface in your desktop browser. Browser
 history, settings and lock files belong to that desktop account. They do
@@ -305,6 +310,66 @@ It never installs, launches or writes to the copy. It cannot test actual
 writes or application startup. On exit 2, leave the folder untouched and
 check your trusted records, ZIP, signing tools and access rights.
 If incomplete, restore from the intact backup to another unused folder.
+
+## Manage a Linux AppImage without a Python installation
+
+**After 3.2.0, from source or a newly built image.** Run
+`"$TOOL" appimage --help` with the absolute path of a trusted working
+Workbench AppImage in `TOOL`. The image includes the maintenance commands
+and their Python runtime. If you have the wheel installed, replace
+`"$TOOL" appimage` with `proxy-workbench appimage`. The existing
+`packaging/verify_portable_linux.py` commands below still work from a
+checkout. All three entry points use the same file and approval checks.
+
+Keep a separate trusted executable for recovery. Never launch the backup
+or an unverified download to get the tool. Close Desktop and stop all
+workers for the selected profile. Use your regular account on a private
+local filesystem with POSIX permissions. Preserve the exact image name
+and its companion `.profile` directory. Confirm where each path points
+before continuing. The backup keeps any private data, logs and credentials
+in their current form, with no added encryption.
+
+For example, set `TOOL` to a trusted copy on another drive. Set `OLD_HASH`
+to the independently verified SHA-256 of your working image. Use the
+original filename where the example uses `Workbench.AppImage`. Choose
+an unused backup directory under a private parent.
+
+```sh
+CURRENT="$HOME/Current/Workbench.AppImage"
+"$TOOL" appimage backup "$CURRENT" --current-sha256 "$OLD_HASH" --into "$HOME/Safe/Before"
+```
+
+1. Check `status: preview`, the paths, schema and profile size. Repeat
+   the exact command with `--confirm PLAN_ID` from this preview. A
+   changed source requires a new review. After `status: ready`, save
+   `backup_id` separately along with `OLD_HASH`.
+2. To [upgrade beside the current copy](#upgrade-a-linux-appimage-and-keep-the-previous-copy),
+   use the first command below. Verify `NEW_HASH` independently first.
+   To [recover a backup](#recover-a-linux-appimage-after-a-failed-upgrade),
+   use the second with the previously saved `BACKUP_ID`. Each command
+   needs its **own** preview and confirmation. Leave any later changes
+   in the other folder.
+3. Before opening the recovered copy, run the last command once. Look for
+   `status: verified`. The check needs no confirmation. If the result
+   differs, keep the backup intact and review the [recovery checks](#check-a-restored-appimage-before-first-launch).
+   A recorded hash alone cannot identify the publisher.
+
+```sh
+"$TOOL" appimage upgrade "$CURRENT" --current-sha256 "$OLD_HASH" \
+  --image "$HOME/Downloads/New.AppImage" --sha256 "$NEW_HASH" --into "$HOME/Next"
+
+"$TOOL" appimage restore "$HOME/Safe/Before/Workbench.AppImage" \
+  --current-sha256 "$OLD_HASH" --backup-id "$BACKUP_ID" --into "$HOME/Recovered"
+
+"$TOOL" appimage verify-restored "$HOME/Recovered/Workbench.AppImage" \
+  --current-sha256 "$OLD_HASH" --backup-id "$BACKUP_ID"
+```
+
+These commands read only the named pair and operation inputs. They skip
+normal profile initialization in the tool. No `--data` argument is needed.
+They never start Desktop, run a selected image or replace a directory.
+If the terminal closes after confirmation, use a fresh destination for
+another copy or verify the restored pair before first use.
 
 ## Upgrade a Linux AppImage and keep the previous copy
 
@@ -1106,7 +1171,24 @@ a first launch refused on a read-only database and recovery after moving
 the original out of reach. It checks the saved profile through the Python
 launcher using synthetic type-2 images and a simulated mount. It also
 injects a full-disk error before publication and checks a successful retry.
-Native AppImage recovery and physical device loss need separate checks.
+The native recovery run below complements those simulated failures.
+
+### FUSE upgrade and recovery on ARM64
+
+In an isolated Ubuntu Base 24.04.5 ARM64 guest, a regular user backed
+up the AppImage from `a72cfb31`, upgraded to `637aa901` in a new folder
+and backed up the new pair. Both original folders were then moved out
+of reach. The recovery utility restored both versions into new folders.
+Each pair rejected an incorrect backup ID and passed with the saved
+one. Verification left file contents, modification times, status change
+times and permissions unchanged.
+
+Desktop started from four separate FUSE mounts. The old, new and two
+recovered copies each returned HTTP 200 on loopback and released the
+mount after `--quit`. All four showed the same gallery profile ID and
+contents. This run used the source recovery tool with a separate Python
+runtime outside Desktop's search path. It simulated the loss of the
+two original folders, without disconnecting a physical disk.
 
 The desktop checks used a program that recorded the browser URL. Rendering
 in a desktop browser, physical media and other Linux architectures need

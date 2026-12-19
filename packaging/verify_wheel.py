@@ -77,7 +77,7 @@ def verify(path):
                        'vpn_windows_profile_status', 'dns_gateway_region', 'scrapoxy_inventory', 'owner_fetch_receipts',
                        'vpn_linux_home_resume', 'dns_lab_windows', 'export_events_repo',
                        'export_events_bundle', 'export_events_github', 'vpn_linux_portal', 'mcp_playwright_windows',
-                       'change_monitor_snapshot', 'exit_screen', 'ipv6_pair_export', 'portable_upgrade',
+                       'change_monitor_snapshot', 'exit_screen', 'ipv6_pair_export', 'portable_upgrade', 'portable_appimage',
                        'desktop_updates_database', 'asset_catalog_restore', 'ipv6_pair_checkpoint',
                        'telegram_probe', 'vpn_linux_recovery', '_node_yaml',
                        'asset_catalog_filter', 'target_health_https', 'ssh_port_cost',

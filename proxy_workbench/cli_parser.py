@@ -36,6 +36,7 @@ Additional commands (use COMMAND --help)
   ipv6-pair                                     check your HTTPS site over IPv4 and IPv6 together
   provider-invoice                              compare saved provider traffic with local usage
   asset-catalog                                 sign, verify or fetch data files without activating them
+  appimage                                      copy, upgrade or verify a Linux AppImage with its profile
   update-preflight                              check a signed update and manage recovery files
   mcp-status                                    run an MCP monitor or create a shared budget
   owner-har                                    record an approved signed GET and compare a private HAR
@@ -108,6 +109,7 @@ EPILOG_RU = """примеры:
   ipv6-pair                                     парная проверка своего HTTPS-сайта по IPv4 и IPv6
   provider-invoice                              сверка показаний провайдера с локальным расходом
   asset-catalog                                 подпись, проверка и загрузка данных без активации
+  appimage                                      копия, обновление и проверка AppImage с профилем Linux
   update-preflight                              проверка обновления и работа с резервными копиями
   mcp-status                                    запуск MCP и общий лимит для процессов агента
   owner-har                                    запись согласованного подписанного GET и сравнение с HAR
