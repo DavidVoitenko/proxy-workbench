@@ -143,16 +143,8 @@ _EPISODE_SUMMARIES = {
 }
 
 
-def _recurrence(periods, index, fresh_jobs, *, desktop=False):
-    """Match only uniform failure episodes separated by a complete service pass."""
-    if len(periods) < 2:
-        return dict(finding='unknown', evidence='insufficient_jobs',
-                    summary='At least two comparable jobs are needed to trace failures.')
-
-    episodes = []
-    recovered = {}
-    previous = None
-    finding = 'passed'
+def failure_spans(periods, index):
+    """Split at a complete pass. A changing failure invalidates the whole span."""
     # Ordinals follow failed_paths. Path identity is already fixed by the
     # whole-queue access map. Only display positions in the selected queue.
     jobs = enumerate(reversed(periods), 1)
@@ -166,6 +158,20 @@ def _recurrence(periods, index, fresh_jobs, *, desktop=False):
         for last, later in group:
             if later.failures[index] != failures or later.signature(index) != kind:
                 kind = 'unknown'
+        yield first, last, kind, failures
+
+
+def _recurrence(periods, index, fresh_jobs, *, desktop=False):
+    """Match only uniform failure episodes separated by a complete service pass."""
+    if len(periods) < 2:
+        return dict(finding='unknown', evidence='insufficient_jobs',
+                    summary='At least two comparable jobs are needed to trace failures.')
+
+    episodes = []
+    recovered = {}
+    previous = None
+    finding = 'passed'
+    for first, last, kind, failures in failure_spans(periods, index):
         episode = dict(first_job=first, last_job=last)
         episodes.append(episode)
         if kind == 'unknown':

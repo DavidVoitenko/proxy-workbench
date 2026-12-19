@@ -153,8 +153,8 @@ def _describe(selection, saved, now):
                 fresh=end is not None and now < until)
 
 
-def attach(conn, folder, scope, job, config, period, report, rules, result, now, *, desktop=False):
-    """Add separate evidence to the owner's local digest only, without re-reading the whole queue."""
+def comparison(conn, folder, scope, job, config, period, report, rules, now, *, desktop=False):
+    """Read separate evidence for the owner's local digest only, without re-reading the whole queue."""
     try:
         saved = _receipt(conn, job.id)
         if saved is None:
@@ -171,16 +171,80 @@ def attach(conn, folder, scope, job, config, period, report, rules, result, now,
                 _available(conn, job, now, until)
             except LocalFailureError:
                 return
-            result['private_comparison'] = dict(view, state='available', fresh_ms=int((until - now) * 1000))
-            return
-        if type(saved['service']) is not int:
+            return dict(view, state='available', fresh_ms=int((until - now) * 1000))
+        if type(saved['service']) is not int or db.read_header(conn) != (db.SCHEMA_VERSION, db.APPLICATION_ID):
             raise ValueError
         selection = _validate(conn, folder.absolute(), scope, job, config, period, report, rules, saved['service'] - 1)
-        result['private_comparison'] = _describe(selection, saved, now)
+        view = _describe(selection, saved, now)
+        # Dispatch required the newest job of this profile through completion.
+        # An overlapping receipt cannot be assigned uniquely to that interval.
+        if conn.execute("""SELECT 1 FROM job WHERE profile_id=? AND id<>?
+                           AND created_at BETWEEN ? AND ? LIMIT 1""",
+                        (job.profile_id, job.id, job.created_at, saved['finished'] or saved['started'])).fetchone():
+            raise ValueError
         if desktop:
-            result['private_comparison']['fresh_ms'] = max(0, int((selection[3] - now) * 1000))
+            view['fresh_ms'] = max(0, int((selection[3] - now) * 1000))
+        return view
     except (ValueError, KeyError, TypeError, RecursionError, AttributeError, IndexError, OSError, OverflowError):
-        result['private_comparison'] = {'state': 'unavailable'}
+        return {'state': 'unavailable'}
+
+
+def _groups(periods, index):
+    """Keep matching episodes together, including returns after a full pass."""
+    groups = []
+    active = {}
+    for first, last, kind, failures in private.failure_spans(periods, index):
+        # Even a single failed path can have failing siblings. Private direct
+        # checks are only meaningful when every other service passed.
+        if kind == 'unknown' or any(sum(map(bool, periods[-n].failures)) != 1 for n in range(first, last + 1)):
+            active.clear()
+            continue
+        failure = next(iter(failures.values()))
+        if failure == ('http', 500):
+            result, stage, status = 'http_error', 'http', 500
+        elif failure == ('connection', 'TLS_CERT_INVALID', 'tls'):
+            result, stage, status = _CERTIFICATE, 'tls', None
+        elif failure[0] == 'connection' and failure[1] in health._PRE_HTTP_TIMEOUTS:
+            result, stage, status = 'timeout', failure[2], None
+        else:
+            continue
+        identity = frozenset(failures), failure
+        if identity not in active:
+            positions = sorted(periods[0].positions[key] for key in failures)
+            active[identity] = []
+            groups.append((dict(stage=stage, path_result=result, path_status=status, failed_items=positions),
+                           active[identity]))
+        active[identity].extend(range(first, last + 1))
+    return groups
+
+
+def attach_history(result, periods, comparisons, now, *, desktop=False):
+    """Owner-only observations. Never add a vote to the proxy diagnosis."""
+    if len(periods) < 2 or len(result['services']) < 2 or result['attempts_per_service'] < 2:
+        return
+    unconfirmed = 'unconfirmed', None, 'unconfirmed'
+    for index, service in enumerate(result['services']):
+        for group, numbers in _groups(periods, index):
+            answers = {}
+            for n in numbers:
+                view = comparisons.get(periods[-n])
+                if view and view['state'] == 'recorded' and view['service'] == index + 1:
+                    outcome = view['direct_result'], view['direct_status'], view['finding']
+                else:
+                    outcome = unconfirmed
+                answers.setdefault(outcome, []).append(n)
+            if len(numbers) == 1 and unconfirmed in answers:
+                continue
+            deadline = min(min(periods[-n].first + _LIMIT, periods[-n].expires) for n in numbers)
+            group.update(jobs=len(numbers), historical=now >= deadline, outcomes=[
+                dict(direct_result=code, direct_status=status, finding=finding, count=len(ids), jobs=ids)
+                for (code, status, finding), ids in answers.items()])
+            if desktop:
+                group['fresh_ms'] = max(0, int((deadline - now) * 1000))
+            service['history'].setdefault('direct_checks', []).append(group)
+    if not desktop and any('direct_checks' in s['history'] for s in result['services']):
+        result['history']['summary'] += (' See direct_checks under each affected service for saved direct results'
+                                         ' and gaps. Each result applies to its own job only.')
 
 
 @contextmanager

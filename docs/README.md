@@ -131,6 +131,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Continue a manual check when DNS is slow to return | [Interrupting a DNS lookup](personal-check-performance.md#continue-while-an-earlier-dns-lookup-is-still-running) |
 | Test application rules on this Mac without changing system settings | [Desktop and CLI](app-routes.md#проверка-на-своём-mac) |
 | Back up or restore an AppImage directly from the application | [Linux recovery without a Python installation](portable.md#manage-a-linux-appimage-without-a-python-installation) |
+| See whether the same service also failed directly | [Saved owner checks across comparable jobs](target-health.md#compare-saved-direct-results-for-the-same-failure) |
 | Check a personal subscription | [Export split routes](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli) · [Linux test with private publishers](personal-nodes.md#linux-test-with-private-publishers) |
 | Investigate an interrupted write | [Check private records](update-preflight.md#check-what-happened-to-private-data) · [Check a saved GitHub branch](export-events.md#recover-a-lost-github-branch-reply) |
 | Upload a TXT without manual splitting | [Stage the files, resume and obtain IDs](api.md#stage-files-from-the-terminal) · [When the next result appears](run-stream-recovery.md#когда-видны-первые-результаты) |

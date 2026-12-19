@@ -69,7 +69,9 @@ and file inputs.
   goal, a schedule, a robots policy or CLI-owned execution is ineligible.
   Private checks record proxy paths only. An owner may request a separate
   [one-time direct comparison](#compare-one-private-service-directly)
-  on an eligible completed private job.
+  on an eligible completed private job. The local owner can also
+  [compare saved direct results](#compare-saved-direct-results-for-the-same-failure)
+  in this report without contacting the service.
 - Omitting the ID selects the latest eligible finished **public base**
   job. The [whole-job comparison](#compare-the-whole-saved-job) can use
   earlier checks of the same profile revision, including controls that
@@ -159,8 +161,8 @@ A gap between jobs says nothing about continuous downtime.
   Inspect `failed_item` in the selected queue. Its position can change.
 - `repeated_service` means this service failed on the same multiple paths
   while every other service passed. `repeated_shared` means every service
-  failed on every path. Neither locates the cause. Private history has
-  no direct test and cannot confirm a device outage or direct recovery.
+  failed on every path. These trends use only proxy measurements. They
+  cannot establish the cause, a device outage or direct recovery.
 - `passed` means every path passed for this service throughout the comparison.
   `paths_recovered` requires all the same paths to pass after an observed
   failure. A different failed path or response can give `unknown`.
@@ -198,9 +200,9 @@ and ages are measured when you open or refresh the report. **Refresh**
 rechecks access and rebuilds the comparison for the same job. To move
 the end of the comparison, close the dialog and choose another job.
 The action adds `recurrence: true` to the authenticated local Desktop
-request described above. It reads saved proxy measurements only. It
-cannot establish direct service availability, resume a queue or send
-a probe.
+request described above. The episode links use saved proxy measurements
+only. Any direct results appear separately. Opening the history cannot
+resume a queue or send a probe.
 
 In the private CLI digest, read `services[].history.recurrence` for the
 service in question. The ordinary `services[].history.finding` describes
@@ -237,6 +239,61 @@ for mixed or insufficient evidence. With fewer than two comparable jobs,
 Otherwise `proxy_paths` covers fresh observations and `historical` means
 at least one job is stale. Neither establishes the cause, continuous
 downtime or recovery of the direct internet connection.
+
+#### Compare saved direct results for the same failure
+
+**After 3.2.0, from source.** In the primary local Desktop session, choose
+**Explain HTTPS queue** on a private job. Under each affected service,
+look for **Direct checks for the same proxy failure**. The first line
+shows the failed proxy paths and stage. Expand **Selected queue · original
+positions** for a list when several paths failed and others passed.
+The list below the failure groups direct results by outcome and job
+number. Job 1 is the oldest comparable job. Positions refer to the
+selected queue, even if its order changed.
+
+For example, the same path returned HTTP 500 in jobs 1, 2, 4 and 5,
+with a full pass in job 3. **HTTP 200 × 2** for jobs 1 and 4 means
+the service answered successfully when checked directly after those
+jobs. **HTTP 500 × 1** for job 2 means the same status occurred
+directly, too. **No confirmed result × 1** for job 5 leaves its direct
+outcome open. Neither result from the earlier jobs explains job 5.
+Compare the affected entry and service logs for the times in question.
+
+The local CLI reads the same comparison offline.
+
+```sh
+python -m proxy_workbench service-evidence --data ./data --digest --job-id job-0123456789abcdef
+```
+
+Look for `services[].history.direct_checks` when there are at least
+two comparable jobs with two or more attempts per service. A group
+appears for a repeated failure even if all direct results are missing.
+A single failure in that history can also appear with a verified direct
+result. A lone job still uses `private_comparison` for its own result.
+
+| Field in each group | Meaning |
+| --- | --- |
+| `failed_items`, `jobs` | One-based positions in the selected queue and the number of jobs with this failure on these paths. Each job counts once. |
+| `stage`, `path_result`, `path_status` | HTTP 500, failure to verify the TLS certificate, or a timeout at `dns`, `tcp` or `handshake`. Only HTTP has a status. |
+| `outcomes[].count`, `outcomes[].jobs` | How often this direct outcome occurred and the corresponding job numbers, in the same order as `history.failed_paths`. |
+| `outcomes[].direct_result`, `direct_status`, `finding` | The [direct comparison](#compare-one-private-service-directly) for those jobs. A recorded `timeout` does not identify the stage of the direct failure. A missing HTTP reply alone does not establish a timeout. |
+| `historical` | True as soon as any contributing job reaches its original deadline. The whole group then describes the past only. Desktop displays a warning when the deadline passes. |
+
+The comparison requires the same collection, network, profile revision,
+paths, access identities and exact failure. All other services must have
+passed. A mixed failure interval breaks the link. A complete pass can
+separate two occurrences of the same failure.
+
+A direct result must match the original job, full queue and service.
+It must have finished after the job and before the next job on that
+profile, within 60 seconds of the first measurement and before the first
+expiry. Missing, unfinished, changed or unverifiable results count as
+`unconfirmed`. A completed check without a known response is recorded
+separately as `no_response`. These counts never change the selected
+queue's verdict or proxy history. `history.direct_confirmed` stays
+false. Direct comparisons stay out of the jobs API, token-only views
+and ordinary exports. **Refresh** rereads the local journal and checks
+access again. No direct request or approval is needed to read the report.
 
 ### Compare one private service directly
 
@@ -281,7 +338,8 @@ the form and the result. The private actions use the existing direct-control
 handler. The local queue report contains codes and counts without exposing
 the target URL, profile name or credentials. API keys, token-only clients,
 LAN listeners and the public jobs API have no access to this comparison.
-The result is separate from the proxy history and never changes queue totals.
+The result never changes queue totals. It can also appear in the owner's
+[separate comparison across jobs](#compare-saved-direct-results-for-the-same-failure).
 
 #### From the owner CLI
 
