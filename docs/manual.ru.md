@@ -464,6 +464,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 ## Подключить приложение к шлюзу
 
+**После 3.2.0, в исходниках.** На macOS и Linux можно [проверить свой HTTPS-сервис через временную привязку USB-порта Android](personal-vpn-android.md#check-with-a-temporary-usb-forward-in-desktop). В CLI разрешите одно устройство и укажите контрольную сумму локального adb. В течение пяти минут введите одноразовый код в Desktop и подтвердите проверку.
+
 **После 3.2.0, в исходниках.** В разделе «Пул Android» выберите [шифрование файла](personal-nodes.md#send-approved-rows-to-workbench-vpn-for-android) до предпросмотра. Дважды введите парольную фразу при подтверждении. Для [проверки клиентских комплектов в Linux](device-bundle.md#recheck-several-bundles-through-one-running-server) параметр `--confirm-running-protocols` добавляет SOCKS5 к обязательному HTTP CONNECT в изолированной среде.
 
 **После 3.2.0, в исходниках.** На Android нажмите [«Проверить пул без VPN»](personal-vpn-android.md#check-the-pool-before-connecting). Приложение проверяет до двух серверов одновременно. Дождитесь всех результатов, отметьте любую успешную строку и нажмите «Выбрать №…». VPN запускается отдельно.

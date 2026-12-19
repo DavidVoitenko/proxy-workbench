@@ -464,6 +464,8 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 ## Connect an application
 
+**After 3.2.0, from source.** On macOS or Linux, [verify your own HTTPS service over a temporary Android USB forward](personal-vpn-android.md#check-with-a-temporary-usb-forward-in-desktop). Approve one device and a pinned local adb in the CLI. Enter the five-minute code in Desktop and confirm the check before it starts.
+
 **After 3.2.0, from source.** In **Android pool**, select [Encrypt the Android pool](personal-nodes.md#send-approved-rows-to-workbench-vpn-for-android) before review. Enter the phrase twice at final confirmation. For [existing Linux client bundles](device-bundle.md#recheck-several-bundles-through-one-running-server), `--confirm-running-protocols` checks SOCKS5 alongside the required HTTP CONNECT exchange in an isolated setup.
 
 **After 3.2.0, from source.** On Android, use [Check the pool before connecting](personal-vpn-android.md#check-the-pool-before-connecting) to compare up to two servers at once. After the last result, select any passing row and tap **Выбрать №…**. This changes the current selection. Start VPN separately.

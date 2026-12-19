@@ -37,6 +37,9 @@ def add_arguments(usb):
     ports.add_argument('--phone-port', action=_Once, type=int, help='temporary port displayed on the phone')
     usb.add_argument('--serial', action=_Once, help='exact USB serial for --phone-port')
     usb.add_argument('--adb', action=_Once, type=Path, help='absolute platform-tools adb path for --phone-port')
+    usb.add_argument('--allow-desktop-once', metavar='PROFILE', action=_Once, type=Path,
+                     help='issue one 5-minute Desktop code for this running local macOS/Linux profile')
+    usb.add_argument('--adb-sha256', action=_Once, help='trusted lowercase adb SHA-256 for --allow-desktop-once')
     usb.add_argument('--confirm-forward', action='store_true', help='allow one temporary USB forward and its removal')
     usb.add_argument('--host', required=True, action=_Once, help='service name as approved on the phone')
     usb.add_argument('--address', required=True, action=_Once, help='public IPv4 approved on the phone')
@@ -142,6 +145,8 @@ def _service(host, address, port):
 def check(args, stream):
     if not args.confirm_owned_service:
         raise VpnError('confirmation_required')
+    if args.allow_desktop_once is None and args.adb_sha256 is not None:
+        raise VpnError('invalid_arguments')
     if args.phone_port is not None:
         from . import android_usb_forward
         android_usb_forward.validate(args.adb, args.serial, args.confirm_forward)
@@ -151,6 +156,9 @@ def check(args, stream):
             raise VpnError('invalid_arguments')
         port = args.port
     _service(args.host, args.address, port)
+    if args.allow_desktop_once is not None:
+        from . import android_usb_approval
+        return android_usb_approval.issue(args)
     try:
         context = ssl.create_default_context()
     except (ValueError, OSError):
@@ -166,7 +174,8 @@ def check(args, stream):
 class DesktopCheck:
     """One review and at most one exchange per owner session, independent of the watcher."""
 
-    def __init__(self):
+    def __init__(self, data=None):
+        self.data = data
         self.lock = threading.Lock()
         self.review = self.active = None
         self.closed = False
@@ -184,17 +193,29 @@ class DesktopCheck:
 
     def action(self, payload):
         action = payload['action']
-        if action == 'usb-review':
-            if set(payload) != {'action', 'host', 'address', 'port'}:
+        if action in ('usb-review', 'usb-forward-review'):
+            temporary = action == 'usb-forward-review'
+            if set(payload) != {'action', 'host', 'address', 'code' if temporary else 'port'}:
                 raise VpnError('invalid_request')
-            service = _service(payload['host'], payload['address'], payload['port'])
-            if service[2] == 5037:  # Never address the local ADB server.
-                raise VpnError('invalid_mobile_service')
+            host, address = payload['host'], payload['address']
             with self.lock:
                 if self.closed or self.active:
                     raise VpnError('unavailable')
+                approval = None
+                if temporary:
+                    from . import android_usb_approval
+                    approval = android_usb_approval.redeem(self.data, payload['code'], host, address)
+                    self.review = None
+                    approval.validate()
+                    service = _service(host, address, approval.phone_port)
+                else:
+                    service = _service(host, address, payload['port'])
+                    if service[2] == 5037:  # Never address the local ADB server.
+                        raise VpnError('invalid_mobile_service')
                 token = secrets.token_hex(16)
-                self.review = token, time.monotonic(), service
+                self.review = token, time.monotonic(), service, approval
+                if approval:
+                    return dict(revision=token, phone_port=approval.phone_port)
                 return dict(revision=token)
         token = payload.get('revision')
         if type(token) is not str:
@@ -206,22 +227,41 @@ class DesktopCheck:
                 if self.active and self.active[0] == token:
                     self._cancel()
             return dict(outcome='cancelled')
-        if (action != 'usb-check' or set(payload) != {'action', 'revision', 'password', 'confirm'}
-                or payload['confirm'] is not True):
+        fields = {'action', 'revision', 'password', 'confirm'}
+        temporary = action == 'usb-forward-check'
+        if temporary and payload.get('confirm_forward') is True:
+            fields.add('confirm_forward')
+        elif action != 'usb-check':
             raise VpnError('invalid_request')
-        return asyncio.run(self._run(token, _password(payload['password'])))
+        if set(payload) != fields or payload['confirm'] is not True:
+            raise VpnError('invalid_request')
+        return asyncio.run(self._run(token, _password(payload['password']), temporary))
 
-    async def _run(self, token, key):
+    async def _run(self, token, key, temporary):
         with self.lock:
             if self.closed or not self.review or self.review[0] != token:
                 raise VpnError('stale_review')
-            _, created, service = self.review
+            _, created, service, approval = self.review
             self.review = None
-            if not 0 <= time.monotonic() - created < 300:
+            if temporary != bool(approval) or not 0 <= time.monotonic() - created < 300:
                 raise VpnError('stale_review')
             self.active = token, asyncio.current_task()
         try:
-            return await _exchange(*service, key, ssl.create_default_context())
+            context = ssl.create_default_context()
+            if approval is None:
+                return await _exchange(*service, key, context)
+            from . import android_usb_forward
+            approval.recheck(self.data)
+            await asyncio.sleep(0)
+            with android_usb_forward.temporary(approval) as local:
+                try:
+                    # Cancellation during allocation must still go through the guard.
+                    await asyncio.sleep(0)
+                    approval.current()
+                    result = await _exchange(service[0], service[1], local, key, context)
+                except asyncio.CancelledError:
+                    result = dict(outcome='cancelled')
+            return dict(result, temporary_forward='removed')
         except asyncio.CancelledError:
             return dict(outcome='cancelled')
         finally:

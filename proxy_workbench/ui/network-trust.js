@@ -373,7 +373,7 @@
     reset();
     if (panel.open) request({action:'status'});
   });
-  // An existing manual USB forward is independent of the computer's network watcher.
+  // Manual and owner-approved temporary USB checks are independent of the watcher.
   const usbText = key => uiLabel('androidUsb.' + key);
   const usb = node('details', 'advanced-accordion');
   usb.id = 'android-usb';
@@ -402,18 +402,40 @@
       fields.append(node('label', '', node('span', '', usbText(name)), input));
       return input;
     };
+    const temporary = node('input');
+    temporary.type = 'checkbox';
+    temporary.autocomplete = 'off';
+    temporary.id = 'android-usb-temporary';
+    const mode = node('label', '', temporary, node('span', '', usbText('temporary')));
+    const intro = hint('');
+    const finish = hint('');
+    const example = node('code', '', 'proxy-workbench trusted-networks android-usb --allow-desktop-once PROFILE ' +
+      '--adb /path/to/adb --adb-sha256 SHA256 --serial SERIAL --phone-port PHONE_PORT ' +
+      '--host HOSTNAME --address PUBLIC_IPV4 --confirm-forward --confirm-owned-service');
     const port = field('port', 5);
     port.inputMode = 'numeric';
+    const code = field('code', 32, 'password');
+    code.id = 'android-usb-code';
     const host = field('host', 253);
     const address = field('address', 15);
     const password = field('password', 43, 'password');
     const status = hint('');
     status.setAttribute('role', 'status');
     fields.addEventListener('input', () => { status.textContent = ''; });
+    function updateMode() {
+      const once = temporary.checked;
+      password.value = code.value = port.value = status.textContent = '';
+      port.parentElement.hidden = once;
+      code.parentElement.hidden = example.hidden = !once;
+      intro.textContent = usbText(once ? 'temporaryHint' : 'hint');
+      finish.textContent = usbText(once ? 'temporaryFinish' : 'finish');
+    }
+    temporary.addEventListener('change', updateMode);
+    updateMode();
     let revision, discarded = false;
     discardUsb = () => {
       discarded = true;
-      password.value = '';
+      password.value = code.value = '';
       if (revision) cancelUsb(revision).catch(() => {});
     };
     const stop = button(uiLabel('group.cancel'), async () => {
@@ -427,20 +449,29 @@
     stop.hidden = true;
     const submit = button(usbText('check'), async () => {
       if (submit.disabled || discarded) return;
-      const service = {port:Number(port.value), host:host.value, address:address.value};
-      if (!/^[1-9][0-9]{3,4}$/.test(port.value) || !/^[A-Za-z0-9_-]{43}$/.test(password.value)) {
-        password.value = '';
-        status.textContent = usbText('invalid');
+      const once = temporary.checked;
+      const service = {host:host.value, address:address.value};
+      const computerPort = Number(port.value);
+      const valid = once ? /^[0-9a-f]{32}$/.test(code.value) : /^[1-9][0-9]{3,4}$/.test(port.value);
+      if (!valid || !/^[A-Za-z0-9_-]{43}$/.test(password.value)) {
+        password.value = code.value = '';
+        status.textContent = usbText(once ? 'invalidCode' : 'invalid');
         return;
       }
-      fields.inert = submit.disabled = true;
+      fields.inert = temporary.disabled = submit.disabled = true;
       status.textContent = '';
       try {
-        const review = await usbPost({action:'usb-review', ...service});
+        const reviewRequest = once ? usbPost({action:'usb-forward-review', ...service, code:code.value}) :
+          usbPost({action:'usb-review', ...service, port:computerPort});
+        code.value = '';
+        const review = await reviewRequest;
         revision = review.revision;
-        const prompt = [usbText('confirm'), '127.0.0.1:' + service.port,
-          'https://' + service.host + ':443/ · ' + service.address].join('\n');
-        if (discarded || !usb.open || !window.confirm(prompt)) {
+        const target = 'https://' + service.host + ':443/ · ' + service.address;
+        const confirm = () => once ?
+          window.confirm(usbText('forwardConfirm') + '\nTCP ' + review.phone_port) &&
+            window.confirm(usbText('serviceConfirm') + '\n' + target) :
+          window.confirm([usbText('confirm'), '127.0.0.1:' + computerPort, target].join('\n'));
+        if (discarded || !usb.open || !confirm()) {
           password.value = '';
           await cancelUsb(revision);
           status.textContent = t('imports.cancelled');
@@ -448,28 +479,36 @@
         }
         stop.hidden = stop.disabled = false;
         status.textContent = uiLabel('notice.checking');
-        const request = usbPost({action:'usb-check', revision, password:password.value, confirm:true});
+        const check = {revision, password:password.value, confirm:true};
+        const request = once ? usbPost({action:'usb-forward-check', ...check, confirm_forward:true}) :
+          usbPost({action:'usb-check', ...check});
         password.value = '';
         const result = await request;
         if (discarded) return;
         status.textContent = result.outcome === 'cancelled' ? t('imports.cancelled') :
           [usbText(result.outcome), 'HTTP ' + result.status, t('unit.ms', {value:result.elapsed_ms})].join(' · ');
+        if (result.temporary_forward === 'removed') status.textContent += ' · ' + usbText('removed');
       } catch (error) {
         const issues = {
           invalid_mobile_service:'invalid', usb_password_required:'invalid',
           usb_forward_unavailable:'forward', usb_pairing_failed:'pairing',
           usb_certificate_failed:'certificate', usb_tls_failed:'tls', usb_http_failed:'http'
         };
-        status.textContent = usbText(issues[error?.code] || 'unavailable');
+        if (once) Object.assign(issues, {
+          usb_approval_required:'approval', stale_review:'approval', android_tools_changed:'approval',
+          usb_private_profile_required:'approval', usb_password_required:'invalidCode',
+          usb_forward_unconfirmed:'cleanup', usb_forward_changed:'cleanup',
+          usb_forward_cleanup_unconfirmed:'cleanup', device_changed:'cleanup'
+        });
+        status.textContent = usbText(issues[error?.code] || (once ? 'temporaryFailed' : 'unavailable'));
       } finally {
-        password.value = '';
+        password.value = code.value = '';
         revision = null;
         stop.hidden = true;
-        fields.inert = submit.disabled = false;
+        fields.inert = temporary.disabled = submit.disabled = false;
       }
     });
-    usbBody.append(hint(usbText('hint')), fields, node('div', 'button-row', submit, stop),
-      status, hint(usbText('finish')));
+    usbBody.append(mode, intro, example, fields, node('div', 'button-row', submit, stop), status, finish);
   }
   usb.addEventListener('toggle', resetUsb);
   resetUsb();

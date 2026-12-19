@@ -94,41 +94,9 @@ class DesktopUSB(unittest.TestCase):
 
     @unittest.skipUnless(os.getenv('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome opt-in')
     def test_desktop_session_confirm_in_chrome(self):
-        from playwright.sync_api import sync_playwright, expect
-        self.enterContext(patch.object(desktop, 'network_fingerprint', return_value=()))
-        self.enterContext(patch.object(desktop.PlatformObserver, 'start'))
-        ready = threading.Event()
-        adopt = desktop.DesktopHost.adopt
-
-        def capture(host, server):
-            adopt(host, server)
-            self.gui = server
-            ready.set()
-
-        self.enterContext(patch.object(desktop.DesktopHost, 'adopt', capture))
-        worker = self.enterContext(ThreadPoolExecutor(1))
-        old_mask = os.umask(0o077)
-        self.addCleanup(os.umask, old_mask)
-        result = worker.submit(desktop.main, ['--data', str(self.data), '--no-browser', '--no-tray',
-                                              '--no-api', '--no-gateway'])
-        if not ready.wait(8):
-            self.fail(str(result.result(timeout=1)))
-        self.addCleanup(result.result, timeout=5)
-        self.addCleanup(self.gui.shutdown)
-        url = f'http://127.0.0.1:{self.gui.server_port}/'
-        pw = self.enterContext(sync_playwright())
-        chrome = pw.chromium.launch(channel='chrome', headless=True, args=[
-            '--disable-background-networking', '--disable-sync', '--disable-component-update',
-            '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--no-proxy-server'])
-        self.addCleanup(chrome.close)
-        page = chrome.new_page(locale='en-US', service_workers='block')
-        page.route('**/*', lambda route: route.continue_() if route.request.url.startswith(url) else route.abort())
-        page.set_default_timeout(7000)
-        page.goto(url + '#sources')
-        page.once('dialog', lambda dialog: dialog.accept())
-        page.get_by_role('button', name='Show VPN setup for this session').click()
-        area = page.locator('#android-usb')
-        area.get_by_text('Check Android over USB', exact=True).click()
+        from playwright.sync_api import expect
+        area = open_usb(self)
+        page = area.page
         for label, key in [('Computer port', 'port'), ('Approved HTTPS hostname', 'host'),
                            ('Approved public IPv4', 'address')]:
             area.get_by_label(label).fill(str(self.service[key]))
@@ -177,3 +145,43 @@ class DesktopUSB(unittest.TestCase):
         for file in self.data.rglob('*'):
             if file.is_file():
                 self.assertNotIn(self.phone.key.encode(), file.read_bytes())
+
+
+def open_usb(case):
+    """Start an isolated Desktop session and open the USB card."""
+    from playwright.sync_api import sync_playwright
+    case.enterContext(patch.object(desktop, 'network_fingerprint', return_value=()))
+    case.enterContext(patch.object(desktop.PlatformObserver, 'start'))
+    ready = threading.Event()
+    adopt = desktop.DesktopHost.adopt
+
+    def capture(host, server):
+        adopt(host, server)
+        case.gui = server
+        ready.set()
+
+    case.enterContext(patch.object(desktop.DesktopHost, 'adopt', capture))
+    worker = case.enterContext(ThreadPoolExecutor(1))
+    old_mask = os.umask(0o077)
+    case.addCleanup(os.umask, old_mask)
+    result = worker.submit(desktop.main, ['--data', str(case.data), '--no-browser', '--no-tray',
+                                          '--no-api', '--no-gateway'])
+    if not ready.wait(8):
+        case.fail(str(result.result(timeout=1)))
+    case.addCleanup(result.result, timeout=5)
+    case.addCleanup(case.gui.shutdown)
+    url = f'http://127.0.0.1:{case.gui.server_port}/'
+    pw = case.enterContext(sync_playwright())
+    chrome = pw.chromium.launch(channel='chrome', headless=True, args=[
+        '--disable-background-networking', '--disable-sync', '--disable-component-update',
+        '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--no-proxy-server'])
+    case.addCleanup(chrome.close)
+    page = chrome.new_page(locale='en-US', service_workers='block')
+    page.route('**/*', lambda route: route.continue_() if route.request.url.startswith(url) else route.abort())
+    page.set_default_timeout(7000)
+    page.goto(url + '#sources')
+    page.once('dialog', lambda dialog: dialog.accept())
+    page.get_by_role('button', name='Show VPN setup for this session').click()
+    area = page.locator('#android-usb')
+    area.get_by_text('Check Android over USB', exact=True).click()
+    return area
