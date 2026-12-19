@@ -969,6 +969,8 @@ To read fresh results without starting another check, use [the saved matches end
 
 **After 3.2.0, from source.** For an existing trusted server script, include [`--script` and its arguments](proxybroker.md#launch-a-server-script-from-the-cli) in both the offline review and the confirmed `serve` command. Review imported code separately. The script runs with your permissions and access to the open vault.
 
+**After 3.2.0, from source.** In a trusted script launched by `proxybroker run`, [reuse the original argument groups](proxybroker.md#reuse-argument-groups-in-your-own-parser) for your own `argparse` commands. They can select previously saved records and write a new report. Parsing `serve` settings starts no listener.
+
 **After 3.2.0, from source.** Use [`proxybroker preflight --check-files`](proxybroker.md#check-and-pin-local-filters) to match one authorized account against your local lists. Supply the returned digest with `serve --confirm-preflight`. A detected file change stops this port.
 
 **After 3.2.0, from source.** For a [personal listener requiring POST](proxybroker.md#require-a-personal-post-check), start with a verified GET in **My proxies**. Only on a safe test URL you own, review `proxybroker post-check` and explicitly approve one empty POST. It can change server state. `serve --post` reads the saved result and never repeats the POST.

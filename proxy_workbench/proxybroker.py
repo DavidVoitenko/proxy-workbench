@@ -53,8 +53,9 @@ from .proxybroker_sources import (
 )
 from .proxybroker_cli import (
     _FORMATS as _FORMATS, _LOG_LEVELS as _LOG_LEVELS, _LOOPBACK, _Parser as _Parser,
-    _ScriptParser, _ScriptReport as _ScriptReport, _cli_source, _cli_types, _connection_value, _destination,
-    _judge_option as _judge_option, _level_option as _level_option, _local_logger, _log_option as _log_option,
+    _ScriptArguments, _ScriptParser, _ScriptReport as _ScriptReport, _cli_source, _cli_types, _connection_value,
+    _destination, _judge_option as _judge_option, _level_option as _level_option, _local_logger,
+    _log_option as _log_option,
     _log_selection, _output_rows, _parser, _post_option as _post_option, _provider_args, _render, _report, _save,
     _script_cli, _script_format, _source_options as _source_options, _split_directory, _ssl_option as _ssl_option,
     _workbench_directory as _workbench_directory, _write_stream,
@@ -1150,6 +1151,10 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
 
         module.cli = ModuleType('proxybroker.cli')
         module.cli.Broker = Broker
+        arguments = _ScriptArguments(check_scope, source)
+        for name in ('add_broker_args', 'add_find_args', 'add_grab_args', 'add_serve_args', 'add_limit_arg',
+                     'add_outfile_arg', 'add_format_arg', 'add_show_stats_arg', 'add_help_arg'):
+            setattr(module.cli, name, getattr(arguments, name))
         module.cli.create_parser = create_parser
         module.cli.outformat = outformat
         module.cli.cli = cli
