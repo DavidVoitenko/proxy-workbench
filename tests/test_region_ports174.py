@@ -1,10 +1,12 @@
 """Signed destination port restrictions. Real CLI, owner API and loopback HTTPS downloads."""
 import io
 import json
+import os
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from proxy_workbench import region_presets, vpn_core, vpn_subscription
+from proxy_workbench import device_bundle_check, region_presets, vpn_core, vpn_distribution, vpn_subscription
 from tests import test_region155 as fixture, test_region163 as group, test_region_update147 as packages
 
 
@@ -34,6 +36,75 @@ class SignedPorts(unittest.TestCase):
         plan = self.cli('--preview')
         self.assertEqual(self.cli('--confirm', '--sha256', plan['release_sha256'])['revision'], revision)
         return fixture.review(self.ids, region_presets.desktop_selection(self.home, 'DE', self.key))
+
+    @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE') and
+                         os.environ.get('PROXY_WORKBENCH_TEST_SING_BOX'), 'requires two local client pins')
+    def test_native_clients_read_full_profiles_with_the_new_restrictions(self):
+        private = self.home / 'clients'
+        vpn_distribution.install(private, archive=Path(os.environ['PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE']))
+        binary, digest, version = vpn_distribution.resolve_pinned(private)
+        key = 'PROXY_WORKBENCH_TEST_SING_BOX'
+        targets = [(self.clash, 'clash', version.lstrip('v'), device_bundle_check.Pin(str(binary), digest)),
+                   (self.url, 'sing-box', os.environ[key + '_VERSION'],
+                    device_bundle_check.Pin(os.environ[key], os.environ[key + '_SHA256']))]
+        self.follow()
+        for revision, ports in [(8, [443, 8443]), (9, [])]:
+            self.install(revision, ports)
+            for url, kind, current, pin in targets:
+                with self.subTest(kind=kind, ports=ports):
+                    response = self.remote.get(url)
+                    self.assertEqual(response.status_code, 200)
+                    result = device_bundle_check.check(kind, current, pin, response.content)
+                    self.assertEqual(result['status'], 'passed')
+
+    @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'opt-in Chrome')
+    def test_desktop_port_only_change_and_stop_all_destinations(self):
+        from playwright.sync_api import expect, sync_playwright
+        self.follow()
+        browser = self.enterContext(sync_playwright()).chromium.launch(channel='chrome', headless=True, args=[
+            '--disable-background-networking', '--disable-sync', '--disable-component-update',
+            '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--no-proxy-server'])
+        self.addCleanup(browser.close)
+        context = browser.new_context(locale='en-US', service_workers='block')
+        self.addCleanup(context.close)
+        base = f'http://127.0.0.1:{self.server.server.server_port}/'
+        context.route('**/*', lambda route: route.continue_() if route.request.url.startswith(base) else route.abort())
+        page = context.new_page()
+        errors, prompts = [], []
+        page.on('pageerror', lambda error: errors.append(type(error).__name__))
+        page.goto(base)
+        page.locator('[data-tab="scan"]').first.click()
+        area = page.locator('#region-options')
+        area.locator('summary').first.click()
+        area.locator('#region-options-country').fill('DE')
+        panel = area.locator('#region-options-subscriptions')
+        for revision, ports, text in [(8, [443, 8443], 'Allowed TCP destination ports · 443, 8443'),
+                                       (9, [], 'All TCP destination ports are blocked.')]:
+            upload = self.signed(revision, dict(count=3, block=[1], allowed_ports=ports))
+            area.locator('#region-options-file').set_input_files(upload)
+            area.get_by_role('button', name='Review signed file').click()
+            expect(area).to_contain_text('2 subscriptions · 0 paused')
+            expect(area).to_contain_text(text)
+            page.once('dialog', lambda d: (prompts.append(d.message), d.accept()))
+            area.get_by_role('button', name='Install package').click()
+            self.assertIn(text, prompts[-1])
+            panel.get_by_role('button', name='Choose subscriptions').click()
+            for item in self.ids:
+                panel.get_by_role('checkbox', name=item[-8:]).check()
+            panel.get_by_role('button', name='Compare approved subscriptions').click()
+            expect(panel).to_contain_text(text)
+            expect(panel).not_to_contain_text('No additional blocks')
+            if revision == 9:
+                expect(panel).to_contain_text('Current · Allowed TCP destination ports · 443, 8443')
+            apply = panel.get_by_role('button', name=f'Apply DE revision {revision}')
+            page.once('dialog', lambda d: (prompts.append(d.message), d.dismiss()))
+            apply.click()
+            self.assertIn(text, prompts[-1])
+            page.once('dialog', lambda d: d.accept())
+            apply.click()
+            expect(panel).to_contain_text(f'Revision {revision} applied.')
+        self.assertFalse(errors)
+        self.assertTrue(all(rule.endswith(',REJECT') for rule in self.remote.get(self.clash).json()['rules']))
 
     def test_sign_preview_and_confirm_exact_file(self):
         settings = self.home / 'settings.json'

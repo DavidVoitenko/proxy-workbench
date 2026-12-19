@@ -71,6 +71,20 @@
     if (value === '') return '—';
     return settingsImportValue(field, 'value', field === 'request_profile' ? value : Number(value));
   }
+  function ports(values) {
+    if (values === undefined) return delivery('sitePorts');
+    if (!Array.isArray(values) || values.length > 32 ||
+        !values.every((n, i) => Number.isInteger(n) && n > 0 && n <= 65535 && (!i || n > values[i - 1]))) {
+      throw new Error('invalid_subscription_rules');
+    }
+    return values.length ? delivery('ports', {ports:values.join(', ')}) : delivery('noPorts');
+  }
+  function changedPorts(change) {
+    const limits = change.subscription_rules;
+    if (limits?.before?.allowed_ports === undefined && limits?.after?.allowed_ports === undefined) return '';
+    return [limits.before ? ports(limits.before.allowed_ports) : '—',
+      limits.after ? ports(limits.after.allowed_ports) : '—'].join(' → ');
+  }
   function changes(release) {
     const revision = release.previous_revision ?? '—';
     preview.append(node('p', '', local('versions', {revision, next:release.revision})));
@@ -88,7 +102,10 @@
       if (change.warning_changed) list.append(node('li', '', local('warningChanged')));
       if (change.dns_lab_changed) list.append(node('li', '', local('dnsChanged')));
       if (change.asset_mirrors_changed) list.append(node('li', '', mirrors('changed')));
-      if (change.subscription_rules_changed) list.append(node('li', '', delivery('changed')));
+      if (change.subscription_rules_changed) {
+        const difference = changedPorts(change);
+        list.append(node('li', '', [delivery('changed'), difference].filter(Boolean).join(' ')));
+      }
       details.append(node('strong', '', code), list);
     }
     if (Object.keys(release.changes).length) preview.append(details);
@@ -96,12 +113,13 @@
     if (rows.length) {
       const list = node('ul');
       for (const row of rows) {
-        const description = delivery('impact.' + (row.reason || row.status), {
+        const description = row.status === 'restrict' && !row.added.length ? '' : delivery('impact.' + (row.reason || row.status), {
           positions:row.added?.join(', '), transport:row.transport?.toUpperCase()
         });
         list.append(node('li', '', node('strong', '', [row.id_suffix, row.country, row.format,
           row.mode === 'dns' ? 'DNS Lab' : 'HTTPS', 'r' + row.revision].join(' · ')),
-          node('p', row.status === 'paused' ? 'text-muted-warn' : '', description)));
+          node('p', row.status === 'paused' ? 'text-muted-warn' : '',
+            [description, row.allowed_ports === undefined ? '' : ports(row.allowed_ports)].filter(Boolean).join(' '))));
       }
       preview.append(node('h3', '', impactSummary(rows)), node('p', 'hint', delivery('impact.scope')), list);
     }
@@ -118,9 +136,14 @@
       if (row.status === 'paused') return ['access', 'publisher', 'country', 'profile', 'relaxed',
         'incompatible'].includes(row.reason);
       if (row.reason !== undefined) return false;
+      if (row.allowed_ports !== undefined) {
+        if (row.mode !== 'rules' || row.status !== 'restrict') return false;
+        ports(row.allowed_ports);
+      }
       if (row.mode === 'dns') return row.status === 'measure' && ['dot', 'doh'].includes(row.transport);
       return row.status === 'unchanged' || (row.status === 'restrict' && Array.isArray(row.added) &&
-        row.added.length > 0 && row.added.every((n, i) => Number.isInteger(n) && n > 0 && n <= 256 &&
+        (row.added.length > 0 || row.allowed_ports !== undefined) &&
+        row.added.every((n, i) => Number.isInteger(n) && n > 0 && n <= 256 &&
           (!i || n > row.added[i - 1])));
     });
   }
@@ -129,7 +152,8 @@
     for (const part of value.match(/.{1,16}/g)) code.append(part, node('wbr'));
     return code;
   }
-  const restrictions = rules => delivery('rules', {count:rules.count, positions:rules.block.join(', ') || '—'});
+  const restrictions = rules => [delivery('rules', {count:rules.count, positions:rules.block.join(', ') || '—'}),
+    ports(rules.allowed_ports)].join(' ');
   const deviceLabel = device => [device.device_name, device.grant.id.slice(-8), device.kind,
     device.invitation ? 'HTTPS' : 'DNS Lab',
     uiLabel('deviceRefresh.' + (device.credentials ? 'credentials' : 'pinPublic'))].filter(Boolean).join(' · ');
@@ -147,7 +171,7 @@
     subscriptions.append(button('list'));
     if (review.deliveryNotice) subscriptions.append(node('p', 'hint', delivery(review.deliveryNotice)));
     if (!busy && review.following?.length) {
-      subscriptions.append(window.pwbRegionalAdvance(review, deviceLabel, fullText, restrictions));
+      subscriptions.append(window.pwbRegionalAdvance(review, deviceLabel, fullText, restrictions, ports));
     }
     if (!group) return;
     const fieldset = node('fieldset', '', node('legend', '', delivery('review')), node('p', 'hint', delivery('scope')));
@@ -194,6 +218,7 @@
         revision:release.revision, digest:release.digest, delivery_revision:group.delivery, ids};
       if (step === 'follow') {
         if (!group.plan || !window.confirm([delivery('confirm', release), delivery('scope'),
+          ...new Set(group.plan.devices.filter(d => d.mode === 'rules').map(d => restrictions(d.rules))),
           ...ids.map(id => deviceLabel(group.devices.find(d => d.grant.id === id))), release.digest].join('\n'))) return;
         payload.confirm = true;
         payload.preview_sha256 = group.plan.preview_sha256;
@@ -408,6 +433,10 @@
         const {release} = approved;
         const prompt = [local('confirm', release)];
         if (release.subscription_impact.length) prompt.push(impactSummary(release.subscription_impact));
+        for (const [code, change] of Object.entries(release.changes)) {
+          const difference = changedPorts(change);
+          if (difference) prompt.push(code + ' · ' + difference);
+        }
         prompt.push('SHA-256 ' + release.digest);
         if (!window.confirm(prompt.join('\n'))) return;
         payload.preview_sha256 = approved.release.preview_sha256;

@@ -71,7 +71,7 @@
     return raw;
   }
   // Called from the installed country review, separate from first-time opt-in.
-  window.pwbRegionalAdvance = function(review, deviceLabel, fullText, restrictions) {
+  window.pwbRegionalAdvance = function(review, deviceLabel, fullText, restrictions, ports) {
     const {release, following} = review;
     const label = (key, values) => uiLabel('regionDelivery.' + key, values);
     const panel = node('fieldset', '', node('legend', '', label('compare')), hint(label('impact.scope')));
@@ -106,8 +106,12 @@
       line.append(node('p', row.status === 'paused' ? 'text-muted-warn' : '', describe(row)));
       if (row.mode === 'rules') {
         line.append(hint(label('accepted', {positions:row.accepted.join(', ') || '—'})));
+        if (row.accepted_ports !== undefined || row.rules?.allowed_ports !== undefined) {
+          line.append(hint(uiLabel('regionOptions.current') + ' · ' + ports(row.accepted_ports)));
+        }
         if (row.rules) line.append(hint(restrictions(row.rules)));
-        if (row.added) line.append(hint(label('impact.' + (row.added.length ? 'restrict' : 'unchanged'),
+        if (row.added && (row.added.length || row.allowed_ports === undefined))
+          line.append(hint(label('impact.' + (row.added.length ? 'restrict' : 'unchanged'),
           {positions:row.added.join(', ')})));
       } else if (row.profile) {
         const dns = value => value ? value.profile + ' · ' + value.transport.toUpperCase() : '—';
@@ -125,7 +129,9 @@
         country:release.country, revision:release.revision, digest:release.digest, public_key:review.key,
         delivery_revision:review.delivery};
       if (plan) {
-        if (!window.confirm([label('advance', release), label('impact.scope'), ...devices.map(deviceLabel),
+        if (!window.confirm([label('advance', release), label('impact.scope'),
+          ...new Set(plan.devices.filter(d => d.mode === 'rules').map(d => restrictions(d.rules))),
+          ...devices.map(deviceLabel),
           release.digest].join('\n'))) return;
         body.confirm = true;
         body.preview_sha256 = plan.preview_sha256;

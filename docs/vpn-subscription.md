@@ -373,8 +373,8 @@ never go to an HTTPS device.
 1. In the scan form open **Signed regional presets**. Enter the country
    and trusted publisher key or use the configured `region-publisher.pub`.
    [Install or preview the signed package](region-presets.md#import-a-signed-regional-update-in-desktop).
-   For a package with `allowed_ports`, [review and install it using the CLI](region-presets.md#limit-tcp-destination-ports).
-   The Desktop panel shows site positions only.
+   Check the [TCP destination ports](region-presets.md#limit-tcp-destination-ports)
+   next to the blocked site positions. An empty list blocks all TCP destinations.
    Review its warning, validity, revision, publisher fingerprint and file digest.
 2. Select **Choose subscriptions**. Match names, ID endings, formats and
    credential decisions. Select 1–32 intended links. Choose **Review selected
@@ -432,8 +432,9 @@ country to see the affected links. They cannot switch countries.
 2. Check each link’s previous revision and the result for this release.
    - **Ready** means this group can adopt the revision when all selected
      links qualify. HTTPS links show the group’s accepted blocks and the
-     proposed positions in the original site list, numbered from 1. Include
-     every active link sharing a list of blocks when adding a restriction.
+     proposed positions in the original site list, numbered from 1. If ports
+     are restricted, compare the current list with the new one. Include
+     every active link in the same group when adding a restriction.
      Separately approved groups can keep their previous settings.
    - **Already on revision** means the link needs no change. This can
      happen when a client has refreshed since installation.

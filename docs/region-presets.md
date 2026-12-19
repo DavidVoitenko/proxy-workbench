@@ -688,8 +688,11 @@ stay blocked. The client must retain all profile rules. A port number
 alone does not verify the protocol used by the site.
 
 1. [Sign the release](#operator-format) and place the signed
-   file in the local updates folder. Review it with the CLI before
-   installation. The Desktop site list does not display port numbers.
+   file in the local updates folder. In Desktop, choose **Review signed file**
+   to see the before and after lists in the country comparison and the
+   affected HTTPS subscriptions. A change to ports alone also requires
+   review. Check the port list again in the confirmation. The same
+   information for the signed files is available from the CLI.
 
    ```sh
    proxy-workbench region-presets update --source ./updates --data ./data \

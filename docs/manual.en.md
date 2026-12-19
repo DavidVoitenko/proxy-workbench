@@ -462,7 +462,7 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 **After 3.2.0, from source.** Before using a [reviewed application rule](vpn-policy.md#apply-a-reviewed-profile-in-an-isolated-https-application), verify its digest and the approved destination. The isolated Linux test covers a single process, HTTPS name and port. Access changes require another review.
 
-**After 3.2.0, from source.** For subscriptions that follow a signed policy, check [allowed TCP destination ports](region-presets.md#limit-tcp-destination-ports) with `region-presets update --preview`. Desktop lists the affected sites. A later update can only narrow the approved ports.
+**After 3.2.0, from source.** For subscriptions that follow a signed policy, check [allowed TCP destination ports](region-presets.md#limit-tcp-destination-ports) in the signed file preview in Desktop or with `region-presets update --preview`. An empty list blocks every TCP destination. A later update can only narrow the approved ports.
 
 **After 3.2.0, from source.** After installing a signed regional file, [compare approved subscriptions](vpn-subscription.md#compare-and-apply-an-installed-revision). Review earlier restrictions and DNS for each selected device. If a link is paused, resolve the reason before applying to the group. Closing the review keeps existing permissions for automatic updates.
 
