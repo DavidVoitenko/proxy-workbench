@@ -11,8 +11,9 @@ Use only nodes and the HTTPS test service you operate.
 Keep one through eight nodes in a private local UTF-8 file with the
 extension `.conf`. Use one link per line, a Base64 encoding of the complete
 link list, a Clash or Mihomo list in [YAML](#import-a-clash-or-mihomo-yaml-list)
-or [JSON](#import-a-clash-or-mihomo-json-list), or a
-[sing-box JSON list](#import-a-sing-box-json-list).
+or [JSON](#import-a-clash-or-mihomo-json-list), a
+[sing-box JSON list](#import-a-sing-box-json-list) or an
+[Xray or V2Ray JSON list](#import-an-xray-or-v2ray-json-list).
 The limit is 16 KiB for the file and 4,096 ASCII characters per link.
 [Desktop](#combine-several-private-files-in-desktop) and the
 [CLI](#combine-several-private-files-in-the-cli) can combine several
@@ -212,6 +213,68 @@ A duplicate key or node, an invalid row or any extra setting rejects the
 entire list with `invalid_node_list`. This includes full client profiles,
 inbounds, routing, DNS, selectors, detours, plugins and custom TLS options.
 Workbench builds its own restricted configuration from the validated nodes.
+
+### Import an Xray or V2Ray JSON list
+
+Save a private `nodes.conf` with just one top-level key, `outbounds`.
+Include one to eight entries you operate. Replace the three placeholders
+in this VLESS example with your own values.
+
+```json
+{
+  "outbounds": [
+    {
+      "tag": "Office",
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "<public IPv4>",
+            "port": 443,
+            "users": [{"id": "<private UUID>", "encryption": "none"}]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "<certificate hostname>",
+          "allowInsecure": false
+        }
+      }
+    }
+  ]
+}
+```
+
+All three protocols require the TCP and TLS fields shown above. Use a
+lower-case certificate hostname. You can omit `allowInsecure` or set it
+to `false`. Each entry describes exactly one server with a literal public
+IPv4 `address` and an integer `port` from 1 to 65535.
+
+| `protocol` | Server in `settings` | Credential on that server |
+| --- | --- | --- |
+| `vless` | One object in `vnext` | One object in `users` with `id` and `"encryption": "none"`. TLS remains required. |
+| `vmess` | One object in `vnext` | One object in `users` with `id`, `"alterId": 0` and `"security": "auto"` |
+| `trojan` | One object in `servers` | A `password` string directly alongside `address` and `port`. Omit `users`. |
+
+Use a nonzero hyphenated UUID for `id`. Enter passwords as 12–128 printable
+non-space ASCII characters with JSON escaping only. An optional `tag` must
+be unique and contain 1–128 printable characters without outer spaces.
+Workbench discards tags and builds its own restricted profile.
+
+In **Gateway → Personal nodes**, enter the full path and your HTTPS
+service name, then choose **Review nodes**. In the [CLI](#use-the-cli),
+use `node-port --conf` with the same file. Check the numbered protocols
+before confirming ownership. Your [pinned private subscription](#fetch-a-pinned-private-subscription)
+can supply the same JSON.
+
+A duplicate key or node, missing field, extra setting or mixed sing-box
+and Xray rows reject the entire list with `invalid_node_list`. Keep
+different formats in [separate files](#combine-several-private-files-in-desktop).
+Full profiles, routing, inbounds, plugins, flow settings, Reality, XTLS,
+custom transports and certificate exceptions are unsupported.
 
 ### Use a private QUIC server
 
@@ -1651,6 +1714,11 @@ the selected Trojan/TLS row. They verify the exact transfer file and
 withhold it when the second service returns HTTP 429. Simulated checks
 cover eight services, incomplete rows, timeouts and expiry. The tests
 end at file delivery on the computer.
+
+The [Xray and V2Ray import tests](../tests/test_xray_import179.py)
+compare all three protocols with equivalent links and check rejection
+of ambiguous or unsupported settings. The CLI and Desktop handler use
+simulated core and HTTPS checks. No Xray or V2Ray process runs.
 
 The [sing-box import tests](../tests/test_group240.py) compare all six
 types with Clash rows and exported outbounds. They check the same mixed

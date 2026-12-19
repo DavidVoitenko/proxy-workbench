@@ -87,6 +87,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Copy local data and resume work | [Move the data folder](storage.md#copy-a-workspace-in-desktop) · [TXT reading time](api.md#estimate-remaining-work) · [Continue signed data downloads](asset-catalog.md#resume-an-interrupted-pair-download) |
 | Track availability | [Check recovery by service](target-health.md#follow-one-service-across-continuations) · [Review device schedules](vpn-personal.md#track-check-deadlines) · [Verify a disconnected SSH session](ssh-port.md#verify-one-host-session-after-a-disconnect) |
 | Control access to saved jobs | [Collection and pool boundaries](api.md#list-jobs-for-a-status-dashboard) · [Reuse a JSON queue page](proxybroker.md#reuse-a-saved-json-report) |
+| Read an existing private Xray or V2Ray configuration | [Import the TCP and TLS outbounds](personal-nodes.md#import-an-xray-or-v2ray-json-list) |
 | Check a personal subscription | [Export split routes](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli) · [Linux test with private publishers](personal-nodes.md#linux-test-with-private-publishers) |
 | Investigate an interrupted write | [Check private records](update-preflight.md#check-what-happened-to-private-data) · [Check a saved GitHub branch](export-events.md#recover-a-lost-github-branch-reply) |
 | Upload a TXT without manual splitting | [Stage the files, resume and obtain IDs](api.md#stage-files-from-the-terminal) · [When the next result appears](run-stream-recovery.md#когда-видны-первые-результаты) |
