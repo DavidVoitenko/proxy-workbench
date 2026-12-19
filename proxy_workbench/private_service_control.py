@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+import ssl
 import time
 from contextlib import closing, contextmanager
 from pathlib import Path
@@ -21,6 +22,7 @@ from .route_policy import unique_fields
 
 _NAME = 'private_service_control_v1'
 _LIMIT = proxytool.TARGET_OUTAGE_WINDOW_S
+_CERTIFICATE = 'certificate_verification'
 
 
 def _selection(conn, folder, args, now):
@@ -57,10 +59,14 @@ def _validate(conn, folder, scope, job, config, period, report, rules, index):
         raise LocalFailureError('control_first')
     failure = next(iter(period.failures[index].values()))
     # An HTTP rate limit, challenge or pending service pause must not invite another request.
-    if failure[0] == 'http' and failure[1] == 500:
-        code = 500
+    if failure == ('http', 500):
+        path_result, code = 'http_error', 500
     elif period.timeout_service(report) == index + 1:
-        code = None
+        path_result, code = 'timeout', None
+    elif (failure == ('connection', 'TLS_CERT_INVALID', 'tls')
+          and report['https_comparisons'][index]['stage'] == _CERTIFICATE):
+        # The HTTPS comparison also rules out an ambiguous outer proxy handshake.
+        path_result, code = _CERTIFICATE, None
     else:
         raise LocalFailureError('control_first')
     until = min(period.first + _LIMIT, period.expires)
@@ -72,7 +78,7 @@ def _validate(conn, folder, scope, job, config, period, report, rules, index):
         config, index, period.access, [jobrunner._sample_profile_digest(list(row)) for row in entries],
     ])
     view = {'service': index + 1, 'paths': len(period.positions), 'failed_paths': len(period.failures[index]),
-            'path_status': code, 'path_result': 'timeout' if code is None else 'http_error'}
+            'path_status': code, 'path_result': path_result}
     return job, config, identity, until, view
 
 
@@ -101,14 +107,21 @@ def _receipt(conn, key):
     return value
 
 
-def _fact(identity, service, started, end=None, status=None):
+def _fact(identity, service, started, end=None, status=None, *, certificate=False):
     observed = {'service': service, 'started': started, 'finished': end, 'status': status}
+    # Keep the original v1 binding for reservations, HTTP and unknown failures.
+    if certificate:
+        if end is None or status is not None:
+            raise LocalFailureError('control_changed')
+        observed['direct_result'] = _CERTIFICATE
     return dict(observed, binding=jobrunner._sample_profile_digest([identity, observed]))
 
 
 def _describe(selection, saved, now):
     job, _, identity, until, view = selection
-    if (saved != _fact(identity, view['service'], saved['started'], saved['finished'], saved['status'])
+    certificate = saved.get('direct_result') == _CERTIFICATE
+    if (saved != _fact(identity, view['service'], saved['started'], saved['finished'], saved['status'],
+                       certificate=certificate)
             or not health._timestamp(saved['started']) or saved['started'] > now
             or not job.finished_at <= saved['started'] < until
             or saved['finished'] is None and saved['status'] is not None):
@@ -119,18 +132,22 @@ def _describe(selection, saved, now):
             or status is not None and (type(status) is not int or not 100 <= status <= 599)):
         raise LocalFailureError('control_changed')
     if end is None:
-        finding = 'unconfirmed'
+        direct = finding = 'unconfirmed'
+    elif certificate:
+        direct = _CERTIFICATE
+        finding = 'same_certificate_failure' if view['path_result'] == direct else 'direct_certificate_failure'
     elif status is None:
-        finding = 'no_response'
+        direct = finding = 'no_response'
     elif status == 200:
-        finding = 'direct_passed'
+        direct, finding = 'passed', 'direct_passed'
     elif status == 429:
-        finding = 'direct_limited'
+        direct, finding = 'http_error', 'direct_limited'
     elif status == view['path_status']:
-        finding = 'same_response'
+        direct, finding = 'http_error', 'same_response'
     else:
-        finding = 'different_response'
-    return dict(view, state='recorded', direct_status=status, finding=finding, fresh=end is not None and now < until)
+        direct, finding = 'http_error', 'different_response'
+    return dict(view, state='recorded', direct_result=direct, direct_status=status, finding=finding,
+                fresh=end is not None and now < until)
 
 
 def attach(conn, folder, scope, job, config, period, report, rules, result, now):
@@ -197,15 +214,19 @@ def _compare(folder, args):
     with history.journal(folder) as conn:
         _approve(conn, folder, args, time.time(), reserved)
     remaining()
+    certificate = False
     try:
         status = _run(history._direct_status(target['url'], address, limits, remaining, None))
-    except (TimeoutError, httpx.HTTPError, OSError):
+    except (httpx.HTTPError, OSError) as exc:
         status = None
+        certificate = isinstance(exc, ssl.SSLCertVerificationError) or (
+            isinstance(exc, httpx.ConnectError)
+            and diagnostics._connect_tls_failure(exc) == ('tls', 'TLS_CERT_INVALID'))
     with _write(folder) as conn:
         remaining()
         finished = time.time()
         actual = _approve(conn, folder, args, finished, reserved)
-        saved = _fact(identity, args.service, started, finished, status)
+        saved = _fact(identity, args.service, started, finished, status, certificate=certificate)
         result = _describe(actual, saved, finished)
         conn.execute('UPDATE checkpoint SET state_json=? WHERE job_id=? AND name=?',
                      (json.dumps(saved), job.id, _NAME))

@@ -239,10 +239,11 @@ downtime or recovery of the direct internet connection.
 
 ### Compare one private service directly
 
-**After 3.2.0, from source.** If one of your services keeps returning
-HTTP 500 or a connection timeout while the others pass, you can compare
-it with a single direct response. This separate CLI action applies to a
-completed `check` or `recheck` in your private collection.
+**After 3.2.0, from source.** If one of your services repeatedly fails
+certificate verification, returns HTTP 500 or times out while connecting,
+you can compare those failures with one direct HTTPS attempt. All other
+services must pass. This separate CLI action applies to a completed
+`check` or `recheck` in your private collection.
 
 **The approval step exposes your direct IP to the service.** Keep it
 off if your policy requires a proxy. Use only a service you operate
@@ -277,11 +278,12 @@ server. These commands do not change routes or start a proxy.
 
    Workbench reserves the single comparison for this job **before DNS**.
    It resolves just that hostname, requires one public destination address,
-   checks the approval again and reads the status of one HTTPS GET with
-   certificate and hostname verification. No other connectivity probes,
-   fallback requests, redirects or retries run. The server can log this
-   request. A new job on the profile, an active service pause or a changed
-   selection can prevent dispatch.
+   checks the approval again and attempts one HTTPS GET. If the certificate
+   or hostname check fails, the handshake stops before any HTTP request
+   reaches the service. No other connectivity probes, fallback requests,
+   redirects or retries run. The server can log the connection. A new job
+   on the profile, an active service pause or a changed selection can
+   prevent dispatch.
 
 3. If the reply is lost, repeat **step 1**. It reads a recorded result
    without contacting the service. You can also read `private_comparison`
@@ -289,26 +291,43 @@ server. These commands do not change routes or start a proxy.
    verdicts, contributes to their success count or confirms other jobs.
    Expired results describe the earlier interval only.
 
+Read `path_result` and `direct_result` separately. For example, if
+`path_result` is `certificate_verification`, `failed_paths` is 1 and
+`direct_result` is `passed`, verification failed on one saved path and
+the later direct GET returned HTTP 200. Review the certificate chain, name,
+validity dates and clock for that path. Keep verification enabled. A
+`null` in `path_status` or `direct_status` means there is no HTTP status
+on that side of the comparison.
+
 | Finding | What the comparison shows |
 | --- | --- |
+| `same_certificate_failure` | Certificate verification failed both on the affected paths and directly. The certificate and underlying reason may differ. |
+| `direct_certificate_failure` | The direct certificate check failed after a different failure on the saved paths. |
 | `same_response` | The selected service also returned HTTP 500 directly. Check that service and its upstream logs first. |
 | `direct_passed` | The direct request returned HTTP 200 after the path failures. A change over time or a different path may explain it. |
 | `direct_limited` | The service returned HTTP 429. Respect its limits. |
 | `different_response` | The direct status differed. Review the HTTP code and server logs. |
-| `no_response` | No complete direct status was available. The cause remains unknown. |
+| `no_response` | No direct HTTP status or confirmed certificate failure was recorded. This includes generic TLS errors and older records without a status. |
 | `unconfirmed` | The comparison was reserved, but no final result could be confirmed. This includes interruptions and refused DNS answers. The job cannot send another comparison. |
 
 The full credential-free private queue must have at least three distinct
 proxy hosts and two HTTPS services on different hosts. Every planned
 attempt must be complete, with at least two attempts per service. The
-failures must agree on their type. The selected profile must use status
-200 alone for that service, a normal GET on port 443, no query, custom
-headers or content rules. An incomplete job, a search, a suspended job,
-a signed regional plan or a changed collection cannot authorize a request.
-The private record contains the service number, times, status and a
+failures must agree on their type. For a certificate comparison, every
+attempt on each failed path must record `TLS_CERT_INVALID` for the
+service. A generic handshake error, error text alone or uncertainty about
+which TLS connection failed cannot authorize a comparison. The selected
+profile must accept only status 200 for that service and use a normal
+GET on port 443 without a query, custom headers or content rules.
+An incomplete job, a search, a suspended job, a signed regional plan
+or a changed collection cannot authorize a request.
+
+The private record contains the service number, times, HTTP status if
+available, a marker for any confirmed direct certificate failure and a
 digest tied to the original measurements. It stores no URL, exit IP,
-response body or credentials. A mismatched record gives `state: unavailable`
-in the digest. The saved comparison is available only in the local CLI.
+raw exception, certificate, response body or credentials. A mismatched
+record gives `state: unavailable` in the digest. The saved comparison
+is available only in the local CLI.
 
 ## Pause a private check when connectivity changes
 
