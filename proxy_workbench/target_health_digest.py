@@ -45,10 +45,22 @@ def _search_goal(conn, job, execution, directory, store):
     return want, 'find_parent' in flags
 
 
-def _run(conn, job, config, execution, directory, total, rules, store):
-    """Accept only a frozen search or stored sweep with a zero-source handoff."""
+def _current_members(conn, job, rules):
+    """Check settled and pending positions alike before exposing the original queue."""
     from . import quick_find
 
+    addresses = conn.execute(f"""
+        SELECT e.canonical, m.added_at, {quick_find._restricted_member_sql(conn)}
+        FROM job_item i JOIN endpoints e ON e.id=i.endpoint_id
+        LEFT JOIN membership m ON m.endpoint_id=i.endpoint_id AND m.collection_id=?
+        WHERE i.job_id=?""", (job.collection_id, job.id))
+    if any(restricted or not health._timestamp(added) or added > job.created_at or rules.match(address)
+           for address, added, restricted in addresses):
+        raise ValueError
+
+
+def _run(conn, job, config, execution, directory, total, rules, store):
+    """Accept only a frozen search or stored sweep with a zero-source handoff."""
     frozen = outage_retry._stored_run(conn, job)
     if (any(type(frozen[k]) is not int or frozen[k] != 0 for k in
             ('requests', 'bytes', 'added', 'blocked', 'raw_rows', 'sources_total', 'sources_done'))
@@ -60,14 +72,7 @@ def _run(conn, job, config, execution, directory, total, rules, store):
             or type(execution.get('scope_candidates')) is not int or execution['scope_candidates'] != total
             or 'interruption' not in execution and store.has_search_pause(job.id)):
         raise ValueError
-    addresses = conn.execute(f"""
-        SELECT e.canonical, m.added_at, {quick_find._restricted_member_sql(conn)}
-        FROM job_item i JOIN endpoints e ON e.id=i.endpoint_id
-        LEFT JOIN membership m ON m.endpoint_id=i.endpoint_id AND m.collection_id=?
-        WHERE i.job_id=?""", (job.collection_id, job.id))
-    if any(restricted or not health._timestamp(added) or added > job.created_at or rules.match(address)
-           for address, added, restricted in addresses):
-        raise ValueError
+    _current_members(conn, job, rules)
     if not job.private_search:
         return None
     goal, successor = _search_goal(conn, job, execution, directory, store)
@@ -156,6 +161,8 @@ def desktop(directory, body):
 
 def codes(result):
     """Fixed codes and counts for Desktop and local clients. No journal text or CLI prose."""
+    if 'path_recovery' in result:
+        result['path_recovery'].pop('summary', None)
     for entry in [result, *result['services']]:
         entry.pop('summary', None)
         entry.pop('recommendation', None)
@@ -190,15 +197,11 @@ def read(directory, key, now, *, collection_id=None):
                     raise ValueError
                 rules = proxytool.load_local_denylist(directory)
                 scope, config, interruption, search, job = _private(
-                    conn, key, directory, now, rules, compare_paths=collection_id is None)
+                    conn, key, directory, now, rules, compare_paths=True)
                 period = private.Period(conn, job, config, rules)
                 keys = None  # Public controls never supplement private observations.
-                if collection_id is not None and conn.execute("""
-                        SELECT 1 FROM job_item i JOIN job j ON j.id=i.job_id
-                        LEFT JOIN membership m ON m.endpoint_id=i.endpoint_id AND m.collection_id=j.collection_id
-                        WHERE j.id=? AND (m.added_at IS NULL OR m.added_at<=0 OR m.added_at>j.created_at)
-                        LIMIT 1""", (key,)).fetchone():
-                    raise ValueError
+                if collection_id is not None and job.kind != 'run':
+                    _current_members(conn, job, rules)
             result, report, observations = measure(conn, scope, config, now, keys, search, period, interruption)
             if period:
                 periods = _private_history(conn, directory, now, private_keys, rules, job, period, report)

@@ -48,8 +48,8 @@ class Paths(digest._Digest):
         self.assertEqual(result['services'][0]['attempts'], {'passed': 2})
         self.assertEqual((result['search']['reused'], result['queue']['pending']), (1, 2))
         self.assertEqual(result['finding'], 'goal_reached')
-        self.assertNotIn('path_recovery', target_health_digest.desktop(self.home, dict(
-            collection_id=self.group, job_id=key, digest=True)))
+        desktop = target_health_digest.desktop(self.home, dict(collection_id=self.group, job_id=key, digest=True))
+        self.assertEqual(desktop['path_recovery'], {k: v for k, v in paths.items() if k != 'summary'})
         self.assertNotIn('paths', json.dumps(outage_retry.handler(self.app, dict(action='review', job_id=key))))
 
     def test_same_entry_can_recover_on_one_service_and_relapse_on_another(self):

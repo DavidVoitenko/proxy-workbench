@@ -870,3 +870,13 @@
     width: 100%;
   }
 }
+
+#https-digest-dialog { width: min(94vw, 760px); overflow-wrap: anywhere; }
+#https-digest-dialog .dialog-heading { flex-wrap: wrap; }
+#https-digest-dialog .dialog-heading h2 { flex: 1 1 250px; }
+#https-digest-dialog [data-digest-service] { border-top: 1px solid var(--line); padding-block: 10px; }
+#https-digest-dialog [data-digest-paths] { font-variant-numeric: tabular-nums; }
+#https-digest-dialog [data-digest-paths] summary { padding-block: 7px; cursor: pointer; }
+#https-digest-dialog [data-digest-paths] .dialog-tools { align-items: center; }
+#https-digest-dialog [data-digest-paths] ul { margin: 0; padding: 0; list-style: none; }
+#https-digest-dialog [data-digest-paths] li { padding-block: 5px; }

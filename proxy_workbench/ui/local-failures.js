@@ -982,7 +982,57 @@
     if (advice) block.append(node('p', '', advice));
     return block;
   }
-  function digestService(service, total) {
+  const pathGroups = ['recovered', 'still_failing', 'unconfirmed'];
+  const pathCount = (key, count) => digestLabel('paths.' + key) + ' · ' + fmt(count);
+  function pathSummary(paths) {
+    const area = node('section', 'digest-paths', node('h3', '', digestLabel('paths.title')));
+    if (paths.unavailable_runs.length) {
+      area.append(node('p', '', digestLabel('paths.gaps', {
+        runs:paths.unavailable_runs.map(n => fmt(n)).join(', ')})));
+    }
+    if (pathGroups.some(key => paths[key].length)) {
+      area.append(node('strong', '', pathGroups.map(key => pathCount(key, paths[key].length)).join(' · ')),
+        node('p', 'hint', digestLabel('paths.scope')));
+    } else area.append(node('p', '', digestLabel('paths.empty')));
+    return area;
+  }
+  function pathRow(row) {
+    const run = (number, code) => {
+      const result = code === 'connection' ? uiLabel('ownerExchange.noReply') :
+        code === 'inconclusive' ? uiLabel('comparison.inconclusive') : batchSignal(code);
+      return digestLabel('paths.run', {number:fmt(number)}) + ' · ' + result;
+    };
+    const sequence = [run(row.first_run, row.first_failure)];
+    if (row.last_pass_run && row.last_pass_run < row.last_run) sequence.push(run(row.last_pass_run, 'passed'));
+    sequence.push(row.last_run ? run(row.last_run, row.last_result) : digestLabel('paths.noFollowUp'));
+    return node('li', '', node('strong', '', text('item') + ' ' + fmt(row.item)), ' · ', sequence.join(' → '));
+  }
+  function pathDetails(key, rows) {
+    // At most one page per open group, even for 500 entries across 20 services.
+    const details = node('details', '', node('summary', '', pathCount(key, rows.length)));
+    details.dataset.digestPaths = key;
+    const list = node('ul');
+    let offset = 0;
+    const previous = button(uiLabel('traffic.previous'), () => show(offset - limit));
+    const next = button(uiLabel('traffic.next'), () => show(offset + limit));
+    const range = node('span');
+    function show(start) {
+      offset = start;
+      const end = Math.min(start + limit, rows.length);
+      previous.disabled = !start;
+      next.disabled = end === rows.length;
+      range.textContent = fmt(start + 1) + '–' + fmt(end) + ' / ' + fmt(rows.length);
+      list.replaceChildren(...rows.slice(start, end).map(pathRow));
+    }
+    if (rows.length > limit) details.append(node('div', 'dialog-tools', previous, range, next));
+    details.append(list);
+    details.addEventListener('toggle', () => {
+      if (details.open) show(offset);
+      else list.replaceChildren();
+    });
+    return details;
+  }
+  function digestService(service, total, paths) {
     const {comparison, runs, observations, attempts} = service;
     const area = node('section', '', node('h4', '', serviceName(service.service) + ' · ' +
       digestLabel('passes', {count:fmt(service.confirmed), total:fmt(total)})));
@@ -1029,6 +1079,12 @@
         n:service.service, incidents:runs.incidents, recoveries:runs.recoveries,
         recurrences:Math.max(0, runs.incidents - 1)})));
     }
+    if (paths) {
+      for (const key of pathGroups) {
+        const rows = paths[key].filter(row => row.service === service.service);
+        if (rows.length) area.append(pathDetails(key, rows));
+      }
+    }
     return area;
   }
   async function loadDigest(content, selection, current) {
@@ -1064,9 +1120,11 @@
           jobs:fmt(jobs), paths:fmt(paths)})), ' ', digestLabel('trend.ages', {
           old:fmt(oldest_age_s), recent:fmt(newest_age_s), fresh:fmt(fresh_jobs)}));
       }
+      const paths = data.scope === 'private' && data.path_recovery;
       content.replaceChildren(scope, digestConclusion(data), coverage, time,
+        ...(paths ? [pathSummary(paths)] : []),
         node('h3', '', batchLabel(data.scope === 'private' ? 'httpsServices' : 'reviewServices')),
-        ...data.services.map(service => digestService(service, q.total)));
+        ...data.services.map(service => digestService(service, q.total, paths)));
       const stale = () => { if (current()) scope.append(' ', node('strong', '', periodLabel('stale'))); };
       if (data.fresh) setTimeout(stale, data.fresh_ms - (performance.now() - started));
       else stale();
