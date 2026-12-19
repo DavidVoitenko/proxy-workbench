@@ -18,7 +18,9 @@ after explicit confirmation. Neither mode opens Telegram or changes settings.
 
 Use **Sources → Telegram from files** for SOCKS5 without passwords, MTProto
 or both. Use **Sources → My proxies → Telegram QR** for accounts with
-passwords. Both workflows run offline and leave the gateway unchanged.
+passwords. To reuse an existing selection, choose
+[Sources → Refresh Telegram HTML](#refresh-your-page-in-desktop).
+All three workflows run offline and leave the gateway unchanged.
 
 ### Telegram from files
 
@@ -117,6 +119,44 @@ cancelled. Click **Telegram QR** again to review the current selection.
 
 Desktop makes no new probes and does not launch Telegram. A recorded
 reply cannot establish Telegram identity, login or call support.
+
+### Refresh your page in Desktop
+
+1. Open **Sources → Refresh Telegram HTML**. Enter the full local path to
+   your own original Workbench `.html` file (up to 64 KiB, 1–32 entries).
+   Keep the page in a private folder. On POSIX, restrict the file to
+   `0600` or `0400` even if your browser saved it with broader permissions.
+   On Windows, restrict access to your account. Use regular files without
+   symbolic or hard links.
+2. Provide the current data for every protocol on the page. Leave other
+   fields empty. Workbench never adds an address from these sources.
+   - For password-free SOCKS5 use your [Fresh JSON](#prepare-and-export).
+     An empty array (`[]`) excludes all of those rows.
+   - For SOCKS5 with passwords, first unlock your [encrypted file](#socks5-from-the-encrypted-file)
+     in Sources, then select **Use my unlocked encrypted file**. Only
+     matching personal accounts qualify. The saved website profile,
+     traffic limits, local blocks and other eligibility rules still apply.
+   - For MTProto supply your original JSON or link file and matching
+     [saved checks](#combine-checked-socks5-and-mtproto). Select the links
+     option for a link file.
+3. Approve reading your files and click **Review changes**. Workbench
+   [verifies the entire page as text](#import-your-own-page-in-desktop).
+   It ignores the old measurements. Compare the page and current source
+   row numbers, both starting at 1. A dash means no corresponding row.
+   The preview omits paths, addresses, links and secrets. Changed logins,
+   passwords or secrets, missing matches, failed, future and expired
+   checks are excluded. [The same review rules apply in the CLI](#refresh-a-saved-page).
+4. Confirm ownership and approve plaintext export of **all included rows
+   together** within two minutes. If none qualify, there is no download.
+   Click **Download Telegram HTML** and save `telegram-updated.html` as a
+   separate private file. The browser controls download permissions.
+   Workbench leaves the original intact. Old links still work until you
+   revoke them on your servers.
+
+Editing an input, closing the panel or starting another Telegram preview
+discards the review. Before releasing the copy, Workbench reads the
+sources again and checks freshness. Any change to the reviewed set
+cancels the download. Review again with current checks.
 
 ### Import your own page in Desktop
 
@@ -550,6 +590,7 @@ when finished. Previously exported links remain usable after expiry.
 
 ## Refresh a saved page
 
+For the graphical workflow, see [Refresh your page in Desktop](#refresh-your-page-in-desktop).
 Use `--refresh-page` to replace old measurements on **your own** Workbench
 HTML page. The command reads the original as text and verifies the template,
 links and QR script [as for Desktop import](#import-your-own-page-in-desktop).

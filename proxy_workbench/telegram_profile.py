@@ -455,6 +455,12 @@ def _desktop_export(desk, body):
 def desktop(desk, action, body):
     """Owner-only personal API. Caller holds the desk lock throughout."""
     from . import file_vault, group_plan, proxybroker_serve, telegram_files
+    if action == 'telegram-preview' and 'discard_refresh' in body:
+        return telegram_files.discard_refresh(desk, body)
+    if 'refresh' in body:
+        return telegram_files.refresh(desk, action, body)
+    if action == 'telegram-preview':
+        desk._telegram_preview = None
     if action == 'telegram-preview' and 'files' in body:
         return telegram_files.preview(desk, body)
     if action == 'telegram-export' and isinstance(desk._telegram_preview, telegram_files.Preview):
@@ -962,7 +968,10 @@ def _refresh_vault(desk, previous, rows, binding):
     store = desk._store('file')
     wanted = {endpoint.canonical: old for endpoint, old in previous.items() if isinstance(old, personal.Entry)}
     matches = []
-    for number, item in enumerate(desk._items(), 1):
+    # A running Desktop can also have session and system accounts for
+    # these endpoints. Only file rows can authorize a credential match.
+    accounts = (item for item in desk._items() if item['storage'] == 'file')
+    for number, item in enumerate(accounts, 1):
         old = wanted.get(item['proxy'])
         if (old is None or not item['auth'] or item.get('managed')
                 or item['status'] in ('delete_pending', 'unavailable')):
@@ -1006,8 +1015,13 @@ def _refresh_vault(desk, previous, rows, binding):
 
 
 def _refresh_plan(args, desk):
-    from . import telegram_receive
-    path = args.refresh_page[0]
+    return _refresh_page(args.refresh_page[0], args.file and args.file[0], desk,
+                         args.mtproto_checks and (args.mtproto or args.mtproto_links)[0],
+                         args.mtproto_checks and args.mtproto_checks[0], bool(args.mtproto_links))
+
+
+def _refresh_page(path, fresh, desk, source, checks_path, links, *, desktop=False):
+    from . import telegram_receive, workspace_transfer
     raw, stamp = _private_source(path)
     try:
         if Path(path).suffix.lower() != '.html':
@@ -1016,19 +1030,28 @@ def _refresh_plan(args, desk):
     except (ValueError, personal.PersonalError):
         raise ProfileError('telegram_page') from None
     socks_links = [entry for entry in previous.values() if isinstance(entry, personal.Entry)]
-    if (bool(socks_links) != bool(args.file or args.data)
-            or socks_links and (socks_links[0].username is not None) != bool(args.data)
-            or (len(socks_links) < len(previous)) != bool(args.mtproto_checks)):
+    has_socks_source = bool(fresh) or desk is not None
+    if (bool(socks_links) != has_socks_source
+            or socks_links and (socks_links[0].username is not None) != (desk is not None)
+            or (len(socks_links) < len(previous)) != bool(checks_path)):
         raise ProfileError('page_sources_required')
 
     # The receipt binds the entire reviewed list, even excluded rows. Never
     # hash a plaintext page or a SOCKS5 password into a public token.
     binding = [stamp, [endpoint.canonical for endpoint in previous]]
+    if desktop:
+        # Only a single-use random handle reaches Desktop. Its server-side
+        # receipt also covers byte changes on coarse timestamp filesystems.
+        binding.append(hashlib.sha256(raw).hexdigest())
     rows = {endpoint: {'page_row': i, 'protocol': endpoint.scheme, 'status': 'removed'}
             for i, endpoint in enumerate(previous, 1)}
     measurements, replies = {}, {}
-    if args.file:
-        fresh_stamp, data = _snapshot(args.file[0])
+    if fresh:
+        if desktop:
+            data, info = workspace_transfer._read_regular_file(workspace_transfer._local_path(fresh), 2 * 1024 * 1024)
+            fresh_stamp = workspace_transfer._stat_stamp(info)
+        else:
+            fresh_stamp, data = _snapshot(fresh)
         binding.append([fresh_stamp, hashlib.sha256(data).hexdigest()])
         for number, item in enumerate(_measurements(data, batch=True, sort=False, allow_empty=True), 1):
             if item.endpoint in previous:
@@ -1036,9 +1059,8 @@ def _refresh_plan(args, desk):
                 measurements[item.endpoint] = item
     elif desk is not None:
         measurements = _refresh_vault(desk, previous, rows, binding)
-    if args.mtproto_checks:
-        source = (args.mtproto or args.mtproto_links)[0]
-        receipt, entries, checks = _mtproto_evidence(source, args.mtproto_checks[0], links=bool(args.mtproto_links))
+    if checks_path:
+        receipt, entries, checks = _mtproto_evidence(source, checks_path, links=links)
         binding.append(receipt)
         checked = {r['file_row']: r for r in checks}
         for number, entry in entries.items():
