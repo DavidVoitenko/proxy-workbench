@@ -1229,25 +1229,33 @@ Stop on a digest mismatch and recover from an independent trusted backup.
 
 ## Keep the selected Mihomo CPU build
 
-Desktop and the CLI use the CPU build already selected in the workspace.
-For a first installation from a signed catalog, Workbench uses the standard
-build. On a native x86-64 host where you previously installed the
-`compatible` build with `vpn --cpu compatible`, check the following before
-approving an update.
+Desktop and the CLI keep the selected CPU build by default. For a first
+installation the default is `standard`. **After 3.2.0, from source**, you
+can also choose the build in [Signed Mihomo core](#install-mihomo-in-desktop)
+on a native x86-64 computer. Use `compatible` for older x86-64 processors
+that may lack instructions required by `standard`. ARM64 computers,
+including Macs running Desktop through Rosetta, use their native target
+without an x86-64 selector. **Prepare updates** and the signed catalog
+CLI still follow the default.
 
-- Run `proxy-workbench vpn --data "$DATA" --status`. Look for
+- In Desktop, compare the current target with the proposed target before
+  approving. In the CLI, run `proxy-workbench vpn --data "$DATA" --status`. Look for
   `"cpu": "compatible"` alongside the base platform, such as `linux-amd64`.
 - Check the full target, for example `linux-amd64-compatible`, and the
   archive name in Desktop or in the CLI reports `plan.core` for
   `prepare --core` and `core` for `update-core --preview`. Compare both
   SHA-256 values with your approved archive and executable.
 
-The signed release must include that exact target for the current package
-version. If the matching metadata or archive is missing, the update stops.
-A standard archive for the same version cannot substitute for it. To change
-CPU builds, use the [core installer](vpn-distribution.md) with an explicit
-`--cpu standard` or `--cpu compatible` choice, then review the new plan.
-Switching builds invalidates the earlier approval.
+Only builds that exactly match both the signed release and the installed
+Workbench package for this OS and CPU can be selected. A missing or
+different file never triggers an automatic switch. If the default is
+unavailable, explicitly choose another matching build or obtain a suitable
+release. Repair a damaged installation before switching builds.
+
+**Switching CPU builds clears version rollback.** To switch back, repeat
+the review and install the former build explicitly. If you prefer a local
+archive, the [core installer](vpn-distribution.md) also accepts
+`--cpu standard` or `--cpu compatible`.
 
 ## Install Mihomo in Desktop
 
@@ -1276,27 +1284,39 @@ Switching builds invalidates the earlier approval.
    own lists → Signed data releases → Signed Mihomo core → Review approved
    mirrors**. This reads the local settings offline. Compare the release,
    catalog hash, publisher fingerprint and ordered mirror addresses with
-   your records. Check the full HTTPS host and path. To use an already
-   complete cache, choose **Verify cached core offline** and skip to step 4.
-3. Choose **Download or resume and verify** and confirm the destinations.
-   Providers can see your IP address and the requested paths. Desktop
-   downloads missing files into the private caches `signed-assets` and
-   `signed-core`. No installation occurs here. If interrupted, review
-   the same settings again and repeat this step. The [CLI resume rules](#install-the-mihomo-core-from-signed-mirrors)
+   your records. Check the full HTTPS host and path. If the default build
+   is already cached, choose **Verify cached core offline** and skip to
+   step 5.
+3. On x86-64, if prompted, choose **Download signed release to check
+   builds** and confirm the destinations. Each mirror you contact can see
+   your IP address and the requested paths. This caches the entire signed
+   release in `signed-assets`, including Mihomo metadata. The archive
+   needs separate approval. With a cached release this review runs offline.
+4. If **Mihomo build for this computer** appears, keep the default or
+   select `compatible` or `standard`. Changing the choice replaces the
+   earlier review. Check the proposed target, archive name, sizes and both
+   hashes. Choose **Download or resume and verify** and confirm the
+   destinations to cache the archive in `signed-core`. For an archive
+   already on disk, choose **Verify cached core offline** with the desired
+   build selected. Neither action installs it. After an interruption,
+   review the mirrors again and select the same build to resume.
+   The [CLI resume rules](#install-the-mihomo-core-from-signed-mirrors)
    also apply in Desktop.
-4. Check the signed release, expiry, publisher, current installation,
+5. Check the signed release, expiry, publisher, current installation,
    proposed version, [platform and CPU build](#keep-the-selected-mihomo-cpu-build),
    archive and executable sizes and hashes.
    Only the current Mihomo version pinned by this Workbench package can
    be installed. Choose **Install verified Mihomo core** and confirm the
    target version and executable hash. Desktop rechecks the signed release,
    archive and current selection offline before installing in the private
-   `vpn-core` folder. This selects the core without starting it or applying
-   other assets.
+   `vpn-core` folder. It checks the approval before writing the executable
+   and again before selecting it. Check the target next to the success
+   message. This action never starts the core or applies other assets.
 
 Each approval is single-use and lasts up to two minutes. Installation also
 requires an unexpired release. A new review replaces the prior approval.
-Cancel either dialog to leave the installed core unchanged. Closing the
+Changes to the mirror plan, key or active installation invalidate the
+approval. Cancel a dialog to leave the installed core unchanged. Closing the
 panel after confirming does not cancel an operation in progress. If you
 lose the result, check the installed version with `vpn --data "$DATA" --status`
 and repeat the offline verification before retrying. Avoid concurrent core changes.

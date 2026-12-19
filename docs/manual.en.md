@@ -544,7 +544,7 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 **After 3.2.0, from source.** The [macOS and Linux helper](vpn-helper.md#check-the-installed-core) verifies both the executable size and digest for the host. Pass the file selected at installation. After changing a system core, approve the new pairing in Desktop again where required.
 
-**After 3.2.0, from source.** [Signed catalog updates](asset-catalog.md#keep-the-selected-mihomo-cpu-build) keep your installed CPU build. If the matching archive is missing, obtain a catalog with the correct variant and review it again.
+**After 3.2.0, from source.** In [Signed Mihomo core](asset-catalog.md#keep-the-selected-mihomo-cpu-build), verify the release before choosing `standard` or `compatible` on x86-64. The first installation defaults to `standard`. Updates keep the current build. Approve the release download, the archive download and installation separately. Switching builds clears version rollback.
 
 **After 3.2.0, from source.** In **VPN setup**, choose [Check component files](vpn-distribution.md#check-for-avx2-before-installing) to see whether your Intel or AMD system reports AVX2. The same hint is available with `vpn --inventory --cpu-info`. It never changes the installed build.
 

@@ -1,7 +1,7 @@
 """Install only the local package's current Mihomo pin from a signed release."""
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 import hashlib
 from http.client import HTTPException
 import json
@@ -215,17 +215,50 @@ def _download(args, archive, pin, unchanged):
                     pass
 
 
-def _selection(data):
-    """Read the selected CPU family without touching the binary or creating a workspace."""
-    pins = dist._pins(dist._target())
+@dataclass(frozen=True)
+class DesktopSelection:
+    default: dist._Pin
+    stamp: tuple | None
+    active: dist._Pin | None
+    binary: tuple | None
+    rollback: tuple | None
+    builds: dict
+
+    def check(self, data, staged=None):
+        now = _selection(data, desktop=True)
+        if staged is not None and staged == self.active:
+            # Reinstalling this exact pin has just replaced the active file.
+            # Verify its new contents instead of requiring its old inode.
+            dist._binary(dist._root(data), staged)
+            now = replace(now, binary=self.binary)
+        _require(now == self, 'changed_file')
+
+
+def _selection(data, *, desktop=False):
+    """Keep the installed family separate from an explicitly requested build."""
+    host = dist._target()
+    pins = dist._pins(host)
+    standard = next(iter(pins.values()))
     path = data / 'vpn-core' / 'active.json'
     stamp = _stamp(path)
+    active = prior = None
     if stamp is not None:
-        active, _ = dist._selection(dist._root(data), pins, strict=True)
+        active, prior = dist._selection(dist._root(data), pins, strict=True)
         _require(active is not None and stamp == _stamp(path), 'changed_file')
         if active.target in dist.COMPATIBLE_TARGETS:
             pins = dist._pins(active.target)
-    return next(iter(pins.values())), stamp
+    default = next(iter(pins.values()))
+    if not desktop:
+        return default, stamp
+
+    def revision(pin):
+        return _stamp(path.parent / pin.filename) if pin else None
+
+    builds = {}
+    baseline = host + '-compatible'
+    if baseline in dist.COMPATIBLE_TARGETS and baseline in dist.compatible_targets():
+        builds = dict(standard=standard, compatible=next(iter(dist._pins(baseline).values())))
+    return DesktopSelection(default, stamp, active, revision(active), revision(pins.get(prior)), builds)
 
 
 def _matches(state, pin):
@@ -234,14 +267,56 @@ def _matches(state, pin):
     return (state['platform'], state.get('cpu')) == (platform, cpu)
 
 
-def prepare(args, core, unchanged):
-    pin, stamp = args.selection
+def _signed(core, pin):
     section = 'compatible' if pin.target in dist.COMPATIBLE_TARGETS else 'targets'
     rows = core.get(section, {})
     _require(core['version'] == pin.version, 'version_mismatch')
     _require(pin.target in rows, 'platform_mismatch')
     _require(dict(rows[pin.target], target=pin.target, version=core['version']) == asdict(pin),
              'core_pin_mismatch')
+
+
+def current(data, default, *, review=None):
+    state = dist.status(data)
+    _require(state['code'] in ('ok', 'not_installed', 'binary_mismatch'), state['code'])
+    _require(_matches(state, default), 'changed_file')
+    if review and review.active and state['code'] == 'not_installed':
+        # A recorded selection with a missing file is a repair, not a first install.
+        state['code'] = 'binary_mismatch'
+    return state
+
+
+def _choices(args, core, unchanged):
+    """Only offer package pins present verbatim in the verified current release."""
+    review = args.review
+    state = current(args.data, review.default, review=review)
+    options = []
+    for cpu, pin in review.builds.items():
+        if review.active and review.default != pin and not state['ok']:
+            continue
+        try:
+            _signed(core, pin)
+        except VpnError:
+            continue
+        options.append(cpu)
+    choice = args.cpu or ('compatible' if review.default.target in dist.COMPATIBLE_TARGETS else 'standard')
+    if args.cpu is not None or not options:
+        _signed(core, review.builds[choice])
+        _require(choice in options, 'binary_mismatch')
+    unchanged()
+    pin = review.builds[choice] if choice in options else None
+    return dict(code='core_mirrors', applied=False, current=state, choices=options,
+                cpu=choice if pin else None, core=asdict(pin) if pin else None)
+
+
+def prepare(args, core, unchanged):
+    if args.choices:
+        return _choices(args, core, unchanged)
+    default, stamp = args.selection
+    pin = args.review.builds[args.cpu] if args.cpu is not None else default
+    _signed(core, pin)
+    if pin != default and stamp is not None:
+        _require(current(args.data, default)['ok'], 'binary_mismatch')
     cache = dist._local(args.data / 'signed-core')
     if args.mirrors:
         cache.mkdir(mode=0o700, exist_ok=True)
@@ -249,15 +324,14 @@ def prepare(args, core, unchanged):
     identity = _sha(_json([args.confirm_sha256, pin.target, pin.archive_sha256]))
     archive = cache / (identity + '.archive')
     offset = 0
-    if dist._destination(archive) is None:
+    revision = dist._destination(archive)
+    if revision is None:
         _require(args.mirrors, 'archive_unavailable')
         offset = _download(args, archive, pin, unchanged)
     else:
         _check(archive, pin)
-    state = dist.status(args.data)
-    _require(state['code'] in ('ok', 'not_installed', 'binary_mismatch'), state['code'])
+    state = current(args.data, default, review=args.review)
     unchanged()
-    _require(_matches(state, pin), 'changed_file')
     plan = _sha(_json(dict(action='install-core-v1', catalog=args.confirm_sha256, pin=asdict(pin),
                            workspace=_stamp(args.data, folder=True), selection=stamp, current=state)))
     if args.preview:
@@ -269,14 +343,16 @@ def prepare(args, core, unchanged):
         # Called under the core writer lock before staging and before activation.
         _require(candidate == pin, 'core_pin_mismatch')
         unchanged()
+        _require(revision == dist._destination(dist._local(archive)), 'changed_file')
+        args.staged = candidate
 
-    status = dist.install(args.data, archive=archive, guard=approved)
+    status = dist.install(args.data, archive=archive, cpu=args.cpu, guard=approved)
     _require(status['ok'], status['code'])
     _require(_matches(status, pin) and status['version'] == pin.version, 'changed_file')
     return dict(code='core_installed', applied=True, current=status)
 
 
-def update(args, *, check=None):
+def update(args, *, check=None, review=None, cpu=None, choices=False):
     _require(args.confirm_sha256 is not None, 'catalog_pin_required')
     if not args.preview:
         _require(not args.mirror and not args.resume, 'preview_required')
@@ -290,15 +366,24 @@ def update(args, *, check=None):
     workspace = _stamp(args.data, folder=True)
     public = catalog._key(cache, key)
     root = dist._local(cache / f'v{args.version}')
-    args.selection = _selection(args.data)
+    args.review, args.cpu, args.choices, args.staged = review, cpu, choices, None
+    if cpu is not None or choices:
+        _require(review and review.builds and (cpu is None or cpu in review.builds), 'platform_mismatch')
+        _require(not choices or args.preview, 'preview_required')
+        _require(cpu is None or root.exists(), 'platform_mismatch')
+    args.selection = (review.default, review.stamp) if review else _selection(args.data)
 
     def check_selection():
         if check is not None:
             check()
-        _require(args.selection == _selection(args.data), 'changed_file')
+        if review:
+            review.check(args.data, args.staged)
+        else:
+            _require(args.selection == _selection(args.data), 'changed_file')
 
     args.mirrors = catalog._Mirrors(sources, args.version, before_request=check_selection) if sources else None
     if args.mirrors and not root.exists():
+        _require(cpu is None, 'changed_file')
         fetch = SimpleNamespace(command='fetch', preview=False, cache=cache, mirror=args.mirror,
                                 public_key_file=key, version=args.version, confirm_sha256=args.confirm_sha256)
         catalog._fetch(fetch, required=('mihomo',), resume=args.resume, mirrors=args.mirrors)

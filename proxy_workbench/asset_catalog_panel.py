@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+from dataclasses import asdict
 import errno
 import json
 import re
@@ -232,33 +233,63 @@ def _data_set(args, check):
     return report, result['set_sha256']
 
 
+def _core_plan(data, plan, review, cpu, download, check):
+    """CPU choices require authenticated metadata, never a speculative archive download."""
+    from . import asset_catalog_core as core
+    from .asset_catalog_geoip import _stamp
+
+    report = dict(ok=True, code='core_mirrors', applied=False, **plan)
+    if not review.builds:
+        _require(cpu is None, 'platform_mismatch')
+        report.update(current=core.current(data, review.default, review=review), core=asdict(review.default))
+        return report, 'core-download'
+    cached = data / 'signed-assets' / f"v{plan['version']}"
+    if not download and not _stamp(cached, folder=True):
+        _require(cpu is None, 'platform_mismatch')
+        return dict(report, catalog_required=True), 'core-catalog'
+
+    args = SimpleNamespace(command='update-core', data=data, preview=True, version=plan['version'],
+                           confirm_sha256=plan['catalog_sha256'], mirror=plan['mirrors'] if download else None,
+                           resume=download)
+    result = core.update(args, check=check, review=review, cpu=cpu, choices=True)
+    report.update({key: result[key] for key in ('current', 'choices', 'cpu', 'core', 'expires_at')})
+    return report, 'core-download' if report['cpu'] else None
+
+
 def _core(args, check):
     from . import asset_catalog_core
 
-    result = asset_catalog_core.update(args, check=check)
+    result = asset_catalog_core.update(args, check=check, review=args.review, cpu=args.cpu)
     if not args.preview:
         return dict(ok=True, code=result['code'], applied=True, current=result['current']), None
     fields = ('ok', 'code', 'applied', 'version', 'catalog_sha256', 'publisher', 'expires_at',
               'core', 'current', 'resume_offset')
-    return {key: result[key] for key in fields}, result['install_sha256']
+    report = {key: result[key] for key in fields}
+    if args.cpu is not None:
+        report['cpu'] = args.cpu
+    return report, result['install_sha256']
 
 
 def _mirror(app, payload):
+    from . import asset_catalog_core as core
     from .asset_catalog_geoip import _stamp
 
     action = payload['action']
     kind, operation = action.split('-', 1)
     slot = f'_asset_{kind}_review'
     busy = kind + '_busy'
-    download = operation == 'download'
+    download = operation in ('download', 'catalog')
     install = operation in ('install', 'restore')
     restore = operation in ('restore-plan', 'restore')
     confirmed = download or install
-    original = None
+    original = cpu = review = None
     if confirmed:
         _require(payload.keys() == {'action', 'confirm', 'ticket'} and payload['confirm'] is True
                  and type(payload['ticket']) is str and re.fullmatch('[a-f0-9]{64}', payload['ticket']),
                  'invalid_request')
+    elif kind == 'core' and operation in ('builds', 'cache') and 'cpu' in payload:
+        cpu = payload['cpu']
+        _require(payload.keys() == {'action', 'cpu'} and cpu in ('standard', 'compatible'), 'invalid_request')
     elif operation in ('recover-plan', 'restore-plan'):
         _require(payload.keys() == {'action', 'original_sha256'}, 'invalid_request')
         original = payload['original_sha256']
@@ -279,6 +310,7 @@ def _mirror(app, payload):
         if confirmed:
             _require(pending.action == action, 'install_plan_mismatch')
             original = pending.original
+            cpu = pending.cpu
             fresh()
         _require(not app.running(), busy)
         app._asset_mirror_busy = True
@@ -286,15 +318,16 @@ def _mirror(app, payload):
     def inputs():
         plan, workspace = _mirror_source(app.data)
         if kind == 'core':
-            from . import asset_catalog_core
-            # The download ticket must not follow a later CPU switch.
-            workspace = (workspace, asset_catalog_core._selection(app.data))
+            workspace = (workspace, _stamp(app.data / 'asset-mirrors.json'),
+                         _stamp(app.data / 'asset-publisher.pub'))
         return plan, workspace
 
     try:
         source = inputs()
+        if kind == 'core':
+            review = core._selection(app.data, desktop=True)
         if confirmed:
-            _require(pending.source == source, 'install_plan_mismatch')
+            _require(pending.source == source and pending.review == review, 'install_plan_mismatch')
         plan, _ = source
 
         def check():
@@ -303,7 +336,10 @@ def _mirror(app, payload):
             _require(not app.running(), busy)
             _require(source == inputs(), 'changed_file')
 
-        if operation == 'plan':
+        if operation in ('builds', 'catalog'):
+            report, next_action = _core_plan(app.data, plan, review, cpu, download, check)
+            cpu, pin = report.get('cpu'), None
+        elif operation == 'plan':
             report = dict(ok=True, code=kind + '_mirrors', applied=False, **plan)
             pin = None
             next_action = kind + '-download'
@@ -317,6 +353,7 @@ def _mirror(app, payload):
             if kind == 'core':
                 args.command = 'update-core'
                 args.install_core = approval
+                args.review, args.cpu = review, cpu
                 evaluate = _core
             elif restore:
                 args.command = 'restore-set'
@@ -345,14 +382,18 @@ def _mirror(app, payload):
 
         with app.mutex:
             check()
+            if review:
+                review.check(app.data)
             if report['code'] == 'set_current':
                 return report
-            review = SimpleNamespace(action=next_action, source=source, original=original,
-                                     ticket=secrets.token_hex(32), pin=pin, mono=time.monotonic(), wall=time.time())
-            valid = min(_TTL, report['expires_at'] - int(review.wall)) if pin else _TTL
+            approval = SimpleNamespace(action=next_action, source=source, original=original, cpu=cpu, review=review,
+                                       ticket=secrets.token_hex(32), pin=pin, mono=time.monotonic(), wall=time.time())
+            valid = min(_TTL, report['expires_at'] - int(approval.wall)) if 'expires_at' in report else _TTL
             _require(valid > 0, 'catalog_expired')
-            setattr(app, slot, review)
-            return dict(report, ticket=review.ticket, valid_seconds=valid)
+            if next_action is None:
+                return report
+            setattr(app, slot, approval)
+            return dict(report, ticket=approval.ticket, valid_seconds=valid)
     finally:
         with app.mutex:
             app._asset_mirror_busy = False
@@ -480,7 +521,7 @@ def _handle(app, payload):
     action = payload.get('action') if type(payload) is dict else None
     if action in ('prepare-options', 'prepare-plan', 'prepare-download', 'prepare-cache', 'prepare-cancel'):
         return _prepare(app, payload)
-    if action in ('core-plan', 'core-cache', 'core-download', 'core-install',
+    if action in ('core-plan', 'core-builds', 'core-catalog', 'core-cache', 'core-download', 'core-install',
                   'set-plan', 'set-cache', 'set-download', 'set-install',
                   'set-recover-plan', 'set-restore-plan', 'set-restore'):
         kind = action.split('-', 1)[0]
