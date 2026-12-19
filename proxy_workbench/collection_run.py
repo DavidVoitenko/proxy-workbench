@@ -704,6 +704,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     return handle.readline(limit + 1)
 
                 turn = input_batch
+                hashed = offset
                 for position, line in enumerate(iter(read_line, '')):
                     if position == turn:
                         if _input_prefix is not None:
@@ -713,6 +714,12 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                             flush_local()
                             prefix_rows, prefix_blocked = count, blocked
                             end = offset + collection_budget['bytes'] - start_bytes
+                            if staged_digest:
+                                # Hash just the newly admitted slice of the verified
+                                # snapshot, preserving the existing prefix proof.
+                                with handle.buffer.getbuffer() as content:
+                                    fingerprint.update(content[hashed:end])
+                                hashed = end
                             if fingerprint is not None:
                                 _input_prefix.update(index=input_index, offset=end, rows=previous_rows + count,
                                                      digest=fingerprint.hexdigest())
@@ -743,7 +750,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         if window:
                             flush_local()
                         raise SourceFetchError('SOURCE_LINE_TOO_LARGE')
-                    if fingerprint is not None:
+                    if fingerprint is not None and not staged_digest:
                         # newline='' preserves CR/LF and the first line still
                         # includes the BOM. Hash exactly what was admitted.
                         fingerprint.update(line.encode() if raw is None else raw)

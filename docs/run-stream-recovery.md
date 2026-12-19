@@ -69,6 +69,30 @@
 байтов неудачной попытки. При продолжении она прочитает эту партию снова,
 поэтому при бюджете ровно по размеру файлов возможен результат `partial`.
 
+После 3.2.0 в исходниках можно [предусмотреть запас](stage-inputs.md#allow-for-a-rolled-back-batch).
+Добавьте `--retry-parts 1` к команде `stage-inputs` при подготовке и
+подтверждении или повторите с ним подтверждённую команду после загрузки.
+В контрольной точке сохранится выбор. В `retry_plan.collect_budget.max_bytes`
+к объёму подготовленных данных прибавлен размер самой большой части.
+Точный запас задаётся через `--retry-bytes N`. Перенесите проверенное
+значение лимита в `collect_budget.max_bytes` при отправке нового задания.
+У запущенного задания лимит останется прежним.
+
+Перед продолжением подставьте ID задания проверки, а не загрузки.
+
+```sh
+python -m proxy_workbench stage-inputs --collection "$COLLECTION_ID" --run-budget "$JOB_ID"
+```
+
+Команда запрашивает один снимок с правом `jobs.read`. Из уже списанных
+байтов она вычитает сохранённую позицию. Разница `extra_charged_bytes`
+включает расход при откате. Из фактического остатка `budget_bytes_remaining`
+ещё нужно оплатить `bytes_remaining`. Если `budget_shortfall_bytes`
+больше нуля, лимита до конца файлов не хватит. Для задания на паузе
+без такого дефицита команда показывает запрос `resume_request`.
+Выполните его отдельно с исходным ключом, правом `jobs.control` и новым
+`Idempotency-Key`, проверив причину остановки и остальные ограничения.
+
 Если изменился список запретов или у старого задания нет позиции внутри
 файла, служба разберёт незаконченный файл с начала в пределах остатка бюджета.
 При подмене файла проверка целостности остановит задание. В исходниках после 3.2.0
@@ -600,7 +624,7 @@ CLI сверяет оставшиеся адреса со следующими �
 Тест повторного открытия подготовленных TXT требует POSIX.
 
 ```sh
-python -m unittest tests.test_staged_overlap180 tests.test_staged_restore165 tests.test_stage_inputs157 tests.test_stage_inputs161
+python -m unittest tests.test_stage_inputs181 tests.test_staged_overlap180 tests.test_staged_restore165 tests.test_stage_inputs157 tests.test_stage_inputs161
 python -m unittest tests.test_desktop_forecast162 tests.test_staged_eta159 tests.test_staged_queue_restart tests.test_stream322 tests.test_files247
 python -m unittest tests.test_source246 tests.test_flow244 tests.test_source243 tests.test_source242 tests.test_stream238 tests.test_queue234 tests.test_run_resume140
 python -m unittest tests.test_run_stream_recovery tests.test_recovery227 tests.test_resume_recovery_127 tests.test_pipeline_find_pause tests.test_run_resume_129
