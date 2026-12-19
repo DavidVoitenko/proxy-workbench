@@ -241,12 +241,32 @@
   if ($('gateway-traffic')) $('gateway-traffic').before(panel);
   else page.append(panel);
   let current = {}, busy = false, token = '', chosen = '', claim = '', secret = '', visible = false, poll, expired;
-  function verdict(row) {
-    if (row.result === 'node_unavailable') return text('orderDown');
-    if (row.result === 'skipped') return text('orderSkipped');
-    const status = item => item.http_status ? 'HTTP ' + item.http_status : text('uncertain');
-    if (!row.checks) return status(row);
-    return row.checks.map((item, n) => text('service', {index:n + 1}) + ' · ' + status(item)).join(' / ');
+  const stages = new Map([
+    ['open', 'checkOpen'], ['connect', 'checkConnect'], ['tls_setup', 'checkTrust'],
+    ['tls', 'checkTls'], ['send_head', 'checkSend'], ['read_http', 'checkRead']
+  ]);
+  const hasStatus = item => Number.isInteger(item.http_status) && item.http_status >= 100 && item.http_status <= 599;
+  function verdict(item) {
+    if (item.result === 'node_unavailable') return text('orderDown');
+    if (item.result === 'skipped') return text('orderSkipped');
+    if (hasStatus(item)) return 'HTTP ' + item.http_status;
+    if (item.stage === 'tls' && item.reason === 'certificate_unverified') return text('checkCertificate');
+    if (item.stage === 'read_http') {
+      if (item.reason === 'connection_closed') return text('checkClosed');
+      if (item.reason === 'invalid_http') return text('checkInvalid');
+    }
+    const label = stages.get(item.stage);
+    const timeout = item.result === 'timeout';
+    if (!label) return timeout ? text('checkTimeout') : text('uncertain');
+    return (timeout ? text('checkTimeout') : text('checkFailed')) + ' · ' + text(label);
+  }
+  function verdictLines(row) {
+    if (!row.checks) return [verdict(row)];
+    return row.checks.map((item, n) => text('service', {index:n + 1}) + ' · ' + verdict(item));
+  }
+  function completedRows(rows) {
+    return text('listSkip', {rows:rows.map(row => row.result === 'passed' ? row.row :
+      row.row + ' (' + verdictLines(row).at(-1) + ')').join(', ')});
   }
   function nodeProtocol(row) {
     const protocol = row.protocol === 'ss' ? 'Shadowsocks · AEAD' : row.protocol + ' · TLS';
@@ -357,7 +377,7 @@
         (latest.partial ? ' · ' + nextService(latest) : '');
     if (current.state === 'restored') return text('checkpointRestored');
     if (current.state === 'closed') return text('closed');
-    if (current.rows?.some(row => row.result === 'target_refused')) return text('refused');
+    if (current.rows?.some(row => row.result === 'target_refused' && hasStatus(row))) return text('refused');
     if (current.state === 'checked' && current.selection === 'first_reachable') return text('orderFailed');
     return '';
   }
@@ -405,7 +425,6 @@
     if (privateRows.hidden) return;
     for (const row of displayRows()) {
       const tr = el('tr');
-      const code = verdict(row);
       for (const column of table.querySelectorAll('thead th[data-col]')) {
         const name = column.dataset.col;
         const td = el('td', '', '—');
@@ -413,7 +432,7 @@
         td.classList.toggle('col-off', column.classList.contains('col-off'));
         if (name === 'col-check') td.textContent = '';
         if (name === 'col-num') td.textContent = fmt(row.row);
-        if (name === 'col-proxy') td.textContent = nodeProtocol(row) + ' · ' + code;
+        if (name === 'col-proxy') td.replaceChildren(nodeProtocol(row), ...verdictLines(row).map(line => el('div', '', line)));
         if (name === 'col-latency' && Number.isFinite(row.elapsed_ms))
           td.textContent = fmt(row.elapsed_ms) + ' ' + uiLabel('personal.ms');
         if (name === 'col-age' && row.checked_at) td.textContent = new Date(row.checked_at * 1000).toLocaleTimeString(lang);
@@ -570,7 +589,7 @@
         host:publisher.value, pin:pin.value, order:current.mixed ? current.selected_check.row : orderRows.value.split(',').join(' → '),
         seconds:seconds.value
       }));
-      if (current.completed?.length) scope.push(text('listSkip', {rows:current.completed.map(r => r.row).join(', ')}));
+      if (current.completed?.length) scope.push(completedRows(current.completed));
       if (current.selected_check) scope.push(text('listPassed', {row:current.selected_check.row}));
       subscriptionSummary.textContent = scope.join(' · ');
     }
@@ -612,9 +631,10 @@
     table.append(el('thead', '', el('tr','', ...[uiLabel('family.rows'), t('filter.protocol'),
       uiLabel('personal.status'), uiLabel('personal.latency')].map(x => el('th', '', x)))), body);
     for (const row of rows) {
-      const result = row.result ? verdict(row) : '—';
+      const result = row.result ? verdictLines(row).map(line => el('div', '', line)) : ['—'];
       const latency = Number.isFinite(row.elapsed_ms) ? fmt(row.elapsed_ms) + ' ' + uiLabel('personal.ms') : '—';
-      const tr = el('tr', '', ...[row.row, nodeProtocol(row), result, latency].map(x => el('td', '', String(x))));
+      const tr = el('tr', '', el('td', '', row.row), el('td', '', nodeProtocol(row)),
+        el('td', '', ...result), el('td', '', latency));
       if (!exporting && !token && !running() && row.result === 'passed' && latest && !latest.stale && canExport())
         tr.lastElementChild.append(' ', tunButton(row.row));
       if (choosing && row.result === 'passed') {
@@ -750,7 +770,7 @@
           summary.textContent += ' · ' + text('portReview', {host:selected.target.split(',')[0]});
         if (result.partial) summary.textContent += ' · ' + nextService(result);
         if (result.named && !result.subscription) {
-          if (result.completed?.length) summary.textContent += ' · ' + text('listSkip', {rows:result.completed.map(row => row.row).join(', ')});
+          if (result.completed?.length) summary.textContent += ' · ' + completedRows(result.completed);
           summary.textContent += ' · ' + text('checkpointDeadline', {time:new Date(result.expires_at * 1000).toLocaleTimeString(lang)});
         }
         expired = setTimeout(reset, result.expires_at ? Math.min(60000, result.expires_at * 1000 - Date.now()) : 60000);

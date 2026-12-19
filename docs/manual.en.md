@@ -544,6 +544,8 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 **After 3.2.0, from source.** In **Gateway → Personal nodes**, review a [private SIP008 list](personal-nodes.md#import-a-shadowsocks-sip008-list) from a file or a pinned HTTPS subscription you own. Use up to eight entries. The optional usage counters leave your local limits unchanged.
 
+**After 3.2.0, from source.** In Gateway, Results or the CLI, [read the last check stage](personal-nodes.md#read-the-check-stage) before retiring a personal node. A certificate failure, a closed connection and a service response have separate labels. Resuming keeps the saved details. Older checkpoints may show only the result.
+
 **After 3.2.0, from source.** To [import a private Xray or V2Ray list](personal-nodes.md#import-an-xray-or-v2ray-json-list), keep only the JSON `outbounds` array in its top-level object. Review the TCP and TLS settings for every VLESS, VMess or Trojan row before confirming. Shadowsocks entries can share this list. Put one server directly in `settings` or in a one-element `settings.servers` array and omit `streamSettings`.
 
 **After 3.2.0, from source.** To use a [checked personal subscription in a split tunnel](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli), choose **Split TUN** on a passed row in Desktop. Review each route, then approve the recheck and credential export. In the CLI use `--from-check` with `--tun`. Only the separate client can start this profile.

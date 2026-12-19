@@ -8,13 +8,14 @@ from functools import cache, lru_cache
 import getpass
 import hashlib
 import hmac
-from http.client import HTTPConnection, HTTPException
+from http.client import HTTPConnection, HTTPException, RemoteDisconnected
 import json
 import os
 from pathlib import Path
 import re
 import secrets
 import socket
+import ssl
 import subprocess
 import sys
 import time
@@ -695,27 +696,55 @@ def _first_reachable(selected, rows, current):
     return []
 
 
+class _ProbeConnection(HTTPConnection):
+    # connect() opens the loopback socket and then performs CONNECT. Keep
+    # http.client's wire protocol and never parse an exception's reason text.
+    stage = 'open'
+
+    def _tunnel(self):
+        self.stage = 'connect'
+        return super()._tunnel()
+
+
 def _probe(target, port, password, tls_context, address=None):
     """One CONNECT, one TLS session, no retries, redirects or direct fallback."""
     started = time.monotonic()
-    conn = HTTPConnection(_LOCAL, port, timeout=8)
+    conn = _ProbeConnection(_LOCAL, port, timeout=8)
     token = base64.b64encode(('workbench:' + password).encode('ascii')).decode('ascii')
     conn.set_tunnel(address or target, 443, headers={'Proxy-Authorization':'Basic ' + token})
     try:
         conn.connect()
         conn.auto_open = False
-        conn.sock = tls_context().wrap_socket(conn.sock, server_hostname=target)
+        conn.stage = 'tls_setup'
+        context = tls_context()
+        conn.stage = 'tls'
+        conn.sock = context.wrap_socket(conn.sock, server_hostname=target)
+        conn.stage = 'send_head'
         conn.request('HEAD', '/', headers={'Host':target, 'Accept-Encoding':'identity', 'Connection':'close'})
+        conn.stage = 'read_http'
         with conn.getresponse() as response:
             status = response.status
     except TimeoutError:
-        return dict(result='timeout')
-    except (OSError, HTTPException):
-        return dict(result='path_unconfirmed')
+        return dict(result='timeout', stage=conn.stage)
+    except (OSError, HTTPException) as exc:
+        failure = dict(result='path_unconfirmed', stage=conn.stage)
+        if conn.stage == 'tls' and isinstance(exc, ssl.SSLCertVerificationError):
+            failure['reason'] = 'certificate_unverified'
+        elif conn.stage == 'read_http':
+            if isinstance(exc, (RemoteDisconnected, ConnectionResetError, ssl.SSLEOFError)):
+                failure['reason'] = 'connection_closed'
+            elif isinstance(exc, HTTPException):
+                failure['reason'] = 'invalid_http'
+        return failure
     finally:
         conn.close()
+    elapsed = round((time.monotonic() - started) * 1000)
+    if type(status) is not int or not 100 <= status <= 599:
+        # http.client accepts codes up to 999. Still stop the series, but
+        # never present an invalid code as a verified HTTP service status.
+        return dict(result='target_refused', stage='read_http', reason='invalid_http', elapsed_ms=elapsed)
     result = 'passed' if 200 <= status < 300 else 'target_refused'
-    return dict(result=result, http_status=status, elapsed_ms=round((time.monotonic() - started) * 1000))
+    return dict(result=result, stage='response', http_status=status, elapsed_ms=elapsed)
 
 
 def _interrupted_check(args, code):
