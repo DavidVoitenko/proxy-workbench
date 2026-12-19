@@ -963,7 +963,7 @@ asyncio.run(main())
 ```
 
 - Use one dedicated queue, one pool and one `find` or `grab` call. Keep
-  `consumers=1` even with several clients. The first `get` collects up to
+  `consumers=1` even with several clients. By default, the first `get` collects up to
   1,000 results through the final `None` and acknowledges the queue.
   Start the producer and clients together when the queue has a size limit.
   Always await the producer to catch a failed selection.
@@ -982,6 +982,57 @@ asyncio.run(main())
 - Admission, membership and policy checks occur during selection. The pool
   rechecks the timestamps on each handoff. To refresh membership or access,
   start a new selection with a new pool. A temporary pool ends with its import.
+
+### Use the first result before the queue is complete
+
+**After 3.2.0, from source.** Place `ProxyPool` in an `async with`
+block for early delivery from a local queue. A consumer can borrow
+a fresh HTTP result while another is still waiting for HTTPS.
+See [stream_app.py](../examples/proxybroker/stream_app.py). Run it
+with a [private collection](#read-a-private-collection-directly) or
+a previously saved file.
+
+```sh
+python -m proxy_workbench proxybroker run --file fresh.json --confirm-owner examples/proxybroker/stream_app.py
+```
+
+Use the `show` function from that example with either Python import.
+With the native Workbench import also pass `file=...` or your approved
+collection when constructing `Broker`.
+
+```python
+queue = asyncio.Queue(1)
+broker = Broker(queue)
+async with ProxyPool(queue) as pool:
+    async with asyncio.TaskGroup() as group:
+        group.create_task(broker.find(types=['HTTP', 'HTTPS']))
+        group.create_task(show(pool, 'http'))
+        group.create_task(show(pool, 'https'))
+    await queue.join()
+```
+
+The scoped reader acknowledges each queue item once, including the end
+marker. Keep the producer and every consumer inside the block. The pool
+owns the reader only. The inner task group waits for the producer even
+if all clients have finished. It also cancels the other tasks if a client
+or the producer raises an error. On exit, the reader stops and the pool
+closes. Create a new pool for the next selection.
+
+- One end marker and the 1,000-result limit apply across the entire
+  selection. Client count and returns do not change that limit.
+- Until the end marker arrives, `get` waits for a matching result or a
+  return. After the marker, it can still lend a fresh matching item.
+  Otherwise it raises `NoProxyError`.
+- A later batch can fail after early delivery. Check the producer result
+  before treating a selection as complete. To wait for the full selection
+  before borrowing, keep the ordinary `ProxyPool(queue)` call above.
+- The [streaming collection limits](#stream-a-collection-to-several-consumers)
+  still apply. File validation and a requested global sort happen before
+  the first delivery. Neither mode performs a new check.
+
+[The queue tests](../tests/test_poolstream190.py) hold back the second
+result until the first has been borrowed and returned. They also cover
+a late error, cancellation, expiry and an invalid queue.
 
 ## Keep a command wrapper or queue writer
 
