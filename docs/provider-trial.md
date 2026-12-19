@@ -667,20 +667,72 @@ Its schema is `provider-series-export/1`. The only identifiers are sequential
 `provider-1`, `service-1` aliases in selection order. The file contains the
 state, sample size, incomplete flag, count of insufficient cells and three
 numeric tables. It omits labels, profile and access IDs, sample codes, times,
-addresses and credentials. Single-stage cost and timed export actions cover
-only the latest stage. Series export accepts no rates or time options.
+addresses and credentials. The existing `series-export` action
+accepts no rates or time options. Single-profile `cost` and `export` still
+cover only the latest stage.
+
+### Response-body costs and printable report for the entire series
+
+After any stage ends, including a stop or interruption, send the latest
+`trial_id` and the matching `series.sample_digest` from the displayed status.
+The optional `rates` object uses the same provider labels, USD per decimal GB
+and [rate validation](#6-calculate-response-body-cost-on-the-latest-finished-trial-cost)
+as a single trial.
+
+```json
+{
+  "action": "series-report",
+  "trial_id": "9f8e7d6c5b4a3210",
+  "sample_digest": "1a2b3c4d5e6f7081",
+  "rates": {"Alpha": "12.5", "Beta": 8}
+}
+```
+
+The local response echoes the trial ID and sample code for verification.
+Only the nested `report` (`provider-series-report/1`) supplies data for
+[the standalone HTML](provider-trial-ui.md#save-the-series-and-compare-costs).
+It uses the same aliases, sample order and incomplete flags as series JSON.
+It adds `summary` across all pairs and `cost_basis: "response_bodies_only"`.
+
+- `rows` and `totals` include `rate_usd_per_gb`. For each pair, provider,
+  service and the overall summary, `cost_usd` is the sum of each provider's
+  recorded bytes times its rate, divided by 1,000,000,000.
+  `cost_per_success_usd` divides that unrounded sum in USD by the group's
+  `passed`. The numerator includes recorded bodies from unsuccessful checks.
+  Both results round half up to ten decimal places. Positive estimates that
+  would round to zero retain their positive value.
+- A missing rate leaves the provider's costs and combined costs `null`.
+  Zero is an explicit free rate. With no recorded bytes both costs are
+  `null`. Without successes only the unit cost is undefined if bytes and
+  rates are available. An interrupted series prices only recorded bytes and
+  keeps the full planned count and shortfall.
+- The report and local series status include `summary`, plus `duration_ms`
+  for each service and the whole series. Duration uses elapsed stage time
+  including worker completion. The sum excludes pauses between confirmations.
+  An unstarted stage or unavailable duration has `null`. Providers run
+  concurrently, so pair and provider rows report timed successes, median
+  and nearest-rank P95 without assigning them a share of elapsed time.
+- For stages with exit lookup, only pair rows may include
+  [exit counts and local quality](#optional-fields-for-your-https-echo).
+  The same exit can appear in several stages. No unique count is pooled
+  across providers or services.
+
+The action reads the frozen measurements in memory. It sends no service
+requests, reads no earlier history, and retains no rates. A stale stage or
+replaced store, mismatched sample code, locked vault or active run prevents
+the report. No request can override the selection.
 
 ## Error codes
 
 | Code | Meaning |
 | --- | --- |
-| `invalid_request` | Malformed body, unknown action, disallowed keys, or a missing or non-string `trial_id` for `stop`, `cost`, or `export`. |
+| `invalid_request` | Malformed body, unknown action, disallowed keys, or missing or non-string required IDs or sample code. |
 | `stale_trial` | HTTP 409. No current trial, the given `trial_id` belongs to a different trial, or the trial's session store/storage changed. |
 | `select_storage` | `storage` is neither `"session"` nor `"file"`. |
 | `vault_locked` | Encrypted `file` vault is locked or was relocked after preview/start. |
 | `invalid_providers` | Fewer than 2 or more than 5 providers, duplicate normalized keys, or unsafe/IP/URL labels. |
 | `invalid_selection` | Unknown profile in the chosen storage, invalid series size or duplicate profile ID. |
-| `selection_changed` | Mismatched `selection_digest`, ambiguous access ID, removed or quarantined access, or changed selection before `start`. |
+| `selection_changed` | Mismatched `selection_digest`, ambiguous access ID, removed or quarantined access, changed selection before `start`, or mismatched `sample_digest` for `series-report`. |
 | `invalid_target` | Selected profile is not a valid HTTPS profile without a query string. |
 | `invalid_sample` | `sample` is not an integer `1..40` or `len(providers) * sample * profile_count > 200`. |
 | `invalid_limits` | Invalid `max_bytes` or damaged saved provider concurrency/budget settings. |
