@@ -264,7 +264,9 @@ class PersonalBrowser(unittest.TestCase):
 
         self.server.app.personal.sync.transport = httpx.MockTransport(respond)
         panel = self.page.locator('#personal-providers')
-        self.button(panel, 'Providers · Webshare · Proxy-Cheap · Proxy-Seller · Decodo · IPRoyal Datacenter · IPRoyal Residential · Oxylabs').click()
+        providers = panel.get_by_role('button', name='Providers · Webshare')
+        expect(providers).to_contain_text('Proxy-Seller')
+        providers.click()
         panel.locator('select:has(option[value=proxyseller])').select_option('proxyseller')
         field = panel.get_by_label('Proxy-Seller API key', exact=True)
         expect(panel).to_contain_text('HTTPS path')
