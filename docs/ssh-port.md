@@ -704,6 +704,9 @@ This is a foreground session. Keep the command running while using it.
 The default subscription is a Base64 list. For
 [sing-box for Android](#import-a-temporary-profile-in-sing-box-for-android),
 include `--sing-box` on both the preview and the approved launch.
+**After 3.2.0, from source**, choose [`--mihomo`](#import-a-temporary-profile-in-mihomo)
+for a local JSON file and a matching HTTPS subscription. Choose one
+format per session. Changing it requires a new review.
 
 ### Prepare your own Linux host
 
@@ -836,7 +839,10 @@ When `state` is `serving`, the following files appear together.
 - `invite.html` opens locally and renders the QR without external resources.
   The default QR encodes the HTTPS URL for clients that understand a
   Base64 list of the two link types. The optional sing-box QR opens the
-  remote profile import screen. Check the result in the receiving app.
+  remote profile import screen. The Mihomo QR contains only the private
+  HTTPS URL. Check the result in the receiving app.
+- With `--mihomo`, `mihomo.json` contains the exact bytes covered by
+  `subscription_sha256`. Import this file manually.
 
 Each file grants access or contains credentials. Keep files out of logs,
 cloud sync and public folders. The local process list and SSH audit log
@@ -864,17 +870,20 @@ review for each new session.
 ### Verify the subscription before sending it to the server
 
 **After 3.2.0, from source.** On macOS or Linux, a server owner can
-require an offline check of the actual sing-box configuration before
-the first SSH connection. Use the local sing-box 1.14.9 executable for
-this computer, a [saved host](#use-one-saved-ssh-profile-for-hosting)
-and a private UTF-8 server requirements file. On a Mac with Apple silicon
-choose the ARM64 executable, including when Workbench runs under Rosetta.
-The server archive remains the Linux build for the server's own processor.
+require an offline check of the exact JSON before the first SSH
+connection. Use a private UTF-8 server requirements file. For
+`--sing-box`, use the local sing-box 1.14.9 executable for this computer.
+On a Mac with Apple silicon choose the ARM64 executable, including when
+Workbench runs under Rosetta. For `--mihomo`, use the literal word
+`installed` to select the [pinned core](vpn-distribution.md) already
+installed under `--data`. The server archive remains the Linux build of
+sing-box for the server's own processor.
 
 Save the following as `requirements.json` with owner-only permissions.
 `serverVersion` describes the server archive. `minClientVer` is the
-operator's policy. Include `mihomo` whenever you also approve the
-[separate HTTPS checks](#review-start-and-stop) with `--check-nodes`.
+operator's policy. Include the minimum for the selected client. Include
+`mihomo` also when checking a sing-box profile with the
+[separate HTTPS checks](#review-start-and-stop) enabled by `--check-nodes`.
 
 ```json
 {
@@ -896,6 +905,19 @@ set -- ssh-port host --saved files --data "$DATA" \
 proxy-workbench "$@"
 ```
 
+For a Mihomo profile with the offline check, use this complete preview
+instead. Workbench checks the installed executable against its pinned
+SHA-256 and compares its release to `minClientVer.mihomo`. It does not
+download a core or run one during preview.
+
+```sh
+set -- ssh-port host --saved files --data "${DATA:?}" --mihomo \
+  --core-archive "${LINUX_ARCHIVE:?}" --tls-name "${SERVER_NAME:?}" \
+  --port 18443 --https-port 19443 --output "${NEW_DIR:?}" \
+  --check-subscription installed "${REQUIREMENTS:?}"
+proxy-workbench "$@"
+```
+
 1. Review the normal host details and `subscription_client`. Check the
    local platform, executable digest, policy digest, version and minimum.
    `pending` means the validator has not run. The review starts no
@@ -913,7 +935,9 @@ proxy-workbench "$@"
 3. In the `serving` event, require `subscription_client.status` to be
    `passed`. The pinned validator ran without network access, and the
    subscription read back from the server matched the original bytes.
-   Import and connectivity on the phone require their own checks.
+   For Mihomo, the offline check verifies the version banner and runs
+   `-t` on the generated JSON. Check import and connectivity separately
+   in the receiving client.
 
 A missing program minimum, a different server version or a client below
 the approved minimum blocks launch. If the binary, policy or bookmark
@@ -922,6 +946,32 @@ rejects the profile, Workbench sends nothing over SSH and reserves no
 session receipt. The optional local check is separate from permission to
 send HTTPS requests. Keep the approved local files unchanged while the
 session is running.
+
+### Import a temporary profile in Mihomo
+
+**After 3.2.0, from source.** Add `--mihomo` to a saved or manual host
+command before preview. Omit `--sing-box`. For an optional local check,
+use the [Mihomo preview and confirmation](#verify-the-subscription-before-sending-it-to-the-server)
+above. Otherwise use the [normal confirmation](#review-start-and-stop).
+Check `subscription_format` is `mihomo` and `service_requests` is zero
+unless you requested `--check-nodes`.
+
+1. Wait for `serving`. Open the private output directory and transfer
+   `mihomo.json` securely to your own device. The QR in `invite.html`
+   offers the same JSON over HTTPS while the session is live. Compare
+   the file's SHA-256 with `subscription_sha256` before importing.
+2. In a Mihomo client that accepts JSON, import the file as a **local**
+   profile. Keep automatic updates and connection tests off. Check that
+   the client preserves **Rule** mode and the supplied rules.
+3. In **Personal**, choose **Hysteria 2** for UDP transport or
+   **Shadowsocks 2022** for TCP transport. The choice is manual. Both
+   entries permit only the approved service name on TCP 443. Other
+   destinations, ports and UDP relay requests are rejected. The profile
+   has no listener, TUN, DNS configuration or direct fallback. Import
+   alone does not connect an application. Use `nodes.conf` for Workbench
+   node checks.
+4. After stopping the host, verify closure and remove the imported
+   profile and private copies, including any downloads.
 
 ### Import a temporary profile in sing-box for Android
 
@@ -1058,7 +1108,7 @@ can also check it individually.
 ### Verify one host session after a disconnect
 
 Use the original login, identity, pinned Ed25519 key and SSH profile.
-Omit `--sing-box` and all launch options for this read-only check.
+Omit `--sing-box`, `--mihomo` and all launch options for this read-only check.
 Set `RECEIPT` to the full `hc1.…` value from this run. For a saved
 profile, replace `files` with its original name.
 

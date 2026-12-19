@@ -61,7 +61,7 @@ class _HostParser(ssh_port._Parser):
             _require(options.check_nodes and not options.checking_closure)
         if options.check_subscription is not None:
             _require(len(options.check_subscription) == 1 and not options.checking_closure
-                     and options.subscription_format == 'sing-box')
+                     and options.subscription_format in ('sing-box', 'mihomo'))
             options.check_subscription = options.check_subscription[0]
         if options.confirm_client_check:
             _require(options.check_subscription and options.confirm is not None)
@@ -101,12 +101,16 @@ def parser():
         launch.add_argument('--' + name, metavar=label)
     launch.add_argument('--port', type=int, help='same port for UDP and TCP on the Linux host')
     launch.add_argument('--https-port', type=int, help='separate HTTPS subscription port')
-    result.add_argument('--sing-box', action='store_const', dest='subscription_format', const='sing-box', default='base64',
-                        help='serve a restricted sing-box JSON profile and Android import QR instead of Base64')
-    result.add_argument('--check-subscription', nargs=2, action='append', metavar=('SING_BOX', 'REQUIREMENTS'),
-                        help='with --sing-box, enforce minClientVer and check the exact profile offline before SSH')
+    formats = result.add_mutually_exclusive_group()
+    formats.add_argument('--sing-box', action='store_const', dest='subscription_format', const='sing-box',
+                         default='base64', help='serve a restricted sing-box JSON profile and Android import QR')
+    formats.add_argument('--mihomo', action='store_const', dest='subscription_format', const='mihomo',
+                         help='serve restricted Mihomo JSON and save mihomo.json for manual import')
+    result.add_argument('--check-subscription', nargs=2, action='append', metavar=('CLIENT', 'REQUIREMENTS'),
+                        help='check minClientVer and profile offline before SSH. Use an absolute executable path '
+                             'with --sing-box or the word installed with --mihomo')
     result.add_argument('--confirm-client-check', action='store_true',
-                        help='allow local execution of the pinned, network-isolated sing-box validator')
+                        help='allow local execution of the pinned, network-isolated client validator')
     result.add_argument('--require-all-nodes', action='store_true',
                         help='with --check-nodes, withhold all client files unless both approved paths pass')
     result.add_argument('--check-nodes', action='store_true',
@@ -142,10 +146,19 @@ def _review_clients(args):
     program, requirements = args.check_subscription
     target = vpn_distribution._target()
     _require(target in VALIDATOR_TARGETS, 'check_unavailable')
-    _require(Path(program).is_absolute(), 'invalid_client_pin')
-    binary = vpn_distribution._local(program)
+    mihomo = args.subscription_format == 'mihomo'
+    if mihomo:
+        _require(program == 'installed', 'invalid_client_pin')
+        binary, digest, tag = args.client_pin or vpn_distribution.resolve_pinned(args.data)
+        name, kind, version = 'mihomo', 'clash', tag.removeprefix('v')
+    else:
+        _require(Path(program).is_absolute(), 'invalid_client_pin')
+        binary = vpn_distribution._local(program)
+        name, kind, version = 'sing-box', 'sing-box', SING_VERSION
+        digest = SING[target].sha256
     source = vpn_distribution._local(requirements)
-    stamps = tuple((str(path), _stamp(path.lstat())) for path in (source, binary))
+    inputs = (source, binary, binary.parent / 'active.json') if mihomo else (source, binary)
+    stamps = tuple((str(path), _stamp(path.lstat())) for path in inputs)
     _, raw, policy, _ = device_bundle._server_requirements(source)
     _require(policy['serverVersion'] == ssh_host_worker.VERSION, 'server_version_mismatch')
     limits = policy['minClientVer']
@@ -156,17 +169,18 @@ def _review_clients(args):
         check.require_release(kind, check.release(actual), minimum)
         return minimum
 
-    require_minimum('sing-box', 'sing-box', SING_VERSION)
-    summary = dict(program='sing-box', platform=target, version=SING_VERSION, sha256=SING[target].sha256,
-                   minimum=limits['sing-box'], policy_sha256=hashlib.sha256(raw).hexdigest(),
+    require_minimum(kind, name, version)
+    summary = dict(program=name, platform=target, version=version, sha256=digest,
+                   minimum=limits[name], policy_sha256=hashlib.sha256(raw).hexdigest(),
                    status='pending', network_access=False)
-    if args.client_pin is not None:
-        require_minimum('clash', 'mihomo', args.client_pin[2].removeprefix('v'))
-        summary['mihomo_minimum'] = limits['mihomo']
-    _require(os.access(binary, os.X_OK), 'invalid_binary')
-    with vpn_distribution._read(binary, private=False) as (stream, info):
-        _require(info.st_size == SING[target].size, 'invalid_binary')
-        vpn_distribution._verify(stream, info.st_size, SING[target].sha256, 'wrong_hash')
+    if not mihomo:
+        if args.client_pin is not None:
+            require_minimum('clash', 'mihomo', args.client_pin[2].removeprefix('v'))
+            summary['mihomo_minimum'] = limits['mihomo']
+        _require(os.access(binary, os.X_OK), 'invalid_binary')
+        with vpn_distribution._read(binary, private=False) as (stream, info):
+            _require(info.st_size == SING[target].size, 'invalid_binary')
+            vpn_distribution._verify(stream, info.st_size, digest, 'wrong_hash')
     _require(all(_stamp(Path(name).lstat()) == stamp for name, stamp in stamps), 'review_changed')
     return summary, stamps
 
@@ -176,9 +190,14 @@ def _check_profile(args, settings):
 
     review = args.subscription_client
     pin = check.Pin(args.subscription_stamps[1][0], review['sha256'])
-    result = check.check('sing-box', review['version'], pin, settings['body'].encode('ascii'),
-                         server=check.approved_minimum('sing-box', review['minimum']))
+    kind = 'clash' if review['program'] == 'mihomo' else 'sing-box'
+    result = check.check(kind, review['version'], pin, settings['body'].encode('ascii'),
+                         server=check.approved_minimum(kind, review['minimum']))
     _require(result['status'] == 'passed', result['status'])
+    if kind == 'clash':
+        _require(result['installed_version'] == review['version'], 'version_mismatch')
+        _require(vpn_distribution.resolve_pinned(args.data) ==
+                 (Path(pin.path), pin.sha256, 'v' + review['version']), 'review_changed')
     return dict(review, status='passed')
 
 
@@ -212,6 +231,20 @@ def _sing_box(nodes, service):
                       separators=(',', ':'))
 
 
+def _mihomo(nodes, service):
+    """Reuse the reviewed node fields and restrict the manual group to one TCP service."""
+    choices = ['Hysteria 2', 'Shadowsocks 2022']
+    proxies = [dict(node.outbound(), name=name) for node, name in zip(nodes, choices, strict=True)]
+    _require(vpn_nodes.parse(json.dumps(dict(proxies=proxies)).encode()) == nodes, 'invalid_node_list')
+    return json.dumps({
+        'mode': 'rule', 'allow-lan': False, 'ipv6': False, 'log-level': 'silent',
+        'find-process-mode': 'off', 'geo-auto-update': False, 'profile': {'store-selected': False},
+        'proxies': proxies, 'proxy-groups': [dict(name='Personal', type='select', proxies=choices)],
+        'rules': ['NETWORK,UDP,REJECT', f'AND,((NETWORK,TCP),(DOMAIN,{service}),(DST-PORT,443)),Personal',
+                  'MATCH,REJECT'],
+    }, separators=(',', ':'))
+
+
 def _settings(args, plan, arch):
     secret = secrets.token_urlsafe(32)
     psk = base64.b64encode(secrets.token_bytes(32)).decode('ascii')
@@ -227,6 +260,8 @@ def _settings(args, plan, arch):
              and nodes[0].credential == secret and nodes[1].credential == psk, 'invalid_node_list')
     if args.subscription_format == 'sing-box':
         body = _sing_box(nodes, plan['label'])
+    elif args.subscription_format == 'mihomo':
+        body = _mihomo(nodes, plan['label'])
     else:
         body = base64.b64encode(raw).decode('ascii')
         _require(vpn_nodes.parse(body.encode('ascii')) == nodes, 'invalid_node_list')
@@ -248,9 +283,14 @@ def _files(settings, raw):
     url = 'https://' + settings['authority'] + settings['path']
     link = _invite_link(url, settings['subscription_format'])
     script, integrity = qr_script('telegram-batch')
-    notice = ('<p>Open only in the official sing-box for Android. Check the server name and port, '
-              'turn off Auto Update and confirm Create. This profile has no VPN or local listener.</p>'
-              if settings['subscription_format'] == 'sing-box' else '')
+    notice = ''
+    if settings['subscription_format'] == 'sing-box':
+        notice = ('<p>Open only in the official sing-box for Android. Check the server name and port, '
+                  'turn off Auto Update and confirm Create. This profile has no VPN or local listener.</p>')
+    elif settings['subscription_format'] == 'mihomo':
+        notice = ('<p>Manually import mihomo.json as a local profile in a Mihomo client. '
+                  'The QR links to the same JSON over HTTPS. Keep automatic updates and tests off. '
+                  'Use Rule mode and choose one entry in Personal. No VPN or listener is included.</p>')
     section = (f'<section><a href="{html.escape(link, quote=True)}">{html.escape(settings["authority"])}</a>'
                '<div>Open locally with JavaScript enabled to view the QR code.</div></section>')
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -264,8 +304,11 @@ The session can end early. Remove the imported profile when finished.</p>
 <p>Approved HTTPS destination <strong>{html.escape(settings['site'])}</strong>.
 Use the first entry for UDP transport or choose the second for TCP transport.</p>
 {notice}{section}<script>{script}</script></body></html>"""
-    return {'nodes.conf': raw, 'subscription.conf': (url + '\n').encode('ascii'),
-            'invite.html': page.encode('utf-8')}
+    files = {'nodes.conf': raw, 'subscription.conf': (url + '\n').encode('ascii'),
+             'invite.html': page.encode('utf-8')}
+    if settings['subscription_format'] == 'mihomo':
+        files['mihomo.json'] = settings['body'].encode('ascii')
+    return files
 
 
 def _command(args, plan, folder):
@@ -299,7 +342,7 @@ async def _check_subscription(settings, name):
             await writer.drain()
             expected = settings['body'].encode('ascii')
             reply = await reader.readuntil(b'\r\n\r\n')
-            media = b'application/json' if settings['subscription_format'] == 'sing-box' else b'text/plain'
+            media = b'application/json' if settings['subscription_format'] in ('sing-box', 'mihomo') else b'text/plain'
             _require(reply == (b'HTTP/1.1 200 OK\r\nCache-Control: no-store\r\nContent-Type: ' + media + b'\r\n'
                                b'Connection: close\r\nContent-Length: ' + str(len(expected)).encode()
                                + b'\r\n\r\n'), 'subscription_failed')
