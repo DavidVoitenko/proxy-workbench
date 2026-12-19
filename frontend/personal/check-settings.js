@@ -219,6 +219,11 @@
       return node('div', '', download, hint(uiLabel('personal.siteFilesHelp')), paths);
     }
 
+    function profileRow(entry, onLoad) {
+      return node('div', 'button-row', node('b', '', entry.name), node('code', '', entry.id.slice(0,8)),
+        node('span', 'hint', storeName(entry.storage)), button(uiLabel('personal.profileUse'), onLoad));
+    }
+
     function profileControls(data) {
       pairDefaults = (data.profiles || []).filter(p => p.pair_default);
       const box = node('details', 'advanced-accordion', node('summary', '', uiLabel('personal.overview')));
@@ -242,31 +247,30 @@
         hint(uiLabel('personal.referenceRule')), savedControls, hint(uiLabel('personal.profileHelp')),
         node('div', 'field-grid', label(uiLabel('personal.profileName'), name),
           label(uiLabel('personal.passwordStorage'), storage)), save);
+      function load(entry) {
+        const spec = entry.spec;
+        name.value = entry.name;
+        storage.value = entry.storage;
+        target.value = spec.target;
+        pinIPv6.checked = !!spec.ipv6_pin;
+        pinAddress.value = spec.ipv6_pin?.address || '';
+        echo.checked = !!spec.exit_lookup;
+        interval.value = spec.interval_min || '';
+        expected.value = spec.expected_status || '';
+        contains.value = spec.contains || '';
+        skipDefault = true;
+        setPair(spec.reference_pair);
+        setReference(spec.reference);
+        savedAction('status');
+        target.focus();
+      }
       for (const entry of data.profiles || []) {
-        const load = button(uiLabel('personal.profileUse'), () => {
-          const spec = entry.spec;
-          name.value = entry.name;
-          storage.value = entry.storage;
-          target.value = spec.target;
-          pinIPv6.checked = !!spec.ipv6_pin;
-          pinAddress.value = spec.ipv6_pin?.address || '';
-          echo.checked = !!spec.exit_lookup;
-          interval.value = spec.interval_min || '';
-          expected.value = spec.expected_status || '';
-          contains.value = spec.contains || '';
-          skipDefault = true;
-          setPair(spec.reference_pair);
-          setReference(spec.reference);
-          savedAction('status');
-          target.focus();
-        });
         const remove = button(uiLabel('personal.delete'), () => {
           if (!confirm(uiLabel('personal.profileDelete'))) return;
           run(() => post('profile-delete', {id:entry.id, storage:entry.storage, confirm:true}), render);
         });
-        const scope = entry.storage === 'file' ? fileTitle() : sessionTitle();
-        const row = node('div', 'button-row', node('b', '', entry.name), node('code', '', entry.id.slice(0,8)),
-          node('span', 'hint', scope), load, remove);
+        const row = profileRow(entry, () => load(entry));
+        row.append(remove);
         box.append(row);
         const pair = entry.spec.reference_pair;
         if (pair) {
@@ -274,7 +278,7 @@
           const token = entry.pair_default;
           const title = uiLabel(token ? 'integrityNow.defaultRemove' : 'integrityNow.defaultSave');
           const changeDefault = button(title, () => {
-            const details = [title, entry.name, scope, origin, ...['text', 'js'].map(kind =>
+            const details = [title, entry.name, storeName(entry.storage), origin, ...['text', 'js'].map(kind =>
               pair[kind] + '\nSHA-256 ' + pair.references[kind].sha256)];
             if (!token) details.push('HTTP 200 · ' + uiLabel('integrityNow.defaultConfirm'));
             if (!confirm(details.join('\n\n'))) return;
@@ -291,7 +295,7 @@
         }
       }
       box.inert = !!data.running;
-      return {box, save, storage};
+      return {box, save, storage, load};
     }
     target.required = true;
     target.placeholder = 'https://example.org/';

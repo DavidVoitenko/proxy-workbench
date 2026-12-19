@@ -679,7 +679,7 @@ class PersonalDesk(PersonalChecksMixin, PersonalListenerMixin):
                     remaining=self._remaining.summary() if self._remaining and not self.running else None,
                     check_lists=selection_personal.lists(self),
                     family_pending=[] if self.running else personal_pair_resume.pending(self, items),
-                    saved_checks=[] if self.running else [p.summary(self) for p in personal_recovery.saved_checks(self)],
+                    saved_checks=[] if self.running else personal_recovery.saved_summaries(self, profiles),
                     udp_probe_ready=vpn_udp.Measurements.configured(),
                     listener=self._listener_info())
 

@@ -329,11 +329,21 @@ and reloads histories when the run finishes.
    A changed pending account or another saved plan in that store blocks
    saving. The existing plan stays intact.
 
-2. After restarting, unlock the encrypted file if you used it. Open
-   **My proxies** and choose the same saved profile or re-enter the site,
-   response requirements, reference, exit lookup setting and interval.
-   Choose **Continue saved check** and confirm. Nothing starts on its own.
-3. If an account changed, expired, moved, received a new measurement or
+2. After restarting, unlock the encrypted file if it contains your plan
+   or profile. Open **My proxies**. The unfinished plan lists each visible
+   profile whose current settings match the original fingerprint. Choose
+   **Load profile** beside the name and storage you want, then review the
+   form. Matching and loading are local. Neither contacts the site or
+   starts a check.
+
+   A session-only profile disappears when you quit. To have it available
+   next time, save it in the encrypted file before quitting. If no profile
+   matches, re-enter the original site, response requirements, reference,
+   exit lookup setting and interval. A changed default reference or trusted
+   certificate can prevent a match.
+3. Choose **Continue saved check** and confirm. Desktop checks the settings
+   and pending accounts again. Only unfinished entries can run.
+4. If an account changed, expired, moved, received a new measurement or
    lost access to its credentials, resolve the issue or delete the plan and
    make a new selection. A different trusted certificate or check profile
    also prevents resuming. Service delays and provider limits still apply.

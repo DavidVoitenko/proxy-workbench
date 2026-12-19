@@ -125,8 +125,12 @@
           const storage = remaining.save_storage === 'file' ? fileTitle() : systemTitle();
           actions.append(button(uiLabel('keepCheck.saveNow'), () => {
             if (!window.confirm(uiLabel('keepCheck.confirmNow', {storage, pending:remaining.pending}))) return;
-            run(() => post('check-save', {token:remaining.token, confirm:true}), plan => {
-              render({...data, remaining:null, saved_checks:[...(data.saved_checks || []), plan]});
+            run(async () => {
+              const plan = await post('check-save', {token:remaining.token, confirm:true});
+              if (data.profiles?.length) return post(networks ? 'network-inventory' : 'list', {});
+              return {...data, remaining:null, saved_checks:[...(data.saved_checks || []), plan]};
+            }, latest => {
+              render(latest);
               status.textContent = uiLabel('keepCheck.savedNow');
             });
           }));
