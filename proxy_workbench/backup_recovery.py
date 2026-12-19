@@ -1,7 +1,7 @@
 """Check and pin standalone Workbench backups without opening the live database."""
 from __future__ import annotations
 
-from contextlib import closing
+from contextlib import closing, contextmanager
 from dataclasses import replace
 import hashlib
 import json
@@ -61,44 +61,55 @@ def _same_artifact(original, current):
             and current.st_ctime_ns == original.st_ctime_ns)
 
 
-def _check(manifest, *, counts=None):
+class _Rejected(ValueError):
+    """A local pair cannot be used. Only the reason code goes into the report."""
+
+
+@contextmanager
+def _checked_reader(manifest):
     path = Path(manifest.path)
     original = path.lstat()
     if not regular_file(original) or original.st_nlink != 1:
-        return 'linked_file'
+        raise _Rejected('linked_file')
     if not db.verify_backup(manifest, deep=False) or not _same_artifact(original, path.lstat()):
-        return 'checksum_mismatch'
+        raise _Rejected('checksum_mismatch')
     # A read-only WAL connection can still create sidecars. Inspect only
     # the standalone main file after checking for pending work.
     uri = path.as_uri() + '?mode=ro&immutable=1'
     with closing(sqlite3.connect(uri, uri=True)) as reader:
+        if not _same_artifact(original, path.lstat()):
+            raise _Rejected('checksum_mismatch')
         reader.execute('PRAGMA trusted_schema=OFF')
+        reader.execute('PRAGMA temp_store=MEMORY')
         if (reader.execute('PRAGMA integrity_check(1)').fetchone() != ('ok',)
                 or db.read_header(reader) != (manifest.schema_version, manifest.application_id)):
-            return 'invalid_database'
+            raise _Rejected('invalid_database')
         if (manifest.application_id not in (0, db.APPLICATION_ID)
                 or not 0 <= manifest.schema_version <= db.SCHEMA_VERSION
                 or not _complete_schema(reader, manifest.schema_version)):
-            return 'incompatible_database'
+            raise _Rejected('incompatible_database')
         if reader.execute('PRAGMA foreign_key_check').fetchone() is not None:
-            return 'invalid_database'
+            raise _Rejected('invalid_database')
         if db.database_contains_credentials(reader):
-            return 'credentials_detected'
-        if counts is not None:
-            # Stay on the same immutable connection used for verification.
-            saved = _saved_counts(reader)
+            raise _Rejected('credentials_detected')
+        yield reader
     if not _same_artifact(original, path.lstat()):
-        return 'checksum_mismatch'
+        raise _Rejected('checksum_mismatch')
+
+
+def _check(manifest, *, counts=None):
+    try:
+        with _checked_reader(manifest) as reader:
+            if counts is not None:
+                saved = _saved_counts(reader)
+    except _Rejected as exc:
+        return str(exc)
     if counts is not None:
         counts[manifest.sha256] = saved
     return None
 
 
-class _Rejected(ValueError):
-    """A local pair cannot be used. Only the reason code goes into the report."""
-
-
-def _pair(artifact):
+def _pair(artifact, *, restored=False):
     """Validate before BackupManifest.from_dict can round or coerce JSON values."""
     def independent_file(path):
         info = path.lstat()
@@ -139,6 +150,11 @@ def _pair(artifact):
                    ('path', 'source_path', 'reason', 'tool', 'sha256'))
             or len(data['sha256']) != 64 or any(c not in '0123456789abcdef' for c in data['sha256'])):
         raise _Rejected('invalid_manifest')
+    # Original backups may have been moved. A published restore, however,
+    # must identify the exact destination and the selected local source.
+    if restored and (data['path'] != str(artifact) or data['reason'] != 'restore'
+                     or data['tool'] not in ('VACUUM INTO', 'backup API')):
+        raise _Rejected('invalid_manifest')
     current = independent_file(artifact)
     if data['bytes'] <= 0 or data['bytes'] != original.st_size or data['bytes'] != current.st_size:
         raise _Rejected('size_mismatch')
@@ -149,19 +165,87 @@ def _pair(artifact):
 
 
 def pair_id(manifest, metadata):
-    """Distinguish exact Desktop selections even across identical copies."""
+    """Distinguish exact selections even across identical copies."""
     return hashlib.sha256(json.dumps([manifest.path, metadata]).encode()).hexdigest()
 
 
-def checked_pair(artifact, sha256, selection):
-    """Recheck only the exact file and adjacent manifest selected in Desktop."""
+def _selected_manifest(artifact, sha256, selection):
     artifact = corporate_bundle.local_path(artifact)
     if contains_credential(artifact.name):
         raise ValueError('unsafe backup name')
     manifest, metadata = _pair(artifact)
-    if manifest.sha256 != sha256 or pair_id(manifest, metadata) != selection or _check(manifest):
+    if manifest.sha256 != sha256 or pair_id(manifest, metadata) != selection:
+        raise _Rejected('selection_changed')
+    return manifest
+
+
+def checked_pair(artifact, sha256, selection):
+    """Recheck only the exact file and adjacent manifest selected in Desktop."""
+    manifest = _selected_manifest(artifact, sha256, selection)
+    if _check(manifest):
         raise ValueError('backup changed')
     return manifest
+
+
+def _idle_pair(path):
+    """Only compare standalone, idle files. Pin both identities across the entire scan."""
+    corporate_bundle.local_path(path)
+    for suffix in ('-wal', '-journal', '-shm'):
+        try:
+            Path(str(path) + suffix).lstat()
+        except FileNotFoundError:
+            continue
+        raise _Rejected('pending_changes')
+    return path.lstat(), db.manifest_path(path).lstat()
+
+
+def _require_same_pair(path, before):
+    if not all(_same_artifact(a, b) for a, b in zip(before, _idle_pair(path))):
+        raise _Rejected('pair_changed')
+
+
+def verify_restore(data, target, sha256, selection, *, source=None):
+    """Compare the reviewed backup with an existing restore, never following manifest paths."""
+    result = {'ok': False, 'applied': False, 'status': 'unconfirmed',
+              'backup_sha256': None, 'restored_sha256': None}
+    try:
+        directory = corporate_bundle.local_path(data / db.BACKUP_DIRNAME)
+        target = corporate_bundle.local_path(target)
+        workspace = directory.parent
+        active = workspace.lstat()
+        if (not corporate_bundle._real_directory(directory.lstat())
+                or not corporate_bundle._real_directory(target.lstat())
+                or target.is_relative_to(workspace) or workspace.is_relative_to(target)
+                or any(os.path.samestat(active, p.lstat()) for p in (target, *target.parents))
+                or contains_credential(str(target))):
+            raise _Rejected('invalid_target')
+
+        destination = target / db.DB_FILENAME
+        target_before = _idle_pair(destination)
+        restored, _ = _pair(destination, restored=True)
+        if source is not None and source != restored.source_path:
+            raise _Rejected('wrong_source')
+        # CLI supplies only the opaque pair ID. Match a local directory
+        # entry by spelling. Never resolve or open a path from the JSON.
+        artifact = next((p for p in directory.iterdir() if str(p) == restored.source_path), None)
+        if artifact is None:
+            raise _Rejected('wrong_source')
+        source_before = _idle_pair(artifact)
+        original = _selected_manifest(artifact, sha256, selection)
+        _require_same_pair(artifact, source_before)
+        with _checked_reader(original) as reader:
+            result['backup_sha256'] = original.sha256
+            _require_same_pair(destination, target_before)
+            with _checked_reader(restored) as copy:
+                matched = db._matching_snapshot(reader, copy)
+        _require_same_pair(artifact, source_before)
+        _require_same_pair(destination, target_before)
+        result.update(ok=matched, status='match' if matched else 'different', restored_sha256=restored.sha256)
+    except _Rejected as exc:
+        result['reason'] = str(exc)
+    except (OSError, RuntimeError, sqlite3.Error, db.DbError, ValueError, TypeError, KeyError, OverflowError):
+        result['reason'] = 'pair_unavailable'
+    return result
 
 
 def inspect_pairs(directory, *, before=None, first_only=False, sha256=None, counts=None, pair_ids=None):
@@ -224,9 +308,10 @@ def inspect_pairs(directory, *, before=None, first_only=False, sha256=None, coun
     return verified, skipped
 
 
-def select(directory, *, before=None, sha256=None, counts=None):
+def select(directory, *, before=None, sha256=None, counts=None, pair_ids=None):
     """Stop deep verification at the first usable backup during recovery."""
-    verified, skipped = inspect_pairs(directory, before=before, first_only=True, sha256=sha256, counts=counts)
+    verified, skipped = inspect_pairs(directory, before=before, first_only=True, sha256=sha256,
+                                     counts=counts, pair_ids=pair_ids)
     return (verified[0] if verified else None), skipped
 
 

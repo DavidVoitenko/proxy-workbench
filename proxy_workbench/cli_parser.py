@@ -426,6 +426,11 @@ def parser(*, defaults=True):
     p.add_argument('--backup-sha256', action='append', metavar='SHA256',
                    help=tr('backup preview/restore: выбрать копию по полному SHA-256 из backup verify --all --counts',
                            'backup preview/restore: select a file by its full SHA-256 from backup verify --all --counts'))
+    p.add_argument('--pair-id', action='append', metavar='ID',
+                   help=tr('backup verify-restore: сверить уже восстановленную папку --to-data с парой из '
+                           'предпросмотра по --pair-id и --backup-sha256',
+                           'backup verify-restore: compare an existing --to-data folder with the previewed '
+                           'pair using --pair-id and --backup-sha256'))
     p.add_argument('--last-good', action='store_true',
                    help=tr('backup list/verify/preview/restore: найти последнюю исправную местную копию',
                            'backup list/verify/preview/restore: find the newest usable local backup'))
@@ -612,7 +617,23 @@ def _check_arguments(p, argv):
     args = p.parse_intermixed_args(argv, argparse.Namespace(**dict.fromkeys(fields)))
     if args.backup_counts and (args.backup_counts != 1 or not args.verify_all):
         p.reject(tr('Используйте backup verify --all --counts.', 'Use backup verify --all --counts.'))
-    if args.backup_sha256 is not None:
+    if args.pair_id is not None or (args.command == 'backup' and args.items[:1] == ['verify-restore']):
+        import re
+
+        flags = [value.partition('=')[0] for value in argv if value.startswith('--')]
+        required = {'--backup-sha256', '--pair-id', '--to-data'}
+        if (args.command != 'backup' or args.items != ['verify-restore']
+                or not required <= set(flags) <= required | {'--data', '--json'}
+                or len(flags) != len(set(flags))
+                or any(not value.strip() or '://' in value or value in ('--to-data=', '--data=') for value in argv)
+                or not all(values and len(values) == 1 and re.fullmatch('[0-9a-fA-F]{64}', values[0])
+                           for values in (args.backup_sha256, args.pair_id))):
+            p.reject(tr('Для сверки укажите backup verify-restore --backup-sha256 SHA256 --pair-id ID --to-data ПАПКА.',
+                        'Use backup verify-restore --backup-sha256 SHA256 --pair-id ID --to-data FOLDER.'))
+        args.backup_sha256 = args.backup_sha256[0].lower()
+        args.pair_id = args.pair_id[0].lower()
+        args.last_good = True
+    elif args.backup_sha256 is not None:
         import re
 
         if (args.command != 'backup' or args.items not in (['preview'], ['restore'])

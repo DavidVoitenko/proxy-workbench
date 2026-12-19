@@ -136,6 +136,15 @@ class MaintenanceMixin:
         if payload and 'compare' in payload:
             from . import backup_recovery as recovery
 
+            if isinstance(payload, dict) and payload['compare'] == 'restore':
+                fields = {'source', 'target', 'backup_sha256', 'pair_id'}
+                if (set(payload) != fields | {'compare'}
+                        or not all(isinstance(payload[key], str) and payload[key].strip() for key in fields)
+                        or any(len(payload[key]) != 64 or set(payload[key]) - set('0123456789abcdef')
+                               for key in ('backup_sha256', 'pair_id'))):
+                    raise ValueError('Проверьте параметры сравнения.')
+                return recovery.verify_restore(self.data, payload['target'], payload['backup_sha256'],
+                                               payload['pair_id'], source=payload['source'])
             if not isinstance(payload, dict) or len(payload) != 1 or payload['compare'] is not True:
                 raise ValueError('Проверьте параметры сравнения.')
             counts, pairs = {}, {}
