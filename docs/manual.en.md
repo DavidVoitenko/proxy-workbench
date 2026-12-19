@@ -163,6 +163,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** After an interrupted update, use [`update-preflight --compare-recovery`](update-preflight.md#check-saved-schedules) to compare saved schedules. Read `schedules.status` for changed settings and `runtime_changed` for changes in execution times and counters.
 
+**After 3.2.0, from source.** In **How it works → Local database backups**, choose [Verify and compare](storage.md#compare-backups-after-an-accidental-deletion). Select the copy with the expected private lists, entries, profiles and schedules. Preview the restore to a new folder. Your original database stays active.
+
 **After 3.2.0, from source.** If an accidental deletion reached the latest backup, [compare saved counts](storage.md#compare-backups-after-an-accidental-deletion) with `backup verify --all --counts`. For a new recovery folder, select the backup by file SHA-256. Confirm the restore with the separate plan digest from the preview.
 
 **After 3.2.0, from source.** Before updating a closed profile, [preview database changes](doctor.md#plan-an-upgrade-of-a-stopped-database) with `doctor --migration-plan --data ./work`. Add `--rehearse-in ./private` to try the upgrade on a temporary unencrypted copy. Use an existing private directory outside the profile.

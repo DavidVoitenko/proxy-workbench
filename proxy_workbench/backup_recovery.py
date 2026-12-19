@@ -148,7 +148,23 @@ def _pair(artifact):
     return manifest, hashlib.sha256(raw).hexdigest()
 
 
-def inspect_pairs(directory, *, before=None, first_only=False, sha256=None, counts=None):
+def pair_id(manifest, metadata):
+    """Distinguish exact Desktop selections even across identical copies."""
+    return hashlib.sha256(json.dumps([manifest.path, metadata]).encode()).hexdigest()
+
+
+def checked_pair(artifact, sha256, selection):
+    """Recheck only the exact file and adjacent manifest selected in Desktop."""
+    artifact = corporate_bundle.local_path(artifact)
+    if contains_credential(artifact.name):
+        raise ValueError('unsafe backup name')
+    manifest, metadata = _pair(artifact)
+    if manifest.sha256 != sha256 or pair_id(manifest, metadata) != selection or _check(manifest):
+        raise ValueError('backup changed')
+    return manifest
+
+
+def inspect_pairs(directory, *, before=None, first_only=False, sha256=None, counts=None, pair_ids=None):
     """Check local pairs newest first, breaking timestamp ties by filename."""
     try:
         directory = corporate_bundle.local_path(directory)
@@ -172,7 +188,7 @@ def inspect_pairs(directory, *, before=None, first_only=False, sha256=None, coun
             continue
         artifact = directory / name
         try:
-            manifest, _ = _pair(artifact)
+            manifest, metadata = _pair(artifact)
         except _Rejected as exc:
             reason = str(exc)
         except FileNotFoundError:
@@ -182,10 +198,10 @@ def inspect_pairs(directory, *, before=None, first_only=False, sha256=None, coun
         except (ValueError, TypeError, KeyError, RecursionError, OverflowError):
             reason = 'invalid_manifest'
         else:
-            candidates.append(manifest)
+            candidates.append((manifest, metadata))
             continue
         skipped.append(dict(name=name, reason=reason))
-    for candidate in sorted(candidates, key=lambda m: -m.created_at):
+    for candidate, metadata in sorted(candidates, key=lambda item: -item[0].created_at):
         if sha256 is not None and candidate.sha256 != sha256:
             continue
         if before is not None and candidate.created_at >= before:
@@ -198,6 +214,8 @@ def inspect_pairs(directory, *, before=None, first_only=False, sha256=None, coun
         except (sqlite3.Error, ValueError, RecursionError, OverflowError):
             reason = 'invalid_database'
         if reason is None:
+            if pair_ids is not None:
+                pair_ids[candidate.path] = pair_id(candidate, metadata)
             verified.append(candidate)
             if first_only:
                 break
@@ -254,7 +272,7 @@ def plan_digest(manifest, target, parent, *, before=None, sha256=None):
     return hashlib.sha256(json.dumps(payload).encode()).hexdigest()
 
 
-def restore(manifest, target, confirmation, anchor, *, before=None, sha256=None):
+def restore(manifest, target, confirmation, anchor, *, before=None, sha256=None, selection=None):
     """Rebuild from private, checksum-pinned bytes before publishing the result."""
     if plan_digest(manifest, target, anchor, before=before, sha256=sha256) != confirmation:
         raise ValueError('backup changed')
@@ -279,9 +297,12 @@ def restore(manifest, target, confirmation, anchor, *, before=None, sha256=None)
         destination = target / db.DB_FILENAME
         result = replace(rebuilt, path=str(destination), source_path=manifest.path)
         db.write_json(db.manifest_path(rebuilt.path), result.to_dict())
-        # Scan again immediately before publication. A newer valid copy may
-        # have appeared, or the original may have changed during the rebuild.
-        latest, _ = select(Path(manifest.path).parent, before=before, sha256=sha256)
+        # Desktop pins one specific pair. CLI selectors must also account
+        # for a newer matching backup appearing during the rebuild.
+        if selection is not None:
+            latest = checked_pair(Path(manifest.path), sha256, selection)
+        else:
+            latest, _ = select(Path(manifest.path).parent, before=before, sha256=sha256)
         if (latest != manifest
                 or plan_digest(manifest, target, anchor, before=before, sha256=sha256) != confirmation):
             raise ValueError('backup changed')

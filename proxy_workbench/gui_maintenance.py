@@ -132,7 +132,23 @@ class MaintenanceMixin:
         return dict(path=manifest.path, created_at=manifest.created_at, bytes=manifest.bytes,
                     schema_version=manifest.schema_version, sha256=manifest.sha256, reason=manifest.reason)
 
-    def backups_view(self):
+    def backups_view(self, payload=None):
+        if payload and 'compare' in payload:
+            from . import backup_recovery as recovery
+
+            if not isinstance(payload, dict) or len(payload) != 1 or payload['compare'] is not True:
+                raise ValueError('Проверьте параметры сравнения.')
+            counts, pairs = {}, {}
+            try:
+                verified, skipped = recovery.inspect_pairs(self.backup_directory(), counts=counts, pair_ids=pairs)
+            except (OSError, ValueError, RuntimeError):
+                raise ValueError('Недоступна локальная папка резервных копий.') from None
+            # Only local paths, never metadata strings supplied by a manifest.
+            return dict(backups=[dict(path=m.path, created_at=m.created_at, bytes=m.bytes,
+                                      schema_version=m.schema_version, sha256=m.sha256,
+                                      counts=counts[m.sha256], pair_id=pairs[m.path])
+                                 for m in verified], skipped=skipped)
+
         manifests = schema.list_backups(self.backup_directory(), local_only=True)
         return dict(backups=[self.backup_summary(item) for item in manifests])
 
@@ -164,12 +180,56 @@ class MaintenanceMixin:
             pass
         raise ValueError('Выбранная резервная копия не прошла проверку.')
 
+    def restore_compared_backup(self, payload, *, apply):
+        """Preview and publish a reviewed, checksum-pinned database in a new folder."""
+        from . import backup_recovery as recovery
+
+        try:
+            source = Path(payload['source'])
+            if source.parent != self.backup_directory() or source.name in ('.', '..'):
+                raise ValueError
+            digest, selection = payload['backup_sha256'], payload['pair_id']
+            manifest = recovery.checked_pair(source, digest, selection)
+        except (OSError, RuntimeError, sqlite3.Error, ValueError, TypeError, KeyError, OverflowError):
+            raise ValueError('Выбранная копия изменилась или недоступна. Выберите резервную копию заново.') from None
+        try:
+            raw_target = payload['target'].strip()
+            if raw_target.startswith(('//', '\\\\')) or '://' in raw_target:
+                raise ValueError
+            requested = Path(raw_target)
+            target = requested.resolve()
+            parent = recovery.destination_parent(target)
+            if (requested.is_symlink() or target.exists() or target.is_relative_to(self.data)
+                    or any(path.samefile(self.data) for path in (parent, *parent.parents))
+                    or not str(target).isprintable() or schema.contains_credential(str(target))):
+                raise ValueError
+        except (OSError, RuntimeError, ValueError, TypeError):
+            raise ValueError('Укажите новую папку вне рабочего каталога.') from None
+        try:
+            required, free = recovery.recovery_space(manifest, parent)
+            if free < required:
+                raise ValueError
+            if not apply:
+                preview = schema.RestorePreview(str(source), str(target),
+                                                ((schema.DB_FILENAME, manifest.bytes, digest),),
+                                                total_bytes=manifest.bytes)
+                return dict(preview.to_dict(), restore_sha256=recovery.plan_digest(
+                    manifest, target, parent, sha256=digest))
+            result = recovery.restore(manifest, target, payload['restore_sha256'], parent,
+                                      sha256=digest, selection=selection)
+            return dict(verified=True, preview=dict(target_path=str(target), applied=True),
+                        restored_sha256=result.sha256)
+        except (OSError, RuntimeError, sqlite3.Error, schema.DbError, ValueError, TypeError, KeyError, OverflowError):
+            raise ValueError('Не удалось восстановить копию. Проверьте свободное место и повторите предпросмотр.') from None
+
     def restore_preview_view(self, payload):
         payload = payload or {}
         source = str(payload.get('source') or '').strip()
         target = str(payload.get('target') or '').strip()
         if not source or not target:
             raise ValueError('Укажите, откуда восстанавливать и в какую папку.')
+        if 'pair_id' in payload or 'restore_sha256' in payload:
+            return self.restore_compared_backup(payload, apply=False)
         try:
             self.verify_selected_backup(source, payload)
             return schema.restore_preview(source, target, reason='restore').to_dict()
@@ -187,6 +247,8 @@ class MaintenanceMixin:
         with self.mutex:
             if self.running():
                 raise ValueError('Сначала остановите текущую операцию.')
+            if 'pair_id' in payload or 'restore_sha256' in payload:
+                return self.restore_compared_backup(payload, apply=True)
             try:
                 self.verify_selected_backup(source, payload)
                 report = schema.restore(source, target, apply=True, reason='restore')

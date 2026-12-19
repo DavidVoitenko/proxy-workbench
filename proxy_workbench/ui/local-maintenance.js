@@ -56,6 +56,7 @@ const applyLocalCleanup = async () => {
 
 let localBackups = [];
 let backupNotice = null;
+let backupSkipped = null;
 let backupsBusy = false;
 let selectedRestoreBackup = null;
 let restoreInputRevision = 0;
@@ -64,6 +65,55 @@ let restorePreviewRequest = null;
 function listedRestoreBackup() {
   return selectedRestoreBackup && localBackups.find(backup =>
     backup.path === selectedRestoreBackup.path && backup.sha256 === selectedRestoreBackup.sha256);
+}
+
+function renderBackupComparison() {
+  const panel = $('backup-comparison');
+  panel.hidden = !backupSkipped || !(localBackups.length || backupSkipped.length);
+  $('backup-rows').replaceChildren();
+  $('backup-skipped').replaceChildren();
+  if (panel.hidden) return;
+  $('backup-verified').hidden = !localBackups.length;
+  const rows = localBackups.map((backup, index) => {
+    const row = document.createElement('tr');
+    const radio = document.createElement('input');
+    const date = new Date(backup.created_at * 1000).toLocaleString(lang);
+    radio.type = 'radio';
+    radio.name = 'compared-backup';
+    radio.checked = backup.path === selectedRestoreBackup?.path;
+    const filename = backup.path.split(/[/\\]/).pop();
+    radio.setAttribute('aria-label', t('results.select') + ' ' + date + ' · ' + filename);
+    row.title = filename;
+    radio.onchange = () => {
+      $('restore-backup').selectedIndex = index + 1;
+      selectRestoreBackup();
+    };
+    row.insertCell().append(radio);
+    row.insertCell().textContent = date;
+    row.insertCell().textContent = backup.schema_version;
+    for (const key of ['private_lists', 'private_entries', 'profiles', 'schedules']) {
+      const value = backup.counts[key];
+      row.insertCell().textContent = value == null ? '—' : fmt(value);
+    }
+    const hash = row.insertCell();
+    hash.title = backup.sha256;
+    hash.textContent = backup.sha256.slice(0, 12) + '…';
+    return row;
+  });
+  $('backup-rows').replaceChildren(...rows);
+  const reasons = {
+    checksum_mismatch: 'maint.compareChanged', size_mismatch: 'maint.compareChanged',
+    pending_changes: 'maint.compareChanged', invalid_manifest: 'maint.compareInvalid',
+    invalid_database: 'maint.compareInvalid', incompatible_database: 'maint.compareInvalid',
+    missing_file: 'maint.compareMissing', unreadable_file: 'maint.compareMissing',
+  };
+  $('backup-skipped').replaceChildren(...backupSkipped.map(item => {
+    const line = document.createElement('p');
+    line.className = 'hint';
+    line.textContent = (item.name ? item.name + ' · ' : '') +
+      t(reasons[item.reason] || 'maint.backupVerificationFailed') + ' (' + item.reason + ')';
+    return line;
+  }));
 }
 
 function renderLocalBackups() {
@@ -76,17 +126,26 @@ function renderLocalBackups() {
   });
   selector.replaceChildren(selector.options[0], ...options);
   selector.value = listedRestoreBackup()?.path || '';
-  selector.disabled = !options.length;
+  selector.disabled = backupsBusy || !options.length;
+  renderBackupComparison();
   $('backup-status').textContent = backupNotice?.message
     ?? (backupNotice ? t(backupNotice.key, backupNotice.values) : '');
 }
 
-async function loadBackups(create = false) {
+async function loadBackups(create = false, compare = false) {
   if (backupsBusy || !$('restore-backup')) return;
   const createButton = $('backup-create');
   const refreshButton = $('backup-refresh');
-  backupsBusy = createButton.disabled = refreshButton.disabled = true;
-  backupNotice = {key: create ? 'maint.backupBusy' : 'maint.backupLoading'};
+  const compareButton = $('backup-compare');
+  backupsBusy = createButton.disabled = refreshButton.disabled = compareButton.disabled = true;
+  backupSkipped = null;
+  if (compare || selectedRestoreBackup?.pair_id) {
+    invalidateRestorePreview();
+    if (selectedRestoreBackup) $('restore-source').value = '';
+    selectedRestoreBackup = null;
+  }
+  if (compare) localBackups = [];
+  backupNotice = {key: create ? 'maint.backupBusy' : compare ? 'maint.comparing' : 'maint.backupLoading'};
   renderLocalBackups();
   try {
     if (create) {
@@ -94,9 +153,13 @@ async function loadBackups(create = false) {
       localBackups = [backup, ...localBackups.filter(item => item.path !== backup.path)];
       backupNotice = {key: 'maint.backupDone', values: {path: backup.path}};
     } else {
-      const result = await api('/api/maintenance/backups', {});
+      const result = await api('/api/maintenance/backups', compare ? {compare: true} : {}, {timeoutMs: 120000});
       localBackups = result.backups;
+      backupSkipped = compare ? result.skipped : null;
       backupNotice = localBackups.length ? null : {key: 'maint.backupEmpty'};
+      if (compare && (localBackups.length || backupSkipped.length)) {
+        backupNotice = {key: 'maint.compared', values: {verified: localBackups.length, skipped: backupSkipped.length}};
+      }
       if (selectedRestoreBackup && !listedRestoreBackup()) {
         invalidateRestorePreview();
         backupNotice = {key: 'maint.backupSelectionChanged'};
@@ -105,7 +168,7 @@ async function loadBackups(create = false) {
   } catch (error) {
     backupNotice = {message: error.message};
   } finally {
-    backupsBusy = createButton.disabled = refreshButton.disabled = false;
+    backupsBusy = createButton.disabled = refreshButton.disabled = compareButton.disabled = false;
     renderLocalBackups();
   }
 }
@@ -122,6 +185,11 @@ function restoreSourceChanged() {
     backupNotice = localBackups.length ? null : {key: 'maint.backupEmpty'};
     renderLocalBackups();
   }
+  if (backupSkipped) {
+    $('backup-rows').querySelectorAll('input').forEach((radio, index) => {
+      radio.checked = localBackups[index].path === selectedRestoreBackup?.path;
+    });
+  }
   invalidateRestorePreview();
 }
 
@@ -129,7 +197,9 @@ function currentRestoreRequest() {
   const source = $('restore-source').value;
   const target = $('restore-target').value.trim();
   if (selectedRestoreBackup?.path === source) {
-    return {source, target, backup_sha256: selectedRestoreBackup.sha256};
+    const request = {source, target, backup_sha256: selectedRestoreBackup.sha256};
+    if (selectedRestoreBackup.pair_id) request.pair_id = selectedRestoreBackup.pair_id;
+    return request;
   }
   return {source: source.trim(), target};
 }
@@ -156,7 +226,7 @@ const previewRestore = async () => {
   const revision = restoreInputRevision;
   const request = currentRestoreRequest();
   try {
-    const preview = await api('/api/maintenance/restore-preview', request);
+    const preview = await api('/api/maintenance/restore-preview', request, {timeoutMs: 120000});
     if (restoreInputRevision !== revision) return;
     const box = $('restore-preview-box');
     if (box) box.hidden = false;
@@ -171,6 +241,14 @@ const previewRestore = async () => {
       note.textContent = (preview.conflicts || []).length
         ? t('maint.restoreConflicts', {names: (preview.conflicts || []).join(', ')})
         : t('maint.restoreNote', {size: humanBytes(preview.total_bytes), target: preview.target_path});
+    }
+    if (request.pair_id) {
+      if (!preview.restore_sha256) throw new Error(t('maint.backupVerificationFailed'));
+      request.restore_sha256 = preview.restore_sha256;
+      const digest = document.createElement('span');
+      digest.className = 'maint-name';
+      digest.textContent = 'SHA-256 · ' + request.backup_sha256;
+      note.append(document.createElement('br'), digest);
     }
     restorePreviewRequest = preview.ok && preview.total_bytes ? request : null;
     $('restore-apply').disabled = !restorePreviewRequest;
@@ -187,7 +265,7 @@ const applyRestore = async () => {
   if (button.disabled || !request) return;
   const current = currentRestoreRequest();
   if (request.source !== current.source || request.target !== current.target ||
-      request.backup_sha256 !== current.backup_sha256) {
+      request.backup_sha256 !== current.backup_sha256 || request.pair_id !== current.pair_id) {
     invalidateRestorePreview();
     return;
   }
@@ -195,7 +273,7 @@ const applyRestore = async () => {
   const previewButton = $('restore-preview');
   previewButton.disabled = true;
   try {
-    const result = await api('/api/maintenance/restore', request);
+    const result = await api('/api/maintenance/restore', request, {timeoutMs: 120000});
     if (!result.verified) throw new Error(t('maint.backupVerificationFailed'));
     const target = (result.preview && result.preview.target_path) || '';
     toast(t('maint.restoreDone', {target}));

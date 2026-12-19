@@ -145,6 +145,7 @@ setupRetention();
 
 if ($('backup-create')) $('backup-create').onclick = () => loadBackups(true);
 if ($('backup-refresh')) $('backup-refresh').onclick = () => loadBackups();
+if ($('backup-compare')) $('backup-compare').onclick = () => loadBackups(false, true);
 if ($('restore-backup')) $('restore-backup').onchange = selectRestoreBackup;
 
 if ($('restore-source')) $('restore-source').oninput = editRestoreSource;
