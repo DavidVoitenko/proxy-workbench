@@ -27,6 +27,22 @@ While jobs run, the reader polls `GET /v1/jobs/{id}?progress=true`. Reads start 
 
 These figures describe local processing of synthetic jobs. They cannot establish a long-term memory bound or predict network performance. For HTTP reader load across changing publications see [API soak](api-soak.md). For a comparison of sequential and overlapping checks use [the overlap benchmark](../packaging/benchmark_run_overlap.py).
 
+## Two inputs under load
+
+While the [read API was switching publications](api-soak.md#publication-changes-alongside-a-growing-queue),
+revision `d9548623` completed 730 jobs in 601.57 seconds. The worker stored
+5,110 synthetic observations. In every job, a check began before the slow
+source replied and the reader saw the queue grow. The active queue reached
+two jobs and drained to zero. All 365 full runs succeeded and all 365
+limited runs stopped at the intended budget.
+
+The harness made 730 submissions and 1,894 progress reads, including 1,160
+during execution. Median, p95 and maximum progress read times were
+1.84, 5.01 and 96.80 ms. Peak sampled RSS was 81.50 MiB. Median RSS moved
+from 48.81 MiB in the second fifth to 48.67 MiB in the last fifth.
+There were no recorded errors or external connection attempts. The worker
+stopped and its temporary workspace was removed.
+
 ## Example result
 
 One 180.37-second run completed 232 jobs and 1,624 synthetic checks. All 116 full runs succeeded. All 116 limited runs stopped at six requests as expected. The reader observed queue growth and the transport saw a check start before the second reply in all 232 jobs. The active queue peaked at two and drained to zero. The fixture recorded no errors or external connection attempts.

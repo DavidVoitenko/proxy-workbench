@@ -4,6 +4,24 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Search, private queues and desktop clients
+
+- Inspect a saved search with `quick-find --inspect-plan` without restarting it. Compare the same service and queue position across retries in Desktop, `service-evidence`, the jobs API and `watch-jobs`.
+- Share lookups and sort work across overlapping local filters. Reuse unchanged job measurements. Decode repeated fields once when loading a new ranking. Keep all access, expiry and file checks.
+- Restore a matching private check profile after a restart. Review the current page of marked IP2Proxy results together before pausing eligible exits for an hour. Apply a shared traffic limit to a group of approved Linux USB modem ports.
+- Keep signed TCP destination limits when transferring full profiles between Clash and sing-box. Identify official archives for both cores locally. Select ARM64 under Rosetta and move a verified older Intel selection with `vpn --move-from-intel`.
+- Keep device name and lifetime drafts during activation checks. Handle concurrent schedule monitoring and edits. Refresh a private Telegram page, compare two consecutive IPv6 checks and preserve the order of local HAR records.
+- Save SSH receipts before starting a temporary session and verify its closure after losing the response. Pin the entry file and arguments for trusted ProxyBroker scripts. Optionally require offline build provenance before staging an update from a mirror.
+
+### Поиск, личные очереди и клиентские приложения
+
+- Команда `quick-find --inspect-plan` показывает состояние поиска без перезапуска. В Desktop, `service-evidence`, API заданий и `watch-jobs` видны результаты для каждого сервиса и исходной позиции после паузы.
+- При совпадении условий несколько фильтров используют уже отобранные и отсортированные записи. API повторно использует неизменившиеся результаты заданий и быстрее читает рейтинг с повторяющимися полями. Проверки доступа, сроков и файлов сохранены.
+- После перезапуска можно загрузить подходящий профиль личной проверки. Все подходящие выходы на странице IP2Proxy можно приостановить на час после сверки. Группа согласованных портов USB-модемов в Linux может использовать общий лимит трафика.
+- Перенос полных профилей между Clash и sing-box сохраняет ограничения TCP-портов. Добавлено локальное распознавание официальных архивов обоих ядер. Под Rosetta выбирается ARM64. Для перехода с проверенной версии Intel есть `vpn --move-from-intel`.
+- При проверке активации сохраняются черновики имени и срока. Исправлен конфликт фонового опроса с изменением расписания. Доступны обновление личной страницы Telegram, сравнение двух последовательных проверок IPv6 и сохранение порядка записей HAR.
+- Журнал SSH позволяет проверить завершение временного сеанса после потери ответа. Для своего скрипта ProxyBroker можно закрепить основной файл и аргументы. Перед подготовкой обновления с зеркала можно потребовать офлайн-проверку происхождения сборки.
+
 ### Private checks, faster result reads and VPN profiles
 
 - Compare recent HTTPS checks in Desktop, `watch-jobs --snapshot-digest` or one API request for up to 20 private jobs. Reuse unchanged sections of a verified ranking. Retry repaired companion files without republishing.

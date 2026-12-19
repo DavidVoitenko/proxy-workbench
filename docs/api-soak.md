@@ -10,6 +10,35 @@ The script generates two local snapshots of synthetic records, starts the servic
 
 The exit code is nonzero for invalid responses, unexpected loads, attempted external connections, a server that did not stop, or a sampled memory peak above the configured budget. Sampling can miss transient peaks. A five-minute run does not establish a long-term memory bound. These measurements cover local reads. They do not predict the response time of a remote provider or a check over the internet.
 
+## Publication changes alongside a growing queue
+
+On Apple silicon, `d9548623` ran both commands at once with synthetic data,
+separate temporary folders and the offline guard. Other workloads on the
+computer varied. The first command measures the HTTP server. The second
+measures [job submissions and progress in process](run-load.md#two-inputs-under-load).
+
+```sh
+python -B packaging/benchmark_api_soak.py --seconds 600 --rows 30000 --rps 16 --switch-s 10
+python -B packaging/benchmark_run_load.py --seconds 600
+```
+
+All 9,130 HTTP reads returned 200. The median was 3.21 ms and p95 was
+21.86 ms. During a load, the 238 overlapping requests took 465.73 ms
+at the median, 955.53 ms at p95 and 1,404.37 ms at most. The reader
+performed one verified load for each of the 60 publications and retained
+no previous view at shutdown. Peak sampled RSS was 143.38 MiB. Median
+RSS went from 94.01 MiB in the second fifth to 91.27 MiB in the final fifth.
+
+After [optimizing repeated fields](api-results-performance.md#when-every-address-changes),
+a separate 120-second run on `2546b617` used the same 30,000 rows and
+request rate, switching every five seconds. The 1,818 replies included
+83 during a load. Those 83 took 380.48 ms at the median and 552.93 ms at
+p95, with an 802.90 ms maximum. Overall p95 was 160.73 ms. All 24 loads
+matched their publications. Peak sampled RSS was 129.47 MiB. The two
+runs differ in duration, frequency of changes and machine load. Use the
+paired results in the linked guide to estimate the effect of the change.
+Both runs recorded zero errors and zero external connection attempts.
+
 ## Two simultaneous ten-minute workloads
 
 Revision `c47cdeb9` ran two processes on the same Apple Silicon Mac with
