@@ -230,6 +230,16 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Exercise private search, recovery, providers and device controls in Chrome
+        env:
+          ALL_PROXY: ""
+          HTTP_PROXY: ""
+          HTTPS_PROXY: ""
+          NO_PROXY: "127.0.0.1,localhost"
+          PROXY_WORKBENCH_DATA: ${{ runner.temp }}/desktop-workflows
+          PROXY_WORKBENCH_SYSTEM_PROXY: "0"
+        run: python -B packaging/run_tests.py --desktop-workflows
+
   # Exercise the installed wheel and the source launcher on each OS.
   package:
     name: Package / ${{ matrix.os }}

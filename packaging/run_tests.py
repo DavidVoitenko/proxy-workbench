@@ -2,6 +2,7 @@
 import argparse
 from contextlib import ExitStack, contextmanager, nullcontext
 import hashlib
+import os
 import socket
 import sys
 import unittest
@@ -11,6 +12,23 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tests.offline_guard import offline_network
+
+
+# A short browser pass after the UI build. The regular unit suite leaves
+# Chrome optional, so a stale control or a lost edit can otherwise go unnoticed.
+DESKTOP_WORKFLOWS = (
+    'tests.test_find_desktop187.DesktopAdvance.test_desktop_click_and_confirm_one_queue',
+    'tests.test_collection_find_region170.DesktopRegional.test_browser_preview_pause_and_restart',
+    'tests.test_desktop_paths175.DesktopPaths.test_relapse_on_one_service_then_missing_history_on_refresh',
+    'tests.test_personal_plan_profiles.DesktopRestore.test_multiple_candidates_fill_only_on_choice_then_continue_only_pending',
+    'tests.test_personal_browser.PersonalBrowser.test_seller_preview_sync_and_removal_review_from_sources',
+    'tests.test_ui228.SellerReview.test_replaced_credentials_do_not_imply_account_removal',
+    'tests.test_ippause174.PagePause.test_chrome_preview_cancel_confirm_listener_refresh_and_restart',
+    'tests.test_region_ports174.SignedPorts.test_desktop_port_only_change_and_stop_all_destinations',
+    'tests.test_device247.Activation.test_browser_recovers_without_reloading_or_losing_owner_edits',
+    'tests.test_vpn_schedule159.DeviceScheduleChrome.test_create_cancel_and_stop_for_only_the_originals',
+    'tests.test_device_timer160.TimerBrowser.test_device_only_confirmation_cancel_start_and_remove',
+)
 
 
 @contextmanager
@@ -116,13 +134,19 @@ def shard_suite(suite, shard_index=0, shard_count=1):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--desktop-workflows', action='store_true',
+                        help='run the required local Chrome workflows only, with no skips')
     parser.add_argument('--shard-index', type=int, default=0, help='zero-indexed shard number')
     parser.add_argument('--shard-count', type=int, default=1, help='number of disjoint shards')
     args = parser.parse_args(argv)
     if args.shard_count < 1 or not 0 <= args.shard_index < args.shard_count:
         parser.error('shard-count must be positive and 0 <= shard-index < shard-count')
-    with offline_network() as violations:
-        suite = unittest.defaultTestLoader.discover('tests')
+    if args.desktop_workflows and args.shard_count != 1:
+        parser.error('the required Desktop workflows run together')
+    chrome = patch.dict(os.environ, PROXY_WORKBENCH_TEST_CHROME='1') if args.desktop_workflows else nullcontext()
+    with chrome, offline_network() as violations:
+        suite = (unittest.defaultTestLoader.loadTestsFromNames(DESKTOP_WORKFLOWS) if args.desktop_workflows
+                 else unittest.defaultTestLoader.discover('tests'))
         total = suite.countTestCases()
         suite = shard_suite(suite, args.shard_index, args.shard_count)
         if not suite.countTestCases():
@@ -134,6 +158,10 @@ def main(argv=None):
             runner = ImmediateRunner(verbosity=2)
             runner.violations = violations
             result = runner.run(suite)
+    if args.desktop_workflows and (result.testsRun != len(DESKTOP_WORKFLOWS) or result.skipped
+                                   or result.expectedFailures):
+        print('Required Desktop workflows did not all run successfully.', file=sys.stderr)
+        return 1
     return 0 if result.wasSuccessful() and not violations else 1
 
 

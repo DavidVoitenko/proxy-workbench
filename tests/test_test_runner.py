@@ -2,6 +2,7 @@
 import asyncio
 import importlib.util
 import io
+import os
 from pathlib import Path
 import socket
 import sys
@@ -69,6 +70,31 @@ class RunnerShardingTests(unittest.TestCase):
         suite = self.fixture_suite()
         self.assertIs(runner.shard_suite(suite), suite)
         self.assertEqual(suite.countTestCases(), 30)
+
+    def test_browser_workflows_require_all_selected_actions(self):
+        names = runner.DESKTOP_WORKFLOWS
+        self.assertTrue(names)
+        self.assertEqual(len(names), len(set(names)))
+        self.assertIn('packaging/run_tests.py --desktop-workflows',
+                      (Path(__file__).resolve().parents[1] / '.github/workflows/ci.yml').read_text(encoding='utf-8'))
+        self.assertEqual([case.id() for case in cases(unittest.defaultTestLoader.loadTestsFromNames(names))],
+                         list(names))
+        with patch.dict(os.environ, PROXY_WORKBENCH_TEST_CHROME='0'), \
+                patch.object(runner, 'DESKTOP_WORKFLOWS', ('local.case',)), \
+                patch.object(unittest.defaultTestLoader, 'loadTestsFromNames') as load, \
+                patch.object(runner.sys, 'stderr', io.StringIO()):
+            def scenario():
+                self.assertEqual(os.environ['PROXY_WORKBENCH_TEST_CHROME'], '1')
+
+            def skipped():
+                self.skipTest('browser unavailable')
+
+            for case, expected in ((scenario, 0), (skipped, 1)):
+                load.return_value = unittest.TestSuite([unittest.FunctionTestCase(case)])
+                self.assertEqual(runner.main(['--desktop-workflows']), expected)
+                self.assertEqual(os.environ['PROXY_WORKBENCH_TEST_CHROME'], '0')
+            with self.assertRaises(SystemExit):
+                runner.main(['--desktop-workflows', '--shard-count', '2'])
 
     def test_shards_are_disjoint_and_cover_every_test_once(self):
         suite = self.fixture_suite()
