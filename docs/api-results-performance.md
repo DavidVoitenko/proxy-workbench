@@ -21,15 +21,17 @@ Repeated pages can reuse two kinds of work.
 ## Reading a new publication
 
 Readers that see a new generation wait for one verified load. A request
-already returning a page can finish with its own view. The reader releases
-its old rows and indexes before it decodes the replacement. If verification
+already returning a page can finish with its own view. The reader drops
+the old query indexes before decoding the replacement and can reuse
+[matching blocks](#when-only-some-measurements-change). If verification
 fails, the reader reports a broken snapshot and returns no rows.
 
-For large rankings with short attempt arrays, the reader hashes and
-decodes the file in batches of about 64 KiB. It parses every attempt,
-then drops the attempts before reading the next batch. If a batch
-boundary falls inside a nested array or a row is too long, it starts
-over from the same open file and verifies that complete read separately.
+For large rankings with short attempt arrays, the API reader hashes and
+decodes the file in batches, starting with 64 KiB and then using about
+16 KiB per block. It validates the attempts and leaves them out of the
+public rows. If a batch boundary falls inside a nested array or a row
+is too long, it starts over from the same open file and verifies that
+complete read separately.
 After verification, the API records which rows qualify for the history
 check. It then replaces each source row with its public fields in the
 same list, releasing the private fields as it goes.
@@ -37,6 +39,54 @@ same list, releasing the private fields as it goes.
 During one pass, consecutive rows with the same numeric measurement time
 and deadline can share the freshness decision. A new clock reading starts
 a new decision.
+
+### When every address changes
+
+**After 3.2.0, from source.** Keep writing complete rankings. The API can
+now decode new addresses faster when many rows share the same measurements.
+It looks for repeated sets of fields among the first eight rows of the
+first block that needs decoding. For later blocks it parses each leading
+`proxy` string with the JSON decoder and requires an exact match for the
+rest of the row, including the attempts, private identity and row separator.
+The comparison uses the writer's JSON encoding of the previously decoded
+fields. Each address gets its own row and copies of mutable fields.
+
+If a row differs, the reader decodes that entire block and subsequent
+changed blocks normally. Deeply nested fields outside the attempts also
+use normal decoding. The comparison lasts for a single file read. The
+reader still hashes the original bytes, verifies every manifest member
+and checks each row's eligibility and freshness before serving results.
+
+The table compares the first `GET /proxies?country=DE&limit=16` after
+each atomic pointer switch with `d9548623`. One loopback client and
+server ran in each fresh process on macOS ARM64 with CPython 3.14.10.
+Each pair read the same two prebuilt publications of 30,000 rows, once
+on startup and after five switches. The versions took turns going first.
+The clock was fixed at 60 seconds after publication.
+
+The first input used the `amber` and `blue` snapshots from
+[`benchmark_api_soak.py`](../packaging/benchmark_api_soak.py). The other
+two added individual timestamps 1 ms apart, varying latency, source keys
+and a nested provider record. The provider name changed with the address.
+For the partial update every thousandth address changed.
+
+| Input | CPU before, ms | CPU after, ms | HTTP before, ms | HTTP after, ms | Peak RSS before, MiB | Peak RSS after, MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| All addresses changed, repeated measurements | 301.40 | 188.57 | 744.80 | 369.03 | 122.59 | 113.15 |
+| All addresses changed, individual timestamps | 394.90 | 387.64 | 529.67 | 507.88 | 141.80 | 142.69 |
+| 30 addresses changed, individual timestamps | 132.56 | 127.43 | 178.13 | 167.97 | 144.02 | 144.43 |
+
+CPU measures the server thread in `Exports._view`. HTTP measures elapsed
+time through receipt of the body. Both show medians over ten switches per
+version for the first input and twenty each for the other two. Peak RSS
+is the median process high-water mark after the last switch. Response
+checksums matched for all 60 pairs, including the initial reads. Only
+the first input reused repeated measurements. Host load varied widely,
+so the small differences on the other two inputs are inconclusive.
+
+Run `python -B -m unittest tests.test_publication_replace177 tests.test_ranked_chunks170 tests.test_snapshot_stream164`
+for four simultaneous clients, a complete replacement, sparse changes,
+expiry, malformed attempts, a damaged companion file and its repair.
 
 ### Reissuing the same measurements
 
