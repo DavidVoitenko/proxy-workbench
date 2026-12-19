@@ -5,6 +5,11 @@ Virtualization.framework on macOS 12 or later. Run as an ordinary user in
 a native arm64 shell with the local Swift compiler and macOS SDK installed.
 It downloads nothing and installs no service.
 
+**After 3.2.0, from source.** Keep `verify_console.py`, `console_fields.py`
+and `console_receipts.py` together in `packaging/vm_lab`. If you move the
+verifier to an offline workstation, take all three from the same trusted
+checkout. The command line and report format are unchanged.
+
 ## Build and probe
 
 From the repository root, use a fresh local output path. The probe checks
