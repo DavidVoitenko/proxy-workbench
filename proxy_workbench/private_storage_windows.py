@@ -162,7 +162,7 @@ class _Windows:
             with ExitStack() as check:
                 self._verify(check, journal, directory=False, private=True)
 
-    def input_file(self, stack, path, size, content):
+    def input_file(self, stack, path, size, content, *, consume=None):
         # Pin every component without write or delete sharing. Only the
         # direct child of the configured workspace may be created here.
         for entry in reversed(path.parent.parents[:-1]):
@@ -193,6 +193,19 @@ class _Windows:
                 if (len(content) != size or not self.kernel.WriteFile(handle, content, size, c.byref(count), None)
                         or count.value != size or not self.kernel.FlushFileBuffers(handle)):
                     raise VpnError('store_unavailable')
+            elif consume is not None:
+                from .run_inputs import VERIFY_BLOCK_BYTES
+                data = c.create_string_buffer(min(size, VERIFY_BLOCK_BYTES) + 1)
+                remaining = size
+                while remaining:
+                    length = min(remaining, VERIFY_BLOCK_BYTES)
+                    # Keep the extra byte on the last read to catch growth.
+                    requested = length + int(length == remaining)
+                    if (not self.kernel.ReadFile(handle, data, requested, c.byref(count), None)
+                            or count.value != length):
+                        raise VpnError('store_unavailable')
+                    consume(memoryview(data)[:length])
+                    remaining -= length
             else:
                 data = c.create_string_buffer(size + 1)
                 if not self.kernel.ReadFile(handle, data, len(data), c.byref(count), None) or count.value != size:
@@ -210,8 +223,8 @@ class _Windows:
             raise
 
 
-def run_input(data, name, size, *, content=None):
-    """Create one private chunk or snapshot its bytes through the verified handle."""
+def run_input(data, name, size, *, content=None, consume=None):
+    """Create, snapshot or verify one private chunk through the pinned handle."""
     from .importer import MAX_IMPORT_BYTES
     try:
         if (type(size) is not int or not 0 < size <= MAX_IMPORT_BYTES
@@ -219,7 +232,7 @@ def run_input(data, name, size, *, content=None):
             raise VpnError('unsafe_path')
         path = PureWindowsPath(data) / 'run-inputs' / name
         with ExitStack() as stack:
-            return _Windows(path).input_file(stack, path, size, content)
+            return _Windows(path).input_file(stack, path, size, content, consume=consume)
     except (AttributeError, c.ArgumentError, OSError, TypeError, ValueError, OverflowError):
         raise OSError('private file storage unavailable') from None
 

@@ -122,7 +122,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                   sleep=None, sample_limit=50, quiet=False,
                   max_requests=None, max_items=None, max_bytes=None, _refill_sources=None, on_checkpoint=None,
                   _completed_feeds=None, _completed_inputs=None, _batches=None, _keep_completed_page=False,
-                  _open_input=None, _input_prefix=None):
+                  _open_input=None, _input_prefix=None, _verify_completed=None):
     """Download every source and put the addresses into one collection.
 
     ``urls`` is the flat ``--sources`` list; ``plans`` is the same thing after
@@ -627,6 +627,14 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             return True
         return False
 
+    def input_rules(index):
+        return _input_fingerprint(index, denylist, allow_private_endpoints, detect_protocols,
+                                  line_limit, max_source_candidates)
+
+    def report_resumed_input(index):
+        reports.append(dict(input=f'local-input-{index}', rows=0, invalid=0,
+                            blocked=0, complete=True, error=None, resumed=True))
+
     if not refill or inputs:
         publish()
     # Give the first probe an early turn, then amortize commits across
@@ -646,6 +654,19 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         start_bytes = collection_budget['bytes']
         offset = previous_rows = 0
         try:
+            saved = _completed_inputs.get(input_key) if _completed_inputs is not None else None
+            if _open_input and _verify_completed and saved and saved[0] == path[1]:
+                from . import run_inputs
+                # One-block snapshots already fit the verification bound. For
+                # larger files, only a stale proof needs a snapshot for parsing.
+                if path[1] > run_inputs.VERIFY_BLOCK_BYTES:
+                    fingerprint = input_rules(input_index)
+                    if _verify_completed(path, fingerprint, saved):
+                        report_resumed_input(input_index)
+                        continue
+                    saved = None
+                    if collection_deadline_expired():
+                        break
             # Validate UTF-8 per line. A broken byte beyond a budget boundary
             # must not fail the accepted prefix when the text reader buffers ahead.
             source_file = (_open_input(path) if _open_input else
@@ -659,20 +680,18 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         info = os.fstat(handle.fileno())
                         input_size = info.st_size if stat.S_ISREG(info.st_mode) else None
                     if input_size is not None:
-                        fingerprint = _input_fingerprint(input_index, denylist, allow_private_endpoints,
-                                                         detect_protocols, line_limit, max_source_candidates)
+                        if fingerprint is None:
+                            fingerprint = input_rules(input_index)
                         if _open_input:
                             from . import run_inputs
                             staged_digest = run_inputs.completed_digest(fingerprint, path)
-                        saved = _completed_inputs.get(input_key)
                         if saved and saved[0] == input_size:
                             # Ordinary files and legacy staged checkpoints
                             # still need the combined hash of rules + bytes.
                             verified = staged_digest and saved == [input_size, staged_digest]
                             if verified or await _matches_local_input(
                                     handle, fingerprint, *saved, collection_deadline_expired):
-                                reports.append(dict(input=f'local-input-{input_index}', rows=0, invalid=0,
-                                                    blocked=0, complete=True, error=None, resumed=True))
+                                report_resumed_input(input_index)
                                 continue
                             if collection_deadline_expired():
                                 break

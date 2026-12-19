@@ -16,6 +16,8 @@ import stat
 
 from . import apiv1, importer, jobs
 
+VERIFY_BLOCK_BYTES = 256 * 1024
+
 
 def authorize(principal, now, *, commit=True):
     if principal.kind != 'api_key':
@@ -167,11 +169,12 @@ def selection(workbench, call, collection):
     return inputs, counts
 
 
-def _read(data, identifier, size):
+def _read(data, identifier, size, *, consume=None):
+    """Read from one private handle. Only a parser needs to retain the snapshot."""
     if os.name == 'nt':
         from . import private_storage_windows
         try:
-            return private_storage_windows.run_input(data, _name(identifier), size)
+            return private_storage_windows.run_input(data, _name(identifier), size, consume=consume)
         except OSError:
             raise jobs.Validation('private input unavailable') from None
     with _directory(data) as folder:
@@ -182,7 +185,18 @@ def _read(data, identifier, size):
         if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or info.st_nlink != 1
                 or info.st_mode & 0o377 or info.st_size != size or size > importer.MAX_IMPORT_BYTES):
             raise jobs.Validation('private input unavailable')
-        return stream.read(size + 1)
+        if consume is None:
+            return stream.read(size + 1)
+        remaining = size
+        while remaining:
+            block = stream.read(min(remaining, VERIFY_BLOCK_BYTES))
+            if not block:
+                raise jobs.Validation('private input changed')
+            consume(block)
+            remaining -= len(block)
+            del block
+        if stream.read(1):
+            raise jobs.Validation('private input changed')
 
 
 def _verified_bytes(data, item):
@@ -317,6 +331,24 @@ def completed_digest(fingerprint, item):
     return proof.hexdigest()
 
 
+def matches_completed(data, item, fingerprint, saved):
+    """Check the reviewed bytes and, for old checkpoints, rules + bytes in one pass."""
+    identifier, size, expected, _ = item
+    digest = hashlib.sha256()
+    current = saved == [size, completed_digest(fingerprint, item)]
+    legacy = None if current else fingerprint.copy()
+
+    def consume(block):
+        digest.update(block)
+        if legacy is not None:
+            legacy.update(block)
+
+    _read(data, identifier, size, consume=consume)
+    if digest.hexdigest() != expected:
+        raise jobs.Validation('private input changed')
+    return current or saved == [size, legacy.hexdigest()]
+
+
 def settled(data, job, saved):
     """Even with zero remaining bytes, distinguish EOF from a cancelled prefix."""
     from . import proxytool as engine
@@ -330,12 +362,6 @@ def settled(data, job, saved):
     for index, item in enumerate(inputs, 1):
         digest = engine._input_fingerprint(index, denylist, item[3], False, engine.DEFAULT_SOURCE_MAX_LINE_BYTES,
                                            engine.DEFAULT_SOURCE_MAX_CANDIDATES)
-        content = _verified_bytes(data, item)
-        saved_proof = proofs.get(str(index))
-        if saved_proof != [item[1], completed_digest(digest, item)]:
-            # Older workers hashed the rules and the complete file together.
-            digest.update(content)
-            if saved_proof != [item[1], digest.hexdigest()]:
-                return False
-        del content  # Release this snapshot before opening the next one.
+        if not matches_completed(data, item, digest, proofs.get(str(index))):
+            return False
     return True
