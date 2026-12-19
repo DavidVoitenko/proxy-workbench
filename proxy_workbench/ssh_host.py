@@ -57,6 +57,8 @@ class _HostParser(ssh_port._Parser):
             _require(ssh_port_saved.NAME.fullmatch(options.journal_name or options.check_journal or ''))
             _require(sys.platform in ('darwin', 'linux', 'win32'), 'private_storage_unavailable')
             options.checking_closure = options.check_journal is not None
+        if options.require_all_nodes:
+            _require(options.check_nodes and not options.checking_closure)
         if options.check_subscription is not None:
             _require(len(options.check_subscription) == 1 and not options.checking_closure
                      and options.subscription_format == 'sing-box')
@@ -105,6 +107,8 @@ def parser():
                         help='with --sing-box, enforce minClientVer and check the exact profile offline before SSH')
     result.add_argument('--confirm-client-check', action='store_true',
                         help='allow local execution of the pinned, network-isolated sing-box validator')
+    result.add_argument('--require-all-nodes', action='store_true',
+                        help='with --check-nodes, withhold all client files unless both approved paths pass')
     result.add_argument('--check-nodes', action='store_true',
                         help='also authorize one HTTPS HEAD / per node through installed Mihomo before export')
     result.add_argument('--data', type=Path)
@@ -589,6 +593,11 @@ async def _session(args, plan, arch, blob, output, parent, folder, policy):
                                                       args.client_pin, stop))
             finally:
                 stop.set()
+            if args.require_all_nodes:
+                rows = checks['checks']
+                _require(len(rows) == 2 and {row['row'] for row in rows} == {1, 2}
+                         and all(row['result'] == 'passed' for row in rows), 'not_all_nodes_passed')
+                checks['all_nodes_required'] = True
         live()
         device_bundle._publish(output, parent, files, live)
         print(json.dumps(dict(state='serving', nodes=2, seconds=args.seconds, receipt=receipt, **checks,
@@ -698,6 +707,8 @@ def _run(args, windows=None):
                         hashlib.sha256(ssh_host_worker.PROGRAM.encode()).hexdigest())
     if args.saved:
         args.host_review += ('saved-host-v1', args.saved, *saved_profile[1:], archive_stamp)
+    if args.require_all_nodes:
+        args.host_review += ('require-all-nodes-v1',)
     if args.check_subscription:
         args.subscription_client, args.subscription_stamps = _review_clients(args)
         args.host_review += ('subscription-validator-v1', args.subscription_client, args.subscription_stamps)
@@ -721,6 +732,7 @@ def _run(args, windows=None):
                               linux_arch=arch, core_version=ssh_host_worker.VERSION, core_sha256=pin,
                               seconds=args.seconds, output=str(output), confirm=plan['review'], system_routes=False,
                               service_requests=2 if args.check_nodes else 0,
+                              **(dict(all_nodes_required=True) if args.require_all_nodes else {}),
                               client_version=args.client_pin[2] if args.client_pin else None,
                               **(dict(subscription_client=args.subscription_client)
                                  if args.check_subscription else {}))))

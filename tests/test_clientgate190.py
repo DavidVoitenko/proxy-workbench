@@ -116,6 +116,34 @@ class SubscriptionGate(unittest.TestCase):
         self.spawn.assert_not_called()
         self.assertFalse((self.base/'profiles').exists())
 
+    def test_strict_readiness_is_reviewed_and_an_incomplete_pair_cannot_publish(self):
+        from proxy_workbench import ssh_host
+        self.simulate()
+        self.assertEqual(self.cli('--require-all-nodes', expected=2)['code'], 'invalid_arguments')
+        self.args.append('--check-nodes')
+        flags = ['--confirm-owner', '--confirm-deploy', '--confirm-credentials', '--confirm-client-check']
+        with (patch.object(vpn_distribution, 'resolve_pinned', return_value=(self.base/'core', 'a'*64, 'v1.19.35')),
+              patch.object(ssh_host, '_check_subscription'), patch.object(ssh_host, '_check_nodes') as check_nodes):
+            self.write_policy(**{'sing-box':'1.14.9', 'mihomo':'1.19.35'})
+            previous = self.cli()
+            self.assertNotIn('all_nodes_required', previous)
+            self.args.append('--require-all-nodes')
+            plan = self.cli()
+            self.assertTrue(plan['all_nodes_required'])
+            self.assertEqual(plan['service_requests'], 2)
+            self.assertEqual(self.cli(*flags, '--confirm', previous['confirm'], expected=2)['code'], 'review_changed')
+            self.spawn.assert_not_called()
+            proc = self.process()
+            proc.stdout.read.return_value = b''
+            check_nodes.return_value = dict(checks=[dict(row=1, result='path_unconfirmed'),
+                                                     dict(row=2, result='passed')], preferred_row=2)
+            result = self.cli(*flags, '--confirm', plan['confirm'], expected=2)
+            self.assertEqual(result['code'], 'not_all_nodes_passed')
+            proc.stdin.close.assert_called_once()
+            proc.wait.assert_awaited_once()
+            check_nodes.assert_called_once()
+            self.assertFalse((self.base/'profiles').exists())
+
     @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_SING_BOX'), 'requires pinned local sing-box')
     def test_native_client_checks_the_exact_generated_file_before_ssh(self):
         self.args[-2] = str(Path(os.environ['PROXY_WORKBENCH_TEST_SING_BOX']).resolve())
