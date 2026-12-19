@@ -66,17 +66,17 @@ def _check_source(file, source, confirm_owner):
 
 
 def _check_post(post, source, verify_ssl, *, cli=False):
-    if (type(post) is not bool or post and (type(source) is not PrivateCollection or verify_ssl
+    if (type(post) is not bool or post and (type(source) is not PrivateCollection or type(verify_ssl) is not bool
                                           or not re.fullmatch('[0-9a-f]{20}', source.profile))):
         raise BrokerError('invalid_arguments' if cli else 'unsupported_mode')
 
 
-def _saved_post(conn, identity, config, at):
+def _saved_post(conn, identity, config, at, scheme='http'):
     from .proxybroker_post import PostEvidence
     try:
-        return PostEvidence(conn, identity, config, at)
+        return PostEvidence(conn, identity, config, at, secure=scheme == 'https')
     except (ValueError, TypeError, RecursionError, OverflowError):
-        raise BrokerError('unsupported_mode') from None
+        raise BrokerError('invalid_arguments' if scheme == 'https' else 'unsupported_mode') from None
 
 
 def _profile_matches(profile, config):
@@ -247,9 +247,10 @@ def _evidence(row, targets, judge=None, screen=None, post=None):
         post_digest = post.bind(row) if working else None
         if not post_digest:
             return _Evidence()
-        # Only plain HTTP service POSTs through HTTP or SOCKS5 qualify.
-        # Never borrow a GET or its certificate from a different target.
-        protocols = (row['proxy'].partition(':')[0].upper(),)
+        # An HTTP proxy with a verified CONNECT to the service proves
+        # HTTPS for this exact POST, independently of any GET.
+        scheme = row['proxy'].partition(':')[0]
+        protocols = ('HTTPS' if post.secure and scheme == 'http' else scheme.upper(),)
     else:
         protocols = _checked_types(row, targets) if working else ()
     requests, successes = row.get('requests'), row.get('successes')
@@ -265,7 +266,10 @@ def _evidence(row, targets, judge=None, screen=None, post=None):
             or sum(s['ok'] for s in samples) != successes):
         return _Evidence(protocols, working)
     events = tuple((s['ok'], s['ms'] / 1000) for s in samples if _number(s.get('ms')))
-    routes = _tls_routes(row, targets, samples) if not post_digest and ('HTTPS' in protocols or 'SOCKS5' in protocols) else ()
+    if post_digest:
+        routes = (samples[0]['tls_binding'],) if post.secure else ()
+    else:
+        routes = _tls_routes(row, targets, samples) if 'HTTPS' in protocols or 'SOCKS5' in protocols else ()
     echo = _judge_evidence(row, judge) if judge and protocols else None
     evidence = _Evidence(protocols, working, counts, events, routes, echo)
     # Preserve the six-field fingerprint of existing q1 cursors without this filter.
@@ -370,7 +374,7 @@ class _RevisionGuard:
             if self.require_judge:
                 self.judge = _saved_judge(profile, config, wb.conn if self.levels else None)
             if self.require_post:
-                self.post = _saved_post(wb.conn, identity, config, wb.clock())
+                self.post = _saved_post(wb.conn, identity, config, wb.clock(), self.require_post)
             if self.dnsbl and _profile_matches(profile, config):
                 from .proxybroker_dnsbl import Screen
                 self.screen = Screen(wb.conn, config.get('reputation'), self.dnsbl, denylist)
@@ -426,15 +430,17 @@ class _CollectionView:
         self.config = config
         self.post = None
 
-    def require_post(self):
+    def require_post(self, scheme):
         if self.post is None:
-            self.post = _saved_post(self.wb.conn, self.identity, self.config, self.at)
+            self.post = _saved_post(self.wb.conn, self.identity, self.config, self.at, scheme)
+        elif self.post.secure != (scheme == 'https'):
+            raise BrokerError('unsupported_mode')
         return self.post
 
     def read(self, size, after=None, bounds=None, dnsbl=None, levels=None, post=False):
         from . import quick_find
 
-        proof = self.require_post() if post else None
+        proof = self.require_post(post) if post else None
         members, selected = quick_find._cached_candidates(
             self.wb.conn, self.args, (), None, size, after=after, added_by=self.at, bounds=bounds)
         if not members:
@@ -470,7 +476,7 @@ class _CollectionReader:
             try:
                 self.view = _CollectionView(wb, self.source)
                 if post:
-                    self.view.require_post()
+                    self.view.require_post(post)
             except BrokerError:
                 raise
             except Exception:

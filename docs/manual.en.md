@@ -917,6 +917,8 @@ To read fresh results without starting another check, use [the saved matches end
 
 **After 3.2.0, from source.** To [check a ProxyBroker command](proxybroker.md#check-a-serve-command-before-migration) without starting a listener, run `proxybroker preflight -- proxybroker serve --types HTTP --port 8181`. Resolve any incompatible options before using the actual listener.
 
+**After 3.2.0, from source.** For [one previously measured HTTPS POST](proxybroker.md#read-a-verified-https-post), use `proxybroker --verify-ssl find --post` with your own private profile. The method and certificate must match the original observation. The adapter sends no requests.
+
 **After 3.2.0, from source.** Use [`proxybroker find --post`](proxybroker.md#filter-by-a-saved-post) only for private collections with a saved, approved HTTP POST from a Python profile. This reads evidence locally. The adapter sends no POST and accepts no body or credentials.
 
 **After 3.2.0, from source.** For several filters on the same personal collection, use [`quick-find --cached-batch`](quick-find.md#сравнить-несколько-фильтров-из-файла). Matching groups can share an ordered list within one snapshot. Each keeps its own `max_items`, `want`, thresholds and `stable_only` setting.

@@ -15,7 +15,7 @@ _ATTEMPT_FIELDS = frozenset(('ok', 'status', 'ms', 'bytes', 'error', 'method', '
                              'target', 'attempt', 'timeout_s', 'wire', 'reference'))
 
 
-def _approved(target):
+def _approved(target, secure):
     # Reject body and auth fields before calling the target validator, which
     # would otherwise build a request body or a secret reference.
     if (type(target) is not dict or target.get('own') is not True or target.get('scope') != 'trusted'
@@ -26,9 +26,8 @@ def _approved(target):
         return False
     checked = probes.validate_target(target)
     parsed, _, _ = _parse_source_url(checked.url)
-    # The scanner only records an exact TLS binding on GET. Never infer one
-    # from CONNECT, a different target, or a flag in a saved POST sample.
-    return (parsed.scheme == 'http' and checked.url == target['url'] and 200 in checked.statuses
+    return (parsed.scheme == ('https' if secure else 'http')
+            and checked.url == target['url'] and 200 in checked.statuses
             and all(name.lower() in probes.SAFE_HEADERS for name, _ in checked.headers))
 
 
@@ -53,21 +52,24 @@ def _clean(item):
 class PostEvidence:
     """Check the selected profile once per read transaction. No transport or vault."""
 
-    def __init__(self, conn, identity, config, at):
+    def __init__(self, conn, identity, config, at, *, secure=False):
+        self.secure = secure
         targets = config.get('targets')
         if (not scan_profile(conn, identity.profile_id, config, identity.profile_revision)
                 or config.get('mode', 'services') not in ('custom', 'services')
                 or type(config.get('attempts')) is not int or config['attempts'] != 1
                 or config.get('confirm_passed', False) is not False
                 or type(targets) is not list or not 1 <= len(targets) <= probes.MAX_TARGETS
-                or type(config.get('max_bytes')) is not int or config['max_bytes'] <= 0):
+                or type(config.get('max_bytes')) is not int or config['max_bytes'] <= 0
+                or secure and (len(targets) != 1 or config.get('tls_verified', True) is not True
+                               or config.get('insecure', False) is not False)):
             raise ValueError
         self.indices = []
         seen = set()
         for index, target in enumerate(targets):
             if type(target) is dict and target.get('method', 'GET') in ('GET', 'HEAD'):
                 continue
-            if not _approved(target) or target['url'] in seen:
+            if not _approved(target, secure) or target['url'] in seen:
                 raise ValueError
             self.indices.append(index)
             seen.add(target['url'])
@@ -98,6 +100,11 @@ class PostEvidence:
         for index in self.indices:
             target, sample, outcome = targets[index], samples[index], outcomes[index]
             cap = min(self.config['max_bytes'], target.get('max_body_bytes') or self.config['max_bytes'])
+            if self.secure:
+                expected = wire_report.post_tls_binding(row['proxy'], target['url'])
+                if sample.get('tls_verified') is not True or sample.get('tls_binding') != expected:
+                    return None
+                sample = {k: v for k, v in sample.items() if k not in ('tls_verified', 'tls_binding')}
             if (sample.keys() - _ATTEMPT_FIELDS or not _clean(sample)
                     or not _passed(outcome, 1, 'attempts') or not _clean(outcome)
                     or outcome.get('url') != target['url']
@@ -116,6 +123,12 @@ class PostEvidence:
                 if (wire != sample.get('wire') or wire.get('hello') != [5, 1, 0]
                         or wire.get('selection') != [5, 0] or wire.get('reply') != [5, 0]):
                     return None
-            elif scheme != 'http' or 'wire' in sample:
+            elif scheme != 'http':
+                return None
+            elif self.secure:
+                wire = wire_report.clean(sample.get('wire'), scheme, 'https')
+                if wire != sample.get('wire') or wire.get('status') != 200:
+                    return None
+            elif 'wire' in sample:
                 return None
         return observation_digest(self.conn, row, measured_at=row['checked_at'], now=self.at, require_job=True)

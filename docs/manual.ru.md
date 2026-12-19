@@ -915,6 +915,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 **После 3.2.0, в исходниках.** Чтобы [сверить параметры ProxyBroker](proxybroker.md#check-a-serve-command-before-migration) без запуска порта, выполните `proxybroker preflight -- proxybroker serve --types HTTP --port 8181`. Устраните несовместимости до запуска.
 
+**После 3.2.0, в исходниках.** Для [ранее выполненного HTTPS POST](proxybroker.md#read-a-verified-https-post) в личном профиле используйте `proxybroker --verify-ssl find --post`. Метод и проверка сертификата должны совпадать с сохранённым измерением. Команда не отправляет запросов.
+
 **После 3.2.0, в исходниках.** [`proxybroker find --post`](proxybroker.md#filter-by-a-saved-post) применяйте только к личной коллекции с сохранённой проверкой HTTP POST из своего профиля Python. Адаптер читает результаты локально, не отправляет запрос и не принимает тело или реквизиты.
 
 **После 3.2.0, в исходниках.** Для нескольких фильтров одной личной коллекции используйте [`quick-find --cached-batch`](quick-find.md#сравнить-несколько-фильтров-из-файла). При одинаковых условиях отбора и сортировки группы используют общий список в пределах одного снимка. У каждой остаются свои `max_items`, `want`, пороги и `stable_only`.
