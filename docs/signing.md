@@ -75,6 +75,63 @@ python3 packaging/check_download.py --all ./downloads docs/checksums-v3.1.0.txt 
 
 The check is offline. Missing or extra files, ambiguous names, mismatches and file changes during verification fail the folder check. The result always reports `publisher_verified: false`. Use the separate origin check below for releases with an attested list.
 
+## Detect a replaced release attachment
+
+**After 3.2.0, from source.** The `inventory` command checks the recorded
+GitHub attachment identities for `v3.2.0` (12 files) and `v3.1.0` (20).
+Use a separate, trusted copy of Workbench. A replacement can have the
+same name and bytes as the original and a different GitHub asset ID.
+Hashing a local file alone cannot detect that change.
+
+To compare the current public inventory **and** the downloaded files,
+put all attachments in a dedicated directory using their original names.
+Omit GitHub's two generated source archives.
+
+```sh
+proxy-workbench verify-release inventory v3.2.0 --github --all ./downloads --json
+```
+
+`--github` sends one request to the project's public
+[release by tag](https://docs.github.com/en/rest/releases/releases#get-a-release-by-tag-name)
+over HTTPS. GitHub sees your IP address and the requested tag. Workbench
+sends no token, filenames, local hashes or file contents. The client
+does not follow redirects or fetch any links from the response. A
+rate limit or an unavailable API leaves this comparison unconfirmed.
+
+For an offline check, save the original release JSON from the same API
+on a trusted computer. Keep it **outside** the downloads directory.
+Use the endpoint for [3.2.0](https://api.github.com/repos/DavidVoitenko/proxy-workbench/releases/tags/v3.2.0)
+or [3.1.0](https://api.github.com/repos/DavidVoitenko/proxy-workbench/releases/tags/v3.1.0).
+The limit is 512 KiB. For example, with the older release use
+
+```sh
+proxy-workbench verify-release inventory v3.1.0 --metadata ./release-310.json --all ./files-310 --json
+```
+
+A saved document describes what you captured at that time. The command
+compares the recorded release ID, tag, target commit field and published
+status. For each [release attachment](https://docs.github.com/en/rest/releases/assets)
+it checks the ID, original name, two GitHub URLs, upload state, size,
+SHA-256 and uploader ID and type. Download counts and release notes may
+change independently. The 3.2.0 record identifies a user upload and the
+3.1.0 record identifies a bot. Neither identifies a build workflow.
+
+- Exit 0 with `code: snapshot_match` means the selected checks passed.
+  Require `downloads: match` to confirm that the local files were checked.
+  Omitting `--all` limits the check to metadata and returns
+  `downloads: not_checked`.
+- Exit 1 indicates a difference or an incomplete check. Review
+  `differences` by original filename. `asset_id_changed` indicates a
+  different or absent asset ID even when the file's SHA-256 stayed the
+  same. `missing` indicates a missing original name. Unexpected filenames
+  are counted without displaying them. Stop if anything differs.
+- Exit 2 indicates a command syntax error.
+
+Both `origin_verified` and `publisher_verified` stay false. A matching
+snapshot does not verify the current tag ref, the build environment,
+a code signature or an attestation. For a release with attestations,
+use [build origin verification](#verify-the-build-origin).
+
 ## Verify the build origin
 
 This checkout's release workflow uses [GitHub artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations) for each attached file, including checksum files. It separately attests the digest of the tested multi-platform container index. No proof is implied for previous releases, including 3.2.0 and 3.1.0, or for local builds.

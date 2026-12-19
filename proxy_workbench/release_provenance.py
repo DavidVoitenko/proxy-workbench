@@ -253,6 +253,9 @@ def verify_release(tag, target, *, all_assets=False, commit=None):
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     prog = 'proxy-workbench verify-release'
+    if argv[:1] == ['inventory']:
+        from . import release_inventory
+        return release_inventory.main(argv[1:], prog=prog)
     if argv and argv[0] in ('save', 'check'):
         from . import release_proof
         return release_proof.main(argv, prog=prog)
@@ -261,9 +264,11 @@ def main(argv=None):
         'Онлайн сверить файл и SHA256SUMS или весь выпуск с GitHub через gh.',
         'Online: check one download and SHA256SUMS or the entire release with GitHub via gh.'),
         formatter_class=argparse.RawDescriptionHelpFormatter, epilog=tr(
+            '  proxy-workbench verify-release inventory --help   сверить состав 3.1.0 или 3.2.0\n'
             'Для сборки по тегу с известным коммитом (нужен gh):\n'
             '  proxy-workbench verify-release save --help   сохранить доказательства всего выпуска онлайн\n'
             '  proxy-workbench verify-release check --help  проверить офлайн весь выпуск, платформы (--platform) или файлы (--file)',
+            '  proxy-workbench verify-release inventory --help   compare the 3.1.0 or 3.2.0 inventory\n'
             'For a tag build with an independently reviewed commit (requires gh):\n'
             '  proxy-workbench verify-release save --help   save evidence for the complete release online\n'
             '  proxy-workbench verify-release check --help  check the release, platforms (--platform) or files (--file) offline'))

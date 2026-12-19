@@ -25,6 +25,8 @@ To [check the entire 3.2.0 download](docs/signing.md#release-320), put all 12 at
 python3 packaging/check_download.py --all ./downloads docs/checksums-v3.2.0.txt --json
 ```
 
+**From source after 3.2.0.** To detect a replaced attachment even if its bytes are unchanged, use [`proxy-workbench verify-release inventory v3.2.0 --github --all ./downloads`](docs/signing.md#detect-a-replaced-release-attachment). This reads public GitHub metadata without a key. It cannot verify the build origin.
+
 ## 🚀 Quick start
 
 To install from Git, use Python 3.11 or later, Git and pipx.
