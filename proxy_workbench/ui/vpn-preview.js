@@ -2799,6 +2799,11 @@
       platform.append(new Option('Linux', 'linux'), new Option('macOS', 'macos'), new Option('Windows', 'windows'));
       if (windows) platform.value = 'windows';
       const platformNote = hint('');
+      const ipv6 = useDefault ? checkbox(label('ipv6')) : null;
+      const ipv6Note = useDefault ? hint(label('ipv6Required')) : null;
+      const scopeNote = hint(label('scope'));
+      let ipv6Owner;
+      if (ipv6) ipv6.input.addEventListener('change', policyChanged);
       function platformLabel(key) {
         return uiLabel((platform.value === 'windows' ? 'windowsTun.' : 'macTun.') + key);
       }
@@ -2808,6 +2813,7 @@
       }
       describePlatform();
       platform.addEventListener('change', () => {
+        if (ipv6) ipv6.input.checked = false;
         describePlatform();
         policyChanged();
       });
@@ -2829,6 +2835,7 @@
         const request = {action:useDefault ? 'default-tun-export' : 'split-tun-export',
           step:'review', selection:[...selected.values()], confirm:true, upstream_ip:resolver.value.trim(),
           target:platform.value};
+        if (ipv6?.input.checked && !ipv6.input.disabled) request.ipv6_tcp = true;
         if (!useDefault) {
           request.dns_ip = dnsTarget.value.trim();
           request.targets = destinations.value.trim().split(/\r?\n/).map(x => x.trim());
@@ -2837,7 +2844,10 @@
       }
       function validate(doc, body, credentials) {
         const equal = (left, right) => JSON.stringify(left) === JSON.stringify(right);
-        const rules = useDefault ? ['NETWORK,UDP,REJECT', 'IP-CIDR6,::/0,REJECT,no-resolve',
+        const rules = body.ipv6_tcp ? ['NETWORK,UDP,REJECT', 'DST-PORT,53,REJECT',
+          'AND,((NETWORK,TCP),(IP-CIDR6,2000::/3,no-resolve)),Personal',
+          'IP-CIDR6,::/0,REJECT,no-resolve', 'NETWORK,TCP,Personal', 'MATCH,REJECT'] :
+          useDefault ? ['NETWORK,UDP,REJECT', 'IP-CIDR6,::/0,REJECT,no-resolve',
           'DST-PORT,53,REJECT', 'NETWORK,TCP,Personal', 'MATCH,REJECT'] :
           ['NETWORK,UDP,REJECT', 'DST-PORT,53,REJECT',
             ...body.targets.map(ip => 'IP-CIDR,' + ip + '/32,Personal,no-resolve'), 'MATCH,REJECT'];
@@ -2860,7 +2870,10 @@
         }
         if (useDefault) {
           const proxy = doc.proxies[0];
-          if (proxy.type !== 'http' || proxy.tls !== true || proxy['skip-cert-verify'] !== false ||
+          if (doc.ipv6 !== true || doc.dns.ipv6 !== !!body.ipv6_tcp ||
+              (body.ipv6_tcp ? doc.dns['fake-ip-range6'] !== 'fdfe:dcba:9876::1/64' :
+                'fake-ip-range6' in doc.dns) ||
+              proxy.type !== 'http' || proxy.tls !== true || proxy['skip-cert-verify'] !== false ||
               !doc.tun['auto-route'] || !doc.tun['strict-route'] || 'route-address' in doc.tun ||
               !equal(doc.tun['dns-hijack'], ['any:53', 'tcp://any:53'])) throw new Error();
         } else {
@@ -2885,6 +2898,7 @@
               review.expires_in !== 120 || 'content' in review) throw new Error();
           message.textContent = '';
           const prompt = [label('title'), candidateLabel([...selected.keys()][0]), label('resolver') + ' · ' + body.upstream_ip];
+          if (body.ipv6_tcp) prompt.push(label('ipv6Scope'));
           if (body.target !== 'linux') prompt.push(platformNote.textContent, platformLabel('confirm'));
           if (!useDefault) prompt.push(label('dns') + ' · ' + body.dns_ip, ...body.targets);
           prompt.push(label('confirm'));
@@ -2892,6 +2906,7 @@
           if (review.credentials && (!confirm(routeLabel('passwords') + '\n\n' + title('passwordWarning')) ||
               !active())) return;
           const result = await post({...body, step:'save', token:review.token,
+            ...(body.ipv6_tcp ? {confirm_ipv6:true} : {}),
             [useDefault ? 'confirm_default_route' : 'confirm_routes']:true, confirm_credentials:review.credentials});
           if (!active()) return;
           const name = (body.target === 'linux' ? '' : body.target + '-') +
@@ -2908,16 +2923,27 @@
           if (current === generation) resetConsents();
         }
       });
-      const panel = node('details', 'advanced-accordion',
-        node('summary', '', label('title')), hint(label('scope')));
+      const panel = node('details', 'advanced-accordion', node('summary', '', label('title')), scopeNote);
       panel.id = useDefault ? 'vpn-default-tun' : 'vpn-split-tun';
       panel.append(node('label', '', uiLabel('macTun.platform'), platform), platformNote);
+      if (ipv6) panel.append(ipv6.label, ipv6Note);
       if (dnsTarget) panel.append(node('label', '', label('dns'), dnsTarget));
       panel.append(node('label', '', label('resolver'), resolver));
       if (destinations) panel.append(node('label', '', label('targets'), destinations));
       panel.append(node('div', 'button-row', save));
       if (!status.core.ok) panel.append(hint(splitText('requires')));
-      return {panel, update(confirmed) { save.disabled = !confirmed || !ready(); }};
+      return {panel, update(confirmed) {
+        if (ipv6) {
+          const item = selected.size === 1 ? selected.keys().next().value : null;
+          const enabled = item?.scheme === 'https' && item.verified_ipv6 === true;
+          if (!enabled || item !== ipv6Owner) ipv6.input.checked = false;
+          ipv6Owner = item;
+          ipv6.input.disabled = !enabled;
+          ipv6Note.hidden = enabled;
+          scopeNote.textContent = label(ipv6.input.checked ? 'ipv6Scope' : 'scope');
+        }
+        save.disabled = !confirmed || !ready();
+      }};
     }
     const splitTun = tunPanel(false), defaultTun = tunPanel(true);
     function policyChanged() {

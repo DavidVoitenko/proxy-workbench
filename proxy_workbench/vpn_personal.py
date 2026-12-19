@@ -8,7 +8,7 @@ import re
 import time
 import weakref
 
-from . import core, formats, personal, proxytool, secrets as vaults
+from . import core, formats, personal, personal_history, proxytool, secrets as vaults
 from .vpn_exits import Exit, Source, VpnError, from_personal
 from .trial_exit_quality import ExitQuality
 
@@ -66,6 +66,32 @@ def observed_country(item, *, now=None):
     return code
 
 
+def observed_ipv6(item, *, now):
+    """Bind both sides of one recent, successful HTTPS check to the current access."""
+    history, at = item.get('history'), item.get('checked_at')
+    if (item.get('status') != 'passed' or not item.get('proxy', '').startswith('https://')
+            or type(history) is not dict or type(item.get('revision')) is not int
+            or type(history.get('revision')) is not int or history['revision'] != item['revision']
+            or history.get('quarantined') is not False or history.get('last_ok') != at
+            or type(at) not in (int, float) or not 0 < at <= now or now - at >= MAX_AGE
+            or history.get('exit_family') != 6):
+        return None
+    sites = history.get('sites')
+    if type(sites) is not list or not sites or type(sites[0]) is not dict:
+        return None
+    site = sites[0]
+    profile = site.get('profile_id')
+    if (type(profile) is not str or not re.fullmatch('[a-f0-9]{24}', profile)
+            or site.get('checked_at') != at or site.get('last_ok') != at
+            or type(site.get('origin')) is not str or not site['origin'].startswith('https://')
+            or any(type(other) is not dict or type(other.get('checked_at')) not in (int, float)
+                   or other['checked_at'] >= at for other in sites[1:])
+            or not personal_history.matches_ipv6(
+                site, 'last_24h', now, target=True, exit_required=True)):
+        return None
+    return profile
+
+
 def _safe_fields(item, now=None):
     # A provider is optional user-entered metadata. Suppress address, URL,
     # credential and token-like syntax rather than copying the whole record.
@@ -84,6 +110,8 @@ def _safe_fields(item, now=None):
     verified = observed_country(item, now=now)
     if verified:
         row['verified_country'] = verified
+    if observed_ipv6(item, now=time.time() if now is None else now):
+        row['verified_ipv6'] = True
     # Only the last observed exit for this exact revision can inform the
     # chooser. These labels never widen the approval or enter client profiles.
     history = item.get('history') or {}

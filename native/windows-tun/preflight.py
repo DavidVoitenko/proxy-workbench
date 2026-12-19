@@ -44,11 +44,12 @@ def _wintun(core, arch):
         raise VpnError('invalid_wintun_image')
 
 
-def _verify(arch, folder, approval, service_hash, listing_hash):
+def _verify(arch, folder, approval, service_hash, listing_hash, *, confirm_ipv6=False):
     if (approval.name != 'profile.sha256' or not re.fullmatch('[a-fA-F0-9]{64}', service_hash)
             or not re.fullmatch('[a-fA-F0-9]{64}', listing_hash)):
         raise VpnError('invalid_approval')
-    args = SimpleNamespace(arch=arch, kit=folder, approval=approval, service_sha256=service_hash.lower())
+    args = SimpleNamespace(arch=arch, kit=folder, approval=approval, service_sha256=service_hash.lower(),
+                           confirm_ipv6=confirm_ipv6)
     pin = next(iter(kit.dist._pins('windows-' + arch).values()))
     try:
         files = kit._verify(args, pin)
@@ -101,7 +102,7 @@ def _network(proxy):
         raise VpnError('conflicting_ipv4_routes')
 
 
-def check(arch, folder, approval, service_hash, listing_hash):
+def check(arch, folder, approval, service_hash, listing_hash, *, confirm_ipv6=False):
     if sys.platform != 'win32' or sys.version_info < (3, 13) or ctypes.sizeof(ctypes.c_void_p) != 8:
         raise VpnError('windows_python_required')
     local._identity()
@@ -111,15 +112,16 @@ def check(arch, folder, approval, service_hash, listing_hash):
     if native != arch:
         raise VpnError('windows_arch_mismatch')
     local._local_paths(folder, approval)
-    proxy = _verify(arch, folder, approval, service_hash, listing_hash)
+    proxy = _verify(arch, folder, approval, service_hash, listing_hash, confirm_ipv6=confirm_ipv6)
     _registration()
     _network(proxy)
 
 
 def main(argv):
     try:
-        arch, folder, approval, service_hash, listing_hash = argv
-        check(arch, Path(folder), Path(approval), service_hash, listing_hash)
+        confirm_ipv6 = len(argv) == 6 and argv[-1] == '--confirm-ipv6'
+        arch, folder, approval, service_hash, listing_hash = argv[:-1] if confirm_ipv6 else argv
+        check(arch, Path(folder), Path(approval), service_hash, listing_hash, confirm_ipv6=confirm_ipv6)
     except VpnError as error:
         print(error.code)
         return 2

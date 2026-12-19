@@ -4,6 +4,20 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Private checks, faster result reads and VPN profiles
+
+- Compare recent HTTPS checks in Desktop, `watch-jobs --snapshot-digest` or one API request for up to 20 private jobs. Reuse unchanged sections of a verified ranking. Retry repaired companion files without republishing.
+- Resume an interrupted site and IPv6 echo check, a search with signed regional limits, or review of previous Webshare requests. Preview a stopped database with `doctor --migration-plan` and try the migration on a private copy. Concurrent application starts wait for one migration.
+- Enable IPv6 TCP for an approved personal HTTPS exit after both address families are confirmed as IPv6 in the same check. Keep UDP blocked except for intercepted DNS. Review the matching platform profile with `--confirm-ipv6`. Live routing was tested in isolated Linux.
+- Check download hashes offline, compare active client files, pin a profile with sing-box and review previously exported personal profiles. Inspect a manual Android USB forward, active Linux modems and saved HTTPS receipts. Replay a complete private HAR test series offline.
+
+### Личные проверки, чтение результатов и профили VPN
+
+- В Desktop, `watch-jobs --snapshot-digest` и API можно сравнить историю отказов HTTPS. В одном запросе API доступны до 20 личных заданий. Чтение повторно использует неизменившиеся части проверенной публикации и замечает восстановление повреждённых файлов.
+- После перерыва можно продолжить проверку сайта и IPv6-эха, поиск с подписанными лимитами и просмотр заявок Webshare. Команда `doctor --migration-plan` показывает изменения схемы и позволяет проверить обновление на копии. При одновременном запуске процессов база обновляется один раз.
+- Для личного HTTPS-прокси можно явно включить TCP по IPv6 после подтверждения IPv6 у цели и выхода за одну проверку. При подготовке профиля укажите `--confirm-ipv6`. За исключением перехваченных запросов DNS, UDP остаётся заблокированным. Маршрутизация проверена в изолированной Linux.
+- Добавлены офлайн-сверка сумм выпусков, проверка клиентских файлов и закрепление версии sing-box. Можно перепроверить выданный профиль, подключение Android по USB и отчёты телефона, наблюдать за USB-модемами Linux и повторить серию собственных HAR без сети.
+
 ### Recovery, monitoring and client setup
 
 - Inspect a TXT upload offline with `stage-inputs --status`. Watch several forecasts with `watch-jobs --eta`. Inspect service interruptions with `GET /v1/jobs/{id}?recovery=true`.

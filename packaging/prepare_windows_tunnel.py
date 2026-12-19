@@ -84,7 +84,7 @@ def _files(args, pin, service, core, profile, approval):
     _check_pe(core, args.arch)
     if approval != (_sha(profile) + '\n').encode('ascii'):
         raise VpnError('profile_mismatch')
-    access, _ = vpn_profile_review.approved_default(profile, target='windows')
+    access, _ = vpn_profile_review.approved_default(profile, target='windows', ipv6_tcp=args.confirm_ipv6)
     # Go's canonical JSON encoder escapes these separators, unlike the Python export.
     for value in (access.entry.username, access.entry.password):
         if value and ('\u2028' in value or '\u2029' in value):
@@ -155,6 +155,8 @@ def _arguments(argv):
     for command in (prepare, verify):
         command.add_argument('--arch', choices=_MACHINES, required=True)
         command.add_argument('--service-sha256', required=True, help='independently approved service digest')
+        command.add_argument('--confirm-ipv6', action='store_true',
+                             help='require the exact IPv6 TCP export via the approved HTTPS proxy')
         command.add_argument('--approval', type=Path, required=True, help='external profile.sha256')
     for option in ('service', 'archive', 'profile', 'output'):
         prepare.add_argument('--' + option, type=Path, required=True)

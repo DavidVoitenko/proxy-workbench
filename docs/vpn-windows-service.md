@@ -23,6 +23,13 @@ The following steps use a source checkout, Python 3.13 or later and
 PowerShell. Specify absolute local paths on Windows. Set the target
 architecture to `amd64` or `arm64` according to the host running the service.
 
+Use the commands below unchanged for the profile that rejects IPv6. For
+the optional IPv6 TCP export, add `$options += '--confirm-ipv6'` **before**
+the first invocation. Keep that option for the write. Review
+`ipv6_tcp=via_approved_https` and `direct_ipv6=false` in the preview.
+These describe the rules in the file. The digest check cannot repeat the
+proxy measurement or verify live traffic.
+
 ```powershell
 $profilePath = Join-Path $PWD 'windows-personal-default-tun.yaml'
 $approval = Join-Path $PWD 'approval'
@@ -46,6 +53,12 @@ and its digest to the administrator securely. Compare the digest through
 an independent channel. The file protects against mismatches, and is
 not proof of the publisher's identity.
 
+For the IPv6 TCP export, also pass `--confirm-ipv6` to **both** `prepare`
+and `verify` in the [private kit procedure](windows-tunnel-kit.md).
+The service accepts only a byte-for-byte match to one of the two exports.
+Switching modes requires a new profile approval, a new kit and its matching
+guard approval. Desktop cannot change the approved mode at startup.
+
 ## Build and verify the service
 
 Build from a trusted checkout on a clean build machine. The local
@@ -59,7 +72,7 @@ export byte for byte, including its final LF. If `TestWindowsExport` and
 `TestConsentBindsToOneWindowsExport` both fail on `login` in an older
 Windows checkout, check for CRLF conversion with
 `git ls-files --eol native/windows-tun/testdata/*.json` from the repository
-root. A fresh checkout should show `w/lf` for all three files. Never edit
+root. A fresh checkout should show `w/lf` for all four files. Never edit
 an approved profile to change its line endings.
 
 ```powershell
@@ -101,6 +114,10 @@ the separate profile approval. Never take these values from the received
 kit. Choose `arm64` for Windows on ARM, even when a desktop app runs under x64
 emulation. Use absolute paths on private fixed storage.
 
+For the IPv6 TCP export, append `-ConfirmIPv6` to the script arguments
+after `$checksumsHash`. Omit this switch for the default profile that
+rejects IPv6. A mismatch in either direction blocks preflight.
+
 ```powershell
 $work = Join-Path $HOME 'TunnelReview'
 $arch = 'amd64'
@@ -127,7 +144,7 @@ any other output or inability to run the script as an incomplete check.
 | `windows_64bit_required`, `windows_python_required`, `ordinary_user_required`, `verifier_unavailable` | Check the Windows version, non-elevated session, Python environment and trusted source tree. |
 | `unsupported_windows_arch`, `windows_arch_mismatch`, `invalid_windows_executable` | Confirm native x64 or ARM64, target choice and both console PE images. |
 | `service_mismatch`, `binary_mismatch`, `wintun_mismatch`, `invalid_wintun_image` | Review the service build record and exact release ZIP for that architecture. |
-| `profile_mismatch`, `invalid_default_tun`, `external_approval_required` | Recheck the original Windows default-route export and separate approval file. |
+| `profile_mismatch`, `invalid_default_tun`, `external_approval_required` | Recheck the original Windows default-route export, IPv6 choice and separate approval file. |
 | `checksums_mismatch`, `kit_mismatch`, `invalid_kit_file_size`, `missing_file`, `unexpected_file` | Recheck the independent listing hash and entire private transfer, including the target architecture and guard approval. |
 | `service_exists`, `installation_path_exists`, `adapter_exists`, `mihomo_running` | Review the previous installation, existing `pwbtun0` or running core locally. Follow recovery guidance before replacement. |
 | `base_filtering_engine_stopped`, `base_filtering_engine_unknown` | Ask the Windows administrator to check the Base Filtering Engine required by WFP. |
@@ -309,7 +326,8 @@ are ready does it create temporary exceptions in a dynamic session.
 Traffic may use the tunnel interface identified by its local identifier
 (LUID). The only external endpoint exception is the exact TCP port and
 IPv4 address of the personal HTTPS proxy on the selected external
-interface. Separate ALE connect rules
+interface. This stays the same when the proxy carries IPv6 TCP.
+The guard grants no direct IPv6 uplink exception. Separate ALE connect rules
 restrict new connections to that endpoint to the installed core image.
 These are [soft permits](https://learn.microsoft.com/en-us/windows/win32/fwp/filter-arbitration).
 Other firewall policies may still reject them. The program does not
@@ -429,8 +447,9 @@ before retiring its files. Revoke compromised credentials at the provider.
 ## What was verified
 
 On macOS ARM64 we cross-compiled x64 and ARM64 Windows service and test
-executables. The portable Go tests verified exact agreement with three
-Python exports, rejected altered rules and endpoints and exercised the
+executables. The portable Go tests verified exact agreement with four
+Python exports including IPv6 TCP, rejected altered rules, DNS settings,
+endpoints and receipts from the other mode, and exercised the
 readiness state machine. [Portable guard tests](../native/windows-tun/guard_test.go)
 checked approval binding, the rolling retry limit and teardown ordering.
 [Supervisor tests](../native/windows-tun/supervisor_test.go) simulated
@@ -439,10 +458,13 @@ a route change during WFP activation and a manual stop during suspension.
 [Reconnect tests](../native/windows-tun/reconnect_test.go) simulated
 loss of one or both routes with a live core, adapter index reuse, a core
 exit during sampling, interrupted recovery and exhaustion of retries.
-Both service binaries were packed with the pinned Mihomo ZIP for their
-architecture and each kit was reverified offline. The [preflight tests](../tests/test_wintun220.py)
-used simulated Windows APIs. Both pinned embedded DLLs were checked as data
-on macOS. PowerShell on macOS exercised the non-Windows refusal only.
+For both architectures the IPv6 TCP tests passed the reviewed profile
+digest and cross-compiled service to the offline kit tool with a synthetic
+core. The [preflight tests](../tests/test_wintun220.py) used simulated
+Windows APIs and synthetic inputs for both modes and architectures.
+Earlier checks verified kits with pinned Mihomo ZIPs, inspected both pinned
+embedded DLLs as data on macOS and exercised the PowerShell refusal on
+a non-Windows host.
 Python tests exercised [the CLI and Chrome
 controls](../tests/test_service203.py) with simulated service APIs.
 [Desktop recovery tests](../tests/test_windows246.py) exercised cancellation,

@@ -5,7 +5,8 @@ param(
     [string]$Kit,
     [string]$Approval,
     [string]$ServiceSha256,
-    [string]$ChecksumsSha256
+    [string]$ChecksumsSha256,
+    [switch]$ConfirmIPv6
 )
 
 $ErrorActionPreference = 'Stop'
@@ -21,7 +22,7 @@ if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT -or
     [Environment]::OSVersion.Version.Major -lt 10 -or -not [Environment]::Is64BitProcess) {
     Stop-Preflight 'windows_64bit_required'
 }
-if ($Arch -cnotin @('amd64', 'arm64') -or -not $Kit -or -not $Approval -or
+if ($args.Count -ne 0 -or $Arch -cnotin @('amd64', 'arm64') -or -not $Kit -or -not $Approval -or
     $ServiceSha256 -cnotmatch '\A[0-9a-fA-F]{64}\z' -or $ChecksumsSha256 -cnotmatch '\A[0-9a-fA-F]{64}\z') {
     Stop-Preflight 'invalid_arguments'
 }
@@ -36,7 +37,9 @@ try {
     $helper = Join-Path $PSScriptRoot 'preflight.py'
     $python = (Get-Command -Name python.exe -CommandType Application -ErrorAction Stop |
         Select-Object -First 1).Source
-    $result = & $python -I -B $helper $Arch $Kit $Approval $ServiceSha256 $ChecksumsSha256 2>$null
+    $helperArgs = @($Arch, $Kit, $Approval, $ServiceSha256, $ChecksumsSha256)
+    if ($ConfirmIPv6) { $helperArgs += '--confirm-ipv6' }
+    $result = & $python -I -B $helper @helperArgs 2>$null
     if ($LASTEXITCODE -eq 2 -and $result -is [string] -and $result -cmatch '\A[a-z0-9_]{3,64}\z') {
         Stop-Preflight $result
     }

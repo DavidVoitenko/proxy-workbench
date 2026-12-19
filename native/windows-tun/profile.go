@@ -41,7 +41,7 @@ func credential(s string) bool {
 		return false
 	}
 	for _, ch := range s {
-		if ch < 32 || ch == 127 {
+		if ch < 32 || ch == 127 || ch == '\u2028' || ch == '\u2029' {
 			return false
 		}
 	}
@@ -67,7 +67,10 @@ type fields struct {
 		Username *string
 		Password *string
 	}
-	DNS struct{ Nameserver []string }
+	DNS struct {
+		Nameserver []string
+		IPv6       bool
+	}
 }
 
 func approved(raw, receipt []byte) bool {
@@ -97,16 +100,29 @@ func approved(raw, receipt []byte) bool {
 		proxy["password"] = *p.Password
 	}
 	doh := []string{"https://" + resolver + "/dns-query#Personal"}
+	// The receipt binds the entire file. DNS IPv6 only selects which
+	// canonical export to reconstruct for the final byte comparison.
+	dns := map[string]any{"enable": true, "ipv6": false, "prefer-h3": false, "use-hosts": false,
+		"use-system-hosts": false, "enhanced-mode": "fake-ip", "fake-ip-range": "198.19.0.1/16",
+		"fake-ip-filter": []string{}, "fallback": []string{}, "nameserver": doh,
+		"default-nameserver": doh, "direct-nameserver": doh, "proxy-server-nameserver": doh}
+	rules := []string{"NETWORK,UDP,REJECT", "IP-CIDR6,::/0,REJECT,no-resolve", "DST-PORT,53,REJECT", "NETWORK,TCP,Personal", "MATCH,REJECT"}
+	if input.DNS.IPv6 {
+		dns["ipv6"] = true
+		dns["fake-ip-range6"] = "fdfe:dcba:9876::1/64"
+		rules = []string{
+			"NETWORK,UDP,REJECT", "DST-PORT,53,REJECT",
+			"AND,((NETWORK,TCP),(IP-CIDR6,2000::/3,no-resolve)),Personal",
+			"IP-CIDR6,::/0,REJECT,no-resolve", "NETWORK,TCP,Personal", "MATCH,REJECT",
+		}
+	}
 	expected := map[string]any{
 		"allow-lan": false, "bind-address": "127.0.0.1", "geo-auto-update": false, "ipv6": true,
 		"log-level": "silent", "mode": "rule", "profile": map[string]bool{"store-selected": false},
 		"proxies":      []any{proxy},
 		"proxy-groups": []any{map[string]any{"name": "Personal", "type": "select", "proxies": []string{name}}},
-		"rules":        []string{"NETWORK,UDP,REJECT", "IP-CIDR6,::/0,REJECT,no-resolve", "DST-PORT,53,REJECT", "NETWORK,TCP,Personal", "MATCH,REJECT"},
-		"dns": map[string]any{"enable": true, "ipv6": false, "prefer-h3": false, "use-hosts": false,
-			"use-system-hosts": false, "enhanced-mode": "fake-ip", "fake-ip-range": "198.19.0.1/16",
-			"fake-ip-filter": []string{}, "fallback": []string{}, "nameserver": doh,
-			"default-nameserver": doh, "direct-nameserver": doh, "proxy-server-nameserver": doh},
+		"rules":        rules,
+		"dns":          dns,
 		"tun": map[string]any{"enable": true, "device": adapter, "stack": "gvisor", "strict-route": true,
 			"auto-route": true, "auto-detect-interface": true, "auto-redirect": false, "dns-mode": "hijack",
 			"inet6-address": []string{"fd00:7777::1/126"}, "dns-hijack": []string{"any:53", "tcp://any:53"}},

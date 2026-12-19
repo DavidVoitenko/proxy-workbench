@@ -11,7 +11,7 @@ from .secrets import Endpoint
 from .vpn_exits import Source, VpnError, from_personal
 
 
-def approved_default(raw, *, target):
+def approved_default(raw, *, target, ipv6_tcp=False):
     """Admit only the exact byte format of the reviewed default-route export."""
     try:
         doc = json.loads(
@@ -25,9 +25,11 @@ def approved_default(raw, *, target):
         endpoint = Endpoint("https", proxy["server"], proxy["port"], 4)
         entry = personal.Entry(endpoint, proxy.get("username"), proxy.get("password"))
         access = from_personal(entry, source=Source.OWNER_APPROVED)
-        expected = vpn_core.default_route_document(
-            [access], match[1], target=target
-        ).to_bytes()
+        if type(ipv6_tcp) is not bool:
+            raise ValueError
+        # Matching the administrator's selection proves the file format only.
+        # A file is never a capability measurement for the parsed access.
+        expected = vpn_core._default_bytes([access], match[1], target=target, ipv6_tcp=ipv6_tcp).to_bytes()
         if hmac.compare_digest(expected, raw):
             return access, match[1]
     except (

@@ -495,6 +495,7 @@ def main(argv=None):
                          help='Read up to 256 approved IPv4 service addresses from stdin')
     windows.add_argument('--profile', type=Path, help='Compare the private default-route export with local routes')
     windows.add_argument('--confirm-owner', action='store_true', help='Confirm the profile is your own')
+    windows.add_argument('--confirm-ipv6', action='store_true', help='Require the reviewed IPv6 TCP profile')
     status = commands.add_parser('macos-status', allow_abbrev=False,
                                  help='Read the local tunnel or prepare an administrator command')
     installed = status.add_subparsers(dest='scope').add_parser('installed', allow_abbrev=False)
@@ -503,6 +504,7 @@ def main(argv=None):
         action = controls.add_parser(operation, allow_abbrev=False)
         if operation not in ('pf-status', 'pf-release'):
             action.add_argument('--profile', required=True)
+            action.add_argument('--confirm-ipv6', action='store_true')
         action.add_argument('--team-id', required=True)
         if operation == 'pf-arm':
             action.add_argument('--accept-disconnect', action='store_true', required=True)
@@ -514,6 +516,7 @@ def main(argv=None):
     service.add_argument('--output', type=Path, required=True, help='New approval directory')
     service.add_argument('--arch', choices=('amd64', 'arm64'), required=True)
     service.add_argument('--confirm-owner', action='store_true', required=True)
+    service.add_argument('--confirm-ipv6', action='store_true', help='Require the reviewed IPv6 TCP profile')
     service.add_argument('--confirm', help='Write only the approved digest, without credentials')
     mac = commands.add_parser('macos-service', allow_abbrev=False,
                               help='Check a macOS profile and prepare launchd files. Never installs or starts')
@@ -521,6 +524,8 @@ def main(argv=None):
     mac.add_argument('--data', type=Path, required=True, help='Workbench folder containing the verified Mac core')
     mac.add_argument('--output', type=Path, required=True, help='New folder under a private directory')
     mac.add_argument('--confirm-owner', action='store_true', required=True, help='I control this profile and exit')
+    mac.add_argument('--confirm-ipv6', action='store_true',
+                     help='Require the macOS TCP/IPv6 export via the approved HTTPS proxy. No direct IPv6')
     mac.add_argument('--confirm', help='Write only the reviewed plist and checksum without credentials')
     guard = commands.add_parser('linux-guard', allow_abbrev=False,
                                 help='Review or save a Linux firewall pair for a personal default TUN profile')
@@ -529,6 +534,8 @@ def main(argv=None):
     guard.add_argument('--core-uid', type=int, required=True, help='Dedicated non-root Linux service UID')
     guard.add_argument('--confirm-owner', action='store_true', required=True,
                        help='I control this profile and exit. Installing these rules affects every local user')
+    guard.add_argument('--confirm-ipv6', action='store_true',
+                       help='Require the Linux IPv6 TCP profile reviewed with this HTTPS exit. No direct IPv6')
     guard.add_argument('--systemd', choices=('arm64', 'amd64'),
                        help='Also prepare systemd units for a dedicated Linux UID and GID with the same number')
     guard.add_argument('--always-on', action='store_true',
@@ -596,12 +603,13 @@ def main(argv=None):
         if args.command == 'windows-service':
             from . import vpn_windows_service
             print(json.dumps(vpn_windows_service.prepare(args.profile, args.output, args.arch,
-                             confirm_owner=args.confirm_owner, confirm=args.confirm)))
+                             confirm_owner=args.confirm_owner, confirm=args.confirm, confirm_ipv6=args.confirm_ipv6)))
             return 0
         if args.command == 'macos-service':
             from . import vpn_macos_service
             plan = vpn_macos_service.plan(args.profile, args.output, args.data,
-                                           confirm_owner=args.confirm_owner, confirm=args.confirm)
+                                           confirm_owner=args.confirm_owner, confirm=args.confirm,
+                                           confirm_ipv6=args.confirm_ipv6)
             print(json.dumps(plan))
             return 0
         if args.command == 'linux-guard':
@@ -611,6 +619,7 @@ def main(argv=None):
                                         always_on=args.always_on, confirm_network_loss=args.confirm_network_loss,
                                         home_link=args.home_link, home_address=args.home_address,
                                         home_clients=args.home_client, confirm_home=args.confirm_home,
+                                        confirm_ipv6=args.confirm_ipv6,
                                         resume_on_network_change=args.resume_on_network_change,
                                         pause_on_portal=args.pause_on_portal,
                                         confirm_resume=args.confirm_resume, confirm_home_resume=args.confirm_home_resume)

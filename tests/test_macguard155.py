@@ -12,7 +12,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from proxy_workbench import __main__, desktop_updates_macos, vpn_macos_control as control
-from proxy_workbench import vpn_macos_status as status
+from proxy_workbench import vpn_core, vpn_macos_status as status
+from proxy_workbench.vpn_profile_review import approved_default
 from proxy_workbench.branding import PRODUCT_NAME, PRODUCT_VERSION
 from tests import test_sysvpn201 as installed
 from tests.test_vpn_helper import cargo
@@ -119,9 +120,52 @@ class SignedInstallation(unittest.TestCase):
         self.cli('pf-status')
         self.cli('pf-release', '--accept-direct')
 
+    def ipv6_file(self):
+        # Exercise only the file contract. No capability is inferred from this fixture.
+        access, resolver = approved_default(self.profile.read_bytes(), target='macos')
+        raw = vpn_core._default_bytes([access], resolver, target='macos', ipv6_tcp=True).to_bytes()
+        self.profile.write_bytes(raw)
+        (self.base / 'default.json').write_bytes(raw)
+        return raw
+
+    def test_ipv6_consent_matches_every_profile_operation(self):
+        legacy = self.profile.read_bytes()
+        raw = self.ipv6_file()
+        for action in ('approve-install', 'start', 'status', 'stop', 'pf-arm'):
+            with self.subTest(action=action):
+                self.job = installed.RUNNING if action in ('stop', 'pf-arm') else installed.STOPPED
+                flags = ['--accept-disconnect'] if action == 'pf-arm' else []
+                self.profile.write_bytes(legacy)
+                self.cli(action, *flags, '--confirm-ipv6', error='invalid_default_tun')
+                self.profile.write_bytes(raw + b' ')
+                self.cli(action, *flags, '--confirm-ipv6', error='invalid_default_tun')
+                self.profile.write_bytes(raw)
+                self.cli(action, *flags, error='invalid_default_tun')
+                review = self.cli(action, *flags, '--confirm-ipv6')
+                self.assertEqual(review['ipv6_tcp'], 'via_approved_https')
+                self.assertFalse(review['direct_ipv6'])
+                self.assertEqual(review['udp'], 'blocked_except_intercepted_dns')
+                command = review['administrator_command'].split()
+                self.assertEqual(command[5], hashlib.sha256(raw).hexdigest())
+                self.assertNotIn('--confirm-ipv6', command)
+        self.cli('pf-arm', '--confirm-ipv6', error='disconnect_consent_required')
+        self.cli('status', '--confirm-ipv6', '--confirm-ipv6', error='invalid_arguments')
+        self.cli('pf-status', '--confirm-ipv6', error='invalid_arguments')
+        self.cli('pf-release', '--accept-direct', '--confirm-ipv6', error='invalid_arguments')
+
     @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('cargo'), 'macOS Cargo harness')
     def test_signed_service_lifecycle_and_recovery(self):
+        self.lifecycle(ipv6=False)
+
+    @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('cargo'), 'macOS Cargo harness')
+    def test_ipv6_signed_service_lifecycle_and_recovery(self):
+        self.ipv6_file()
+        self.lifecycle(ipv6=True)
+
+    def lifecycle(self, *, ipv6):
         def save(name, action, *options):
+            if ipv6 and action not in ('pf-status', 'pf-release'):
+                options += ('--confirm-ipv6',)
             report = self.cli(action, *options)
             (self.base / name).write_text(report['administrator_command'])
             return report

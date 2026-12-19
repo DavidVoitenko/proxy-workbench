@@ -42,7 +42,15 @@ preselects it. A change of platform clears consent.
   The server certificate must cover that IP. The file
   `windows-personal-default-tun.yaml` requests strict routing and DNS
   interception on `pwbtun0`. It routes IPv4 TCP through the personal exit.
-  The rules reject ordinary UDP and IPv6 entering the tunnel.
+  By default the rules reject ordinary UDP and IPv6 entering the tunnel.
+- To include IPv6 TCP, select one personal HTTPS proxy with a recent
+  successful HTTPS check that observed both the IPv6 target and IPv6 exit
+  for that same access. Choose the IPv6 TCP option for the default route
+  and confirm it separately when saving. The filename stays the same.
+  The profile enables IPv6 DNS answers and routes TCP to `2000::/3` through
+  the same proxy. It rejects other IPv6 destinations, ordinary UDP and
+  unhandled port 53 traffic. The proxy and DoH server still use IPv4
+  addresses. Changing the saved file cannot substitute for the check.
 - For [selected destinations](vpn-devices.md#save-a-personal-split-tun-profile),
   provide the DNS address to capture, the public IPv4 of your DNS over TLS
   resolver and 1–256 distinct public IPv4 service addresses. Save
@@ -82,19 +90,24 @@ Keep credentials out of the filename and command line.
 proxy-workbench vpn-policy windows-status --profile "C:\Private\windows-personal-default-tun.yaml" --confirm-owner
 ```
 
-This CLI mode accepts only the original Windows default-route export
-(up to 64 KiB). It reconstructs the expected file and checks every byte,
-including the strict routing, DNS interception, IPv6 rejection and proxy
-rules. An edit, a split profile, a link or an inaccessible file fails
-before route inspection. The command cannot establish that the client
-loaded this particular file.
+For the IPv6 TCP export only, append `--confirm-ipv6` to this command.
+Do not pass it for a profile that rejects IPv6, a split check or the
+default check without a file. The choice must match the export exactly.
+
+This CLI mode accepts only an original Windows default-route export
+(up to 64 KiB). It reconstructs the expected file for the chosen mode
+and checks every byte, including strict routing, DNS interception and
+the ordered IPv6 and proxy rules. A mismatched mode, edit, split profile,
+link or inaccessible file fails before route inspection. The command
+cannot establish that the client loaded this file or that the proxy
+can still reach IPv6 destinations.
 
 The report adds the following checks. Each destination is checked twice
 between adapter reads. All rows must match for exit code 0.
 
 | Field | Expected local observation | What to review on a mismatch |
 | --- | --- | --- |
-| `interface`, `ipv4`, `ipv6` | Active TUN and both sample routes selecting it | Competing routes or missing IPv6 capture. The profile requests rejection inside TUN. |
+| `interface`, `ipv4`, `ipv6` | Active TUN and both sample routes selecting it | Competing routes or missing IPv6 capture. Both modes require IPv6 capture. |
 | `proxy` | `other` on a stable, active, non-loopback interface | `review_proxy_route` warns of a possible loop if the proxy itself selects TUN, or loss of the outside path. |
 | `loopback4`, `loopback6` | `loopback` for both local return paths | For `review_loopback`, check whether another interface captures localhost. |
 | `dns`, `dns_routes` | `listed` on TUN and `adapter` for every DNS server listed on active interfaces | For `review_dns_routes`, check for missing TUN DNS or competing resolver paths. |
@@ -166,8 +179,8 @@ before relying on the connection.
 A completed check writes one JSON report to standard output. A rejected
 invocation writes a JSON `error` to standard error with `invalid_arguments`,
 `unsupported_platform`, `invalid_targets` or `invalid_profile`. For
-`invalid_profile`, check the original file, its absolute path and that
-the terminal is running as an ordinary user.
+`invalid_profile`, check the original file, the absolute path and the
+IPv6 choice. Run the command as an ordinary user.
 
 The Desktop view presents the same signals. A route mismatch on a
 split profile is expected for an address outside its approved selection.

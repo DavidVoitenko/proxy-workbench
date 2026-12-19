@@ -34,13 +34,47 @@ Do not start the Workbench interface as root.
    independent of Desktop. Revoke compromised credentials at the provider.
 
 The profile uses [Mihomo TUN](https://wiki.metacubex.one/en/config/inbound/tun/)
-with strict routing. TCP over IPv4 uses the selected HTTPS exit. Inside the
-tunnel, IPv6 and non-DNS UDP including QUIC are rejected. Port 53 is
+with strict routing. TCP over IPv4 uses the selected HTTPS exit. By default
+IPv6 is blocked. Non-DNS UDP including QUIC is rejected in both modes. Port 53 is
 intercepted for DNS. A synthetic address can be returned locally. Actual
 [resolver requests](https://wiki.metacubex.one/en/config/dns/) use DNS over
 HTTPS through the same exit. No direct fallback, public listener or management
 port is configured. A client outside Workbench can override these settings.
 A saved profile alone does not prevent direct connections after a crash.
+
+### Allow IPv6 TCP with a measured personal exit
+
+**After 3.2.0, from source.** Keep IPv6 blocked unless your own HTTPS
+proxy can reach your IPv6 service. The address of the proxy and your
+DNS over HTTPS resolver must still be two different public IPv4 addresses.
+
+1. In **My proxies**, check this access against your own HTTPS IP echo.
+   Use an IPv6 literal or [bind a fixed IPv6 address to the domain](personal-history.md#use-a-fixed-ipv6-address-for-your-https-domain).
+   Enable exit lookup. The server must return its caller's public IPv6
+   address. A separate site result and an unrelated echo are insufficient.
+2. In **VPN setup**, choose only this account. Its **latest** successful
+   check must show both IPv6 destination and IPv6 exit on that access
+   revision, be unambiguous and less than 15 minutes old. Reopen the panel
+   to refresh the list after checking.
+3. Open **Personal TUN for the default route**. Select the destination
+   platform, enter your resolver, then select **Allow IPv6 TCP through this
+   HTTPS proxy**. Confirm trust and check the profile. Read the IPv6 scope
+   before confirming the download. The credentials prompt remains separate.
+   A changed selection or measurement requires another review.
+4. For this export only, add `--confirm-ipv6` to **both** the preview and
+   confirmation of `vpn-policy linux-guard` below. The profile name is
+   unchanged. The command checks the exact file and does not repeat the
+   measurement. The home forwarding mode remains IPv4-only.
+
+This option allows TCP to global IPv6 destinations in `2000::/3` through
+the selected HTTPS proxy. Other IPv6 literals are rejected. The profile
+uses [Mihomo's synthetic IPv6 range](https://wiki.metacubex.one/en/config/dns/#fake-ip-range6)
+for names. A synthetic AAAA answer alone cannot prove which address
+family the proxy uses for a name. Check the peer seen by your service.
+The [route rules](https://wiki.metacubex.one/en/config/rules/) contain
+no direct fallback. The guard still permits the core to reach only the
+approved IPv4 proxy over TCP outside the tunnel. A static export cannot
+observe later changes to your access or measurements.
 
 ## Prepare a reviewed Linux service pair
 
@@ -550,6 +584,36 @@ The guard does not protect against a privileged local process or a
 compromised service account.
 
 ## Verification scope
+
+### A measured IPv6 exit and route recovery
+
+In an isolated Debian ARM64 guest with no external network adapter, the
+personal check connected through an authenticated HTTPS proxy to an
+IPv6 echo with its own TLS certificate. The echo returned the IPv6 peer
+it received. The Desktop owner API then verified and exported the
+default-route profile. Its bytes matched the file used by the installed
+systemd service with Mihomo 1.19.35.
+
+An application with no proxy setting sent TCP over IPv4, over a literal
+IPv6 address and to a name using a synthetic AAAA answer. The controlled
+proxy logged the corresponding CONNECT targets. The IPv6 service verified
+the upstream IPv6 peer and returned a unique marker for each request.
+The DNS TXT check reached the approved DoH endpoint through the same
+proxy. After deliberately taking down the guest tunnel, the supervisor
+recreated it. All three TCP paths and the DNS check worked again.
+
+The control run kept IPv6 disabled. Before and after recovery, the IPv6
+literal was rejected and the AAAA answer was empty. Both runs included
+attempts to reach a private IPv6 address and to send UDP on ports 443
+and 4455. The virtual uplink capture saw no unexpected outbound traffic
+and reported no dropped packets. Both runs ended with a normal Desktop
+stop. These observations cover the isolated guest, synthetic credentials
+and simulated Wi-Fi only.
+
+The [Desktop and handoff tests](../tests/test_tun_ipv6_171.py) also
+cover mismatched families, expired consent, changed measurements and
+the generated profiles for each target system. They do not operate the
+host's network or establish live macOS or Windows routing.
 
 [Network recovery tests](../tests/test_linuxresume202.py) run the CLI
 and its generated supervisor with synthetic links, unit states, rule

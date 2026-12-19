@@ -214,17 +214,21 @@ def _snapshot(targets=None):
 def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
     if args in (['--help'], ['-h']):
-        print('usage: proxy-workbench vpn-policy windows-status [--split-stdin | --profile PATH --confirm-owner]\n'
+        print('usage: proxy-workbench vpn-policy windows-status [--split-stdin | --profile PATH --confirm-owner [--confirm-ipv6]]\n'
               'Check the Windows adapter, IPv4 and IPv6 routes and DNS listing.\n'
               'For split routing, pipe 1 to 256 distinct public IPv4 service addresses, one per line.\n'
               'For your own Windows default-route export, supply its absolute local path and confirm ownership.\n'
+              'Add --confirm-ipv6 only for an export that routes IPv6 TCP through your HTTPS proxy.\n'
               'This also checks the proxy, DNS and loopback routes. No packets are sent.\n'
               'Interface ownership, DNS operation and traffic protection remain unverified.')
         return 0
-    if args[:1] == ['--confirm-owner'] and len(args) == 3:
-        args = args[1:] + args[:1]
-    profile = (len(args) == 3 and args[0] == '--profile' and args[2] == '--confirm-owner'
-               and args[1] and not args[1].startswith('-'))
+    profile = None
+    if '--profile' in args and len(args) in (3, 4):
+        pos = args.index('--profile')
+        flags = sorted(args[:pos] + args[pos+2:])
+        if (pos + 1 < len(args) and not args[pos+1].startswith('-')
+                and flags in (['--confirm-owner'], ['--confirm-ipv6', '--confirm-owner'])):
+            profile = args[pos+1]
     if args not in ([], ['--split-stdin']) and not profile:
         print(json.dumps({'error': 'invalid_arguments'}), file=sys.stderr)
         return 2
@@ -234,7 +238,7 @@ def main(argv=None):
     if profile:
         from . import vpn_windows_profile_status
         try:
-            code, report = vpn_windows_profile_status.check(args[1])
+            code, report = vpn_windows_profile_status.check(profile, confirm_ipv6='--confirm-ipv6' in args)
         except (ValueError, OSError, AttributeError, TypeError, OverflowError, c.ArgumentError):
             print(json.dumps({'error': 'invalid_profile'}), file=sys.stderr)
             return 2

@@ -36,6 +36,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Follow saved diagnoses from a script | [Read HTTPS summaries with watch-jobs](watch-jobs.md#read-saved-private-https-digests) |
 | Bind a personal port to reviewed files | [Check and pin local ProxyBroker filters](proxybroker.md#check-and-pin-local-filters) |
 | Pin a subscription to a checked sing-box version | [Use the local ARM64 core from Desktop](vpn-subscription.md#check-the-installed-sing-box-core-from-desktop) |
+| Route IPv6 TCP through one verified HTTPS exit | [Measurement and consent](vpn-linux-tun.md#allow-ipv6-tcp-with-a-measured-personal-exit) · [Инструкция для трёх систем](vpn-preview.ru.md#когда-можно-включить-tcp-по-ipv6) |
 | After an update | [Start from source](guide.md#start-from-source-after-an-update) · [Check a transferred vault](workspace-transfer.md#check-the-restored-personal-vault) · [Identify the client release](device-bundle.md#compare-selected-bundles-in-desktop) |
 | Review a saved search or outage | [Per-queue results](target-health.md#explain-a-saved-https-queue) · [Time to read a group](api-results-performance.md#polling-recovery-for-several-jobs) · [Replay a HAR series offline](owner-fetch.md#replay-a-whole-series-offline) |
 | Keep one mobile data limit | [Choose USB time and traffic limits](personal-vpn-android.md#mobile-proxy-over-usb) |

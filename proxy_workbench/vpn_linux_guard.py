@@ -10,9 +10,9 @@ from . import corporate_bundle, device_bundle, vpn_distribution
 from .vpn_exits import VpnError
 
 
-def _endpoint(raw):
+def _endpoint(raw, *, ipv6_tcp=False):
     from .vpn_profile_review import approved_default
-    access, _ = approved_default(raw, target='linux')
+    access, _ = approved_default(raw, target='linux', ipv6_tcp=ipv6_tcp)
     return access.entry.endpoint
 
 
@@ -248,9 +248,11 @@ def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None,
          always_on=False, confirm_network_loss=False, home_link=None,
          home_address=None, home_clients=None, confirm_home=False,
          resume_on_network_change=False, confirm_resume=False, confirm_home_resume=False,
-         pause_on_portal=False):
+         pause_on_portal=False, confirm_ipv6=False):
     if confirm_owner is not True:
         raise VpnError('confirmation_required')
+    if type(confirm_ipv6) is not bool or confirm_ipv6 and confirm_home:
+        raise VpnError('invalid_arguments')
     if type(always_on) is not bool or (always_on and systemd is None):
         raise VpnError('invalid_arguments')
     if always_on and confirm_network_loss is not True:
@@ -285,7 +287,7 @@ def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None,
     parent = directory.parent.lstat()
     vpn_distribution._safe(parent, directory=True)
     raw = device_bundle._read(source, 65536)
-    exit_ = _endpoint(raw)
+    exit_ = _endpoint(raw, ipv6_tcp=confirm_ipv6)
     # Derive a stable table name from public routing inputs, never a password.
     tag = hashlib.sha256(f'{uid}/{exit_.authority}'.encode('ascii')).hexdigest()[:20]
     table = 'pwb_' + tag
@@ -309,6 +311,8 @@ def plan(profile, output, uid, *, confirm_owner, confirm=None, systemd=None,
     hashes = {k: hashlib.sha256(v).hexdigest() for k, v in files.items()}
     review = dict(ok=True, scope='linux_local_output_all_users', applied=False, core_uid=uid,
                   table=table, sha256=hashes, blocks_other_uplinks=True, requires_local_console=True)
+    if confirm_ipv6:
+        review.update(ipv6_tcp='via_approved_https', direct_ipv6=False, udp='blocked_except_intercepted_dns')
     if systemd is not None:
         review['systemd'] = systemd
     if always_on:
