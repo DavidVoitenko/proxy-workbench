@@ -8,21 +8,28 @@ import sqlite3
 from . import check_explanation, personal_history, wire_report
 
 
-def _proof(sample, access_id, revision, endpoint, event):
-    """The encrypted file authenticates this record. The digest prevents accidental reassociation."""
-    if (event.status != 'passed' or not event.origin.startswith('https://')
-            or sample.get('ok') is not True or sample.get('outcome') != 'passed'
-            or sample.get('status') != 200 or sample.get('method') != 'GET'
+def verified_reply(sample, endpoint, method):
+    """Match the recorded HTTP request with its completed proxy handshake."""
+    if (not sample or sample.get('ok') is not True or sample.get('outcome') != 'passed'
+            or sample.get('status') != 200 or sample.get('method') != method
             or sample.get('headers_sent') is not True or sample.get('reference_status') not in (None, 'matched')
             or any(key in sample for key in ('error', 'error_code', 'error_stage', 'budget_limited', 'proxy_status'))):
-        return None
+        return False
     scheme = endpoint.partition(':')[0]
     wire = sample.get('wire', {})
     if scheme in ('http', 'https'):
         if wire.get('connect') is not True or wire.get('status') != 200:
-            return None
+            return False
     elif (scheme != 'socks5' or wire.get('selection') != [5, 2] or wire.get('command') != [5, 1]
           or wire.get('reply') != [5, 0]):
+        return False
+    return True
+
+
+def _proof(sample, access_id, revision, endpoint, event):
+    """The encrypted file authenticates this record. The digest prevents accidental reassociation."""
+    if (event.status != 'passed' or not event.origin.startswith('https://')
+            or not verified_reply(sample, endpoint, 'GET')):
         return None
     fields = ['personal-https-1', access_id, revision, endpoint, event, sample]
     return hashlib.sha256(json.dumps(fields, allow_nan=False, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
@@ -38,10 +45,10 @@ def bind(sample, observed, access_id, revision, endpoint, event, target):
         sample['service_tls'] = proof
 
 
-def matches(desk, item):
+def evidence(desk, item):
     """Under the owner's lock. Require a unique latest pass and its unchanged transport evidence."""
     if item['storage'] != 'file' or not item['auth'] or item['status'] != 'passed':
-        return False
+        return None
     try:
         access_id, revision, stamp = item['id'], item['revision'], item['checked_at']
         rows = desk._db['file'].execute("""
@@ -59,13 +66,19 @@ def matches(desk, item):
         (task, raw, events), = rows
         event, = (e for e in personal_history._events(events) if e.at >= stamp)
         if event.at != stamp or event.task != task or event.latency != item['latency_ms']:
-            return False
+            return None
         sample = json.loads(raw, object_pairs_hook=check_explanation._unique_fields)
         proof = sample.pop('service_tls')
         # Reject any contradictory, malformed or unexpected fields, even if a
         # presentation-only reader could salvage a subset of the lesson.
         clean = wire_report.private_sample(sample, item['proxy'].partition(':')[0], 'https')
-        return (type(proof) is str and clean == sample
-                and proof == _proof(sample, access_id, revision, item['proxy'], event))
+        if (type(proof) is str and clean == sample
+                and proof == _proof(sample, access_id, revision, item['proxy'], event)):
+            return task, proof
+        return None
     except (sqlite3.Error, KeyError, TypeError, ValueError, AttributeError, IndexError, RecursionError, OverflowError):
-        return False
+        return None
+
+
+def matches(desk, item):
+    return evidence(desk, item) is not None

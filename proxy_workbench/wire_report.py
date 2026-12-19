@@ -238,7 +238,7 @@ def private_sample(sample, scheme, target_scheme):
     status = sample.get('proxy_status')
     if type(status) is int and 200 <= status <= 599:
         item['proxy_status'] = status
-    if sample.get('method') in ('GET', 'HEAD'):
+    if sample.get('method') in ('GET', 'HEAD', 'POST'):
         item['method'] = sample['method']
         if sample.get('headers_sent') is True:
             item['headers_sent'] = True

@@ -53,7 +53,7 @@ class Migration(unittest.TestCase):
 
         original, _ = release.release_reader()
         self.assertEqual(names(proxybroker_preflight._parser()), names(original))
-        self.assertEqual(names(original) - names(proxybroker._parser()), {'--lvl', '--dnsbl', '--post'})
+        self.assertEqual(names(original) - names(proxybroker._parser()), {'--lvl', '--dnsbl'})
 
     def test_original_options_and_details_for_all_missing_evidence(self):
         args = ['--max-conn', '2', '-t', '3', '--judge', 'https://PRIVATE.invalid',
