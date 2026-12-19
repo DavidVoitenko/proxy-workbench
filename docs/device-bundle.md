@@ -1088,6 +1088,24 @@ configuration, all earlier bundle successes are invalidated. Check the
 overall `code` as well as each bundle's result.
 Workbench never falls back to a snapshot or a replacement server.
 
+### Isolated Linux x86-64 check
+
+An x86-64 Debian 13.8 guest without a physical network adapter used the
+pinned Linux amd64 Mihomo 1.19.35 and sing-box 1.14.9 executables. UID
+1000 ran `device-bundle` with `--require-client-matrix` on one synthetic
+HTTPS input. Each validator ran in a separate user and network namespace.
+Both programs reported the expected version and accepted the profile at
+preview, at the confirmed write, and when reading the manifest again.
+
+A second isolated guest ran the same three commands on `33f6690b`, then
+previewed and confirmed a reissue. All four files in the new bundle
+matched their original bytes. Both clients accepted the profiles at each
+of the five steps, which took 116, 76, 89, 122 and 99 seconds respectively
+under whole-system CPU emulation. The standard CI test commands exceeded
+their subprocess timeouts under emulation. The separate CLI run verifies
+these operations only. Hardware latency, complete CI and external
+connectivity remain outside this check.
+
 ## Reissue several bundles together
 
 Add `--reissue-batch DIRECTORY` to a [batch recheck](#recheck-several-saved-bundles-offline).
