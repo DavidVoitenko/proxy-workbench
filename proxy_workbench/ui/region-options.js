@@ -196,6 +196,9 @@
     };
     subscriptions.append(button('list'));
     if (review.deliveryNotice) subscriptions.append(node('p', 'hint', delivery(review.deliveryNotice)));
+    if (!busy && review.approvedRules?.length) {
+      subscriptions.append(window.pwbRegionalReceipts(review, review.approvedRules));
+    }
     if (!busy && review.following?.length) {
       subscriptions.append(window.pwbRegionalAdvance(review, deviceLabel, fullText, restrictions, ports, protocols));
     }
@@ -260,7 +263,7 @@
     const ticket = ++sequence;
     busy = true;
     review.deliveryNotice = null;
-    if (step === 'list') review.group = review.following = null;
+    if (step === 'list') review.group = review.following = review.approvedRules = null;
     else group.plan = null;
     render();
     try {
@@ -293,7 +296,8 @@
         group.plan = result;
       } else {
         if (!same(ids, result.ids)) return invalidate('changed');
-        review.group = null;
+        review.approvedRules = ids.map(id => group.devices.find(d => d.grant.id === id)).filter(d => mode(d) === 'rules');
+        review.group = review.following = null;
         review.deliveryNotice = 'done';
       }
     } catch {

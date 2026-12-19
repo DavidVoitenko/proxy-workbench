@@ -413,7 +413,8 @@ site rules must have the same sites and actions in the same order.
    To see the latest prepared revision for each link in Desktop, preview
    the country again and select **Choose subscriptions**. You can also
    [apply an installed revision to a group](#compare-and-apply-an-installed-revision)
-   before anyone refreshes.
+   before anyone refreshes. For signed rules,
+   [check direct downloads](#check-downloads-with-signed-rules) for the group.
 
 A matching tag returns an empty `304` only after all checks. A new accepted
 release changes the tag even if profile bytes are identical. An expired,
@@ -470,6 +471,44 @@ automatic update approval still applies on each client request, including
 after cancellation. To end that approval, revoke the link. To decline
 the package itself, cancel **before installation**.
 
+### Check downloads with signed rules
+
+1. After enabling signed rules or applying a revision, select **Check
+   downloads with signed rules**. To return later in the same Desktop session,
+   preview the installed country, click **Choose subscriptions** and select
+   the links under **Compare approved subscriptions**. You can check downloads
+   without applying the revision again. Only selected site-rule subscriptions
+   for that country appear. DNS Lab has its own [group check](#approve-one-dns-revision-for-several-local-subscriptions).
+2. Match each ID ending and format to your selection. The header counts links
+   with a direct request and links with a complete profile sent for the
+   installed revision and current settings. Each link counts at most once.
+   A request in progress, a refusal, an interrupted response or an empty
+   HTTP 304 cannot prove the server sent a complete profile. You can still
+   see the last complete transfer alongside a later attempt. Invitation page
+   checks, startup files, previews and profile assignments do not count.
+3. Refresh the original subscription in the app, then use the same button
+   again. For a paused link, resolve the displayed restriction first. A
+   blocked exit protocol can prevent the entire download. Revoked or expired
+   links no longer count as successful transfers. A new package requires a fresh
+   country preview. Changes to a link’s profile settings require a fresh
+   full download even within the same regional revision.
+
+The report reads local records on demand and never contacts a client or
+publisher. A complete transfer means the server finished writing the HTTP
+200 body. Verify receipt, import and use in the app itself. Closing the session
+clears the records.
+
+**Loopback example.** Three approved links move from DE revision 8 to 9.
+The new rules block site positions 1 and 3, allow only destination port 443
+and require HTTPS exits. Applying the revision shows zero complete transfers.
+Download one activated profile and one local profile, then recheck the
+local link with its current ETag. The report shows two complete transfers
+and two links with direct requests. The local row also shows HTTP 304. Revoking the
+activated link and checking again leaves one complete transfer. Run
+`PROXY_WORKBENCH_TEST_CHROME=1 python -m unittest -v tests.test_region_receipts183`
+with Playwright and Chrome installed to repeat this example using disposable
+links, a temporary signing key and loopback servers.
+
 ### Review from the owner API
 
 Use `/api/personal/vpn-preview` with the authenticated Desktop token.
@@ -518,6 +557,30 @@ request with `action` set to `subscription-region-advance`, `confirm` set to
 `true` and that `preview_sha256`. Check the returned `revision`, selected
 `ids` and the subset `advanced`. On a stale review, read status and compare
 again. A first-time approval proof cannot authorize this action.
+
+For the group download report, use that same review request with
+`action` set to `subscription-region-receipts`. Send only IDs already
+approved for signed site rules for this country and publisher. The read
+requires the current file digest, revision and delivery session. It neither
+advances the group nor issues a profile. Check the returned country,
+revision, digest and publisher fingerprint. Rows in `devices` preserve
+request order and expose only the ID ending (`id_suffix`), format and
+these observations.
+
+- `status` is `ready`, `current`, `paused`, `expired` or `revoked`.
+  `revision` is the link’s regional assignment. A paused link includes a
+  `reason` as in comparison.
+- `result` is `waiting`, `started`, `refused`, `write_failed`, `not_modified`
+  or `sent`. A non-null `attempt` contains the last direct request number
+  and time (`number` and `at`, Unix seconds). Request numbers are per link
+  and can include earlier revisions.
+- Count only non-null `full` entries as complete transfers. Each records the
+  request number and time of the last matching body write. For example,
+  `result` can be `not_modified` with `attempt.number` 3 and `full.number` 2.
+  A 304 alone leaves `full` null. Ended links have no current receipt.
+  Recent ended links can be rechecked while retained in this session’s
+  bounded history. If the selection or package is stale, refresh the list
+  and repeat the review.
 
 For a local package upload, the authenticated `preview` action at
 `/api/region-options` returns `subscription_impact`. Each row includes

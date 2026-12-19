@@ -518,6 +518,8 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 **After 3.2.0, from source.** In **Signed regional presets → Choose subscriptions**, review [allowed exit protocols](region-presets.md#limit-exit-protocols) for each device. One incompatible exit pauses delivery of the whole profile. Reissue and approve an interrupted local link again.
 
+**After 3.2.0, from source.** For [signed subscription rules](vpn-subscription.md#check-downloads-with-signed-rules), choose **Check downloads with signed rules**. Compare requests and complete profile writes for this exact revision. A finished server write cannot confirm that a client applied the profile.
+
 **After 3.2.0, from source.** For subscriptions that follow a signed policy, check [allowed TCP destination ports](region-presets.md#limit-tcp-destination-ports) in the signed file preview in Desktop or with `region-presets update --preview`. An empty list blocks every TCP destination. A later update can only narrow the approved ports.
 
 **After 3.2.0, from source.** After installing a signed regional file, [compare approved subscriptions](vpn-subscription.md#compare-and-apply-an-installed-revision). Review earlier restrictions and DNS for each selected device. If a link is paused, resolve the reason before applying to the group. Closing the review keeps existing permissions for automatic updates.

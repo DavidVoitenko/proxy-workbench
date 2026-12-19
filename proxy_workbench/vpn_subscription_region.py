@@ -387,6 +387,62 @@ def _advance(preview, body, ids, key, pinned, applying):
     return dict(country=country, revision=revision, ids=ids, advanced=[s.grant_id for s, *_ in staged])
 
 
+def _receipts(preview, body, ids, key, pinned):
+    """Read the selected rules approvals under the same locks as comparison.
+
+    The signed revision and the per-link profile revision are different
+    counters. Both must match before a completed write can count.
+    """
+    from .vpn_subscription import _profile_grants, ended_reason
+
+    owner, country = preview.subscriptions, body['country']
+    revision, digest, countries = _installed(owner, key, pinned, observe=False)
+    if (revision, digest) != (body['revision'], body['digest']) or country not in countries:
+        raise VpnError('plan_changed')
+    reports = {k: owner._refresh_reports.get(k) or owner._dns_reports.get(k) for k in ids}
+    if any(not report or report.rules_scope != (country, key) for report in reports.values()):
+        raise VpnError('invalid_request')
+    served = {s.grant_id: s for s in owner._served.values() if s.grant_id in reports}
+    grants = _active_followers(owner, served)
+    available = owner._pool.candidates().identities
+    rows = []
+    for k, report in reports.items():
+        row = dict(id_suffix=k[-8:], format=report.kind, status='paused', reason='access',
+                   revision=None, result='waiting', attempt=None, full=None)
+        rows.append(row)
+        if k not in grants:
+            continue
+        device = served[k]
+        comparison, _ = _comparison(preview, device, grants[k], countries[country], key, pinned,
+                                    revision, digest, available)
+        row.update(status=comparison['status'], reason=comparison.get('reason'), revision=comparison['revision'])
+        status = report.profile_status(device)
+        if report.profile_digest == digest and status['result'] != 'waiting':
+            row['result'] = status['result']
+            row['attempt'] = dict(number=status['number'], at=report.transfers['profile']['at'])
+        if row['status'] == 'current' and status['full']:
+            row['full'] = dict(number=status['full']['number'], at=status['full']['at'])
+
+    # An external grant change or expiry during the review takes precedence.
+    if _installed(owner, key, pinned, observe=False)[:2] != (revision, digest):
+        raise VpnError('plan_changed')
+    current, now, rolled = _profile_grants(owner._store, ids)
+    if rolled or not owner._permits_delivery() or not preview.delivery.matches_revision(body['delivery_revision']):
+        raise VpnError('preview_expired')
+    for k, row in zip(ids, rows):
+        grant = current.get(k)
+        if grant and grant['state'] == 'active' and now < grant['expires_at']:
+            if k not in grants or grant['expires_at'] != grants[k]['expires_at']:
+                raise VpnError('plan_changed')
+            continue
+        end = 'expired' if grant and grant['state'] == 'active' else ended_reason(grant)
+        if end not in ('revoked', 'expired'):
+            raise VpnError('plan_changed')
+        row.update(status=end, reason=None, revision=None, result='waiting', attempt=None, full=None)
+    return dict(country=country, revision=revision, digest=digest, devices=rows,
+                publisher_sha256=hashlib.sha256(bytes.fromhex(key)).hexdigest())
+
+
 def action(preview, body):
     """Authenticated Desktop control. Review and commit exactly one ordered group."""
     applying = body['action'] in ('subscription-region-follow', 'subscription-region-advance')
@@ -415,6 +471,8 @@ def action(preview, body):
             data = owner._desk.path.parent
             key = region_options._publisher(data, body['public_key'])
             pinned = os.path.lexists(data / region_options.PUBLIC_KEY)
+            if body['action'] == 'subscription-region-receipts':
+                return _receipts(preview, body, ids, key, pinned)
             if advancing:
                 return _advance(preview, body, ids, key, pinned, applying)
             country = body['country']
@@ -467,12 +525,15 @@ def action(preview, body):
                 preview.restore.forget_active(device.grant_id)
             else:
                 device.region_updates = rules if details['mode'] == 'rules' else follow
+            if details['mode'] == 'rules':
+                reports = owner._dns_reports if details.get('local') else owner._refresh_reports
+                owner._track(reports, device).rules_scope = (country, key)
             device.refresh = replace(device.refresh, revision=device.refresh.revision + 1)
             device.receipt = device.sealed = None
         return dict(ids=ids, country=country, revision=revision)
 
 
-def render(owner, served, body, publication):
+def render(owner, served, body, publication, direct=None):
     """Rebuild the approved representation on each GET, including conditional reads."""
     follow = served.region_updates
     vpn_subscription_dns.lock_publication(owner._desk, publication, desktop_dns=follow.mode == 'dns')
@@ -489,6 +550,10 @@ def render(owner, served, body, publication):
         if ((served.grant_id in owner._https_only) != (follow.local_protocols is None) or binding or served.binding
                 or not isinstance(body, RestrictedProfile)):
             raise VpnError('not_active')
+        if direct:
+            # Even a rejected narrowing may target a release newer than
+            # the last prepared profile. Never move the full-write receipt.
+            direct.profile_digest = digest
         document = _restrict(body.policy, item, follow.floor)
         rules = item['subscription_rules']
         # Use the approved input schemes before SOCKS5H is serialized as SOCKS5.

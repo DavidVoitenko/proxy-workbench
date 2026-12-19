@@ -70,6 +70,69 @@
           !['mihomo', 'sing-box', 'hiddify-core'].includes(key) || !release(value))) throw new Error();
     return raw;
   }
+  // The owner reads an in-memory snapshot. Never fetch the subscription itself.
+  window.pwbRegionalReceipts = function(review, devices) {
+    const {release} = review;
+    const label = (key, values) => uiLabel('regionDelivery.' + key, values);
+    const refresh = (key, values) => uiLabel('deviceRefresh.' + key, values);
+    const ids = devices.map(d => d.grant.id);
+    const check = button(label('receipts'), read);
+    const result = node('div');
+    const panel = node('div', '', check, result);
+    const valid = event => event && Number.isSafeInteger(event.number) && event.number > 0 &&
+      (event.at === null || Number.isSafeInteger(event.at) && event.at > 0);
+    const when = event => event.at === null ? '' : ' · ' + new Date(event.at * 1000).toLocaleString(lang);
+    function details(row, i) {
+      const ended = ['revoked', 'expired'].includes(row.status);
+      if (row.id_suffix !== ids[i].slice(-8) || row.format !== devices[i].kind ||
+          !ended && (!['ready', 'current', 'paused'].includes(row.status) ||
+            !Number.isSafeInteger(row.revision) || row.revision < 1 || row.revision > release.revision) ||
+          !['waiting', 'started', 'sent', 'refused', 'not_modified', 'write_failed'].includes(row.result) ||
+          (row.result === 'waiting' ? row.attempt !== null : !valid(row.attempt)) ||
+          row.full !== null && (row.status !== 'current' || row.revision !== release.revision ||
+            !valid(row.full) || !row.attempt || row.full.number > row.attempt.number ||
+            (row.full.number === row.attempt.number) !== (row.result === 'sent'))) throw new Error();
+      const line = node('li', '', node('strong', '', row.id_suffix + ' · ' + row.format));
+      if (ended) {
+        line.append(hint(uiLabel('vpn.grant_' + row.status)));
+        return line;
+      }
+      if (row.status === 'paused') {
+        line.append(hint(row.reason.startsWith('core_') ? refresh(row.reason) : label('impact.' + row.reason)));
+      } else {
+        line.append(hint(row.full ? refresh('lastFile') + ' #' + row.full.number + when(row.full) : refresh('noFile')));
+      }
+      if (row.attempt) {
+        const outcome = refresh(row.result === 'not_modified' ? 'noBody' : row.result);
+        line.append(hint(refresh('request', row.attempt) + when(row.attempt) + ' · ' + outcome));
+      } else line.append(hint(refresh('waitNone')));
+      return line;
+    }
+    async function read() {
+      if (!panel.isConnected || check.disabled) return;
+      check.disabled = true;
+      result.replaceChildren(hint(uiLabel('personal.working')));
+      try {
+        const reply = await post({action:'subscription-region-receipts', ids, country:release.country,
+          revision:release.revision, digest:release.digest, public_key:review.key, delivery_revision:review.delivery});
+        if (!panel.isConnected) return;
+        const rows = reply.devices;
+        if (reply.country !== release.country || reply.revision !== release.revision ||
+            reply.digest !== release.digest || reply.publisher_sha256 !== release.publisher ||
+            !Array.isArray(rows) || rows.length !== ids.length) throw new Error();
+        const lines = rows.map(details);
+        result.replaceChildren(node('strong', '', label('receiptCount', {country:release.country,
+          revision:release.revision, count:rows.filter(r => r.full).length, total:rows.length,
+          requested:rows.filter(r => r.attempt).length})),
+          hint(label('receiptScope')), node('ul', '', ...lines));
+      } catch {
+        result.replaceChildren(hint(label('impact.stale')));
+      } finally {
+        check.disabled = false;
+      }
+    }
+    return panel;
+  };
   // Called from the installed country review, separate from first-time opt-in.
   window.pwbRegionalAdvance = function(review, deviceLabel, fullText, restrictions, ports, protocols) {
     const {release, following} = review;
@@ -79,6 +142,13 @@
     const compare = button(label('compare'), () => request());
     const selected = new Set();
     const boxes = [];
+    const receipts = node('div');
+    function updateReceipts() {
+      const rules = following.filter(d => selected.has(d.grant.id) && d.grant.region_updates === 'rules' &&
+        d.grant.region_country === release.country);
+      receipts.replaceChildren();
+      if (rules.length) receipts.append(window.pwbRegionalReceipts(review, rules));
+    }
     for (const device of following) {
       const grant = device.grant;
       const check = checkbox([deviceLabel(device), grant.region_country,
@@ -88,12 +158,13 @@
         else selected.delete(grant.id);
         compare.disabled = !selected.size;
         result.replaceChildren();
+        updateReceipts();
       });
       boxes.push(check.input);
       panel.append(check.label);
     }
     compare.disabled = true;
-    panel.append(compare, result);
+    panel.append(compare, result, receipts);
     function describe(row) {
       const reason = row.reason;
       if (row.status !== 'paused') return label(row.status, {revision:release.revision});
@@ -143,6 +214,7 @@
         body.preview_sha256 = plan.preview_sha256;
       }
       for (const control of [...boxes, compare]) control.disabled = true;
+      receipts.replaceChildren();
       result.replaceChildren(hint(uiLabel('personal.working')));
       try {
         const reply = await post(body);
@@ -153,7 +225,9 @@
               JSON.stringify(reply.advanced) !== JSON.stringify(plan.devices.filter(r => r.status === 'ready')
                 .map(r => r.id))) throw new Error();
           for (const d of devices) d.grant.region_revision = release.revision;
-          panel.replaceChildren(node('strong', '', label('advanced', release)), ...devices.map(d => hint(deviceLabel(d))));
+          updateReceipts();
+          panel.replaceChildren(node('strong', '', label('advanced', release)), ...devices.map(d => hint(deviceLabel(d))),
+            receipts);
           return;
         }
         if (reply.digest !== release.digest || reply.publisher_sha256 !== release.publisher ||
@@ -167,6 +241,7 @@
             reply.devices.some(r => r.status === 'ready') && reply.devices.every(r => r.status !== 'paused')) {
           result.append(button(label('advance', release), () => request(reply)));
         }
+        updateReceipts();
         for (const control of [...boxes, compare]) control.disabled = false;
       } catch {
         panel.replaceChildren(hint(label('impact.stale')));
