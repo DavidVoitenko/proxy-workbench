@@ -4,6 +4,24 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Shared search results, provider trials and portable recovery
+
+- Find addresses that passed every selected service across 2–8 private jobs in Desktop, the API, `watch-jobs` or Python. Read overlapping country and protocol selections together.
+- Compare one fixed sample of 2–5 providers on 2–4 owner-operated services. Each stage needs confirmation. Export anonymized results even after stopping.
+- Continue a manual check while a previous system DNS lookup finishes. Avoid a SQLite conflict between API auditing and the first result of a batch.
+- Compare saved direct responses across failures, distinguish an IPv6 site failure from an exit change and check which local quota would run out first.
+- Import private SIP008 v1 lists, check Mac application rules locally and compare a client's downloaded VPN profile with the last complete transfer.
+- Back up, upgrade, restore and verify a Linux AppImage and its profile from a trusted copy without installing Python.
+
+### Общие результаты поиска, сравнение провайдеров и переносимые копии
+
+- В Desktop, API, `watch-jobs` и Python можно получить адреса, прошедшие каждую из 2–8 выбранных личных проверок. Пакетный поиск учитывает пересечение фильтров стран и протоколов.
+- Серия по 2–4 своим сервисам сравнивает одни и те же записи 2–5 провайдеров. Каждый этап требует подтверждения. Обезличенную выгрузку можно сохранить и при досрочной остановке.
+- Ручная проверка отдаёт незавершённые позиции, пока старый запрос DNS ещё выполняется. Исправлен конфликт SQLite при одновременной записи первого результата и журнала API.
+- По сохранённым данным можно сравнить прямые ответы при повторных отказах, отличить сбой сайта от изменения выхода IPv6 и оценить, какой лимит трафика закончится первым.
+- Для личных узлов доступен импорт SIP008 v1. На Mac можно проверить правила приложений. Файл подписки с устройства можно сверить с последним полностью отправленным профилем.
+- В Linux команды резервирования, обновления, восстановления и сверки AppImage с профилем работают из самой программы без установки Python.
+
 ### Signed searches, recovery and older computers
 
 - Use `signed-find` for a local private API search. Review one service retry with the remaining budget or follow recurring failures in `watch-jobs`.
