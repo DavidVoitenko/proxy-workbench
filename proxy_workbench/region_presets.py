@@ -33,6 +33,8 @@ _MAX_REVISION = 2**53 - 1
 _LIMITS = {'timeout': (1, 60), 'rate': (1, 100), 'workers': (1, 128), 'max_bytes': (1024, 1048576)}
 _FIELDS = {'schema', 'revision', 'issued_at', 'expires_at', 'countries'}
 _LANGUAGES = ('en', 'ru')
+# The signed schema must not expand automatically when a renderer gains a new scheme.
+_EXIT_PROTOCOLS = ('http', 'https', 'socks5', 'socks5h')
 DNS_PROFILE_ID = re.compile(r'[a-z][a-z0-9-]{0,31}')
 
 
@@ -97,7 +99,7 @@ def _validate(payload):
             raise PresetError('invalid_preset')
         if 'subscription_rules' in item:
             rules = item['subscription_rules']
-            if (type(rules) is not dict or rules.keys() - {'allowed_ports'} != {'count', 'block'}
+            if (type(rules) is not dict or rules.keys() - {'allowed_ports', 'allowed_protocols'} != {'count', 'block'}
                     or type(rules['count']) is not int or not 1 <= rules['count'] <= MAX_RULES
                     or type(rules['block']) is not list or len(rules['block']) > rules['count']
                     or any(type(n) is not int or not 1 <= n <= rules['count'] for n in rules['block'])
@@ -108,6 +110,12 @@ def _validate(payload):
 
                 ports = rules['allowed_ports']
                 if type(ports) is not list or not valid_ports(ports):
+                    raise PresetError('invalid_subscription_rules')
+            if 'allowed_protocols' in rules:
+                protocols = rules['allowed_protocols']
+                if (type(protocols) is not list or len(protocols) > len(_EXIT_PROTOCOLS)
+                        or any(type(p) is not str or p not in _EXIT_PROTOCOLS for p in protocols)
+                        or protocols != sorted(set(protocols))):
                     raise PresetError('invalid_subscription_rules')
         if 'asset_mirrors' in item:
             _bucket_sources(item['asset_mirrors'], 'invalid_asset_mirrors')
@@ -463,8 +471,8 @@ def _country_changes(before, after):
 def _relaxes_rules(old, new):
     if new is None or not set(old['block']).issubset(new['block']):
         return True
-    return 'allowed_ports' in old and (
-        'allowed_ports' not in new or not set(new['allowed_ports']).issubset(old['allowed_ports']))
+    return any(field in old and (field not in new or not set(new[field]).issubset(old[field]))
+               for field in ('allowed_ports', 'allowed_protocols'))
 
 
 def _subscription_changes(old, new):
@@ -474,6 +482,8 @@ def _subscription_changes(old, new):
         # Sorted inclusive ranges, including the empty allowlist case.
         bounds = [0, *new['allowed_ports'], 65536]
         result['denied_tcp_ranges'] = [[a + 1, b - 1] for a, b in zip(bounds, bounds[1:]) if b > a + 1]
+    if new is not None and 'allowed_protocols' in new:
+        result['denied_protocols'] = [p for p in _EXIT_PROTOCOLS if p not in new['allowed_protocols']]
     if old is not None:
         result['would_relax'] = _relaxes_rules(old, new)
     return result

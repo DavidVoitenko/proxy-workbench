@@ -361,31 +361,40 @@ Enable VPN preview in Desktop and prepare a separate link for each client.
 
 | Link | What can change | Before you enable updates |
 | --- | --- | --- |
-| Activated HTTPS, full Clash or sing-box profile | Additional site rejections and narrower TCP destination ports | [Limit access to specific sites](#limit-a-device-to-approved-sites), use [HTTPS activation](#refresh-an-activated-device) and agree on the [rule positions](region-presets.md#subscription-restrictions). All selected HTTPS links must have identical ordered rules. |
+| Activated HTTPS, full Clash or sing-box profile | Additional site rejections, narrower TCP destination ports and exit protocols | [Limit access to specific sites](#limit-a-device-to-approved-sites), use [HTTPS activation](#refresh-an-activated-device) and agree on the [rule positions](region-presets.md#subscription-restrictions). All exits must already use HTTPS. |
+| Local Clash or sing-box with a site list | The same restrictions on the existing local profile | Use a signed package with [allowed exit protocols](region-presets.md#limit-exit-protocols) and a local link with approved sites and no regional DNS binding. |
 | Local Clash or sing-box with regional DNS | Measured loopback DoT or DoH service | Complete [DNS measurement and link approval](#approve-one-dns-revision-for-several-local-subscriptions) for the installed revision, including each client's CA decision. |
 
 Use a full profile in a client that retains its rules. A Mihomo provider
 only refreshes exits. Links that have already sent a provider startup file,
 fixed country routes and links pinned to exact profile bytes are excluded.
 Use fresh links for those workflows. Local resolver addresses and CA files
-never go to an HTTPS device.
+never go to an HTTPS device. All links selected together for signed
+site rules must have the same sites and actions in the same order.
 
 1. In the scan form open **Signed regional presets**. Enter the country
    and trusted publisher key or use the configured `region-publisher.pub`.
    [Install or preview the signed package](region-presets.md#import-a-signed-regional-update-in-desktop).
    Check the [TCP destination ports](region-presets.md#limit-tcp-destination-ports)
-   next to the blocked site positions. An empty list blocks all TCP destinations.
+   next to the blocked site positions. An empty port list blocks all TCP
+   destinations. An empty protocol list stops profile delivery entirely.
    Review its warning, validity, revision, publisher fingerprint and file digest.
 2. Select **Choose subscriptions**. Match names, ID endings, formats and
    credential decisions. Select 1–32 intended links. Choose **Review selected
    subscriptions**. Compare the blocked positions against the original site
-   list. For local DNS compare the profile, transport, CA and binding with
-   the Desktop measurement. Changing the selection clears this review.
+   list. Compare **Selected exit protocols** with **Allowed exit protocols**.
+   For example, a local link with both HTTP and HTTPS exits cannot accept
+   an HTTPS-only list. If any exit is excluded, confirmation is unavailable
+   for the selection. No link changes. For local DNS compare the profile,
+   transport, CA and binding with the Desktop measurement. Changing the
+   selection clears this review.
 3. Choose **Enable signed updates** and confirm the group. Cancel to leave
    all links unchanged. The owner action checks the entire group before
    enabling updates. A later invitation or newly issued link needs its own
    approval. To stop updates, **revoke** the link in VPN setup. Removing
-   a signed restriction cannot reopen a site.
+   a signed restriction cannot reopen a site. A local link enrolled in
+   signed rules cannot be restored from an interruption record. Issue a
+   fresh link and review the signed rules again after an interruption.
 4. Before a Desktop installation, choose [Review signed file](region-presets.md#import-a-signed-regional-update-in-desktop)
    to check the impact on all active subscriptions following signed updates.
    The preview compares regional policy only. It cannot confirm delivery,
@@ -412,8 +421,13 @@ missing or altered release, key change, missing country, unsupported rule
 change or missing DNS approval produces an empty `503` without a tag.
 Check the installation and approvals before retrying. While the listener
 is running it refuses earlier observed revisions and other bytes at the
-same revision, even if a newer file disappears. HTTPS rules cannot remove
-a block or widen a port list already accepted for the reviewed group.
+same revision, even if a newer file disappears. Signed rules cannot remove
+a block or widen a port or protocol list accepted for the reviewed group.
+If a new release excludes any selected protocol, the server refuses the
+whole profile with an empty `503`. It keeps the selection and credentials
+unchanged. Even that refused refresh retains the stricter protocol list
+for the group, including devices that skipped the release. A client may
+keep using an earlier download. Remove that copy on the device if needed.
 For these rules, a wildcard `If-None-Match: *` requests a fresh body.
 Only the current ETag can produce a `304`. To change the original
 policy or CA, revoke and issue fresh links. The usual [revocation and
@@ -431,9 +445,9 @@ country to see the affected links. They cannot switch countries.
    have a separate first-time review. Select **Compare approved subscriptions**.
 2. Check each link’s previous revision and the result for this release.
    - **Ready** means this group can adopt the revision when all selected
-     links qualify. HTTPS links show the group’s accepted blocks and the
+     links qualify. Links with signed rules show the group’s accepted blocks and the
      proposed positions in the original site list, numbered from 1. If ports
-     are restricted, compare the current list with the new one. Include
+     or protocols are restricted, compare the current and proposed lists. Include
      every active link in the same group when adding a restriction.
      Separately approved groups can keep their previous settings.
    - **Already on revision** means the link needs no change. This can
@@ -475,7 +489,10 @@ Use the installed country's revision and whole-file SHA-256. An empty
 }
 ```
 
-Check `publisher_sha256` and each entry of `devices`. To approve, repeat
+Check `publisher_sha256` and each entry of `devices`. When the package
+specifies `rules.allowed_protocols`, check it against each link's
+`exit_protocols`. A mismatch returns `can_follow: false`, a paused
+row and no approval digest. To approve a compatible group, repeat
 the request with `action` set to `subscription-region-follow`, add
 `"confirm":true` and copy `preview_sha256` from the review. The proof
 binds the ordered grants, client decisions, revision and file to this
@@ -487,8 +504,11 @@ of a newer file. Check [full writes](#check-which-file-was-sent) separately.
 For links that already follow updates, use the same request shape with
 `action` set to `subscription-region-compare`. Supply the installed release
 and 1–32 distinct, ordered IDs. Each row of `devices` includes the previous
-`revision` and `status` of `ready`, `current` or `paused`. For HTTPS compare
-`accepted` with `rules.block` when present. For DNS compare `profile` and
+`revision` and `status` of `ready`, `current` or `paused`. For signed rules compare
+`accepted` with `rules.block` and `accepted_protocols` with `rules.allowed_protocols`
+when present. A `protocols` refusal means an original exit is excluded.
+A `port_https` refusal means a nonempty destination port list requires all
+exits to use HTTPS. For DNS compare `profile` and
 `transport` with `dns_lab`. A paused row includes `reason`, for example
 `measure` for missing or stale DNS approval, or `group` for an incomplete
 selection that would change shared restrictions.
@@ -508,7 +528,7 @@ required DNS `transport`, or `paused` with a `reason`. The installation
 request uses the returned `preview_sha256`. Repeat the preview on
 `plan_changed`, including after a revocation or a newer group restriction.
 
-Run `python -m unittest -v tests.test_region155 tests.test_region157 tests.test_region163` using the optional
+Run `python -m unittest -v tests.test_region155 tests.test_region157 tests.test_region163 tests.test_region_protocols181` using the optional
 [local client test inputs](#repeat-the-two-client-test). Set
 `PROXY_WORKBENCH_TEST_CHROME=1` for the owner panel. The tests use temporary
 keys, local HTTPS activation and loopback DNS. They exercise explicit

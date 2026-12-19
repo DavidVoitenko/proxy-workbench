@@ -79,11 +79,24 @@
     }
     return values.length ? delivery('ports', {ports:values.join(', ')}) : delivery('noPorts');
   }
-  function changedPorts(change) {
+  function protocols(values, selected = false) {
+    if (values === undefined && !selected) return delivery('anyProtocols');
+    if (!Array.isArray(values) || (selected && !values.length) || !values.every((p, i) =>
+        ['http', 'https', 'socks5', 'socks5h'].includes(p) && (!i || p > values[i - 1]))) {
+      throw new Error('invalid_subscription_rules');
+    }
+    return values.length ? delivery(selected ? 'exitProtocols' : 'protocols',
+      {protocols:values.join(', ').toUpperCase()}) : delivery('noProtocols');
+  }
+  function changedLimits(change) {
     const limits = change.subscription_rules;
-    if (limits?.before?.allowed_ports === undefined && limits?.after?.allowed_ports === undefined) return '';
-    return [limits.before ? ports(limits.before.allowed_ports) : '—',
-      limits.after ? ports(limits.after.allowed_ports) : '—'].join(' → ');
+    const differences = [];
+    for (const [field, format] of [['allowed_ports', ports], ['allowed_protocols', protocols]]) {
+      if (limits?.before?.[field] === undefined && limits?.after?.[field] === undefined) continue;
+      differences.push([limits.before ? format(limits.before[field]) : '—',
+        limits.after ? format(limits.after[field]) : '—'].join(' → '));
+    }
+    return differences.join(' · ');
   }
   function changes(release) {
     const revision = release.previous_revision ?? '—';
@@ -103,7 +116,7 @@
       if (change.dns_lab_changed) list.append(node('li', '', local('dnsChanged')));
       if (change.asset_mirrors_changed) list.append(node('li', '', mirrors('changed')));
       if (change.subscription_rules_changed) {
-        const difference = changedPorts(change);
+        const difference = changedLimits(change);
         list.append(node('li', '', [delivery('changed'), difference].filter(Boolean).join(' ')));
       }
       details.append(node('strong', '', code), list);
@@ -117,9 +130,11 @@
           positions:row.added?.join(', '), transport:row.transport?.toUpperCase()
         });
         list.append(node('li', '', node('strong', '', [row.id_suffix, row.country, row.format,
-          row.mode === 'dns' ? 'DNS Lab' : 'HTTPS', 'r' + row.revision].join(' · ')),
+          row.mode === 'dns' ? 'DNS Lab' : row.local ? delivery('local') : 'HTTPS', 'r' + row.revision].join(' · ')),
           node('p', row.status === 'paused' ? 'text-muted-warn' : '',
-            [description, row.allowed_ports === undefined ? '' : ports(row.allowed_ports)].filter(Boolean).join(' '))));
+            [description, row.allowed_ports === undefined ? '' : ports(row.allowed_ports),
+              row.allowed_protocols === undefined ? '' : protocols(row.allowed_protocols),
+              row.exit_protocols ? protocols(row.exit_protocols, true) : ''].filter(Boolean).join(' '))));
       }
       preview.append(node('h3', '', impactSummary(rows)), node('p', 'hint', delivery('impact.scope')), list);
     }
@@ -133,16 +148,25 @@
       if (!/^[a-f0-9]{8}$/.test(row?.id_suffix) || !/^[A-Z]{2}$/.test(row.country) ||
           !['clash', 'sing-box'].includes(row.format) || !['rules', 'dns'].includes(row.mode) ||
           !Number.isSafeInteger(row.revision) || row.revision < 1) return false;
+      if (row.local !== undefined && (row.local !== true || !row.exit_protocols)) return false;
+      if (row.exit_protocols !== undefined) {
+        if (row.mode !== 'rules') return false;
+        protocols(row.exit_protocols, true);
+      }
       if (row.status === 'paused') return ['access', 'publisher', 'country', 'profile', 'relaxed',
-        'incompatible'].includes(row.reason);
+        'incompatible', 'protocols', 'port_https'].includes(row.reason);
       if (row.reason !== undefined) return false;
       if (row.allowed_ports !== undefined) {
         if (row.mode !== 'rules' || row.status !== 'restrict') return false;
         ports(row.allowed_ports);
       }
+      if (row.allowed_protocols !== undefined) {
+        if (row.mode !== 'rules' || row.status !== 'restrict') return false;
+        protocols(row.allowed_protocols);
+      }
       if (row.mode === 'dns') return row.status === 'measure' && ['dot', 'doh'].includes(row.transport);
       return row.status === 'unchanged' || (row.status === 'restrict' && Array.isArray(row.added) &&
-        (row.added.length > 0 || row.allowed_ports !== undefined) &&
+        (row.added.length > 0 || row.allowed_ports !== undefined || row.allowed_protocols !== undefined) &&
         row.added.every((n, i) => Number.isInteger(n) && n > 0 && n <= 256 &&
           (!i || n > row.added[i - 1])));
     });
@@ -153,9 +177,11 @@
     return code;
   }
   const restrictions = rules => [delivery('rules', {count:rules.count, positions:rules.block.join(', ') || '—'}),
-    ports(rules.allowed_ports)].join(' ');
+    ports(rules.allowed_ports), rules.allowed_protocols === undefined ? '' :
+      protocols(rules.allowed_protocols)].filter(Boolean).join(' ');
+  const mode = device => device.grant.dns_revision ? 'dns' : 'rules';
   const deviceLabel = device => [device.device_name, device.grant.id.slice(-8), device.kind,
-    device.invitation ? 'HTTPS' : 'DNS Lab',
+    device.invitation ? 'HTTPS' : mode(device) === 'dns' ? 'DNS Lab' : delivery('local'),
     uiLabel('deviceRefresh.' + (device.credentials ? 'credentials' : 'pinPublic'))].filter(Boolean).join(' · ');
   function renderSubscriptions() {
     subscriptions.replaceChildren();
@@ -171,7 +197,7 @@
     subscriptions.append(button('list'));
     if (review.deliveryNotice) subscriptions.append(node('p', 'hint', delivery(review.deliveryNotice)));
     if (!busy && review.following?.length) {
-      subscriptions.append(window.pwbRegionalAdvance(review, deviceLabel, fullText, restrictions, ports));
+      subscriptions.append(window.pwbRegionalAdvance(review, deviceLabel, fullText, restrictions, ports, protocols));
     }
     if (!group) return;
     const fieldset = node('fieldset', '', node('legend', '', delivery('review')), node('p', 'hint', delivery('scope')));
@@ -194,12 +220,18 @@
       for (const row of group.plan.devices) {
         const name = deviceLabel(group.devices.find(d => d.grant.id === row.id));
         details.append(node('strong', '', name));
-        if (row.mode === 'rules') details.append(node('p', '', restrictions(row.rules)));
-        else details.append(node('p', '', [row.profile, row.transport.toUpperCase(), row.client_version].filter(Boolean).join(' · ')),
+        if (row.mode === 'rules') {
+          if (row.exit_protocols) details.append(node('p', 'hint', protocols(row.exit_protocols, true)));
+          details.append(node('p', '', restrictions(row.rules)));
+          if (row.reason) details.append(node('p', 'text-muted-warn', delivery('impact.' + row.reason)));
+        } else details.append(node('p', '', [row.profile, row.transport.toUpperCase(), row.client_version].filter(Boolean).join(' · ')),
           node('p', 'hint', uiLabel('dnsGateway.ca'), ' ', fullText(row.ca_sha256)),
           node('p', 'hint', uiLabel('dnsGateway.pin'), ' ', fullText(row.binding_sha256)));
       }
-      details.append(button('follow'));
+      if (group.plan.preview_sha256) {
+        if (group.plan.devices.some(row => row.local)) details.append(node('p', 'hint', delivery('localRecovery')));
+        details.append(button('follow'));
+      }
     }
     fieldset.append(choose, details);
     subscriptions.append(fieldset);
@@ -217,7 +249,8 @@
       payload = {action:'subscription-region-' + step, country:release.country, public_key:review.key,
         revision:release.revision, digest:release.digest, delivery_revision:group.delivery, ids};
       if (step === 'follow') {
-        if (!group.plan || !window.confirm([delivery('confirm', release), delivery('scope'),
+        if (!group.plan?.preview_sha256 || !window.confirm([delivery('confirm', release), delivery('scope'),
+          ...(group.plan.devices.some(row => row.local) ? [delivery('localRecovery')] : []),
           ...new Set(group.plan.devices.filter(d => d.mode === 'rules').map(d => restrictions(d.rules))),
           ...ids.map(id => deviceLabel(group.devices.find(d => d.grant.id === id))), release.digest].join('\n'))) return;
         payload.confirm = true;
@@ -242,16 +275,21 @@
           ['sing-box', 'clash'].includes(d.kind) && (d.invitation ?
             d.invitation === 'claimed' && d.grant.destination_restricted && release.subscription_rules &&
               !d.profile_refresh?.pinned && !d.handoff?.files?.startup?.full && !d.handoff?.files?.page_startup?.full :
-            release.dns_lab && d.grant.dns_revision === release.revision));
+            mode(d) === 'dns' ? release.dns_lab && d.grant.dns_revision === release.revision :
+              d.grant.destination_restricted && release.subscription_rules?.allowed_protocols !== undefined));
         if (devices.length) review.group = {devices, selected:new Set(), delivery:result.delivery.revision};
         else if (!review.following.length) review.deliveryNotice = 'unavailable';
       } else if (result.country !== release.country || result.revision !== release.revision) {
         return invalidate('changed');
       } else if (step === 'review') {
+        const paused = result.devices.some(row => row.status === 'paused');
         if (result.digest !== release.digest || result.publisher_sha256 !== release.publisher ||
-            !same(ids, result.devices.map(d => d.id)) || !/^[0-9a-f]{64}$/.test(result.preview_sha256) ||
+            !same(ids, result.devices.map(d => d.id)) || (paused ?
+              result.can_follow !== false || result.preview_sha256 !== undefined :
+              !/^[0-9a-f]{64}$/.test(result.preview_sha256)) ||
             !result.devices.every(row => group.devices.some(d => row.id === d.grant.id && row.format === d.kind &&
-              row.credentials === d.credentials && row.mode === (d.invitation ? 'rules' : 'dns')))) return invalidate('changed');
+              row.credentials === d.credentials && row.mode === mode(d) &&
+              (row.mode !== 'rules' || (row.local === true) === !d.invitation)))) return invalidate('changed');
         group.plan = result;
       } else {
         if (!same(ids, result.ids)) return invalidate('changed');
@@ -434,7 +472,7 @@
         const prompt = [local('confirm', release)];
         if (release.subscription_impact.length) prompt.push(impactSummary(release.subscription_impact));
         for (const [code, change] of Object.entries(release.changes)) {
-          const difference = changedPorts(change);
+          const difference = changedLimits(change);
           if (difference) prompt.push(code + ' · ' + difference);
         }
         prompt.push('SHA-256 ' + release.digest);

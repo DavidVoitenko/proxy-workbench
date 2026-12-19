@@ -22,7 +22,7 @@ class RestrictedProfile:
 
 @dataclass(repr=False)
 class RuleFloor:
-    """Shared by the original HTTPS group, including devices that skip a refresh."""
+    """Shared by the approved group, including devices that skip a refresh."""
     rules: dict
 
 
@@ -35,10 +35,17 @@ class Follow:
     digest: str
     # None identifies a local grant that already has per-client DNS consent.
     floor: RuleFloor | None
+    # Activated invitations already require HTTPS for every member. A local
+    # rules grant instead binds the source schemes reviewed by its owner.
+    local_protocols: tuple[str, ...] | None = None
 
     @property
     def mode(self):
         return 'dns' if self.floor is None else 'rules'
+
+    @property
+    def exit_protocols(self):
+        return ('https',) if self.local_protocols is None else self.local_protocols
 
 
 def _below_floor(revision, digest, floor):
@@ -89,6 +96,23 @@ def _restrict(document, item, floor=None):
     return dict(schema=1, rules=narrowed)
 
 
+def _local_protocols(owner, device):
+    """Read the exact approved accesses without looking up any login or password."""
+    members = owner._pool._available(set(device.identities))
+    if not members or {k: entry.identity.hex() for k, (entry, _) in members.items()} != device.identities:
+        raise VpnError('selection_changed')
+    return sorted({row['proxy'].partition('://')[0] for _, row in members.values()})
+
+
+def _protocol_problem(rules, protocols):
+    if 'allowed_protocols' in rules and not set(protocols).issubset(rules['allowed_protocols']):
+        return 'protocols'
+    # The existing port matcher and independent byte verifier require HTTPS.
+    if rules.get('allowed_ports') and set(protocols) != {'https'}:
+        return 'port_https'
+    return None
+
+
 def _impact(preview, served, grant, item, key, pinned):
     """Regional changes only. Do not fetch a profile, resolve exits or advance a floor."""
     owner, follow = preview.subscriptions, served.region_updates
@@ -110,7 +134,8 @@ def _impact(preview, served, grant, item, key, pinned):
         if not ref or ref['profile'] != approved.profile:
             return dict(status='paused', reason='profile')
         return dict(status='measure', transport=ref['transport'])
-    if not shared or not preview.share.accepts(served.grant_id) or served.regional_dns or served.binding:
+    if (shared != (follow.local_protocols is None) or shared and not preview.share.accepts(served.grant_id)
+            or served.regional_dns or served.binding):
         return dict(status='paused', reason='access')
     rules, accepted = item.get('subscription_rules'), follow.floor.rules
     try:
@@ -118,10 +143,13 @@ def _impact(preview, served, grant, item, key, pinned):
     except VpnError:
         relaxed = rules and region_presets._relaxes_rules(accepted, rules)
         return dict(status='paused', reason='relaxed' if relaxed else 'incompatible')
+    problem = _protocol_problem(rules, follow.exit_protocols)
+    if problem:
+        return dict(status='paused', reason=problem)
     added = sorted(set(rules['block']).difference(accepted['block']))
-    if rules.get('allowed_ports') != accepted.get('allowed_ports'):
-        return dict(status='restrict', added=added, allowed_ports=rules['allowed_ports'])
-    return dict(status='restrict', added=added) if added else dict(status='unchanged')
+    changed = {field: rules[field] for field in ('allowed_ports', 'allowed_protocols')
+               if rules.get(field) != accepted.get(field)}
+    return dict(status='restrict', added=added, **changed) if added or changed else dict(status='unchanged')
 
 
 @contextmanager
@@ -148,9 +176,14 @@ def package_impact(preview, payload, key, digest, plan):
                         continue
                     follow = served.region_updates
                     item = payload['countries'].get(follow.country)
+                    details = _impact(preview, served, grant, item, key, pinned)
+                    if follow.mode == 'rules' and ('allowed_protocols' in follow.floor.rules
+                                                   or item and 'allowed_protocols' in item.get('subscription_rules', {})):
+                        details['exit_protocols'] = list(follow.exit_protocols)
+                        if follow.local_protocols is not None:
+                            details['local'] = True
                     rows.append(dict(id_suffix=served.grant_id[-8:], format=served.kind, mode=follow.mode,
-                                     country=follow.country, revision=follow.revision,
-                                     **_impact(preview, served, grant, item, key, pinned)))
+                                     country=follow.country, revision=follow.revision, **details))
                     state.append([served.grant_id, served.refresh.revision, grant['expires_at'], grant['renewals'],
                                   follow.digest, follow.floor and follow.floor.rules])
             # A hidden newer release cannot be replaced with a lower revision.
@@ -177,18 +210,32 @@ def _candidate(preview, served, follow, item):
     policy = served.checked_policy(vpn_grants._checked_policy(grant))
     details = dict(id=key, format=served.kind, credentials=served.credentials, revision=served.refresh.revision,
                    expires_at=grant['expires_at'], renewals=grant['renewals'])
-    if key in owner._https_only:
-        report = owner._refresh_reports.get(key)
-        if report is None or not preview.share.accepts(key) or served.regional_dns:
-            raise VpnError('not_active')
-        # A Mihomo provider refreshes exits only. Its startup rules would stay stale.
-        if any(report.transfers.get(k, {}).get('full') for k in ('startup', 'page_startup')):
-            raise VpnError('invalid_kind')
-        owner._shared_members(served)
+    if not served.regional_dns:
+        if key in owner._https_only:
+            report = owner._refresh_reports.get(key)
+            if report is None or not preview.share.accepts(key):
+                raise VpnError('not_active')
+            # A Mihomo provider refreshes exits only. Its startup rules would stay stale.
+            if any(report.transfers.get(k, {}).get('full') for k in ('startup', 'page_startup')):
+                raise VpnError('invalid_kind')
+            owner._shared_members(served)
+            protocols = ['https']
+        else:
+            # Legacy packages cannot enroll a local link in signed site rules.
+            if 'allowed_protocols' not in item.get('subscription_rules', {}):
+                raise VpnError('not_active')
+            protocols = _local_protocols(owner, served)
+            details['local'] = True
         _restrict(policy, item)
-        details.update(mode='rules', rules=item['subscription_rules'])
+        rules = item['subscription_rules']
+        details.update(mode='rules', rules=rules)
+        if 'allowed_protocols' in rules:
+            details['exit_protocols'] = protocols
+            problem = _protocol_problem(rules, protocols)
+            if problem:
+                details.update(status='paused', reason=problem)
     else:
-        if not served.regional_dns:
+        if key in owner._https_only:
             raise VpnError('not_active')
         measured = served.regional_dns.measured
         if ((measured.public_key, measured.country, measured.revision, measured.release_sha256)
@@ -233,6 +280,10 @@ def _comparison(preview, device, grant, item, key, pinned, revision, digest, ava
         row.update(accepted=list(follow.floor.rules['block']), rules=item and item.get('subscription_rules'))
         if 'allowed_ports' in follow.floor.rules:
             row['accepted_ports'] = list(follow.floor.rules['allowed_ports'])
+        if 'allowed_protocols' in follow.floor.rules:
+            row['accepted_protocols'] = list(follow.floor.rules['allowed_protocols'])
+        if 'accepted_protocols' in row or 'allowed_protocols' in (row['rules'] or {}):
+            row['exit_protocols'] = list(follow.exit_protocols)
     elif binding:
         approved = binding.measured
         row.update(profile=approved.profile, transport=approved.transport, client_version=binding.sing_box_version,
@@ -246,12 +297,16 @@ def _comparison(preview, device, grant, item, key, pinned, revision, digest, ava
         return dict(row, status='paused', reason='core_' + device.client.status(device.kind)), None
     if follow.mode == 'rules':
         try:
-            owner._shared_members(device)
+            if follow.local_protocols is None:
+                owner._shared_members(device)
+            elif tuple(_local_protocols(owner, device)) != follow.local_protocols:
+                raise VpnError('selection_changed')
         except VpnError:
             return dict(row, status='paused', reason='access'), None
         row['added'] = impact.get('added', [])
-        if 'allowed_ports' in impact:
-            row['allowed_ports'] = impact['allowed_ports']
+        for field in ('allowed_ports', 'allowed_protocols'):
+            if field in impact:
+                row[field] = impact[field]
     else:
         try:
             binding = _next_dns(owner, binding, revision, digest)
@@ -273,7 +328,7 @@ def _advance(preview, body, ids, key, pinned, applying):
     grants = _active_followers(owner, served)
     if any(k not in grants for k in ids):
         raise VpnError('plan_changed')
-    # A GET shares a monotonic floor with the original HTTPS group. Never
+    # A GET shares a monotonic floor with the original group. Never
     # tighten another active link implicitly during an explicit owner action.
     omitted = [served[k].region_updates.floor for k in grants.keys() - set(ids)]
     available = owner._pool.candidates().identities
@@ -288,7 +343,8 @@ def _advance(preview, body, ids, key, pinned, applying):
         row, binding = _comparison(preview, device, grant, item, key, pinned, revision, digest, available)
         if binding:
             measured = binding.measured
-        if (row.get('added') or 'allowed_ports' in row) and any(follow.floor is floor for floor in omitted):
+        if ((row.get('added') or 'allowed_ports' in row or 'allowed_protocols' in row)
+                and any(follow.floor is floor for floor in omitted)):
             row.update(status='paused', reason='group')
         rows.append(row)
         state.append([grant['expires_at'], grant['renewals'], follow.digest, device.refresh.revision,
@@ -354,8 +410,8 @@ def action(preview, body):
                 or not preview.delivery.matches_revision(body['delivery_revision'])):
             raise VpnError('preview_expired')
         try:
-            local = any(k not in owner._https_only for k in ids)
-            vpn_subscription_dns.lock_publication(owner._desk, publication, desktop_dns=local)
+            dns = any(s.grant_id in ids and s.regional_dns for s in owner._served.values())
+            vpn_subscription_dns.lock_publication(owner._desk, publication, desktop_dns=dns)
             data = owner._desk.path.parent
             key = region_options._publisher(data, body['public_key'])
             pinned = os.path.lexists(data / region_options.PUBLIC_KEY)
@@ -377,6 +433,10 @@ def action(preview, body):
                 raise VpnError('invalid_policy')
             plan = dict(country=country, revision=revision, digest=digest, devices=rows,
                         publisher_sha256=hashlib.sha256(bytes.fromhex(key)).hexdigest())
+            if any(row.get('status') == 'paused' for row in rows):
+                if applying:
+                    raise VpnError('invalid_policy')
+                return dict(plan, can_follow=False)
             scope = json.dumps([body['delivery_revision'], pinned, plan], sort_keys=True, separators=(',', ':'))
             proof = hmac.digest(owner._approval_key, b'region-follow-v1\0' + scope.encode(), 'sha256').hex()
             if applying and (type(body['preview_sha256']) is not str or not body['preview_sha256'].isascii()
@@ -401,7 +461,12 @@ def action(preview, body):
         rules = replace(follow, floor=RuleFloor(item['subscription_rules'])) if policies else None
         for details in rows:
             device = served[details['id']]
-            device.region_updates = rules if details['mode'] == 'rules' else follow
+            if details.get('local'):
+                device.region_updates = replace(rules, local_protocols=tuple(details['exit_protocols']))
+                # The interruption journal has no signed-policy binding.
+                preview.restore.forget_active(device.grant_id)
+            else:
+                device.region_updates = rules if details['mode'] == 'rules' else follow
             device.refresh = replace(device.refresh, revision=device.refresh.revision + 1)
             device.receipt = device.sealed = None
         return dict(ids=ids, country=country, revision=revision)
@@ -421,13 +486,22 @@ def render(owner, served, body, publication):
         binding = _next_dns(owner, binding, revision, digest)
         body = vpn_subscription_dns.render_locked(owner._desk, binding, body, credentials=served.credentials)
     else:
-        if (served.grant_id not in owner._https_only or binding or served.binding
+        if ((served.grant_id in owner._https_only) != (follow.local_protocols is None) or binding or served.binding
                 or not isinstance(body, RestrictedProfile)):
             raise VpnError('not_active')
         document = _restrict(body.policy, item, follow.floor)
-        ports = item['subscription_rules'].get('allowed_ports')
+        rules = item['subscription_rules']
+        # Use the approved input schemes before SOCKS5H is serialized as SOCKS5.
+        # Never filter a mixed selection or accept a renderer's reduced list.
+        exits = tuple(body.exits)
+        protocols = tuple(sorted({e.entry.endpoint.scheme for e in exits}))
+        if protocols != follow.exit_protocols:
+            raise VpnError('selection_changed')
+        if _protocol_problem(rules, protocols):
+            return None, replace(follow, revision=revision, digest=digest), None, item
+        ports = rules.get('allowed_ports')
         options = dict(allowed_ports=tuple(ports)) if ports else {}
-        body = owner._render(body.exits, served.kind, served.credentials, document, **options)
+        body = owner._render(exits, served.kind, served.credentials, document, **options)
         if served.client and served.kind == 'sing-box' and not vpn_devices._structure_ok(
                 json.loads(body), served.client.version):
             raise VpnError('incompatible_target')
@@ -443,6 +517,11 @@ def commit(owner, served, candidate):
         vpn_subscription_dns.check_current(owner._desk, binding.measured)
     else:
         follow.floor.rules = item['subscription_rules']
+        if body is None:
+            # A signed narrowing can stop delivery outright. Preserve that floor
+            # for skipped devices without claiming a profile was prepared.
+            served.receipt = served.sealed = None
+            raise VpnError('invalid_policy')
     if served.region_updates.revision != follow.revision:
         served.refresh = replace(served.refresh, revision=served.refresh.revision + 1)
         served.receipt = served.sealed = None
