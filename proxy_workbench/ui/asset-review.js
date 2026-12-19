@@ -294,10 +294,11 @@
 
   function openMirrors(kind) {
     const sets = kind === 'set';
+    let selected;
     const status = hint(''), output = node('div');
     status.setAttribute('role', 'status');
-    const mirrors = button(text('corePlan'), () => review('plan'));
-    const cache = button(text(kind + 'Cache'), () => review('cache'));
+    const mirrors = button(text('corePlan'), () => review(sets ? 'plan' : 'builds'));
+    const cache = button(text(kind + 'Cache'), () => review('cache', null, selected));
     const controls = [mirrors, cache];
     const original = input('text');
     const issues = {
@@ -306,6 +307,7 @@
       public_key_missing:'coreConfig', invalid_public_key:'coreConfig',
       install_plan_mismatch:kind + 'Stale', changed_file:kind + 'Stale', version_not_newer:'geoFloor',
       core_pin_mismatch:'coreMismatch', platform_mismatch:'coreMismatch', version_mismatch:sets ? 'mismatch' : 'coreMismatch',
+      unsupported_platform:'coreMismatch', invalid_manifest:'coreMismatch', untrusted_version:'coreMismatch',
       archive_mismatch:'coreMismatch', binary_mismatch:'coreMismatch', mihomo_unavailable:'coreMismatch',
       geoip_unavailable:'setIncomplete', source_bundle_unavailable:'setIncomplete', check_bundle_unavailable:'setIncomplete',
       filter_unavailable:'setIncomplete', incomplete_set:'setIncomplete', set_history_mismatch:'setHistory',
@@ -329,13 +331,55 @@
     }
     root.append(status, output);
 
-    async function review(operation, plan) {
+    function proposal(data, request) {
+      const {current, core, choices} = data;
+      const before = current.ok ? text('coreCurrent', current) + ' · ' + current.platform +
+        (current.cpu ? '-' + current.cpu : '') : text(current.code === 'not_installed' ? 'coreMissing' : 'coreBroken');
+      const lines = [before];
+      output.append(hint(before));
+      if (choices) {
+        const select = node('select');
+        if (!core) select.append(new Option(text('coreSelect'), ''));
+        for (const cpu of choices) select.append(new Option(cpu, cpu));
+        select.value = data.cpu || '';
+        select.disabled = !!core && choices.length === 1;
+        select.addEventListener('change', () => {
+          if (revision === request && choices.includes(select.value)) review('builds', null, select.value);
+        });
+        output.append(field('coreBuild', select));
+      }
+      if (!core) {
+        output.append(hint(text('coreNoDefault')));
+        return;
+      }
+      if (current.platform.endsWith('-amd64')) {
+        selected = data.cpu;
+        const switching = current.ok && selected && (current.cpu || 'standard') !== selected;
+        if (choices || switching) {
+          output.append(hint(text('coreBuildHint')));
+          lines.push(text('coreBuildHint'));
+        }
+        if (switching) {
+          output.append(node('p', '', node('strong', '', text('coreSwitch'))));
+          lines.push(text('coreSwitch'));
+        }
+      }
+      const target = 'Mihomo · ' + core.version + ' · ' + core.target;
+      output.append(node('strong', '', target),
+        digest(core.archive + ' · ' + text('bytes', {size:core.archive_size}), core.archive_sha256),
+        digest('Mihomo · ' + text('bytes', core), core.sha256));
+      return [...lines, target, core.archive, 'SHA-256 · ' + core.archive_sha256, 'Mihomo · SHA-256 · ' + core.sha256];
+    }
+
+    async function review(operation, plan, cpu) {
       const request = ++revision;
+      selected = undefined;
       clearTimeout(expiry);
       output.replaceChildren();
       status.textContent = uiLabel('personal.working');
       for (const control of controls) control.disabled = true;
       const payload = {action:kind + '-' + operation};
+      if (cpu) payload.cpu = cpu;
       const restore = operation === 'restore-plan' || operation === 'restore';
       const applying = operation === 'install' || operation === 'restore';
       if (plan) Object.assign(payload, {ticket:plan.ticket, confirm:true});
@@ -355,8 +399,11 @@
             status.textContent = text(restore ? 'setRestored' : 'setDone', data);
             output.append(digest('catalog.json', data.catalog_sha256), hint(text('setUsage')));
           } else {
-            if (!data.applied || data.code !== 'core_installed' || !data.current.ok) fail();
-            status.textContent = text('coreDone', data.current);
+            const {current} = data;
+            const target = current.platform + (current.cpu ? '-' + current.cpu : '');
+            if (!data.applied || data.code !== 'core_installed' || !current.ok ||
+                target !== plan.core.target || current.version !== plan.core.version) fail();
+            status.textContent = text('coreDone', current) + ' · ' + target;
           }
           return;
         }
@@ -365,20 +412,31 @@
           output.append(report(data), hint(text('setUsage')));
           return;
         }
-        const fetch = operation === 'plan';
+        const fetch = ['plan', 'builds', 'catalog'].includes(operation);
         const expected = restore ? 'set_restore_planned' : kind + (fetch ? '_mirrors' : '_planned');
-        if (data.applied || !data.ticket || data.code !== expected) fail();
+        const needsChoice = !sets && fetch && data.choices?.length && !data.core;
+        if (data.applied || (!needsChoice && !data.ticket) || data.code !== expected) fail();
         let message, label;
         if (fetch || !sets) output.append(digest(text('publisher'), data.publisher), digest('catalog.json', data.catalog_sha256));
         if (fetch) {
-          status.textContent = text('coreExpected', data);
+          status.textContent = data.choices ? text('coreBuildsVerified', {version:data.version,
+            expiry:new Date(data.expires_at * 1000).toISOString()}) : text('coreExpected', data);
           for (const source of data.mirrors) {
             const address = hint(source);
             address.style.overflowWrap = 'anywhere';
             output.append(address);
           }
-          message = [text('coreAsk', data), ...data.mirrors, data.catalog_sha256];
-          label = text('coreFetch');
+          const details = [];
+          if (data.catalog_required) {
+            output.append(hint(text('coreCatalogOnly')));
+            details.push(text('coreCatalogOnly'));
+          } else if (!sets) {
+            const lines = proposal(data, request);
+            if (needsChoice) return;
+            details.push(...lines);
+          }
+          message = [text('coreAsk', data), ...details, ...data.mirrors, data.catalog_sha256];
+          label = text(data.catalog_required ? 'coreLoadBuilds' : 'coreFetch');
         } else if (sets) {
           status.textContent = text('setReady', {version:data.version, expiry:new Date(data.expires_at * 1000).toISOString()});
           setSummary(output, data, restore);
@@ -390,25 +448,20 @@
           }
           if (data.set_sha256) message.push('set_sha256', data.set_sha256);
         } else {
-          const {current, core} = data;
           status.textContent = text('coreReady', {version:data.version, offset:data.resume_offset,
             expiry:new Date(data.expires_at * 1000).toISOString()});
-          const before = current.ok ? text('coreCurrent', current) :
-            text(current.code === 'not_installed' ? 'coreMissing' : 'coreBroken');
-          output.append(hint(before), node('strong', '', 'Mihomo · ', core.version, ' · ', core.target),
-            digest(core.archive + ' · ' + text('bytes', {size:core.archive_size}), core.archive_sha256),
-            digest('Mihomo · ' + text('bytes', core), core.sha256));
-          message = [text('coreAskInstall', core), before, core.target, 'SHA-256 · ' + core.sha256];
+          message = [text('coreAskInstall', data.core), ...proposal(data, request), data.catalog_sha256];
           label = text('coreInstall');
         }
         output.append(button(label, () => {
           if (request === revision && confirm(message.join('\n'))) {
-            review(fetch ? 'download' : restore ? 'restore' : 'install', data);
+            review(data.catalog_required ? 'catalog' : fetch ? 'download' : restore ? 'restore' : 'install', data);
           }
         }));
         expiry = setTimeout(() => {
           if (request !== revision) return;
           ++revision;
+          selected = undefined;
           output.replaceChildren();
           status.textContent = text(kind + 'Stale');
         }, data.valid_seconds * 1000);
