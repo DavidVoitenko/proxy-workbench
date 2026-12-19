@@ -304,6 +304,29 @@ and comparisons requiring stored failure details use the full calculation.
 A different fingerprint, an expired observation or wait, or a clock reading
 before the saved interval also requires a fresh calculation.
 
+### Fewer SQLite reads on a changed queue
+
+For a private batch the reader now keeps at most 512 KiB of verdict bytes
+from the current job while checking its fingerprint. On a cache miss the
+same transaction classifies those records without fetching them again by ID.
+A larger job uses the original streaming reader. The temporary records do
+not enter the per-key cache. No client option is required.
+
+[The loopback test](../tests/test_api_digest_batch174.py) uses two jobs
+with six entries each. It counted zero extra verdict reads on the first
+request and after changing a single record. Forcing the streaming path
+required twelve extra reads. The response and ETag matched in both modes.
+
+With the [benchmark](../packaging/benchmark_api_digest.py) below, changing
+all 20 queues took 38.54, 42.91 and 36.78 ms of process CPU in `9a086bda`.
+Using the records from the current transaction took 36.65, 36.36 and
+35.21 ms in the matching runs. The order alternated between versions.
+All six output checksums matched. Small changes did not give a consistent
+additional speedup. At four changed jobs, the three paired CPU times were
+16.07 to 16.17, 17.45 to 19.53 and 16.33 to 15.61 ms. Host load varied.
+These results compare the extra SQLite reads only. The previous comparison
+below measures the effect of introducing the per-job cache.
+
 ### Loopback comparison with `df150144`
 
 One client polled 20 completed private checks with six synthetic entries

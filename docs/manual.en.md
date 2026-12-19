@@ -885,7 +885,7 @@ To read fresh results without starting another check, use [the saved matches end
 
 **After 3.2.0, from source.** To [read the same HTTPS diagnoses from the terminal](watch-jobs.md#read-saved-private-https-digests), run `watch-jobs --job ID --snapshot-digest`. Repeat `--job` for up to 20 IDs. Use `--digest` to follow changes and stop with Ctrl+C.
 
-**After 3.2.0, from source.** For [repeated HTTPS reports](api-results-performance.md#polling-private-https-digests), keep the same set of job IDs and the same key. The API can reuse individual measurements while rechecking access and deadlines on each request. When every queue changes this can add work.
+**After 3.2.0, from source.** For [repeated HTTPS reports](api-results-performance.md#polling-private-https-digests), keep the same set of job IDs and the same key. The API can reuse individual measurements while rechecking access and deadlines on each request. For small queues the reader also avoids a second read of each changed measurement. Comparing all queues still has a cost.
 
 **After 3.2.0, from source.** To [explain up to 20 private HTTPS queues](api.md#explain-saved-private-https-checks) in one request, use `GET /v1/jobs/progress?ids=ID1,ID2&digest=true`. The key must allow job and detailed result reads. A row with status 404 has no visible diagnosis.
 

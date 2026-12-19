@@ -66,6 +66,11 @@ def _rules(directory):
     return rules
 
 
+# Keep a single small job only until this snapshot has classified its
+# observations. Larger queues stay on the streaming reader.
+_PREFETCH_BYTES = 512 * 1024
+
+
 def _fingerprint(conn, scope, config, job, interruption, period, policy):
     """Hash the actual inputs to measure, after the entire queue passed access checks."""
     stamp = hashlib.sha256(json.dumps((scope, config, job.kind, job.state, job.created_at,
@@ -74,7 +79,7 @@ def _fingerprint(conn, scope, config, job, interruption, period, policy):
     # control). Sort only item rowids, then stream one bounded verdict at a
     # time. A correction can leave all item IDs and event sequences intact.
     rows = conn.execute("""
-        SELECT i.endpoint_id,i.state,i.observation_id,i.error_code IS NULL,
+        SELECT i.rowid,i.endpoint_id,i.state,i.observation_id,i.error_code IS NULL,
                o.started_at,o.finished_at,o.access_id,o.access_revision,e.canonical,
                CASE WHEN i.state='done' AND a.mode='none' AND a.secret_ref IS NULL
                          AND length(CAST(o.verdict AS BLOB))<=? THEN CAST(o.verdict AS BLOB) END
@@ -86,16 +91,25 @@ def _fingerprint(conn, scope, config, job, interruption, period, policy):
         WHERE i.rowid IN (SELECT rowid FROM job_item WHERE job_id=?) ORDER BY i.rowid
     """, (quality.VERDICT_LIMIT, job.profile_id, job.profile_revision, job.id))
     positions = {}
+    staged = {}
+    left = _PREFETCH_BYTES
     for pos, row in enumerate(rows, 1):
-        endpoint, state, observation, clean = row[:4]
+        seq, endpoint, state, observation, clean, started, finished, access, revision, canonical = row[:-1]
         raw = row[-1]
         if not clean or not (state == 'pending' and observation is None or state == 'done' and raw):
-            return None, None
-        positions[endpoint] = pos
+            return None, None, None
         stamp.update(repr((*row[:-1], len(raw or b''))).encode())
         if raw:
             stamp.update(raw)
-    return stamp.digest(), positions
+            left -= len(raw)
+        if left < 0 or endpoint in positions:
+            staged = None
+        elif staged is not None:
+            # _private rejects direct controls before this query. Preserve
+            # pending positions and the two empty control fields of _records.
+            staged[seq] = (endpoint, started, canonical, access, revision, raw, None, None, finished)
+        positions[endpoint] = pos
+    return stamp.digest(), positions, staged
 
 
 class _Snapshot:
@@ -146,12 +160,12 @@ class _Snapshot:
                 self.store.job(source)
                 verified.add(source)
         period = history.Period(self.conn, job, config, self.rules)
-        stamp = None
+        stamp = staged = None
         # Partial stops depend on the execution journal, and a search can
         # refer to other queues. Keep those on the full measurement path.
         if (self.candidates is not None and job.kind in ('check', 'recheck')
                 and job.state in ('paused', 'succeeded') and self.store.shareable):
-            stamp, positions = _fingerprint(self.conn, scope, config, job, interruption, period, self.rules.digest)
+            stamp, positions, staged = _fingerprint(self.conn, scope, config, job, interruption, period, self.rules.digest)
             candidate = self.candidates.get(key)
             if stamp is not None and candidate is not None:
                 old, start, end, payload = candidate
@@ -164,7 +178,7 @@ class _Snapshot:
                         period.positions = positions
                     return result, period if times else None
         result, report, observations = digest.measure(
-            self.conn, scope, config, self.now, None, search, period, interruption)
+            self.conn, scope, config, self.now, None, search, period, interruption, staged)
         end = observations.next_change
         # Keep validators stable between actual changes. Clients can count
         # down to an absolute deadline without polling a relative timer.

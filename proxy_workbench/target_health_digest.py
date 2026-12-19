@@ -218,7 +218,7 @@ def read(directory, key, now, *, collection_id=None):
             raise ValueError from None
 
 
-def measure(conn, scope, config, now, keys, search, period, interruption):
+def measure(conn, scope, config, now, keys, search, period, interruption, staged=None):
     """Read the selected queue once within the caller's existing snapshot."""
     health._check_profile(config)
     if (config.get('tls_verified', True) is not True or any(
@@ -226,7 +226,7 @@ def measure(conn, scope, config, now, keys, search, period, interruption):
             for t in config['targets'])):
         raise ValueError
     observations = _Observations(config, now, search, period)
-    report = batch.review(conn, scope, config, now, keys=keys, digest=observations)
+    report = batch.review(conn, scope, config, now, keys=keys, digest=observations, staged=staged)
     if search:
         observations.reused(conn, scope)
     pending, = conn.execute("""SELECT count(*) FROM job_item WHERE job_id=? AND state='pending'

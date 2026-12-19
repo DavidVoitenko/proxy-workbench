@@ -323,8 +323,9 @@ class _Window:
         self.failed_endpoint = self.failed_at = None
 
     def measure(self, conn, position, seq, at, scope, config, now, *, overlap=None, https=None,
-                started=None, follow_up=None, repeated=False):
-        record = history._records(conn, scope, 1, seq=seq).fetchone()
+                started=None, follow_up=None, repeated=False, record=None):
+        if record is None:
+            record = history._records(conn, scope, 1, seq=seq).fetchone()
         windows = (self, overlap) if overlap else (self,)
         for window in windows:
             window.rows += 1
@@ -545,7 +546,7 @@ class _Window:
             self.reasons.add('inconsistent_observations')
 
 
-def _job(conn, scope, config, now, *, follow_up=None):
+def _job(conn, scope, config, now, *, follow_up=None, staged=None):
     """Stream the entire queue. Keep recent details and totals over all windows."""
     health._check_profile(config)
     targets = config['targets']
@@ -605,7 +606,8 @@ def _job(conn, scope, config, now, *, follow_up=None):
             follow_up.add(['duplicate_observation'] * len(targets))
             follow_up.plan.gap(position, 'duplicate_observation')
         window.measure(conn, position, seq, at, scope, config, now, overlap=overlap,
-                       https=https, started=started, repeated=repeated, follow_up=None if duplicate else follow_up)
+                       https=https, started=started, repeated=repeated, follow_up=None if duplicate else follow_up,
+                       record=staged.get(seq) if staged else None)
     if window:
         finish()
     report = dict(version=1, total=total, unavailable=unavailable, untimed=untimed,
@@ -760,10 +762,11 @@ def _queue_stop(conn, scope, config, now, total):
                         f'Pending checks ({pending}) have no verdict. This stop provides no direct comparison.')
 
 
-def review(conn, scope, config, now, *, keys=None, desktop=False, dns=None, period_service=None, digest=None):
+def review(conn, scope, config, now, *, keys=None, desktop=False, dns=None, period_service=None, digest=None,
+           staged=None):
     """Keep the original queue report. Optionally compare earlier complete jobs."""
     follow_up = _FollowUp(config['targets'], now, digest)
-    report, selected = _job(conn, scope, config, now, follow_up=follow_up)
+    report, selected = _job(conn, scope, config, now, follow_up=follow_up, staged=staged)
     records = []
     stop = None
     if not selected:

@@ -12,6 +12,7 @@ import httpx
 
 from proxy_workbench import api_job_digest
 from proxy_workbench import target_health_digest as digest
+from proxy_workbench import target_health_history as history
 from tests import test_api_digest170 as api
 from tests import test_recovery_snapshot167 as recovery
 
@@ -33,6 +34,34 @@ class DigestBatch(unittest.TestCase):
             full = self.get(path)
         self.assertEqual(full.content, reply.content)
         self.assertEqual(full.headers['etag'], reply.headers['etag'])
+
+    def test_prefetched_and_streaming_records_produce_identical_pages(self):
+        ids = [self.complete(), self.complete()]
+        path = self.batch(*ids)
+        now = time.time() + 1
+        self.service.clock = lambda: now
+        with patch.object(history, '_records', wraps=history._records) as fetch:
+            first = self.get(path)
+            self.assertEqual(first.json()['visible'], 2)
+            fetch.assert_not_called()
+            # A change in the middle of the job must be seen even if the
+            # row IDs, event sequence and progress counters have not changed.
+            with self.conn:
+                self.conn.execute("""UPDATE observations SET verdict=json_set(verdict,'$.valid_until',?)
+                                      WHERE rowid IN (SELECT rowid FROM observations WHERE job_id=?
+                                                      ORDER BY rowid LIMIT 1 OFFSET 2)""", (now - 1, ids[1]))
+            reply = self.get(path, tag=first.headers['etag'])
+            self.assertEqual([i['digest']['queue']['confirmed'] for i in reply.json()['items']], [6, 5])
+            fetch.assert_not_called()
+        self.assert_full_scan_equal(path, reply)
+        # A cold read above the memory limit takes the original path.
+        with patch.object(api_job_digest, '_PREFETCH_BYTES', 1), \
+                patch.object(self.service._progress_version, 'digest_batch', return_value={}), \
+                patch.object(history, '_records', wraps=history._records) as fetch:
+            streamed = self.get(path)
+            self.assertEqual(fetch.call_count, 12)
+        self.assertEqual(streamed.content, reply.content)
+        self.assertEqual(streamed.headers['etag'], reply.headers['etag'])
 
     def test_only_changed_job_is_measured_but_all_history_is_current(self):
         older, middle, newest = [self.complete() for _ in range(3)]
