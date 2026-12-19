@@ -51,7 +51,7 @@
       try {
         const remaining = await post(confirmed({action:'label', id:grant.id, name:field.value.trim(), confirm:true}));
         if (current !== generation) return;
-        drawDevices(remaining);
+        drawDevices(remaining, grant.id);
         message.textContent = title('nameSaved');
       } catch (error) {
         if (current === generation) message.textContent =

@@ -355,7 +355,12 @@
       show(device);
       return node('div', '', output, check);
     }
-    function drawDevices(data) {
+    // Keep unsaved owner input only inside this open panel. Status reads can
+    // replace every row on a claim, profile edit or revocation of another link.
+    let deviceEdits = new Map();
+    function drawDevices(data, savedNameId = null) {
+      const previousEdits = deviceEdits;
+      deviceEdits = new Map();
       watched = null;
       checkClients = null;
       devices.replaceChildren(node('h3', '', title('devices')), hint(title('localNote')));
@@ -401,6 +406,17 @@
         name.autocomplete = 'off';
         name.value = device_name || '';
         name.setAttribute('aria-label', title('deviceName') + ' · ' + cut);
+        const prior = previousEdits.get(grant.id);
+        const saved = name.value, minutes = ttl.value;
+        if (prior && grant.id !== savedNameId && prior.saved === saved && prior.name.value !== prior.saved) {
+          name.value = prior.name.value;
+        }
+        if (prior && prior.expiry === grant.expires_at && prior.renewals === grant.renewals &&
+            prior.ttl.value !== prior.minutes) {
+          ttl.value = prior.ttl.value;
+        }
+        // Never carry over direct destinations or approval controls.
+        deviceEdits.set(grant.id, {name, saved, ttl, minutes, expiry:grant.expires_at, renewals:grant.renewals});
         const directField = grant.direct_routed ? node('textarea') : null;
         if (directField) Object.assign(directField, {rows:2, autocomplete:'off', spellcheck:false});
         devices.append(node('div', 'button-row', node('code', '', cut),

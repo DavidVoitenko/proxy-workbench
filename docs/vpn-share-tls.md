@@ -718,6 +718,16 @@ Existing clipboard and app copies remain.
 
 ### Check the connection after activation
 
+**Owner in Desktop, after 3.2.0.** While VPN setup stays open,
+**Check activation** keeps an unsaved device name and a draft number
+of minutes for the same grant, even when a profile update refreshes
+the list. A saved name change elsewhere replaces the old draft. A
+renewal or expiry change resets the minutes. Revocation removes both
+fields. A draft never grants access or saves a change. Use **Save name**
+or **Change lifetime** separately. Direct destinations and approvals
+must be entered again if the list refreshes. Closing or reloading the
+panel clears drafts.
+
 Select the imported profile, connect and return to the invitation page.
 Within one minute of activation, tap **Check connection** each time you
 want a fresh report. The page posts the activated subscription token in

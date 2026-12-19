@@ -146,6 +146,8 @@ class Activation(unittest.TestCase):
         expect(panel).to_contain_text('Waiting for activation')
         edit = panel.locator('input[maxlength="40"]').first
         edit.fill('unsaved')
+        minutes = panel.get_by_label('Minutes from now · ' + key[-8:], exact=True)
+        minutes.fill('47')
         mobile = context.new_page()
         mobile.goto(issued['invitation'])
         with mobile.expect_response('**/claim') as claim:
@@ -182,6 +184,8 @@ class Activation(unittest.TestCase):
         expect(panel).to_contain_text('Settings changed since activation')
         expect(panel).not_to_contain_text('Server sent the full profile')
         expect(edit).to_have_value('unsaved')
+        expect(minutes).to_have_value('47')
+        self.assertFalse(self.devices()[key].get('device_name'))
         self.assertEqual(self.counts(key), (3, 2))
         self.assertFalse(any(value in panel.inner_text() + mobile.content()
                              for value in (proof, 'workspace.inviteProgress.', url.split('/')[-1])))
@@ -189,3 +193,5 @@ class Activation(unittest.TestCase):
         check.click()
         expect(panel).to_contain_text('This link is no longer active')
         expect(panel).not_to_contain_text('The page confirmed profile verification')
+        expect(edit).to_have_count(0)
+        expect(minutes).to_have_count(0)
