@@ -10095,6 +10095,676 @@
         "description": "mutation: Idempotency-Key is required, If-Match or body revision guards concurrent changes"
       }
     },
+    "/v1/jobs/{id}/resume-plan": {
+      "post": {
+        "operationId": "jobs.resume_plan",
+        "summary": "review the unfinished part of a paused signed private search",
+        "tags": [
+          "jobs"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "if": {
+                    "properties": {
+                      "can_resume": {
+                        "const": true
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "plan_id"
+                    ]
+                  },
+                  "else": {
+                    "properties": {
+                      "plan_id": false
+                    }
+                  },
+                  "required": [
+                    "job_id",
+                    "collection_id",
+                    "spent",
+                    "budget_remaining",
+                    "state",
+                    "stop_reason",
+                    "last_seq",
+                    "profile_id",
+                    "profile_revision",
+                    "protocol",
+                    "countries",
+                    "want",
+                    "found_at_pause",
+                    "checked",
+                    "pending",
+                    "pending_positions",
+                    "last_pass",
+                    "reservation",
+                    "conservative",
+                    "budget",
+                    "region",
+                    "as_of",
+                    "expires_at",
+                    "can_resume",
+                    "next_attempt_at"
+                  ],
+                  "properties": {
+                    "job_id": {
+                      "type": "string"
+                    },
+                    "collection_id": {
+                      "type": "string"
+                    },
+                    "spent": {
+                      "type": "object",
+                      "required": [
+                        "requests",
+                        "bytes",
+                        "seconds"
+                      ],
+                      "properties": {
+                        "requests": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "seconds": {
+                          "type": "number",
+                          "minimum": 0
+                        }
+                      }
+                    },
+                    "budget_remaining": {
+                      "type": "object",
+                      "required": [
+                        "requests",
+                        "bytes",
+                        "seconds"
+                      ],
+                      "properties": {
+                        "requests": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "seconds": {
+                          "type": "number",
+                          "minimum": 0
+                        }
+                      }
+                    },
+                    "state": {
+                      "const": "paused"
+                    },
+                    "stop_reason": {
+                      "type": "string"
+                    },
+                    "last_seq": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "profile_id": {
+                      "type": "string"
+                    },
+                    "profile_revision": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "protocol": {
+                      "type": "string"
+                    },
+                    "countries": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "want": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "found_at_pause": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "checked": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "pending": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "pending_positions": {
+                      "type": "array",
+                      "maxItems": 500,
+                      "items": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 500
+                      }
+                    },
+                    "last_pass": {
+                      "type": "object",
+                      "required": [
+                        "requests",
+                        "bytes",
+                        "seconds"
+                      ],
+                      "properties": {
+                        "requests": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "seconds": {
+                          "type": "number",
+                          "minimum": 0
+                        }
+                      }
+                    },
+                    "reservation": {
+                      "type": "object",
+                      "required": [
+                        "requests",
+                        "bytes",
+                        "seconds"
+                      ],
+                      "properties": {
+                        "requests": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "seconds": {
+                          "type": "number",
+                          "minimum": 0
+                        }
+                      }
+                    },
+                    "conservative": {
+                      "type": "boolean"
+                    },
+                    "budget": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "number"
+                      }
+                    },
+                    "region": {
+                      "type": "object",
+                      "required": [
+                        "country",
+                        "revision",
+                        "publisher_sha256",
+                        "release_sha256",
+                        "expires_at",
+                        "options",
+                        "effective",
+                        "warning"
+                      ],
+                      "properties": {
+                        "country": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{2}$"
+                        },
+                        "revision": {
+                          "type": "integer"
+                        },
+                        "publisher_sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        },
+                        "release_sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        },
+                        "expires_at": {
+                          "type": "integer"
+                        },
+                        "options": {
+                          "type": "object",
+                          "required": [
+                            "workers",
+                            "rate",
+                            "timeout",
+                            "max_bytes",
+                            "request_profile"
+                          ],
+                          "properties": {
+                            "workers": {
+                              "type": "integer"
+                            },
+                            "rate": {
+                              "type": "integer"
+                            },
+                            "timeout": {
+                              "type": "number"
+                            },
+                            "max_bytes": {
+                              "type": "integer"
+                            },
+                            "request_profile": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "effective": {
+                          "type": "object",
+                          "required": [
+                            "workers",
+                            "rate",
+                            "timeout",
+                            "max_bytes",
+                            "request_profile"
+                          ],
+                          "properties": {
+                            "workers": {
+                              "type": "integer"
+                            },
+                            "rate": {
+                              "type": "integer"
+                            },
+                            "timeout": {
+                              "type": "number"
+                            },
+                            "max_bytes": {
+                              "type": "integer"
+                            },
+                            "request_profile": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "warning": {
+                          "type": "object",
+                          "required": [
+                            "en",
+                            "ru"
+                          ],
+                          "properties": {
+                            "en": {
+                              "type": "string"
+                            },
+                            "ru": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "as_of": {
+                      "type": "number"
+                    },
+                    "expires_at": {
+                      "type": "number"
+                    },
+                    "can_resume": {
+                      "type": "boolean"
+                    },
+                    "next_attempt_at": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "plan_id": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{48}$"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "description": "Requires the original API key with unchanged grants including jobs.control, jobs.read, jobs.submit and read.results. No new members or budget. A service delay returns no plan_id. Review the signed warning and remaining balance before confirming the single-use preview within 60 seconds"
+      }
+    },
+    "/v1/jobs/{id}/resume-region": {
+      "post": {
+        "operationId": "jobs.resume_region",
+        "summary": "approve one more pass of the same signed private search",
+        "tags": [
+          "jobs"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "description": "one key, one answer; a repeat returns the first one"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "job_id",
+                    "collection_id",
+                    "spent",
+                    "budget_remaining",
+                    "state",
+                    "resume_confirmed",
+                    "approved_seq"
+                  ],
+                  "properties": {
+                    "job_id": {
+                      "type": "string"
+                    },
+                    "collection_id": {
+                      "type": "string"
+                    },
+                    "spent": {
+                      "type": "object",
+                      "required": [
+                        "requests",
+                        "bytes",
+                        "seconds"
+                      ],
+                      "properties": {
+                        "requests": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "seconds": {
+                          "type": "number",
+                          "minimum": 0
+                        }
+                      }
+                    },
+                    "budget_remaining": {
+                      "type": "object",
+                      "required": [
+                        "requests",
+                        "bytes",
+                        "seconds"
+                      ],
+                      "properties": {
+                        "requests": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "seconds": {
+                          "type": "number",
+                          "minimum": 0
+                        }
+                      }
+                    },
+                    "state": {
+                      "const": "queued"
+                    },
+                    "resume_confirmed": {
+                      "const": true
+                    },
+                    "approved_seq": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "plan_id": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{48}$"
+                  },
+                  "last_seq": {
+                    "type": "integer",
+                    "description": "required",
+                    "minimum": 1
+                  },
+                  "confirm_resume": {
+                    "const": true
+                  },
+                  "confirm_region": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "plan_id",
+                  "last_seq",
+                  "confirm_resume",
+                  "confirm_region"
+                ]
+              }
+            }
+          }
+        },
+        "description": "Requires the original API key with unchanged grants including jobs.control, jobs.read, jobs.submit and read.results. No new members or budget. A service delay returns no plan_id. Review the signed warning and remaining balance before confirming the single-use preview within 60 seconds. mutation: Idempotency-Key is required, If-Match or body revision guards concurrent changes"
+      }
+    },
     "/v1/jobs/{id}/resume": {
       "post": {
         "operationId": "jobs.resume",

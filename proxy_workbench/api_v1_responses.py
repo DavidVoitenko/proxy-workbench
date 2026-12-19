@@ -130,7 +130,7 @@ class ResponseMixin:
     def _response(self, route, request, result, principal, extra_headers, query=None):
         from .apiv1 import _redact
         headers = list(extra_headers)
-        if route.operation == 'checks.plan':
+        if route.operation in ('checks.plan', 'jobs.resume_plan', 'jobs.resume_region'):
             headers.append(('Cache-Control', 'no-store'))
         if route.raw_body:
             if not isinstance(result, dict) or 'data' not in result:

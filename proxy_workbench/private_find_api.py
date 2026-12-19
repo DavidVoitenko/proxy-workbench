@@ -153,7 +153,9 @@ def submit(workbench, call, *, service=None):
                     private_find_advance.attach(store, job, marker, spent)
                 else:
                     try:
+                        from . import private_find_resume
                         collection_find.seal_plan(workbench, job, len(selected), started)
+                        private_find_resume.seal(store, job, marker['operator'])
                     except (Refusal, ValueError, jobs.Validation, engine.WorkbenchError):
                         raise private_find_plan._conflict() from None
                 private_find_plan.before_commit(call, workbench, lease, pin)

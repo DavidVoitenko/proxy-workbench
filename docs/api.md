@@ -670,7 +670,9 @@ in the server's data folder. The API accepts only a country and an integer
 revision. It cannot install a file, accept a publisher key or fetch a URL.
 
 Use the same scoped API key with `jobs.submit` and `read.results` for both
-steps. Use your own private collection and a saved HTTPS profile suitable
+steps. To allow [manual continuation after an interruption](#resume-an-interrupted-signed-search),
+include `jobs.read` and `jobs.control` from the start.
+Use your own private collection and a saved HTTPS profile suitable
 for [protected checks](target-health.md#pause-a-private-check-when-connectivity-changes).
 The example selects DE revision 7. The country selects limits only.
 Use `countries` separately to filter members. The protected queue requires
@@ -722,8 +724,68 @@ prevents confirmation (HTTP 409) or pauses subsequent requests. Check
 `GET /v1/jobs/{id}?progress=true` with `jobs.read`. This approval covers one
 queue and one dispatch. Direct submission, `require_robots` and `advance_from`
 are incompatible. Paused or recovered jobs cannot resume or retry through
-the general job controls. Review any service delay and costs already incurred
-before approving a new plan with its own budget.
+the general job controls.
+
+### Resume an interrupted signed search
+
+**After 3.2.0, from source.** Keep the original `job_id` and API key.
+The same key needs unchanged permissions and scope, including `jobs.control`,
+`jobs.read`, `jobs.submit` and `read.results`. Rotation invalidates the
+original approval. Queues created before the server recorded the approving
+operator require a new search.
+
+After a network interruption, a temporary service failure or recovery
+of an interrupted worker, check that the job is `paused`. Review the
+device connection and service availability. The following POST reads
+the original queue without starting checks or selecting any new members.
+
+```sh
+resume_url="$base/jobs/${job_id:?}" &&
+review=$(workbench_api "$resume_url/resume-plan" -H 'Content-Type: application/json' --data '{}') &&
+  printf '%s\n' "$review" | jq 'del(.plan_id)'
+```
+
+- Check `job_id`, collection, profile revision, filters, `stop_reason` and
+  `pending_positions` (one-based positions in the original queue).
+  `found_at_pause` is the recorded count. Use the job's `matches=true`
+  read for current eligibility.
+- Check the signed warning in `region.warning`, publisher and release
+  fingerprints, `region.effective`, `region.expires_at` and the original `budget`.
+- `spent` is the cumulative charge in requests, bytes and seconds.
+  `last_pass` shows the part incurred since the last approval.
+  `reservation` is an additional conservative charge for any unsettled
+  work after a crash. `budget_remaining` already deducts that charge.
+  With an open reservation, elapsed seconds continue to accrue until
+  confirmation. A preview never settles the reservation.
+- If `can_resume` is false, there is no `plan_id`. Wait until
+  `next_attempt_at` and review again. The server never schedules a retry.
+  A delay from another job can also block approval without revealing its details.
+
+Only after reviewing the remaining work, explicitly approve one more
+pass before `expires_at` (at most 60 seconds). This step can start real checks.
+
+```sh
+approval=$(printf '%s\n' "${review:?}" | jq -ec --arg id "${job_id:?}" '
+  select(.job_id == $id and .can_resume == true and .plan_id)
+  | {plan_id,last_seq,confirm_resume:true,confirm_region:true}') &&
+resume_id=$(uuidgen) &&
+workbench_api "$resume_url/resume-region" -H 'Content-Type: application/json' \
+  -H "Idempotency-Key: ${resume_id:?}" --data "${approval:?}" | jq .
+```
+
+HTTP 200 acknowledges the original job as queued and reports the balance
+at confirmation. For a lost response, repeat the same request with the
+same `resume_id`. Even after restart or another pause it returns the first
+receipt and cannot queue more work. Read `GET /v1/jobs/{id}?progress=true`
+for live status. Only pending positions can run. No source collection,
+new queue, replacement key or extra allowance is accepted.
+
+A stale preview, service hold, concurrent job, changed membership of a
+queued entry, changed policy, invalid release or inconsistent ledger can
+cause HTTP 409. Review again once the cause is resolved. A restart before
+confirmation or another interruption requires a fresh preview and a
+separate decision. HTTP 429 from a checked service, a manual pause,
+cancellation, exhausted limits and completed work prevent this continuation.
 
 ### Continue a private search after a short queue
 
@@ -1443,8 +1505,9 @@ false. Omit `want` and private search options for that sweep.
 A [private endpoint search](target-health.md#continue-a-private-search)
 with `private_find: true` and `no_sources: true` uses the same protection
 on its own fixed queue of up to 500 members. The search can reuse fresh
-results and stop at `want` with entries still pending. Resume the same job
-unless it uses [signed limits](#apply-signed-limits-to-one-private-search).
+results and stop at `want` with entries still pending. Resume the same job.
+For signed limits use the [separate review and approval](#resume-an-interrupted-signed-search)
+instead of the general recovery report and controls below.
 Retrying cannot duplicate the interrupted search or reset its limits.
 
 The worker seals the member

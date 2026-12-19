@@ -299,6 +299,12 @@ class Route:
             advance.update(pattern='^job-[0-9a-f]{16}$',
                            description='Last completed private queue. Repeat the original plan options. '
                            'Requires jobs.read, a new preview and confirmation. Shares the original budget.')
+        if self.operation in ('jobs.resume_plan', 'jobs.resume_region'):
+            _resume_schema(out, preview=self.operation == 'jobs.resume_plan')
+            notes.append('Requires the original API key with unchanged grants including jobs.control, jobs.read, '
+                         'jobs.submit and read.results. No new members or budget. '
+                         'A service delay returns no plan_id. Review the signed warning and remaining balance '
+                         'before confirming the single-use preview within 60 seconds')
         if self.mutating:
             notes.append('mutation: Idempotency-Key is required, If-Match or body revision '
                          'guards concurrent changes')
@@ -324,7 +330,7 @@ class Route:
             codes.append('503')
         if self.operation == 'collections.matches_batch':
             codes.extend(('413', '503'))
-        if self.operation == 'checks.plan':
+        if self.operation in ('checks.plan', 'jobs.resume_plan', 'jobs.resume_region'):
             codes = ['400', '401', '403', '404', '409', '413', '429', '503']
         if self.sse:
             return {'200': {'description': 'event stream, text/event-stream'},
@@ -358,6 +364,11 @@ def _signed_limits(schema, response, *, preview):
                      plan_id={'pattern': '^[a-f0-9]{48}$'}, require_robots=False, local_input_ids=False)
         region['required'] = ['private_find', 'no_sources', 'collection_id', 'profile_id', 'profile_revision',
                               'want', 'plan_id', 'confirm_plan', 'confirm_region']
+    result = response['content']['application/json']['schema']
+    result.setdefault('properties', {})['region'] = _region_schema(preview)
+
+
+def _region_schema(preview):
     digest = {'type': 'string', 'pattern': '^[0-9a-f]{64}$'}
     options = {'workers': {'type': 'integer'}, 'rate': {'type': 'integer'}, 'timeout': {'type': 'number'},
                'max_bytes': {'type': 'integer'}, 'request_profile': {'type': 'string'}}
@@ -367,8 +378,38 @@ def _signed_limits(schema, response, *, preview):
     if preview:
         fields.update(effective=limits, warning={'type': 'object', 'required': ['en', 'ru'],
                                                'properties': {'en': {'type': 'string'}, 'ru': {'type': 'string'}}})
-    result = response['content']['application/json']['schema']
-    result.setdefault('properties', {})['region'] = {'type': 'object', 'required': list(fields), 'properties': fields}
+    return {'type': 'object', 'required': list(fields), 'properties': fields}
+
+
+def _resume_schema(out, *, preview):
+    result = out['responses']['200']['content']['application/json']['schema']
+    count = {'type': 'integer', 'minimum': 0}
+    cost = {'type': 'object', 'required': ['requests', 'bytes', 'seconds'],
+            'properties': {'requests': count, 'bytes': count, 'seconds': {'type': 'number', 'minimum': 0}}}
+    fields = {'job_id': {'type': 'string'}, 'collection_id': {'type': 'string'}, 'spent': cost,
+              'budget_remaining': cost}
+    token = {'type': 'string', 'pattern': '^[a-f0-9]{48}$'}
+    if preview:
+        fields.update(state={'const': 'paused'}, stop_reason={'type': 'string'}, last_seq=count,
+                      profile_id={'type': 'string'}, profile_revision=count, protocol={'type': 'string'},
+                      countries={'type': 'array', 'items': {'type': 'string'}}, want=count, found_at_pause=count,
+                      checked=count, pending=count, pending_positions={'type': 'array', 'maxItems': 500,
+                          'items': {'type': 'integer', 'minimum': 1, 'maximum': 500}},
+                      last_pass=cost, reservation=cost, conservative={'type': 'boolean'},
+                      budget={'type': 'object', 'additionalProperties': {'type': 'number'}},
+                      region=_region_schema(True), as_of={'type': 'number'}, expires_at={'type': 'number'},
+                      can_resume={'type': 'boolean'}, next_attempt_at={'type': ['number', 'null']})
+        result['if'] = {'properties': {'can_resume': {'const': True}}}
+        result['then'] = {'required': ['plan_id']}
+        result['else'] = {'properties': {'plan_id': False}}
+    else:
+        request = out['requestBody']['content']['application/json']['schema']
+        request['required'] = list(request['properties'])
+        request['properties'].update(plan_id=token, confirm_resume={'const': True}, confirm_region={'const': True})
+        fields.update(state={'const': 'queued'}, resume_confirmed={'const': True}, approved_seq=count)
+    result.update(required=list(fields), properties=fields)
+    if preview:
+        fields['plan_id'] = token
 
 
 def _path_schema():
@@ -656,6 +697,14 @@ ROUTES = (
                  Field('wait_s', 'float', minimum=0, maximum=PROGRESS_WAIT_MAX)), tags=('jobs',)),
     Route('POST', '/v1/jobs/{id}/pause', 'jobs.pause', 'jobs.control', 'pause a job',
           mutating=True, body=(), tags=('jobs',)),
+    Route('POST', '/v1/jobs/{id}/resume-plan', 'jobs.resume_plan', 'jobs.control',
+          'review the unfinished part of a paused signed private search', tags=('jobs',)),
+    Route('POST', '/v1/jobs/{id}/resume-region', 'jobs.resume_region', 'jobs.control',
+          'approve one more pass of the same signed private search', mutating=True,
+          body=(Field('plan_id', required=True, max_len=48),
+                Field('last_seq', 'int', required=True, minimum=1, strict_integer=True),
+                Field('confirm_resume', 'bool', required=True, allow_bool_strings=False),
+                Field('confirm_region', 'bool', required=True, allow_bool_strings=False)), tags=('jobs',)),
     Route('POST', '/v1/jobs/{id}/resume', 'jobs.resume', 'jobs.control',
           'resume a job without widening its scope', mutating=True, body=(), tags=('jobs',)),
     Route('POST', '/v1/jobs/{id}/cancel', 'jobs.cancel', 'jobs.control', 'cancel a job',
