@@ -991,6 +991,8 @@ To read fresh results without starting another check, use [the saved matches end
 
 **After 3.2.0, from source.** If a write failure pauses a check with `E_DATA_WRITE`, review [saved results and remaining limits](outage-retry.md#confirm-once-and-follow-the-result) before resuming. Requests already sent still count.
 
+**After 3.2.0, from source.** In **My proxies**, if a manual check stops during a DNS lookup, [continue the unfinished entries](personal-check-performance.md#continue-while-an-earlier-dns-lookup-is-still-running) once any service delay has elapsed. A late DNS answer cannot change saved results or start a connection.
+
 **After 3.2.0, from source.** For [a private check with an exact request limit](outage-retry.md#confirm-once-and-follow-the-result), read `passed` and `progress.unfinished` alongside the job state. A completed queue can consume the last request and still have zero working entries.
 
 **After 3.2.0, from source.** In [`stage-inputs`](api.md#stage-files-from-the-terminal), repeat `--input FILE` in order. Check the offline preview, then use `--confirm SHA256 --resume FILE` to prepare the list on the loopback API. After a lost reply, repeat the same command with the same checkpoint. Submit the returned IDs separately when ready.

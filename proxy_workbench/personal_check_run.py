@@ -459,7 +459,7 @@ class PersonalChecksMixin:
                         self.progress['error'] = pause
                         if limiter.backoff.get('next_attempt_at'):
                             self.progress['retry_at'] = limiter.backoff['next_attempt_at']
-                    if status in ('target_unavailable', 'network_down', 'network_uncertain'):
+                    if status in ('target_unavailable', 'network_down', 'network_uncertain', 'unavailable'):
                         self.progress['error'] = status
                         if status == 'network_down' and limiter.backoff.get('local_resource'):
                             self.progress['local_resource'] = limiter.backoff['local_resource']
@@ -506,7 +506,12 @@ class PersonalChecksMixin:
                     record(rows)
 
         async with asyncio.TaskGroup() as group:
-            workers = [group.create_task(consume()) for _ in range(min(queue.workers, len(items)))]
+            # Only these tasks and their shared lookups inherit manual DNS.
+            token = personal_check.manual_dns.set(queue.remaining is not None and queue.scheduled is None)
+            try:
+                workers = [group.create_task(consume()) for _ in range(min(queue.workers, len(items)))]
+            finally:
+                personal_check.manual_dns.reset(token)
             while workers:
                 if self.stop.is_set():
                     for task in workers:
