@@ -296,21 +296,69 @@ def _sing_box_node(row, names):
     return _validated_node(kind, host, str(port), sni, credential, method, user_id)
 
 
+def _single_record(values):
+    if type(values) is not list or len(values) != 1 or type(values[0]) is not dict:
+        raise ValueError
+    return values[0]
+
+
+def _xray_node(row, names):
+    """One explicit TCP/TLS endpoint and credential, with no core defaults or overrides."""
+    _check_label(row, 'tag', names)
+    if row.keys() != {'protocol', 'settings', 'streamSettings'}:
+        raise ValueError
+    kind, settings, stream = row['protocol'], row['settings'], row['streamSettings']
+    if (kind not in ('vless', 'vmess', 'trojan') or type(settings) is not dict
+            or type(stream) is not dict or stream.keys() != {'network', 'security', 'tlsSettings'}
+            or stream['network'] != 'tcp' or stream['security'] != 'tls'):
+        raise ValueError
+    tls = stream['tlsSettings']
+    if (type(tls) is not dict or tls.keys() - {'serverName', 'allowInsecure'}
+            or tls.get('allowInsecure', False) is not False):
+        raise ValueError
+
+    key = 'servers' if kind == 'trojan' else 'vnext'
+    if settings.keys() != {key}:
+        raise ValueError
+    server = _single_record(settings[key])
+    host, port = server.pop('address'), server.pop('port')
+    if type(port) is not int:
+        raise ValueError
+    if kind == 'trojan':
+        credential = server.pop('password')
+    else:
+        user = _single_record(server.pop('users'))
+        credential = user.pop('id')
+        if kind == 'vmess':
+            alter_id = user.pop('alterId')
+            if type(alter_id) is not int or alter_id != 0 or user.pop('security') != 'auto':
+                raise ValueError
+        elif user.pop('encryption') != 'none':
+            raise ValueError
+        if user:
+            raise ValueError
+    if server:
+        raise ValueError
+    return _validated_node(kind, host, str(port), tls['serverName'], credential, None, None)
+
+
 def _structured_nodes(text):
     if text.lstrip().startswith('{'):
         document = json.loads(text, object_pairs_hook=unique_fields)
     else:
         from . import _node_yaml
         document = _node_yaml.loads(text, max_bytes=wireguard_profile.MAX_CONF_BYTES, max_nodes=MAX_NODES)
-    if type(document) is not dict:
+    if type(document) is not dict or len(document) != 1:
         raise ValueError
-    if document.keys() == {'proxies'}:
-        rows, decode = document['proxies'], _clash_node
-    elif document.keys() == {'outbounds'}:
-        rows, decode = document['outbounds'], _sing_box_node
+    (key, rows), = document.items()
+    if type(rows) is not list or not 1 <= len(rows) <= MAX_NODES or type(rows[0]) is not dict:
+        raise ValueError
+    if key == 'proxies':
+        decode = _clash_node
+    elif key == 'outbounds':
+        # Select one schema for the entire file. No per-row fallback or mixed dialects.
+        decode = _xray_node if 'protocol' in rows[0] else _sing_box_node
     else:
-        raise ValueError
-    if type(rows) is not list or not 1 <= len(rows) <= MAX_NODES:
         raise ValueError
     names = set()
     return tuple(decode(row, names) for row in rows)
