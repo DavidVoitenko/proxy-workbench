@@ -48,8 +48,16 @@ class _Part:
 
 def _parser():
     parser = watch._Parser(prog='proxy-workbench stage-inputs', description=__doc__, allow_abbrev=False)
-    parser.add_argument('--input', dest='inputs', metavar='FILE', action='append', required=True,
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--input', dest='inputs', metavar='FILE', action='append',
                         help='owned UTF-8 TXT list, repeat in order (at most 128 parts total)')
+    source.add_argument('--run-budget', metavar='JOB',
+                        help='read one staged run balance from the loopback API without resuming')
+    reserve = parser.add_mutually_exclusive_group()
+    reserve.add_argument('--retry-parts', type=int, metavar='N',
+                         help='plan N retries of the largest canonical part for a future run')
+    reserve.add_argument('--retry-bytes', type=int, metavar='N',
+                         help='plan exactly N extra collection bytes for a future run')
     parser.add_argument('--collection', required=True, metavar='ID', help='private collection on the local API')
     parser.add_argument('--api-port', type=int, default=8765, help='port on 127.0.0.1 (default 8765)')
     parser.add_argument('--chunk-kib', type=int, default=1024, help='split after 64–2048 KiB at a line end')
@@ -112,9 +120,7 @@ def _content(raw, first, private):
 
 
 def _plan(options, confirmed=()):
-    _require(apiv1.ID_PATTERN.fullmatch(options.collection) and options.collection not in ('.', '..')
-             and 1 <= options.api_port <= 65535 and 64 <= options.chunk_kib <= 2048
-             and 1 <= len(options.inputs) <= _MAX_PARTS, 'invalid_arguments')
+    _require(64 <= options.chunk_kib <= 2048 and 1 <= len(options.inputs) <= _MAX_PARTS, 'invalid_arguments')
     chunk = options.chunk_kib * 1024
     parts, files = [], []
     total = lines = 0
@@ -192,7 +198,11 @@ def _restore(saved, key, digest):
     mac = state.pop('mac', None)
     _require(isinstance(mac, str) and _SHA.fullmatch(mac)
              and hmac.compare_digest(mac, _signature(key, state)), 'invalid_resume')
-    _require(set(state) - {'confirmed'} == {'schema', 'approval', 'nonce', 'ids', 'pending'}
+    if 'reserve' in state:
+        reserve = state['reserve']
+        _require(isinstance(reserve, dict) and set(reserve) in ({'parts'}, {'bytes'})
+                 and all(watch._number(n) for n in reserve.values()), 'invalid_resume')
+    _require(set(state) - {'confirmed', 'reserve'} == {'schema', 'approval', 'nonce', 'ids', 'pending'}
              and state['schema'] == _SCHEMA and state['approval'] == digest
              and type(state['nonce']) is str and re.fullmatch('[0-9a-f]{32}', state['nonce']), 'invalid_resume')
     ids, pending = state['ids'], state['pending']
@@ -280,11 +290,89 @@ async def _stage(options, parts, preview, state, save, key):
     return dict(preview, state='staged', local_input_ids=ids)
 
 
+def _retry_plan(parts, preview, reserve):
+    # A local transaction never spans a part. Base the allowance on the
+    # canonical bytes the worker will see, including the final newline.
+    if reserve is None:
+        return
+    largest = max(part.size for part in parts)
+    extra = reserve['parts'] * largest if 'parts' in reserve else reserve['bytes']
+    limit = preview['input_bytes'] + extra
+    _require(0 <= extra and limit < 2**53, 'invalid_arguments')
+    preview['retry_plan'] = dict(largest_part_bytes=largest, retry_parts=reserve.get('parts'),
+                                 reserve_bytes=extra, collect_budget=dict(max_bytes=limit))
+
+
+def _balance(detail, job, collection):
+    """Only combine the public counters from a single job snapshot."""
+    _require(detail.get('id') == job and detail.get('kind') == 'run'
+             and detail.get('collection_id') == collection and 'staged' in detail, 'job_unavailable')
+    counts = watch._counts(detail)
+    staged = counts['staged']
+    eta = detail.get('eta')
+    _require(isinstance(eta, dict) and eta.get('state') == counts['state'])
+    forecast = watch._forecast(eta, staged)
+    scope, spent = detail.get('scope'), detail.get('collect')
+    _require(isinstance(scope, dict) and isinstance(spent, dict)
+             and scope.get('collection_id') == collection and isinstance(scope.get('filters'), dict))
+    filters = scope['filters']
+    budget = filters.get('collect_budget')
+    _require(isinstance(budget, dict) and watch._number(filters.get('inputs_total'))
+             and filters['inputs_total'] == staged['inputs_total'])
+    saved, unread = staged['bytes_saved'], staged['bytes_remaining']
+    charged = spent.get('bytes') if spent else 0
+    _require(watch._number(charged) and charged >= saved)
+    for field in ('inputs_total', 'inputs_done'):
+        if field in spent:
+            _require(watch._number(spent[field]) and spent[field] == staged[field])
+    cap = budget.get('max_bytes')
+    left = forecast['staged']['budget_bytes_remaining']
+    shortfall = forecast['staged']['budget_shortfall_bytes']
+    balance = spent.get('budget_remaining', {})
+    _require(isinstance(balance, dict))
+    if 'bytes' in balance:
+        _require(watch._number(balance['bytes']) and balance['bytes'] == left)
+    if 'max_bytes' in budget:
+        _require(watch._number(cap) and cap > 0 and left == cap - charged
+                 and shortfall == max(0, unread - left))
+    else:
+        _require(left is None and shortfall is None)
+    answer = dict(job_id=job, state=counts['state'], input_bytes=staged['bytes_total'],
+                  bytes_saved=saved, bytes_remaining=unread, charged_bytes=charged,
+                  extra_charged_bytes=charged - saved, max_bytes=cap, required_max_bytes=charged + unread,
+                  budget_bytes_remaining=left, budget_shortfall_bytes=shortfall,
+                  reserve_bytes_remaining=None if left is None else max(0, left - unread))
+    if counts['state'] == 'paused' and not shortfall:
+        answer['resume_request'] = dict(method='POST', path=f'/v1/jobs/{job}/resume', body={})
+    return answer
+
+
+async def _run_budget(options):
+    key = watch._api_key()
+    async with watch._api_client(options.api_port, key, 0) as client:
+        reader = watch._Reader(client, requests=1, budget=watch._BODY, retries=0)
+        data, _ = await reader.get('jobs/' + options.run_budget, dict(progress='true', eta='true'))
+    return _balance(watch._decode(data), options.run_budget, options.collection)
+
+
 def prepare(options):
+    _require(apiv1.ID_PATTERN.fullmatch(options.collection) and options.collection not in ('.', '..')
+             and 1 <= options.api_port <= 65535, 'invalid_arguments')
+    reserve = None
+    if options.retry_parts is not None:
+        reserve = dict(parts=options.retry_parts)
+    elif options.retry_bytes is not None:
+        reserve = dict(bytes=options.retry_bytes)
+    if options.run_budget is not None:
+        _require(_JOB.fullmatch(options.run_budget) and reserve is None and not options.status
+                 and options.resume is None and options.confirm is None and not options.allow_private_endpoints
+                 and options.chunk_kib == 1024, 'invalid_arguments')
+        return asyncio.run(_run_budget(options))
     _require((options.confirm is None) == (options.resume is None), 'invalid_arguments')
     if options.confirm is None:
         _require(not options.status, 'invalid_arguments')
-        _, preview = _plan(options)
+        parts, preview = _plan(options)
+        _retry_plan(parts, preview, reserve)
         return dict(preview, state='preview')
     key = watch._api_key()
     resume = _local(options.resume)
@@ -303,6 +391,14 @@ def prepare(options):
         done = len(state['ids'])
         remaining = len(parts) - done
         _require(remaining >= 0 and (remaining > 0 or state['pending'] is None), 'invalid_resume')
+        # An allowance is advice for a separate submission. Keep it out
+        # of the upload approval and idempotency key, but sign the choice.
+        _retry_plan(parts, preview, reserve or state.get('reserve'))
+        if reserve is not None and reserve != state.get('reserve'):
+            _require(not options.status, 'invalid_arguments')
+            state['reserve'] = reserve
+            if saved is not None:
+                save(dict(state, mac=_signature(key, state)))
         if options.status:
             return dict(preview, state='incomplete' if remaining else 'staged',
                         acknowledged_parts=done, remaining_parts=remaining, pending_reply=state['pending'] is not None)

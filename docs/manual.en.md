@@ -919,6 +919,8 @@ To read fresh results without starting another check, use [the saved matches end
 
 **After 3.2.0, from source.** If several [staged TXT lists overlap](run-stream-recovery.md#если-списки-пересекаются), resume the original job. The worker keeps distinct saved addresses across committed batches. After an interrupted database transaction check the remaining byte budget before continuing.
 
+**After 3.2.0, from source.** For prepared TXT inputs, [allow for a repeated read](stage-inputs.md#allow-for-a-rolled-back-batch) with `--retry-parts 1` before creating a job. After an interruption check `stage-inputs --collection ID --run-budget JOB`. This shows the actual balance and any shortage. It cannot change the approved limit.
+
 **After 3.2.0, from source.** In [`stage-inputs`](api.md#stage-files-from-the-terminal), repeat `--input FILE` in order. Check the offline preview, then use `--confirm SHA256 --resume FILE` to prepare the list on the loopback API. After a lost reply, repeat the same command with the same checkpoint. Submit the returned IDs separately when ready.
 
 **After 3.2.0, from source.** To [compare progress](run-stream-recovery.md#проверка-прогресса-в-desktop), open **Pools and schedules → Jobs and their progress**, check **Compare** on 2–8 runs on the same page, then click **Compare forecasts**. Click again to refresh. **Progress** on one run shows the saved TXT position and any byte shortfall.
