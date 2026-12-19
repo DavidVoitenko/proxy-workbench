@@ -612,7 +612,8 @@ class JobRunner:
             ON i.state IN ('done','unreachable') AND o.id=i.observation_id AND o.endpoint_id=i.endpoint_id
                AND o.profile_id=? AND o.profile_revision=? AND (o.job_id=i.job_id OR ?)
                AND EXISTS (SELECT 1 FROM membership WHERE collection_id=? AND endpoint_id=i.endpoint_id)
-            WHERE i.job_id=?""", (job.profile_id, job.profile_revision, job.scope.filters.get('reuse_fresh', True),
+            WHERE i.job_id=?""", (job.profile_id, job.profile_revision,
+                                  job.scope.filters.get('reuse_fresh', job.kind == 'run'),
                                   job.collection_id, job.id)).fetchone()
         return total == measured == checked
 
@@ -904,6 +905,22 @@ class JobRunner:
         quarantine = {}
         ready = True
 
+        def private_queue_complete(saved, request_cap):
+            # The transport gate closes at the ceiling even when it refused
+            # no work. Only a fixed private queue with its own committed
+            # verdict for every item can settle that stop as complete.
+            if (job.kind not in ('check', 'recheck') or private_find or filters.get('want')
+                    or filters.get('reuse_fresh') or 'schedule_id' in filters
+                    or (sample and not filters.get('outage_parent'))):
+                return False
+            if (type(request_cap) is not int or request_cap <= 0 or saved.get('requests') != request_cap
+                    or saved.get('active_requests') != 0 or saved.get('incomplete_probes')
+                    or saved.get('job_item_failures') or saved.get('error')):
+                return False
+            from . import run_inputs
+            return (run_inputs.private(workbench.conn, job.collection_id)
+                    and self._all_checks_saved(job, workbench.conn, saved, limits))
+
         def save_cost(counters):
             counters.update(quarantine)
             if recovery:
@@ -1044,6 +1061,11 @@ class JobRunner:
                             state[field] = previous_cost[field]
                     if type(previous_cost.get('min_success')) in (int, float):
                         state['min_success'] = previous_cost['min_success']
+                    # A pause can land between the last batch commit and
+                    # the terminal event. Settle it without starting a scan.
+                    if limits.get('max_requests') == 0 and private_queue_complete(
+                            previous_cost, job.scope.budgets.get('max_requests')):
+                        state.update(state='complete', stop_reason='complete', active_requests=0)
                     if interleaved and source_cost:
                         # The last allowed check can be interrupted while
                         # another list commits. Recover and seal the same
@@ -1175,6 +1197,9 @@ class JobRunner:
                 else:
                     with _batch_checkpoints(workbench.conn, store, job.id, 'execution') as save_batch:
                         asyncio.run(self._controlled(workbench, job, scanner(workbench.conn, config, **kwargs)))
+                    if (state.get('stop_reason') == 'E_LIMIT_BUDGET'
+                            and private_queue_complete(state, limits.get('max_requests'))):
+                        state.update(state='complete', stop_reason='complete')
                     # Here the staged inputs were verified and the queue sealed
                     # before scanning. Keep a real shortfall or a service hold,
                     # even if it coincides with the last allowed request.

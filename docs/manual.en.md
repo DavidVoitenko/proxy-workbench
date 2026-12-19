@@ -969,6 +969,8 @@ To read fresh results without starting another check, use [the saved matches end
 
 **After 3.2.0, from source.** After a shared refusal on a service you operate, [review a retry in the local API](outage-retry.md#retry-from-the-local-api). Use `outage-retry-plan` to inspect the exact entries and remaining limits. Confirm once with `outage-retry` and preserve the idempotency key for a lost reply.
 
+**After 3.2.0, from source.** For [a private check with an exact request limit](outage-retry.md#confirm-once-and-follow-the-result), read `passed` and `progress.unfinished` alongside the job state. A completed queue can consume the last request and still have zero working entries.
+
 **After 3.2.0, from source.** In [`stage-inputs`](api.md#stage-files-from-the-terminal), repeat `--input FILE` in order. Check the offline preview, then use `--confirm SHA256 --resume FILE` to prepare the list on the loopback API. After a lost reply, repeat the same command with the same checkpoint. Submit the returned IDs separately when ready.
 
 **After 3.2.0, from source.** To [compare progress](run-stream-recovery.md#проверка-прогресса-в-desktop), open **Pools and schedules → Jobs and their progress**, check **Compare** on 2–8 runs on the same page, then click **Compare forecasts**. Click again to refresh. **Progress** on one run shows the saved TXT position and any byte shortfall.
