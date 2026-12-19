@@ -27,6 +27,42 @@ While jobs run, the reader polls `GET /v1/jobs/{id}?progress=true`. Reads start 
 
 These figures describe local processing of synthetic jobs. They cannot establish a long-term memory bound or predict network performance. For HTTP reader load across changing publications see [API soak](api-soak.md). For a comparison of sequential and overlapping checks use [the overlap benchmark](../packaging/benchmark_run_overlap.py).
 
+## Concurrent API audit and measurement writes
+
+A separate ten-minute run on macOS ARM64 used `b4ac073e`, including the
+[writer change](outage-retry.md#confirm-once-and-follow-the-result).
+This run used the actual HTTP listener, key manager, audit log and
+background worker on one temporary database. The test service and the
+two private addresses used [synthetic replies](../tests/test_api_outage_retry.py).
+The offline guard recorded no external attempts. Other work was running
+on the same computer.
+
+One HTTP client submitted a check or recheck at intervals of at least
+330 ms, waiting for the current job to stop before the next submission.
+A second reader polled the latest job's progress at intervals of at least
+300 ms. The caller set the request limit to two except on every fourth
+job, where it allowed only one. Every third job included one HTTP 503
+in the two configured service responses. The observation counts and
+pass counts were compared to the requests actually made by each job.
+
+| Local operation | Count | Median, ms | p95, ms | Maximum, ms |
+| --- | ---: | ---: | ---: | ---: |
+| Submit over HTTP | 1,788 | 22.44 | 34.74 | 155.65 |
+| Read progress over HTTP | 1,958 | 19.17 | 27.50 | 154.82 |
+| Submit to observed terminal state | 1,788 | 57.12 | 94.91 | 250.44 |
+
+The worker completed 1,341 queues. Exactly 447 jobs returned partial
+results at the one-request limit. No job paused unexpectedly. All 894
+checks and 894 rechecks had an audit entry. All 3,129 measurements
+matched the expected job and endpoint, and 2,682 passed. No endpoint
+was contacted twice within a job. SQLite foreign key and quick checks
+passed. Sampled resident memory peaked at 68.66 MiB. The medians for the
+second and final fifths were 51.03 and 50.61 MiB.
+
+The terminal-state measurement includes polling by the driver. This
+workload measures local queue persistence and status reads using
+synthetic responses. It provides no latency estimate for a provider.
+
 ## After the private queue updates
 
 At `813dffb2`, `python -B packaging/benchmark_run_load.py --seconds 600`
