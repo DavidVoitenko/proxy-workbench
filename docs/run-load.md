@@ -27,6 +27,23 @@ While jobs run, the reader polls `GET /v1/jobs/{id}?progress=true`. Reads start 
 
 These figures describe local processing of synthetic jobs. They cannot establish a long-term memory bound or predict network performance. For HTTP reader load across changing publications see [API soak](api-soak.md). For a comparison of sequential and overlapping checks use [the overlap benchmark](../packaging/benchmark_run_overlap.py).
 
+## After the private queue updates
+
+At `813dffb2`, `python -B packaging/benchmark_run_load.py --seconds 600`
+ran alongside [the read API workload](api-soak.md#concurrent-read-and-job-workload-after-320)
+on macOS ARM64. The worker saved 5,376 synthetic observations from
+768 submissions in 600.28 seconds. In every job, a check started before
+the slow input replied and the reader observed the growing queue.
+
+All 384 full runs succeeded. All 384 runs with intentionally insufficient
+budgets stopped as partial. Queue depth peaked at two and returned to zero.
+Of 1,930 progress reads, 1,162 occurred during execution. Median, p95 and
+maximum progress times were 1.17, 2.07 and 88.49 ms. Submission times were
+2.39, 4.72 and 51.82 ms respectively. Peak sampled RSS was 82.66 MiB.
+Median RSS increased from 46.27 MiB in the second fifth to 47.08 MiB
+in the final fifth. There were no recorded errors or attempted external
+connections. The worker stopped and the temporary workspace was removed.
+
 ## Two inputs under load
 
 While the [read API was switching publications](api-soak.md#publication-changes-alongside-a-growing-queue),

@@ -4,6 +4,24 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Signed searches, recovery and older computers
+
+- Use `signed-find` for a local private API search. Review one service retry with the remaining budget or follow recurring failures in `watch-jobs`.
+- Choose a protocol or a rare country in large and sparse collections. Read long histories faster with `--stable-only`. Plan for a rolled-back TXT batch with `stage-inputs --retry-parts`.
+- Compare a failed private HTTPS service directly from Desktop only after approval. Reopen a recorded result without repeating the request. Verify a selected database restore after an interrupted confirmation.
+- Check an approved HTTPS POST locally in ProxyBroker. For one encrypted account, `post-check` requires its own separate approval before sending an empty POST to your test service.
+- Choose an optional x86-64-v1 Mihomo core with `vpn --cpu compatible`, including offline delivery and separate service approvals. Limit client verification memory with `--client-cache-mib`.
+- Narrow exit protocols with signed regional rules and review completed profile writes. Read a USB modem group's usage and interruptions offline.
+
+### Подписанный поиск, восстановление и старые компьютеры
+
+- Команда `signed-find` работает с личным поиском через локальный API. По сбоям сервисов можно согласовать повтор в пределах остатка бюджета или проследить повторные ошибки в `watch-jobs`.
+- Ускорен отбор по протоколу и редкой стране в больших и небольших коллекциях, а также чтение длинной истории через `--stable-only`. Для отката партии TXT можно заранее рассчитать запас через `stage-inputs --retry-parts`.
+- В Desktop по явному подтверждению доступна прямая проверка одного своего HTTPS-сервиса. Потерянный результат можно прочитать без повторного запроса. Для уже восстановленной базы доступна сверка с выбранной копией.
+- ProxyBroker читает подтверждение ранее выполненного HTTPS POST. Для отдельной записи файлового хранилища команда `post-check` отправляет пустой POST на свой тестовый сервис только после отдельного согласия.
+- Команда `vpn --cpu compatible` устанавливает вариант Mihomo для x86-64-v1. Поддержаны офлайн-доставка и отдельное одобрение для служб. Память проверки клиентских файлов ограничивается через `--client-cache-mib`.
+- В региональных правилах можно сузить список протоколов выходов и проверить отправки профилей. Журнал группы USB-модемов позволяет разобрать расход и обрывы офлайн.
+
 ### Search recovery and private checks
 
 - Preview and resume one private API search with signed limits. Review the original queue, charges and remaining budget after a lost connection.

@@ -771,6 +771,22 @@ blocked. Stopping the tunnel left the guard active until its separate
 local stop. The test did not cover a physical ISP, real credentials or
 a Windows or macOS tunnel.
 
+#### Retest on x86-64 without AVX2
+
+In a separate Debian 13.8 guest, QEMU exposed a Nehalem CPU with
+SSE4.2 and no AVX or AVX2. At `34ae2844` the generated Linux service
+files selected the [compatible core](#older-x86-64-linux-hosts).
+The installed service file matched the executable digest from the
+release manifest. The guest had no external network adapter.
+
+With IPv6 TCP enabled, the active supervisor replaced the core twice,
+first after a process kill and then after the TUN interface went down.
+The original guard stayed active. The same IPv4 and IPv6 TCP checks
+and fresh DoH queries passed at all three stages. Direct TCP was blocked
+before startup and after shutdown. The virtual uplink capture counted
+399 packets, no capture drops and no unexpected outbound packet. These
+observations are limited to that guest and its synthetic test network.
+
 ### Five consecutive core crashes on a protected gateway
 
 The [crash probe](../packaging/vm_lab/kill_switch.py) ran in a diskless

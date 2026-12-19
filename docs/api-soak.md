@@ -10,6 +10,28 @@ The script generates two local snapshots of synthetic records, starts the servic
 
 The exit code is nonzero for invalid responses, unexpected loads, attempted external connections, a server that did not stop, or a sampled memory peak above the configured budget. Sampling can miss transient peaks. A five-minute run does not establish a long-term memory bound. These measurements cover local reads. They do not predict the response time of a remote provider or a check over the internet.
 
+## Concurrent read and job workload after 3.2.0
+
+Revision `813dffb2` ran the same two [ten-minute commands](#publication-changes-alongside-a-growing-queue)
+together on macOS ARM64. Four loopback clients read synthetic rankings
+of 30,000 rows as the current pointer changed every ten seconds.
+The other workload [ran 768 combined jobs](run-load.md#after-the-private-queue-updates).
+Both offline guards reported zero external connection attempts.
+
+| Read window | Requests | Median, ms | p95, ms | Maximum, ms |
+| --- | ---: | ---: | ---: | ---: |
+| Entire run | 9,337 | 1.49 | 3.88 | 955.94 |
+| During a new load | 124 | 134.66 | 215.60 | 444.18 |
+| Other reads | 9,213 | 1.48 | 3.26 | 955.94 |
+
+All responses were HTTP 200 and passed the content checks. The reader
+performed 60 verified loads across 59 switches. There were no old views
+left at shutdown. Peak sampled RSS was 135.45 MiB. The second and final
+fifths had median RSS of 97.45 and 97.31 MiB. Other development work ran
+on this computer. Use the paired [first-page comparison](api-results-performance.md#different-measurements-on-each-row)
+to compare revisions under similar load. These ten-minute observations
+do not establish a long-term memory bound.
+
 ## Publication changes alongside a growing queue
 
 On Apple silicon, `d9548623` ran both commands at once with synthetic data,
