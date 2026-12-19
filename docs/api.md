@@ -601,7 +601,8 @@ database, missing country labels still use the ordinary lookup.
 
 ### Preview and approve one private search
 
-Planning is optional. For a local estimate use the `base` and
+Planning is optional unless you select [signed limits](#apply-signed-limits-to-one-private-search).
+For a local estimate use the `base` and
 `workbench_api` helper above. Use an API key with `jobs.submit` and
 `read.results` on your own private collection. The preview reads the
 local database, saved profile, local rules and country data. It queues
@@ -660,9 +661,73 @@ After a lost HTTP 202 response, resend the identical approved body and
 original idempotency key to recover the job. Never drop the approval
 fields to work around a refusal.
 
+### Apply signed limits to one private search
+
+**After 3.2.0, from source.** First [install a signed release](region-presets.md#review-and-install)
+and place the independently verified publisher key in
+[`region-publisher.pub`](region-presets.md#import-a-signed-regional-update-in-desktop)
+in the server's data folder. The API accepts only a country and an integer
+revision. It cannot install a file, accept a publisher key or fetch a URL.
+
+Use the same scoped API key with `jobs.submit` and `read.results` for both
+steps. Use your own private collection and a saved HTTPS profile suitable
+for [protected checks](target-health.md#pause-a-private-check-when-connectivity-changes).
+The example selects DE revision 7. The country selects limits only.
+Use `countries` separately to filter members. The protected queue requires
+eligible manual or imported entries and enforces local deny rules.
+`budget.max_items` defaults to 500 and cannot exceed 500.
+
+```sh
+regional=$(jq -cn --arg c "${COLLECTION_ID:?}" --arg p "${PROFILE_ID:?}" \
+  --argjson r "${PROFILE_REVISION:?}" '{
+    private_find:true, no_sources:true, collection_id:$c, profile_id:$p,
+    profile_revision:$r, want:3, workers:2, rate:5,
+    budget:{max_items:5,max_seconds:45,max_requests:20,max_bytes:32768},
+    region:{country:"DE",revision:7}
+  }')
+review=$(workbench_api "$base/checks/plan" -H 'Content-Type: application/json' --data "$regional") &&
+  printf '%s\n' "$review" | jq 'del(.plan_id)'
+```
+
+Check the saved targets, selection, `budget` and `region.warning.en` or
+`region.warning.ru`. Verify `region.publisher_sha256`, `region.release_sha256`,
+`region.revision` and `region.expires_at` against the approved release.
+The plan expires at the earliest of its usual deadlines and the release expiry.
+
+Compare `region.options` with `region.effective`. Worker count and request
+rate can only decrease. Timeout and bytes per response use the smaller
+of the signed and saved limits. The HTTP request profile must match and
+the response rules must fit. `budget.max_bytes` covers the **whole queue**.
+The saved profile, targets and network settings stay unchanged.
+
+Only after approval, repeat the original selection with both confirmations.
+This step can start real checks.
+
+```sh
+approved=$(printf '%s\n' "${review:?}" | jq -ec --argjson body "${regional:?}" '
+  select(.region.country == $body.region.country and .region.revision == $body.region.revision)
+  | $body + {plan_id,confirm_plan:true,confirm_region:true}') &&
+request_id=$(uuidgen) &&
+workbench_api "$base/checks/run" -H 'Content-Type: application/json' \
+  -H "Idempotency-Key: ${request_id:?}" --data "${approved:?}" | jq .
+```
+
+HTTP 202 includes the job ID, approved release and queue budget. An identical
+retry with the original idempotency key recovers the same job after a restart,
+even if the release later changes. It never authorizes another dispatch.
+A restart before confirmation requires a new preview.
+
+A missing or changed trust key, invalid signature, changed release or expiry
+prevents confirmation (HTTP 409) or pauses subsequent requests. Check
+`GET /v1/jobs/{id}?progress=true` with `jobs.read`. This approval covers one
+queue and one dispatch. Direct submission, `require_robots` and `advance_from`
+are incompatible. Paused or recovered jobs cannot resume or retry through
+the general job controls. Review any service delay and costs already incurred
+before approving a new plan with its own budget.
+
 ### Continue a private search after a short queue
 
-For a paused job, use `POST /v1/jobs/{id}/resume` with `jobs.control` and
+For a paused job without signed limits, use `POST /v1/jobs/{id}/resume` with `jobs.control` and
 an empty JSON object. The worker keeps the original queue, completed
 observations and costs, including requests already started. Read
 `GET /v1/jobs/{id}?progress=true&matches=true` again to see what still
@@ -1378,7 +1443,8 @@ false. Omit `want` and private search options for that sweep.
 A [private endpoint search](target-health.md#continue-a-private-search)
 with `private_find: true` and `no_sources: true` uses the same protection
 on its own fixed queue of up to 500 members. The search can reuse fresh
-results and stop at `want` with entries still pending. Resume the same job.
+results and stop at `want` with entries still pending. Resume the same job
+unless it uses [signed limits](#apply-signed-limits-to-one-private-search).
 Retrying cannot duplicate the interrupted search or reset its limits.
 
 The worker seals the member

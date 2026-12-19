@@ -18,7 +18,7 @@ from .source_assessment import Refusal
 
 _FIELDS = frozenset({
     'collection_id', 'profile_id', 'profile_revision', 'private_find', 'no_sources',
-    'countries', 'protocol', 'want', 'max_seconds', 'workers', 'rate', 'budget', 'advance_from',
+    'countries', 'protocol', 'want', 'max_seconds', 'workers', 'rate', 'budget', 'advance_from', 'region',
 })
 _BUDGET = frozenset({'max_items', 'max_seconds', 'max_bytes', 'max_requests'})
 
@@ -34,14 +34,21 @@ def _options(body):
     budget = body.get('budget') or {}
     for key in sorted(budget.keys() - _BUDGET):
         raise apiv1.field_error('budget.' + key, 'unsupported search limit')
-    cap = budget.get('max_items', 5000)
-    if cap > 5000:
-        raise apiv1.field_error('budget.max_items', 'at most 5000 for a private search')
+    maximum = 5000
+    if 'region' in body:
+        maximum = jobs.PROTECTED_QUEUE_LIMIT
+        if not re.fullmatch('[a-zA-Z]{2}', body['region']['country']):
+            raise apiv1.field_error('region.country', 'expected a two-letter country code')
+        if 'advance_from' in body:
+            raise apiv1.field_error('advance_from', 'signed limits apply to one queue only')
+    cap = budget.get('max_items', maximum)
+    if cap > maximum:
+        raise apiv1.field_error('budget.max_items', f'at most {maximum} for this private search')
     time_limits = [b['max_seconds'] for b in (body, budget) if 'max_seconds' in b]
     if 'advance_from' in body and not re.fullmatch('job-[0-9a-f]{16}', body['advance_from']):
         raise apiv1.field_error('advance_from', 'expected a private search job ID')
     options = {k: v for k, v in body.items() if k not in (
-        'no_sources', 'private_find', 'budget', 'max_seconds', 'advance_from')}
+        'no_sources', 'private_find', 'budget', 'max_seconds', 'advance_from', 'region')}
     options.update(confirm=True, deadline=min(time_limits, default=60))
     for key in ('max_requests', 'max_bytes'):
         if key in budget:
@@ -61,6 +68,9 @@ def _receipt(job, total, body):
                    profile_id=job.profile_id, profile_revision=job.profile_revision, no_sources=True,
                    private_find=True, want=body['want'], countries=job.scope.filters['countries'],
                    budget=dict(job.scope.budgets))
+    if 'region' in body:
+        # A replay returns the approved release even if it is no longer installed.
+        receipt['region'] = json.loads(job.scope.to_json())['filters']['region']
     if 'advance_from' in body:
         receipt.update(advance_from=body['advance_from'], queue_want=job.scope.filters['want'])
     return receipt
@@ -79,7 +89,7 @@ def submit(workbench, call, *, service=None):
     """The request digest survives restarts, separately from mutable collection contents."""
     started = time.monotonic()
     body = dict(call.body)
-    confirmed = 'plan_id' in body or 'confirm_plan' in body or 'advance_from' in body
+    confirmed = any(name in body for name in ('plan_id', 'confirm_plan', 'advance_from', 'region', 'confirm_region'))
     governed = body.get('require_robots') is True
     if governed:
         del body['require_robots']
@@ -97,6 +107,9 @@ def submit(workbench, call, *, service=None):
         if (service is None or body.get('private_find') is not True or body.pop('confirm_plan', None) is not True
                 or not body.pop('plan_id', None)):
             raise apiv1.field_error('confirm_plan', 'requires plan_id and explicit confirmation')
+        approval = body.pop('confirm_region', None)
+        if ('region' in body and approval is not True) or ('region' not in body and approval is not None):
+            raise apiv1.field_error('confirm_region', 'requires region and explicit confirmation')
         if not call.idempotency_key:
             raise apiv1.field_error('Idempotency-Key', 'required to confirm a plan')
     args, cap = _options(body)
@@ -121,16 +134,29 @@ def submit(workbench, call, *, service=None):
                     if confirmed:
                         receipt['plan_confirmed'] = True
                     return receipt
-            prepared = None
+            prepared = pin = None
             if confirmed:
-                prepared, lease, marker, spent = private_find_plan.consume(service, workbench, call, args, cap, body)
+                prepared, lease, marker, spent, pin = private_find_plan.consume(
+                    service, workbench, call, args, cap, body)
+            if pin is not None:
+                try:
+                    collection_find.require_ready(workbench, args)
+                except (Refusal, ValueError, TypeError):
+                    raise apiv1.ApiError('E_CONFLICT_REVISION', status=409,
+                                         action='Review the previous service pause before a new search.') from None
             job, selected, _, _ = quick_find._queue(
                 workbench, args, args.countries, geo, started, api_request=request_hash,
                 idempotency_key=durable_key, max_items=cap, prepared=prepared,
-                find_parent=body.get('advance_from'), require_robots=governed)
+                find_parent=body.get('advance_from'), require_robots=governed, region=pin)
             if confirmed:
-                private_find_advance.attach(store, job, marker, spent)
-                private_find_plan.before_commit(call, workbench, lease)
+                if pin is None:
+                    private_find_advance.attach(store, job, marker, spent)
+                else:
+                    try:
+                        collection_find.seal_plan(workbench, job, len(selected), started)
+                    except (Refusal, ValueError, jobs.Validation, engine.WorkbenchError):
+                        raise private_find_plan._conflict() from None
+                private_find_plan.before_commit(call, workbench, lease, pin)
     except Refusal as exc:
         if str(exc) == 'unknown_collection':
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404) from None

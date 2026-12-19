@@ -247,11 +247,15 @@ class JobOperationsMixin:
             job = self._read_job(store, call, call.params.get('id'))
         elif background:
             job = store.job(call.params.get('id'))
-        if background:
-            if job.scope.filters.get('local_inputs'):
-                from . import run_inputs
-                run_inputs.require_owner(job, call, self.clock())
-        if background and job.cli_owned:
+        if not background:
+            return store
+        if job.scope.filters.get('local_inputs'):
+            from . import run_inputs
+            run_inputs.require_owner(job, call, self.clock())
+        if 'region' in job.scope.filters and job.scope.filters.get('find_request'):
+            raise apiv1.ApiError('E_CONFLICT_REVISION', status=409,
+                                 action='Preview and approve a new private search with the current signed limits.')
+        if job.cli_owned:
             raise apiv1.ApiError('E_CONFLICT_REVISION', status=409,
                                  action=tr('Для продолжения повторите исходную команду run в терминале.',
                                            'To resume, repeat the original run command in the terminal.'))
@@ -288,6 +292,8 @@ class JobOperationsMixin:
                     run_inputs.require_owner(job, call, self.clock())
                 except apiv1.ApiError:
                     return 'owner'
+            if action == 'resume' and 'region' in job.scope.filters and job.scope.filters.get('find_request'):
+                return 'owner'
             if job.cli_owned or job.scope.filters.get('interactive_recheck'):
                 return 'owner'
             if job.state == 'running':

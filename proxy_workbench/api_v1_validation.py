@@ -33,6 +33,7 @@ class Field:
     min_items: int = 0
     shape: tuple = ()              # nested fields of an object
     allow_bool_strings: bool = True  # query parameters and legacy request bodies
+    strict_integer: bool = False
 
     def spec(self):
         json_type = {'string': 'string', 'int': 'integer', 'float': 'number',
@@ -72,6 +73,8 @@ def _validate_scalar(field, value):
             raise field_error(field.name, ', '.join(field.choices))
         return value
     if field.kind in ('int', 'float'):
+        if field.strict_integer and type(value) is not int:
+            raise field_error(field.name, 'expected a JSON integer')
         if isinstance(value, str):
             try:
                 if field.kind == 'int':
@@ -283,7 +286,12 @@ CHECK_SEARCH_BODY = CHECK_BODY + CHECK_LIMITS + (
     Field('min_host_interval_s', 'float', minimum=0, maximum=86400),
 )
 CHECK_REUSE_BODY = CHECK_SEARCH_BODY + (Field('reuse_fresh', 'bool'),)
+REGION_FIELD = Field('region', 'object', shape=(
+    Field('country', required=True, max_len=2),
+    Field('revision', 'int', required=True, minimum=1, maximum=2**53 - 1, strict_integer=True),
+))
 RUN_BODY = CHECK_REUSE_BODY + (
+    REGION_FIELD, Field('confirm_region', 'bool', allow_bool_strings=False),
     Field('local_input_ids', 'list', min_items=1, max_items=128),
     Field('require_robots', 'bool', allow_bool_strings=False),
     Field('private_find', 'bool', allow_bool_strings=False),
@@ -299,6 +307,7 @@ RUN_BODY = CHECK_REUSE_BODY + (
                                             Field('max_items', 'int', minimum=1))),
 )
 PRIVATE_PLAN_BODY = (
+    REGION_FIELD,
     Field('advance_from', max_len=20),
     Field('private_find', 'bool', allow_bool_strings=False),
     Field('no_sources', 'bool', allow_bool_strings=False),

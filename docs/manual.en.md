@@ -217,6 +217,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** For [signed search limits in Desktop](quick-find.md#подписанные-ограничения-в-desktop), save the approved public key as `region-publisher.pub` in your data folder. In **Find in my collection**, preview the limits and approve the revision before starting or resuming.
 
+**After 3.2.0, from source.** For [one API search with signed limits](api.md#apply-signed-limits-to-one-private-search), include the preset country and revision in `region` when you call `/v1/checks/plan`. Review the warning and limits. Use the same key and `plan_id` to confirm both the plan and the preset at `/v1/checks/run`.
+
 **After 3.2.0, from source.** To [limit a protected private search](region-presets.md#limit-a-protected-private-search), confirm the same signed regional preset and revision at creation and on every `quick-find --resume`. An expired or changed revision stops further requests. A preset can only tighten your limits.
 
 **After 3.2.0, from source.** To [preserve an interrupted private search](target-health.md#continue-a-private-search), enable the pause option in **Results → Retry after a service interruption** before starting. Use an HTTPS profile and up to 500 entries. Once eligible, resume the same job. It retains the original queue, goal and remaining allowance.

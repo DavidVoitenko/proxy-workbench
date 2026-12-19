@@ -61,15 +61,18 @@ def _load(path):
     return record
 
 
-def _policy(wb, job, *, desktop=False):
-    return next(_policies(wb, [job], desktop=desktop))
+def _policy(wb, job, *, desktop=False, api=False):
+    return next(_policies(wb, [job], desktop=desktop, api=api))
 
 
-def _policies(wb, queues, *, desktop=False):
+def _policies(wb, queues, *, desktop=False, api=False):
     """Load one active policy for queues with the same verified scope in this transaction."""
     job = queues[0]
     flags = job.scope.filters
-    if desktop:
+    if api:
+        owner = ('region' in flags and flags.get('find_request') and not job.cli_owned
+                 and not any(k in flags for k in ('desktop_find', 'desktop_queue', 'find_parent')))
+    elif desktop:
         owner = flags.get('desktop_find') is True and flags.get('desktop_queue') is True and not job.cli_owned
     else:
         owner = job.protected_cli_search or (flags.get('cli_run') == 'quick-find-v1'
@@ -137,6 +140,8 @@ def _verify_queue(job, rows, geo, prefix, deny_digest):
         raise Refusal('plan_queue_changed')
     binding = _digest([*prefix, membership.hexdigest(), deny_digest])
     pointer = dict(schema='quick-find/1', job=job.id, digest=digest, binding=binding)
+    if flags.get('find_request') and 'region' in flags:
+        pointer.update(schema='api-find/region-1')
     if flags.get('desktop_find') and 'region' in flags:
         # Older Desktop workers must reject the marker before dispatch.
         pointer.update(schema='desktop-find/region-1')

@@ -171,12 +171,22 @@ def _evidence(wb, args, config, minimum, deny, items, selected, digest, now, dea
     return counts, expires
 
 
+def _require_release(data, pin):
+    from . import quick_find_region
+
+    try:
+        quick_find_region.require_current(data, pin)
+    except Refusal:
+        raise _conflict() from None
+
+
 def _snapshot(wb, args, cap, body, call, *, previous=None):
     now = wb.clock()
     deadline = time.monotonic() + (call.deadline_s or 15)
     created, raw, config, named, minimum = quick_find._search_profile(wb, args)
-    deny = (engine.load_local_denylist(wb.data)
-            if (config.get('reputation') or {}).get('local_enabled', True) else None)
+    # The protected worker always enforces the local denylist.
+    local = 'region' in body or (config.get('reputation') or {}).get('local_enabled', True)
+    deny = engine.load_local_denylist(wb.data) if local else None
     engine._require_readable_denylist(deny)
     db = wb.db_path.stat()
     revision = wb.conn.execute('SELECT revision FROM collections WHERE id=?', (args.collection,)).fetchone()[0]
@@ -185,7 +195,24 @@ def _snapshot(wb, args, cap, body, call, *, previous=None):
                                        created, revision, raw, config, deny.digest if deny is not None else None]))
     digest = binding.copy()
     digest.update(_encoded(body))
-    limits = quick_find._search_limits(args, cap)
+    pin = None
+    if 'region' in body:
+        from . import quick_find_region
+        selection = body['region']
+        try:
+            approved = quick_find_region.desktop_selection(wb.data, selection['country'], selection['revision'])
+        except Refusal:
+            raise apiv1.ApiError('E_CONFLICT_REVISION', status=409,
+                                 action='Check the locally trusted publisher, current revision and expiry.') from None
+        pin = approved[0]
+    limits = quick_find._search_limits(args, cap, region=pin)
+    if pin is not None:
+        try:
+            view = quick_find_region.review(approved, limits, config, named, minimum)
+        except (Refusal, ValueError, TypeError, KeyError):
+            if call.operation == 'checks.run':
+                raise _conflict() from None
+            raise apiv1.field_error('profile_id', 'incompatible with protected HTTPS checks or signed limits') from None
     if named is not None:
         for key, bound in (('max_requests', named.budget.max_probes), ('max_seconds', named.budget.max_duration_s)):
             if bound is not None:
@@ -256,6 +283,15 @@ def _snapshot(wb, args, cap, body, call, *, previous=None):
                   already_satisfied=reusable, missing=missing, needs_measurement=pending,
                   minimum_new_passes=missing, candidate_shortfall=max(0, missing - pending),
                   budget=limits, max_per_host=1)
+    if pin is not None:
+        if not items:
+            if call.operation == 'checks.run':
+                raise _conflict()
+            raise apiv1.field_error('region', 'protected checks require an eligible private member')
+        report['region'] = view
+        expires = min(expires, pin['expires_at'])
+        # The local release and trust anchor can change without a database write.
+        _require_release(wb.data, pin)
     if offset:
         remaining = {key: limits['max_' + key] - cost for key, cost in spent.items()}
         goal = args.want - len(carried)
@@ -270,7 +306,7 @@ def _snapshot(wb, args, cap, body, call, *, previous=None):
     bounds = (items[0].endpoint_id, items[-1].endpoint_id) if items else None
     summary = _MemberPage(request, member_hash, total, excluded.copy(), bounds, by_address) if simple else None
     return digest.digest(), dict(report, as_of=now, expires_at=expires), (
-        (raw, config, minimum, total, items, selected), marker, spent), summary
+        (raw, config, minimum, total, items, selected), marker, spent, pin), summary
 
 
 def preview(service, call, args, cap):
@@ -324,7 +360,7 @@ def consume(service, wb, call, args, cap, body):
         # without a database write or the plan reaching its expiry.
         if version is None or wb.conn.total_changes or service._progress_version.sample(wb.db_path) != version:
             summary = None
-        actual, report, (prepared, marker, spent), _ = _snapshot(wb, args, cap, body, call, previous=summary)
+        actual, report, (prepared, marker, spent, pin), _ = _snapshot(wb, args, cap, body, call, previous=summary)
     except (Refusal, jobs.Validation, ValueError, engine.WorkbenchError):
         raise _conflict() from None
     if (not secrets.compare_digest(expected, actual) or not issued <= wb.clock() < expiry
@@ -334,12 +370,14 @@ def consume(service, wb, call, args, cap, body):
     if spent:
         args.want = report['queue_want']
         args.workers = report['budget']['workers']
-    return prepared, (issued, expiry, deadline), marker, spent
+    return prepared, (issued, expiry, deadline), marker, spent, pin
 
 
-def before_commit(call, wb, lease):
-    """Queue insertion can itself cross a short measurement lifetime."""
+def before_commit(call, wb, lease, pin):
+    """Queue insertion can cross a measurement expiry or a release update."""
     issued, expiry, deadline = lease
+    if pin is not None:
+        _require_release(wb.data, pin)
     now = wb.clock()
     authorize(call, now)
     if not issued <= now < expiry or time.monotonic() >= deadline:
