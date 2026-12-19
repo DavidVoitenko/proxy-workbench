@@ -53,7 +53,7 @@ def _chain(store, job, marker):
             raise conflict()
 
 
-def _approved(store, queues, principal):
+def _approved(store, queues, principal, *, verified_inputs=()):
     """Check each frozen private input before rating any of its saved members."""
     for queue in queues:
         scope = queue.scope
@@ -65,6 +65,11 @@ def _approved(store, queues, principal):
         cap = queue.scope.budgets.get('max_items', 5000)
         if type(cap) is not int or not 1 <= cap <= 5000:
             raise conflict()
+        # Only the queue contents can be shared. Always recheck the
+        # principal, scope, limits and reciprocal links of each chain.
+        if (queue.id, queue.input_digest) in verified_inputs:
+            yield queue
+            continue
         rows = store._conn.execute("""SELECT item_id,endpoint_id,access_id,access_revision
                                       FROM job_item WHERE job_id=? ORDER BY rowid LIMIT ?""", (queue.id, cap + 1))
         rows.row_factory = None
@@ -75,7 +80,7 @@ def _approved(store, queues, principal):
 
 
 def matches(service, store, job, *, poll=None, sort=None, max_latency_ms=None, min_valid_seconds=0,
-            match_limit=None, stable_principal=None):
+            match_limit=None, stable_principal=None, verified_inputs=()):
     marker = _marker(store, job.id)
 
     def select(at, validator):
@@ -89,7 +94,8 @@ def matches(service, store, job, *, poll=None, sort=None, max_latency_ms=None, m
                     raise conflict()
                 want = min(want, match_limit)
             if stable_principal is not None:
-                history = _approved(store, (job,) if history is None else history, stable_principal)
+                history = _approved(store, (job,) if history is None else history, stable_principal,
+                                    verified_inputs=verified_inputs)
             return collection_find._results(
                 service, store._conn, job, now=at, poll=validator, history=history, want=want,
                 sort=sort, max_latency_ms=max_latency_ms, min_valid_seconds=min_valid_seconds,

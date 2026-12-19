@@ -354,6 +354,58 @@ This comparison covers simultaneous reads of one unchanged snapshot.
 Different grants, changed data or expiration can prevent reuse. The
 [concurrency tests](../tests/test_parallel_batch155.py) cover those cases.
 
+## Polling for addresses shared by private jobs
+
+**After 3.2.0, from source.** For [shared addresses](api.md#read-addresses-shared-by-private-jobs),
+repeat `GET /v1/jobs/progress?ids=ID1,ID2&matches=true&intersection_want=1`
+with the same filters and the previous `ETag` in `If-None-Match`. A 304
+keeps the previous answer. Replace it in full on a 200.
+
+The server checks each queue's ordered inputs, size and credential-free
+access revision, including earlier approved queues. It can reuse this check
+for up to 64 pairs of job ID and input digest while the SQLite commit stays
+the same. It verifies the database version before and after opening the
+snapshot. Any commit or uncertainty about the version requires a fresh
+check. A `stable_only` read can also use checks made earlier in that same
+transaction. The server keeps no addresses or results in this cache.
+
+Each poll still reads progress, verifies the queue links and checks the
+caller's grants, collection, active profiles, local rules and time limits.
+An expiry can change the answer even with no writes.
+
+The table compares `233d22ee` with this change in milliseconds over loopback
+HTTP. Each cell shows **before → after**. Each job used its own profile in
+one private collection and five synthetic checks per finished item. Each
+queue had eight finished items and the rest pending, except for the last
+two rows where every item was finished. The server clock was fixed. Each
+cycle wrote a checkpoint without emitting a progress event, then read a
+full answer twice and sent the second ETag for a 304. The write was outside
+the timed requests. Frequent writes still cost a full queue check.
+
+| Jobs × items | `stable_only` | First 200 after commit | Repeat 200 | Unchanged 304 |
+| ---: | --- | ---: | ---: | ---: |
+| 2 × 1000 | off | 3.59 → 3.54 | 3.46 → 1.86 | 2.90 → 1.35 |
+| 2 × 1000 | on | 5.75 → 4.54 | 5.82 → 3.04 | 2.88 → 1.36 |
+| 4 × 2500 | off | 10.80 → 10.24 | 10.66 → 2.71 | 9.55 → 1.69 |
+| 4 × 2500 | on | 19.38 → 12.34 | 19.05 → 4.95 | 9.92 → 1.90 |
+| 8 × 5000 | off | 34.66 → 35.08 | 34.68 → 4.93 | 33.62 → 3.06 |
+| 8 × 5000 | on | 67.38 → 38.52 | 67.49 → 8.76 | 32.47 → 3.11 |
+| 2 × 1000, all finished | off | 9.12 → 8.70 | 8.91 → 7.34 | 3.01 → 1.39 |
+| 2 × 1000, all finished | on | 12.64 → 10.29 | 12.54 → 8.85 | 3.43 → 1.60 |
+
+These are medians of four runs per version, each reporting the median of
+15 cycles after warm-up. Fresh processes alternated which version went
+first in each pair on macOS ARM64, CPython 3.14.10 and SQLite 3.54.1.
+Host load varied. The first 200 without `stable_only` was similar in both
+versions. A queue with more finished items can spend more time ranking
+the results.
+
+Run `python -B -c "from tests.test_interpoll190 import benchmark; benchmark()"`
+for one run. Use `benchmark(dense=True)` for the last two rows. Copy the
+[same test module](../tests/test_interpoll190.py) to the baseline checkout
+for comparison. Run `python -B -m unittest tests.test_interpoll190 tests.test_servicecommon186`
+for changed inputs, concurrent writes, access changes, filters and expiry.
+
 ## Polling recovery for several jobs
 
 `GET /v1/jobs/progress?recovery=true&ids=…` uses each visible queue's progress
