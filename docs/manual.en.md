@@ -215,6 +215,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** To [compare private HTTPS checks](target-health.md#compare-private-checks-of-the-same-paths), open **Explain HTTPS queue**. Look for repeated failures on the same path or service and later recovery. The comparison uses saved results only. A gap in coverage can prevent a conclusion.
 
+**After 3.2.0, from source.** Use [`service-evidence --private-control`](target-health.md#compare-one-private-service-directly) to review a repeated private service failure. The optional direct GET requires the exact URL, explicit owner consent and the comparison digest. It exposes your direct IP to the service. Reopen the result offline in the CLI digest.
+
 **After 3.2.0, from source.** To [explain an earlier HTTPS check](target-health.md#explain-a-saved-https-queue), run `service-evidence --data DIR --digest --job-id ID`. The private report gives separate counts for members, attempts and unfinished work. It sends no requests.
 
 **After 3.2.0, from source.** To [inspect a saved plan without sending any requests](quick-find.md#inspect-plan), run `quick-find --data DIR --inspect-plan FILE`. Check the remaining budget and `next_action` before using `--resume`. The report omits addresses and secrets.

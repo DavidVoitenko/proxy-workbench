@@ -66,7 +66,9 @@ and file inputs.
   Queue totals cover only the selected job. A separate [private history](#compare-private-checks-of-the-same-paths)
   compares completed checks. A run with feeds, a generic
   goal, a schedule, a robots policy or CLI-owned execution is ineligible.
-  Private checks have no direct control.
+  Private checks record proxy paths only. An owner may request a separate
+  [one-time direct comparison](#compare-one-private-service-directly)
+  on an eligible completed private job.
 - Omitting the ID selects the latest eligible finished **public base**
   job. The [whole-job comparison](#compare-the-whole-saved-job) can use
   earlier checks of the same profile revision, including controls that
@@ -234,6 +236,79 @@ for mixed or insufficient evidence. With fewer than two comparable jobs,
 Otherwise `proxy_paths` covers fresh observations and `historical` means
 at least one job is stale. Neither establishes the cause, continuous
 downtime or recovery of the direct internet connection.
+
+### Compare one private service directly
+
+**After 3.2.0, from source.** If one of your services keeps returning
+HTTP 500 or a connection timeout while the others pass, you can compare
+it with a single direct response. This separate CLI action applies to a
+completed `check` or `recheck` in your private collection.
+
+**The approval step exposes your direct IP to the service.** Keep it
+off if your policy requires a proxy. Use only a service you operate
+and an HTTPS GET path that is safe to repeat and safe to show in your
+shell history. A system VPN or NAT can affect the address seen by the
+server. These commands do not change routes or start a proxy.
+
+1. Choose a recent completed job and the service number from
+   `service-evidence --digest --job-id ID --data ./data`. In this example
+   service 2 is the only service with failures. Replace both IDs.
+
+   ```sh
+   proxy-workbench service-evidence --data ./data --job-id JOB_ID \
+     --private-control COLLECTION_ID --service 2
+   ```
+
+   This offline preview checks the current profile, collection, queue
+   and measurements. Compare `paths`, `failed_paths` and `path_result`
+   with the service logs. For `state: preview`, note `comparison_sha256`
+   and `expires_at`. The deadline is at most 60 seconds after the first
+   observation started. A shorter result lifetime takes precedence.
+
+2. Only if you accept direct access, repeat the selection with the exact
+   saved URL and the preview digest in place of `PLAN_SHA256`.
+
+   ```sh
+   proxy-workbench service-evidence --data ./data --job-id JOB_ID \
+     --private-control COLLECTION_ID --service 2 \
+     --direct-service https://status.example.org/health \
+     --confirm-comparison PLAN_SHA256 --confirm-owner --confirm-direct
+   ```
+
+   Workbench reserves the single comparison for this job **before DNS**.
+   It resolves just that hostname, requires one public destination address,
+   checks the approval again and reads the status of one HTTPS GET with
+   certificate and hostname verification. No other connectivity probes,
+   fallback requests, redirects or retries run. The server can log this
+   request. A new job on the profile, an active service pause or a changed
+   selection can prevent dispatch.
+
+3. If the reply is lost, repeat **step 1**. It reads a recorded result
+   without contacting the service. You can also read `private_comparison`
+   in the same CLI digest. The comparison never replaces saved proxy
+   verdicts, contributes to their success count or confirms other jobs.
+   Expired results describe the earlier interval only.
+
+| Finding | What the comparison shows |
+| --- | --- |
+| `same_response` | The selected service also returned HTTP 500 directly. Check that service and its upstream logs first. |
+| `direct_passed` | The direct request returned HTTP 200 after the path failures. A change over time or a different path may explain it. |
+| `direct_limited` | The service returned HTTP 429. Respect its limits. |
+| `different_response` | The direct status differed. Review the HTTP code and server logs. |
+| `no_response` | No complete direct status was available. The cause remains unknown. |
+| `unconfirmed` | The comparison was reserved, but no final result could be confirmed. This includes interruptions and refused DNS answers. The job cannot send another comparison. |
+
+The full credential-free private queue must have at least three distinct
+proxy hosts and two HTTPS services on different hosts. Every planned
+attempt must be complete, with at least two attempts per service. The
+failures must agree on their type. The selected profile must use status
+200 alone for that service, a normal GET on port 443, no query, custom
+headers or content rules. An incomplete job, a search, a suspended job,
+a signed regional plan or a changed collection cannot authorize a request.
+The private record contains the service number, times, status and a
+digest tied to the original measurements. It stores no URL, exit IP,
+response body or credentials. A mismatched record gives `state: unavailable`
+in the digest. The saved comparison is available only in the local CLI.
 
 ## Pause a private check when connectivity changes
 
