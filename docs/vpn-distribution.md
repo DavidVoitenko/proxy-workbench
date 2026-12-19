@@ -19,6 +19,64 @@ python -m proxy_workbench.vpn_distribution --data ./data --download
 
 Only `--download` contacts the network. By default the installer uses HTTPS to the pinned release asset under `github.com/MetaCubeX/mihomo/releases/download/` and allows one HTTPS redirect to a GitHub release asset host. No command accepts a custom URL, version override or caller-supplied digest.
 
+### Older Intel or AMD computers
+
+**After 3.2.0, from source.** If the core reports that it needs a
+processor with v3 microarchitecture support, use the `compatible`
+build for your x86-64 system. On an M-series Mac, including under
+Rosetta, install the regular ARM64 build. ARM64 and x86-64 are
+different architectures. A baseline x86-64 executable cannot be
+selected on ARM64.
+
+Use a file from the [official Mihomo v1.19.35 release](https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.35).
+Choose exactly one matching archive. These are optional direct dependencies
+managed by the Workbench installer. They are distributed separately.
+
+| System | Compatible archive | Archive SHA-256 |
+| --- | --- | --- |
+| Intel Mac | `mihomo-darwin-amd64-compatible-v1.19.35.gz` | `59d6ff6d2e9d38ea5716e430edb400c3492eafb4e9e3eda6b3d933dd5f6f6147` |
+| Linux x86-64 | `mihomo-linux-amd64-compatible-v1.19.35.gz` | `798912cbd19709af3851cfa774870c60750f6475d78dbf3379b56c68cd81ed6f` |
+| Windows x64 | `mihomo-windows-amd64-compatible-v1.19.35.zip` | `ef7dd4dfd66a3c0f89325b6a69a946ca0962f5419c2e35df70d64647cde5dc6a` |
+
+Stop active clients first. For example, on Linux x86-64 run the
+following commands with your own private data folder.
+
+```sh
+proxy-workbench vpn --data ./data --cpu compatible --archive ./mihomo-linux-amd64-compatible-v1.19.35.gz
+proxy-workbench vpn --data ./data --inventory
+```
+
+You can also use `--download --cpu compatible` to fetch the exact
+archive online. A fresh installation defaults to `standard`. Check
+for `"cpu": "compatible"` in the status or inventory. Omit `--cpu`
+to keep the selected build on a subsequent update. For repair, pass
+the matching archive to `--repair`. The installer will reject the
+other build even with the same version number.
+
+To switch back, install the matching standard archive with
+`--cpu standard`. A build switch verifies the old file, leaves it on
+disk and clears the previous version selection. Rollback is only for
+an older pinned release of the **same build**. A separate system
+helper or service keeps its installed binary until the administrator
+reviews and approves the change. Do not copy one executable over the
+other or edit `active.json`.
+
+The [pinned manifest](../proxy_workbench/vpn-cores.json) records archive
+and executable digests and sizes. The three standard x86-64 executables
+carry `GOAMD64=v3`. All three compatible files carry `GOAMD64=v1`.
+[Go’s processor requirements](https://go.dev/wiki/MinimumRequirements)
+include AVX2 at v3. This selection addresses CPU support only. System
+requirements and version-specific security fixes are separate.
+
+A Debian x86-64 guest emulating a Nehalem CPU with no AVX or AVX2 and
+no external network adapter rejected the standard executable at startup.
+The compatible build passed `-v` and Workbench's configuration check.
+An update without `--cpu` preserved that selection. On an Apple silicon
+Mac the compatible Intel executable passed version and syntax checks
+under Rosetta with the network disabled. The installer itself required
+ARM64 on this computer. Windows package checks and cross-compilation
+do not establish that the service starts on a physical Windows machine.
+
 ### Optional public mirrors
 
 Prepare your own public GCS or S3 bucket first. Workbench supplies no bucket.

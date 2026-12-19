@@ -282,6 +282,7 @@ def _grammar(names):
         table[f'value/{path}/--group'] = names.get('groups', ())
     table['value/group-plan/export/--tag'] = names.get('tags', ())
     table['value/home-metrics/--format'] = home_metrics.OUTPUT_FILES.keys()
+    table['value/vpn/--cpu'] = ['standard', 'compatible']
     table['value/vpn-conflicts/--format'] = ['auto', 'json', *(k for k in vpn_conflicts.FORMATS if k != 'records')]
     table['value/vpn-conflicts/--lang'] = vpn_conflicts.LANGUAGES
     from . import release_provenance

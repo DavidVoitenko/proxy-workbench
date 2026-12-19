@@ -75,25 +75,11 @@ def _windows_machine():
 
 
 def _translated_mac():
-    """Only a kernel-confirmed Rosetta process should switch core architectures."""
-    import ctypes
-    import errno
-
-    try:
-        query = ctypes.CDLL(None, use_errno=True).sysctlbyname
-        query.argtypes = [ctypes.c_char_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_size_t),
-                          ctypes.c_void_p, ctypes.c_size_t]
-        query.restype = ctypes.c_int
-        flag = ctypes.c_int()
-        size = ctypes.c_size_t(ctypes.sizeof(flag))
-        if query(b'sysctl.proc_translated', ctypes.byref(flag), ctypes.byref(size), None, 0) == 0:
-            if size.value == ctypes.sizeof(flag) and flag.value in (0, 1):
-                return bool(flag.value)
-        elif ctypes.get_errno() == errno.ENOENT:
-            return False  # Intel systems without the Rosetta flag.
-    except (AttributeError, OSError):
-        pass
-    raise VpnError('unsupported_platform')
+    from .wireguard_port_guard import mac_translation
+    result = mac_translation()
+    if result is None:
+        raise VpnError('unsupported_platform')
+    return result
 
 
 def _target():
@@ -835,7 +821,7 @@ def main(argv=None):
     action.add_argument('--repair', type=Path, metavar='ARCHIVE',
                         help='restore the selected release from a local archive without switching versions')
     action.add_argument('--download', action='store_true')
-    parser.add_argument('--cpu', choices=('standard', 'compatible'),
+    parser.add_argument('--cpu', choices=('standard', 'compatible'), action='append',
                         help='with --archive or --download, explicitly choose the CPU build (compatible is x86-64 only)')
     parser.add_argument('--mirror', action='append', metavar='SOURCE',
                         help='with --download only: github, gcs:BUCKET or s3:BUCKET in request order')
@@ -844,7 +830,7 @@ def main(argv=None):
                         help='check the selected and rollback files and report offline recovery options')
     action.add_argument('--rollback', action='store_true')
     args = parser.parse_args(argv)
-    if args.cpu is not None and not (args.archive or args.download):
+    if args.cpu is not None and (len(args.cpu) != 1 or not (args.archive or args.download)):
         parser.error('invalid_arguments')
     if args.mirror is not None and not args.download:
         parser.error('invalid_mirrors')
@@ -860,7 +846,8 @@ def main(argv=None):
         elif args.repair is not None:
             result = repair(args.data, archive=args.repair)
         else:
-            result = install(args.data, archive=args.archive, download=args.download, mirrors=args.mirror, cpu=args.cpu)
+            result = install(args.data, archive=args.archive, download=args.download, mirrors=args.mirror,
+                             cpu=args.cpu[0] if args.cpu else None)
     except VpnError as exc:
         if exc.code == 'invalid_mirrors':
             parser.error('invalid_mirrors')
