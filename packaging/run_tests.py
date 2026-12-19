@@ -33,6 +33,14 @@ DESKTOP_WORKFLOWS = (
     'tests.test_device247.Activation.test_browser_recovers_without_reloading_or_losing_owner_edits',
     'tests.test_vpn_schedule159.DeviceScheduleChrome.test_create_cancel_and_stop_for_only_the_originals',
     'tests.test_device_timer160.TimerBrowser.test_device_only_confirmation_cancel_start_and_remove',
+    'tests.test_deskcommon187.CommonSearches.test_select_download_recheck_and_switch_back_in_chrome',
+    'tests.test_multitrial188.SeriesBrowser.test_confirm_separately_and_save_only_verified_anonymous_cells',
+    'tests.test_savedcontrols188.SavedControls.test_chrome_distinguishes_prior_timeout_and_certificate_after_recovery',
+    'tests.test_workbenchbudget186.SessionBrowser.test_minimum_ties_exact_fit_no_history_no_mutation_or_plan_request',
+    'tests.test_familytrend186.SiteChanges.test_chrome_form_to_changes_and_back',
+    'tests.test_fileproof187.SavedProfile.test_browser_uses_only_local_hash_and_handles_lost_and_superseded_replies',
+    'tests.test_cpu_inventory185.Browser.test_check_files_only_on_explicit_action',
+    'tests.test_asset_catalog_builds.Browser.test_first_compatible_switch_to_standard_and_back_offline_in_ordinary_desktop',
 )
 
 
