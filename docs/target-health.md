@@ -1,8 +1,9 @@
 # Interpret saved service attempts
 
 Results and the reporting modes of `service-evidence` read saved attempts offline.
-Only an explicit [direct control](#pair-a-saved-direct-control) contacts the
-network. Desktop and the CLI require [separate consent for a body check](#measure-a-direct-response-body-once).
+Only an explicit [direct control](#pair-a-saved-direct-control) or
+[private service comparison](#compare-one-private-service-directly)
+contacts the network. Desktop and the CLI require [separate consent for a body check](#measure-a-direct-response-body-once).
 No report changes request limits or admission.
 
 ## Explain a saved HTTPS queue
@@ -242,14 +243,47 @@ downtime or recovery of the direct internet connection.
 **After 3.2.0, from source.** If one of your services repeatedly fails
 certificate verification, returns HTTP 500 or times out while connecting,
 you can compare those failures with one direct HTTPS attempt. All other
-services must pass. This separate CLI action applies to a completed
+services must pass. This action in Desktop or the CLI applies to a completed
 `check` or `recheck` in your private collection.
 
 **The approval step exposes your direct IP to the service.** Keep it
 off if your policy requires a proxy. Use only a service you operate
 and an HTTPS GET path that is safe to repeat and safe to show in your
-shell history. A system VPN or NAT can affect the address seen by the
-server. These commands do not change routes or start a proxy.
+local interface or shell history. A system VPN or NAT can affect the address
+seen by the server. This check does not change routes or start a proxy.
+
+#### From the Desktop Jobs list
+
+1. In **Pools & Schedules → Jobs and their progress**, choose **Explain
+   HTTPS queue** on the exact private job. Look for **Direct comparison
+   for service** and the service number. Check the failure type and the
+   number of affected paths. The form appears only while the saved job
+   qualifies. The comparison must finish within 60 seconds of the first
+   observation and before any result expires.
+2. Enter your service's exact HTTPS URL from that job. Select **Preview a
+   direct check**. Workbench compares the address with the saved profile
+   locally. Neither opening the report nor requesting a preview performs
+   DNS or contacts the service. An address that differs even in the path
+   cannot replace the original target.
+3. Check the service number, profile revision and URL again. Read the
+   direct IP warning. If you own this service and allow one direct HTTPS
+   GET, tick both boxes and choose **Check directly once**. Approval is
+   valid only in this tab for at most 30 seconds, subject to the earlier
+   job deadline. Editing the URL or refreshing the report clears the
+   confirmation. Closing the window after dispatch cannot cancel the request.
+4. Read **Saved direct check** alongside the failed proxy paths. If the
+   reply was lost, use **Refresh** or reopen the same job. Both read local
+   records. An attempt reserved before DNS may still have no final result.
+   The job cannot send another comparison, even from the CLI.
+
+The primary loopback Desktop requires its authenticated browser session for
+the form and the result. The private actions use the existing direct-control
+handler. The local queue report contains codes and counts without exposing
+the target URL, profile name or credentials. API keys, token-only clients,
+LAN listeners and the public jobs API have no access to this comparison.
+The result is separate from the proxy history and never changes queue totals.
+
+#### From the owner CLI
 
 1. Choose a recent completed job and the service number from
    `service-evidence --digest --job-id ID --data ./data`. In this example
@@ -297,7 +331,10 @@ Read `path_result` and `direct_result` separately. For example, if
 the later direct GET returned HTTP 200. Review the certificate chain, name,
 validity dates and clock for that path. Keep verification enabled. A
 `null` in `path_status` or `direct_status` means there is no HTTP status
-on that side of the comparison.
+on that side of the comparison. A recorded `direct_result` of `timeout`
+identifies an explicit timeout on the direct connection or request.
+It still counts as `no_response` in the finding. An older missing status
+alone does not establish a timeout.
 
 | Finding | What the comparison shows |
 | --- | --- |
@@ -323,11 +360,11 @@ An incomplete job, a search, a suspended job, a signed regional plan
 or a changed collection cannot authorize a request.
 
 The private record contains the service number, times, HTTP status if
-available, a marker for any confirmed direct certificate failure and a
+available, a marker for any confirmed direct certificate failure or timeout and a
 digest tied to the original measurements. It stores no URL, exit IP,
 raw exception, certificate, response body or credentials. A mismatched
-record gives `state: unavailable` in the digest. The saved comparison
-is available only in the local CLI.
+record gives `state: unavailable` in the digest. Both owner interfaces
+read the same local record.
 
 ## Pause a private check when connectivity changes
 

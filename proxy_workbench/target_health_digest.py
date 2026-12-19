@@ -145,7 +145,7 @@ def _private_history(conn, directory, now, keys, rules, selected, period, report
     return periods
 
 
-def desktop(directory, body):
+def desktop(directory, body, *, owner=True):
     """The owner must explicitly select one Jobs row. No latest-job fallback."""
     if (type(body) is not dict or set(body) - {'recurrence'} != {'digest', 'job_id', 'collection_id'}
             or body.get('recurrence', True) is not True
@@ -155,7 +155,7 @@ def desktop(directory, body):
         raise local_failures.LocalFailureError('invalid_request')
     try:
         result = read(directory, body['job_id'], time.time(), collection_id=body['collection_id'],
-                      recurrence='recurrence' in body)
+                      recurrence='recurrence' in body, desktop_control=owner)
     except (ValueError, KeyError, TypeError, RecursionError, OverflowError, AttributeError, IndexError):
         raise local_failures.LocalFailureError('job_unavailable') from None
     return codes(result)
@@ -177,7 +177,7 @@ def codes(result):
     return result
 
 
-def read(directory, key, now, *, collection_id=None, recurrence=False):
+def read(directory, key, now, *, collection_id=None, recurrence=False, desktop_control=False):
     if recurrence and collection_id in (None, db.PUBLIC_COLLECTION_ID):
         raise ValueError
     with history.journal(directory) as conn:
@@ -213,9 +213,10 @@ def read(directory, key, now, *, collection_id=None, recurrence=False):
                 periods = _private_history(conn, directory, now, private_keys, rules, job, period, report)
                 private.attach(result, periods, now, include_recurrence=collection_id is None,
                                desktop_recurrence=recurrence)
-                if collection_id is None and not interruption and search is None:
+                if (collection_id is None or desktop_control) and not interruption and search is None:
                     from . import private_service_control
-                    private_service_control.attach(conn, directory, scope, job, config, period, report, rules, result, now)
+                    private_service_control.attach(conn, directory, scope, job, config, period, report, rules, result,
+                                                   now, desktop=desktop_control)
             if collection_id is not None and interruption:
                 latest = interruption['windows'][-1]
                 result['last_run_offset_s'] = latest['offset']

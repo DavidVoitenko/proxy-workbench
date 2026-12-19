@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from hmac import compare_digest
 from urllib.parse import urlsplit
 
 from . import apikeys
@@ -20,6 +21,21 @@ from .gui_views import ViewManagementError, ViewsImportChanged, _MISSING
 
 
 class PostRoutesMixin:
+    def _private_control_owner(self):
+        """Only after allowed(). Bind an approval to one tab on the primary GUI."""
+        session = self.headers.get('X-Workbench-Session')
+        if not session or 'Authorization' in self.headers or not self._browser_request():
+            return None
+        app, server = self.app, self.server
+        host = getattr(app, '_desktop_host', None)
+        if (server.server_address != ('127.0.0.1', getattr(app, '_gui_port', None))
+                or server.server_port != app._gui_port or app.instance_lock.closed
+                or getattr(app, '_gateway_closing', False)
+                or host is not None and (host.server is not server or host.app is not app or host._quitting)):
+            return None
+        if compare_digest(session, self._browser_pass(session[:32])):
+            return session[:32]  # The tab nonce, never the reusable session proof.
+
     def _manage_views(self, payload=_MISSING):
         try:
             result = self.app.manage_views(payload)

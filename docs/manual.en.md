@@ -221,6 +221,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** For a [certificate failure](target-health.md#compare-one-private-service-directly), compare `path_result` with `direct_result`. The same failure category on both paths cannot identify a certificate or establish a cause. Keep certificate verification enabled.
 
+**After 3.2.0, from source.** For an eligible private job, open **Explain HTTPS queue** and [compare one service directly](target-health.md#compare-one-private-service-directly). Enter the exact test URL and approve the direct IP disclosure in the same tab. If the reply is lost, use **Refresh** to read the saved status.
+
 **After 3.2.0, from source.** Use [`service-evidence --private-control`](target-health.md#compare-one-private-service-directly) to review a repeated private service failure. The optional direct GET requires the exact URL, explicit owner consent and the comparison digest. It exposes your direct IP to the service. Reopen the result offline in the CLI digest.
 
 **After 3.2.0, from source.** To [explain an earlier HTTPS check](target-health.md#explain-a-saved-https-queue), run `service-evidence --data DIR --digest --job-id ID`. The private report gives separate counts for members, attempts and unfinished work. It sends no requests.
