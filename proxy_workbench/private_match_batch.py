@@ -42,6 +42,73 @@ def _country_rows(conn, first, countries, geo, cap, unfiltered):
     yield from quick_find._cached_member_rows(conn, first, countries, geo, cap, resume_after=after)
 
 
+def _dense_collection(conn, collection, groups):
+    # A legacy access list would require another full scan each time a
+    # country drops out. Keep the original protocol queries in that case.
+    if not quick_find._has_access_index(conn) and conn.execute('SELECT 1 FROM accesses LIMIT 1').fetchone():
+        return False
+    # Disjoint scheme ranges can use the canonical index throughout when
+    # most endpoints are local. Bound even the density probe by the request.
+    budget = 4 * sum(g.max_items for g in groups)
+    size, = conn.execute('SELECT count(*) FROM (SELECT 1 FROM membership WHERE collection_id=? LIMIT ?)',
+                         (collection, budget)).fetchone()
+    return size > engine.CANDIDATE_PAGE and not conn.execute(
+        'SELECT 1 FROM endpoints LIMIT 1 OFFSET ?', (2 * size,)).fetchone()
+
+
+def _scheme_prefixes(conn, groups, geo, deadline):
+    """Fill all-protocol and narrower groups together in canonical order."""
+    broad = next(group for group in groups if group.protocol == 'all')
+    members = {}
+    prefixes = {(g.protocol, g.countries): ({}, {}) for g in groups}
+    # Each valid canonical address starts with one exact scheme. Both
+    # socks5:// and socks5h:// contribute to the same SOCKS5 limit.
+    for scheme in sorted(engine.SCHEMES):
+        protocol = engine.PROTOCOL_ALIASES.get(scheme, scheme)
+        after = None
+        while True:
+            by_country = {}
+            unfiltered = []
+            remaining = 0
+            for group in groups:
+                if group.protocol not in ('all', protocol):
+                    continue
+                prefix, labels = prefixes[group.protocol, group.countries]
+                if len(prefix) == group.max_items:
+                    continue
+                remaining += group.max_items - len(prefix)
+                entry = group.max_items, prefix, labels
+                if not group.countries:
+                    unfiltered.append(entry)
+                for code in group.countries:
+                    by_country.setdefault(code, []).append(entry)
+            if not remaining:
+                break
+            if time.monotonic() >= deadline:
+                raise Refusal('deadline')
+            for targets in by_country.values():
+                targets.extend(unfiltered)
+            countries = () if unfiltered else by_country
+            rows = quick_find._cached_member_rows(conn, broad, countries, geo, remaining, by_address=True,
+                                                  resume_after=after, scheme=scheme)
+            for endpoint, address, country in rows:
+                members[endpoint] = address
+                filled = False
+                for limit, prefix, labels in by_country.get(country, unfiltered):
+                    prefix[endpoint] = address
+                    labels[address] = country
+                    if len(prefix) == limit:
+                        filled = True
+                if filled:
+                    # Resume strictly after the last shared row. When a common
+                    # country fills, the tail can use the rare-country index.
+                    after = address
+                    break
+            else:
+                break
+    return members, prefixes
+
+
 def _prefixes(wb, groups, geo, deadline):
     """Split an ordered country scan into independently capped eligible prefixes."""
     selections = {}
@@ -50,6 +117,16 @@ def _prefixes(wb, groups, geo, deadline):
     for group in sorted(groups, key=lambda group: group.max_items):
         # The largest prefix covers every smaller request for the same members.
         plans.setdefault((group.protocol, bool(group.countries)), {})[group.countries] = group
+    protocols = {protocol for protocol, _ in plans}
+    # A missing declared label is different from a GeoIP fallback. Keep
+    # those two reads separate when both are needed in the same request.
+    if ('all' in protocols and len(protocols) > 1 and any(g.countries for g in groups)
+            and (geo is None or all(g.countries for g in groups))):
+        if time.monotonic() >= deadline:
+            raise Refusal('deadline')
+        combined = [group for plan in plans.values() for group in plan.values()]
+        if _dense_collection(wb.conn, groups[0].collection, combined):
+            return _scheme_prefixes(wb.conn, combined, geo, deadline)
     # Read broader prefixes first, regardless of the requested output order.
     for protocol, filtered in sorted(plans, key=lambda key: (key[0] != 'all', key[1])):
         if time.monotonic() >= deadline:

@@ -853,12 +853,15 @@ def _cached_ranges(conn, collection, pattern, after, bounds, cap, by_address, by
 
 
 def _cached_member_rows(conn, args, countries, geo, cap, defer_country=False, *, after=None, added_by=None,
-                        bounds=None, by_address=False, resume_after=None):
+                        bounds=None, by_address=False, resume_after=None, scheme=None):
     """Stream eligible private members in canonical order. The caller owns the prefix limit."""
-    # One ordered range includes aliases (socks5 and socks5h). The exact
-    # protocol and canonical identity are still checked by _eligible_member.
     pattern = '*'
-    if args.protocol != 'all':
+    if scheme is not None:
+        # A mixed batch splits its all-protocol read into disjoint exact
+        # schemes, assigning each alias to its group after eligibility.
+        pattern = scheme + '://*'
+    elif args.protocol != 'all':
+        # A single requested protocol includes its aliases in one range.
         pattern = commonprefix(_protocol_prefixes(args.protocol)) + '*'
     filters = f'm.collection_id=? AND {_owned_member_sql(conn)}'
     params = [args.collection]
