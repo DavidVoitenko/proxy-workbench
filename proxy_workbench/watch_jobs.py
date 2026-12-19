@@ -117,6 +117,8 @@ def _parser():
                        help='watch saved private HTTPS summaries for 1 to 20 jobs until stopped or limited')
     views.add_argument('--snapshot-digest', action='store_true',
                        help='read one group of saved private HTTPS summaries for 1 to 20 jobs and exit')
+    parser.add_argument('--recurrence', action='store_true',
+                        help='with --digest or --snapshot-digest, trace service failures across comparable jobs')
     views.add_argument('--paths', type=int, action=_OneService, metavar='SERVICE',
                        help='watch interrupted paths of one private HTTPS job for service number 1 to 20')
     views.add_argument('--snapshot-paths', type=int, action=_OneService, metavar='SERVICE',
@@ -973,7 +975,7 @@ def _deliver_matches(raw, job, position, output, target, minimum, deadline, chec
             return result
 
 
-def _digest_page(raw, ids):
+def _digest_page(raw, ids, *, recurrence=False):
     page = _decode(raw)
     items = page.get('items')
     _require(_number(page.get('requested')) and isinstance(items, list) and len(items) == len(ids) == page['requested'])
@@ -991,7 +993,7 @@ def _digest_page(raw, ids):
         counts = _counts(item)
         _require(item['progress']['by_state'].keys() <= set(jobs.ITEM_STATES))
         try:
-            digest = watch_jobs_digest.project(item.get('digest'), counts, item['kind'])
+            digest = watch_jobs_digest.project(item.get('digest'), counts, item['kind'], recurrence=recurrence)
         except ValueError:
             raise WatchError('invalid_response') from None
         rows.append(dict(job_id=job, status=200, kind=item['kind'], digest=digest, **counts))
@@ -1004,15 +1006,17 @@ def _digest_page(raw, ids):
     return dict(type='digest.snapshot', requested=len(ids), visible=visible, totals=totals, jobs=rows)
 
 
-async def _watch_digest(reader, ids, output, once, interval, deadline):
+async def _watch_digest(reader, ids, output, once, interval, deadline, *, recurrence=False):
     # Expiry and visibility can change after a job ends. The digest endpoint
     # accepts no long-poll options, so wait locally even after a changed read.
     query = {'ids': ','.join(ids), 'digest': 'true'}
+    if recurrence:
+        query['recurrence'] = 'true'
     previous = tag = None
     clock = asyncio.get_running_loop().time
     while True:
         raw, tag = await reader.get('jobs/progress', query, etag=tag)
-        report = _digest_page(raw, ids) if raw is not None else previous
+        report = _digest_page(raw, ids, recurrence=recurrence) if raw is not None else previous
         line = _line(report) if report != previous else None
         _require(_api_key() == reader.key, 'access_denied')
         _require(clock() < deadline, 'time_limit')
@@ -1717,13 +1721,14 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                      match_checkpoint=None, resume_matches=None, batch_matches=False,
                      snapshot_matches=False, match_limit=None, until_unique=None, min_per_job=None, eta=False,
                      stable_only=False, recovery=False, snapshot_recovery=False, digest=False, snapshot_digest=False,
-                     paths=None, snapshot_paths=None):
+                     paths=None, snapshot_paths=None, recurrence=False):
     """Read saved summaries or forecasts, stream events or explicitly select private addresses."""
     ids = _job_ids(job_ids)
     views = (eta, recovery, snapshot_recovery, digest, snapshot_digest, paths is not None, snapshot_paths is not None)
     _require(all(type(flag) is bool for flag in views) and sum(views) <= 1, 'invalid_arguments')
     recovery = recovery or snapshot_recovery
     digest = digest or snapshot_digest
+    _require(type(recurrence) is bool and (not recurrence or digest), 'invalid_arguments')
     _require(not digest or len(ids) <= apiv1.DIGEST_LIMIT, 'invalid_jobs')
     service = paths if paths is not None else snapshot_paths
     if service is not None:
@@ -1794,7 +1799,8 @@ async def watch_jobs(job_ids, *, api_port=8765, resume=None, matches=False, form
                         return await _watch_paths(reader, ids[0], service, sink, snapshot_paths is not None,
                                                   wait_s, timer.when())
                     if digest:
-                        return await _watch_digest(reader, ids, sink, snapshot_digest, wait_s, timer.when())
+                        return await _watch_digest(reader, ids, sink, snapshot_digest, wait_s, timer.when(),
+                                                   recurrence=recurrence)
                     if snapshot_matches:
                         return await _snapshot_matches(reader, ids, sink, filters, min_valid_seconds or 0,
                                                        match_limit, timer.when(), target=until_matches or until_unique,

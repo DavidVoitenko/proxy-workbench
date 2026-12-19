@@ -116,7 +116,7 @@ def _fingerprint(conn, scope, config, job, interruption, period, policy):
 class _Snapshot:
     """One bounded set of validated periods, shared only inside this transaction."""
 
-    def __init__(self, service, store, now, deadline, candidates=None, *, path_service=None):
+    def __init__(self, service, store, now, deadline, candidates=None, *, path_service=None, recurrence=False):
         self.store = store
         self.conn = store._conn
         self.directory = service.data
@@ -125,6 +125,7 @@ class _Snapshot:
         self.entries = {}
         self.candidates = candidates
         self.path_service = path_service
+        self.recurrence = recurrence
         self.measured = {}
         self.rules = _rules(self.directory)
 
@@ -146,8 +147,8 @@ class _Snapshot:
             if (not interruption or not 1 <= self.path_service <= len(config['targets'])
                     or not any(w['reason'] in pause.STOPS for w in interruption['windows'])):
                 raise ValueError
-            if job.kind != 'run':
-                digest._current_members(self.conn, job, self.rules)
+        if (self.path_service is not None or self.recurrence) and job.kind != 'run':
+            digest._current_members(self.conn, job, self.rules)
         # Reject revoked membership and out-of-scope reuse before fetching
         # any verdict. The digest reader then verifies the original queue,
         # exact observation, revision and credential-free access.
@@ -261,7 +262,7 @@ class _Snapshot:
                 if not prior or prior.access != period.access or prior.end >= periods[-1].first:
                     break
                 periods.append(prior)
-        history.attach(result, periods, self.now)
+        history.attach(result, periods, self.now, include_recurrence=self.recurrence)
         result['history'].pop('oldest_age_s', None)
         result['history'].pop('newest_age_s', None)
         return digest.codes(result)
@@ -294,6 +295,10 @@ def read(service, call, ids):
     collections = _scope_values(call.principal, 'collections')
     pools = _scope_values(call.principal, 'pools')
     path_service = call.query.get('path_service')
+    recurrence = call.query.get('recurrence', False)
+    if type(recurrence) is not bool or recurrence and (
+            call.query.get('digest') is not True or path_service is not None):
+        raise apiv1.field_error('recurrence', 'use with digest=true only')
     if path_service is not None:
         limit = call.query.get('path_limit', 100)
         if (call.operation != 'jobs.get' or len(ids) != 1 or type(path_service) is not int
@@ -311,7 +316,8 @@ def read(service, call, ids):
         # during the scan. Retry once with a fresh transaction and time.
         for _ in range(2):
             version = service._progress_version.sample(service.db_path)
-            if path_service is not None:
+            files = None
+            if path_service is not None or recurrence and version is None:
                 files = service.progress_stamp()
                 if not files or not files[0]:
                     return {}, None
@@ -325,7 +331,8 @@ def read(service, call, ids):
                 candidates = None
                 if version is not None and identity is not None and path_service is None:
                     candidates = service._progress_version.digest_batch(version, identity)
-                snapshot = _Snapshot(service, store, now, deadline, candidates, path_service=path_service)
+                snapshot = _Snapshot(service, store, now, deadline, candidates,
+                                     path_service=path_service, recurrence=recurrence)
                 if previous is not None:
                     stamp, policy, start, end, rows = previous
                     if (stamp == version == service._progress_version.sample(service.db_path)
@@ -337,11 +344,10 @@ def read(service, call, ids):
                     row['digest'] = reports[key]
             if (snapshot.rules.digest != _rules(service.data).digest
                     or version is not None and version != service._progress_version.sample(service.db_path)
+                    or version is None and files is not None and files != service.progress_stamp()
                     or not now <= service.clock() < snapshot.until):
                 continue
             if path_service is not None:
-                if version is None and files != service.progress_stamp():
-                    continue
                 if time.monotonic() >= deadline:
                     raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
                 for row in visible.values():
@@ -356,7 +362,8 @@ def read(service, call, ids):
         raise apiv1.ApiError('E_SERVICE_UNAVAILABLE', status=503)
 
     # A path selection revalidates the complete source on every page, even on a conditional GET.
-    rows = scan(call, None)[0] if path_service is not None else _simultaneous(service, call, ids, scan)
+    # In-flight readers may share a finished report only for the same view.
+    rows = scan(call, None)[0] if path_service is not None else _simultaneous(service, call, (ids, recurrence), scan)
     if call.operation == 'jobs.get':
         if not rows:
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)

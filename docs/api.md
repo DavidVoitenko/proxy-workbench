@@ -1438,6 +1438,47 @@ A 304 retains the previous report. Access, measurement validity and
 waits are checked again even without a new job event. If the snapshot
 keeps changing during the read, HTTP 503 means to read again later.
 
+### Trace recurring private HTTPS failures
+
+**After 3.2.0, from source.** Add `recurrence=true` to either
+[HTTPS digest](#explain-saved-private-https-checks) request. Use the same
+API key and permissions. Omit the option for the original response.
+
+```http
+GET /v1/jobs/job-0123456789abcdef?digest=true&recurrence=true
+GET /v1/jobs/progress?ids=job-0123456789abcdef,job-fedcba9876543210&digest=true&recurrence=true
+```
+
+In [watch-jobs](watch-jobs.md#read-saved-private-https-digests), use
+`--snapshot-digest` for one read or `--digest` to follow changes.
+
+```sh
+python -m proxy_workbench watch-jobs --job job-0123456789abcdef --snapshot-digest --recurrence
+```
+
+Read `digest.services[].history.recurrence` for each visible job. For
+example, `history.failed_paths` of `[1, 0, 1]` means one path failed,
+all passed, then one failed. A final episode with `returned_from: 1`
+confirms the same failure on the same path. For `different_failure`,
+read `changes` to see whether the paths, scope or result changed.
+A `mixed` episode breaks the chain. Compare the
+[episode fields](target-health.md#did-the-same-failure-return) separately
+for each service.
+
+Job numbers in episodes start at 1 in that service's `failed_paths`,
+oldest first. Only visible, complete measurements in the same collection
+and profile revision with matching network, paths and access identities
+qualify. A gap in comparable measurements ends the comparison.
+`failed_item` uses the selected queue's order. No earlier IDs or addresses
+are included. With fewer than two comparable jobs, `evidence` is
+`insufficient_jobs` and there is no episode list.
+
+Use the ETag from this view only. `evidence` changes from `proxy_paths`
+to `historical` as soon as any compared job becomes stale, even if the
+selected queue remains fresh. No direct service check confirms a cause.
+Request path pages separately. All existing digest limits apply. If a
+group exceeds the CLI's 256 KiB response limit, request fewer jobs.
+
 ### Read interrupted paths for one service
 
 **After 3.2.0, from source.** To see which original entries passed later,

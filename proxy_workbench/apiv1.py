@@ -709,6 +709,10 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
             values = parse_qs(request.query, keep_blank_values=True)
             options = {'digest', 'ids'} if route.operation == 'jobs.progress' else {'digest'}
             path_fields = {'path_service', 'path_limit', 'path_cursor'}
+            if 'recurrence' in query:
+                if not query.get('digest') or query.keys() & path_fields or len(values['recurrence']) != 1:
+                    raise field_error('recurrence', 'use once with digest=true and without path selection')
+                options.add('recurrence')
             if query.keys() & path_fields:
                 if (route.operation != 'jobs.get' or not query.get('digest') or 'path_service' not in query
                         or any(len(values.get(name, ())) > 1 for name in path_fields)):
@@ -894,6 +898,26 @@ class ApiV1(ControlHTTPMixin, KeyOperationsMixin, ResponseMixin, EventStreamMixi
 # OpenAPI artifact
 # --------------------------------------------------------------------------
 
+def _recurrence_schema():
+    index = {'type': 'integer', 'minimum': 1, 'maximum': DIGEST_LIMIT}
+    path = dict(index, maximum=500)
+    span = dict(first_job=index, last_job=index, scope={'enum': ['path', 'service', 'shared', 'mixed']})
+    episode = {'type': 'object', 'required': list(span), 'properties': dict(
+        span, stage={'enum': ['connection', 'tls_negotiation', 'certificate_verification', 'http']},
+        failed_paths=path, failed_item=path, http_status={'type': 'integer', 'minimum': 400, 'maximum': 599},
+        recovered_job=index, returned_from=index, changes={'type': 'array', 'minItems': 1, 'uniqueItems': True,
+                                                         'items': {'enum': ['scope', 'paths', 'result']}})}
+    count = {'type': 'integer', 'minimum': 0, 'maximum': DIGEST_LIMIT // 2}
+    return {'type': 'object', 'required': ['finding', 'evidence'],
+            'description': ('Only with digest=true and recurrence=true. Job numbers are one-based positions '
+                            'in this service’s failed_paths array, oldest first.'),
+            'properties': dict(finding={'enum': ['passed', 'first_failure', 'different_failure', 'recurrence',
+                                                 'recovered', 'unknown']},
+                               evidence={'enum': ['proxy_paths', 'historical', 'insufficient_jobs']},
+                               recoveries=count, recurrences=count,
+                               episodes={'type': 'array', 'maxItems': (DIGEST_LIMIT + 1) // 2, 'items': episode})}
+
+
 def openapi_document():
     """The single description of the routes; openapi.json is its snapshot."""
     paths = {}
@@ -955,7 +979,11 @@ def openapi_document():
                             'properties': {'service': {'type': 'integer', 'minimum': 1},
                                            'observations': {'type': 'object', 'additionalProperties': count},
                                            'attempts': {'type': 'object', 'additionalProperties': count},
-                                           'history': {'type': 'object'}}}}}},
+                                           'history': {'type': 'object', 'properties': {
+                                               'failed_paths': {'type': 'array', 'maxItems': DIGEST_LIMIT,
+                                                                'items': count},
+                                               'recurrence': {'$ref': '#/components/schemas/HttpsRecurrence'}}}}}}}},
+                'HttpsRecurrence': _recurrence_schema(),
                 'StagedProgress': {
                     'type': 'object',
                     'description': ('Progress for staged TXT runs. Counts committed files and the saved line boundary. '
