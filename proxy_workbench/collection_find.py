@@ -235,7 +235,7 @@ def _ensure_wizard_profile(conn, profile):
 
 
 def _regional_review(wb, args, selection):
-    from . import outage_retry, quick_find_region
+    from . import quick_find_region
 
     if type(selection) is not dict or set(selection) != {'country', 'revision'}:
         raise Refusal('invalid')
@@ -244,16 +244,8 @@ def _regional_review(wb, args, selection):
     revision = _integer(selection['revision'], 2**53 - 1)
     approved = quick_find_region.desktop_selection(wb.data, selection['country'], revision)
     _, raw, config, named, minimum = quick_find._search_profile(wb, args)
-    if named or not outage_retry.permitted_targets(config, protected=True):
-        raise Refusal('region_incompatible_profile')
     limits = quick_find._search_limits(args, args.max_items, region=approved[0])
-    # Compile the actual response rules before asking for approval.
-    from .workbench import WorkbenchError
-    try:
-        proxytool._CheckRun(limits['rate'], quick_find_region.restricted(config, approved[0]), min_success=minimum)
-    except WorkbenchError:
-        raise Refusal('region_incompatible_profile') from None
-    view = quick_find_region.describe(approved, limits, config)
+    view = quick_find_region.review(approved, limits, config, named, minimum)
     identity = wb.conn.execute('SELECT created_at,revision FROM collections WHERE id=?', (args.collection,)).fetchone()
     digest = plan._digest([approved[0], jobrunner._sample_profile_digest(raw), tuple(identity),
                            args.collection, args.profile, args.profile_revision, args.protocol,
@@ -272,17 +264,38 @@ def _preview(app, payload):
         return _regional_review(proxytool.Workbench(app.data, conn=conn), args, selection)[1]
 
 
+def seal_plan(wb, job, pending, started):
+    """Bind the frozen queue and any signed limits in the submit transaction."""
+    store = wb.jobs()
+    api = bool(job.scope.filters.get('find_request'))
+    pointer = plan._policy(wb, job, desktop=not api, api=api)[0]
+    marker = {'digest': plan._digest(pointer), 'collection_revision': plan._collection_revision(wb, job)}
+    regional = 'region' in job.scope.filters
+    if regional:
+        marker['approved_seq'] = store.last_seq(job.id)
+    store.save_checkpoint(job.id, 'quick_plan', marker, emit=False)
+    if regional:
+        plan._save_execution(store, job, {'requests': 0, 'bytes': 0, 'seconds': time.monotonic() - started,
+                                          'checked': 0, 'pending': pending, 'found': 0})
+        _regional_pass(wb, job)
+
+
 def _regional_pass(wb, job):
-    """The CLI and Desktop share the same sealed balance and crash reservations."""
+    """All protected regional searches share the same balance and crash reservations."""
     from . import quick_find_region
 
     store = wb.jobs()
     pin = job.scope.filters['region']
     quick_find_region.require_current(wb.data, pin)
-    if (job.idempotency_key or job.scope.budgets['max_items'] > jobs.PROTECTED_QUEUE_LIMIT
+    api = bool(job.scope.filters.get('find_request'))
+    if api and (job.state != 'queued' or job.started_at is not None or not job.idempotency_key):
+        # The API approves exactly one pass. A recovered or paused job
+        # cannot gain a second dispatch from a generic resume operation.
+        raise Refusal('changed')
+    if ((not api and job.idempotency_key) or job.scope.budgets['max_items'] > jobs.PROTECTED_QUEUE_LIMIT
             or any(job.scope.budgets[field] > pin['options'][field] for field in ('workers', 'rate'))):
         raise Refusal('changed')
-    current = _validate(wb, [job])
+    current = _validate(wb, [job], api=api)
     record = store.checkpoint(job.id, 'execution')
     if not record:
         raise Refusal('changed')
@@ -297,7 +310,7 @@ def _regional_pass(wb, job):
 
 
 def dispatch_regional(runner, wb, job):
-    """Accept only the queued revision explicitly confirmed in the search panel."""
+    """Accept only the queue revision explicitly confirmed by its submitting client."""
     store = wb.jobs()
     started = time.monotonic()
     try:
@@ -334,6 +347,18 @@ def dispatch_regional(runner, wb, job):
     return dict(job_id=job.id, state=store.job(job.id).state)
 
 
+def require_ready(wb, args):
+    """A fresh submission must honor the previous service pause."""
+    previous = wb.conn.execute("""
+        SELECT id FROM job WHERE collection_id=? AND profile_id=? AND profile_revision=?
+        AND kind='run' ORDER BY created_at DESC,id DESC LIMIT 1""",
+        (args.collection, args.profile, args.profile_revision)).fetchone()
+    if previous:
+        counters = (wb.jobs().checkpoint(previous[0], 'execution') or {}).get('state') or {}
+        if (counters.get('next_attempt_at') or 0) > wb.clock():
+            raise Refusal('cooldown')
+
+
 def _start(app, payload):
     regional = 'region' in payload and payload.get('action') == 'start'
     if regional:
@@ -359,15 +384,7 @@ def _start(app, payload):
             if (previous and store.job(previous).state in ('queued', 'running')
                     or any(row['state'] in ('queued', 'running') for row in _recent(conn))):
                 raise Refusal('busy')
-            # A fresh button press must not defeat the last service pause.
-            previous_run = conn.execute("""
-                SELECT id FROM job WHERE collection_id=? AND profile_id=? AND profile_revision=?
-                AND kind='run' ORDER BY created_at DESC,id DESC LIMIT 1""",
-                (args.collection, args.profile, args.profile_revision)).fetchone()
-            if previous_run:
-                counters = (store.checkpoint(previous_run[0], 'execution') or {}).get('state') or {}
-                if (counters.get('next_attempt_at') or 0) > time.time():
-                    raise Refusal('cooldown')
+            require_ready(wb, args)
             if wizard:
                 _ensure_wizard_profile(conn, wizard)
             pin = None
@@ -376,15 +393,7 @@ def _start(app, payload):
                 if view['review'] != review:
                     raise Refusal('region_changed')
             job, selected, _, _ = quick_find._queue(wb, args, args.countries, geo, started, desktop=True, region=pin)
-            pointer = plan._policy(wb, job, desktop=True)[0]
-            marker = dict(digest=plan._digest(pointer), collection_revision=plan._collection_revision(wb, job))
-            if regional:
-                marker['approved_seq'] = store.last_seq(job.id)
-            store.save_checkpoint(job.id, 'quick_plan', marker, emit=False)
-            if regional:
-                plan._save_execution(store, job, dict(requests=0, bytes=0, seconds=time.monotonic() - started,
-                                                       checked=0, pending=len(selected), found=0))
-                _regional_pass(wb, job)
+            seal_plan(wb, job, len(selected), started)
         app._collection_find_job = job.id
     jobrunner.notify_queued(app.data / db.DB_FILENAME, job)
     return dict(job_id=job.id, state=job.state, requested=args.want, eligible=len(selected),
@@ -427,14 +436,14 @@ def _chain(store, job):
         job = earlier
 
 
-def _validate(wb, chain):
+def _validate(wb, chain, *, api=False):
     store = wb.jobs()
     root = chain[0]
     if _marker(store, root).get('collection_revision') != plan._collection_revision(wb, root):
         raise Refusal('changed')
     after = None
     for job in chain:
-        current = plan._policy(wb, job, desktop=True)
+        current = plan._policy(wb, job, desktop=not api, api=api)
         selected = current[1]
         if (plan._digest(current[0]) != _marker(store, job).get('digest')
                 or after is not None and (not selected or min(selected) <= after)

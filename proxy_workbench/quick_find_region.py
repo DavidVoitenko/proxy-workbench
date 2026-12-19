@@ -95,6 +95,19 @@ def restricted(config, pin):
     return request
 
 
+def review(approved, limits, config, named, minimum):
+    """Compile the restricted response rules before requesting consent."""
+    from . import outage_retry, proxytool
+
+    if named or not outage_retry.permitted_targets(config, protected=True):
+        raise Refusal('region_incompatible_profile')
+    try:
+        proxytool._CheckRun(limits['rate'], restricted(config, approved[0]), min_success=minimum)
+    except WorkbenchError:
+        raise Refusal('region_incompatible_profile') from None
+    return describe(approved, limits, config)
+
+
 def summary(approved, job, config):
     return {'region': describe(approved, job.scope.budgets, config)}
 

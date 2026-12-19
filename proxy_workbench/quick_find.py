@@ -213,11 +213,16 @@ def _queue(wb, args, countries, geo, started, *, desktop=False, planned=False,
            require_robots=False, region=None):
     if max_items is None:
         max_items = getattr(args, 'max_items', None)
-    protect = (planned and getattr(args, 'pause_on_interruption', False)) or (desktop and region is not None)
-    if region is not None and not protect:
-        raise Refusal('region_protected_plan_required')
-    if desktop and region is not None and (not max_items or max_items > jobs.PROTECTED_QUEUE_LIMIT):
-        raise Refusal('protected_queue_size')
+    protect = planned and getattr(args, 'pause_on_interruption', False)
+    if region is not None:
+        if api_request:
+            if not idempotency_key or prepared is None or find_parent or require_robots or desktop or planned:
+                raise Refusal('region_protected_plan_required')
+        elif not (protect or desktop):
+            raise Refusal('region_protected_plan_required')
+        if not planned and (not max_items or max_items > jobs.PROTECTED_QUEUE_LIMIT):
+            raise Refusal('protected_queue_size')
+        protect = True
     store = wb.jobs()
     with store._write() as conn:
         if not api_request and store.jobs(state='running', limit=1):

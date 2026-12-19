@@ -7277,6 +7277,53 @@
                     "minimum_new_passes", "candidate_shortfall", "budget"
                   ],
                   "properties": {
+                    "region": {
+                      "type": "object",
+                      "required": [
+                        "country",
+                        "revision",
+                        "publisher_sha256",
+                        "release_sha256",
+                        "expires_at",
+                        "options",
+                        "effective",
+                        "warning"
+                      ],
+                      "properties": {
+                        "country": {"type": "string", "pattern": "^[A-Z]{2}$"},
+                        "revision": {"type": "integer"},
+                        "publisher_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                        "release_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                        "expires_at": {"type": "integer"},
+                        "options": {
+                          "type": "object",
+                          "required": ["workers", "rate", "timeout", "max_bytes", "request_profile"],
+                          "properties": {
+                            "workers": {"type": "integer"},
+                            "rate": {"type": "integer"},
+                            "timeout": {"type": "number"},
+                            "max_bytes": {"type": "integer"},
+                            "request_profile": {"type": "string"}
+                          }
+                        },
+                        "effective": {
+                          "type": "object",
+                          "required": ["workers", "rate", "timeout", "max_bytes", "request_profile"],
+                          "properties": {
+                            "workers": {"type": "integer"},
+                            "rate": {"type": "integer"},
+                            "timeout": {"type": "number"},
+                            "max_bytes": {"type": "integer"},
+                            "request_profile": {"type": "string"}
+                          }
+                        },
+                        "warning": {
+                          "type": "object",
+                          "required": ["en", "ru"],
+                          "properties": {"en": {"type": "string"}, "ru": {"type": "string"}}
+                        }
+                      }
+                    },
                     "plan_id": {"type": "string", "pattern": "^[a-f0-9]{48}$"},
                     "as_of": {"type": "number"},
                     "expires_at": {"type": "number"},
@@ -7341,6 +7388,16 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "region": {
+                    "type": "object",
+                    "properties": {
+                      "country": {"type": "string", "description": "required", "maxLength": 2, "pattern": "^[A-Za-z]{2}$"},
+                      "revision": {"type": "integer", "description": "required", "minimum": 1, "maximum": 9007199254740991}
+                    },
+                    "additionalProperties": false,
+                    "required": ["country", "revision"],
+                    "description": "Installed check limits only. Independent of the countries filter."
+                  },
                   "advance_from": {"type": "string", "maxLength": 20, "pattern": "^job-[0-9a-f]{16}$", "description": "Last completed private queue. Repeat the original plan options. Requires jobs.read, a new preview and confirmation. Shares the original budget."},
                   "private_find": {"type": "boolean", "enum": [true]},
                   "no_sources": {"type": "boolean", "enum": [true]},
@@ -7364,12 +7421,21 @@
                     "additionalProperties": false
                   }
                 },
-                "required": ["private_find", "no_sources", "collection_id", "profile_id", "profile_revision", "want"]
+                "required": ["private_find", "no_sources", "collection_id", "profile_id", "profile_revision", "want"],
+                "dependentSchemas": {
+                  "region": {
+                    "properties": {
+                      "want": {"maximum": 500},
+                      "advance_from": false,
+                      "budget": {"properties": {"max_items": {"maximum": 500, "default": 500}}}
+                    }
+                  }
+                }
               }
             }
           }
         },
-        "description": "Requires jobs.submit and read.results. No probes or source requests. Confirm within 60 seconds by adding plan_id and confirm_plan=true to the same body on checks.run."
+        "description": "Requires jobs.submit and read.results. No probes or source requests. Confirm within 60 seconds by adding plan_id and confirm_plan=true to the same body on checks.run. Optional region selects signed limits already trusted locally. Review one private queue of up to 500 items and include confirm_region=true with the plan confirmation."
       }
     },
     "/v1/checks/run": {
@@ -7397,7 +7463,31 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "region": {
+                      "type": "object",
+                      "required": ["country", "revision", "publisher_sha256", "release_sha256", "expires_at", "options"],
+                      "properties": {
+                        "country": {"type": "string", "pattern": "^[A-Z]{2}$"},
+                        "revision": {"type": "integer"},
+                        "publisher_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                        "release_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                        "expires_at": {"type": "integer"},
+                        "options": {
+                          "type": "object",
+                          "required": ["workers", "rate", "timeout", "max_bytes", "request_profile"],
+                          "properties": {
+                            "workers": {"type": "integer"},
+                            "rate": {"type": "integer"},
+                            "timeout": {"type": "number"},
+                            "max_bytes": {"type": "integer"},
+                            "request_profile": {"type": "string"}
+                          }
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -7486,6 +7576,17 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "region": {
+                    "type": "object",
+                    "properties": {
+                      "country": {"type": "string", "description": "required", "maxLength": 2, "pattern": "^[A-Za-z]{2}$"},
+                      "revision": {"type": "integer", "description": "required", "minimum": 1, "maximum": 9007199254740991}
+                    },
+                    "additionalProperties": false,
+                    "required": ["country", "revision"],
+                    "description": "Installed check limits only. Independent of the countries filter."
+                  },
+                  "confirm_region": {"type": "boolean", "const": true},
                   "collection_id": {
                     "type": "string",
                     "maxLength": 128
@@ -7647,12 +7748,39 @@
                       }
                     }
                   }
-                }
+                },
+                "dependentSchemas": {
+                  "region": {
+                    "properties": {
+                      "want": {"maximum": 500},
+                      "advance_from": false,
+                      "budget": {"properties": {"max_items": {"maximum": 500, "default": 500}}},
+                      "private_find": {"const": true},
+                      "no_sources": {"const": true},
+                      "confirm_plan": {"const": true},
+                      "plan_id": {"pattern": "^[a-f0-9]{48}$"},
+                      "require_robots": false,
+                      "local_input_ids": false
+                    },
+                    "required": [
+                      "private_find",
+                      "no_sources",
+                      "collection_id",
+                      "profile_id",
+                      "profile_revision",
+                      "want",
+                      "plan_id",
+                      "confirm_plan",
+                      "confirm_region"
+                    ]
+                  }
+                },
+                "dependentRequired": {"confirm_region": ["region"]}
               }
             }
           }
         },
-        "description": "mutation: Idempotency-Key is required, If-Match or body revision guards concurrent changes. long operation: 202 with a job id, the request is not held"
+        "description": "Optional region selects signed limits already trusted locally. Review one private queue of up to 500 items and include confirm_region=true with the plan confirmation. mutation: Idempotency-Key is required, If-Match or body revision guards concurrent changes. long operation: 202 with a job id, the request is not held"
       }
     },
     "/v1/checks/check": {

@@ -287,9 +287,15 @@ class Route:
                 result.update(required=list(snapshot), properties=snapshot)
         if self.operation == 'checks.plan':
             notes.append('Requires jobs.submit and read.results. No probes or source requests. '
-                         'Confirm within 60 seconds by adding plan_id and confirm_plan=true to the same body on checks.run.')
+                         'Confirm within 60 seconds by adding plan_id and confirm_plan=true to the same body on checks.run')
         if self.operation in ('checks.plan', 'checks.run'):
-            advance = out['requestBody']['content']['application/json']['schema']['properties']['advance_from']
+            schema = out['requestBody']['content']['application/json']['schema']
+            preview = self.operation == 'checks.plan'
+            _signed_limits(schema, out['responses']['200' if preview else '202'], preview=preview)
+            notes.append('Optional region selects signed limits already trusted locally. Review one private '
+                         'queue of up to 500 items and include confirm_region=true with the plan confirmation'
+                         + ('.' if preview else ''))
+            advance = schema['properties']['advance_from']
             advance.update(pattern='^job-[0-9a-f]{16}$',
                            description='Last completed private queue. Repeat the original plan options. '
                            'Requires jobs.read, a new preview and confirmation. Shares the original budget.')
@@ -334,6 +340,35 @@ class Route:
 def error_response():
     return {'description': 'documented error with a stable E_* code',
             'content': {'application/json': {'schema': {'$ref': '#/components/schemas/Error'}}}}
+
+
+def _signed_limits(schema, response, *, preview):
+    selection = schema['properties']['region']
+    selection.update(additionalProperties=False, required=['country', 'revision'],
+                     description='Installed check limits only. Independent of the countries filter.')
+    selection['properties']['country']['pattern'] = '^[A-Za-z]{2}$'
+    rules = {'want': {'maximum': 500}, 'advance_from': False,
+             'budget': {'properties': {'max_items': {'maximum': 500, 'default': 500}}}}
+    region = {'properties': rules}
+    schema['dependentSchemas'] = {'region': region}
+    if not preview:
+        schema['properties']['confirm_region']['const'] = True
+        schema['dependentRequired'] = {'confirm_region': ['region']}
+        rules.update(private_find={'const': True}, no_sources={'const': True}, confirm_plan={'const': True},
+                     plan_id={'pattern': '^[a-f0-9]{48}$'}, require_robots=False, local_input_ids=False)
+        region['required'] = ['private_find', 'no_sources', 'collection_id', 'profile_id', 'profile_revision',
+                              'want', 'plan_id', 'confirm_plan', 'confirm_region']
+    digest = {'type': 'string', 'pattern': '^[0-9a-f]{64}$'}
+    options = {'workers': {'type': 'integer'}, 'rate': {'type': 'integer'}, 'timeout': {'type': 'number'},
+               'max_bytes': {'type': 'integer'}, 'request_profile': {'type': 'string'}}
+    limits = {'type': 'object', 'required': list(options), 'properties': options}
+    fields = {'country': {'type': 'string', 'pattern': '^[A-Z]{2}$'}, 'revision': {'type': 'integer'},
+              'publisher_sha256': digest, 'release_sha256': digest, 'expires_at': {'type': 'integer'}, 'options': limits}
+    if preview:
+        fields.update(effective=limits, warning={'type': 'object', 'required': ['en', 'ru'],
+                                               'properties': {'en': {'type': 'string'}, 'ru': {'type': 'string'}}})
+    result = response['content']['application/json']['schema']
+    result.setdefault('properties', {})['region'] = {'type': 'object', 'required': list(fields), 'properties': fields}
 
 
 def _path_schema():
