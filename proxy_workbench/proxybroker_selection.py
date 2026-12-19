@@ -112,6 +112,12 @@ def _find_types(types, judges):
     return requested, levels
 
 
+def _post_scheme(post, verify_ssl):
+    # The adapter never runs a POST. Choose one exact evidence contract
+    # for the invocation, including any filters imposed by its host.
+    return ('https' if verify_ssl else 'http') if post else None
+
+
 def _protocols(types, strict, source, verified_types=False, verify_ssl=False, judges=None):
     if type(strict) is not bool or strict and (source is None or types is None):
         raise BrokerError('unsupported_mode')
@@ -652,7 +658,7 @@ def _results(file, types, countries, limit, page_size, cursor, *, source=None, m
     # Validate and fingerprint the same read, including rows outside this page.
     evidence = details or strict or verified_types or verify_ssl or page_size is not None
     raw, rows = _read_source(file, source, evidence=evidence, require_judge=judges is not None,
-                             dnsbl=dnsbl, levels=levels, post=post)
+                             dnsbl=dnsbl, levels=levels, post=_post_scheme(post, verify_ssl))
     if providers is not None:
         rows = [row for row in rows if _selected(row, providers)]
     # CLI filters carry no protocol hints. Keep the original set for the cursor.

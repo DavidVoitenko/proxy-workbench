@@ -111,6 +111,12 @@ def tls_binding(proxy, url):
     return hashlib.sha256(f'{proxy}\0{url}'.encode()).hexdigest()
 
 
+def post_tls_binding(proxy, url):
+    # A certificate observed on a GET through the same endpoint cannot
+    # stand in for the service that answered a separately authorized POST.
+    return tls_binding('POST\0' + proxy, url)
+
+
 def watch(client, proxy, target, result):
     """Install on the current check only, preserving pacing, pinning and CA hooks."""
     import httpcore
@@ -128,14 +134,25 @@ def watch(client, proxy, target, result):
         result.pop('tls_binding', None)
         try:
             url = response.request.url
-            if (response.status_code != 200 or url.scheme != 'https' or response.request.method != 'GET'
+            method = response.request.method
+            if (response.status_code != 200 or url.scheme != 'https' or method not in ('GET', 'POST')
                     or result.get('headers_sent') is not True or url != httpx.URL(target['url'])):
                 return
+            if method == 'POST':
+                headers = response.request.headers
+                if (target.get('method') != method or target.get('own') is not True or target.get('scope') != 'trusted'
+                        or 'body' in target or 'auth' in target or target.get('body_bytes', 0) != 0
+                        or target.get('auth_configured', False) is not False
+                        or headers.get_list('content-length') != ['0']
+                        or any(name in headers for name in ('transfer-encoding', 'authorization',
+                                                            'proxy-authorization', 'cookie'))):
+                    return
             peer = response.extensions['network_stream'].get_extra_info('ssl_object')
             if (isinstance(peer, (ssl.SSLObject, ssl.SSLSocket))
                     and peer.context.verify_mode == ssl.CERT_REQUIRED and peer.context.check_hostname
                     and peer.server_hostname == url.raw_host.decode('ascii') and peer.getpeercert()):
-                result.update(tls_verified=True, tls_binding=tls_binding(proxy, target['url']))
+                binding = post_tls_binding if method == 'POST' else tls_binding
+                result.update(tls_verified=True, tls_binding=binding(proxy, target['url']))
         except (AttributeError, KeyError, TypeError, ValueError, OSError, NotImplementedError):
             # An unsupported transport provides no proof. Do not change its verdict.
             return

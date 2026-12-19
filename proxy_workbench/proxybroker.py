@@ -39,7 +39,7 @@ from .proxybroker_selection import (
     _STRICT_TYPES as _STRICT_TYPES, _TYPES as _TYPES, _UNSET, _VerifiedAddresses, _address_stream, _addresses,
     _async_input, _check_defaults, _codes, _dnsbl, _find_types as _find_types, _is_pipe as _is_pipe,
     _judges, _latency_options, _local_path, _matches, _number as _number, _pipe_block as _pipe_block,
-    _pipe_text as _pipe_text, _protocols, _provider_lists, _quality_limits, _report_pair as _report_pair,
+    _pipe_text as _pipe_text, _post_scheme, _protocols, _provider_lists, _quality_limits, _report_pair as _report_pair,
     _report_uri as _report_uri, _results, _selected, _selected_uri as _selected_uri, _serve_filter,
     _serve_protocols as _serve_protocols, _valid_metadata as _valid_metadata, _verified_types as _verified_types,
 )
@@ -612,7 +612,7 @@ class _QueueProducer:
         ordered = fastest or destination is not None
         collected = []
         remaining = limit or personal.MAX_ROWS
-        async for rows in reader.batches(dnsbl, levels, post):
+        async for rows in reader.batches(dnsbl, levels, _post_scheme(post, self._verify_ssl)):
             if ordered:
                 # A global order and atomic file publication require the full selection.
                 collected.extend(rows)
@@ -903,7 +903,7 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
         if source is not None:
             reader = _CollectionReader(source)
             try:
-                reader.worker.submit(reader.pin, require_post).result()
+                reader.worker.submit(reader.pin, _post_scheme(require_post, require_ssl)).result()
             except BaseException:
                 reader.close().result()
                 raise
@@ -969,8 +969,6 @@ def local_proxybroker(*, file=None, source=None, app=None, port=None, confirm_ow
                     raise BrokerError('unsupported_mode')
                 _check_post(post, source, self._verify_ssl)
                 saved_post = require_post or post
-                if saved_post and self._verify_ssl:
-                    raise BrokerError('unsupported_mode')
                 if type(limit) is not int or limit < 0 or source is not None and limit > personal.MAX_ROWS:
                     raise BrokerError('invalid_limit')
                 zones = _dnsbl(dnsbl, source)

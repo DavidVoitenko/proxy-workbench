@@ -85,7 +85,7 @@ class _Parser(argparse.ArgumentParser):
 
 def _ssl_option(parser, dest):
     parser.add_argument('--verify-ssl', '-ssl', dest=dest, action='count',
-                        help='Require verified HTTPS GETs in a private collection or on the last personal check before serve')
+                        help='Require verified HTTPS evidence for a private collection or a verified personal GET before serve')
 
 
 def _judge_option(parser, dest, *, multiple=False):
@@ -103,7 +103,7 @@ def _level_option(command):
 
 def _post_option(command):
     command.add_argument('--post', action='store_true',
-                         help='Require an already recorded owned HTTP POST in a private collection. No requests sent')
+                         help='Read a saved owned HTTP POST, or a verified HTTPS POST with --verify-ssl. No requests sent')
 
 
 def _cli_types(args, judges):

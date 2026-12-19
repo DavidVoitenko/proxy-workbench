@@ -366,7 +366,7 @@ await broker.find(types=['HTTP', 'HTTPS'], dnsbl=['first.example', 'second.examp
 ## Filter by a saved POST
 
 Use this filter if your Python integration already saved a tracked Workbench
-check of your own HTTP service. Choose its original
+check of your own HTTP or [HTTPS service](#read-a-verified-https-post). Choose its original
 [private collection and profile revision](#read-a-private-collection-directly).
 The ordinary `scan` CLI accepts GET and HEAD only. The Broker reads the saved
 measurement without sending a request, loading secrets or replaying a POST.
@@ -384,7 +384,7 @@ A host can pin `local_proxybroker(source=source, confirm_owner=True, post=True)`
 The script cannot remove this requirement by omitting the argument or
 setting it to `False`.
 
-- Each POST target must be explicitly marked `own=true`, `scope=trusted`,
+- With `--post` alone, each POST target must be explicitly marked `own=true`, `scope=trusted`,
   with a plain HTTP URL and no request body, credentials or redirects.
   The profile must have one attempt and no confirmation round. Its ID
   and stored digest must match the configuration used by the completed job.
@@ -396,11 +396,44 @@ setting it to `False`.
 - The result can qualify as `HTTP` or, with a recorded unauthenticated
   SOCKS5 handshake, `SOCKS5`. Other GETs in the profile contribute no types
   to this selection. Plain HTTP does not authenticate the service or protect
-  its traffic. Workbench records certificate verification only on GET.
-  HTTPS POST targets and combining `--post` with `--verify-ssl` are unsupported.
+  its traffic. Use the separate HTTPS mode below for certificate evidence.
 - Fresh JSON, address reports and personal accounts cannot establish a POST.
   A report can still narrow a valid private selection by address.
   The `grab` and `serve` commands do not accept this flag.
+
+### Read a verified HTTPS POST
+
+**After 3.2.0, from source.** If your authorized integration already
+measured a single empty POST to your own HTTPS service, use the same
+[private collection and revision](#read-a-private-collection-directly).
+Include both switches.
+
+```sh
+python -m proxy_workbench proxybroker --verify-ssl find "$@" --post --types HTTPS SOCKS5 -f json
+```
+
+For the Python adapter, construct `Broker(queue, source=source,
+confirm_owner=True, verify_ssl=True)` and call
+`await broker.find(post=True, types=['HTTPS', 'SOCKS5'])`. The temporary
+import and `run` can pin both requirements as well. The adapter only
+reads previously recorded results. The command never sends a POST.
+
+Use a tracked Python profile with a single `own=true`, `scope=trusted`
+HTTPS POST target, one attempt, no credentials or body, and no
+confirmation round. The measurement must record sent headers, an
+empty request, HTTP 200 and a certificate and hostname verified on the
+response connection. A separate digest binds the service URL and endpoint
+to that method. A GET result, a successful CONNECT response alone or
+a legacy result without this evidence cannot supply it.
+
+An HTTP endpoint must have completed CONNECT to the service and
+qualifies as `HTTPS`. A SOCKS5 endpoint must have a complete recorded
+unauthenticated handshake and qualifies as `SOCKS5`. The original
+observation, job and current private result must still agree. Keep both
+flags on later pages. The TLS mode rejects a plain HTTP POST or a mixed
+profile. An incompatible profile has no fallback to another method.
+For a [personal lease](#require-a-verified-https-check-before-serving)
+the verified check remains an HTTPS GET.
 
 ## Require verified service certificates
 
