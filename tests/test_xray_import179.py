@@ -6,7 +6,7 @@ import sys
 import unittest
 from unittest.mock import patch
 
-from proxy_workbench import corporate_pac_fetch, vpn_nodes
+from proxy_workbench import corporate_pac_fetch, local_network, vpn_nodes
 from proxy_workbench.vpn_exits import VpnError
 from tests import test_node_results202 as desktop, test_nodes201 as nodes
 
@@ -172,7 +172,11 @@ class OwnerReview(unittest.TestCase):
         self.args.extend(['--subscription-host', 'profiles.invalid', '--resumable',
                           '--fetch-sha256', hashlib.sha256(raw).hexdigest()])
         flags = ['--confirm-owner', '--confirm-credentials', '--confirm']
-        with patch.object(corporate_pac_fetch, 'download', return_value=raw) as download:
+        with (patch.object(corporate_pac_fetch, 'download', return_value=raw) as download,
+              patch.object(local_network, 'route_addresses', return_value=()) as routes):
+            self.assertEqual(self.cli(expected=2)['code'], 'network_unavailable')
+            download.assert_not_called()
+            routes.return_value = ('192.0.2.44',)
             first = self.cli()
             self.assertEqual(first['state'], 'subscription_preview')
             download.assert_not_called()
