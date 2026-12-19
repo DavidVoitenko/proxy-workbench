@@ -217,6 +217,7 @@ def _grammar(names):
     from . import quick_find, pipx_update
     flags(quick_find._parser(), 'quick-find')
     flags(quick_find._parser(resume=True), 'quick-find')
+    flags(quick_find._parser(inspect=True), 'quick-find')
     flags(quick_find._parser(batch=True), 'quick-find')
     flags(pipx_update._parser(), 'pipx-update')
     from . import oci_cache, reference_store

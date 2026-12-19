@@ -338,9 +338,10 @@ current confirmation and the original pause or budget for any limits.
 
 A [protected CLI plan](quick-find.md#пауза-при-сбое-связи-в-cli) includes
 the same lists under `recovery.path_recovery` in its normal `quick-find`
-JSON output. Keep that JSON to review it offline. A CLI plan is outside
-the scope of `service-evidence`. Running `quick-find --resume` can start
-new requests as soon as the wait expires.
+JSON output. If the output was lost, [inspect the saved plan](quick-find.md#inspect-plan)
+with `quick-find --data DIR --inspect-plan FILE`. A CLI plan is outside the
+scope of `service-evidence`. Running `quick-find --resume` can start new
+requests as soon as the wait expires.
 
 ### Continue the same queue
 

@@ -203,6 +203,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** To [explain an earlier HTTPS check](target-health.md#explain-a-saved-https-queue), run `service-evidence --data DIR --digest --job-id ID`. The private report gives separate counts for members, attempts and unfinished work. It sends no requests.
 
+**After 3.2.0, from source.** To [inspect a saved plan without sending any requests](quick-find.md#inspect-plan), run `quick-find --data DIR --inspect-plan FILE`. Check the remaining budget and `next_action` before using `--resume`. The report omits addresses and secrets.
+
 **After 3.2.0, from source.** For [signed search limits in Desktop](quick-find.md#подписанные-ограничения-в-desktop), save the approved public key as `region-publisher.pub` in your data folder. In **Find in my collection**, preview the limits and approve the revision before starting or resuming.
 
 **After 3.2.0, from source.** To [limit a protected private search](region-presets.md#limit-a-protected-private-search), confirm the same signed regional preset and revision at creation and on every `quick-find --resume`. An expired or changed revision stops further requests. A preset can only tighten your limits.

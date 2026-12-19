@@ -18,10 +18,16 @@ from .redirect_compare import write_new_file
 from .source_assessment import Refusal, _local, _Parser
 
 
-def _parser(*, resume=False, batch=False):
+def _parser(*, resume=False, batch=False, inspect=False):
     parser = _Parser(prog='proxy-workbench quick-find', description=__doc__, allow_abbrev=False)
     parser.add_argument('--data', required=True, help='existing local Workbench data directory')
     parser.add_argument('--json', action='store_true', help='include counters, expiry times and any shortfall')
+    if inspect:
+        parser.add_argument('--inspect-plan', required=True, metavar='FILE',
+                            help='read queue progress and remaining budgets offline as JSON, without addresses')
+        parser.add_argument('--region-key', action='append', metavar='HEX',
+                            help='trusted publisher key for a regional plan if not installed locally')
+        return parser
     parser.add_argument('--output', help='create a new private file outside the data directory')
     if not batch:
         parser.add_argument('--region-preset', action='append', metavar='CC',
@@ -36,7 +42,8 @@ def _parser(*, resume=False, batch=False):
         parser.add_argument('--advance', metavar='JOB_ID', action='append',
                             help='approve one more bounded queue after this completed job')
         return parser
-    parser.epilog = ('Continue with quick-find --data DIR --resume FILE [--advance JOB_ID] [--json] [--output FILE]. '
+    parser.epilog = ('Inspect offline with quick-find --data DIR --inspect-plan FILE [--json]. '
+                     'Continue with quick-find --data DIR --resume FILE [--advance JOB_ID] [--json] [--output FILE]. '
                      'Compare saved filters with quick-find --data DIR --collection ID --cached-batch FILE.')
     parser.add_argument('--stable-only', action='store_true',
                         help='require stable saved history with --cached-only or for every --cached-batch group')
@@ -1039,9 +1046,12 @@ def main(argv=None):
         argv = list(sys.argv[1:] if argv is None else argv)
         resume = any(word == '--resume' or word.startswith('--resume=') for word in argv)
         batch = sum(word.split('=', 1)[0] == '--cached-batch' for word in argv)
+        inspect = sum(word.split('=', 1)[0] == '--inspect-plan' for word in argv)
+        if inspect and (inspect != 1 or sum(word.split('=', 1)[0] == '--data' for word in argv) > 1):
+            raise Refusal('invalid_arguments')
         if batch and (resume or batch != 1):
             raise Refusal('invalid_arguments')
-        args = _parser(resume=resume, batch=bool(batch)).parse_args(argv)
+        args = _parser(resume=resume, batch=bool(batch), inspect=bool(inspect)).parse_args(argv)
         if resume and args.advance is not None:
             if (len(args.advance) != 1 or not re.fullmatch('job-[0-9a-f]{16}', args.advance[0])
                     or sum(word.split('=', 1)[0] == '--resume' for word in argv) != 1):
@@ -1050,6 +1060,11 @@ def main(argv=None):
         data = _local(args.data).resolve()
         if not (data / db.DB_FILENAME).is_file():
             raise Refusal('existing_database_required')
+        if inspect:
+            from . import quick_find_plan
+            result = quick_find_plan.inspect(args, data)
+            print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))
+            return 0
         countries = ()
         if not resume and not batch:
             if (not args.collection.strip() or not args.profile.strip() or args.profile == 'unprofiled'
