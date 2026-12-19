@@ -110,6 +110,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Limit local work before checking a large list | [Filter by protocol and country](quick-find.md#быстрее-выбрать-протокол-и-редкую-страну) |
 | Restrict transports of approved personal subscriptions | [Review the permitted exit protocols](region-presets.md#limit-exit-protocols) |
 | Read an owned HTTPS POST without replay | [Match service TLS to the recorded method](proxybroker.md#read-a-verified-https-post) |
+| Approve and resume a signed private search in the terminal | [Use signed-find with a local API](signed-find.md) |
 | Check a personal subscription | [Export split routes](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli) · [Linux test with private publishers](personal-nodes.md#linux-test-with-private-publishers) |
 | Investigate an interrupted write | [Check private records](update-preflight.md#check-what-happened-to-private-data) · [Check a saved GitHub branch](export-events.md#recover-a-lost-github-branch-reply) |
 | Upload a TXT without manual splitting | [Stage the files, resume and obtain IDs](api.md#stage-files-from-the-terminal) · [When the next result appears](run-stream-recovery.md#когда-видны-первые-результаты) |

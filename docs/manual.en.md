@@ -225,6 +225,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** For [signed search limits in Desktop](quick-find.md#подписанные-ограничения-в-desktop), save the approved public key as `region-publisher.pub` in your data folder. In **Find in my collection**, preview the limits and approve the revision before starting or resuming.
 
+**After 3.2.0, from source.** Use [`signed-find`](signed-find.md) on the same computer as the API to preview, approve, resume or recover the receipt of a signed personal search. Keep the local state file. Use `watch-jobs` to see the current job status after a lost reply.
+
 **After 3.2.0, from source.** After an interruption in [an API search with signed limits](api.md#resume-an-interrupted-signed-search), use the original key to review `/v1/jobs/{id}/resume-plan`. Check pending positions, the reserved costs and the remaining budget. Approve with `resume-region` and keep the new idempotency key for retries.
 
 **After 3.2.0, from source.** For [one API search with signed limits](api.md#apply-signed-limits-to-one-private-search), include the preset country and revision in `region` when you call `/v1/checks/plan`. Review the warning and limits. Use the same key and `plan_id` to confirm both the plan and the preset at `/v1/checks/run`.
