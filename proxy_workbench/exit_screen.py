@@ -168,6 +168,7 @@ class Screen:
         self._attempts = deque()
         self._cache = exit_pauses.Cache(data)
         self._pending = {}
+        self._page_pause = None
 
     @property
     def blocked(self):
@@ -190,8 +191,11 @@ class Screen:
                          and (ip in blocked or ':' in ip and _ip(ip) in blocked))
 
     def _pause(self, ip, *, verify_local=None):
+        self._pause_many((ip,), verify_local=verify_local)
+
+    def _pause_many(self, ips, *, verify_local=None):
         with self._lock:
-            self._cache.pause(ip, time.monotonic, verify_local=verify_local)
+            self._cache.pause_many(ips, time.monotonic, verify_local=verify_local)
 
     @staticmethod
     def _current(app):
@@ -204,10 +208,11 @@ class Screen:
     def _page(self, app, page):
         if type(page) is not int or page < 0:
             raise ValueError
+        self._pending.clear()
+        self._page_pause = None
         view = self._current(app)
         rows = view.fresh if view is not None else ()
         blocked = self.snapshot()
-        self._pending.clear()
         items = []
         entries = []
         # The token sticks to the verified row, never to its position alone.
@@ -232,22 +237,56 @@ class Screen:
             if items[-1]['paused'] and blocked.manual(ip):
                 items[-1]['manual'] = True
             entries.append((ip, items[-1]))
-        digest = exit_ip2proxy.annotate(app.data, entries)
+        evidence = exit_ip2proxy.annotate(app.data, entries)
+        groups = {}
         expires = time.monotonic() + 60
         for ip, item in entries:
             index = item['position'] - 1
             pin = None
-            if digest and not item['paused'] and self._eligible(item):
+            if evidence and not item['paused'] and self._eligible(item):
                 item['can_pause'] = True
-                pin = digest
+                pin = evidence
+                groups.setdefault(ip, []).append(item['position'])
             self._pending[item['token']] = (expires, rows[index], index, ip, pin)
-        return dict(ok=True, page=page, next=cursor, items=items)
+        result = dict(ok=True, page=page, next=cursor, items=items)
+        if sum(map(len, groups.values())) > 1:
+            # Show duplicates together and count matches beyond this page without
+            # disclosing any other row, address, digest or persistent identifier.
+            token = secrets.token_hex(16)
+            result['batch'] = dict(token=token, groups=list(groups.values()),
+                                   affected=len(self.exclusions(rows, groups)))
+            self._page_pause = token, view.page_epoch, expires, evidence, tuple(groups)
+        return result
 
     @staticmethod
     def _eligible(item):
         local = item.get('local', {})
         return (local.get('signal') in ('RES', 'PUB', 'WEB', 'TOR')
                 and local.get('botnet') is True and local.get('days') is not None)
+
+    def _confirm_page(self, app, token):
+        if not self._page_pause or self._page_pause[0] != token:
+            raise ValueError
+        _, epoch, expires, evidence, ips = self._page_pause
+        self._page_pause = None
+        self._pending.clear()
+
+        def verify_local():
+            if expires <= time.monotonic() or any(ip in self.blocked for ip in ips):
+                raise ValueError
+            entries = [(ip, {}) for ip in ips]
+            if (exit_ip2proxy.annotate(app.data, entries) != evidence
+                    or not all(self._eligible(item) for _, item in entries)):
+                raise ValueError
+            # Even an identical ranking can be republished with shared row
+            # objects. Each publication and freshness window has its own epoch.
+            current = self._current(app)
+            if current is None or current.page_epoch is not epoch or expires <= time.monotonic():
+                raise ValueError
+
+        verify_local()
+        self._pause_many(ips, verify_local=verify_local)
+        return dict(ok=True, paused=True, manual=True, exits=len(ips))
 
     def _verify_selection(self, app, row, index, ip):
         # Exports replaces the view whenever any measurement expires. A still
@@ -270,11 +309,16 @@ class Screen:
             raise ValueError
         ip = None
         if not own:
-            if payload['action'] not in ('risk-exit', 'risk-pause') or type(payload['token']) is not str:
+            if type(payload['token']) is not str:
+                raise ValueError
+            if payload['action'] == 'risk-pause-page':
+                return self._confirm_page(app, payload['token'])
+            if payload['action'] not in ('risk-exit', 'risk-pause'):
                 raise ValueError
             pending = self._pending.pop(payload['token'], None)
             if not pending or pending[0] <= time.monotonic():
                 raise ValueError
+            self._page_pause = None
             expires, row, index, ip, pin = pending
             if payload['action'] == 'risk-pause':
                 result = dict(ok=True, family=4, paused=True, manual=True)

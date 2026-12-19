@@ -451,6 +451,29 @@
       riskTimer = setTimeout(resetRisk, 60000);
     }
 
+    function batchPreview({items, batch}) {
+      const byPosition = new Map(items.map(item => [item.position, item]));
+      const summary = label('pxBatchSummary', {
+        rows:batch.groups.flat().length, exits:batch.groups.length, affected:batch.affected
+      });
+      const preview = node('details', '', node('summary', '', summary));
+      const groups = node('ol');
+      for (const positions of batch.groups) {
+        const proxies = positions.map(i => '#' + i + ' · ' + byPosition.get(i).proxy);
+        groups.append(node('li', '', proxies.join(' · '), hint(localSignal(byPosition.get(positions[0]).local))));
+      }
+      preview.append(groups, hint(label('riskExisting')), button('pxBatchPause', async () => {
+        if (!active() || busy || !window.confirm(summary + '\n' + label('pxBatchAsk'))) return;
+        listing.replaceChildren();
+        const reply = await request({action:'risk-pause-page', token:batch.token, consent:true});
+        if (!reply || !active()) return;
+        status.textContent = [label('riskPaused'), label('pxReason'), summary, label('riskExisting')].join(' · ');
+        clearTimeout(riskTimer);
+        riskTimer = setTimeout(resetRisk, 60000);
+      }));
+      return preview;
+    }
+
     async function list(page) {
       const result = await request({action:'risk-page', page});
       if (!active()) return;
@@ -490,6 +513,7 @@
         list(result.next);
       }));
       listing.append(controls);
+      if (result.batch) listing.append(batchPreview(result));
       clearTimeout(riskTimer);
       riskTimer = setTimeout(resetRisk, 60000);
     }

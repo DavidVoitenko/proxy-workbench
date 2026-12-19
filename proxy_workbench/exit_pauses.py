@@ -255,7 +255,8 @@ class Cache:
         if snapshot != self.blocked:
             self.blocked = snapshot
 
-    def pause(self, ip, clock, *, verify_local=None):
+    def pause_many(self, ips, clock, *, verify_local=None):
+        """Merge the entire decision under one lock, with one timestamp and generation."""
         folder, scope = _folder(self.data, True)
         with _writer(folder, scope):
             stamps = _stamps(folder)
@@ -269,15 +270,16 @@ class Cache:
             if (any(deadline > now for deadline in self.until.values())
                     and (previous.generation < self.generation or salt != self.blocked.salt)):
                 raise ValueError
-            key = _digest(salt, ip)
-            if verify_local is not None:
-                # Another process may have paused the exit since selection.
-                if key in records:
-                    raise ValueError
-                records[_manual_marker(key)] = wall, now
-            else:
-                records.pop(_manual_marker(key), None)
-            records[key] = wall, now
+            for ip in ips:
+                key = _digest(salt, ip)
+                if verify_local is not None:
+                    # Another process may have paused the exit since selection.
+                    if key in records:
+                        raise ValueError
+                    records[_manual_marker(key)] = wall, now
+                else:
+                    records.pop(_manual_marker(key), None)
+                records[key] = wall, now
             if len(records) > _LIMIT or previous.generation == 2**64 - 1:
                 raise ValueError
             state = _State(previous.generation + 1, salt, records)

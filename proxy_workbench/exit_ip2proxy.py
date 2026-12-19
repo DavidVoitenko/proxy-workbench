@@ -87,15 +87,25 @@ def annotate(data, entries):
         return
     from . import workspace_transfer as files
     try:
-        expected = files._read_regular_file(files._local_path(pin), 128)[0].strip().lower()
+        pin = files._local_path(pin)
+        text, pin_info = files._read_regular_file(pin, 128)
+        expected = text.strip().lower()
         path = files._local_path(pin.with_suffix('.csv'))
-        raw = files._read_regular_file(path, 32 * 2**20)[0]
+        raw, info = files._read_regular_file(path, 32 * 2**20)
         if hashlib.sha256(raw).hexdigest().encode('ascii') != expected:
             raise ValueError
         matches = _matches(raw, [ip for ip, _ in entries], expected)
+        # Parsing can take longer than either read. Bind consent to both
+        # original local files, including a replacement with identical bytes.
+        def stamp(value):
+            return value.st_dev, value.st_ino, value.st_size, value.st_ctime_ns, value.st_mtime_ns
+
+        evidence = expected, stamp(pin_info), stamp(info)
+        if evidence[1:] != (stamp(pin.lstat()), stamp(path.lstat())):
+            raise ValueError
     except (files.WorkspaceTransferError, OSError, ValueError, csv.Error):
         matches = {}
-        expected = None
+        evidence = None
     for ip, item in entries:
         item['local'] = matches.get(ip, dict(signal='error'))
-    return expected
+    return evidence

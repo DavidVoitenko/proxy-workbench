@@ -169,6 +169,42 @@ records. It cannot provide current residential network coverage.
    PX10 file or restarting Desktop cannot cancel a saved pause. When the hour
    ends, a listener still needs a fresh, eligible measurement to use the exit.
 
+#### Pause marked exits on one page
+
+In **Show measured exits**, expand **Marked rows on this page** when two
+or more rows qualify for the offline pause. Each page contains at most
+32 entries. With a single qualifying row, use the individual action above.
+
+1. Review the numbered list. Each group shows the published proxies sharing
+   one measured exit, the PX10 labels and the age relative to the snapshot.
+   The summary counts marked rows on this page, distinct exits and all
+   current published proxies sharing those exits across pages. An IPv4
+   address and its IPv6 mapped form count as one exit. The measured IPs
+   stay in Desktop.
+2. Choose **Pause marked exits offline for 1 hour** and confirm separately
+   within 60 seconds of loading the page. Opening the preview or cancelling
+   leaves routing unchanged. No external lookup runs. Only the listed
+   exits are paused. All proxies sharing those exits are affected, including
+   those on other pages. A previously paused exit keeps its own deadline.
+3. Reload **Show measured exits** to check the manual pause. A new page,
+   a changed publication, an expired measurement or a replaced PX10 file
+   or pin invalidates the preview. If another process pauses a listed exit
+   first or storage lacks space for the full set of fingerprints, the
+   entire request is refused. Review the refreshed list before trying again.
+
+Both snapshot files receive the whole group with one start time. If a
+write fails between copies, the complete group can still be active.
+Reload the list to check. The same [recovery and expiry
+rules](#check-my-ip-or-a-measured-exit) apply after restart.
+
+Run `PROXY_WORKBENCH_TEST_CHROME=1 python -m unittest -v tests.test_ippause174`
+in a POSIX shell with Chrome and the test dependencies. The
+[synthetic tests](../tests/test_ippause174.py) cover cancellation, duplicate
+exits across pages, a competing writer, both listeners in another process
+and restart around the one-hour deadline. They use local fixtures only.
+
+#### Reproduce the offline comparison
+
 To reproduce the offline comparison, download the original
 [IPv4 range and CIDR samples](https://github.com/ip2location/sample-databases/tree/9359d9eb0009cc76b26361ebef7516166ae42bb8/IP2Proxy/PX10)
 as `ip2proxy-px10-sample.ipv4.csv` and `ip2proxy-px10-sample.ipv4.cidr.csv`
