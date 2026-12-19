@@ -48,7 +48,8 @@ def _plan(args):
         if args.data_set:
             plan['data_set'] = list(bundles._KINDS) + ['geoip'] + (['filter'] if args.with_filter else [])
         if args.core:
-            plan['core'] = asdict(next(iter(dist._pins(dist._target()).values())))
+            pin, _ = core._selection(data)
+            plan['core'] = asdict(pin)
     if args.desktop:
         plan['desktop'], _ = installers._desktop_plan(data)
     if args.parallel:
