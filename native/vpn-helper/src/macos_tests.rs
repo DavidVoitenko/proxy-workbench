@@ -46,13 +46,21 @@ impl Fixture {
         mode(&path, bits);
     }
 
-    fn run(&self, mut on_step: impl FnMut(Step) -> Result<(), Denied>) -> Result<(), Denied> {
+    fn run(&self, on_step: impl FnMut(Step) -> Result<(), Denied>) -> Result<(), Denied> {
+        self.run_with_release(Some((3, Revision::parse(CORE_PIN).unwrap())), on_step)
+    }
+
+    fn run_with_release(
+        &self,
+        release: Option<(u64, Revision)>,
+        mut on_step: impl FnMut(Step) -> Result<(), Denied>,
+    ) -> Result<(), Denied> {
         let run = self.root.join("run");
         start(
             &Installation {
                 root: &self.root,
                 uid: self.uid,
-                release: (3, Revision::parse(CORE_PIN).unwrap()),
+                release,
                 plist: &self.root.join("job.plist"),
                 app: &self.root.join("Desktop.app"),
             },
@@ -109,6 +117,35 @@ impl Drop for Fixture {
     fn drop(&mut self) {
         fs::remove_dir_all(&self.root).unwrap();
     }
+}
+
+#[test]
+fn recovery_without_a_core_pin_cannot_start_the_service() {
+    let release = Installation::system(false).unwrap().release;
+    assert!(release.is_none());
+    assert_eq!(
+        Fixture::new().run_with_release(release, |_| panic!("unexpected command")),
+        Err(Denied)
+    );
+}
+
+#[test]
+#[ignore = "requires the owner-installed pinned Mihomo in VPN_HELPER_TEST_CORE"]
+fn installed_core_preflight_matches_the_service_loader() {
+    let source = std::env::var_os("VPN_HELPER_TEST_CORE").expect("VPN_HELPER_TEST_CORE");
+    let f = Fixture::new();
+    let path = f.root.join(preflight::CORE);
+    mode(&path, 0o700);
+    fs::copy(source, path).unwrap();
+    let release = Installation::system(true).unwrap().release;
+    // The fixture intercepts every command, including both core invocations.
+    let mut steps = Vec::new();
+    f.run_with_release(release, |step| {
+        steps.push(step);
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(steps, [Step::Signature, Step::Test, Step::Run]);
 }
 
 #[test]

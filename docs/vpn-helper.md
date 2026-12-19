@@ -139,7 +139,7 @@ Run from the checkout as an ordinary user. Replace the example path
 with the absolute path to the unpacked executable.
 
 ```sh
-cargo run --offline --locked --manifest-path native/vpn-helper/Cargo.toml -- \
+cargo run --offline --locked --release --manifest-path native/vpn-helper/Cargo.toml -- \
   local --preflight /absolute/path/to/mihomo
 ```
 
@@ -149,6 +149,20 @@ and removed its temporary files. Any failed check returns a nonzero exit
 status without a success receipt. This mode prints no `Running` state.
 It starts no tunnel or listener and does not check personal profiles,
 connectivity or traffic routing.
+
+**After 3.2.0, from source.** On an Apple silicon Mac use the
+`darwin-arm64` executable even when the helper runs under Rosetta.
+On an Intel Mac use `darwin-amd64`. If Workbench still selects an Intel
+copy on Apple silicon, [move the user installation to ARM64](vpn-distribution.md#move-a-previous-intel-selection-to-apple-silicon)
+before running the check. This leaves any administrator-installed helper,
+core and Desktop approval unchanged.
+
+The local controller, worker and [macOS service](#macos-launchd-service)
+use the same size and SHA-256 selection. An x86_64 helper on macOS
+[reads `sysctl.proc_translated`](../native/vpn-helper/peer/src/rosetta.rs)
+directly. A full integer value of 1 selects ARM64. A value of 0 or a missing
+key (`ENOENT` on older Intel Macs) selects Intel. Any other error, length
+or value stops the core check. The helper never tries the other build.
 
 - Use a regular file owned by the current account with one link and mode
   `0500` or `0700`. The final component cannot be a symlink. Keep the
@@ -176,16 +190,19 @@ connectivity or traffic routing.
   other processes under this UID. A controller killed before cleanup may
   leave the private directory behind. This check provides no OS sandbox.
 
-To run the optional integration test with that same executable, use
+To run the optional checks with that same executable, use
 
 ```sh
 VPN_HELPER_TEST_CORE=/absolute/path/to/mihomo \
-  cargo test --offline --locked --manifest-path native/vpn-helper/Cargo.toml \
-  --test local_cli -- --ignored installed_core_preflight_confirms_only_after_shutdown
+  cargo test --offline --locked --release --manifest-path native/vpn-helper/Cargo.toml \
+  --lib --test local_cli -- --ignored installed_core_preflight
 ```
 
-The real-core check passed on macOS arm64, including a separate local run
-under a network-denying sandbox. Other targets remain unverified here.
+On Apple silicon, both the native and x86_64 helpers passed the ARM64
+check under a network-denying sandbox. Both rejected the Intel executable
+before launch. The additional macOS test checks a copy with the service
+loader in a temporary directory and intercepts all commands. These tests
+do not install or start a service. A physical Intel Mac remains untested.
 
 ## macOS launchd service
 
@@ -738,8 +755,9 @@ privileged Python process, PF daemon, shell, elevation request or listener.
 * `pf-status TEAM HELPER_SHA256` and
   `pf-release TEAM HELPER_SHA256 --accept-direct` require the same trusted
   signed helper. Neither requires installed Desktop, core, profile or
-  route files. Status also works during a running job. Release requires a
-  stopped job or the specific launchctl missing-service diagnostic and
+  route files. Both skip core architecture detection. Status also works
+  during a running job. Release requires a stopped job or the specific
+  launchctl missing-service diagnostic and
   no observed root Mihomo process. The helper rechecks this state across
   a 60-second interactive terminal confirmation, compares the receipt
   and anchor again and loads an empty filter only if the anchor is

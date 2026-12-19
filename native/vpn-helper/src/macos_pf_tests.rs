@@ -134,13 +134,15 @@ fn pf_handoff() {
                 plist: &root.join("job.plist"),
                 app: &root.join("Desktop.app"),
                 uid,
-                release: (
-                    3,
-                    Revision::parse(
-                        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+                release: (action == "pf-arm").then(|| {
+                    (
+                        3,
+                        Revision::parse(
+                            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+                        )
+                        .unwrap(),
                     )
-                    .unwrap(),
-                ),
+                }),
             },
             |tool, args| {
                 if action == "pf-release" {
@@ -230,11 +232,11 @@ fn macguard_handoff() {
         uid: fs::metadata(&root).unwrap().uid(),
         plist: &root.join("job.plist"),
         app: &root.join("Proxy Workbench.app"),
-        release: (
+        release: Some((
             3,
             Revision::parse("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
                 .unwrap(),
-        ),
+        )),
     };
     let launcher = install.app.join("Contents/MacOS/Proxy Workbench");
     let approval = root.join("desktop.approved");

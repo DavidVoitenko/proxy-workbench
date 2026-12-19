@@ -40,6 +40,8 @@ use std::os::unix::net::UnixStream;
 pub mod group;
 #[cfg(target_os = "macos")]
 pub mod launchd;
+#[cfg(target_os = "macos")]
+pub mod rosetta;
 mod stream;
 pub use stream::is_stream;
 
