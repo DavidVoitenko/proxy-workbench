@@ -434,10 +434,12 @@ class _RefreshReceipt:
 class _Served:
     __slots__ = ('grant_id', 'kind', 'credentials', 'identities', 'policy_digest', 'country_plan', 'sealed',
                  'refresh', '_client', 'binding', 'last_result', 'last_sent_at', 'last_checked_at',
-                 'last_revision', 'last_members', 'receipt', 'regional_dns', 'region_updates')
+                 'last_revision', 'last_members', 'receipt', 'regional_dns', 'region_updates', '_file_sha256')
 
     def __init__(self, grant, kind, credentials, available, policy, country_plan):
         self.sealed = self.receipt = self.regional_dns = self.region_updates = None
+        # Kept only on this live, opaque object. Ended reports can outlive a link.
+        self._file_sha256 = None
         self.country_plan = country_plan
         self.policy_digest = _policy_digest(policy)
         self.grant_id = grant['id']
@@ -921,10 +923,42 @@ class Subscriptions:
         with self._lock:
             for digest, served in list(self._served.items()):
                 if served.grant_id == grant_id:
-                    served.sealed = None
+                    served.sealed = served._file_sha256 = None
                     del self._served[digest]
             self._https_only.discard(grant_id)
             return self._grants().revoke(grant_id)
+
+    def compare_profile(self, grant_id, *, share, revision, number, sha256):
+        """Compare one owner-selected file against an exact, completed HTTPS write."""
+        if (type(grant_id) is not str or not vpn_grants._GRANT_ID.fullmatch(grant_id)
+                or type(revision) is not int or revision < 0 or type(number) is not int or number < 1
+                or type(sha256) is not str or not re.fullmatch('[0-9a-f]{64}', sha256)):
+            raise VpnError('invalid_request')
+        with self._lock:
+            served = next((s for s in self._served.values() if s.grant_id == grant_id), None)
+            report = self._refresh_reports.get(grant_id)
+            if (self._closed or self._desk.closed or not self._permits_delivery()
+                    or served is None or report is None or grant_id not in self._https_only
+                    or share.owner is not self or not share.accepts(grant_id)):
+                raise VpnError('not_active')
+            # A second full write can change the bytes without a settings edit.
+            # profile_status excludes writes from an older revision.
+            full = report.profile_status(served)['full']
+            if (full is None or full['revision'] != revision or full['number'] != number
+                    or served._file_sha256 is None):
+                raise VpnError('plan_changed')
+            if not self._desk.lock.acquire(blocking=False):
+                raise VpnError('busy')
+            try:
+                # Check all original accounts, policy and the live grant without
+                # resolving credentials, rendering a new file or consuming a GET.
+                self._check_shared(served)
+                if not self._permits_delivery() or not share.accepts(grant_id):
+                    raise VpnError('not_active')
+                return dict(id=grant_id, revision=revision, number=number,
+                            matches=hmac.compare_digest(served._file_sha256, bytes.fromhex(sha256)))
+            finally:
+                self._desk.lock.release()
 
     def wait_for_profile(self, grant_id, *, revision, after=0, timeout=0) -> dict:
         """Observe an activated link without authorizing a read or contacting a device.
@@ -1121,6 +1155,7 @@ class Subscriptions:
             # would wait for the desk lock held by a pending vault prompt,
             # delaying both listener shutdown and persistent revocation.
             for item in served:
+                item._file_sha256 = None
                 try:
                     self._store.revoke(item.grant_id)
                 except VpnError:
@@ -1415,7 +1450,7 @@ class Subscriptions:
             self._fail()
             if served.grant_id in self._refresh_reports or served.grant_id in self._dns_reports:
                 observe(404, self._refusal_reason(served, error))
-            served.sealed = None
+            served.sealed = served._file_sha256 = None
             self._served.pop(digest, None)
             self._https_only.discard(served.grant_id)
             self._end(served.grant_id)
@@ -1658,6 +1693,10 @@ class Subscriptions:
             sent = handler._reply(304 if unchanged else 200, b'' if unchanged else body, _TYPES[served.kind],
                                   metadata=metadata, traffic=traffic, tag=tag, hours=refresh.hours,
                                   exits=len(rows))
+            # Bind the actual wire bytes and the full-write counter under the
+            # same lock. Page checks, startup YAML, 304 and short writes do not count.
+            if share is not None and direct is not None and sent and not unchanged:
+                served._file_sha256 = hashlib.sha256(body).digest()
             event = 'not_modified' if unchanged else 'sent'
             observe((304 if unchanged else 200) if sent else None, event if sent else 'write_failed', rows)
             self._record(served, event if sent else 'write_failed', None if startup else rows)

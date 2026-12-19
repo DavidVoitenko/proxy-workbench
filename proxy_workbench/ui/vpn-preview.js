@@ -2112,6 +2112,75 @@
       });
       return review;
     }
+    function compareSavedProfile({grant, kind, profile_refresh:sample}) {
+      const label = key => uiLabel('profileCopy.' + key);
+      const id = grant.id, cut = id.slice(-8), {full, revision} = sample;
+      const panel = node('details', 'advanced-accordion',
+        node('summary', '', [label('title'), cut, kind].join(' · ')));
+      if (!full || full.revision !== revision || !Number.isSafeInteger(full.number) || full.number < 1) {
+        panel.append(hint(label('waiting')));
+        return panel;
+      }
+      const number = full.number;
+      const point = [cut, 'r' + revision, '#' + number].join(' · ');
+      const file = node('input'), result = node('p');
+      Object.assign(file, {type:'file', hidden:true, autocomplete:'off'});
+      result.setAttribute('role', 'status');
+      const choose = button(uiLabel('integrityNow.choose') + ' · ' + cut, () => {
+        result.replaceChildren();
+        file.click();
+      });
+      let attempt = 0;
+      panel.addEventListener('toggle', () => {
+        if (!panel.open) {
+          attempt++;
+          result.replaceChildren();
+          choose.disabled = false;
+        }
+      });
+      file.addEventListener('change', async () => {
+        const selected = file.files[0];
+        file.value = '';
+        const token = ++attempt;
+        const live = () => token === attempt && current === generation && panel.open && panel.isConnected;
+        if (!live()) return;
+        result.textContent = uiLabel('personal.working');
+        choose.disabled = true;
+        let sent = false;
+        try {
+          if (!selected?.size || selected.size > 1024 * 1024 || !window.isSecureContext ||
+              location.hostname !== '127.0.0.1' || !window.crypto?.subtle) throw new Error();
+          // Hash the unmodified bytes. Never put the name, contents or hash in the DOM.
+          const bytes = new Uint8Array(await selected.arrayBuffer());
+          let sha256;
+          try {
+            if (bytes.length !== selected.size) throw new Error();
+            const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+            sha256 = Array.from(hash, b => b.toString(16).padStart(2, '0')).join('');
+          } finally {
+            bytes.fill(0);
+          }
+          if (!live()) return;
+          sent = true;
+          const answer = await post({action:'subscription-file-check', id, revision, number,
+            delivery_revision:status.delivery.revision, sha256});
+          if (!live()) return;
+          if (answer.id !== id || answer.revision !== revision || answer.number !== number ||
+              typeof answer.matches !== 'boolean') throw new Error();
+          result.replaceChildren(node('strong', '', label(answer.matches ? 'match' : 'different')), ' · ', point);
+        } catch (error) {
+          if (!live()) return;
+          const stale = ['plan_changed', 'preview_expired', 'not_active', 'selection_changed', 'denied']
+            .includes(error?.code);
+          result.textContent = label(!sent ? 'read' : stale ? 'changed' : 'failed');
+        } finally {
+          if (live()) choose.disabled = false;
+        }
+      });
+      panel.append(hint(uiLabel('deviceRefresh.lastFile') + ' · ' + point),
+        hint(label('local')), hint(label('scope')), choose, file, result);
+      return panel;
+    }
     function invitationProgress(device) {
       const id = device.grant.id, cut = id.slice(-8);
       const text = key => uiLabel('inviteProgress.' + key);
@@ -2150,6 +2219,7 @@
         }
         output.append(window.pwbDeviceHandoff(cut, handoff));
         if (window.pwbInviteDelivery) output.append(hint(cut + ' · ' + window.pwbInviteDelivery(row.delivery)));
+        output.append(compareSavedProfile(row));
       }
       const check = button(text('check') + ' · ' + cut, async () => {
         const live = () => current === generation && output.isConnected;
