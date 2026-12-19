@@ -52,6 +52,15 @@ def _read(files):
     return tuple(receipt), rows
 
 
+def _validate_paths(files, paths):
+    for key in paths:
+        path = files[key]
+        if (type(path) is not str or path and (not Path(path).is_absolute()
+                or os.name == 'nt' and not re.fullmatch('[a-zA-Z]:', Path(path).drive)
+                or any(':' in part for part in Path(path).parts[1:]))):
+            raise personal.PersonalError('telegram_files')
+
+
 def preview(desk, body):
     desk._telegram_preview = None
     if body.get('confirm') is not True:
@@ -61,12 +70,7 @@ def preview(desk, body):
     if (set(body) != {'files', 'confirm'} or type(files) is not dict
             or set(files) != {*paths, 'links'} or type(files['links']) is not bool):
         raise personal.PersonalError('invalid_request')
-    for key in paths:
-        path = files[key]
-        if (type(path) is not str or path and (not Path(path).is_absolute()
-                or os.name == 'nt' and not re.fullmatch('[a-zA-Z]:', Path(path).drive)
-                or any(':' in part for part in Path(path).parts[1:]))):
-            raise personal.PersonalError('telegram_files')
+    _validate_paths(files, paths)
     if (not (files['fresh'] or files['source']) or files['socks_links'] and not files['fresh']
             or bool(files['source']) != bool(files['checks']) or files['links'] and not files['source']):
         raise personal.PersonalError('telegram_files')
@@ -111,3 +115,85 @@ def export(desk, tokens):
     current()
     kind = 'mixed' if socks and mt else 'socks5' if socks else 'mtproto'
     return dict(filename=f'telegram-{kind}.html', content=content.decode('utf-8'), count=len(tokens))
+
+
+@dataclass(frozen=True, repr=False)
+class _Refresh:
+    deadline: float
+    token: str
+    inputs: bytes
+    receipt: str
+
+
+def discard_refresh(desk, body):
+    # A late cancellation must not clear a newer review from another panel.
+    if set(body) != {'discard_refresh'} or type(body['discard_refresh']) is not str:
+        raise personal.PersonalError('invalid_request')
+    plan = desk._telegram_preview
+    if isinstance(plan, _Refresh) and body['discard_refresh'] == plan.token:
+        desk._telegram_preview = None
+    return {}
+
+
+def refresh(desk, action, body):
+    """Reuse the CLI's complete review. Keep no source paths, page text or credentials."""
+    from . import file_vault, group_plan, proxybroker_serve, secrets
+
+    preview = action == 'telegram-preview'
+    plan = desk._telegram_preview
+    desk._telegram_preview = None
+    files = body['refresh']
+    paths = ('page', 'fresh', 'source', 'checks')
+    if (type(files) is not dict or set(files) != {*paths, 'links', 'vault'}
+            or type(files['links']) is not bool or type(files['vault']) is not bool):
+        raise personal.PersonalError('invalid_request')
+    _validate_paths(files, paths)
+    if (not files['page'] or not (files['fresh'] or files['vault'] or files['source'])
+            or files['vault'] and files['fresh'] or bool(files['source']) != bool(files['checks'])
+            or files['links'] and not files['source']):
+        raise personal.PersonalError('telegram_files')
+    inputs = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).digest()
+    if preview:
+        if set(body) != {'refresh', 'confirm'} or body['confirm'] is not True:
+            raise personal.PersonalError('confirmation_required')
+    else:
+        tokens = profile._desktop_tokens({k: v for k, v in body.items() if k != 'refresh'})
+        if (not isinstance(plan, _Refresh) or tokens != [plan.token] or inputs != plan.inputs
+                or time.monotonic() >= plan.deadline):
+            raise personal.PersonalError('telegram_page_changed')
+
+    def review():
+        if files['vault']:
+            if desk._file is None:
+                raise personal.PersonalError('telegram_locked')
+            group_plan._check_folder(desk.path.parent)
+            proxybroker_serve._regular(desk._file.path)
+            desk._file.require_current(desk._file.unlock_id)
+        return profile._refresh_page(files['page'], files['fresh'], desk if files['vault'] else None,
+                                     files['source'], files['checks'], files['links'], desktop=True)
+
+    try:
+        status, socks, mt = review()
+        if preview:
+            if status.get('token'):
+                token = token_hex(16)
+                desk._telegram_preview = _Refresh(time.monotonic() + personal.PREVIEW_SECONDS, token,
+                                                  inputs, status['token'])
+                status['token'] = token
+            return dict(status, seconds=personal.PREVIEW_SECONDS)
+        if status.get('token') != plan.receipt or time.monotonic() >= plan.deadline:
+            raise personal.PersonalError('telegram_page_changed')
+        content = profile._combined_page(socks, mt)
+        if review() != (status, socks, mt) or time.monotonic() >= plan.deadline:
+            raise personal.PersonalError('telegram_page_changed')
+        now = time.time()
+        if any(row['status'] == 'current' and not row['checked_at'] <= now < row['valid_until']
+               for row in status['rows']):
+            raise personal.PersonalError('telegram_page_changed')
+        return dict(filename='telegram-updated.html', content=content.decode('utf-8'), count=status['count'])
+    except (file_vault.VaultError, secrets.SecretError, group_plan.PlanError):
+        raise personal.PersonalError('vault_changed') from None
+    except (OSError, ValueError, TypeError, workspace_transfer.WorkspaceTransferError) as exc:
+        if preview and isinstance(exc, profile.ProfileError) and str(exc) == 'telegram_page':
+            raise personal.PersonalError('telegram_page') from None
+        raise personal.PersonalError('telegram_files' if preview else 'telegram_page_changed') from None
