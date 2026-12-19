@@ -207,9 +207,10 @@ New-Service -Name ProxyWorkbenchTunnel -BinaryPathName ('"' + $exe + '"') -Start
 
 ## Start and stop from Desktop
 
-As the authorized ordinary user, run Desktop with
-`PROXY_WORKBENCH_HOST_VPN=1`. Enable VPN setup for this session in
-**Sources** if needed. Open **VPN setup → Installed Windows tunnel**.
+As the authorized ordinary user, run Desktop. Enable VPN setup for this
+session in **Sources** if needed. [Show the installed tunnel panel](vpn-linux-tun.md#show-the-installed-tunnel-panel),
+then open **VPN setup → Installed Windows tunnel**. If you already set
+`PROXY_WORKBENCH_HOST_VPN=1` at launch, the panel is available immediately.
 Choose **Check installed service**, review the network warning and choose
 **Start installed Windows tunnel**. Each confirmation applies to the
 observed service and Desktop network state for at most 60 seconds. If the

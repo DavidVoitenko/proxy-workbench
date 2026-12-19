@@ -444,6 +444,8 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 **After 3.2.0, from source.** To [transfer a pool to Android](personal-vpn-android.md#export-an-encrypted-pool), include `--encrypt-android-pool` in the preview and confirmation. Send `pool.pwb` and its passphrase separately. For a live subscription, a [temporary ten-minute timer](vpn-personal.md#recheck-only-during-this-links-lifetime) can recheck your original exits before their checks expire.
 
+**After 3.2.0, from source.** To [show the installed tunnel panel](vpn-linux-tun.md#show-the-installed-tunnel-panel) for this local Desktop session, open **Sources → VPN setup** and confirm in the browser and the system dialog. The panel appears for all local tabs until you quit. Opening it does not start the service.
+
 **After 3.2.0, from source.** To [send IPv6 TCP through a verified personal HTTPS proxy](vpn-linux-tun.md#allow-ipv6-tcp-with-a-measured-personal-exit), first check your IPv6 echo with exit lookup enabled. In the default-route profile select **Allow IPv6 TCP through this HTTPS proxy**. Use `--confirm-ipv6` for that export during administrator handoff. IPv6 stays blocked by default.
 
 **After 3.2.0, from source.** For a signed Mac installation, [follow the tunnel after an administrator command](vpn-macos-status.md#follow-an-administrator-command-in-desktop) under **VPN setup → Installed macOS tunnel**. Keep the panel open for up to 30 seconds. Desktop reads local status only.

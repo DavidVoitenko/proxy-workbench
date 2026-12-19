@@ -10,6 +10,7 @@ The format follows Keep a Changelog and semantic versioning.
 - Resume an interrupted site and IPv6 echo check, a search with signed regional limits, or review of previous Webshare requests. Preview a stopped database with `doctor --migration-plan` and try the migration on a private copy. Concurrent application starts wait for one migration.
 - Enable IPv6 TCP for an approved personal HTTPS exit after both address families are confirmed as IPv6 in the same check. Keep UDP blocked except for intercepted DNS. Review the matching platform profile with `--confirm-ipv6`. Live routing was tested in isolated Linux.
 - Check download hashes offline, compare active client files, pin a profile with sing-box and review previously exported personal profiles. Inspect a manual Android USB forward, active Linux modems and saved HTTPS receipts. Replay a complete private HAR test series offline.
+- Show installed tunnel controls for one Desktop session through a native confirmation. Opening the panel does not start a service. Updated command completions and the standalone gallery module list.
 
 ### Личные проверки, чтение результатов и профили VPN
 
@@ -17,6 +18,7 @@ The format follows Keep a Changelog and semantic versioning.
 - После перерыва можно продолжить проверку сайта и IPv6-эха, поиск с подписанными лимитами и просмотр заявок Webshare. Команда `doctor --migration-plan` показывает изменения схемы и позволяет проверить обновление на копии. При одновременном запуске процессов база обновляется один раз.
 - Для личного HTTPS-прокси можно явно включить TCP по IPv6 после подтверждения IPv6 у цели и выхода за одну проверку. При подготовке профиля укажите `--confirm-ipv6`. За исключением перехваченных запросов DNS, UDP остаётся заблокированным. Маршрутизация проверена в изолированной Linux.
 - Добавлены офлайн-сверка сумм выпусков, проверка клиентских файлов и закрепление версии sing-box. Можно перепроверить выданный профиль, подключение Android по USB и отчёты телефона, наблюдать за USB-модемами Linux и повторить серию собственных HAR без сети.
+- Установленный туннель можно открыть из настроек VPN на время сеанса Desktop с подтверждением в системном окне. Открытие не запускает службу. Исправлены подсказки для новых команд и состав автономной галереи.
 
 ### Recovery, monitoring and client setup
 

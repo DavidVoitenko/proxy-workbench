@@ -21,7 +21,7 @@ _OWNER_PANELS = {
     '/api/personal-ca-panel': 65536, '/api/device-replacement': 16384,
     '/api/observe-panel': 384 * 1024, '/api/tray-settings': 4096,
     '/api/signed-gallery': 2 * 1024 * 1024, '/api/blocklist-panel': 4 * 1024 * 1024,
-    '/api/macos-tun': 512,
+    '/api/macos-tun': 512, '/api/tun-session': 512,
     '/api/linux-tun': 512, '/api/windows-tun': 512, '/api/desktop-batch': 32 * 1024, '/api/collection-find': 16384,
     '/api/archive-panel': 16384, '/api/workspace-panel': 384 * 1024,
     '/api/scrapoxy-import': 4 * 1024 * 1024, '/api/outage-retry': 16384,
@@ -71,17 +71,22 @@ class OwnerPanelsMixin:
                 and self.server.server_address[0] == '127.0.0.1' and self.server.server_port == self.app._gui_port
                 and not panel.host._quitting and not panel.closed)
 
+    def _installed_tun_enabled(self, platform):
+        session = getattr(self.app, '_tun_session', None)
+        return (self._host_vpn_enabled() or
+                session is not None and session.enabled(self.app, self.server, platform))
+
     def _macos_tun_enabled(self):
         from .gui import sys
         panel = getattr(self.app, '_macos_tun_panel', None)
-        return (sys.platform == 'darwin' and self._host_vpn_enabled() and self.app.vpn_preview is not None
+        return (sys.platform == 'darwin' and self._installed_tun_enabled('darwin') and self.app.vpn_preview is not None
                 and panel is not None and panel.host.app is self.app and panel.host.server is self.server
                 and not panel.host._quitting and self.server.server_port == self.app._gui_port)
 
     def _windows_tun_enabled(self):
         from .gui import sys
         host = getattr(self.app, '_desktop_host', None)
-        return (sys.platform == 'win32' and self._host_vpn_enabled() and self.app.vpn_preview is not None
+        return (sys.platform == 'win32' and self._installed_tun_enabled('win32') and self.app.vpn_preview is not None
                 and getattr(self.app, '_windows_tun_panel', None) is not None and host is not None
                 and host.app is self.app and host.server is self.server and not host._quitting
                 and self.server.server_port == self.app._gui_port)
@@ -89,7 +94,7 @@ class OwnerPanelsMixin:
     def _linux_tun_enabled(self):
         from .gui import sys
         host = getattr(self.app, '_desktop_host', None)
-        return (sys.platform == 'linux' and self._host_vpn_enabled() and self.app.vpn_preview is not None
+        return (sys.platform == 'linux' and self._installed_tun_enabled('linux') and self.app.vpn_preview is not None
                 and getattr(self.app, '_linux_tun_panel', None) is not None and host is not None
                 and host.app is self.app and host.server is self.server and not host._quitting
                 and self.server.server_port == self.app._gui_port)
@@ -121,6 +126,15 @@ class OwnerPanelsMixin:
             from .device_bundle_panel import handler
         elif path == '/api/desktop-batch':
             from .desktop_batch import handler
+        elif path == '/api/tun-session':
+            if not self._browser_request() or 'X-Workbench-Session' not in self.headers:
+                return self.respond(403, dict(code='session_required'))
+            session = getattr(self.app, '_tun_session', None)
+            if session is None or not session.matches(self.app, self.server, sys.platform):
+                return self.respond(404, dict(code='disabled'))
+
+            def handler(app, body):
+                return session.open(app, self.server, sys.platform, body)
         elif path == '/api/macos-tun':
             if not self._macos_tun_enabled():
                 return self.respond(404, dict(code='disabled'))

@@ -1283,6 +1283,41 @@
     });
     return panel;
   }
+  function offerInstalledTunnel(current) {
+    const label = key => uiLabel('tunSession.' + key);
+    const status = hint(label('scope'));
+    status.setAttribute('role', 'status');
+    const controls = node('div', 'button-row');
+    const active = () => current === generation && controls.isConnected;
+    const show = button(label('show'), async () => {
+      if (!active() || show.disabled || document.hidden || !confirm(label('confirm'))) return;
+      show.disabled = true;
+      status.textContent = uiLabel('personal.working');
+      try {
+        const answer = await api('/api/tun-session', {action:'enable', confirm:true}, {timeoutMs:65000});
+        if (!active()) return;
+        if (answer.enabled === false) {
+          status.textContent = label('cancelled');
+          return;
+        }
+        const choices = {linux:['linuxTun', linuxTunPanel], win32:['windowsTun', windowsTunPanel],
+          darwin:['macosTun', macosTunPanel]};
+        if (answer.enabled !== true || !Object.hasOwn(choices, answer.platform)) throw new Error();
+        const [key, makePanel] = choices[answer.platform];
+        delete anchor.dataset.tunSession;
+        anchor.dataset[key] = '1';
+        const panel = makePanel(current);
+        controls.replaceWith(panel);
+        panel.querySelector('summary')?.focus();
+      } catch {
+        if (active()) status.textContent = label('failed');
+      } finally {
+        if (active()) show.disabled = false;
+      }
+    });
+    controls.append(show, status);
+    return controls;
+  }
   async function load() {
     stopWake();
     clearLink();
@@ -1355,6 +1390,7 @@
       }
     });
     details.append(review, inventory, localRoutesPanel(current, windows));
+    if (anchor.dataset?.tunSession === '1') details.append(offerInstalledTunnel(current));
     if (anchor.dataset?.windowsTun === '1') details.append(windowsTunPanel(current));
     if (macos) details.append(macosTunPanel(current));
     if (linux) details.append(linuxTunPanel(current));
