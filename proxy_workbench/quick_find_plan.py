@@ -2,14 +2,17 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import ExitStack, closing
+from dataclasses import replace
 import hashlib
 import heapq
 import hmac
-from itertools import groupby
+from itertools import groupby, islice
 import json
 import math
 import os
 import re
+import sqlite3
 import stat
 import time
 from types import SimpleNamespace
@@ -293,7 +296,7 @@ def _save_execution(store, job, state):
         outage_retry.save_search_receipt(store, job, state)
 
 
-def _protection(wb, job, plan, previous, args):
+def _protection(wb, job, plan, previous, args, *, inspecting=False):
     """Validate opt-in before writing the pointer, and on every continuation."""
     from . import outage_retry
     store = wb.jobs()
@@ -305,6 +308,9 @@ def _protection(wb, job, plan, previous, args):
     options = {'denylist': plan[6], 'min_success': plan[5], 'rate': job.scope.budgets['rate'],
                'want': job.scope.filters['want']}
     try:
+        if inspecting:
+            outage_retry.protected_context(wb, job, plan[2], options, previous)
+            return
         if 'region' in job.scope.filters:
             from . import quick_find_region
             # Validate the unmodified saved profile and receipt. Apply stricter
@@ -580,8 +586,8 @@ class _Pass:
             raise
 
 
-def _settle_crash(store, job, spec, record):
-    state = record['state']
+def _preview_crash(job, spec, record):
+    state = dict(record['state'])
     _, left = _budgets(job, spec, state)
     if 'inflight_hold' not in state:
         return state
@@ -597,13 +603,18 @@ def _settle_crash(store, job, spec, record):
         state[key] += used
         left[key] -= used
     state.update(conservative=True, budget_remaining=left, active_requests=0)
-    _save_execution(store, job, state)
     return state
 
 
-def run(args, data, countries, output, *, approved=None):
-    started = time.monotonic()
-    path = _local(args.resume if hasattr(args, 'resume') else args.plan)
+def _settle_crash(store, job, spec, record):
+    state = _preview_crash(job, spec, record)
+    if 'inflight_hold' in record['state']:
+        _save_execution(store, job, state)
+    return state
+
+
+def _plan_path(data, value, output=None):
+    path = _local(value)
     if (path.resolve().is_relative_to(data) or not path.parent.is_dir()
             or any(parent.is_symlink() for parent in path.parents)
             or (output is not None and path.resolve() == output.resolve())):
@@ -611,6 +622,34 @@ def run(args, data, countries, output, *, approved=None):
     db_path = data / db.DB_FILENAME
     if db_path.is_symlink() or db_path.stat().st_nlink != 1:
         raise Refusal('unsafe_database')
+    return path
+
+
+def _matches_and_advance(wb, queues, plan, state, left):
+    job = queues[-1]
+    want = job.scope.filters['want']
+    selected = plan[1]
+    now, items = _results(wb, queues, plan, want)
+    can_advance = False
+    if len(items) < want:
+        can_advance = bool(_next_members(wb, queues[0], job, selected, state, left, preview=True))
+        at = time.time()
+        if at < now:
+            raise Refusal('plan_clock_changed')
+        now = at
+        items = [item for item in items if item['valid_until'] > now]
+    return now, items, can_advance
+
+
+def _limits(limits):
+    return dict(requests=limits['max_requests'], bytes=limits['max_bytes'], seconds=limits['max_seconds'],
+                workers=limits['workers'], rate=limits['rate'],
+                **({'max_items': limits['max_items']} if 'max_items' in limits else {}))
+
+
+def run(args, data, countries, output, *, approved=None):
+    started = time.monotonic()
+    path = _plan_path(data, args.resume if hasattr(args, 'resume') else args.plan, output)
     with maintenance.exclusive_lock(data / 'workbench.lock'), engine.Workbench(data) as wb:
         pointer, history, job, plan, version, recovery, saved = _prepare(wb, args, countries, path, started, approved)
         regional = {}
@@ -676,15 +715,7 @@ def run(args, data, countries, output, *, approved=None):
                 _history(wb, pointer)
             if protected:
                 review = _review(wb, job, plan, state, compare_paths=True)
-            now, items = _results(wb, queues, plan, want)
-            can_advance = False
-            if len(items) < want:
-                can_advance = bool(_next_members(wb, queues[0], job, selected, state, left, preview=True))
-                at = time.time()
-                if at < now:
-                    raise Refusal('plan_clock_changed')
-                now = at
-                items = [item for item in items if item['valid_until'] > now]
+            now, items, can_advance = _matches_and_advance(wb, queues, plan, state, left)
         reason = reason or state.get('stop_reason') or job.state
         if review.get('status') == 'rate':
             reason = 'RATE_LIMITED'
@@ -708,13 +739,160 @@ def run(args, data, countries, output, *, approved=None):
                     goal_met=len(items) == want, stop_reason=reason, countries=flags['countries'],
                     protocol=flags['protocol'], eligible=eligible, pending=pending, checked=eligible-pending,
                     requests=state['requests'], bytes=state['bytes'], elapsed_s=round(state['seconds'], 3),
-                    budget_remaining=left, limits=dict(requests=limits['max_requests'], bytes=limits['max_bytes'],
-                                                       seconds=limits['max_seconds'], workers=limits['workers'],
-                                                       rate=limits['rate'],
-                                                       **({'max_items': limits['max_items']} if 'max_items' in limits else {})),
+                    budget_remaining=left, limits=_limits(limits),
                     as_of=now, next_attempt_at=review.get('until', state.get('next_attempt_at')),
                     can_resume=can_resume, can_advance=can_advance,
                     **({'pause_on_interruption': True, 'recovery': review} if protected else {}),
                     conservative=bool(state.get('conservative')), items=items,
                     reused=sum(item['reused'] for item in items),
                     measured_in_plan=sum(not item['reused'] for item in items), hint=hint)
+
+
+def _snapshot_stamp(database):
+    """Never use immutable mode over a live WAL, or create missing SQLite sidecars."""
+    files = []
+    for suffix in ('', '-wal', '-shm', '-journal'):
+        try:
+            info = os.lstat(str(database) + suffix)
+        except FileNotFoundError:
+            files.append(None)
+            continue
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise Refusal('unsafe_database')
+        files.append((info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns))
+    if not files[0] or bool(files[1]) != bool(files[2]) or files[3]:
+        raise Refusal('workbench_busy')
+    return files[0], files[1]
+
+
+def inspect(args, data):
+    """Open just the committed snapshot. Never run startup, migration or job recovery."""
+    from . import workspace_guard
+    path = _plan_path(data, args.inspect_plan)
+    pointer = _load(path)
+    database = data / db.DB_FILENAME
+    with ExitStack() as stack:
+        try:
+            workspace_guard._try_lock_existing(data / 'workbench.lock', stack, read_only=True)
+        except workspace_guard.WorkspaceTransferError:
+            raise Refusal('workbench_busy') from None
+        before = _snapshot_stamp(database)
+        uri = database.as_uri() + '?mode=ro' + ('' if before[1] else '&immutable=1')
+        conn = stack.enter_context(closing(sqlite3.connect(uri, uri=True, timeout=0)))
+        conn.row_factory = sqlite3.Row
+        conn.execute('PRAGMA trusted_schema=OFF')
+        conn.execute('PRAGMA query_only=ON')
+        conn.execute('BEGIN')
+        if db.read_header(conn) != (db.SCHEMA_VERSION, db.APPLICATION_ID):
+            raise Refusal('unsupported_database')
+        wb = engine.Workbench(data, conn=conn)
+        history, job, plan = _history(wb, pointer)
+        pin = job.scope.filters.get('region')
+        if pin:
+            from . import quick_find_region
+            keys = args.region_key or ['']
+            if (len(keys) != 1 or not job.protected_cli_search
+                    or quick_find_region._selection(data, pin['country'], pin['revision'], keys[0])[0] != pin):
+                raise Refusal('region_policy_changed')
+        elif args.region_key:
+            raise Refusal('invalid_arguments')
+        result = _inspection(wb, history, job, plan)
+        if _load(path) != pointer or _snapshot_stamp(database) != before:
+            raise Refusal('plan_changed')
+        return result
+
+
+def _pending_positions(conn, job, offset):
+    # The scan may shuffle and parallelize checks. A count is not a cursor.
+    rows = conn.execute('SELECT state FROM job_item WHERE job_id=? ORDER BY rowid', (job.id,))
+    pending = (i for i, (state,) in enumerate(rows, offset + 1) if state in jobs.UNFINISHED_ITEM_STATES)
+    return list(islice(pending, jobs.PROTECTED_QUEUE_LIMIT if job.protected_cli_search else 20))
+
+
+def _inspection(wb, history, job, plan):
+    from . import target_health_pause
+    store = wb.jobs()
+    record = store.checkpoint(job.id, 'execution')
+    if not record:
+        raise Refusal('plan_cost_missing')
+    if job.state not in jobs.JOB_STATES or job.state == 'created':
+        raise Refusal('plan_changed')
+    state = record['state']
+    pending = store.unfinished(job.id)
+    want = job.scope.filters['want']
+    protected = job.protected_cli_search
+    review = {}
+    view = job
+    if protected:
+        _protection(wb, job, plan, state, None, inspecting=True)
+        # A crash can leave only the final state transition outstanding.
+        finished = not pending or state['found'] >= want or state.get('interruption', {}).get('limited')
+        if finished and not job.terminal:
+            view = replace(job, state='partial' if pending else 'succeeded')
+        review = _review(wb, view, plan, state, compare_paths=True)
+    limits, left = _budgets(job, plan[3], state)
+    offset = len(history) * limits.get('max_items', 0)
+    eligible = offset + len(plan[1])
+    positions = _pending_positions(wb.conn, job, offset) if pending else []
+    projected = left
+    if 'inflight_hold' in state:
+        projected = _preview_crash(job, plan[3], record)['budget_remaining']
+    now, items, advance = _matches_and_advance(wb, [*history, job], plan, state, projected)
+    found = len(items)
+    cooldown = service_stop(state, now=now, started=job.created_at)
+    until = review.get('until') or cooldown.get('next_attempt_at')
+    reason = state.get('stop_reason')
+    if reason not in (*target_health_pause.STOPS, 'RATE_LIMITED', 'DEADLINE_EXCEEDED', 'E_LIMIT_BUDGET',
+                      'E_DATA_WRITE', 'stopped', 'E_STATE_NO_OBSERVATION', 'want_unreachable_endpoint'):
+        reason = job.state
+    if review.get('status') == 'rate':
+        reason = 'RATE_LIMITED'
+    elif found == want:
+        reason = 'want_reached'
+    elif reason == job.state:
+        if until:
+            reason = cooldown.get('stop_reason', 'TARGET_UNAVAILABLE')
+        elif not min(projected.values()):
+            reason = 'DEADLINE_EXCEEDED' if not projected['seconds'] else 'E_LIMIT_BUDGET'
+        elif job.state in ('succeeded', 'partial'):
+            reason = 'want_short_endpoint'
+        elif job.active:
+            reason = jobs.CODE_INTERRUPTED
+    resume = bool(pending and not view.terminal and found < want and min(projected.values()) > 0
+                  and review.get('status') not in ('rate', 'spent'))
+    action, hint = _next_action(job, found == want, resume, advance, until, review)
+    return dict(inspected_only=True, job_id=job.id, state=job.state, queue_number=len(history) + 1,
+                requested=want, found=found, missing=want - found, goal_met=found == want, as_of=now,
+                eligible=eligible, checked=eligible - pending, pending=pending, pending_positions=positions,
+                requests=state['requests'], bytes=state['bytes'], elapsed_s=round(state['seconds'], 3),
+                conservative=bool(state.get('conservative')), budget_remaining=left, limits=_limits(limits),
+                **({'after_reservation': projected} if 'inflight_hold' in state else {}),
+                stop_reason=reason, next_attempt_at=until, can_resume=resume, can_advance=advance,
+                **({'pause_on_interruption': True, 'recovery': review} if protected else {}),
+                next_action=action, hint=hint)
+
+
+def _next_action(job, goal, resume, advance, until, review):
+    if advance:
+        hint = tr('Для следующей очереди используйте', 'For the next queue use')
+        return 'advance', f'{hint} --resume FILE --advance {job.id}'
+    if goal and job.state != 'cancelled':
+        action = 'complete'
+        hint = tr('Цель достигнута. Для получения адресов используйте --resume FILE.',
+                  'Goal reached. Use --resume FILE to obtain addresses.')
+    elif not resume:
+        hint = tr('Для дальнейших проверок нужен новый план.', 'Further checks require a new plan.')
+        warning = _protected_hint(review, None) if review else None
+        return 'new_plan', f'{warning} {hint}' if warning else hint
+    elif until:
+        action = 'wait'
+        hint = tr('Дождитесь next_attempt_at, затем используйте --resume FILE.',
+                  'Wait until next_attempt_at, then use --resume FILE.')
+    else:
+        action = 'resume'
+        hint = tr('Чтобы запустить проверки, используйте --resume FILE.',
+                  'To start checks, use --resume FILE.')
+    if 'region' in job.scope.filters:
+        hint += tr(' Повторите параметры набора и --confirm-region.',
+                   ' Repeat the preset options and --confirm-region.')
+    return action, hint
