@@ -1,0 +1,766 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   DESIGN SYSTEM OVERLAY — 2026-09-26
+   Produced by the Antigravity design agent swarm (tokens, typography,
+   components, light theme, motion). Appended as a coherent top layer:
+   later rules win at equal specificity. Selectors were verified against
+   index.html/app.js. Everything respects prefers-reduced-motion.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ═══════════ 01-tokens.css ═══════════ */
+/*
+ * PROXY WORKBENCH — DESIGN TOKEN FOUNDATION (01-tokens.css)
+ * ═══════════════════════════════════════════════════════════════════════════
+ * SCALE SYSTEM OVERVIEW (10 lines)
+ *
+ * COLOR   — bg scale (--bg-*): 5 dark + 5 light surfaces, depth via opacity.
+ *           accent scale (--accent-*): emerald #34d399 family, 5 stops.
+ *           semantic: success (green), warning (amber), danger (rose).
+ * SPACING — --space-1..10: 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 56 · 72 px.
+ * RADIUS  — --radius-sm(6) · md(8) · lg(12) · xl(16) · full(9999).
+ * SHADOW  — --shadow-1..3: layered soft boxes, dark & light variants.
+ * MOTION  — --dur-fast(120ms) · med(220ms) · slow(400ms).
+ *           --ease-out: decelerate. --ease-spring: overshoot elastic.
+ * Z-INDEX — --z-nav(50) · --z-modal(900) · --z-toast(1000).
+ * SCOPE   — :root / [data-theme] / pseudo-elements / globals ONLY.
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+
+/* ==========================================================================
+   DARK THEME — DEFAULT (:root)
+   html[data-theme="dark"] set by inline script before first paint
+   ========================================================================== */
+
+:root {
+  /* ── Color scheme hint ─────────────────────────────────────────── */
+  color-scheme: dark;
+
+  /* ── Font antialiasing ─────────────────────────────────────────── */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  /* ── Background scale (5 stops, dark Obsidian) ─────────────────── */
+  --bg-base:             #080c12;   /* deepest page well */
+  --bg-app:              #090d13;   /* app body          */
+  --bg-sidebar:          #0b111a;   /* sidebar           */
+  --bg-card:             #0f1622;   /* card surface      */
+  --bg-card-hover:       #131c2a;   /* card on hover     */
+  --bg-surface:          #121927;   /* input / inset     */
+  --bg-surface-elevated: #151e2e;   /* dropdowns / popovers */
+  --bg-header:           rgba(9, 13, 19, 0.85);
+  --bg-input:            #151e2e;
+  --bg-subtle:           #0c121b;
+
+  /* ── Border / line scale ───────────────────────────────────────── */
+  --line:          rgba(255, 255, 255, 0.07);   /* hairline divider  */
+  --line-subtle:   rgba(255, 255, 255, 0.05);   /* ghost separator   */
+  --line-strong:   rgba(255, 255, 255, 0.14);   /* card border       */
+  --line-focus:    #34d399;                      /* focus ring color  */
+
+  /* ── Text hierarchy ────────────────────────────────────────────── */
+  --ink:           #f1f5f9;   /* primary text    */
+  --ink-secondary: #cbd5e1;   /* secondary label */
+  --muted:         #8b9bb4;   /* placeholder     */
+  --faint:         #4b5a72;   /* ghost text      */
+
+  /* ── Accent scale — Emerald (#34d399 family) ───────────────────── */
+  --accent-100:  #d1fae5;   /* tint       */
+  --accent-200:  #6ee7b7;   /* soft       */
+  --accent-300:  #34d399;   /* brand BASE */
+  --accent-400:  #10b981;   /* default    */
+  --accent-500:  #059669;   /* hover      */
+  --accent-600:  #047857;   /* active/pressed */
+
+  /* Semantic aliases */
+  --accent:        var(--accent-400);
+  --accent-hover:  var(--accent-500);
+  --accent-active: var(--accent-600);
+  --accent-subtle: rgba(52, 211, 153, 0.12);
+  --accent-border: rgba(52, 211, 153, 0.28);
+  --accent-glow:   rgba(52, 211, 153, 0.20);
+  --accent-text:   var(--accent-400);
+
+  /* Legacy teal aliases — keeps existing components unbroken */
+  --teal:        var(--accent-400);
+  --teal-hover:  var(--accent-500);
+  --teal-active: var(--accent-600);
+  --teal-pale:   var(--accent-subtle);
+  --teal-border: var(--accent-border);
+  --teal-glow:   var(--accent-glow);
+
+  /* ── Success ────────────────────────────────────────────────────── */
+  --success:        #22c55e;
+  --success-hover:  #16a34a;
+  --success-pale:   rgba(34, 197, 94, 0.12);
+  --success-border: rgba(34, 197, 94, 0.28);
+
+  /* ── Warning ────────────────────────────────────────────────────── */
+  --warning:        #f59e0b;
+  --warning-hover:  #d97706;
+  --warning-pale:   rgba(245, 158, 11, 0.12);
+  --warning-border: rgba(245, 158, 11, 0.28);
+
+  /* Legacy amber */
+  --amber:        var(--warning);
+  --amber-hover:  var(--warning-hover);
+  --amber-pale:   var(--warning-pale);
+  --amber-border: var(--warning-border);
+
+  /* ── Danger ─────────────────────────────────────────────────────── */
+  --danger:        #f43f5e;
+  --danger-hover:  #e11d48;
+  --danger-pale:   rgba(244, 63, 94, 0.12);
+  --danger-border: rgba(244, 63, 94, 0.28);
+
+  /* Legacy rose */
+  --rose:        var(--danger);
+  --rose-hover:  var(--danger-hover);
+  --rose-pale:   var(--danger-pale);
+  --rose-border: var(--danger-border);
+
+  /* ── Additional semantic palettes ──────────────────────────────── */
+  --cyan:        #06b6d4;
+  --cyan-hover:  #0891b2;
+  --cyan-pale:   rgba(6, 182, 212, 0.12);
+  --cyan-border: rgba(6, 182, 212, 0.28);
+
+  --blue:        #0ea5e9;
+  --blue-hover:  #0284c7;
+  --blue-pale:   rgba(14, 165, 233, 0.12);
+  --blue-border: rgba(14, 165, 233, 0.24);
+
+  --purple:        #8b5cf6;
+  --purple-hover:  #7c3aed;
+  --purple-pale:   rgba(139, 92, 246, 0.12);
+  --purple-border: rgba(139, 92, 246, 0.24);
+
+  /* ── Spacing scale (4px base) ───────────────────────────────────── */
+  --space-1:   4px;
+  --space-2:   8px;
+  --space-3:   12px;
+  --space-4:   16px;
+  --space-5:   20px;
+  --space-6:   24px;
+  --space-7:   32px;
+  --space-8:   40px;
+  --space-9:   56px;
+  --space-10:  72px;
+
+  /* ── Radius scale ───────────────────────────────────────────────── */
+  --radius-xs:   3px;
+  --radius-sm:   6px;
+  --radius-md:   8px;
+  --radius-lg:   12px;
+  --radius-xl:   16px;
+  --radius-full: 9999px;
+
+  /* ── Shadow scale — layered soft dark shadows ───────────────────── */
+  --shadow-1:
+    0 1px 2px  rgba(0, 0, 0, 0.40),
+    0 1px 4px  rgba(0, 0, 0, 0.25);
+
+  --shadow-2:
+    0 2px 6px  rgba(0, 0, 0, 0.40),
+    0 4px 16px rgba(0, 0, 0, 0.35),
+    0 1px 3px  rgba(0, 0, 0, 0.25);
+
+  --shadow-3:
+    0 4px 12px  rgba(0, 0, 0, 0.50),
+    0 12px 36px rgba(0, 0, 0, 0.45),
+    0 2px 6px   rgba(0, 0, 0, 0.35);
+
+  /* Legacy shadow aliases */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sm: var(--shadow-1);
+  --shadow-md: var(--shadow-2);
+  --shadow-lg: var(--shadow-3);
+
+  /* ── Motion tokens ──────────────────────────────────────────────── */
+  --dur-fast:   120ms;
+  --dur-med:    220ms;
+  --dur-slow:   400ms;
+
+  --ease-out:    cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.16, 1, 0.30, 1);
+
+  /* Legacy transition aliases */
+  --transition-fast:   var(--dur-fast)  var(--ease-out);
+  --transition-normal: var(--dur-med)   var(--ease-out);
+
+  /* ── Z-index scale ───────────────────────────────────────────────── */
+  --z-nav:   50;
+  --z-modal: 900;
+  --z-toast: 1000;
+
+  /* ── Typography ──────────────────────────────────────────────────── */
+  --font:      -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* ── Accent & surface aliases (used by existing components) ─────── */
+  --accent-subtle-alt:  rgba(52, 211, 153, 0.08);
+  --bg-card-subtle:     var(--bg-surface);
+  --line-subtle-alt:    var(--line-subtle);
+  --surface-hover:      #1a2538;
+}
+
+/* ==========================================================================
+   LIGHT THEME OVERRIDE
+   Selector matches app.js logic: document.documentElement.dataset.theme
+   ========================================================================== */
+
+html[data-theme="light"],
+[data-theme="light"] {
+
+  /* ── Color scheme hint ─────────────────────────────────────────── */
+  color-scheme: light;
+
+  /* ── Background scale (clean whites + subtle grays) ────────────── */
+  --bg-base:             #f0f4f8;
+  --bg-app:              #f8fafc;
+  --bg-sidebar:          #ffffff;
+  --bg-card:             #ffffff;
+  --bg-card-hover:       #f8fafc;
+  --bg-surface:          #f1f5f9;
+  --bg-surface-elevated: #e8eef6;
+  --bg-header:           rgba(248, 250, 252, 0.90);
+  --bg-input:            #ffffff;
+  --bg-subtle:           #f8fafc;
+
+  /* ── Border / line scale (defined, not ghost) ───────────────────── */
+  --line:        #e2e8f0;
+  --line-subtle: #eef1f6;
+  --line-strong: #cbd5e1;
+  --line-focus:  #10b981;
+
+  /* ── Text hierarchy ────────────────────────────────────────────── */
+  --ink:           #0f172a;
+  --ink-secondary: #334155;
+  --muted:         #64748b;
+  --faint:         #94a3b8;
+
+  /* ── Accent scale ───────────────────────────────────────────────── */
+  --accent-100:  #d1fae5;
+  --accent-200:  #a7f3d0;
+  --accent-300:  #34d399;
+  --accent-400:  #059669;   /* darker for legibility on white */
+  --accent-500:  #047857;
+  --accent-600:  #065f46;
+
+  --accent:        var(--accent-400);
+  --accent-hover:  var(--accent-500);
+  --accent-active: var(--accent-600);
+  --accent-subtle: #ecfdf5;
+  --accent-border: #a7f3d0;
+  --accent-glow:   rgba(16, 185, 129, 0.15);
+  --accent-text:   #065f46;
+
+  /* Legacy teal aliases */
+  --teal:        var(--accent-400);
+  --teal-hover:  var(--accent-500);
+  --teal-active: var(--accent-600);
+  --teal-pale:   var(--accent-subtle);
+  --teal-border: var(--accent-border);
+  --teal-glow:   var(--accent-glow);
+
+  /* ── Success ────────────────────────────────────────────────────── */
+  --success:        #16a34a;
+  --success-hover:  #15803d;
+  --success-pale:   #f0fdf4;
+  --success-border: #bbf7d0;
+
+  /* ── Warning ────────────────────────────────────────────────────── */
+  --warning:        #d97706;
+  --warning-hover:  #b45309;
+  --warning-pale:   #fffbeb;
+  --warning-border: #fde68a;
+
+  --amber:        var(--warning);
+  --amber-hover:  var(--warning-hover);
+  --amber-pale:   var(--warning-pale);
+  --amber-border: var(--warning-border);
+
+  /* ── Danger ─────────────────────────────────────────────────────── */
+  --danger:        #e11d48;
+  --danger-hover:  #be123c;
+  --danger-pale:   #fff1f2;
+  --danger-border: #fecdd3;
+
+  --rose:        var(--danger);
+  --rose-hover:  var(--danger-hover);
+  --rose-pale:   var(--danger-pale);
+  --rose-border: var(--danger-border);
+
+  /* ── Additional palettes ────────────────────────────────────────── */
+  --cyan-pale:   #ecfeff;
+  --cyan-border: #a5f3fc;
+
+  --blue-pale:   #f0f9ff;
+  --blue-border: #bae6fd;
+
+  --purple-pale:   #f5f3ff;
+  --purple-border: #ddd6fe;
+
+  /* ── Shadow scale — luminous, layered, no muddy grays ───────────── */
+  --shadow-1:
+    0 1px 2px  rgba(15, 23, 42, 0.05),
+    0 1px 3px  rgba(15, 23, 42, 0.04);
+
+  --shadow-2:
+    0 2px 6px  rgba(15, 23, 42, 0.06),
+    0 4px 14px rgba(15, 23, 42, 0.05),
+    0 1px 3px  rgba(15, 23, 42, 0.04);
+
+  --shadow-3:
+    0 4px 12px  rgba(15, 23, 42, 0.08),
+    0 14px 28px rgba(15, 23, 42, 0.06),
+    0 2px 6px   rgba(15, 23, 42, 0.04);
+
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-sm: var(--shadow-1);
+  --shadow-md: var(--shadow-2);
+  --shadow-lg: var(--shadow-3);
+
+  /* ── Aliases ────────────────────────────────────────────────────── */
+  --accent-subtle-alt:  #f0fdf4;
+  --bg-card-subtle:     #f8fafc;
+  --line-subtle-alt:    #e2e8f0;
+  --surface-hover:      #e2e8f0;
+}
+
+/* ==========================================================================
+   GLOBAL ELEMENT POLISH
+   Only :root, [data-theme], pseudo-elements, and universal globals here.
+   Component styles are owned by other agents.
+   ========================================================================== */
+
+/* ── Focus-visible: consistent 2px accent ring, no mouse flash ──────────── */
+:focus-visible {
+  outline: 2px solid var(--line-focus, #34d399);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm, 6px);
+}
+
+/* Suppress default browser focus ring for non-keyboard navigation */
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ── Text selection ──────────────────────────────────────────────────────── */
+::selection {
+  background: var(--accent-subtle, rgba(52, 211, 153, 0.20));
+  color: var(--ink, #f1f5f9);
+}
+
+[data-theme="light"] ::selection {
+  background: var(--accent-subtle, #ecfdf5);
+  color: var(--ink, #0f172a);
+}
+
+/* ── Scrollbars — thin, themed, both axes, both themes ───────────────────── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong, rgba(255,255,255,0.14)) transparent;
+}
+
+::-webkit-scrollbar {
+  width:  5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background:    var(--line-strong, rgba(255,255,255,0.14));
+  border-radius: var(--radius-full, 9999px);
+  border:        1px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background:      var(--muted, #8b9bb4);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Light theme scrollbar override */
+[data-theme="light"] * {
+  scrollbar-color: var(--line-strong, #cbd5e1) transparent;
+}
+
+[data-theme="light"] ::-webkit-scrollbar-thumb {
+  background:      var(--line-strong, #cbd5e1);
+  background-clip: padding-box;
+}
+
+[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
+  background:      var(--muted, #64748b);
+  background-clip: padding-box;
+}
+
+/* ── Font rendering & color-scheme ──────────────────────────────────────── */
+html {
+  -webkit-font-smoothing:  antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering:          optimizeLegibility;
+}
+
+/* ── Smooth scroll — respect reduced motion ──────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* ── Reduced motion: disable all transitions & animations ───────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration:   0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration:  0.01ms !important;
+    scroll-behavior:      auto   !important;
+  }
+}
+
+
+/* ═══════════ 05-typography.css ═══════════ */
+/* ==========================================================================
+   PROXY WORKBENCH — 05 TYPOGRAPHY & SPACING RHYTHM
+   Premium type system: scale, headings, mono, labels, muted hierarchy.
+   Verified selectors: all class names checked against index.html & app.js.
+   Vanilla CSS only · var() with fallbacks · prefers-reduced-motion safe.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   0. FONT STACKS — registered as custom properties with safe fallbacks
+   -------------------------------------------------------------------------- */
+
+:root {
+  /* System UI sans — covers macOS / iOS / Windows / Android without CDN */
+  --pw-font-sans:
+    -apple-system, BlinkMacSystemFont,
+    "Segoe UI", "Inter", "Helvetica Neue",
+    Arial, sans-serif;
+
+  /* Monospace stack: ui-monospace → SF Mono → Cascadia Code → JetBrains →
+     Menlo → Consolas → Liberation Mono → system monospace.
+     Designed to cover macOS, Windows 11, VS Code users, JetBrains users. */
+  --pw-font-mono:
+    ui-monospace,
+    "SF Mono",
+    "Cascadia Code", "Cascadia Mono",
+    "JetBrains Mono",
+    Menlo,
+    "Consolas",
+    "Liberation Mono",
+    monospace;
+
+  /* Type scale — named steps, 12/13/14/16/18/22/28/34 px */
+  --pw-text-2xs:  12px;
+  --pw-text-xs:   13px;
+  --pw-text-sm:   14px;
+  --pw-text-md:   16px;
+  --pw-text-lg:   18px;
+  --pw-text-xl:   22px;
+  --pw-text-2xl:  28px;
+  --pw-text-3xl:  34px;
+
+  /* Companion line-heights — optical, not mechanical */
+  --pw-lh-tight:    1.2;   /* 28–34 px headings */
+  --pw-lh-snug:     1.3;   /* 18–22 px subheadings */
+  --pw-lh-normal:   1.45;  /* 14–16 px body */
+  --pw-lh-relaxed:  1.55;  /* 12–13 px captions, labels */
+
+  /* Heading letter-spacing — tighter on large, neutral on small */
+  --pw-ls-h1:      -0.025em;  /* 28–34 px */
+  --pw-ls-h2:      -0.018em;  /* 22 px */
+  --pw-ls-h3:      -0.010em;  /* 18 px */
+  --pw-ls-h4:       0em;      /* 16 px — no adjustment */
+  --pw-ls-eyebrow:  0.09em;   /* ALL-CAPS small labels */
+  --pw-ls-mono:     0em;      /* mono always 0 for alignment */
+
+  /* Spacing rhythm — multiples of 4 px grid */
+  --pw-gap-heading-after:   0.45em;  /* space below heading before next element */
+  --pw-gap-section-above:   1.5em;   /* section-level vertical gap */
+}
+
+/* --------------------------------------------------------------------------
+   1. BASE BODY NORMALISATION
+   Overrides the existing 13.5 px body to a clean 14 px base.
+   line-height, smoothing and font-variant-numeric kept in sync.
+   -------------------------------------------------------------------------- */
+
+html {
+  font-size: var(--pw-text-sm, 14px);
+}
+
+body {
+  font-family: var(--pw-font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  font-size: var(--pw-text-sm, 14px);
+  line-height: var(--pw-lh-normal, 1.45);
+  /* tabular nums on body prevents jitter in counters / stats */
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* --------------------------------------------------------------------------
+   2. HEADING SCALE — h1 → h4
+   All headings share: font-weight 650–700, tighter letter-spacing at large
+   sizes, consistent margin-bottom via the --pw-gap-heading-after token.
+   The existing `h1, h2, h3, h4, p { margin: 0 }` reset is preserved;
+   we re-add controlled spacing here where headings need rhythm.
+   -------------------------------------------------------------------------- */
+
+/* h1 — Page-level hero: 34 px, weight 700, very tight tracking */
+h1 {
+  font-size: var(--pw-text-3xl, 34px);
+  font-weight: 700;
+  letter-spacing: var(--pw-ls-h1, -0.025em);
+  line-height: var(--pw-lh-tight, 1.2);
+  color: var(--ink, #f8fafc);
+  margin-bottom: var(--pw-gap-heading-after, 0.45em);
+}
+
+/* h2 — Section heading: 22 px, weight 680, slightly tight */
+h2 {
+  font-size: var(--pw-text-xl, 22px);
+  font-weight: 680;
+  letter-spacing: var(--pw-ls-h2, -0.018em);
+  line-height: var(--pw-lh-snug, 1.3);
+  color: var(--ink, #f8fafc);
+  margin-bottom: var(--pw-gap-heading-after, 0.45em);
+}
+
+/* h3 — Sub-section: 18 px, weight 660 */
+h3 {
+  font-size: var(--pw-text-lg, 18px);
+  font-weight: 660;
+  letter-spacing: var(--pw-ls-h3, -0.010em);
+  line-height: var(--pw-lh-snug, 1.3);
+  color: var(--ink, #f8fafc);
+  margin-bottom: var(--pw-gap-heading-after, 0.45em);
+}
+
+/* h4 — Card / label heading: 16 px, weight 650, neutral tracking */
+h4 {
+  font-size: var(--pw-text-md, 16px);
+  font-weight: 650;
+  letter-spacing: var(--pw-ls-h4, 0em);
+  line-height: var(--pw-lh-normal, 1.45);
+  color: var(--ink, #f8fafc);
+  margin-bottom: var(--pw-gap-heading-after, 0.45em);
+}
+
+/* --------------------------------------------------------------------------
+   3. CONTEXTUAL HEADING OVERRIDES
+   The app uses headings inside constrained cards where the global h1/h2 scale
+   would blow layout. Override them to the sizes already in use, but keep
+   consistent weight/tracking behaviour.
+   Selectors verified in index.html.
+   -------------------------------------------------------------------------- */
+
+/* Page-level h1 inside .page-heading (Scan / Results / Sources pages) */
+.page-heading h1 {
+  font-size: var(--pw-text-2xl, 28px);
+  font-weight: 700;
+  letter-spacing: var(--pw-ls-h1, -0.025em);
+  line-height: var(--pw-lh-tight, 1.2);
+  margin-bottom: 4px;
+}
+
+/* Help hero title — special extra-large treatment */
+h1.help-hero-title {
+  font-size: var(--pw-text-3xl, 34px);
+  font-weight: 700;
+  letter-spacing: var(--pw-ls-h1, -0.025em);
+  line-height: var(--pw-lh-tight, 1.2);
+  margin-bottom: 8px;
+}
+
+/* Results page h1 — slightly smaller for dense layout */
+.results-title-group h1 {
+  font-size: var(--pw-text-2xl, 28px);
+  font-weight: 700;
+  letter-spacing: var(--pw-ls-h1, -0.025em);
+  line-height: var(--pw-lh-tight, 1.2);
+  margin-bottom: 2px;
+}
+
+/* Compact block card h2 (configuration steps 1/2/3) */
+.compact-block-title h2 {
+  font-size: var(--pw-text-sm, 14px);
+  font-weight: 650;
+  letter-spacing: var(--pw-ls-h4, 0em);
+  line-height: var(--pw-lh-normal, 1.45);
+  margin-bottom: 0;
+}
+
+/* Card-title h2 (mobile profiles cards, source catalog, geodata) */
+.card-title h2 {
+  font-size: var(--pw-text-md, 16px);
+  font-weight: 660;
+  letter-spacing: var(--pw-ls-h4, 0em);
+  line-height: var(--pw-lh-normal, 1.45);
+  margin-bottom: 4px;
+}
+
+/* FAQ title — decorative h2 in help page */
+h2.faq-title {
+  font-size: var(--pw-text-xl, 22px);
+  font-weight: 700;
+  letter-spacing: var(--pw-ls-h2, -0.018em);
+  line-height: var(--pw-lh-snug, 1.3);
+  margin-bottom: 16px;
+}
+
+/* h3 — Source catalog sets / conditions headings */
+.card h3 {
+  font-size: var(--pw-text-sm, 14px);
+  font-weight: 650;
+  letter-spacing: var(--pw-ls-h4, 0em);
+  line-height: var(--pw-lh-normal, 1.45);
+  margin-bottom: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   4. BRAND WORDMARK — .brand in sidebar
+   Verified: <a class="brand"> / .brand-icon / .brand b in index.html & CSS.
+   Wordmark receives optical refinements: tighter tracking, weight calibration.
+   -------------------------------------------------------------------------- */
+
+.brand {
+  font-family: var(--pw-font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  color: var(--ink-secondary, #cbd5e1);
+}
+
+.brand b {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--teal, #10b981);
+  /* Subtle text-shadow for premium glow effect */
+  text-shadow: 0 0 20px var(--teal-glow, rgba(16, 185, 129, 0.24));
+}
+
+/* --------------------------------------------------------------------------
+   5. EYEBROW / LABEL STYLE — .eyebrow
+   Verified: used in Scan, Monitor, Gateway, Mobile (Client Configs), Sources
+   (TRANSPARENT COLLECTION), Help pages.
+   Small-caps style: all-uppercase, wide tracking, accent colour.
+   -------------------------------------------------------------------------- */
+
+.eyebrow {
+  font-family: var(--pw-font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  font-size: var(--pw-text-2xs, 12px);
+  font-weight: 700;
+  letter-spacing: var(--pw-ls-eyebrow, 0.09em);
+  text-transform: uppercase;
+  line-height: var(--pw-lh-relaxed, 1.55);
+  color: var(--teal, #10b981);
+  /* Simulate true small-caps optically */
+  font-variant-caps: all-small-caps;
+  margin-bottom: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   6. NAV SECTION LABEL — .nav-label (sidebar "WORKSPACE" label)
+   Verified: <div class="nav-label"> in index.html.
+   Tertiary hierarchy: faint colour, uppercase, wide tracking.
+   -------------------------------------------------------------------------- */
+
+.nav-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  line-height: var(--pw-lh-relaxed, 1.55);
+  color: var(--faint, #64748b);
+  padding: 12px 10px 6px;
+}
+
+/* --------------------------------------------------------------------------
+   7. MUTED TEXT HIERARCHY — secondary / tertiary / faint
+   Verified class names: .hint, .page-heading p, .results-title-group p,
+   .help-subtext, .scenarios-sub, .connect-step-value, .denylist-hint-text,
+   .api-hint, .scenarios-note, .results-scope-hint, .sidebar-status p
+   -------------------------------------------------------------------------- */
+
+/* Primary body copy — default (already set on body) */
+/* Secondary text — e.g., page subtitle, contextual descriptions */
+.page-heading p,
+.results-title-group p,
+.help-subtext,
+.scenarios-sub,
+.connect-step-value {
+  font-size: var(--pw-text-xs, 13px);
+  line-height: var(--pw-lh-normal, 1.45);
+  color: var(--muted, #8b9bb4);
+}
+
+/* Tertiary text — hints, small annotations, meta info */
+.hint,
+.api-hint,
+.denylist-hint-text,
+.scenarios-note,
+.results-scope-hint {
+  font-size: var(--pw-text-2xs, 12px);
+  line-height: var(--pw-lh-relaxed, 1.55);
+  color: var(--muted, #8b9bb4);
+}
+
+/* Quaternary / faint — sidebar status line, disclaimer */
+.sidebar-status,
+.sidebar-status span {
+  font-size: 11px;
+  line-height: var(--pw-lh-relaxed, 1.55);
+  color: var(--faint, #64748b);
+}
+
+/* --------------------------------------------------------------------------
+   8. BREADCRUMB — .breadcrumb
+   Verified: <div class="breadcrumb"> in header.
+   -------------------------------------------------------------------------- */
+
+.breadcrumb {
+  font-size: var(--pw-text-xs, 13px);
+  font-weight: 400;
+  line-height: var(--pw-lh-normal, 1.45);
+  color: var(--muted, #8b9bb4);
+  /* Optical letter-spacing for path separators */
+  letter-spacing: 0.01em;
+}
+
+.breadcrumb b,
+#page-label {
+  font-weight: 650;
+  color: var(--ink, #f8fafc);
+}
+
+/* --------------------------------------------------------------------------
+   9. LOCAL BADGE — .local-badge in header
+   Verified: <div class="local-badge"> with "LOCAL APP" text.
+   Treated as an eyebrow-style label (uppercase, compact, faint).
+   -------------------------------------------------------------------------- */
+
+.local-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--faint, #64748b);
+  line-height: 1;
+}

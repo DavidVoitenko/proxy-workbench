@@ -14,6 +14,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 
 | Task | Guide |
 | --- | --- |
+| Edit Desktop sources | [Rebuild the four main scripts, HTML and CSS](../frontend/README.md) · [Карта исходников](code-layout.ru.md#где-редактировать-интерфейс) |
 | Find the implementation | [CLI, API and Desktop modules](code-layout.ru.md) · [Regional update sources](region-presets.md#automatic-remote-updates) |
 | Stop an active session | [Desktop and GUI shutdown on macOS and Linux](guide.md#stop-a-running-desktop-on-macos-and-linux) |
 | Check active device versions | [Recognize a local core in Desktop or the CLI](vpn-subscription.md#compare-core-versions-for-all-active-subscriptions-offline) |

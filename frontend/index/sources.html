@@ -1,0 +1,476 @@
+<section class="page" id="page-sources">
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow" data-i18n="sources.eyebrow">TRANSPARENT COLLECTION</div>
+          <h1 data-i18n="sources.title">Sources and your own lists</h1>
+          <p data-i18n="sources.lead">Every unique address from the connected lists goes into the database. No first-N-lines limit.</p>
+        </div>
+        <button class="button light" id="save-sources" data-i18n="common.saveSettings">Save settings</button>
+      </div>
+      <section class="card" id="renewal-alerts" hidden></section>
+      <section class="card" id="personal-proxies"></section>
+      <section class="card" id="personal-providers"></section>
+      <section class="card" id="provider-comparison" data-tool-destination
+               data-i18n-aria-label="workspace.comparison.title" aria-label="Compare my providers"
+               data-tool-aliases="workspace.comparison.matrix workspace.comparison.networks workspace.comparison.load"></section>
+      <section class="card" id="provider-trial"></section>
+      <section class="card" id="profile-gallery"></section>
+
+      <div class="two-columns">
+        <!-- Public Lists -->
+        <section class="card">
+          <h2 data-i18n="sources.public">Public lists</h2>
+          <label class="check-label">
+            <input type="checkbox" id="use_sources" checked>
+            <span data-i18n="sources.use">Load proxies from sources</span>
+          </label>
+          <div class="code-editor-frame">
+            <div class="code-editor-header">
+              <div class="code-editor-title-wrap">
+                <span class="code-editor-badge">SOURCES</span>
+                <span class="code-editor-title" id="sources-label" data-i18n="sources.list">Sources: URL or protocol + URL, one per line</span>
+              </div>
+              <span class="code-editor-meta" id="sources-line-count">0 lines</span>
+            </div>
+            <div class="code-editor-body">
+              <div class="code-editor-gutter" id="sources-gutter" aria-hidden="true">1</div>
+              <textarea id="sources" aria-labelledby="sources-label" rows="14" spellcheck="false" placeholder="https://example.org/proxies.txt" class="code-editor-input"></textarea>
+            </div>
+          </div>
+          <div class="field-grid">
+            <label>
+              <span data-i18n="sources.timeout">Source timeout, seconds</span>
+              <input id="source_timeout" type="number" value="60" min="1" max="3600">
+            </label>
+            <div class="align-end">
+              <button id="reset-sources" class="button light" data-i18n="sources.reset">Built-in sources</button>
+            </div>
+          </div>
+          <div class="button-row">
+            <button id="prune-sources" class="button light" data-i18n="sources.prune" data-i18n-title="sources.pruneHint" title="Removes lists that gave at least 20 addresses in the last export and none of them worked.">Remove dead sources</button>
+            <button id="update-sources" class="button light" data-i18n="sources.update" data-i18n-title="sources.updateHint" title="Adds lists published on GitHub after this version.">Get new sources</button>
+          </div>
+          <p class="hint" data-i18n="sources.hint">A plain URL is an HTTP list. For SOCKS4 / SOCKS5: socks4 URL / socks5 URL. Unknown protocol: auto URL. Any web page or CSV: text URL. For a paginated JSON API: geonode URL. Errors and incomplete downloads are shown below. Size limits and safe address checks are on by default; local mock sources are available only through a CLI flag.</p>
+        </section>
+
+        <!-- Own Lists -->
+        <section class="card">
+          <h2 data-i18n="own.title">Add your own list</h2>
+          <p class="hint" data-i18n="own.hint">Paste addresses or choose a TXT file. Duplicates are merged automatically.</p>
+          <label class="file-drop">
+            <svg class="file-drop-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <span class="file-drop-title" data-i18n="own.file">↑ Choose TXT file</span>
+            <small class="file-drop-hint" data-i18n="sources.fileDropHint">or drag and drop file here (.txt, .list)</small>
+            <input type="file" id="import-file" accept=".txt,.list,text/plain">
+          </label>
+          <div class="code-editor-frame">
+            <div class="code-editor-header">
+              <div class="code-editor-title-wrap">
+                <span class="code-editor-badge">PROXIES</span>
+                <span class="code-editor-title" id="proxies-label" data-i18n="own.list">One proxy per line</span>
+              </div>
+              <span class="code-editor-meta" id="proxies-line-count">0 lines</span>
+            </div>
+            <div class="code-editor-body">
+              <div class="code-editor-gutter" id="proxies-gutter" aria-hidden="true">1</div>
+              <textarea id="proxies" aria-labelledby="proxies-label" rows="12" spellcheck="false" placeholder="192.0.2.10:8080&#10;socks5://198.51.100.20:1080" class="code-editor-input"></textarea>
+            </div>
+          </div>
+          <label class="check-label">
+            <input type="checkbox" id="exclude_hosting">
+            <span data-i18n="provider.exclude">Skip hosting providers and data centres (needs the provider database)</span>
+          </label>
+          <label class="check-label">
+            <input type="checkbox" id="detect_protocols">
+            <span data-i18n="own.detect">Try HTTP, SOCKS4 and SOCKS5 for addresses without a protocol</span>
+          </label>
+          <p class="hint" data-i18n="own.note">HTTP / CONNECT, SOCKS4 and SOCKS5. Public IPs only, without login or password. The database accumulates: disabling sources does not remove previously collected addresses.</p>
+          <button class="button primary" id="collect" data-i18n="own.collect">Collect addresses only</button>
+          <p class="hint collect-status" id="collect-status" role="status" aria-live="polite" aria-atomic="true" hidden></p>
+          <button type="button" class="button text" id="collect-report" data-i18n="collect.report" hidden>Show source report</button>
+        </section>
+      </div>
+
+      <!-- Import with a preview: the file path, not the paste path -->
+      <section class="card catalog-card" id="import-card">
+        <div class="card-title">
+          <div class="geo-title-wrap">
+            <span class="code-editor-badge">IMPORT</span>
+            <h2 data-i18n="imp.title">Import a list from a file, with a preview</h2>
+          </div>
+          <div class="catalog-head-meta">
+            <span id="imp-count" class="badge subtle">0</span>
+            <button class="button light" id="imp-refresh" data-i18n="imp.history">Import history</button>
+          </div>
+        </div>
+        <p class="hint" data-i18n="imp.lead">TXT, URI, CSV and JSON. The preview reads the file and writes nothing: it says how many lines are valid, how many are duplicates and which line numbers are refused, and only the confirmation changes the list.</p>
+
+        <label class="file-drop">
+          <svg class="file-drop-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <span class="file-drop-title" data-i18n="imp.file">↑ Choose a file to import</span>
+          <small class="file-drop-hint" data-i18n="imp.fileHint">or paste the text below (.txt, .list, .csv, .json)</small>
+          <input type="file" id="import-source-file" accept=".txt,.list,.csv,.tsv,.json,text/plain,text/csv,application/json">
+        </label>
+
+        <div class="field-grid">
+          <label>
+            <span data-i18n="imp.collection">Into which list</span>
+            <select id="import-collection" data-i18n-aria-label="imp.collection" aria-label="Into which list"></select>
+          </label>
+          <label>
+            <span data-i18n="imp.format">Format</span>
+            <select id="import-format" data-i18n-aria-label="imp.format" aria-label="Format">
+              <option value="" data-i18n="imp.formatAuto">Detect automatically</option>
+              <option value="txt">TXT</option>
+              <option value="uri">URI</option>
+              <option value="csv">CSV</option>
+              <option value="json">JSON</option>
+            </select>
+          </label>
+          <label>
+            <span data-i18n="imp.mode">Mode</span>
+            <select id="import-mode" data-i18n-aria-label="imp.mode" aria-label="Mode">
+              <option value="merge" data-i18n="imp.modeMerge">Merge — add, keep what is already in the list</option>
+              <option value="replace" data-i18n="imp.modeReplace">Replace — the list becomes exactly this file</option>
+            </select>
+          </label>
+        </div>
+
+        <details class="advanced-accordion" id="import-paste-box">
+          <summary id="import-text-label" data-i18n="imp.pasteTitle">Or paste the text</summary>
+          <textarea id="import-text" aria-labelledby="import-text-label" rows="6" spellcheck="false" class="mono-textarea" placeholder="198.51.100.7:8080&#10;socks5://198.51.100.8:1080"></textarea>
+        </details>
+
+        <div class="button-row">
+          <button class="button primary" id="import-preview" data-i18n="imp.preview">Preview</button>
+          <button class="button light" id="import-commit" data-i18n="imp.apply" disabled>Apply to the list</button>
+        </div>
+        <p class="hint" id="import-note"></p>
+
+        <div id="import-mapping" hidden>
+          <h3 data-i18n="imp.mapping">Which column is which</h3>
+          <p class="hint" data-i18n="imp.mappingHint">The header could not be matched on its own. Choose the columns and preview again.</p>
+          <div class="field-grid" id="import-mapping-grid"></div>
+        </div>
+
+        <div class="catalog-preview" id="import-preview-body"></div>
+        <section id="import-issues" class="maint-block" hidden>
+          <div class="button-row" id="import-fixes" hidden>
+            <strong id="import-corrected"></strong>
+            <button type="button" class="button light chip" id="import-undo-fix" data-i18n="fix.undo">Undo last correction</button>
+            <button type="button" class="button light chip" id="import-reset-fixes" data-i18n="fix.reset">Review original</button>
+          </div>
+          <div id="import-issue-list">
+            <div class="field-grid">
+              <label>
+                <span data-i18n="fix.group">Rows to review</span>
+                <select id="import-issue-state">
+                  <option value="rejected" data-i18n="imp.rejectedLines">Rejected rows</option>
+                  <option value="duplicate" data-i18n="fix.duplicates">Duplicates</option>
+                </select>
+              </label>
+              <label>
+                <span data-i18n="imp.reason">Reason</span>
+                <select id="import-issue-reason"></select>
+              </label>
+            </div>
+            <p class="hint" id="import-location-hint"></p>
+            <div class="button-row">
+              <button type="button" class="button chip" id="issue-first" data-i18n="col.first" disabled>First</button>
+              <button type="button" class="button chip" id="issue-prev" data-i18n="col.prev" disabled>Previous</button>
+              <span id="issue-page" role="status" class="hint"></span>
+              <button type="button" class="button chip" id="issue-next" data-i18n="col.next" disabled>Next</button>
+              <button type="button" class="button chip" id="issue-last" data-i18n="col.last" disabled>Last</button>
+            </div>
+            <div id="issue-table" class="table-wrap"></div>
+          </div>
+          <div id="import-fix-editor" hidden>
+            <label>
+              <span id="fix-prompt"></span>
+              <input type="text" id="fix-address" maxlength="512" spellcheck="false" autocomplete="off" placeholder="http://192.0.2.1:8080">
+            </label>
+            <p class="hint" data-i18n="fix.hint">Enter one complete address without credentials. The original file stays unchanged.</p>
+            <div class="button-row">
+              <button type="button" class="button primary" id="fix-recheck" data-i18n="fix.recheck">Check correction</button>
+              <button type="button" class="button light" id="fix-cancel" data-i18n="common.cancel">Cancel</button>
+            </div>
+            <p class="hint" id="fix-status" role="status"></p>
+          </div>
+        </section>
+        <div class="catalog-list" id="import-report"></div>
+      </section>
+
+      <!-- Collections: the scope of a check and of the results view -->
+      <section class="card catalog-card" id="collections">
+        <div class="card-title">
+          <div class="geo-title-wrap">
+            <span class="code-editor-badge">LISTS</span>
+            <h2 data-i18n="col.title">Collections and the scope of the check</h2>
+          </div>
+          <div class="catalog-head-meta">
+            <span id="col-count" class="badge subtle">0</span>
+            <button class="button light" id="col-refresh" data-i18n="common.refresh">Refresh</button>
+          </div>
+        </div>
+        <p class="hint" data-i18n="col.lead">The public base, the migrated list and your own lists are separate lists. The scope decides which of them a check measures and which rows the results table shows; nothing is ever copied from one list into another.</p>
+
+        <div class="field-grid">
+          <label>
+            <span data-i18n="col.scope">Scope of the check</span>
+            <select id="collection-scope" data-i18n-aria-label="col.scope" aria-label="Collection scope"></select>
+          </label>
+          <label>
+            <span data-i18n="col.newName">Name of a new collection</span>
+            <input id="collection-name" maxlength="160" spellcheck="false" placeholder="My lists">
+          </label>
+          <div class="align-end">
+            <button class="button light" id="collection-create" data-i18n="col.create">Create</button>
+          </div>
+        </div>
+        <p class="hint" id="collection-note"></p>
+
+        <div class="catalog-list" id="collection-list"></div>
+
+        <details class="advanced-accordion" id="collection-comparison">
+          <summary data-tool-destination data-i18n="pair.title">Compare two collections</summary>
+          <div class="accordion-content">
+            <p class="hint" data-i18n="pair.hint">Matches use the saved protocol, address and port. Comparing lists does not change the scan scope.</p>
+            <div class="field-grid" id="pair-lists">
+              <label>
+                <span data-i18n="pair.leftList">Collection A</span>
+                <select id="pair-left"><option value="" data-i18n="col.chooseList">Select a collection</option></select>
+              </label>
+              <button type="button" class="button light chip" id="pair-swap" data-i18n="pair.swap">Swap A and B</button>
+              <label>
+                <span data-i18n="pair.rightList">Collection B</span>
+                <select id="pair-right"><option value="" data-i18n="col.chooseList">Select a collection</option></select>
+              </label>
+            </div>
+            <div class="button-row">
+              <label class="pair-query">
+                <span data-i18n="col.search">Find an address or port</span>
+                <input type="search" id="pair-search" maxlength="128" autocomplete="off" spellcheck="false">
+              </label>
+              <button type="button" class="button light chip" id="pair-reset" data-i18n="col.reset">Clear filters</button>
+              <button type="button" class="button light chip" id="pair-refresh" data-i18n="common.refresh">Refresh</button>
+              <button type="button" class="button light chip" id="pair-save" data-i18n="pair.save" disabled>Save counts as CSV</button>
+            </div>
+            <p id="pair-summary" class="hint"></p>
+            <div class="button-row" id="pair-groups" role="group" aria-label="Membership" data-i18n-aria-label="col.overlap">
+              <button type="button" class="button chip" data-pair-group="all" disabled>All</button>
+              <button type="button" class="button chip" data-pair-group="left" disabled>A only</button>
+              <button type="button" class="button chip" data-pair-group="shared" disabled>Both</button>
+              <button type="button" class="button chip" data-pair-group="right" disabled>B only</button>
+              <button type="button" class="button chip" data-pair-group="different" disabled>Differences</button>
+            </div>
+            <div class="button-row">
+              <button type="button" class="button chip" id="pair-first" data-i18n="col.first" disabled>First</button>
+              <button type="button" class="button chip" id="pair-prev" data-i18n="col.prev" disabled>Previous</button>
+              <span id="pair-page" class="hint" role="status"></span>
+              <button type="button" class="button chip" id="pair-next" data-i18n="col.next" disabled>Next</button>
+              <button type="button" class="button chip" id="pair-last" data-i18n="col.last" disabled>Last</button>
+            </div>
+            <div id="pair-table" class="table-wrap" hidden></div>
+          </div>
+        </details>
+
+        <details class="advanced-accordion" id="collection-members-box">
+          <summary data-i18n="col.membersTitle">Addresses of the selected collection</summary>
+          <label>
+            <span data-i18n="col.browse">Collection to view and edit</span>
+            <select id="collection-browse">
+              <option value="" data-i18n="col.chooseList">Select a collection</option>
+            </select>
+          </label>
+          <p class="hint" data-i18n="col.membersHint">One address per line: host:port or protocol://host:port. Addresses are added to this collection only; removing one keeps it in every other list it belongs to.</p>
+          <textarea id="collection-input" disabled data-i18n-aria-label="col.add" aria-label="Add addresses" rows="4" spellcheck="false" placeholder="198.51.100.7:8080&#10;socks5://198.51.100.8:1080" class="mono-textarea"></textarea>
+          <div class="button-row">
+            <button type="button" class="button light" id="collection-add" data-i18n="col.add">Add addresses</button>
+          </div>
+          <div class="catalog-preview" id="collection-add-result"></div>
+          <div class="field-grid">
+            <label>
+              <span data-i18n="col.search">Find an address or port</span>
+              <input type="search" id="collection-search" autocomplete="off" maxlength="128" spellcheck="false">
+            </label>
+            <label>
+              <span data-i18n="col.overlap">List membership</span>
+              <select id="collection-overlap">
+                <option value="all" data-i18n="col.any">All addresses</option>
+                <option value="shared" data-i18n="col.shared">Also in other collections</option>
+                <option value="unique" data-i18n="col.unique">Only in this collection</option>
+              </select>
+            </label>
+            <div class="align-end">
+              <button type="button" class="button light" id="collection-reset" data-i18n="col.reset">Clear filters</button>
+            </div>
+          </div>
+          <div class="button-row">
+            <button type="button" class="button chip" id="collection-first" data-i18n="col.first" disabled>First</button>
+            <button type="button" class="button chip" id="collection-prev" data-i18n="col.prev" disabled>Previous</button>
+            <span class="hint" id="collection-page" role="status"></span>
+            <button type="button" class="button chip" id="collection-next" data-i18n="col.next" disabled>Next</button>
+            <button type="button" class="button chip" id="collection-last" data-i18n="col.last" disabled>Last</button>
+          </div>
+          <div class="collection-members" id="collection-members"></div>
+        </details>
+      </section>
+
+      <!-- Source catalog -->
+      <section class="card catalog-card" id="catalog">
+        <div class="card-title">
+          <div class="geo-title-wrap">
+            <span class="code-editor-badge">CATALOG</span>
+            <h2 data-i18n="cat.title">Source catalog</h2>
+          </div>
+          <div class="catalog-head-meta">
+            <span id="catalog-revision" class="badge subtle">—</span>
+            <button class="button light" id="catalog-refresh">
+              <span class="btn-spinner hidden" aria-hidden="true"></span>
+              <span class="btn-label" data-i18n="cat.update">Update catalog</span>
+            </button>
+          </div>
+        </div>
+        <p class="hint" data-i18n="cat.rules">Five statuses stay separate.</p>
+        <p class="hint" id="catalog-update-note" hidden></p>
+
+        <div class="catalog-section">
+          <h3 data-i18n="cat.scopeTitle">Your scope</h3>
+          <p class="hint" data-i18n="cat.scopeHint">An excluded address leaves the results table and every export of this interface, but is never deleted: it is still in the database and still in its list. This is not the local denylist — that forbids an address everywhere and for good.</p>
+          <div class="button-row">
+            <button class="button light" id="scope-open" data-i18n="cat.scopeOpen">Excluded addresses…</button>
+            <span class="badge subtle" id="scope-count">0</span>
+          </div>
+        </div>
+
+        <div class="catalog-section">
+          <h3 data-i18n="cat.sets">Sets</h3>
+          <p class="hint" data-i18n="cat.setsHint">A set is a snapshot.</p>
+          <div class="catalog-sets" id="catalog-sets"></div>
+        </div>
+
+        <div class="catalog-section">
+          <h3 data-i18n="cat.conditions">Access conditions</h3>
+          <p class="hint" data-i18n="cat.conditionsHint">Providers by their own terms.</p>
+          <div class="catalog-groups" id="catalog-groups"></div>
+        </div>
+
+        <div class="catalog-filters">
+          <input id="catalog-q" type="search" class="catalog-search" data-i18n-placeholder="cat.search" data-i18n-aria-label="cat.search" aria-label="Search" placeholder="Name, ID, publisher or host" autocomplete="off">
+          <select id="catalog-state" data-i18n-aria-label="cat.filterState" aria-label="filterState"><option value="" data-i18n="cat.filterState">State</option></select>
+          <select id="catalog-category" data-i18n-aria-label="cat.filterCategory" aria-label="filterCategory"><option value="" data-i18n="cat.filterCategory">Category</option></select>
+          <select id="catalog-protocol" data-i18n-aria-label="cat.filterProtocol" aria-label="filterProtocol"><option value="" data-i18n="cat.filterProtocol">Protocol</option></select>
+          <select id="catalog-format" data-i18n-aria-label="cat.filterFormat" aria-label="filterFormat"><option value="" data-i18n="cat.filterFormat">Data format</option></select>
+          <select id="catalog-access" data-i18n-aria-label="cat.filterAccess" aria-label="filterAccess"><option value="" data-i18n="cat.filterAccess">Access</option></select>
+          <select id="catalog-support" data-i18n-aria-label="cat.filterSupport" aria-label="filterSupport"><option value="" data-i18n="cat.filterSupport">Support</option></select>
+          <select id="catalog-set-filter" data-i18n-aria-label="cat.filterSet" aria-label="filterSet"><option value="" data-i18n="cat.filterSet">Set</option></select>
+        </div>
+
+        <div class="catalog-head">
+          <span data-i18n="cat.col.source">Source</span>
+          <span data-i18n="cat.col.format">Format</span>
+          <span data-i18n="cat.col.access">Access</span>
+          <span data-i18n="cat.col.state">State</span>
+          <span data-i18n="cat.col.data">Data</span>
+          <span data-i18n="cat.col.choice">Your choice</span>
+        </div>
+        <div class="catalog-list" id="catalog-list"><p class="hint" data-i18n="cat.loading">Loading the catalog…</p></div>
+        <div class="catalog-foot">
+          <span class="hint" id="catalog-count"></span>
+          <button class="button light" id="catalog-more" data-i18n="cat.showMore">Show more</button>
+        </div>
+
+        <div class="catalog-detail" id="catalog-detail" hidden></div>
+
+        <div class="catalog-add">
+          <button class="button light" id="catalog-add-toggle" data-i18n="cat.addTitle">Add your own list address</button>
+          <div id="catalog-add-form" hidden>
+            <div class="field-grid">
+              <label>
+                <span data-i18n="cat.addUrl">Address of the list</span>
+                <input id="catalog-add-url" type="url" placeholder="https://example.org/list.txt" spellcheck="false" autocomplete="off">
+              </label>
+              <label>
+                <span data-i18n="cat.addKind">Data format</span>
+                <select id="catalog-add-kind"></select>
+              </label>
+            </div>
+            <label class="check-label">
+              <input type="checkbox" id="catalog-add-private">
+              <span data-i18n="cat.addPrivate">Allow local addresses (only for your own test services)</span>
+            </label>
+            <div class="button-row">
+              <button class="button light" id="catalog-add-preview" data-i18n="cat.addPreview">Preview</button>
+              <button class="button primary" id="catalog-add-submit" data-i18n="cat.addSubmit">Add to my set</button>
+            </div>
+            <p class="hint" data-i18n="cat.previewNote">Availability and format only.</p>
+            <div class="catalog-preview" id="catalog-add-result"></div>
+            <section class="maint-block" id="source-proposal"></section>
+          </div>
+        </div>
+      </section>
+
+      <!-- GeoIP Card -->
+      <section class="card geo-card">
+        <div class="card-title">
+          <div class="geo-title-wrap">
+            <div class="geo-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="2" y1="12" x2="22" y2="12"/>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+              </svg>
+            </div>
+            <h2 data-i18n="geo.title">Country database</h2>
+          </div>
+          <span id="geo-status" class="badge subtle" data-i18n="geo.missing">Not downloaded</span>
+        </div>
+        <p class="hint" data-i18n="geo.hint">Needed for country filters, the Country and Provider columns and hiding hosting providers. The free DB-IP Country Lite and ASN Lite files are downloaded once into the local data folder; lookups then work offline. Geonode sources already include countries.</p>
+        <div class="button-row geo-btn-row">
+          <button class="button light" id="geo-update">
+            <span class="btn-spinner hidden" aria-hidden="true"></span>
+            <span class="btn-label" data-i18n="geo.download">Download / update</span>
+          </button>
+          <a href="https://db-ip.com" target="_blank" rel="noopener" class="button chip geo-db-link" title="DB-IP Geolocation Database">
+            <span>DB-IP</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          </a>
+        </div>
+        <p class="hint geo-attribution">
+          <a href="https://db-ip.com" target="_blank" rel="noopener" data-i18n="geo.attribution">IP geolocation by DB-IP</a> · CC BY 4.0
+        </p>
+      </section>
+
+      <!-- Source Report -->
+      <section class="card" id="source-report">
+        <div class="card-title">
+          <h2 data-i18n="report.title">Source report</h2>
+          <span id="sources-status" class="badge subtle">No downloads yet</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="col.source">Source</th>
+                <th data-i18n="col.lines">Lines</th>
+                <th data-i18n="col.rejected">Rejected</th>
+                <th data-i18n="col.blocked">Blocked</th>
+                <th data-i18n="col.download">Download</th>
+                <th data-i18n="col.working" data-i18n-title="col.workingHint" title="Matching / checked in the last export">Working</th>
+              </tr>
+            </thead>
+            <tbody id="source-rows">
+              <tr><td colspan="6" class="empty">Results of the last collection will appear here.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>

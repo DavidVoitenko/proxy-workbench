@@ -193,6 +193,7 @@ jobs:
       - name: Check UI dictionaries and JavaScript syntax
         shell: bash
         run: |
+          python -I -B -S frontend/build.py --check
           python packaging/locale_coverage.py --strict --summary
           for file in proxy_workbench/ui/*.js proxy_workbench/ui/i18n/*.js; do
             node --check "$file"

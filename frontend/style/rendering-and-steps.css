@@ -1,0 +1,772 @@
+/* ═════════════════════════════════════════════════════════════════════════════
+   9. PREFERS-REDUCED-MOTION SAFETY CONTRACT
+   ═════════════════════════════════════════════════════════════════════════════ */
+
+@media (prefers-reduced-motion: reduce) {
+  aside.sidebar nav button.nav,
+  aside.sidebar nav button.nav > span[data-i18n],
+  .sidebar-lang-btn,
+  .view-tab,
+  .filter-chip,
+  .target,
+  .target-icon {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+
+  aside.sidebar nav button.nav:hover > span[data-i18n],
+  aside.sidebar nav button.nav:focus-visible > span[data-i18n] {
+    transform: translateY(-50%) !important;
+  }
+}
+
+
+/* ═══════ p1-perf.css ═══════ */
+/* ==========================================================================
+   PROXY WORKBENCH — PRODUCTION PERFORMANCE & RENDERING OPTIMIZATION
+   File: /tmp/pw-design/final/p1-perf.css
+   Scope: All viewports (Mobile-first, Dark-first obsidian aesthetic)
+
+   VERIFIED SELECTOR MANIFEST:
+   - Section Pages:     .page, .page.active, #page-scan, #page-results,
+                        #page-gateway, #page-mobile, #page-sources,
+                        #page-pools, #page-keys, #page-help
+   - Heavy Containers:  .table-wrap, .matrix-wrap, .monitor, .card.monitor,
+                        .log, .logs, pre#log, #log, .mac-terminal-card,
+                        .live-ticker-list, #live-ticker-list, .live-ticker-stream
+   - Will-Change:       .gauge-fill, #radial-progress-fill,
+                        #toast:not([hidden]):not(:empty),
+                        .segmented-glider, .results-table tbody tr,
+                        #progress-bar, .empty-state-art
+   - Ambient Animations:#page-scan .page-heading .eyebrow::after,
+                        .mac-terminal::before, .empty-table-icon,
+                        .empty-state-icon, .empty-state-art,
+                        .connect-step-num::after, .connect-step:hover::after,
+                        .pipeline-step-badge::after, .block-step-badge::after,
+                        .radial-gauge-svg .gauge-dashed,
+                        .card.monitor .radial-gauge-wrap::before,
+                        .card.monitor .gauge-fill, .card.monitor,
+                        #progress-bar.scanning
+   - Status Pulses:     .radar-dot, .radar-dot::after, .ticker-live-dot,
+                        .ticker-live-dot::before, .status-dot, .live-dot,
+                        .gw-pulse-ring, .gw-status-beacon, .pulseDot
+   - Interactive Touch: button, .button, [role="button"], .nav, .view-tab,
+                        .chip, .filter-chip, .segmented-btn, .recheck-btn
+   ========================================================================== */
+
+/* Inactive pages already use display:none; extra content containment can
+   leave the newly selected page unpainted in WebKit. */
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   2. HEAVY CONTAINER CONTAINMENT (Layout, Style, Paint isolation)
+   Verified against:
+   - .table-wrap (index.html:1030, 1044, 1737)
+   - .card.monitor (index.html:649)
+   - pre#log / .logs / .mac-terminal-card (index.html:759, 776)
+   - #live-ticker-list / .live-ticker-stream (index.html:751)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.table-wrap,
+.matrix-wrap,
+.monitor,
+.card.monitor,
+.log,
+.logs,
+#log,
+pre#log,
+.mac-terminal-card,
+.live-ticker-list,
+#live-ticker-list,
+.live-ticker-stream {
+  contain: layout style paint;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   3. WILL-CHANGE DISCIPLINE
+   Add will-change ONLY to elements that actively animate:
+   - Gauge ring (.gauge-fill, #radial-progress-fill) -> stroke-dashoffset
+   - Toast popup (#toast:not([hidden]):not(:empty)) -> transform, opacity
+   - Segmented glider (.segmented-glider) -> transform, width, opacity
+
+   Remove will-change from static/persistent elements set by earlier layers
+   to prevent VRAM explosion (e.g., thousands of table rows in results table).
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Actively animating elements */
+.gauge-fill,
+#radial-progress-fill {
+  will-change: stroke-dashoffset !important;
+}
+
+#toast:not([hidden]):not(:empty) {
+  will-change: transform, opacity !important;
+  top: max(20px, env(safe-area-inset-top, 20px));
+}
+
+#toast[hidden],
+#toast:empty {
+  will-change: auto !important;
+}
+
+.segmented-glider {
+  will-change: transform, width, opacity !important;
+}
+
+/* Eliminate permanent layer allocation on static elements */
+.results-table tbody tr,
+.results-table tr,
+table tbody tr,
+.table-wrap table tr,
+.page,
+.page.active,
+.page-heading,
+.results-compact-header,
+.help-hero-banner,
+.ambient-hero-glow,
+#progress-bar:not(.scanning),
+.empty-state-art,
+.empty-table-icon,
+.empty-state-icon,
+.card,
+dialog:not([open]),
+dialog:not(.dialog-closing),
+.dialog-closing:not([open]),
+.live-dot::before {
+  will-change: auto !important;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   4. CAP INFINITE AMBIENT ANIMATIONS ON MOBILE (≤680px)
+   Decorative background/ambient animations are disabled or slowed down to save
+   battery, CPU cycles, and eliminate thermal throttling on mobile devices.
+   Status pulses (radar dots, live ticker dots, beacon rings) REMAIN ACTIVE.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@media (max-width: 680px) {
+  /* 4a. Disable decorative sweep on scan page hero */
+  #page-scan .page-heading .eyebrow::after {
+    animation: none !important;
+    opacity: 0.6 !important;
+  }
+
+  /* 4b. Disable terminal background shimmer sweep */
+  .mac-terminal::before {
+    animation: none !important;
+    display: none !important;
+  }
+
+  /* 4c. Disable floating physics on empty state icons */
+  .empty-table-icon,
+  .empty-state-icon,
+  .empty-state-art {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  /* 4d. Disable dashed ring rotation on badges and steps */
+  .connect-step-num::after,
+  .connect-step:hover::after,
+  .pipeline-step-badge::after,
+  .block-step-badge::after {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  /* 4e. Disable decorative dashed gauge spin */
+  .radial-gauge-svg .gauge-dashed {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  /* 4f. Disable ambient aura pulse & breathing filter on gauge */
+  .card.monitor .radial-gauge-wrap::before,
+  .radial-gauge-wrap::before {
+    animation: none !important;
+    opacity: 0.25 !important;
+  }
+
+  .card.monitor .gauge-fill {
+    animation: none !important;
+    filter: none !important;
+  }
+
+  /* 4g. Replace heavy monitor card shadow breathing with crisp static ring */
+  .card.monitor,
+  .card.monitor[data-phase="scanning"],
+  .card.monitor[data-phase="starting"],
+  .card.monitor[data-phase="collecting"],
+  .card.monitor.is-scanning {
+    animation: none !important;
+    box-shadow: 0 0 0 1px var(--teal-border, rgba(16, 185, 129, 0.35)) !important;
+  }
+
+  /* 4h. Slow down progress scan gradient animation on mobile (2s -> 6s) */
+  #progress-bar.scanning,
+  .monitor.is-scanning #progress-bar,
+  .card.monitor.is-scanning #progress-bar,
+  .monitor[data-phase="scanning"] #progress-bar,
+  .monitor[data-phase="collecting"] #progress-bar,
+  .monitor[data-phase="starting"] #progress-bar {
+    animation-duration: 6s !important;
+  }
+
+  /* 4i. Status pulses stay active & crisp */
+  .radar-dot,
+  .radar-dot::after,
+  .ticker-live-dot,
+  .ticker-live-dot::before,
+  .status-dot,
+  .live-dot,
+  .badge-dot,
+  .gw-pulse-ring,
+  .gw-status-beacon {
+    animation-play-state: running !important;
+  }
+
+  /* 4j. Safe area padding for scrolling containers */
+  .table-wrap,
+  pre#log,
+  #live-ticker-list {
+    padding-bottom: max(12px, env(safe-area-inset-bottom, 12px));
+    padding-left: max(8px, env(safe-area-inset-left, 8px));
+    padding-right: max(8px, env(safe-area-inset-right, 8px));
+  }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   5. TYPOGRAPHY HINTS, TAP HIGHLIGHT & TOUCH ACTION
+   - font-display: swap hint
+   - text-rendering: optimizeLegibility
+   - -webkit-tap-highlight-color: transparent (eliminates ugly grey flash on iOS)
+   - touch-action: manipulation (eliminates 300ms tap delay & accidental zoom)
+   - Touch targets >= 44px on primary mobile interactive elements
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Font display swap & crisp rendering */
+@font-face {
+  font-family: 'Inter';
+  font-display: swap;
+  src: local('Inter'), local('Inter Regular');
+}
+
+html {
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Eliminate tap highlight flash across all clickable components */
+button,
+a,
+input,
+select,
+textarea,
+summary,
+[role="button"],
+.nav,
+.view-tab,
+.chip,
+.filter-chip,
+.service-chip,
+.segmented-btn,
+.recheck-btn {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Eliminate 300ms mobile touch delay and pinch interference on buttons */
+button,
+.button,
+a[role="button"],
+[role="button"],
+input[type="button"],
+input[type="submit"],
+input[type="reset"],
+.nav,
+.view-tab,
+.chip,
+.filter-chip,
+.service-chip,
+.segmented-btn,
+.recheck-btn,
+.term-height-btn,
+.nav-page-btn,
+.scenario-card,
+.preset-chip,
+.region-chip-btn,
+summary {
+  touch-action: manipulation;
+}
+
+/* Touch targets >= 44px on mobile interactive triggers */
+@media (max-width: 680px) {
+  button.button,
+  .button,
+  a[role="button"],
+  .nav,
+  .view-tab,
+  .filter-chip,
+  .service-chip,
+  .recheck-btn,
+  .nav-page-btn {
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   6. PREFERS-REDUCED-MOTION SAFETY CONTRACT
+   Strictly honors user accessibility settings across all animated elements.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .gauge-fill,
+  #radial-progress-fill,
+  #progress-bar,
+  #toast,
+  .segmented-glider,
+  .card.monitor,
+  .mac-terminal::before,
+  .empty-table-icon,
+  .empty-state-icon,
+  .empty-state-art,
+  #page-scan .page-heading .eyebrow::after {
+    transition: none !important;
+    animation: none !important;
+    will-change: auto !important;
+    transform: none !important;
+    filter: none !important;
+  }
+}
+
+/* ── Patch: topbar row brand/header collision at ≤480px ─────────────────── */
+@media (max-width: 480px) {
+  aside.sidebar .brand {
+    flex-shrink: 1 !important;
+    min-width: 0 !important;
+    margin-right: 8px !important;
+  }
+  aside.sidebar .brand span:last-child {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    max-width: 108px !important;
+  }
+  header {
+    flex-shrink: 0 !important;
+  }
+}
+
+/* ── Patch 2: fixed header chip anchors right; brand owns the left zone ─── */
+@media (max-width: 480px) {
+  header {
+    left: auto !important;
+    right: 10px !important;
+    width: auto !important;
+    max-width: 46vw !important;
+  }
+  aside.sidebar .brand {
+    margin-right: 150px !important;
+    max-width: calc(100vw - 175px) !important;
+    justify-content: flex-start !important;
+  }
+}
+
+/* ── Patch 3: section header wrap + add-button crush at tablet band ─────── */
+@media (max-width: 1100px) {
+  .add-target-btn, #add-target { flex-shrink: 0 !important; white-space: nowrap !important; }
+  #target-preset { min-width: 0 !important; }
+  .compact-block-title { flex-wrap: wrap !important; row-gap: 8px !important; }
+  .compact-block-title h2, .compact-block-title .block-title { flex: 1 1 100% !important; white-space: normal !important; }
+}
+
+/* ── Round 7 QA fixes (user-reported defects) ────────────────────────────── */
+/* 1. DNSBL timeout: caption above, input + unit inline (unit no longer wraps) */
+.dnsbl-timeout-label {
+  display: grid !important;
+  grid-template-columns: auto auto 1fr !important;
+  align-items: center !important;
+  column-gap: 8px !important;
+  row-gap: 6px !important;
+  width: 100% !important;
+}
+.dnsbl-timeout-label > span:first-child { grid-column: 1 / -1 !important; }
+.dnsbl-timeout-label input { justify-self: start !important; }
+/* 2. Results header: tidy wrap, compact saved-views select, equal buttons */
+.view-tools { flex-wrap: wrap !important; row-gap: 8px !important; align-items: center !important; }
+#saved-views { width: auto !important; max-width: 240px !important; }
+.view-tools .button { height: 34px !important; }
+/* 3. Empty table row: never show hover accent / left bars */
+.results-table tbody tr:has(> td.empty),
+.results-table tbody tr:has(> td.empty):hover { background: transparent !important; }
+.results-table tbody tr:has(> td.empty) td,
+.results-table tbody tr:has(> td.empty):hover td {
+  background: transparent !important;
+  border-left: none !important;
+  box-shadow: none !important;
+}
+/* 4. Mobile ticker: natural spacing instead of stretched justify */
+@media (max-width: 680px) {
+  .ticker-item { gap: 8px !important; }
+  .ticker-text { flex: 1 1 auto !important; text-align: left !important; word-spacing: normal !important; letter-spacing: normal !important; }
+}
+/* 5. Gauge caption: wrap to two lines instead of clipping mid-word */
+.gauge-caption {
+  max-width: 120px !important;
+  white-space: normal !important;
+  line-height: 1.25 !important;
+  overflow-wrap: anywhere !important;
+  text-overflow: clip !important;
+  letter-spacing: 0.04em !important;
+}
+/* 6. Sheen appears only on hover (CTA no longer looks washed out at rest) */
+.button.primary::after { opacity: 0 !important; transition: opacity 120ms ease !important; }
+.button.primary:hover:not(:disabled)::after { opacity: 1 !important; }
+
+/* ── Round 8: results header groups + live-stream typography hardening ───── */
+/* The tools group must never be squeezed into a vertical sliver at the
+   screen edge: the parent wraps the two groups, the tools wrap internally. */
+.results-compact-actions {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+  align-items: center !important;
+}
+.results-compact-actions .view-tabs { flex: 0 1 auto !important; min-width: 0 !important; }
+.results-compact-actions .view-tools {
+  flex: 1 1 320px !important;
+  min-width: 280px !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  row-gap: 8px !important;
+  justify-content: flex-start !important;
+}
+.view-tools .button,
+.view-tools select,
+.view-tools .compact-select {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+.view-tools #saved-views { flex-shrink: 1 !important; min-width: 120px !important; }
+/* Live stream texts: left-aligned, sane spacing in every font fallback */
+.live-feed-source {
+  font-family: var(--font, system-ui) !important;
+  text-align: left !important;
+  word-spacing: normal !important;
+  letter-spacing: normal !important;
+  white-space: normal !important;
+  line-height: 1.45 !important;
+}
+.ticker-item, .ticker-text, .ticker-badge, .ticker-code {
+  text-align: left !important;
+  word-spacing: normal !important;
+  letter-spacing: normal !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ALIGNMENT & TYPOGRAPHY HUNT — 2026-09-26
+   Button height tiers (28/34/40), baseline-locked captions and unit badges,
+   gauge/stat-tile centering, hardened text blocks. Verified visually.
+   ═══════════════════════════════════════════════════════════════════════════ */
+/* ==========================================================================
+   PROXY WORKBENCH — DESKTOP ALIGNMENT & CENTERING HUNT (h1-alignment.css)
+   Linear / Raycast / Arc / Vercel Ultra-Clean Dark Engineering
+   Dark theme is the hero. Vanilla CSS only. ONE deliverable file.
+   Target Widths: 1200px - 2000px Desktop (Strictly non-breaking for 390px / 768px / 1440px).
+
+   DELIVERABLE: /tmp/pw-design/hunt/h1-alignment.css
+
+   SELECTOR VERIFICATION MANIFEST:
+   - Results Header:     .results-compact-header, .results-compact-actions,
+                         .results-compact-actions .view-tabs, #results-view-tabs,
+                         .view-tab, .view-count, .view-tools,
+                         #saved-views, .compact-select, #save-view, #delete-view,
+                         .columns-wrap, #columns-toggle, #open-matrix, #refresh-results,
+                         .results-scope-hint
+   - Section Headers:    .compact-block-title, .block-step-badge, .compact-block-title h2,
+                         .targets-header-actions, .condition-badge, #target-preset,
+                         .preset-select, .add-target-btn, #add-target, .btn-plus,
+                         .presets-segmented-wrapper, .segmented-control, .segmented-btn,
+                         .watch-keep-fresh-wrap, .watch-keep-fresh-label, .watch-unit-wrap,
+                         #watch
+   - Monitor Card:       .card.monitor, .radial-gauge-container, .radial-gauge-wrap,
+                         .radial-gauge-svg, .gauge-center-content, .gauge-percent,
+                         #gauge-percent, .gauge-caption, #gauge-caption,
+                         .metrics, .metrics.metrics-grid, .metric-card,
+                         .metric-header, .metric-icon, .metric-header small,
+                         .metric-value, #speed, #eta, .source-summary.live-passed,
+                         .secondary-btn-row, .recheck-actions-row, .recheck-btn
+   - Field Cards:        .clean-field-grid, .clean-field-grid label,
+                         .clean-field-grid label > span, .field-label-with-count,
+                         .clean-field-grid input, .clean-field-grid select,
+                         .country-field-wrapper, .country-input-box, #countries-box,
+                         .country-typeahead-input, .country-input-actions,
+                         .input-unit-wrap, .select-unit-wrap, .unit-badge
+   - Connection Path:    .connect-card, #connect-card, .connect-head, .connect-lan,
+                         .connect-steps, .connect-step, .connect-step::before,
+                         .connect-step-title, .connect-step-value, .connect-step-note,
+                         .endpoint-specs, #connect-disconnect
+   - Button System:      .button, .button.chip, .chip, .button.compact, .button.mini,
+                         .button.large, #start, .mission-btn-start, #stop,
+                         .mission-btn-stop, #resume, .ghost-btn, .recheck-btn,
+                         .filter-chip, .download-chip, .segmented-btn
+   ========================================================================== */
+
+/* ── 0. DESIGN TOKENS (Scoped Fallbacks with var(--x, fallback)) ─────────── */
+:root {
+  --pw-hunt-bg-surface:       var(--bg-surface, #131a26);
+  --pw-hunt-bg-card:          var(--bg-card, #0f1622);
+  --pw-hunt-bg-input:         var(--bg-input, #0b111a);
+  --pw-hunt-border:           var(--line, rgba(255, 255, 255, 0.08));
+  --pw-hunt-border-strong:    var(--line-strong, rgba(255, 255, 255, 0.16));
+  --pw-hunt-teal:             var(--teal, #10b981);
+  --pw-hunt-teal-bright:      var(--accent-300, #34d399);
+  --pw-hunt-teal-pale:        var(--teal-pale, rgba(16, 185, 129, 0.12));
+  --pw-hunt-teal-border:      var(--teal-border, rgba(16, 185, 129, 0.32));
+  --pw-hunt-teal-glow:        var(--teal-glow, rgba(16, 185, 129, 0.25));
+  --pw-hunt-ink:              var(--ink, #f8fafc);
+  --pw-hunt-ink-secondary:    var(--ink-secondary, #cbd5e1);
+  --pw-hunt-muted:            var(--muted, #8b9bb4);
+  --pw-hunt-faint:            var(--faint, #64748b);
+  --pw-hunt-danger:           var(--rose, #f43f5e);
+  --pw-hunt-danger-pale:      var(--rose-pale, rgba(244, 63, 94, 0.12));
+  --pw-hunt-danger-border:    var(--rose-border, rgba(244, 63, 94, 0.32));
+
+  /* Standard Button Scale Tokens */
+  --pw-btn-h-sm:              28px;
+  --pw-btn-pad-sm:            0 10px;
+  --pw-btn-radius-sm:         var(--radius-xs, 6px);
+  --pw-btn-font-sm:           11.5px;
+
+  --pw-btn-h-md:              34px;
+  --pw-btn-pad-md:            0 14px;
+  --pw-btn-radius-md:         var(--radius-sm, 8px);
+  --pw-btn-font-md:           12.5px;
+
+  --pw-btn-h-lg:              40px;
+  --pw-btn-pad-lg:            0 18px;
+  --pw-btn-radius-lg:         var(--radius-md, 10px);
+  --pw-btn-font-lg:           13.5px;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SURFACE 1: RESULTS HEADER GROUPS (.results-compact-actions)
+   - Equal container heights for View Tabs vs Tools group (34px line)
+   - Exact baseline alignment of tab texts, counters, selects, and action buttons
+   - Consistent horizontal & vertical rhythm (8px unified gap)
+   - Results scope hint wrapped cleanly below toolbar
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Header container alignment */
+.results-compact-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 12px !important;
+  margin-bottom: 14px !important;
+}
+
+.results-compact-header .results-title-group {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  min-height: 34px !important;
+}
+
+.results-compact-header .results-scope-hint {
+  flex-basis: 100% !important;
+  width: 100% !important;
+  margin: 4px 0 0 0 !important;
+}
+
+/* Actions wrapper: view tabs vs tools */
+.results-compact-actions {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+/* 1a. View Tabs: strict 34px outer height matching controls */
+.results-compact-actions .view-tabs,
+#results-view-tabs.view-tabs {
+  height: var(--pw-btn-h-md, 34px) !important;
+  min-height: var(--pw-btn-h-md, 34px) !important;
+  max-height: var(--pw-btn-h-md, 34px) !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  padding: 2px !important;
+  background: var(--pw-hunt-bg-surface, #131a26) !important;
+  border: 1px solid var(--pw-hunt-border, rgba(255, 255, 255, 0.08)) !important;
+  border-radius: var(--pw-btn-radius-md, 8px) !important;
+  flex: 0 0 auto !important;
+}
+
+/* View Tab items: strict 28px height inside 34px container (2px pad + 1px border) */
+.view-tabs .view-tab {
+  height: var(--pw-btn-h-sm, 28px) !important;
+  min-height: var(--pw-btn-h-sm, 28px) !important;
+  max-height: var(--pw-btn-h-sm, 28px) !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  padding: 0 10px !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--pw-btn-radius-sm, 6px) !important;
+  font-size: var(--pw-btn-font-sm, 11.5px) !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  vertical-align: middle !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+}
+
+.view-tabs .view-tab .view-count {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 14px !important;
+  height: 16px !important;
+  padding: 0 4px !important;
+  border-radius: 9999px !important;
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* 1b. View Tools: equal 34px controls, baseline centered */
+.results-compact-actions .view-tools {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  row-gap: 8px !important;
+  min-height: var(--pw-btn-h-md, 34px) !important;
+  flex: 1 1 auto !important;
+}
+
+/* Universal 34px height for all tools in row */
+.view-tools select,
+.view-tools .compact-select,
+.view-tools #saved-views,
+.view-tools .button,
+.view-tools .chip,
+.view-tools #refresh-results {
+  height: var(--pw-btn-h-md, 34px) !important;
+  min-height: var(--pw-btn-h-md, 34px) !important;
+  max-height: var(--pw-btn-h-md, 34px) !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: var(--pw-btn-font-md, 12.5px) !important;
+  line-height: 1 !important;
+  vertical-align: middle !important;
+  border-radius: var(--pw-btn-radius-md, 8px) !important;
+}
+
+/* Saved views select input */
+.view-tools #saved-views,
+.view-tools .compact-select {
+  padding: 0 28px 0 10px !important;
+  background-color: var(--pw-hunt-bg-input, #0b111a) !important;
+  border: 1px solid var(--pw-hunt-border, rgba(255, 255, 255, 0.08)) !important;
+  color: var(--pw-hunt-ink, #f8fafc) !important;
+  cursor: pointer !important;
+}
+
+/* Columns toggle dropdown wrapper */
+.view-tools .columns-wrap {
+  display: inline-flex !important;
+  align-items: center !important;
+  height: var(--pw-btn-h-md, 34px) !important;
+  position: relative !important;
+}
+
+.view-tools .columns-wrap #columns-toggle {
+  height: var(--pw-btn-h-md, 34px) !important;
+}
+
+/* Refresh button icon & text centering */
+.view-tools #refresh-results {
+  gap: 6px !important;
+  padding: 0 12px !important;
+}
+
+.view-tools #refresh-results span {
+  display: inline-flex !important;
+  align-items: center !important;
+  line-height: 1 !important;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SURFACE 2: SCAN SECTION HEADERS (Numbered Circle + Title + Right Controls)
+   - Vertical centering of circle (24px), title (28px height, line-height: 1) and right controls
+   - Fix Step 3 overflow bug: .watch-unit-wrap input reset from 34px to 28px
+   - Unified 28px control height across Steps 1, 2, and 3
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.compact-block-title {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  min-height: 36px !important;
+  gap: 12px !important;
+  padding-bottom: 12px !important;
+  margin-bottom: 14px !important;
+  border-bottom: 1px solid var(--pw-hunt-border, rgba(255, 255, 255, 0.07)) !important;
+}
+
+/* Section title + step number badge */
+.compact-block-title h2 {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  height: var(--pw-btn-h-sm, 28px) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 14px !important;
+  font-weight: 750 !important;
+  line-height: 1 !important;
+  color: var(--pw-hunt-ink, #f8fafc) !important;
+  vertical-align: middle !important;
+}
+
+.compact-block-title h2 > span:last-child {
+  display: inline-flex !important;
+  align-items: center !important;
+  line-height: 1 !important;
+}

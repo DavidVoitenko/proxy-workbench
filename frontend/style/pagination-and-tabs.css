@@ -1,0 +1,768 @@
+/* Light theme empty state */
+[data-theme="light"] .empty-table-icon {
+  background: var(--bg-surface, #f1f5f9);
+  border-color: var(--line-strong, #cbd5e1);
+  box-shadow:
+    0 0 0 5px rgba(15, 23, 42, 0.03),
+    0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+/* ==========================================================================
+   7. PAGINATION CONTROLS — refined pill with balanced button height
+   Targets: .pagination.compact-pagination, .pagination-nav, .nav-page-btn, .page-badge
+   (verified lines 975–981 index.html, lines 7772–7799 style.css)
+   ========================================================================== */
+
+.pagination.compact-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 16px;
+  border-top: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  background: var(--bg-surface, #121927);
+  /* Subtle inner top shadow to separate from table */
+  box-shadow: inset 0 1px 0 var(--line, rgba(255, 255, 255, 0.05));
+}
+
+.result-total-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted, #8b9bb4);
+  font-variant-numeric: tabular-nums;
+}
+
+.pagination-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg-surface-elevated, #151e2e);
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-md, 8px);
+  padding: 3px;
+  box-sizing: border-box;
+}
+
+/* Page navigation buttons */
+.nav-page-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 6px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--muted, #8b9bb4);
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.nav-page-btn:hover:not(:disabled) {
+  background: var(--surface-hover, #1a2538);
+  color: var(--ink, #f8fafc);
+  border-color: var(--line, rgba(255, 255, 255, 0.08));
+}
+
+.nav-page-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.nav-page-btn:focus-visible {
+  outline: 2px solid var(--teal, #10b981);
+  outline-offset: 2px;
+}
+
+/* Page number display */
+.page-badge {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  font-weight: 650;
+  padding: 2px 10px;
+  color: var(--ink-secondary, #cbd5e1);
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   8. LOG / TERMINAL AREA — mono font stack, inner shadow, better line-height
+   Targets: .mac-terminal, .mac-terminal-bar, pre#log, .mac-terminal-card
+   (verified lines 663–682 index.html, lines 2521–2606 style.css)
+   ========================================================================== */
+
+/* Terminal card wrapper */
+.mac-terminal-card {
+  padding: 0;
+  overflow: hidden;
+  /* Slightly richer border */
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-card, #0f1622);
+  box-shadow:
+    0 4px 20px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Summary line (collapsible trigger) */
+.mac-terminal-card > summary {
+  padding: 9px 14px;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--ink-secondary, #cbd5e1);
+  background: var(--bg-surface, #121927);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The dark terminal body */
+.mac-terminal {
+  background: #05080d;
+  border-top: none;
+  overflow: hidden;
+  border-radius: 0 0 var(--radius-md, 8px) var(--radius-md, 8px);
+}
+
+/* Mac chrome bar */
+.mac-terminal-bar {
+  background: #0b0e15;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 7px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* Inner top highlight for depth */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Mac dots */
+.mac-dot-close   { background: #ef4444; box-shadow: 0 0 6px rgba(239, 68, 68, 0.5); }
+.mac-dot-minimize { background: #f59e0b; box-shadow: 0 0 6px rgba(245, 158, 11, 0.5); }
+.mac-dot-zoom    { background: #10b981; box-shadow: 0 0 6px rgba(16, 185, 129, 0.5); }
+
+/* The pre log area — premium mono font stack, no scanlines */
+pre#log {
+  margin: 0;
+  padding: 14px 18px;
+  /* Expanded mono stack: SF Mono → Consolas → Menlo → monospace */
+  font-family: "SF Mono", "Cascadia Code", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 11.5px;
+  /* Generous line-height for readability */
+  line-height: 1.65;
+  color: #b0c4d8;
+  max-height: 240px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  /* Inner top shadow — subtle depth, no scanlines */
+  box-shadow: inset 0 6px 12px rgba(0, 0, 0, 0.35);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
+  /* Tab stops for aligned log columns */
+  tab-size: 4;
+}
+
+/* Compact / expanded height presets */
+.mac-terminal.compact pre#log  { max-height: 120px; }
+.mac-terminal.expanded pre#log { max-height: 480px; }
+
+/* Light theme terminal — maintain dark-only feel */
+[data-theme="light"] .mac-terminal {
+  background: #1a2030;
+}
+
+[data-theme="light"] .mac-terminal-bar {
+  background: #141a24;
+  border-bottom-color: rgba(255, 255, 255, 0.10);
+}
+
+[data-theme="light"] pre#log {
+  color: #b8cee0;
+}
+
+/* Height toggle buttons (verified .term-height-btn in style.css) */
+.term-height-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #7a8fa6;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.term-height-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.term-height-btn.active {
+  background: var(--teal-pale, rgba(16, 185, 129, 0.18));
+  color: var(--teal, #10b981);
+  border-color: var(--teal-border, rgba(16, 185, 129, 0.40));
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   9. TARGET FORM ROWS (.target) — aligned heights, remove-icon affordance
+   Targets: .target, .target-head, .target-remove-btn
+   (verified lines 1730–1843 style.css, generated by app.js line 2759)
+   ========================================================================== */
+
+/* Target card container */
+.target {
+  padding: 13px 16px;
+  background: var(--bg-surface, #121927);
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-md, 8px);
+  margin-bottom: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.20);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.target:hover {
+  border-color: var(--line-strong, rgba(255, 255, 255, 0.16));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
+/* Target head row — tighter spacing, consistent 32px row height */
+.target-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  min-height: 32px;
+}
+
+/* Remove button — better affordance: visible on hover, danger color */
+.target-remove-btn {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  flex-shrink: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs, 4px);
+  color: var(--faint, #64748b);
+  cursor: pointer;
+  transition:
+    color 0.14s ease,
+    background 0.14s ease,
+    border-color 0.14s ease;
+}
+
+.target-remove-btn:hover {
+  color: var(--rose, #f43f5e);
+  background: var(--rose-pale, rgba(244, 63, 94, 0.10));
+  border-color: var(--rose-border, rgba(244, 63, 94, 0.28));
+}
+
+.target-remove-btn:focus-visible {
+  outline: 2px solid var(--rose, #f43f5e);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   10. VIEW TABS (Results page) — refined active state
+   Targets: .view-tabs, .view-tab, .view-tab.active, .view-count
+   (verified lines 695–701 index.html, lines 8101–8143 style.css)
+   ========================================================================== */
+
+.view-tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--bg-surface, #121927);
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-sm, 6px);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.20);
+}
+
+.view-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted, #8b9bb4);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  white-space: nowrap;
+}
+
+.view-tab:hover:not(.active) {
+  background: var(--bg-card-hover, #151e2e);
+  color: var(--ink-secondary, #cbd5e1);
+}
+
+.view-tab.active {
+  background: var(--bg-card, #0f1622);
+  color: var(--teal, #10b981);
+  border-color: var(--teal-border, rgba(16, 185, 129, 0.32));
+  font-weight: 650;
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.20),
+    inset 0 0 0 1px rgba(16, 185, 129, 0.08);
+}
+
+.view-count {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--faint, #64748b);
+  font-variant-numeric: tabular-nums;
+  min-width: 12px;
+  text-align: center;
+}
+
+.view-tab.active .view-count {
+  color: var(--teal, #10b981);
+}
+
+.view-tab:focus-visible {
+  outline: 2px solid var(--teal, #10b981);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   11. LIGHT THEME OVERRIDES for components above
+   ========================================================================== */
+
+/* Topbar */
+[data-theme="light"] header {
+  background: var(--bg-header, rgba(248, 250, 252, 0.92));
+  border-bottom-color: var(--line-strong, #cbd5e1);
+  box-shadow: 0 1px 0 #e2e8f0, 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+/* Sidebar nav */
+[data-theme="light"] aside.sidebar nav button.nav.active {
+  background: linear-gradient(
+    100deg,
+    var(--teal-pale, #ecfdf5) 0%,
+    rgba(16, 185, 129, 0.04) 60%,
+    transparent 100%
+  );
+  box-shadow: inset 0 0 0 1px var(--teal-border, #a7f3d0);
+}
+
+/* Table */
+[data-theme="light"] thead th {
+  background: var(--bg-surface-elevated, #e2e8f0);
+  border-bottom-color: var(--line-strong, #cbd5e1);
+  color: var(--muted, #64748b);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="light"] .table-wrap {
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.80);
+}
+
+/* Pagination */
+[data-theme="light"] .pagination.compact-pagination {
+  background: var(--bg-surface, #f1f5f9);
+  border-top-color: var(--line, #e2e8f0);
+}
+
+[data-theme="light"] .pagination-nav {
+  background: var(--bg-surface-elevated, #e2e8f0);
+  border-color: var(--line-strong, #cbd5e1);
+}
+
+[data-theme="light"] .nav-page-btn:hover:not(:disabled) {
+  background: var(--surface-hover, #e2e8f0);
+}
+
+/* Scenario cards */
+[data-theme="light"] .scenarios-grid.one-line-grid .scenario-card {
+  background: var(--bg-card, #ffffff);
+  border-color: var(--line, #e2e8f0);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="light"] .scenarios-grid.one-line-grid .scenario-card:hover {
+  border-color: var(--line-strong, #cbd5e1);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.09);
+}
+
+/* Filter chips */
+[data-theme="light"] .filter-chip {
+  border-color: var(--line, #e2e8f0);
+  color: var(--muted, #64748b);
+}
+
+[data-theme="light"] .filter-chip:hover {
+  background: var(--bg-surface-elevated, #e2e8f0);
+  border-color: var(--line-strong, #cbd5e1);
+  color: var(--ink, #0f172a);
+}
+
+/* View tabs */
+[data-theme="light"] .view-tabs {
+  background: var(--bg-surface, #f1f5f9);
+  border-color: var(--line, #e2e8f0);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] .view-tab.active {
+  background: var(--bg-card, #ffffff);
+  border-color: var(--line-strong, #cbd5e1);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+/* ==========================================================================
+   12. CLEAN FIELD GRID — form rows spacing rhythm (Parameters block)
+   Targets: .clean-field-grid, .input-unit-wrap
+   (verified line 267 index.html, lines 1520–1526 style.css)
+   ========================================================================== */
+
+/* Slightly more spacious grid gap for breathing room */
+.clean-field-grid {
+  gap: 12px;
+}
+
+/* Input unit wrap — ensure the unit badge never clips */
+.input-unit-wrap {
+  position: relative;
+}
+
+.input-unit-wrap input {
+  padding-right: 52px;
+}
+
+.unit-badge {
+  right: 10px;
+  font-size: 10.5px;
+  font-weight: 650;
+  color: var(--faint, #64748b);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   13. SCENARIO CARDS (non-one-line variants) — consistent
+   Targets: .scenario-card (the base non-compact version)
+   ========================================================================== */
+
+.scenario-card {
+  border-radius: var(--radius-md, 8px);
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.scenario-card.active {
+  border-color: var(--teal, #10b981);
+  background: var(--teal-pale, rgba(16, 185, 129, 0.12));
+  box-shadow:
+    0 0 0 1px var(--teal-border, rgba(16, 185, 129, 0.32)),
+    0 0 0 3px rgba(16, 185, 129, 0.08),
+    0 4px 16px rgba(0, 0, 0, 0.20);
+}
+
+/* ==========================================================================
+   END OF 03-COMPONENTS.CSS
+   ========================================================================== */
+
+
+/* ═══════════ 04-light.css ═══════════ */
+/* ==========================================================================
+   PROXY WORKBENCH — 04-light.css
+   Light Theme Parity + Contrast Correction Layer
+   Scoped to [data-theme="light"] and html[data-theme="light"]
+   ==========================================================================
+
+   AUDIT — HARDCODED DARK COLORS FOUND OUTSIDE :root / [data-theme] BLOCKS
+   (component-rule literals that break light theme)
+
+   Line 2537  .mac-terminal           background: #06090e  → near-black, invisible dark chrome
+   Line 2545  .mac-terminal-bar       background: #0c1118  → near-black bar, invisible in light
+   Line 2573  .mac-terminal-title     color: #64748b       → OK but untokenised (used in dark ctx)
+   Line 2583  .mac-terminal-badge     color: #10b981       → bright green, low contrast on light bar
+   Line 2590  .terminal-live-dot      background: #10b981  → accent OK, minor refinement
+   Line 2600  pre#log                 color: #cbd5e1       → near-white text, ~1.5:1 on white bg ✗
+   Line 7241  .term-height-btn        background: rgba(255,255,255,0.08) → ~0 visibility on light
+   Line 7242  .term-height-btn        border: rgba(255,255,255,0.15)     → invisible on light bg
+   Line 7244  .term-height-btn        color: #94a3b8       → ~2.8:1 on light btn bg ✗
+   Line 7253  .term-height-btn:hover  background: rgba(255,255,255,0.2)  → invisible on light
+   Line 7254  .term-height-btn:hover  color: #f8fafc       → near-white, ~1.1:1 on light ✗
+
+   WCAG CONTRAST CHECK (light theme token values)
+   --ink (#0f172a)        on --bg-app (#f8fafc):   ~18.5:1 ✓ AAA
+   --ink-secondary (#334155) on #f8fafc:           ~ 9.8:1 ✓ AAA
+   --muted (#64748b)      on #f8fafc:              ~ 4.6:1 ✓ AA
+   --faint (#94a3b8)      on #f8fafc:              ~ 2.8:1 ✗ decorative only
+   --accent-text (#065f46) on #ecfdf5:             ~ 8.2:1 ✓ AAA
+   pre#log #cbd5e1        on white bg:             ~ 1.5:1 ✗ FIXED below
+
+   ISSUES FIXED IN THIS FILE
+   1.  .mac-terminal — near-black bg → light surface
+   2.  .mac-terminal-bar — near-black bg → light surface-elevated
+   3.  .mac-terminal-badge — bright green → dark accent-text
+   4.  .terminal-live-dot — accent colour (minor refinement)
+   5.  pre#log — near-white text → dark ink-secondary on light bg
+   6.  .term-height-btn — invisible dark rgba → solid light tokens
+   7.  dialog — box-shadow 0.7 opacity → light-appropriate shadow
+   8.  dialog::backdrop — rgba(0,0,0,0.68) → 0.45 opacity for light
+   9.  #toast — heavy box-shadow → light-appropriate
+   10. .step-badge-ios — #3b82f6 on white ~3.1:1 → #1d4ed8 on #eff6ff ~7.2:1
+   11. .step-badge-android — #10b981 on white ~2.5:1 → #065f46 on #ecfdf5 ~8.2:1
+   12. .mission-btn-stop — dark danger state → visible red-on-light + solid hover
+   13. .mission-btn-start — heavy glow shadow → softened for light
+   14. .results-table sticky column shadow — lightened
+   15. .qr-container.has-qr — border visibility bump
+   16. .code-snippet-box — border bump to line-strong
+   17. Cards / section-cards — border bump
+   18. Header — bottom border + lighter shadow
+   19. Sidebar — right border
+   20. .scenario-card hover + active — light-adapted focus ring
+   ========================================================================== */
+
+/* ── 1. TERMINAL BLOCK ─────────────────────────────────────────────────────
+   .mac-terminal uses hardcoded near-black: #06090e (line 2537)
+   .mac-terminal-bar uses hardcoded near-black: #0c1118 (line 2545)
+   .mac-terminal-title uses hardcoded #64748b (line 2573)
+   .mac-terminal-badge uses hardcoded #10b981 (line 2583) → low contrast on light bar
+   ─────────────────────────────────────────────────────────────────────── */
+
+[data-theme="light"] .mac-terminal {
+  background: var(--bg-surface, #f1f5f9);
+  border: 1px solid var(--line-strong, #cbd5e1);
+  box-shadow: var(--shadow-sm, 0 1px 3px rgba(15, 23, 42, 0.06));
+}
+
+[data-theme="light"] .mac-terminal-bar {
+  background: var(--bg-surface-elevated, #e2e8f0);
+  border-bottom: 1px solid var(--line-strong, #cbd5e1);
+}
+
+[data-theme="light"] .mac-terminal-title {
+  /* #64748b on #e2e8f0 → ~4.6:1 ✓ AA */
+  color: var(--muted, #64748b);
+}
+
+[data-theme="light"] .mac-terminal-badge {
+  /* #065f46 on #e2e8f0 → ~8.5:1 ✓ AAA */
+  color: var(--accent-text, #065f46);
+}
+
+[data-theme="light"] .terminal-live-dot {
+  background: var(--accent, #059669);
+}
+
+/* ── 2. pre#log ────────────────────────────────────────────────────────────
+   Hardcoded color: #cbd5e1 (line 2600) → near-white, ~1.5:1 on white bg ✗
+   ─────────────────────────────────────────────────────────────────────── */
+
+[data-theme="light"] pre#log {
+  /* #334155 on #f1f5f9 → ~8.9:1 ✓ AAA */
+  color: var(--ink-secondary, #334155);
+  background: var(--bg-surface, #f1f5f9);
+}
+
+/* ── 3. TERMINAL HEIGHT BUTTONS ────────────────────────────────────────────
+   .term-height-btn (lines 7241-7255):
+   bg  rgba(255,255,255,0.08) → invisible on light bg
+   bdr rgba(255,255,255,0.15) → invisible on light bg
+   clr #94a3b8 → ~2.8:1 on light btn bg ✗
+   :hover bg  rgba(255,255,255,0.2)  → invisible
+   :hover clr #f8fafc               → ~1.1:1 on light ✗
+   ─────────────────────────────────────────────────────────────────────── */
+
+[data-theme="light"] .term-height-btn {
+  background: var(--bg-card, #ffffff);
+  border: 1px solid var(--line-strong, #cbd5e1);
+  /* #334155 on #fff → ~9.8:1 ✓ AAA */
+  color: var(--ink-secondary, #334155);
+}
+
+[data-theme="light"] .term-height-btn:hover,
+[data-theme="light"] .term-height-btn.active {
+  background: var(--bg-surface, #f1f5f9);
+  border-color: var(--accent, #059669);
+  color: var(--ink, #0f172a);
+}
+
+/* ── 4. DIALOG ─────────────────────────────────────────────────────────────
+   Base: box-shadow 0 24px 64px rgba(0,0,0,0.7) + backdrop rgba(0,0,0,0.68)
+   Both are crushing on a light background.
+   ─────────────────────────────────────────────────────────────────────── */
+
+[data-theme="light"] dialog[open] {
+  background: var(--bg-card, #ffffff);
+  border: 1px solid var(--line-strong, #cbd5e1);
+  box-shadow:
+    0 0 0 1px rgba(15, 23, 42, 0.04),
+    0 20px 56px -8px rgba(15, 23, 42, 0.12),
+    0 8px 20px -4px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="light"] dialog::backdrop {
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* ── 5. TOAST ──────────────────────────────────────────────────────────────
+   Base: box-shadow 0 10px 30px rgba(0,0,0,0.45) is too intense on light.
+   ─────────────────────────────────────────────────────────────────────── */
+
+[data-theme="light"] #toast:not([hidden]):not(:empty) {
+  box-shadow:
+    0 0 0 1px rgba(15, 23, 42, 0.06),
+    0 8px 24px -4px rgba(15, 23, 42, 0.10);
+}
+
+/* ── 6. STEP BADGES — CONTRAST FIX ────────────────────────────────────────
+   .step-badge-ios:     #3b82f6 on rgba(59,130,246,0.12)≈white → ~3.1:1 ✗
+   .step-badge-android: #10b981 on rgba(16,185,129,0.12)≈white → ~2.5:1 ✗
+   ─────────────────────────────────────────────────────────────────────── */
+
+[data-theme="light"] .step-badge-ios {
+  /* #1d4ed8 on #eff6ff → ~7.2:1 ✓ AAA */
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: rgba(29, 78, 216, 0.22);
+}
+
+[data-theme="light"] .step-badge-android {
+  /* #065f46 on #ecfdf5 → ~8.2:1 ✓ AAA */
+  background: #ecfdf5;
+  color: #065f46;
+  border-color: rgba(6, 95, 70, 0.20);
+}
+
+/* ── 7. MISSION STOP BUTTON — DANGER CONTRAST ─────────────────────────────
+   :not(:disabled)       color: #f87171 on rgba(239,68,68,0.15)≈white → ~3.2:1 ✗
+   :not(:disabled):hover color: #ffffff on rgba(239,68,68,0.3) → ~2.9:1 ✗
+   ─────────────────────────────────────────────────────────────────────── */
+
+[data-theme="light"] .mission-btn-stop:not(:disabled) {
+  background: rgba(239, 68, 68, 0.08) !important;
+  border: 1px solid rgba(239, 68, 68, 0.30) !important;
+  /* #b91c1c on light → ~7.5:1 ✓ AAA */
+  color: #b91c1c !important;
+}
+
+[data-theme="light"] .mission-btn-stop:not(:disabled):hover {
+  /* #ffffff on #ef4444 → ~4.6:1 ✓ AA */
+  background: #ef4444 !important;
+  border-color: #dc2626 !important;
+  color: #ffffff !important;
+}
+
+/* ── 8. MISSION START BUTTON — GLOW SHADOW ─────────────────────────────────
+   Gradient itself is fine; glow shadow rgba(16,185,129,0.4) looks muddy on white.
+   ─────────────────────────────────────────────────────────────────────── */
+
+[data-theme="light"] .mission-btn-start {
+  box-shadow: 0 2px 10px rgba(5, 150, 105, 0.20) !important;
+}
+
+[data-theme="light"] .mission-btn-start:hover {
+  box-shadow: 0 4px 16px rgba(5, 150, 105, 0.30) !important;
+}
+
+/* ── 9. STICKY COLUMN SHADOW (RESULTS TABLE) ──────────────────────────────
+   box-shadow: 3px 0 6px -2px rgba(0,0,0,0.2) is visible but heavy on white.
+   ─────────────────────────────────────────────────────────────────────── */
+
+[data-theme="light"] .results-table tbody td.td-num,
+[data-theme="light"] .results-table thead th.th-num {
+  box-shadow: 3px 0 8px -4px rgba(15, 23, 42, 0.08);
+}
+
+/* ── 10. QR CONTAINER ──────────────────────────────────────────────────────
+   .qr-container.has-qr already uses #ffffff bg (correct).
+   Ensure border is clearly visible on near-white app bg.
+   ─────────────────────────────────────────────────────────────────────── */
+
+[data-theme="light"] .qr-container:has(svg),
+[data-theme="light"] .qr-container.has-qr {
+  border: 1px solid var(--line-strong, #cbd5e1);
+  box-shadow: var(--shadow-sm, 0 1px 3px rgba(15, 23, 42, 0.06));
+}
+
+/* ── 11. CODE SNIPPET BOX ──────────────────────────────────────────────────
+   --line in light = #e2e8f0 on --bg-surface #f1f5f9 → very low contrast.
+   Bump to line-strong.
+   ─────────────────────────────────────────────────────────────────────── */
+
+[data-theme="light"] .code-snippet-box {
+  border-color: var(--line-strong, #cbd5e1);
+}
+
+/* ── 12. CARDS & SECTION CARDS ─────────────────────────────────────────────
+   Generic .card / .section-card with --line borders may be near-invisible
+   on white surfaces. Bump to line-strong.
+   ─────────────────────────────────────────────────────────────────────── */
+
+[data-theme="light"] .card {
+  border-color: var(--line-strong, #cbd5e1);
+}
+
+[data-theme="light"] .section-card {
+  border-color: var(--line-strong, #cbd5e1);
+}
+
+/* ── 13. APP HEADER ─────────────────────────────────────────────────────────
+   Header bg is rgba(248,250,252,0.90) ≈ app bg — add crisp separator.
+   ─────────────────────────────────────────────────────────────────────── */
+
+[data-theme="light"] header,
+[data-theme="light"] .app-header {
+  border-bottom-color: var(--line-strong, #cbd5e1);
+  box-shadow: 0 1px 0 var(--line-strong, #cbd5e1),
+              var(--shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.03));
+}
+
+/* ── 14. SIDEBAR ────────────────────────────────────────────────────────────
+   Sidebar (#ffffff) vs bg-app (#f8fafc): ~same luminance, needs separator.
+   ─────────────────────────────────────────────────────────────────────── */
+
+[data-theme="light"] aside.sidebar,
+[data-theme="light"] .sidebar {
+  border-right-color: var(--line-strong, #cbd5e1);
+}
+
+/* ── 15. SCENARIO CARD — HOVER & ACTIVE ────────────────────────────────────
+   In dark mode the glow is rendered via box-shadow with rgba opacity.
+   In light mode the card bg is #ffffff — ensure focus ring is visible.
+   ─────────────────────────────────────────────────────────────────────── */
+
+[data-theme="light"] .scenario-card:hover {
+  border-color: var(--line-strong, #cbd5e1);
+  box-shadow: var(--shadow-sm, 0 1px 3px rgba(15, 23, 42, 0.06));
+}
+
+[data-theme="light"] .scenario-card.active {
+  border-color: var(--accent, #059669);
+  box-shadow: 0 0 0 1px var(--accent, #059669),
+              0 2px 8px rgba(5, 150, 105, 0.12);
+}

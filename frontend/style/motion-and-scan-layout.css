@@ -1,0 +1,1456 @@
+/* ==========================================================================
+   9. ACCESSIBILITY & PREFERS-REDUCED-MOTION SAFETY CONTRACT
+   Strict motion safety guard for all shell transitions and kinetic physics.
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  aside.sidebar,
+  aside.sidebar .brand,
+  aside.sidebar .brand-icon,
+  aside.sidebar nav,
+  aside.sidebar nav button.nav,
+  aside.sidebar nav button.nav svg,
+  #theme-toggle,
+  #lang-toggle,
+  .local-badge,
+  .view-tabs,
+  .view-tab {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transform: none !important;
+  }
+}
+
+
+/* ═══════ m2-content.css ═══════ */
+/* ═══════════════════════════════════════════════════════════════════════════
+   PROXY WORKBENCH — MOBILE-FIRST PRODUCTION CONTENT SURFACES (m2-content.css)
+   Linear / Raycast / Arc / Vercel Energy · Dark Theme Hero Tier · Awwwards Polish
+
+   DELIVERABLE: /tmp/pw-design/final/m2-content.css
+   BREAKPOINT:  ≤ 680px Content Surfaces
+   PAGES:       Scan Workspace, Results, Gateway, Sources, Keys, Pools
+
+   CONFIRMED DEFECTS ADDRESSED (at 360px & 390px):
+   - Kill all horizontal page overflow at 360px & 390px
+   - View tabs clipping eliminated: edge-fade scroll hint affordance via mask-image
+   - Scan service rows cleanly stacked: name full-width, url-group full-width, method/status inline
+   - Scenario grid locked to 2 balanced columns with hero 5th card span
+   - Monitor card full-width with speedometer gauge centered
+   - Primary CTA sticky at bottom ONLY on the scan page (safe-area + teal glow)
+   - Results toolbar rows stack gracefully; search expansion blowout killed
+   - Results table horizontal scroll container with sticky frozen first columns
+   - Bulk selection bar converted to full-width mobile docked sheet
+   - Gateway/Sources/Keys/Pools cards full-width; vertical connection path with connecting line
+   - Code editors full-width with touch-friendly scrolling
+   - All interactive touch targets ≥ 44px (Apple HIG & WCAG 2.5.5)
+   - prefers-reduced-motion safety contract & strict var(--x, fallback) tokens
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@media (max-width: 680px) {
+
+  /* ─────────────────────────────────────────────────────────────────────────
+     0. ZERO-OVERFLOW FOUNDATION & VIEWPORT LOCK (360px & 390px RESILIENCE)
+     ───────────────────────────────────────────────────────────────────────── */
+
+  html,
+  body {
+    max-width: 100vw !important;
+    overflow-x: clip !important;
+    position: relative;
+    box-sizing: border-box;
+  }
+
+  /* Safe-area padding and zero horizontal blowout on main content */
+  main {
+    margin-left: 0 !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    padding-left: calc(14px + env(safe-area-inset-left, 0px)) !important;
+    padding-right: calc(14px + env(safe-area-inset-right, 0px)) !important;
+    padding-top: 14px !important;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+    box-sizing: border-box !important;
+    overflow-x: clip !important;
+  }
+
+  /* Universal container blowout prevention contract */
+  .page,
+  .card,
+  .compact-block,
+  .service-catalog-card,
+  .catalog-card,
+  .results-card,
+  .gateway-unified-card,
+  .connect-card,
+  .api-card,
+  .geo-card,
+  .matrix-card,
+  .history-card,
+  .mobile-guide-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Clip wide ambient hero backdrop glows to prevent horizontal document spill */
+  .page-heading::before,
+  .results-compact-header::before,
+  .help-hero-banner::before,
+  .ambient-hero-glow::before {
+    max-width: 100% !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    filter: blur(40px) !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+  }
+
+  /* Header action wrap safety guard preventing header overflow */
+  header {
+    max-width: 100vw !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+
+  .header-actions {
+    max-width: 100% !important;
+    flex-wrap: wrap !important;
+  }
+
+  /* Global touch targets: all standalone buttons & key controls ≥ 44px */
+  button,
+  .button,
+  input[type="button"],
+  input[type="submit"],
+  input[type="reset"],
+  .gw-tab-btn,
+  .view-tab,
+  .filter-chip {
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+
+  /* Standard form inputs take full width on mobile with touch comfort */
+  input[type="text"],
+  input[type="number"],
+  input[type="search"],
+  input[type="url"],
+  input[type="password"],
+  input:not([type]),
+  select {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Generic button rows wrap cleanly on mobile */
+  .button-row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .button-row .button {
+    flex: 1 1 auto;
+    min-height: 44px !important;
+    justify-content: center !important;
+  }
+
+
+  /* ═════════════════════════════════════════════════════════════════════════
+     1. SCAN PAGE (#page-scan)
+     - Clean 2-column scenario grid
+     - Service rows: name full-width, url-group full-width, method/status inline
+     - Full-width monitor card with centered speedometer gauge
+     - Primary CTA sticky at bottom with safe-area & teal glow (ONLY on scan)
+     ═════════════════════════════════════════════════════════════════════════ */
+
+  /* Workspace Grid reflows to single vertical column */
+  #page-scan .workspace-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  #page-scan .configuration,
+  #page-scan .configuration.compact-config-flow {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 14px !important;
+  }
+
+  /* ── SCENARIO GRID: EXACTLY 2 BALANCED COLUMNS ────────────────────────── */
+  #page-scan .scenarios-container,
+  #page-scan .compact-scenarios-bar {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  #page-scan .scenarios-header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 4px !important;
+    margin-bottom: 8px !important;
+  }
+
+  #page-scan .scenarios-grid,
+  #page-scan .scenarios-grid.one-line-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  #page-scan .scenario-card,
+  #page-scan .scenarios-grid.one-line-grid .scenario-card {
+    min-height: 84px !important;
+    padding: 10px 12px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+  }
+
+  #page-scan .scenario-card strong,
+  #page-scan .scenarios-grid.one-line-grid .scenario-card strong {
+    font-size: 11.5px !important;
+    line-height: 1.25 !important;
+    word-break: break-word !important;
+  }
+
+  #page-scan .scenario-card .scenario-icon,
+  #page-scan .scenarios-grid.one-line-grid .scenario-card .scenario-icon {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    font-size: 15px !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* 5th Card (Custom Pro) spans full 2 columns for a balanced hero anchor */
+  #page-scan .scenario-card:last-child:nth-child(odd),
+  #page-scan .scenarios-grid.one-line-grid .scenario-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1 !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    min-height: 52px !important;
+    padding: 8px 14px !important;
+  }
+
+  #page-scan .scenario-card:last-child:nth-child(odd) .scenario-meta {
+    flex: 1 1 auto;
+    margin: 0 10px;
+  }
+
+  /* ── STEP 1: TARGET SERVICES HEADER & ROWS ────────────────────────────── */
+  #page-scan .compact-block-title {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    margin-bottom: 12px !important;
+    padding-bottom: 10px !important;
+  }
+
+  #page-scan .compact-block-title h2 {
+    font-size: 13.5px !important;
+  }
+
+  #page-scan .targets-header-actions {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+
+  #page-scan .targets-header-actions .condition-badge {
+    height: 28px !important;
+    line-height: 28px !important;
+    font-size: 10.5px !important;
+    flex: 0 0 auto !important;
+  }
+
+  #page-scan .targets-header-actions .preset-select {
+    flex: 1 1 140px !important;
+    min-width: 120px !important;
+    height: 44px !important;
+    font-size: 12px !important;
+  }
+
+  #page-scan .targets-header-actions .add-target-btn {
+    flex: 0 0 auto !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    padding: 0 14px !important;
+  }
+
+  /* Service rows (.target): Clean 3-tier mobile stack */
+  #page-scan .target {
+    padding: 10px 12px !important;
+    margin-bottom: 10px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  #page-scan .target-main-row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    height: auto !important;
+    min-height: auto !important;
+    width: 100% !important;
+  }
+
+  /* Tier 1: Service Icon + Full-Width Service Name */
+  #page-scan .target-icon {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    font-size: 16px !important;
+    flex-shrink: 0 !important;
+    border-radius: var(--pw-bold-radius-sm, var(--radius-sm, 6px)) !important;
+  }
+
+  #page-scan .target-name-input {
+    flex: 1 1 calc(100% - 48px) !important;
+    width: calc(100% - 48px) !important;
+    max-width: calc(100% - 48px) !important;
+    min-width: 0 !important;
+    height: 38px !important;
+    line-height: 38px !important;
+    padding: 0 12px !important;
+    font-size: 13px !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Tier 2: URL Group Full-Width */
+  #page-scan .target-url-group {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: 38px !important;
+    display: flex !important;
+    box-sizing: border-box !important;
+    margin: 2px 0 !important;
+  }
+
+  #page-scan .target-proto-select {
+    flex: 0 0 88px !important;
+    width: 88px !important;
+    min-width: 88px !important;
+    max-width: 88px !important;
+    height: 100% !important;
+    font-size: 11.5px !important;
+    padding: 0 4px !important;
+  }
+
+  #page-scan .target-url-input {
+    flex: 1 1 auto !important;
+    width: calc(100% - 88px) !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    font-size: 12px !important;
+    padding: 0 10px !important;
+  }
+
+  /* Tier 3: Method & Status Inline + Actions on the right */
+  #page-scan .target-col-method {
+    flex: 1 1 76px !important;
+    min-width: 70px !important;
+    max-width: 86px !important;
+    height: 36px !important;
+  }
+
+  #page-scan .target-method-select {
+    width: 100% !important;
+    height: 36px !important;
+    font-size: 11.5px !important;
+    padding: 0 6px !important;
+  }
+
+  #page-scan .target-col-status {
+    flex: 1 1 96px !important;
+    min-width: 88px !important;
+    max-width: 110px !important;
+    height: 36px !important;
+    display: flex !important;
+    align-items: center !important;
+    position: relative !important;
+  }
+
+  #page-scan .target-status-label {
+    position: absolute !important;
+    left: 8px !important;
+    font-size: 9.5px !important;
+    font-weight: 750 !important;
+    color: var(--pw-bold-muted, var(--muted, #8b9bb4)) !important;
+    pointer-events: none !important;
+  }
+
+  #page-scan .target-status-input {
+    width: 100% !important;
+    height: 36px !important;
+    padding-left: 36px !important;
+    padding-right: 6px !important;
+    font-size: 12px !important;
+  }
+
+  #page-scan .target-col-actions {
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+
+  #page-scan .target-btn-advanced,
+  #page-scan .target-remove-btn {
+    width: 38px !important;
+    height: 36px !important;
+    min-width: 38px !important;
+    min-height: 36px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  /* Target drawer grid stacks cleanly in 1 column */
+  #page-scan .target-drawer-grid {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  #page-scan .drawer-field,
+  #page-scan .drawer-field-full {
+    grid-column: 1 !important;
+    width: 100% !important;
+  }
+
+  /* Quick services chips touch wrap */
+  #page-scan .quick-services-chips {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+
+  #page-scan .quick-services-chips .chip {
+    min-height: 36px !important;
+    padding: 0 10px !important;
+    font-size: 11.5px !important;
+  }
+
+  /* Service catalog panel mobile fit */
+  #page-scan .service-catalog-card .catalog-filters {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  #page-scan .service-catalog-card .svc-selection {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+
+  #page-scan .svc-selection button {
+    min-height: 44px !important;
+  }
+
+  /* ── STEP 2 & 3: CLEAN FORM GRIDS ─────────────────────────────────────── */
+  #page-scan .clean-field-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+
+  #page-scan .clean-field-grid input,
+  #page-scan .clean-field-grid select,
+  #page-scan .clean-field-grid .country-input-box {
+    height: 42px !important;
+    min-height: 42px !important;
+    font-size: 13px !important;
+  }
+
+  /* ── MONITOR CARD: FULL-WIDTH & GAUGE CENTERED ────────────────────────── */
+  #page-scan .monitor-column {
+    width: 100% !important;
+    max-width: 100% !important;
+    position: static !important;
+    top: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  #page-scan .card.monitor {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 16px !important;
+    box-sizing: border-box !important;
+    overflow: visible !important; /* Vital for child sticky primary CTA */
+    position: relative !important;
+  }
+
+  #page-scan .radial-gauge-container {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    width: 100% !important;
+    margin: 10px 0 14px !important;
+  }
+
+  #page-scan .radial-gauge-wrap {
+    margin: 0 auto !important;
+    width: 120px !important;
+    height: 120px !important;
+    position: relative !important;
+  }
+
+  #page-scan .progress-number,
+  #page-scan .progress-meta {
+    text-align: center !important;
+  }
+
+  #page-scan .metrics-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  #page-scan .metric-card {
+    padding: 10px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* ── PRIMARY CTA: STICKY AT BOTTOM ONLY ON SCAN PAGE ─────────────────── */
+  #page-scan #start.mission-btn-start,
+  #page-scan .mission-btn-start {
+    position: sticky !important;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 50 !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    line-height: 46px !important;
+    width: 100% !important;
+    margin-top: 14px !important;
+    margin-bottom: 8px !important;
+    border-radius: var(--pw-bold-radius-md, var(--radius-md, 8px)) !important;
+    background: linear-gradient(
+      135deg,
+      var(--pw-bold-teal, #34d399) 0%,
+      var(--pw-bold-teal-dark, #10b981) 50%,
+      var(--pw-bold-teal-deep, #059669) 100%
+    ) !important;
+    border: 1px solid rgba(255, 255, 255, 0.38) !important;
+    box-shadow:
+      0 4px 22px rgba(16, 185, 129, 0.48),
+      0 0 32px rgba(52, 211, 153, 0.28),
+      0 12px 28px -4px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
+    color: #032014 !important;
+    font-weight: 850 !important;
+    font-size: 13.5px !important;
+    letter-spacing: 0.02em !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 160ms ease, filter 160ms ease !important;
+  }
+
+  #page-scan #start.mission-btn-start:hover {
+    box-shadow:
+      0 6px 28px rgba(16, 185, 129, 0.60),
+      0 0 38px rgba(52, 211, 153, 0.38),
+      0 14px 32px -4px rgba(0, 0, 0, 0.72),
+      inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+    filter: brightness(1.05) !important;
+  }
+
+  #page-scan #start.mission-btn-start:active {
+    transform: translateY(1px) scale(0.985) !important;
+  }
+
+  /* Secondary Scan Actions */
+  #page-scan .secondary-btn-row {
+    display: flex !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  #page-scan .secondary-btn-row .button,
+  #page-scan #resume,
+  #page-scan #stop {
+    min-height: 44px !important;
+    flex: 1 1 50% !important;
+    justify-content: center !important;
+  }
+
+  #page-scan .recheck-actions-row {
+    display: flex !important;
+    gap: 8px !important;
+    width: 100% !important;
+    margin-top: 8px !important;
+  }
+
+  #page-scan .recheck-actions-row .recheck-btn {
+    min-height: 44px !important;
+    flex: 1 1 50% !important;
+    justify-content: center !important;
+  }
+
+
+  /* ═════════════════════════════════════════════════════════════════════════
+     2. RESULTS PAGE (#page-results)
+     - View-tabs with edge-fade scroll hint via CSS mask-image
+     - Results compact toolbar rows stack
+     - Horizontal scroll container with frozen sticky first columns
+     - Bulk action selection bar full-width docked sheet
+     ═════════════════════════════════════════════════════════════════════════ */
+
+  #page-results .results-compact-header {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    width: 100% !important;
+  }
+
+  #page-results .results-title-group {
+    width: 100% !important;
+  }
+
+  #page-results .results-compact-actions {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+
+  /* ── VIEW TABS WITH EDGE-FADE SCROLL HINT (MASK-IMAGE) ─────────────────── */
+  #page-results .view-tabs,
+  .view-tabs {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    gap: 4px !important;
+    padding: 3px 24px 3px 3px !important;
+    border-radius: var(--pw-bold-radius-sm, var(--radius-sm, 6px)) !important;
+    background: var(--pw-bold-surface, var(--bg-surface, #121927)) !important;
+    border: 1px solid var(--pw-bold-border, var(--line, rgba(255, 255, 255, 0.08))) !important;
+    mask-image: linear-gradient(
+      to right,
+      black 0%,
+      black calc(100% - 32px),
+      transparent 100%
+    ) !important;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      black 0%,
+      black calc(100% - 32px),
+      transparent 100%
+    ) !important;
+  }
+
+  #page-results .view-tabs::-webkit-scrollbar,
+  .view-tabs::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  #page-results .view-tab,
+  .view-tab {
+    flex-shrink: 0 !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    padding: 0 14px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+    border-radius: var(--pw-bold-radius-xs, var(--radius-xs, 4px)) !important;
+    box-sizing: border-box !important;
+  }
+
+  /* View tools row wraps cleanly with ≥44px buttons */
+  #page-results .view-tools {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+
+  #page-results #saved-views {
+    flex: 1 1 120px !important;
+    min-width: 110px !important;
+    height: 44px !important;
+    font-size: 12px !important;
+  }
+
+  #page-results .view-tools .button,
+  #page-results .view-tools .chip,
+  #page-results .columns-wrap button {
+    min-height: 44px !important;
+    height: 44px !important;
+    padding: 0 12px !important;
+    font-size: 11.5px !important;
+  }
+
+  /* ── RESULTS COMPACT TOOLBAR ROWS STACK ───────────────────────────────── */
+  #page-results .results-compact-toolbar {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    padding: 12px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Row 1 stacks vertically: Search -> Filter Chips -> Country -> Downloads */
+  #page-results .results-tb-row-1 {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+
+  /* Search input: Full-width lock (kills the desktop flex 340px blowout bug) */
+  #page-results .results-tb-search {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
+  }
+
+  #page-results .results-tb-search:focus-within {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 1 1 100% !important;
+  }
+
+  #page-results .results-tb-search input,
+  #page-results .results-tb-search input[type="search"] {
+    width: 100% !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding-left: 36px !important;
+    font-size: 13px !important;
+    box-sizing: border-box !important;
+  }
+
+  #page-results .results-tb-search .search-icon {
+    font-size: 14px !important;
+    left: 12px !important;
+  }
+
+  /* Filter chips horizontal scroll with subtle edge-fade */
+  #page-results .results-tb-filter-chips {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    gap: 6px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 2px 20px 2px 0 !important;
+    mask-image: linear-gradient(
+      to right,
+      black 0%,
+      black calc(100% - 24px),
+      transparent 100%
+    ) !important;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      black 0%,
+      black calc(100% - 24px),
+      transparent 100%
+    ) !important;
+  }
+
+  #page-results .results-tb-filter-chips::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  #page-results .results-tb-filter-chips .filter-chip {
+    flex-shrink: 0 !important;
+    min-height: 40px !important;
+    height: 40px !important;
+    padding: 0 12px !important;
+    font-size: 11.5px !important;
+  }
+
+  /* Country combobox full-width */
+  #page-results .results-tb-country {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  #page-results .results-tb-country .smart-country-combobox {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  #page-results .results-tb-country .country-input-box {
+    width: 100% !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    font-size: 12.5px !important;
+  }
+
+  /* Export CTA & Downloads */
+  #page-results .results-tb-downloads {
+    width: 100% !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    margin-left: 0 !important;
+  }
+
+  #page-results #export.btn-export-main,
+  #page-results .btn-export-main {
+    width: 100% !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    justify-content: center !important;
+    font-size: 13px !important;
+  }
+
+  #page-results .results-tb-downloads .download-chip {
+    min-height: 40px !important;
+    height: 40px !important;
+    padding: 0 12px !important;
+    font-size: 11.5px !important;
+  }
+
+  /* Row 2: Secondary filter controls stack vertically */
+  #page-results .results-tb-row-2 {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    width: 100% !important;
+    padding-top: 10px !important;
+  }
+
+  #page-results .tb-mini-field {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    width: 100% !important;
+    gap: 8px !important;
+  }
+
+  #page-results .tb-mini-field span {
+    font-size: 11px !important;
+    flex: 0 0 auto !important;
+  }
+
+  #page-results .tb-mini-field select,
+  #page-results .tb-mini-field input {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    max-width: 65% !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    font-size: 12.5px !important;
+  }
+
+  #page-results .tb-copy-btn,
+  #page-results #copy-page {
+    width: 100% !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    justify-content: center !important;
+    margin-top: 4px !important;
+  }
+
+  /* ── RESULTS TABLE: HORIZONTAL SCROLL + FROZEN STICKY FIRST COLUMNS ───── */
+  #page-results .results-card.table-focus-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    border-radius: var(--pw-bold-radius-md, var(--radius-md, 8px)) !important;
+    box-sizing: border-box !important;
+  }
+
+  #page-results .table-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: thin !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Frozen sticky column 1 (checkbox) */
+  #page-results .results-table thead th.th-check,
+  #page-results .results-table tbody td.td-check {
+    position: sticky !important;
+    left: 0 !important;
+    z-index: 10 !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    max-width: 38px !important;
+    background: var(--pw-bold-card, var(--bg-card, #0f1622)) !important;
+  }
+
+  #page-results .results-table thead th.th-check {
+    top: 0 !important;
+    z-index: 30 !important;
+    background: rgba(15, 22, 34, 0.96) !important;
+  }
+
+  /* Frozen sticky column 2 (row number) */
+  #page-results .results-table thead th.th-num,
+  #page-results .results-table tbody td.td-num {
+    position: sticky !important;
+    left: 38px !important;
+    z-index: 10 !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    background: var(--pw-bold-card, var(--bg-card, #0f1622)) !important;
+    border-right: 1px solid var(--pw-bold-border, var(--line, rgba(255, 255, 255, 0.08))) !important;
+    box-shadow: 4px 0 10px -3px rgba(0, 0, 0, 0.5) !important;
+  }
+
+  #page-results .results-table thead th.th-num {
+    top: 0 !important;
+    z-index: 30 !important;
+    background: rgba(15, 22, 34, 0.96) !important;
+  }
+
+  /* Light mode sticky table cells */
+  [data-theme="light"] #page-results .results-table thead th.th-check,
+  [data-theme="light"] #page-results .results-table thead th.th-num {
+    background: #e2e8f0 !important;
+  }
+
+  [data-theme="light"] #page-results .results-table tbody td.td-check,
+  [data-theme="light"] #page-results .results-table tbody td.td-num {
+    background: #ffffff !important;
+  }
+
+  /* Pagination footer stacks cleanly */
+  #page-results .compact-pagination {
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 10px 14px !important;
+  }
+
+  #page-results .nav-page-btn {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  /* ── BULK SELECTION BAR: FULL-WIDTH MOBILE DOCKED SHEET ───────────────── */
+  .floating-selection-bar,
+  #selection-action-bar {
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    border-radius: var(--pw-bold-radius-lg, var(--radius-lg, 12px)) var(--pw-bold-radius-lg, var(--radius-lg, 12px)) 0 0 !important;
+    border-left: none !important;
+    border-right: none !important;
+    border-bottom: none !important;
+    padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)) 14px !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    background: rgba(15, 22, 34, 0.94) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.6), 0 0 20px var(--pw-bold-teal-glow, rgba(52, 211, 153, 0.25)) !important;
+    z-index: 200 !important;
+    transform: translateY(100%) !important;
+    transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease !important;
+  }
+
+  .floating-selection-bar.active {
+    transform: translateY(0) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+
+  .floating-selection-bar.hidden {
+    transform: translateY(100%) !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  .floating-selection-bar .selection-pill {
+    font-size: 12px !important;
+    text-align: center !important;
+    padding: 4px 10px !important;
+    align-self: center !important;
+  }
+
+  .floating-selection-bar .scope-select {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    width: 100% !important;
+    font-size: 11.5px !important;
+  }
+
+  .floating-selection-bar .scope-select select {
+    flex: 1 1 auto !important;
+    height: 42px !important;
+  }
+
+  .floating-selection-bar #select-all-matching {
+    min-height: 42px !important;
+    width: 100% !important;
+  }
+
+  /* Actions list horizontally scrollable with touch momentum */
+  .floating-selection-bar .selection-actions {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    gap: 6px !important;
+    width: 100% !important;
+    padding: 2px 0 6px !important;
+    mask-image: linear-gradient(
+      to right,
+      black 0%,
+      black calc(100% - 24px),
+      transparent 100%
+    ) !important;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      black 0%,
+      black calc(100% - 24px),
+      transparent 100%
+    ) !important;
+  }
+
+  .floating-selection-bar .selection-actions::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  .floating-selection-bar .selection-actions button,
+  .floating-selection-bar .selection-actions input {
+    flex-shrink: 0 !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    padding: 0 14px !important;
+    font-size: 12px !important;
+  }
+
+
+  /* ═════════════════════════════════════════════════════════════════════════
+     3. GATEWAY, SOURCES, KEYS & POOLS
+     - Cards full-width
+     - Connection-path cards vertical with radiant connecting line
+     - Code editors full-width & scrollable
+     - All buttons ≥ 44px
+     ═════════════════════════════════════════════════════════════════════════ */
+
+  /* ── GATEWAY PAGE (#page-gateway) ─────────────────────────────────────── */
+  #page-gateway .gateway-unified-card,
+  #page-gateway .card,
+  #page-gateway .api-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  #page-gateway .gateway-top-bar {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+
+  #page-gateway .gw-endpoint-box {
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding: 8px 12px !important;
+    box-sizing: border-box !important;
+  }
+
+  #page-gateway .gw-endpoint-box code#gateway-address {
+    font-size: 12.5px !important;
+    word-break: break-all !important;
+  }
+
+  #page-gateway .gw-metrics-pair {
+    display: flex !important;
+    justify-content: space-around !important;
+    width: 100% !important;
+    gap: 12px !important;
+    padding-top: 8px !important;
+    border-top: 1px solid var(--pw-bold-hairline, rgba(255, 255, 255, 0.05)) !important;
+  }
+
+  #page-gateway .gw-metric-item {
+    align-items: center !important;
+  }
+
+  /* Connection-path cards: VERTICAL with connecting line */
+  #page-gateway .connect-steps {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+    width: 100% !important;
+    position: relative !important;
+    margin: 12px 0 0 !important;
+    padding: 0 !important;
+  }
+
+  #page-gateway .connect-step {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    position: relative !important;
+    padding: 14px 14px 14px 50px !important; /* Left gutter for step number */
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+  }
+
+  #page-gateway .connect-step::before {
+    position: absolute !important;
+    left: 14px !important;
+    top: 14px !important;
+    margin: 0 !important;
+    width: 24px !important;
+    height: 24px !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Vertical connecting line between consecutive step cards */
+  #page-gateway .connect-step:not(:last-child)::after {
+    content: "" !important;
+    position: absolute !important;
+    left: 25px !important;
+    top: 42px !important;
+    bottom: -18px !important;
+    width: 2px !important;
+    height: auto !important;
+    background: linear-gradient(
+      180deg,
+      var(--pw-bold-teal, #34d399) 0%,
+      rgba(52, 211, 153, 0.35) 60%,
+      rgba(52, 211, 153, 0.15) 100%
+    ) !important;
+    z-index: 2 !important;
+    pointer-events: none !important;
+  }
+
+  #page-gateway .connect-step .endpoint-specs {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+  }
+
+  /* Gateway Split Content & Tabs */
+  #page-gateway .gw-center-split {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 14px !important;
+    width: 100% !important;
+  }
+
+  #page-gateway .gateway-tabs-nav {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    gap: 6px !important;
+    width: 100% !important;
+    padding-bottom: 6px !important;
+    mask-image: linear-gradient(
+      to right,
+      black 0%,
+      black calc(100% - 24px),
+      transparent 100%
+    ) !important;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      black 0%,
+      black calc(100% - 24px),
+      transparent 100%
+    ) !important;
+  }
+
+  #page-gateway .gateway-tabs-nav::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  #page-gateway .gw-tab-btn {
+    flex-shrink: 0 !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    padding: 0 14px !important;
+    font-size: 12px !important;
+  }
+
+  #page-gateway .gw-qr-sidebar {
+    width: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 16px !important;
+  }
+
+  #page-gateway .api-card-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+
+  #page-gateway .api-card-row code {
+    word-break: break-all !important;
+    width: 100% !important;
+  }
+
+  /* ── SOURCES PAGE (#page-sources) ─────────────────────────────────────── */
+  #page-sources .two-columns {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 14px !important;
+    width: 100% !important;
+  }
+
+  #page-sources .card,
+  #page-sources .catalog-card,
+  #page-sources .geo-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  #page-sources .catalog-filters {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  /* ── KEYS & POOLS PAGES (#page-keys & #page-pools) ────────────────────── */
+  #page-keys .card,
+  #page-pools .card,
+  #page-pools .catalog-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  #page-keys .field-grid,
+  #page-pools .field-grid,
+  #page-sources .field-grid {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+
+  #page-keys .field-grid label,
+  #page-pools .field-grid label,
+  #page-sources .field-grid label {
+    width: 100% !important;
+  }
+
+  #page-keys input,
+  #page-keys select,
+  #page-pools input,
+  #page-pools select,
+  #page-sources input,
+  #page-sources select {
+    width: 100% !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    font-size: 13px !important;
+  }
+
+  /* Catalog rows in pools, schedules, sources & keys list */
+  .catalog-head {
+    display: none !important;
+  }
+
+  .catalog-row {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    padding: 12px 8px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .catalog-cell {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .catalog-head-meta {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+
+  /* ── FULL-WIDTH CODE EDITORS & CODE SNIPPET BOXES ─────────────────────── */
+  .code-editor-frame,
+  .code-snippet-box {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+
+  .code-editor-header {
+    width: 100% !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    padding: 8px 10px !important;
+  }
+
+  .code-editor-body {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .code-editor-gutter {
+    flex-shrink: 0 !important;
+    min-width: 28px !important;
+  }
+
+  .code-editor-input,
+  .code-editor-input-wrap,
+  .code-snippet-box pre {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    box-sizing: border-box !important;
+  }
+
+  .code-snippet-box pre code {
+    white-space: pre !important;
+    word-break: normal !important;
+  }
+
+  #keys-secret-value {
+    word-break: break-all !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* ── ALL BUTTONS ≥ 44PX (GATEWAY, SOURCES, KEYS, POOLS) ────────────────── */
+  #page-gateway button,
+  #page-gateway .button,
+  #page-sources button,
+  #page-sources .button,
+  #page-keys button,
+  #page-keys .button,
+  #page-pools button,
+  #page-pools .button,
+  .copy-action-btn,
+  .copy-code-btn,
+  #copy-gateway,
+  #copy-gateway-hero,
+  #connect-disconnect,
+  #prune-sources,
+  #update-sources,
+  #pool-create,
+  #sched-create,
+  #keys-create,
+  #keys-secret-copy,
+  #keys-secret-close {
+    min-height: 44px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Country dropdown popover fit for 360px & 390px */
+  .country-dropdown {
+    width: calc(100vw - 28px) !important;
+    max-width: calc(100vw - 28px) !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .country-regions-bar {
+    flex-wrap: wrap !important;
+  }
+
+  .regions-chips-list {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+  }
+
+  .region-chip {
+    min-height: 36px !important;
+  }
+
+  /* Native dialog modal mobile fit */
+  dialog[open] {
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px) !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+}

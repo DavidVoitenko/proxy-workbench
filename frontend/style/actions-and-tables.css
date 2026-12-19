@@ -1,0 +1,806 @@
+/* Secondary actions row */
+.secondary-btn-row .button.ghost-btn,
+#resume.ghost-btn {
+  height: 36px !important;
+  border-radius: var(--pw-bold-radius-sm, 6px) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  color: var(--pw-bold-ink, #f8fafc) !important;
+  font-weight: 650 !important;
+  font-size: 12px !important;
+  transition: all 180ms ease;
+}
+
+.secondary-btn-row .button.ghost-btn:hover,
+#resume.ghost-btn:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   5. FIELD CARDS ("How to check" / Parameters & Filters)
+      - Labels in micro-caps
+      - Inputs with inset glow on focus
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Labels in micro-caps */
+.clean-field-grid label > span,
+.clean-field-grid .field-label-with-count span,
+#step-params-card label > span,
+#step-identity-card label > span,
+.watch-keep-fresh-label > span,
+.advanced-accordion label > span {
+  font-size: 10px !important;
+  font-weight: 750 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.07em !important;
+  color: var(--pw-bold-muted, #8b9bb4) !important;
+  min-height: 16px;
+  display: flex;
+  align-items: center;
+  margin-bottom: 2px;
+}
+
+/* Base input styling for the grid */
+.clean-field-grid input,
+.clean-field-grid select,
+.clean-field-grid .country-input-box,
+.input-unit-wrap input,
+.select-unit-wrap select,
+.advanced-accordion input,
+.advanced-accordion select,
+.watch-unit-wrap input {
+  height: 34px !important;
+  line-height: 32px !important;
+  border-radius: var(--pw-bold-radius-sm, 6px) !important;
+  background: var(--pw-bold-surface, #131a26) !important;
+  border: 1px solid var(--pw-bold-border, rgba(255, 255, 255, 0.08)) !important;
+  color: var(--pw-bold-ink, #f8fafc) !important;
+  font-size: 12.5px !important;
+  box-sizing: border-box !important;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease !important;
+}
+
+/* Inputs with inset glow on focus */
+.clean-field-grid input:focus,
+.clean-field-grid select:focus,
+.clean-field-grid .country-input-box:focus-within,
+.input-unit-wrap input:focus,
+.select-unit-wrap select:focus,
+.advanced-accordion input:focus,
+.advanced-accordion select:focus,
+.watch-unit-wrap input:focus {
+  border-color: var(--pw-bold-teal, #34d399) !important;
+  background: #0f1622 !important;
+  box-shadow:
+    inset 0 0 0 1px var(--pw-bold-teal, #34d399),
+    inset 0 2px 6px rgba(52, 211, 153, 0.22),
+    0 0 14px rgba(52, 211, 153, 0.16) !important;
+  outline: none !important;
+}
+
+/* Unit badges inside inputs */
+.input-unit-wrap .unit-badge,
+.watch-unit-wrap .unit-badge {
+  font-family: var(--pw-bold-font-mono) !important;
+  font-size: 10px !important;
+  font-weight: 750 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  color: var(--pw-bold-muted, #8b9bb4) !important;
+  pointer-events: none;
+  transition: color 180ms ease;
+}
+
+.input-unit-wrap input:focus ~ .unit-badge,
+.watch-unit-wrap input:focus ~ .unit-badge {
+  color: var(--pw-bold-teal, #34d399) !important;
+}
+
+/* Preset chips & segmented presets */
+.compact-block-title .segmented-control {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: var(--pw-bold-radius-sm, 6px) !important;
+}
+
+.segmented-btn.active {
+  background: rgba(52, 211, 153, 0.14) !important;
+  color: var(--pw-bold-teal, #34d399) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.15) !important;
+}
+
+/* Quick service chips row */
+.quick-service-chip {
+  height: 28px !important;
+  border-radius: var(--pw-bold-radius-sm, 6px) !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: var(--pw-bold-muted, #8b9bb4) !important;
+  font-size: 11px !important;
+  font-weight: 650 !important;
+  transition: all 180ms ease;
+}
+
+.quick-service-chip:hover {
+  background: rgba(52, 211, 153, 0.08) !important;
+  border-color: rgba(52, 211, 153, 0.3) !important;
+  color: var(--pw-bold-teal, #34d399) !important;
+}
+
+.quick-service-chip.active {
+  background: rgba(52, 211, 153, 0.16) !important;
+  border-color: rgba(52, 211, 153, 0.45) !important;
+  color: var(--pw-bold-teal, #34d399) !important;
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.2);
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   6. RESPONSIVE GUARDS (1440px and 900px Viewports)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@media (max-width: 1440px) {
+  .workspace-grid {
+    grid-template-columns: minmax(0, 1fr) 350px !important;
+    gap: 16px !important;
+  }
+
+  .target-main-row {
+    gap: 6px;
+  }
+
+  .target-name-input {
+    width: 115px !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .workspace-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+  }
+
+  .monitor-column {
+    position: static !important;
+    top: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    width: 100% !important;
+  }
+
+  .clean-field-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 680px) {
+  .clean-field-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .target-main-row {
+    flex-wrap: wrap;
+    height: auto !important;
+  }
+
+  .target-url-group {
+    flex: 1 1 100%;
+  }
+
+  .target-col-method,
+  .target-col-status {
+    flex: 0 0 auto;
+  }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   7. PREFERS-REDUCED-MOTION SAFETY CONTRACT
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@media (prefers-reduced-motion: reduce) {
+  .radial-gauge-wrap::before {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  #start.mission-btn-start::after,
+  .mission-btn-start::after {
+    display: none !important;
+    animation: none !important;
+  }
+
+  .target:hover,
+  .metric-card:hover,
+  #start.mission-btn-start:hover,
+  #stop.mission-btn-stop:hover,
+  .compact-block:hover .block-step-badge,
+  .block-step-badge:hover {
+    transform: none !important;
+  }
+
+  .target,
+  .metric-card,
+  .radial-gauge-wrap,
+  #start.mission-btn-start,
+  #stop.mission-btn-stop {
+    transition-duration: 0.001ms !important;
+  }
+}
+
+
+/* ═══════ v3-tables.css ═══════ */
+/* ═══════════════════════════════════════════════════════════════════════════
+   PROXY WORKBENCH — BOLD DATA SURFACES & COMMAND CENTER (v3-tables.css)
+   Linear / Raycast / Arc / Vercel Energy · Dark Theme Hero Tier
+   Awwwards-Level Polish · Precision Craftsmanship · High Depth & Kinetic Tactility
+
+   DELIVERABLE: /tmp/pw-design/bold/v3-tables.css
+
+   SELECTOR VERIFICATION MANIFEST:
+   - Results Header:     .results-compact-header, .results-title-group,
+                         .results-compact-actions, #results-view-tabs,
+                         .view-tab, .view-tab.active, .view-count, .view-tools
+   - Results Toolbar:    .results-compact-toolbar, .results-tb-row-1, .results-tb-row-2,
+                         .results-tb-search, #result-search, .search-icon,
+                         .results-tb-filter-chips, #results-filter-chips,
+                         .filter-chip, .filter-chip.active,
+                         .results-tb-country, .smart-country-combobox, #result-country-box,
+                         .results-tb-downloads, #export, .btn-export-main, .download-chip,
+                         .tb-mini-field, #copy-page
+   - Results Table:      .results-card, .table-focus-card, .table-wrap,
+                         .results-table, #result-table, thead, thead th,
+                         .th-check, .th-num, .th-proxy, .th-score, .th-latency,
+                         .th-jitter, .th-speed, .th-success, .th-uptime,
+                         .th-clean, .th-anon, .th-country, .th-provider, .th-age, .th-actions,
+                         tbody#result-rows, tbody tr, tbody td,
+                         .td-check, .proxy-select-box, .td-num, .td-age, .td-actions,
+                         .proxy-cell, .proxy-text, .copy-proxy-btn,
+                         .proto-tag, .proto-socks5, .proto-http, .proto-https, .proto-socks4,
+                         .score, .score.high, .score.med, .score.low,
+                         .latency-cell, .lat-fast, .lat-neutral, .lat-dim, .lat-dot, .lat-val,
+                         .cleanliness, .anonymity, .freshness-badge,
+                         .row-actions-group, .fav-btn, .quick-test-btn, .row-tg-btn, .details-btn
+   - Gateway Page:       #page-gateway, .gateway-unified-card, .gateway-top-bar,
+                         .gw-live-status-pill, .status-pulse-large,
+                         .gateway-status-badge, .gateway-status-badge.online, .gateway-status-badge.offline,
+                         .gw-endpoint-box, code#gateway-address, #copy-gateway-hero, .copy-action-btn,
+                         .gw-metrics-pair, .gw-metric-item, .stat-number, .stat-label,
+                         .card.connect-card, #connect-card, .connect-head, .connect-lan,
+                         .connect-steps, .connect-step, .connect-step-title,
+                         .connect-step-value, .connect-step-note, .connect-step-num,
+                         .gw-center-split, .gateway-tabs-wrap, .gw-tab-btn, .gw-tab-content
+   - Sources Page:       #page-sources, .code-editor-frame, .code-editor-header,
+                         .code-editor-title-wrap, .code-editor-badge, .code-editor-title,
+                         .code-editor-meta, .code-editor-body, .code-editor-gutter,
+                         .code-editor-input, #sources, #proxies,
+                         .catalog-card, #catalog, .catalog-section,
+                         .catalog-sets, #catalog-sets, .catalog-set, .catalog-set.applied,
+                         .catalog-set-main, .catalog-set-name, .catalog-set-meta,
+                         .catalog-sets-inline, .catalog-filters, .catalog-search,
+                         .catalog-head, .catalog-list, #catalog-list, .catalog-row,
+                         .catalog-cell, .catalog-link, .catalog-id, .catalog-publisher
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 0. DESIGN TOKENS (Obsidian Dark Foundation & Micro-Radiance) ───────── */
+:root {
+  --pw-bold-bg:            var(--bg-app, #090d13);
+  --pw-bold-card:          var(--bg-card, #0f1622);
+  --pw-bold-surface:       var(--bg-surface, #131a26);
+  --pw-bold-surface-alt:   #162030;
+  --pw-bold-teal:          var(--accent-300, #34d399);
+  --pw-bold-teal-dark:     var(--accent-400, #10b981);
+  --pw-bold-teal-deep:     var(--accent-500, #059669);
+  --pw-bold-teal-glow:     rgba(52, 211, 153, 0.35);
+  --pw-bold-teal-wash:     rgba(52, 211, 153, 0.05);
+  --pw-bold-ink:           var(--ink, #f8fafc);
+  --pw-bold-muted:         var(--muted, #8b9bb4);
+  --pw-bold-faint:         var(--faint, #4b5a72);
+  --pw-bold-border:        rgba(255, 255, 255, 0.08);
+  --pw-bold-hairline:      rgba(255, 255, 255, 0.05);
+  --pw-bold-border-teal:   rgba(52, 211, 153, 0.38);
+  --pw-bold-warning:       #f59e0b;
+  --pw-bold-danger:        #f43f5e;
+  --pw-bold-cyan:          #06b6d4;
+  --pw-bold-purple:        #8b5cf6;
+  --pw-bold-radius-xs:     var(--radius-xs, 4px);
+  --pw-bold-radius-sm:     var(--radius-sm, 6px);
+  --pw-bold-radius-md:     var(--radius-md, 8px);
+  --pw-bold-radius-lg:     var(--radius-lg, 12px);
+  --pw-bold-radius-full:   var(--radius-full, 9999px);
+  --pw-bold-font-mono:     var(--font-mono, "SF Mono", "Cascadia Code", ui-monospace, Menlo, Monaco, Consolas, monospace);
+  --pw-bold-ease-spring:   cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   1. RESULTS TABLE (Micro-Caps Sticky Header, Blur + Hairline, Row Hover Wash)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Results card envelope */
+.results-card.table-focus-card,
+.card.results-card {
+  background: var(--pw-bold-card, #0f1622) !important;
+  border: 1px solid var(--pw-bold-border, rgba(255, 255, 255, 0.08)) !important;
+  border-radius: var(--pw-bold-radius-md, 8px) !important;
+  box-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  overflow: hidden;
+  padding: 0 !important;
+}
+
+/* Scroll wrapper container */
+.table-wrap {
+  background: var(--pw-bold-card, #0f1622);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.table-wrap::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.table-wrap::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.table-wrap::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: var(--pw-bold-radius-full, 9999px);
+}
+
+.table-wrap::-webkit-scrollbar-thumb:hover {
+  background: rgba(52, 211, 153, 0.45);
+}
+
+/* Results table foundation */
+table.results-table,
+.results-table {
+  width: 100%;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  font-size: 12px;
+  background: transparent;
+  color: var(--pw-bold-ink, #f8fafc);
+}
+
+/* Micro-caps sticky table header with glass blur + hairline */
+.results-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(15, 22, 34, 0.85) !important;
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  font-size: 10px !important;
+  font-weight: 750 !important;
+  letter-spacing: 0.09em !important;
+  text-transform: uppercase !important;
+  color: var(--pw-bold-muted, #8b9bb4) !important;
+  padding: 10px 10px !important;
+  border-top: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  white-space: nowrap;
+  user-select: none;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+  transition: color 150ms ease;
+}
+
+.results-table thead th:hover {
+  color: var(--pw-bold-ink, #f8fafc) !important;
+}
+
+/* Sticky Checkbox and Row Number header cells */
+.results-table thead th.th-check {
+  left: 0;
+  z-index: 30;
+  width: 38px;
+  min-width: 38px;
+  max-width: 38px;
+  text-align: center;
+  background: rgba(15, 22, 34, 0.94) !important;
+  padding-left: 8px !important;
+  padding-right: 4px !important;
+}
+
+.results-table thead th.th-num {
+  left: 38px;
+  z-index: 30;
+  width: 44px;
+  min-width: 44px;
+  max-width: 44px;
+  text-align: center;
+  background: rgba(15, 22, 34, 0.94) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 4px 0 10px -3px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* ── ZEBRA REMOVAL IN FAVOR OF CRISP HAIRLINE ROW SEPARATORS ────────── */
+
+/* Explicitly eliminate all zebra stripe alternating bands */
+tbody tr:nth-child(even) td,
+.results-table tbody tr:nth-child(even) td,
+[data-theme="light"] tbody tr:nth-child(even) td {
+  background: transparent !important;
+}
+
+/* Hairline row separators */
+.results-table tbody tr {
+  height: 38px;
+  border-bottom: 1px solid var(--pw-bold-hairline, rgba(255, 255, 255, 0.05)) !important;
+  transition: background-color 140ms ease;
+  position: relative;
+}
+
+.results-table tbody td {
+  padding: 6px 10px !important;
+  font-size: 12px;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--pw-bold-hairline, rgba(255, 255, 255, 0.05)) !important;
+  color: var(--ink-secondary, #cbd5e1);
+}
+
+.results-table tbody tr:last-child td {
+  border-bottom: none !important;
+}
+
+/* Sticky checkbox cell on rows */
+.results-table tbody td.td-check {
+  position: sticky;
+  left: 0;
+  z-index: 6;
+  width: 38px;
+  min-width: 38px;
+  max-width: 38px;
+  text-align: center;
+  padding-left: 8px !important;
+  padding-right: 4px !important;
+  background: var(--pw-bold-card, #0f1622);
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+
+/* Sticky row number cell on rows */
+.results-table tbody td.td-num {
+  position: sticky;
+  left: 38px;
+  z-index: 6;
+  width: 44px;
+  min-width: 44px;
+  max-width: 44px;
+  text-align: center;
+  font-family: var(--pw-bold-font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--pw-bold-muted, #8b9bb4);
+  background: var(--pw-bold-card, #0f1622);
+  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 4px 0 10px -3px rgba(0, 0, 0, 0.45) !important;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+/* ── ROW HOVER WITH TEAL-TINTED WASH + LEFT ACCENT BAR ──────────────── */
+
+.results-table tbody tr:hover td {
+  background-color: #121c29 !important;
+  background-image: linear-gradient(
+    90deg,
+    rgba(52, 211, 153, 0.08) 0%,
+    rgba(52, 211, 153, 0.02) 28%,
+    transparent 75%
+  ) !important;
+  color: var(--pw-bold-ink, #f8fafc) !important;
+}
+
+/* Left accent bar on hover via inset shadow on the first cell */
+.results-table tbody tr:hover td.td-check,
+.results-table tbody tr:hover td:first-child {
+  box-shadow: inset 3px 0 0 0 var(--pw-bold-teal, #34d399) !important;
+  background-color: #121c29 !important;
+}
+
+.results-table tbody tr:hover td.td-num {
+  background-color: #121c29 !important;
+  color: var(--pw-bold-teal, #34d399) !important;
+}
+
+/* Selected row state */
+.results-table tbody tr:has(.proxy-select-box:checked) td {
+  background-color: rgba(52, 211, 153, 0.065) !important;
+}
+
+.results-table tbody tr:has(.proxy-select-box:checked) td.td-check,
+.results-table tbody tr:has(.proxy-select-box:checked) td:first-child {
+  box-shadow: inset 3px 0 0 0 var(--pw-bold-teal-dark, #10b981) !important;
+  background-color: #13222e !important;
+}
+
+.results-table tbody tr:has(.proxy-select-box:checked) td.td-num {
+  background-color: #13222e !important;
+  color: var(--pw-bold-teal, #34d399) !important;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   2. QUALITY & LATENCY BADGES (Tinted Pill Backgrounds with Dot Indicators)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── QUALITY SCORE BADGES ─────────────────────────────────────────────── */
+
+.score {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  min-width: 50px !important;
+  height: 22px !important;
+  padding: 0 8px !important;
+  border-radius: var(--pw-bold-radius-full, 9999px) !important;
+  font-family: var(--pw-bold-font-mono) !important;
+  font-size: 11px !important;
+  font-weight: 750 !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em !important;
+  box-sizing: border-box;
+}
+
+/* Glowing dot indicator via pseudo-element */
+.score::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* High Score (>= 75): Luminous Emerald Pill */
+.score.high {
+  background: rgba(52, 211, 153, 0.12) !important;
+  color: var(--pw-bold-teal, #34d399) !important;
+  border: 1px solid rgba(52, 211, 153, 0.32) !important;
+  box-shadow:
+    0 0 10px rgba(52, 211, 153, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+}
+
+.score.high::before {
+  background: var(--pw-bold-teal, #34d399);
+  box-shadow: 0 0 6px var(--pw-bold-teal, #34d399);
+}
+
+/* Medium Score (45-74): Amber Warning Pill */
+.score.med {
+  background: rgba(245, 158, 11, 0.12) !important;
+  color: #fbbf24 !important;
+  border: 1px solid rgba(245, 158, 11, 0.32) !important;
+  box-shadow:
+    0 0 10px rgba(245, 158, 11, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+.score.med::before {
+  background: #fbbf24;
+  box-shadow: 0 0 6px #fbbf24;
+}
+
+/* Low Score (< 45): Rose Danger Pill */
+.score.low {
+  background: rgba(244, 63, 94, 0.12) !important;
+  color: #fb7185 !important;
+  border: 1px solid rgba(244, 63, 94, 0.32) !important;
+  box-shadow:
+    0 0 10px rgba(244, 63, 94, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+.score.low::before {
+  background: #fb7185;
+  box-shadow: 0 0 6px #fb7185;
+}
+
+/* ── LATENCY CELLS (Tinted Pills with Dot Indicators) ─────────────────── */
+
+.latency-cell {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 2px 8px !important;
+  height: 22px !important;
+  border-radius: var(--pw-bold-radius-full, 9999px) !important;
+  font-family: var(--pw-bold-font-mono) !important;
+  font-size: 11px !important;
+  font-weight: 650 !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.latency-cell .lat-dot {
+  width: 5px !important;
+  height: 5px !important;
+  border-radius: 50% !important;
+  flex-shrink: 0;
+}
+
+/* Fast (< 250ms): Emerald Tint */
+.latency-cell.lat-fast,
+.latency-cell.lat-good {
+  background: rgba(52, 211, 153, 0.1) !important;
+  border: 1px solid rgba(52, 211, 153, 0.28) !important;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.1) !important;
+}
+
+.latency-cell.lat-fast .lat-dot,
+.latency-cell.lat-good .lat-dot {
+  background: var(--pw-bold-teal, #34d399) !important;
+  box-shadow: 0 0 6px var(--pw-bold-teal, #34d399) !important;
+}
+
+.latency-cell.lat-fast .lat-val,
+.latency-cell.lat-good .lat-val {
+  color: var(--pw-bold-teal, #34d399) !important;
+  font-weight: 750 !important;
+}
+
+/* Neutral (250-700ms): Slate/Soft Tint */
+.latency-cell.lat-neutral,
+.latency-cell.lat-warn {
+  background: rgba(203, 213, 225, 0.07) !important;
+  border: 1px solid rgba(203, 213, 225, 0.18) !important;
+}
+
+.latency-cell.lat-neutral .lat-dot,
+.latency-cell.lat-warn .lat-dot {
+  background: #94a3b8 !important;
+  box-shadow: 0 0 4px rgba(148, 163, 184, 0.4) !important;
+}
+
+.latency-cell.lat-neutral .lat-val,
+.latency-cell.lat-warn .lat-val {
+  color: #e2e8f0 !important;
+}
+
+/* Dim (> 700ms): Muted/Rose Tint */
+.latency-cell.lat-dim,
+.latency-cell.lat-bad {
+  background: rgba(244, 63, 94, 0.08) !important;
+  border: 1px solid rgba(244, 63, 94, 0.22) !important;
+}
+
+.latency-cell.lat-dim .lat-dot,
+.latency-cell.lat-bad .lat-dot {
+  background: #f87171 !important;
+  box-shadow: 0 0 4px rgba(248, 113, 113, 0.35) !important;
+}
+
+.latency-cell.lat-dim .lat-val,
+.latency-cell.lat-bad .lat-val {
+  color: #fca5a5 !important;
+}
+
+/* ── PROTOCOL TAGS & CELL POLISH ──────────────────────────────────────── */
+
+.proto-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--pw-bold-radius-xs, 4px);
+  font-family: var(--pw-bold-font-mono);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.proto-tag.proto-socks5 {
+  background: rgba(139, 92, 246, 0.14);
+  color: #c4b5fd;
+  border: 1px solid rgba(139, 92, 246, 0.3);
+}
+
+.proto-tag.proto-http,
+.proto-tag.proto-https {
+  background: rgba(6, 182, 212, 0.12);
+  color: #67e8f9;
+  border: 1px solid rgba(6, 182, 212, 0.28);
+}
+
+.proto-tag.proto-socks4 {
+  background: rgba(245, 158, 11, 0.12);
+  color: #fcd34d;
+  border: 1px solid rgba(245, 158, 11, 0.28);
+}
+
+.proxy-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.proxy-text {
+  font-family: var(--pw-bold-font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pw-bold-ink, #f8fafc);
+  letter-spacing: -0.01em;
+}
+
+.copy-proxy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  background: transparent;
+  border: none;
+  color: var(--pw-bold-muted, #8b9bb4);
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 120ms ease, color 120ms ease, transform 120ms ease;
+}
+
+.copy-proxy-btn:hover {
+  opacity: 1;
+  color: var(--pw-bold-teal, #34d399);
+  transform: scale(1.12);
+}
+
+/* Row Action Chips */
+.row-actions-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.row-actions-group .chip,
+.row-actions-group button.chip,
+.row-actions-group a.chip {
+  height: 24px !important;
+  padding: 0 7px !important;
+  font-size: 10.5px !important;
+  border-radius: var(--pw-bold-radius-sm, 6px) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: var(--pw-bold-muted, #8b9bb4) !important;
+  transition: all 140ms ease !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.row-actions-group .chip:hover {
+  background: rgba(52, 211, 153, 0.12) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+  color: var(--pw-bold-teal, #34d399) !important;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.16) !important;
+}
+
+.fav-btn.is-favorite {
+  color: #fbbf24 !important;
+  border-color: rgba(245, 158, 11, 0.4) !important;
+  background: rgba(245, 158, 11, 0.12) !important;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.2) !important;
+}
+
+.row-tg-btn {
+  background: rgba(14, 165, 233, 0.1) !important;
+  color: #38bdf8 !important;
+  border-color: rgba(14, 165, 233, 0.25) !important;
+}
+
+.row-tg-btn:hover {
+  background: rgba(14, 165, 233, 0.2) !important;
+  border-color: rgba(14, 165, 233, 0.45) !important;
+  color: #7dd3fc !important;
+}

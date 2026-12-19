@@ -1,0 +1,760 @@
+/* Numbered step circle: 24px centered badge */
+.compact-block-title .block-step-badge,
+.block-step-badge {
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  min-height: 24px !important;
+  max-width: 24px !important;
+  max-height: 24px !important;
+  border-radius: 50% !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-family: var(--font-mono, monospace) !important;
+  font-size: 11px !important;
+  font-weight: 850 !important;
+  line-height: 1 !important;
+  vertical-align: middle !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* Step 1 Right Controls (.targets-header-actions) */
+.targets-header-actions {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  height: var(--pw-btn-h-sm, 28px) !important;
+}
+
+.targets-header-actions .condition-badge,
+.targets-header-actions .preset-select,
+.targets-header-actions #target-preset,
+.targets-header-actions .add-target-btn,
+.targets-header-actions #add-target {
+  height: var(--pw-btn-h-sm, 28px) !important;
+  min-height: var(--pw-btn-h-sm, 28px) !important;
+  max-height: var(--pw-btn-h-sm, 28px) !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: var(--pw-btn-font-sm, 11.5px) !important;
+  line-height: 1 !important;
+  vertical-align: middle !important;
+  border-radius: var(--pw-btn-radius-sm, 6px) !important;
+}
+
+.targets-header-actions .add-target-btn span,
+.targets-header-actions .add-target-btn .btn-plus {
+  display: inline-flex !important;
+  align-items: center !important;
+  line-height: 1 !important;
+}
+
+/* Step 2 Right Controls (.presets-segmented-wrapper) */
+.presets-segmented-wrapper {
+  display: inline-flex !important;
+  align-items: center !important;
+  margin: 0 !important;
+  height: var(--pw-btn-h-sm, 28px) !important;
+}
+
+.compact-block-title .segmented-control {
+  height: var(--pw-btn-h-sm, 28px) !important;
+  min-height: var(--pw-btn-h-sm, 28px) !important;
+  max-height: var(--pw-btn-h-sm, 28px) !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 2px !important;
+  border-radius: var(--pw-btn-radius-sm, 6px) !important;
+}
+
+.compact-block-title .segmented-btn {
+  height: 22px !important;
+  min-height: 22px !important;
+  max-height: 22px !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 8px !important;
+  font-size: 11px !important;
+  line-height: 1 !important;
+  border-radius: 4px !important;
+}
+
+/* Step 3 Right Controls (.watch-keep-fresh-wrap) — FIX OVERFLOW BUG */
+.watch-keep-fresh-wrap {
+  display: inline-flex !important;
+  align-items: center !important;
+  height: var(--pw-btn-h-sm, 28px) !important;
+}
+
+.watch-keep-fresh-label {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 8px !important;
+  height: var(--pw-btn-h-sm, 28px) !important;
+  margin: 0 !important;
+}
+
+.watch-keep-fresh-label > span {
+  display: inline-flex !important;
+  align-items: center !important;
+  line-height: 1 !important;
+  font-size: 10px !important;
+  font-weight: 750 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  color: var(--pw-hunt-muted, #8b9bb4) !important;
+}
+
+.watch-unit-wrap {
+  width: 90px !important;
+  height: var(--pw-btn-h-sm, 28px) !important;
+  min-height: var(--pw-btn-h-sm, 28px) !important;
+  max-height: var(--pw-btn-h-sm, 28px) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  position: relative !important;
+  box-sizing: border-box !important;
+}
+
+/* OVERRIDE 34px input to 28px so it sits inside 28px container without clipping */
+.watch-unit-wrap input,
+#step-identity-card .watch-unit-wrap input {
+  height: var(--pw-btn-h-sm, 28px) !important;
+  min-height: var(--pw-btn-h-sm, 28px) !important;
+  max-height: var(--pw-btn-h-sm, 28px) !important;
+  line-height: 26px !important;
+  box-sizing: border-box !important;
+  font-size: var(--pw-btn-font-sm, 11.5px) !important;
+  padding: 0 34px 0 8px !important;
+  border-radius: var(--pw-btn-radius-sm, 6px) !important;
+}
+
+.watch-unit-wrap .unit-badge {
+  position: absolute !important;
+  right: 6px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  line-height: 1 !important;
+  margin: 0 !important;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SURFACE 3: THE MONITOR CARD (Gauge Centering, Stat Tiles Equal Heights, Labels Aligned)
+   - Pixel-perfect center alignment of radial gauge & concentric SVG rings
+   - Centering of percentage & progress caption within circular boundary
+   - Stat tiles (.metric-card) stretched to equal height with aligned labels
+   - Aligned metric numbers and action buttons
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* 3a. Radial Gauge Centering */
+.radial-gauge-container {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  width: 100% !important;
+  margin: 8px auto 12px auto !important;
+  padding: 6px 0 !important;
+  position: relative !important;
+  box-sizing: border-box !important;
+}
+
+.radial-gauge-wrap {
+  width: 120px !important;
+  height: 120px !important;
+  min-width: 120px !important;
+  min-height: 120px !important;
+  margin: 0 auto !important;
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  flex-shrink: 0 !important;
+}
+
+.radial-gauge-svg {
+  width: 120px !important;
+  height: 120px !important;
+  display: block !important;
+  margin: 0 auto !important;
+  position: relative !important;
+  z-index: 2 !important;
+}
+
+/* Inner content center locked */
+.gauge-center-content {
+  position: absolute !important;
+  inset: 0 !important;
+  margin: auto !important;
+  width: 96px !important;
+  height: 96px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: center !important;
+  text-align: center !important;
+  box-sizing: border-box !important;
+  pointer-events: none !important;
+  z-index: 3 !important;
+}
+
+.gauge-percent,
+#gauge-percent {
+  font-family: var(--pw-bold-font-mono, monospace) !important;
+  font-size: 22px !important;
+  font-weight: 850 !important;
+  color: var(--pw-hunt-ink, #f8fafc) !important;
+  line-height: 1.05 !important;
+  text-align: center !important;
+  display: block !important;
+  width: 100% !important;
+  margin: 0 !important;
+}
+
+.gauge-caption,
+#gauge-caption {
+  font-size: 9px !important;
+  font-weight: 800 !important;
+  color: var(--pw-hunt-teal-bright, #34d399) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+  line-height: 1.2 !important;
+  text-align: center !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: 90px !important;
+  margin: 4px auto 0 auto !important;
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+}
+
+/* 3b. Stat Tiles: Equal Heights & Aligned Labels */
+.metrics.metrics-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin-bottom: 12px !important;
+  align-items: stretch !important;
+}
+
+.metric-card {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  min-height: 76px !important;
+  height: 100% !important;
+  padding: 10px 12px !important;
+  box-sizing: border-box !important;
+  background: var(--pw-hunt-bg-surface, #131a26) !important;
+  border: 1px solid var(--pw-hunt-border, rgba(255, 255, 255, 0.08)) !important;
+  border-radius: var(--pw-btn-radius-md, 8px) !important;
+}
+
+.metric-header {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-height: 28px !important;
+  width: 100% !important;
+}
+
+.metric-icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  min-height: 26px !important;
+  border-radius: var(--pw-btn-radius-sm, 6px) !important;
+  font-size: 13px !important;
+  line-height: 1 !important;
+  flex-shrink: 0 !important;
+}
+
+.metric-header small {
+  display: flex !important;
+  align-items: center !important;
+  flex: 1 1 auto !important;
+  margin: 0 !important;
+  font-size: 10px !important;
+  font-weight: 750 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  color: var(--pw-hunt-muted, #8b9bb4) !important;
+  line-height: 1.25 !important;
+}
+
+.metric-value,
+#speed.metric-value,
+#eta.metric-value {
+  display: block !important;
+  margin-top: auto !important;
+  font-family: var(--font-mono, monospace) !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  line-height: 1.1 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--pw-hunt-ink, #f8fafc) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* Secondary Actions Row in Monitor: #resume & #stop aligned */
+.secondary-btn-row {
+  display: flex !important;
+  gap: 8px !important;
+  margin-bottom: 8px !important;
+  align-items: center !important;
+}
+
+.secondary-btn-row .button,
+#resume.ghost-btn,
+#stop.mission-btn-stop {
+  flex: 1 1 0 !important;
+  height: var(--pw-btn-h-md, 34px) !important;
+  min-height: var(--pw-btn-h-md, 34px) !important;
+  max-height: var(--pw-btn-h-md, 34px) !important;
+  line-height: 1 !important;
+  border-radius: var(--pw-btn-radius-md, 8px) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+}
+
+/* Recheck Row in Monitor: Equal 28px buttons */
+.recheck-actions-row {
+  display: flex !important;
+  gap: 8px !important;
+  align-items: center !important;
+}
+
+.recheck-actions-row .recheck-btn {
+  flex: 1 1 0 !important;
+  height: var(--pw-btn-h-sm, 28px) !important;
+  min-height: var(--pw-btn-h-sm, 28px) !important;
+  max-height: var(--pw-btn-h-sm, 28px) !important;
+  line-height: 1 !important;
+  padding: var(--pw-btn-pad-sm, 0 10px) !important;
+  border-radius: var(--pw-btn-radius-sm, 6px) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  font-size: var(--pw-btn-font-sm, 11.5px) !important;
+  box-sizing: border-box !important;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SURFACE 4: FIELD CARDS IN "HOW TO CHECK" (Parameters & Filters)
+   - Captions aligned on one baseline across all grid columns
+   - Strict 34px equal input heights (override inline 32px on #countries-box)
+   - Unit badges centered vertically on the exact same axis
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Grid rhythm */
+.clean-field-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px 14px !important;
+  align-items: start !important;
+}
+
+/* Field label / wrapper column layout */
+.clean-field-grid label,
+.clean-field-grid .country-field-wrapper {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  margin-bottom: 0 !important;
+  min-width: 0 !important;
+}
+
+/* 4a. Captions: Fixed 20px height & bottom-aligned to lock input baselines */
+.clean-field-grid label > span,
+.clean-field-grid .field-label-with-count,
+#step-params-card label > span {
+  display: flex !important;
+  align-items: flex-end !important;
+  height: 20px !important;
+  min-height: 20px !important;
+  max-height: 20px !important;
+  margin: 0 0 6px 0 !important;
+  padding: 0 !important;
+  font-size: 10px !important;
+  font-weight: 750 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  color: var(--pw-hunt-muted, #8b9bb4) !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  box-sizing: border-box !important;
+}
+
+/* Override inline styles on Countries label */
+.clean-field-grid .field-label-with-count span {
+  font-size: 10px !important;
+  font-weight: 750 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  color: var(--pw-hunt-muted, #8b9bb4) !important;
+  line-height: 1.2 !important;
+}
+
+/* 4b. Strict 34px Equal Input Heights */
+.clean-field-grid input,
+.clean-field-grid select,
+.clean-field-grid .country-input-box,
+.input-unit-wrap input,
+.select-unit-wrap select,
+#countries-box.country-input-box {
+  height: var(--pw-btn-h-md, 34px) !important;
+  min-height: var(--pw-btn-h-md, 34px) !important;
+  max-height: var(--pw-btn-h-md, 34px) !important;
+  line-height: 32px !important;
+  box-sizing: border-box !important;
+  font-size: var(--pw-btn-font-md, 12.5px) !important;
+  border-radius: var(--pw-btn-radius-sm, 6px) !important;
+  background-color: var(--pw-hunt-bg-surface, #131a26) !important;
+  border: 1px solid var(--pw-hunt-border, rgba(255, 255, 255, 0.08)) !important;
+  color: var(--pw-hunt-ink, #f8fafc) !important;
+  width: 100% !important;
+}
+
+/* Select inputs: arrow offset and no text clipping */
+.clean-field-grid select,
+.select-unit-wrap select {
+  padding: 0 28px 0 10px !important;
+  cursor: pointer !important;
+}
+
+/* Country input box internal vertical alignment */
+.clean-field-grid .country-input-box,
+#countries-box.country-input-box {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 0 8px !important;
+}
+
+.country-input-box .country-typeahead-input {
+  height: 100% !important;
+  line-height: 32px !important;
+  border: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  font-size: var(--pw-btn-font-md, 12.5px) !important;
+}
+
+.country-input-box .country-input-actions {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  height: 100% !important;
+}
+
+/* 4c. Unit Badges: Centered on input axis */
+.input-unit-wrap,
+.select-unit-wrap {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  width: 100% !important;
+}
+
+.input-unit-wrap input {
+  padding-right: 56px !important;
+}
+
+.input-unit-wrap .unit-badge {
+  position: absolute !important;
+  right: 8px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  height: 20px !important;
+  min-height: 20px !important;
+  max-height: 20px !important;
+  line-height: 18px !important;
+  padding: 0 6px !important;
+  background: var(--pw-hunt-bg-card, #0f1622) !important;
+  border: 1px solid var(--pw-hunt-border, rgba(255, 255, 255, 0.12)) !important;
+  border-radius: 4px !important;
+  font-family: var(--font-mono, monospace) !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  color: var(--pw-hunt-muted, #8b9bb4) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  pointer-events: none !important;
+  box-sizing: border-box !important;
+  white-space: nowrap !important;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SURFACE 5: GATEWAY CONNECTION-PATH CARDS
+   - Number circles (24px) strictly aligned side-by-side with titles on Row 1
+   - Equal card padding (14px uniform on all 4 sides)
+   - Consistent card heights in 5-step grid row
+   - Connecting hairline aligned with header center axis
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+#connect-card.card {
+  padding: 16px !important;
+  box-sizing: border-box !important;
+}
+
+.connect-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  min-height: 28px !important;
+  margin-bottom: 12px !important;
+}
+
+@media (min-width: 901px) {
+  /* 5-Column Grid on Desktop */
+  .connect-steps {
+    list-style: none !important;
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+    margin: 12px 0 0 0 !important;
+    padding: 0 !important;
+    position: relative !important;
+    align-items: stretch !important;
+    counter-reset: connect-step-idx;
+  }
+
+  /* Each step card: Equal 14px padding, grid layout for circle + title on row 1 */
+  .connect-step {
+    counter-increment: connect-step-idx;
+    display: grid !important;
+    grid-template-columns: 24px 1fr !important;
+    grid-template-rows: 24px auto 1fr auto !important;
+    column-gap: 10px !important;
+    row-gap: 8px !important;
+    align-items: center !important;
+    padding: 14px !important;
+    box-sizing: border-box !important;
+    height: 100% !important;
+    background: var(--pw-hunt-bg-surface, #131a26) !important;
+    border: 1px solid var(--pw-hunt-border, rgba(255, 255, 255, 0.08)) !important;
+    border-radius: var(--pw-btn-radius-md, 8px) !important;
+    position: relative !important;
+  }
+
+  /* Number circle: Column 1, Row 1 */
+  .connect-step::before {
+    content: counter(connect-step-idx) !important;
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    position: static !important;
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px !important;
+    min-height: 24px !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-family: var(--font-mono, monospace) !important;
+    font-size: 11px !important;
+    font-weight: 850 !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    align-self: center !important;
+  }
+
+  /* Step Title: Column 2, Row 1 (strictly aligned with circle) */
+  .connect-step-title {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    display: flex !important;
+    align-items: center !important;
+    height: 24px !important;
+    min-height: 24px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    color: var(--pw-hunt-teal-bright, #34d399) !important;
+    align-self: center !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  /* Content elements span full card width below title row */
+  .connect-step-value,
+  .connect-step-note,
+  .connect-step .endpoint-specs,
+  .connect-step button,
+  .connect-step #connect-disconnect {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .connect-step-value {
+    font-size: 11.5px !important;
+    line-height: 1.4 !important;
+    color: var(--pw-hunt-ink, #f8fafc) !important;
+  }
+
+  .connect-step-note {
+    font-size: 10px !important;
+    line-height: 1.3 !important;
+    color: var(--pw-hunt-faint, #64748b) !important;
+  }
+
+  .connect-step .endpoint-specs {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+    font-size: 11px !important;
+    padding: 6px 8px !important;
+    background: var(--pw-hunt-bg-card, #0f1622) !important;
+    border-radius: var(--pw-btn-radius-sm, 6px) !important;
+    border: 1px solid var(--pw-hunt-border, rgba(255, 255, 255, 0.06)) !important;
+  }
+
+  .connect-step #connect-disconnect {
+    margin-top: auto !important;
+  }
+
+  /* Connecting hairline between cards at circle center height (14px pad + 12px half-circle = 26px) */
+  .connect-step:not(:last-child)::after {
+    content: "" !important;
+    position: absolute !important;
+    top: 25px !important;
+    right: -15px !important;
+    width: 14px !important;
+    height: 2px !important;
+    background: linear-gradient(90deg, rgba(52, 211, 153, 0.45), rgba(52, 211, 153, 0.15)) !important;
+    border: none !important;
+    z-index: 2 !important;
+    pointer-events: none !important;
+  }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SURFACE 6: UNIVERSAL BUTTON SCALE (28px / 34px / 40px)
+   - Consistent height scale:
+       • Tier 1 (Small):  28px height, 0 10px padding, 6px border-radius
+       • Tier 2 (Medium): 34px height, 0 14px padding, 8px border-radius
+       • Tier 3 (Large):  40px height, 0 18px padding, 10px border-radius
+   - Universal vertical centering of button contents (inline-flex, line-height: 1)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Universal button reset for alignment & centering */
+.button,
+button.button,
+a.button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  text-decoration: none !important;
+  vertical-align: middle !important;
+}
+
+/* 6a. TIER 1: SMALL BUTTONS & CHIPS (28px) */
+.button.chip,
+.chip,
+.button.compact,
+.button.mini,
+.add-target-btn,
+#add-target,
+.catalog-actions .button.chip,
+.row-actions-group .chip,
+.row-actions-group button.chip,
+.row-actions-group a.chip,
+.recheck-btn,
+.filter-chip,
+.download-chip,
+.country-action-clear-btn,
+.region-chip {
+  height: var(--pw-btn-h-sm, 28px) !important;
+  min-height: var(--pw-btn-h-sm, 28px) !important;
+  max-height: var(--pw-btn-h-sm, 28px) !important;
+  padding: var(--pw-btn-pad-sm, 0 10px) !important;
+  border-radius: var(--pw-btn-radius-sm, 6px) !important;
+  font-size: var(--pw-btn-font-sm, 11.5px) !important;
+  line-height: 1 !important;
+  box-sizing: border-box !important;
+}
+
+/* 6b. TIER 2: MEDIUM / STANDARD BUTTONS (34px) */
+.button:not(.chip):not(.mini):not(.compact):not(.large):not(.mission-btn-start),
+.view-tools .button,
+.view-tools #save-view,
+.view-tools #delete-view,
+.view-tools #columns-toggle,
+.view-tools #open-matrix,
+.view-tools #refresh-results,
+.secondary-btn-row .button,
+#resume.ghost-btn,
+#stop.mission-btn-stop,
+.country-done-btn,
+#connect-disconnect {
+  height: var(--pw-btn-h-md, 34px) !important;
+  min-height: var(--pw-btn-h-md, 34px) !important;
+  max-height: var(--pw-btn-h-md, 34px) !important;
+  padding: var(--pw-btn-pad-md, 0 14px) !important;
+  border-radius: var(--pw-btn-radius-md, 8px) !important;
+  font-size: var(--pw-btn-font-md, 12.5px) !important;
+  line-height: 1 !important;
+  box-sizing: border-box !important;
+}
+
+/* 6c. TIER 3: LARGE / HERO BUTTONS (40px) */
+.button.large,
+#start.mission-btn-start,
+.mission-btn-start,
+.button.primary.full,
+.hero-cta-btn {
+  height: var(--pw-btn-h-lg, 40px) !important;
+  min-height: var(--pw-btn-h-lg, 40px) !important;
+  max-height: var(--pw-btn-h-lg, 40px) !important;
+  padding: var(--pw-btn-pad-lg, 0 18px) !important;
+  border-radius: var(--pw-btn-radius-lg, 10px) !important;
+  font-size: var(--pw-btn-font-lg, 13.5px) !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  box-sizing: border-box !important;
+}
+
+/* Internal icon alignment inside all buttons */
+.button svg,
+.button .btn-icon,
+.button .arrow-icon,
+.button .btn-plus,
+.button .recheck-btn-icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  vertical-align: middle !important;
+  flex-shrink: 0 !important;
+}

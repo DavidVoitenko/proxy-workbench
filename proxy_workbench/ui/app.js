@@ -17417,7 +17417,7 @@ function addTarget(target={}) {
     <div class="target-main-row">
       <span class="target-icon" title="${esc(target.name || 'Service')}">${sIcon}</span>
       <input data-field="name" class="target-name-input" ${attr('aria-label', 'target.name')} ${attr('placeholder', 'target.name')} value="${esc(target.name || t('target.defaultName'))}" title="${esc(t('target.name'))}">
-      
+
       <div class="target-url-group">
         <select data-field="protocol" class="target-proto-select" title="${esc(t('target.protocol'))}" aria-label="${esc(t('target.protocol'))}">
           <option value="https://"${proto === 'https://' ? ' selected' : ''}>https://</option>

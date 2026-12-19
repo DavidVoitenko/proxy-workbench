@@ -1,0 +1,661 @@
+    <!-- Page: Scan Dashboard (Dense 1-Screen Dashboard) -->
+    <section class="page active" id="page-scan">
+      <button type="button" class="button light" id="jobs-review-paused" aria-controls="jobs-card" hidden></button>
+      <div class="page-heading">
+        <div class="page-heading-info">
+          <div class="eyebrow" data-i18n="scan.eyebrow">FIND. CHECK. SAVE.</div>
+          <h1 data-i18n="scan.title">Proxies for your tasks</h1>
+          <p data-i18n="scan.lead">One or more services. The result is proxies that work with every one of them.</p>
+        </div>
+        <button class="button light save-settings-btn" id="save-settings" title="Save current settings to local store">
+          <span class="save-icon">💾</span>
+          <span data-i18n="common.saveSettings">Save settings</span>
+        </button>
+      </div>
+
+      <div id="eco-mode"></div>
+      <details class="advanced-accordion" id="quick-start" hidden>
+        <summary id="quick-heading">Quick start</summary>
+        <form id="quick-form">
+          <div class="field-grid">
+            <label><span id="quick-purpose">What do you need?</span>
+              <select id="quick-goal" aria-describedby="quick-hint" required>
+                <option value="">—</option>
+                <option value="telegram" data-i18n="scenario.telegram">Telegram web page</option>
+                <option value="youtube">YouTube</option>
+                <option value="extract" id="quick-extract">Web scraping</option>
+                <option value="site" id="quick-site">My website</option>
+                <option value="custom" data-i18n="target.url">URL to check</option>
+              </select>
+            </label>
+            <label><span data-i18n="geo.countries">Countries</span>
+              <input id="quick-countries" type="text" maxlength="1000" placeholder="DE, NL" autocomplete="off">
+            </label>
+            <label><span data-i18n="want.label">Stop after</span>
+              <input id="quick-count" type="number" min="1" max="1000" value="20" required>
+            </label>
+          </div>
+          <label id="quick-address" hidden><span data-i18n="target.url">URL to check</span>
+            <input id="quick-url" aria-describedby="quick-hint" type="url" autocomplete="off" spellcheck="false" maxlength="2048">
+          </label>
+          <p class="hint" id="quick-hint"></p>
+          <label class="check-label"><input type="checkbox" id="quick-all"><span id="quick-all-label">Use all enabled sources</span></label>
+          <div class="button-row">
+            <button type="submit" class="button primary" id="quick-run" aria-controls="quick-output" data-i18n="monitor.start" disabled>Find and check</button>
+            <button type="button" class="button light" id="quick-customize">Configure in Scan</button>
+            <button type="button" class="button danger" id="quick-stop" data-i18n="monitor.stop" hidden>Stop</button>
+          </div>
+        </form>
+        <p id="quick-status" class="hint" role="status" aria-atomic="true" tabindex="-1"></p>
+        <div id="quick-output" hidden>
+          <textarea id="quick-list" rows="5" readonly spellcheck="false" aria-labelledby="quick-status"></textarea>
+          <div class="button-row">
+            <button type="button" class="button light" id="quick-copy" aria-describedby="quick-status" data-i18n="api.copy">Copy</button>
+            <button type="button" class="button light" id="quick-connect">Clash</button>
+            <button type="button" class="button light" id="quick-results" data-i18n="nav.results">Results</button>
+          </div>
+        </div>
+      </details>
+
+      <!-- Scenarios Bar: Compact 1-line horizontal quick selector -->
+      <section class="scenarios-container compact-scenarios-bar">
+        <div class="scenarios-header compact-header">
+          <span class="scenarios-title" data-i18n="scenario.title">One-Click Quick Scenarios</span>
+          <span class="scenarios-sub" data-i18n="scenario.subtitle">Preconfigured smart templates for popular workflows</span>
+        </div>
+        <div class="scenarios-grid one-line-grid card-stagger">
+          <div class="scenario-card" data-scenario="telegram" data-i18n-title="scenario.telegramHint" title="Checks that the public web page of the service answers through the proxy. Calls and the app protocol are not measured.">
+            <span class="scenario-icon">✈️</span>
+            <div class="scenario-meta">
+              <strong data-i18n="scenario.telegram">Telegram web page</strong>
+            </div>
+            <span class="scenario-tag">SOCKS5</span>
+          </div>
+
+          <div class="scenario-card" data-scenario="youtube" data-i18n-title="scenario.youtubeHint" title="Checks that the page answers and measures a separate download sample in Mbit/s. Video quality is not guaranteed by this number.">
+            <span class="scenario-icon">🎬</span>
+            <div class="scenario-meta">
+              <strong data-i18n="scenario.youtube">YouTube page + speed</strong>
+            </div>
+            <span class="scenario-tag">Mbit/s</span>
+          </div>
+
+          <div class="scenario-card" data-scenario="anon" data-i18n-title="scenario.anonHint" title="Screens the exit address with a judge and DNSBL zones and keeps only the rows you asked for.">
+            <span class="scenario-icon">🛡️</span>
+            <div class="scenario-meta">
+              <strong data-i18n="scenario.anon">Anonymity screening</strong>
+            </div>
+            <span class="scenario-tag">Elite</span>
+          </div>
+
+          <div class="scenario-card" data-scenario="scrape" data-i18n-title="scenario.scrapeHint" title="256 workers, 2s connect timeout, prefiltering for big lists. No anonymity judge and no speed test.">
+            <span class="scenario-icon">⚡</span>
+            <div class="scenario-meta">
+              <strong data-i18n="scenario.scrape">High-throughput sweep</strong>
+            </div>
+            <span class="scenario-tag">256 Thr</span>
+          </div>
+
+          <div class="scenario-card active" data-scenario="custom" data-i18n-title="scenario.customHint" title="Manual control over all check, identity and export parameters">
+            <span class="scenario-icon">⚙️</span>
+            <div class="scenario-meta">
+              <strong data-i18n="scenario.custom">Custom Pro</strong>
+            </div>
+            <span class="scenario-tag">Full</span>
+          </div>
+        </div>
+        <p class="scenarios-note" id="scenario-note"></p>
+      </section>
+
+      <!-- Workspace Grid: Dense 2-Column Split -->
+      <div class="workspace-grid">
+        <!-- Left Column: Unified Configuration Blocks -->
+        <div class="configuration compact-config-flow">
+
+          <!-- Block 1: Target Services -->
+          <section class="card compact-block" id="step-targets-card">
+            <div class="compact-block-title">
+              <h2>
+                <span class="block-step-badge">1</span>
+                <span data-i18n="targets.title">Which services to check</span>
+              </h2>
+              <div class="targets-header-actions">
+                <span class="badge condition-badge" data-i18n="targets.badge">Condition: all services</span>
+                <select id="target-preset" data-i18n-aria-label="presets.choose" class="preset-select" aria-label="Add popular service">
+                  <option value="" data-i18n="presets.choose">Add popular service…</option>
+                </select>
+                <button type="button" class="button primary chip add-target-btn" id="add-target">
+                  <span class="btn-plus">＋</span>
+                  <span data-i18n="targets.add">Add URL</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Target URLs list -->
+            <div id="targets"></div>
+
+            <!-- Quick service chips -->
+            <div class="quick-services-chips" id="quick-services-chips"></div>
+          </section>
+
+          <!-- Service catalog: versioned service definitions and ready sets -->
+          <section class="card catalog-card service-catalog-card" id="service-catalog">
+            <div class="card-title">
+              <div class="geo-title-wrap">
+                <span class="code-editor-badge">SERVICES</span>
+                <h2 data-i18n="svc.title">Service catalog</h2>
+              </div>
+              <div class="catalog-head-meta">
+                <span id="svc-revision" class="badge subtle">—</span>
+                <button type="button" class="button light chip" id="svc-toggle" aria-expanded="false" aria-controls="svc-body" data-i18n="svc.open">Open catalog</button>
+              </div>
+            </div>
+            <p class="hint" data-i18n="svc.lead">Every service names its id, version, maintainer, real probe and pass condition. A set is a rule over services: all, any, at least K, or only the required ones.</p>
+
+            <div id="svc-body" hidden>
+              <div class="catalog-section">
+                <h3 data-i18n="svc.sets">Sets</h3>
+                <p class="hint" data-i18n="svc.setsHint">Applying a set writes all of its fields, so nothing from the previous set stays behind.</p>
+                <div class="catalog-sets" id="svc-sets"></div>
+              </div>
+
+              <div class="catalog-filters">
+                <input id="svc-q" type="search" class="catalog-search" data-i18n-placeholder="svc.search" data-i18n-aria-label="svc.search" aria-label="Search" placeholder="Name, id or host" autocomplete="off">
+                <select id="svc-category" data-i18n-aria-label="svc.filterCategory" aria-label="filterCategory"><option value="" data-i18n="svc.filterCategory">Category</option></select>
+                <select id="svc-capability" data-i18n-aria-label="svc.filterCapability" aria-label="filterCapability"><option value="" data-i18n="svc.filterCapability">What it proves</option></select>
+              </div>
+
+              <div class="svc-selection" id="svc-selection">
+                <span class="svc-selected-count" id="svc-selected-count">0</span>
+                <span class="text-muted" id="svc-selected-cost"></span>
+                <button type="button" class="button primary chip" id="svc-apply" disabled data-i18n="svc.applySelection">Check the selection</button>
+                <button type="button" class="button light chip" id="svc-save-toggle" data-i18n="svc.saveOwn">Save my set</button>
+                <button type="button" class="button text chip" id="svc-clear" data-i18n="svc.clear">Clear</button>
+              </div>
+
+              <div class="svc-save hidden" id="svc-save-form">
+                <div class="field-grid">
+                  <label>
+                    <span data-i18n="svc.setId">Set id</span>
+                    <input id="svc-set-id" spellcheck="false" placeholder="my-set">
+                  </label>
+                  <label>
+                    <span data-i18n="svc.setTitle">Name</span>
+                    <input id="svc-set-title" maxlength="120" placeholder="My services">
+                  </label>
+                  <label>
+                    <span data-i18n="svc.rule">Rule</span>
+                    <select id="svc-rule"></select>
+                  </label>
+                  <label>
+                    <span data-i18n="svc.minPasses">At least K of the optional</span>
+                    <input id="svc-min-passes" type="number" min="0" max="20" value="1">
+                  </label>
+                </div>
+                <p class="hint" data-i18n="svc.saveHint">Your set keeps its own copy of every definition, so a catalog update cannot change it behind your back.</p>
+                <div class="button-row">
+                  <button type="button" class="button primary" id="svc-save-submit" data-i18n="svc.saveSubmit">Save the set</button>
+                </div>
+                <div class="catalog-preview" id="svc-save-result"></div>
+              </div>
+
+              <div class="svc-list" id="svc-list"><p class="hint" data-i18n="svc.loading">Loading the catalog…</p></div>
+              <div class="catalog-foot">
+                <span class="hint" id="svc-count"></span>
+              </div>
+              <div class="catalog-detail" id="svc-detail" hidden></div>
+            </div>
+          </section>
+
+          <!-- Block 2: Parameters and Filters -->
+          <section class="card compact-block" id="step-params-card">
+            <div class="compact-block-title">
+              <h2>
+                <span class="block-step-badge">2</span>
+                <span data-i18n="check.title">Parameters &amp; Filters</span>
+              </h2>
+              <div class="presets-segmented-wrapper">
+                <div class="segmented-control" role="group" aria-label="Presets">
+                  <div class="segmented-glider" aria-hidden="true"></div>
+                  <button type="button" class="button chip segmented-btn" data-preset="quick" data-i18n="preset.quick">⚡ Quick</button>
+                  <button type="button" class="button chip segmented-btn active" data-preset="balanced" data-i18n="preset.balanced">⚖️ Balanced</button>
+                  <button type="button" class="button chip segmented-btn" data-preset="thorough" data-i18n="preset.thorough">🔬 Thorough</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Clean, even grid of key parameters WITHOUT messy chip rows -->
+            <div class="clean-field-grid">
+              <label>
+                <span data-i18n="check.attempts">Attempts per service</span>
+                <div class="input-unit-wrap">
+                  <input type="number" id="attempts" min="1" max="100" value="3">
+                  <span class="unit-badge" data-i18n="unit.attempts">tries</span>
+                </div>
+              </label>
+
+              <label>
+                <span data-i18n="check.timeout">Request timeout</span>
+                <div class="input-unit-wrap">
+                  <input type="number" id="timeout" min="0.1" max="300" step="0.1" value="8">
+                  <span class="unit-badge" data-i18n="unit.sec">sec</span>
+                </div>
+              </label>
+
+              <label>
+                <span data-i18n="check.connectTimeout">Connect timeout</span>
+                <div class="input-unit-wrap">
+                  <input id="connect_timeout" type="number" min="0.1" max="60" step="0.1" value="4">
+                  <span class="unit-badge" data-i18n="unit.sec">sec</span>
+                </div>
+              </label>
+
+              <label>
+                <span data-i18n="check.workers">Threads (Workers)</span>
+                <div class="input-unit-wrap">
+                  <input id="workers" type="number" min="1" max="1000" value="128">
+                  <span class="unit-badge" data-i18n="unit.threads">threads</span>
+                </div>
+              </label>
+
+              <label>
+                <span data-i18n="filter.protocol">Protocol</span>
+                <div class="select-unit-wrap">
+                  <select id="protocol">
+                    <option value="all" data-i18n="filter.allProtocols">All protocols</option>
+                    <option value="http">HTTP</option>
+                    <option value="https">HTTPS</option>
+                    <option value="socks4">SOCKS4</option>
+                    <option value="socks5">SOCKS5</option>
+                  </select>
+                </div>
+              </label>
+
+              <label>
+                <span data-i18n="check.threshold">Success threshold</span>
+                <div class="select-unit-wrap">
+                  <select id="min_success">
+                    <option value="0.6666666666666666" data-i18n="threshold.twoThirds">At least ⅔ of attempts</option>
+                    <option value="1" data-i18n="threshold.all">All attempts (strict)</option>
+                    <option value="0" data-i18n="threshold.one">At least 1 per service</option>
+                  </select>
+                </div>
+              </label>
+
+              <label>
+                <span data-i18n="output.ranking">Ranking order</span>
+                <div class="select-unit-wrap">
+                  <select id="sort">
+                    <option value="recommended" data-i18n="sort.recommended">Recommended</option>
+                    <option value="quality" data-i18n="sort.quality">Quality: stability + speed</option>
+                    <option value="speed" data-i18n="sort.speed">Speed: fastest first</option>
+                    <option value="stability" data-i18n="sort.stability">Stability: lowest jitter first</option>
+                    <option value="uptime" data-i18n="sort.uptime">Uptime: passed most re-checks</option>
+                    <option value="bandwidth" data-i18n="sort.bandwidth">Bandwidth: most Mbit/s</option>
+                  </select>
+                </div>
+              </label>
+
+              <label>
+                <span data-i18n="anon.min">Min anonymity</span>
+                <div class="select-unit-wrap">
+                  <select id="min_anonymity">
+                    <option value="any" data-i18n="anon.any">Any level</option>
+                    <option value="anonymous" data-i18n="anon.minAnonymous">Anonymous or elite</option>
+                    <option value="elite" data-i18n="anon.minElite">Elite only</option>
+                  </select>
+                </div>
+              </label>
+
+              <div class="country-field-wrapper">
+                <div class="field-label-with-count scan-country-heading">
+                  <span class="scan-field-caption" data-i18n="geo.countries">Countries</span>
+                  <span class="country-badge-count hidden" id="countries-count-badge"></span>
+                </div>
+                <div class="smart-country-combobox" id="countries-combobox-wrap" data-target="countries">
+                  <input id="countries" class="country-native-input" type="hidden" spellcheck="false" autocomplete="off" placeholder="DE, NL, US">
+                  <div class="country-input-box scan-country-input" id="countries-box">
+                    <div class="country-chips-list" id="countries-chips"></div>
+                    <input type="text" class="country-typeahead-input" id="countries-typeahead" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="countries-dropdown" aria-label="Countries" data-i18n-aria-label="geo.countries" placeholder="DE, NL, US or select…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.inputPlaceholder">
+                    <div class="country-input-actions">
+                      <button type="button" class="country-clear-btn hidden" id="countries-clear-btn" data-i18n-aria-label="geo.clearAll" title="Clear all" aria-label="Clear all" data-i18n-title="geo.clearAll">✕</button>
+                      <button type="button" class="country-toggle-btn" id="countries-toggle-btn" aria-controls="countries-dropdown" aria-expanded="false" aria-haspopup="dialog" data-i18n-aria-label="geo.openDropdown" title="Open country list" aria-label="Open country list" data-i18n-title="geo.openDropdown">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Floating Dropdown Popover Menu -->
+                  <div class="country-dropdown hidden" id="countries-dropdown" aria-label="Select or type countries" data-i18n-aria-label="geo.selectTitle" role="dialog" aria-modal="false">
+                    <div class="country-dropdown-header">
+                      <div class="country-search-field">
+                        <span class="country-search-icon">🔍</span>
+                        <input type="search" class="country-search-input" id="countries-search" aria-label="Search country by name or ISO code" data-i18n-aria-label="geo.searchPlaceholder" placeholder="Search country by name or ISO code…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.searchPlaceholder">
+                        <button type="button" class="country-search-clear hidden" id="countries-search-clear" aria-label="Clear" data-i18n-aria-label="chip.clear">✕</button>
+                      </div>
+                      <div class="country-dropdown-stats">
+                        <span class="country-count-label" id="countries-stat-label">0</span>
+                        <button type="button" class="country-action-clear-btn" id="countries-action-clear" data-i18n="chip.clear">Clear</button>
+                      </div>
+                    </div>
+                    <div class="country-regions-bar">
+                      <span class="regions-label" data-i18n="geo.quickRegions">Quick regions:</span>
+                      <div class="regions-chips-list">
+                        <button type="button" class="region-chip" data-reg="top" data-i18n="geo.regionTop">⭐ Top 5</button>
+                        <button type="button" class="region-chip" data-reg="eu" data-i18n="geo.regionEu">🇪🇺 Europe</button>
+                        <button type="button" class="region-chip" data-reg="na" data-i18n="geo.regionNa">🇺🇸 N. America</button>
+                        <button type="button" class="region-chip" data-reg="asia" data-i18n="geo.regionAsia">🌏 Asia</button>
+                        <button type="button" class="region-chip" data-reg="cis" data-i18n="geo.regionCis">🌐 CIS</button>
+                      </div>
+                    </div>
+                    <div class="country-list-scroll" id="countries-list-scroll"></div>
+                    <div class="country-dropdown-footer">
+                      <button type="button" class="button light country-done-btn" id="countries-done-btn" data-i18n="common.close">Done</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Compact Advanced Accordion for Secondary Limits & URLs -->
+            <details class="advanced-accordion scan-advanced" id="check-advanced-accordion">
+              <summary class="advanced-accordion-summary scan-advanced-summary">
+                <div class="summary-title-wrap">
+                  <span class="summary-badge-icon">⚙</span>
+                  <span class="summary-heading" data-i18n="check.advanced">Advanced network, limits &amp; speeds</span>
+                </div>
+                <span class="accordion-arrow" aria-hidden="true"></span>
+              </summary>
+              <div class="accordion-content scan-advanced-fields">
+                <div class="clean-field-grid scan-clean-grid">
+                  <label>
+                    <span data-i18n="check.prefilter">Quick pre-check conns</span>
+                    <div class="input-unit-wrap">
+                      <input id="prefilter" type="number" min="0" max="5000" value="512">
+                      <span class="unit-badge" data-i18n="unit.conns">conns</span>
+                    </div>
+                  </label>
+                  <label>
+                    <span data-i18n="check.rate">Rate limit (req/sec)</span>
+                    <div class="input-unit-wrap">
+                      <input id="rate" type="number" min="0" max="10000" value="100">
+                      <span class="unit-badge">req/s</span>
+                    </div>
+                  </label>
+                  <label>
+                    <span data-i18n="check.maxBytes">Max response bytes</span>
+                    <div class="input-unit-wrap">
+                      <input id="max_bytes" type="number" min="1" max="100000000" value="1048576">
+                      <span class="unit-badge" data-i18n="unit.bytes">bytes</span>
+                    </div>
+                  </label>
+                  <label>
+                    <span data-i18n="results.top">Save limit (Top)</span>
+                    <div class="input-unit-wrap">
+                      <input type="number" id="top" min="0" value="0">
+                      <span class="unit-badge">0=all</span>
+                    </div>
+                  </label>
+                  <label>
+                    <span data-i18n="filter.maxLatency">Max latency, ms</span>
+                    <div class="input-unit-wrap">
+                      <input id="max_latency" type="number" min="0" max="600000" step="50" value="0">
+                      <span class="unit-badge">ms</span>
+                    </div>
+                  </label>
+                  <label>
+                    <span data-i18n="want.label">Stop after finding</span>
+                    <div class="input-unit-wrap">
+                      <input type="number" id="want" min="0" value="0">
+                      <span class="unit-badge">0=all</span>
+                    </div>
+                  </label>
+                </div>
+                <div class="scan-timeouts">
+                  <label>
+                    <span data-i18n="anon.judge">Anonymity judge URL</span>
+                    <input id="judge-url" type="url" spellcheck="false" placeholder="https://api.ipify.org?format=json">
+                  </label>
+                  <label>
+                    <span data-i18n="speed.url">Speed test URL (Mbit/s)</span>
+                    <input id="speedtest-url" type="url" spellcheck="false" aria-describedby="speedtest-budget" placeholder="https://speed.cloudflare.com/__down?bytes=5000000">
+                  </label>
+                  <label>
+                    <span data-i18n="speed.byteCap">Speed test limit per address, bytes</span>
+                    <input id="speedtest-bytes" type="number" min="10000" max="200000000" step="1" value="5000000" aria-describedby="speedtest-budget">
+                  </label>
+                  <label>
+                    <span data-i18n="speed.timeCap">Total speed test timeout, seconds (blank = automatic)</span>
+                    <input id="speedtest-timeout" type="number" min="0.1" max="600" step="any" aria-describedby="speedtest-budget">
+                  </label>
+                </div>
+                <p class="hint" id="speedtest-budget" role="status" aria-live="polite"></p>
+                <div class="scan-fail-options">
+                  <label class="toggle-switch-card fast-fail-banner scan-fast-fail">
+                    <div class="toggle-switch-wrap">
+                      <input type="checkbox" id="fail_fast" checked class="toggle-switch-input">
+                      <span class="toggle-switch-slider"></span>
+                    </div>
+                    <div class="toggle-switch-text">
+                      <span class="check-headline" data-i18n="check.failFast">Stop early when proxy cannot pass</span>
+                    </div>
+                  </label>
+                  <div class="hstack-8">
+                    <span id="request-profile-label" class="scan-field-caption" data-i18n="identity.profile">Profile:</span>
+                    <select id="request-profile" aria-labelledby="request-profile-label" class="scan-profile-picker">
+                      <option value="workbench" data-i18n="profile.workbench">Workbench profile</option>
+                      <option value="standard" data-i18n="profile.standard">Standard</option>
+                      <option value="minimal" data-i18n="profile.minimal">Minimal</option>
+                    </select>
+                    <span id="profile-summary" class="hidden">Workbench profile</span>
+                    <span id="profile-description" class="hidden">Neutral HTTP headers</span>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </section>
+
+          <!-- Block 3: Cleanliness, Denylist & Keep-Fresh Rotation -->
+          <section class="card compact-block" id="step-identity-card">
+            <div class="compact-block-title">
+              <h2>
+                <span class="block-step-badge">3</span>
+                <span data-i18n="identity.title">Cleanliness &amp; Rotation</span>
+              </h2>
+              <div class="watch-keep-fresh-wrap">
+                <label class="watch-keep-fresh-label">
+                  <span data-i18n="watch.label">Keep-Fresh:</span>
+                  <div class="input-unit-wrap watch-unit-wrap">
+                    <input id="watch" type="number" min="0" max="1440" step="5" value="0">
+                    <span class="unit-badge" data-i18n="unit.min">min</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div class="cleanliness-grid">
+              <!-- DNSBL Pane -->
+              <div class="clean-pane clean-pane-dnsbl" id="clean-pane-dnsbl">
+                <div class="clean-pane-header">
+                  <label class="check-label clean-pane-check" for="dnsbl-enabled">
+                    <input type="checkbox" id="dnsbl-enabled">
+                    <span data-i18n="identity.dnsbl">Check public DNSBLs</span>
+                  </label>
+                  <span class="line-count-badge" id="dnsbl-lines-count">0 lines</span>
+                </div>
+                <div id="dnsbl-fields" class="dnsbl-fields-wrap">
+                  <textarea id="dnsbl-zones" aria-label="DNSBL zones" data-i18n-aria-label="identity.zones" class="mono-textarea" rows="2" spellcheck="false" placeholder="zen.spamhaus.org&#10;bl.spamcop.net"></textarea>
+                  <div class="clean-sub-controls">
+                    <label class="dnsbl-timeout-label">
+                      <span data-i18n="identity.dnsblTimeout">Timeout:</span>
+                      <input id="reputation-timeout" type="number" min="0.1" max="30" step="0.1" value="2.5">
+                      <span class="sub-unit">s</span>
+                    </label>
+                    <label class="check-label strict-check-label" for="strict-clean">
+                      <input type="checkbox" id="strict-clean">
+                      <span data-i18n="identity.strict">Strict clean</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Local Denylist Pane -->
+              <div class="clean-pane clean-pane-local" id="clean-pane-denylist">
+                <div class="clean-pane-header">
+                  <label class="check-label clean-pane-check" for="local-denylist-enabled">
+                    <input type="checkbox" id="local-denylist-enabled" checked>
+                    <span data-i18n="identity.local">Local denylist</span>
+                  </label>
+                  <span class="line-count-badge" id="denylist-lines-count">0 lines</span>
+                </div>
+                <div class="denylist-fields-wrap">
+                  <textarea id="denylist" aria-label="Local denylist" data-i18n-aria-label="identity.local" aria-describedby="denylist-hint" class="mono-textarea" rows="2" spellcheck="false" placeholder="192.0.2.1&#10;198.51.100.0/24"></textarea>
+                  <small class="denylist-hint-text" id="denylist-hint" data-i18n="identity.localHint">IPs or CIDR blocks permanently excluded from tests and exports.</small>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- Right Column: Mission Control Pulse -->
+        <div class="monitor-column">
+          <section class="card monitor" data-phase="ready">
+            <div class="monitor-title">
+              <div class="monitor-heading-left">
+                <span class="radar-dot" aria-hidden="true"></span>
+                <span class="eyebrow" data-i18n="monitor.eyebrow">MISSION CONTROL</span>
+              </div>
+              <span id="phase" role="status" class="phase" data-phase="ready">Ready to start</span>
+            </div>
+
+            <!-- Radial Speedometer Gauge -->
+            <div class="radial-gauge-container">
+              <div class="radial-gauge-wrap">
+                <svg class="radial-gauge-svg" viewBox="0 0 120 120">
+                  <circle class="gauge-bg" cx="60" cy="60" r="50"></circle>
+                  <circle class="gauge-fill" id="radial-progress-fill" cx="60" cy="60" r="50"></circle>
+                </svg>
+                <div class="gauge-center-content">
+                  <span class="gauge-percent" id="gauge-percent">0.0%</span>
+                  <span class="gauge-caption" id="gauge-caption" data-i18n="monitor.gaugeTitle">PROGRESS</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="progress-number">
+              <b id="checked">0</b><span class="progress-separator">/</span><span id="candidates">0</span>
+            </div>
+
+            <div class="progress-track">
+              <div id="progress-bar"></div>
+            </div>
+
+            <div class="progress-meta">
+              <span id="progress-text">All collected addresses will be checked</span>
+              <b id="percent">0.0%</b>
+            </div>
+
+            <div class="metrics metrics-grid">
+              <div class="metric-card">
+                <div class="metric-header">
+                  <span class="metric-icon" aria-hidden="true">⚡</span>
+                  <small data-i18n="monitor.speed">Speed</small>
+                </div>
+                <strong id="speed" class="metric-value">—</strong>
+              </div>
+              <div class="metric-card">
+                <div class="metric-header">
+                  <span class="metric-icon" aria-hidden="true">⏱️</span>
+                  <small data-i18n="monitor.eta">Remaining</small>
+                </div>
+                <strong id="eta" class="metric-value">—</strong>
+              </div>
+            </div>
+
+            <div class="source-summary live-passed">
+              <div class="live-passed-info">
+                <span class="live-passed-icon" aria-hidden="true">🎯</span>
+                <span data-i18n="monitor.passed">Matching proxies</span>
+              </div>
+              <b id="live-passed">0</b>
+            </div>
+
+            <div class="source-summary sources-summary">
+              <span data-i18n="monitor.sources">Connected sources</span>
+              <b id="source-count">—</b>
+            </div>
+
+            <p id="job-detail" class="hint">Configure services and start the search.</p>
+
+            <button type="button" class="button light" id="open-check-plan" data-tool-destination data-i18n="plan.title">Review check settings</button>
+
+            <label class="check-label">
+              <input type="checkbox" id="check-as-collected" aria-describedby="check-as-collected-hint" checked>
+              <span data-i18n="workspace.overlap.start">Check addresses while collecting</span>
+            </label>
+            <p id="check-as-collected-hint" class="hint" data-i18n="workspace.overlap.hint">Find and check can start with saved addresses while the selected lists are still loading. To continue after a stop, run it again with the same settings. Continue checks only the database.</p>
+
+            <!-- Main Big Action Button -->
+            <button class="button primary full mission-btn-start" id="start">
+              <span data-i18n="monitor.start">Find and check</span> <span class="arrow-icon">↗</span>
+            </button>
+
+            <!-- Secondary Actions Row -->
+            <div class="button-row secondary-btn-row">
+              <button class="button light ghost-btn" id="resume" title="Check the remaining database addresses with current settings" data-i18n="monitor.resume" data-i18n-title="monitor.resumeTitle">Continue</button>
+              <button class="button danger mission-btn-stop" id="stop" disabled data-i18n="monitor.stop">Stop</button>
+            </div>
+
+            <!-- Balanced 2-Button Recheck Row (Never Blows Out) -->
+            <div class="recheck-actions-row">
+              <button type="button" class="button text recheck-btn" id="recheck-passing" data-i18n-title="monitor.recheckPassingTitle" title="Recheck only matching proxies">
+                <span class="recheck-btn-icon">⚡</span>
+                <span data-i18n="monitor.recheckPassingShort">Matching</span>
+              </button>
+              <button type="button" class="button text recheck-btn" id="recheck" data-i18n-title="monitor.recheckTitle" title="Recheck all database addresses">
+                <span class="recheck-btn-icon">↺</span>
+                <span data-i18n="monitor.recheckShort">Database</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Live Inspection Stream Ticker (3-4 lines) -->
+          <section class="card live-ticker-card">
+            <div class="live-ticker-header">
+              <div class="ticker-title-left">
+                <span class="ticker-live-dot"></span>
+                <strong data-i18n="monitor.liveStream">Live Inspection Stream</strong>
+              </div>
+              <span class="ticker-idle-badge" id="ticker-status-badge">READY</span>
+            </div>
+            <span class="live-feed-source" id="live-feed-source"></span>
+            <div class="live-ticker-stream" id="live-ticker-list">
+              <div class="ticker-empty" data-i18n="monitor.liveStreamIdle">Checked proxies appear here in real time.</div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Collapsible Terminal Log below Workspace -->
+      <details class="card logs mac-terminal-card" open>
+        <summary data-i18n="log.title">Execution log</summary>
+        <div class="mac-terminal">
+          <div class="mac-terminal-bar">
+            <div class="mac-terminal-dots">
+              <span class="mac-dot mac-dot-close" title="Close"></span>
+              <span class="mac-dot mac-dot-minimize" title="Minimize"></span>
+              <span class="mac-dot mac-dot-zoom" title="Zoom"></span>
+            </div>
+            <div class="mac-terminal-title" data-i18n="log.terminalTitle">mission-control — log</div>
+            <div class="mac-terminal-height-toggle" role="group" aria-label="Terminal height">
+              <button type="button" class="term-height-btn" data-height="120" title="Compact (120px)">120</button>
+              <button type="button" class="term-height-btn active" data-height="240" title="Normal (240px)">240</button>
+              <button type="button" class="term-height-btn" data-height="450" title="Expanded (450px)">450</button>
+            </div>
+            <div class="mac-terminal-badge"><span class="terminal-live-dot"></span>LIVE</div>
+          </div>
+          <pre id="log">Check progress will appear here.</pre>
+        </div>
+      </details>
+    </section>

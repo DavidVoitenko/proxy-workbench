@@ -4,3 +4,13 @@
 *.py text eol=lf
 *.bat text eol=crlf
 *.png binary
+frontend/**/*.js text eol=lf
+frontend/**/*.mjs text eol=lf
+frontend/**/*.html text eol=lf
+frontend/**/*.css text eol=lf
+proxy_workbench/ui/index.html text eol=lf linguist-generated=true
+proxy_workbench/ui/style.css text eol=lf linguist-generated=true
+proxy_workbench/ui/app.js text eol=lf linguist-generated=true
+proxy_workbench/ui/personal.js text eol=lf linguist-generated=true
+proxy_workbench/ui/providers.js text eol=lf linguist-generated=true
+proxy_workbench/ui/vpn-preview.js text eol=lf linguist-generated=true

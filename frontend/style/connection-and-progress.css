@@ -1,0 +1,765 @@
+/* The Expanding Ripple Ring */
+.terminal-live-dot::after,
+.ticker-live-dot::after,
+.live-badge-dot::after,
+.live-badge .dot::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  border: 1px solid var(--pw-acc-teal, #34d399);
+  pointer-events: none;
+  animation: pw-liveRingRipple 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: transform, opacity;
+}
+
+/* Live Badge Shell (.mac-terminal-badge & .live-badge) */
+.mac-terminal-badge,
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full, 9999px);
+  background: linear-gradient(
+    135deg,
+    var(--pw-acc-glow-subtle, rgba(52, 211, 153, 0.08)) 0%,
+    rgba(16, 185, 129, 0.04) 100%
+  );
+  border: 1px solid var(--pw-acc-border, rgba(52, 211, 153, 0.24));
+  color: var(--pw-acc-teal, #34d399);
+  font-family: var(--font-mono, ui-monospace, "SF Mono", monospace);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow:
+    0 0 10px var(--pw-acc-glow-subtle, rgba(52, 211, 153, 0.08)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition:
+    border-color var(--dur-fast, 120ms) ease,
+    box-shadow var(--dur-fast, 120ms) ease,
+    transform var(--dur-fast, 120ms) var(--pw-spring-ease);
+}
+
+.mac-terminal-badge:hover,
+.live-badge:hover {
+  border-color: rgba(52, 211, 153, 0.45);
+  box-shadow:
+    0 0 14px var(--pw-acc-glow-focus, rgba(52, 211, 153, 0.18)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+
+/* ==========================================================================
+   5. CONNECTION-PATH STEP NUMBERS (Teal Gradient Circle + Dashed Ring Spin)
+   ========================================================================== */
+
+@keyframes pw-dashedRingSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Reset counter on connection path parent */
+.connect-steps {
+  counter-reset: connect-step-idx;
+}
+
+/* Step item card foundation */
+.connect-step {
+  counter-increment: connect-step-idx;
+  position: relative;
+  padding-right: 38px; /* Safe clearance for corner step badge */
+  transition:
+    transform var(--dur-med, 220ms) var(--pw-spring-ease),
+    border-color var(--dur-med, 220ms) ease,
+    box-shadow var(--dur-med, 220ms) var(--pw-spring-ease);
+}
+
+.connect-step:hover {
+  border-color: var(--pw-acc-border, rgba(52, 211, 153, 0.24));
+  box-shadow:
+    0 4px 20px rgba(0, 0, 0, 0.45),
+    0 0 0 1px var(--pw-acc-glow-subtle, rgba(52, 211, 153, 0.08));
+}
+
+/* Inner teal gradient circle: Generated via CSS counter on .connect-step::before */
+.connect-step::before {
+  content: counter(connect-step-idx);
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono, ui-monospace, "SF Mono", monospace);
+  font-size: 11px;
+  font-weight: 750;
+  color: var(--pw-acc-teal, #34d399);
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgba(52, 211, 153, 0.22) 0%,
+    rgba(16, 185, 129, 0.10) 80%
+  );
+  border: 1px solid var(--pw-acc-border, rgba(52, 211, 153, 0.24));
+  box-shadow:
+    0 0 8px var(--pw-acc-glow-subtle, rgba(52, 211, 153, 0.08)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  box-sizing: border-box;
+  z-index: 1;
+}
+
+/* Outer dashed ring on ::after */
+.connect-step::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(52, 211, 153, 0.32);
+  box-sizing: border-box;
+  pointer-events: none;
+  transform-origin: center;
+  transition:
+    border-color var(--dur-med, 220ms) ease,
+    box-shadow var(--dur-med, 220ms) ease;
+  z-index: 2;
+}
+
+/* Hover: dashed ring smoothly spins continuously */
+.connect-step:hover::after {
+  border-color: var(--pw-acc-teal, #34d399);
+  box-shadow: 0 0 10px var(--pw-acc-glow-focus, rgba(52, 211, 153, 0.18));
+  animation: pw-dashedRingSpin 4s linear infinite;
+}
+
+/* Direct standalone class for explicit wiring: .connect-step-num */
+.connect-step-num {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-family: var(--font-mono, ui-monospace, "SF Mono", monospace);
+  font-size: 11px;
+  font-weight: 750;
+  color: var(--pw-acc-teal, #34d399);
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgba(52, 211, 153, 0.22) 0%,
+    rgba(16, 185, 129, 0.10) 80%
+  );
+  border: 1px solid var(--pw-acc-border, rgba(52, 211, 153, 0.24));
+  box-shadow: 0 0 8px var(--pw-acc-glow-subtle, rgba(52, 211, 153, 0.08));
+}
+
+.connect-step-num::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(52, 211, 153, 0.32);
+  box-sizing: border-box;
+  pointer-events: none;
+  transform-origin: center;
+  transition: border-color var(--dur-med, 220ms) ease;
+}
+
+.connect-step-num:hover::after,
+*:hover > .connect-step-num::after {
+  border-color: var(--pw-acc-teal, #34d399);
+  animation: pw-dashedRingSpin 4s linear infinite;
+}
+
+/* Refined dashed ring hover for Help Pipeline & Block steps */
+.pipeline-step-badge,
+.block-step-badge {
+  position: relative;
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgba(52, 211, 153, 0.20) 0%,
+    rgba(16, 185, 129, 0.08) 80%
+  );
+  border: 1px solid var(--pw-acc-border, rgba(52, 211, 153, 0.24));
+  color: var(--pw-acc-teal, #34d399);
+  box-shadow: 0 0 8px var(--pw-acc-glow-subtle, rgba(52, 211, 153, 0.08));
+}
+
+.pipeline-step-badge::after,
+.block-step-badge::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(52, 211, 153, 0.25);
+  box-sizing: border-box;
+  pointer-events: none;
+  transform-origin: center;
+  transition: border-color var(--dur-fast, 120ms) ease;
+}
+
+.pipeline-step-item:hover .pipeline-step-badge::after,
+.pipeline-step-badge:hover::after,
+.block-step-badge:hover::after {
+  border-color: var(--pw-acc-teal, #34d399);
+  animation: pw-dashedRingSpin 3.5s linear infinite;
+}
+
+
+/* ==========================================================================
+   6. PROGRESS BAR (Animated Gradient Shift While Scanning)
+   ========================================================================== */
+
+@keyframes pw-progressScanGradient {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+/* Scanning active hooks — verified against app.js & index.html */
+#progress-bar.scanning,
+.monitor.is-scanning #progress-bar,
+.card.monitor.is-scanning #progress-bar,
+.monitor[data-phase="scanning"] #progress-bar,
+.monitor[data-phase="collecting"] #progress-bar,
+.monitor[data-phase="starting"] #progress-bar {
+  background: linear-gradient(
+    90deg,
+    var(--pw-acc-emerald, #10b981) 0%,
+    var(--pw-acc-teal, #34d399) 25%,
+    var(--cyan, #06b6d4) 50%,
+    var(--pw-acc-teal, #34d399) 75%,
+    var(--pw-acc-emerald, #10b981) 100%
+  ) !important;
+  background-size: 240% 100% !important;
+  animation: pw-progressScanGradient 2s ease-in-out infinite !important;
+  box-shadow:
+    0 0 12px var(--pw-acc-glow-focus, rgba(52, 211, 153, 0.18)),
+    0 0 2px var(--pw-acc-teal, #34d399),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+
+/* ==========================================================================
+   7. VIEW-TAB ACTIVE (Soft Underline Glow & Refined Counter Pill)
+   ========================================================================== */
+
+/* Active tab text & luminous ambiance */
+.view-tab.active {
+  color: var(--ink, #f8fafc) !important;
+  font-weight: 600;
+  text-shadow: 0 0 14px var(--pw-acc-glow-focus, rgba(52, 211, 153, 0.18));
+}
+
+/* Active tab count pill */
+.view-tab.active .view-count {
+  color: var(--pw-acc-teal, #34d399);
+  background: var(--pw-acc-glow-soft, rgba(52, 211, 153, 0.14));
+  box-shadow:
+    0 0 8px var(--pw-acc-glow-subtle, rgba(52, 211, 153, 0.08)),
+    inset 0 0 0 1px var(--pw-acc-border, rgba(52, 211, 153, 0.24));
+  transition:
+    background-color var(--dur-fast, 120ms) ease,
+    color var(--dur-fast, 120ms) ease,
+    box-shadow var(--dur-fast, 120ms) ease;
+}
+
+/* Underline indicator with soft emerald bloom */
+.view-tab::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 0%;
+  height: 2px;
+  background: var(--pw-acc-teal, #34d399);
+  border-radius: var(--radius-full, 9999px);
+  transform: translateX(-50%);
+  opacity: 0;
+  box-shadow: none;
+  transition:
+    width var(--dur-med, 220ms) var(--pw-spring-ease),
+    opacity var(--dur-med, 220ms) ease,
+    box-shadow var(--dur-med, 220ms) ease;
+}
+
+.view-tab.active::after {
+  width: 72%;
+  opacity: 1;
+  background: linear-gradient(
+    90deg,
+    rgba(52, 211, 153, 0.15) 0%,
+    var(--pw-acc-teal, #34d399) 30%,
+    var(--pw-acc-teal, #34d399) 70%,
+    rgba(52, 211, 153, 0.15) 100%
+  );
+  box-shadow:
+    0 0 8px rgba(52, 211, 153, 0.65),
+    0 0 2px var(--pw-acc-teal, #34d399),
+    0 2px 6px var(--pw-acc-glow-active, rgba(52, 211, 153, 0.28));
+}
+
+/* Inactive tab hover teaser indicator */
+.view-tab:hover:not(.active)::after {
+  width: 36%;
+  opacity: 0.45;
+  background: var(--pw-acc-teal, #34d399);
+  box-shadow: 0 0 6px var(--pw-acc-glow-focus, rgba(52, 211, 153, 0.18));
+}
+
+
+/* ==========================================================================
+   8. BRAND WORDMARK (Subtle Gradient Text & Glowing Tile)
+   ========================================================================== */
+
+/* Wordmark typography & dual-stop gradient */
+.brand {
+  position: relative;
+}
+
+.brand b {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: linear-gradient(
+    135deg,
+    var(--pw-acc-teal, #34d399) 0%,
+    var(--pw-acc-emerald, #10b981) 60%,
+    var(--pw-acc-deep, #059669) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  filter: drop-shadow(0 0 10px var(--pw-acc-glow-focus, rgba(52, 211, 153, 0.18)));
+  transition: filter var(--dur-med, 220ms) ease;
+}
+
+.brand:hover b {
+  filter: drop-shadow(0 0 16px rgba(52, 211, 153, 0.35));
+}
+
+/* Brand icon tile with gradient wash and glowing perimeter */
+.brand-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm, 6px);
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgba(52, 211, 153, 0.18) 0%,
+    rgba(16, 185, 129, 0.06) 80%
+  );
+  border: 1px solid var(--pw-acc-border, rgba(52, 211, 153, 0.24));
+  color: var(--pw-acc-teal, #34d399);
+  box-shadow:
+    0 0 12px var(--pw-acc-glow-subtle, rgba(52, 211, 153, 0.08)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition:
+    transform var(--dur-med, 220ms) var(--pw-spring-ease),
+    border-color var(--dur-med, 220ms) ease,
+    box-shadow var(--dur-med, 220ms) ease;
+}
+
+.brand:hover .brand-icon {
+  transform: translateY(-1px) scale(1.03);
+  border-color: rgba(52, 211, 153, 0.42);
+  box-shadow:
+    0 0 18px var(--pw-acc-glow-active, rgba(52, 211, 153, 0.28)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+
+/* ==========================================================================
+   9. SUPPLEMENTARY DARK STATE RADIANCE
+   ========================================================================== */
+
+/* Active Scenario Card soft teal containment */
+.scenario-card.active {
+  border-color: var(--pw-acc-teal, #34d399) !important;
+  box-shadow:
+    0 0 0 1px var(--pw-acc-border, rgba(52, 211, 153, 0.24)),
+    0 4px 18px var(--pw-acc-glow-soft, rgba(52, 211, 153, 0.14)),
+    0 12px 32px rgba(0, 0, 0, 0.55) !important;
+}
+
+/* Primary button refined dark hover glow */
+.button.primary:hover:not(:disabled) {
+  box-shadow:
+    0 4px 16px var(--pw-acc-glow-active, rgba(52, 211, 153, 0.28)),
+    0 0 0 1px rgba(52, 211, 153, 0.38);
+}
+
+.button.primary:active:not(:disabled) {
+  box-shadow:
+    0 2px 8px var(--pw-acc-glow-focus, rgba(52, 211, 153, 0.18)),
+    0 0 0 1px rgba(52, 211, 153, 0.25);
+}
+
+/* Utility Class: .glow-teal */
+.glow-teal {
+  box-shadow:
+    0 0 0 1px var(--pw-acc-border, rgba(52, 211, 153, 0.24)),
+    0 0 16px var(--pw-acc-glow-soft, rgba(52, 211, 153, 0.14)) !important;
+}
+
+
+/* ==========================================================================
+   10. PREFERS-REDUCED-MOTION SAFETY CONTRACT
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  /* Specific overrides to lock elements in peaceful rest states */
+  .empty-table-icon,
+  .empty-state-icon {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .terminal-live-dot,
+  .ticker-live-dot,
+  .live-badge-dot,
+  .live-badge .dot {
+    animation: none !important;
+    box-shadow: 0 0 6px var(--pw-acc-glow-active, rgba(52, 211, 153, 0.28)) !important;
+  }
+
+  .terminal-live-dot::after,
+  .ticker-live-dot::after,
+  .live-badge-dot::after,
+  .live-badge .dot::after {
+    animation: none !important;
+    display: none !important;
+  }
+
+  .connect-step:hover::after,
+  .connect-step-num:hover::after,
+  .pipeline-step-badge:hover::after,
+  .block-step-badge:hover::after {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  #progress-bar.scanning,
+  .monitor.is-scanning #progress-bar,
+  .card.monitor.is-scanning #progress-bar {
+    animation: none !important;
+    background-position: 50% 50% !important;
+  }
+}
+
+/* ── Fix: Add-service button was flex-crushed by the preset select ──────── */
+.add-target-btn, #add-target { flex-shrink: 0; white-space: nowrap; }
+#target-preset { flex-shrink: 1; min-width: 0; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   BOLD VISUAL LAYER — 2026-09-26 (round 5)
+   The "make it unmistakable" pass: gradient shell, glowing active states,
+   tinted status chips, hero stats, premium data surfaces. Dark-first;
+   visually reviewed live before landing. Stacks on the dark atmosphere.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ═══════ v1-shell.css ═══════ */
+/* ==========================================================================
+   PROXY WORKBENCH — BOLD AURA & NEXT-GEN APP SHELL (v1-shell.css)
+   Linear / Raycast / Arc / Vercel Energy · Dark Theme Hero Tier
+   Awwwards-Level Polish · Precision Craftsmanship · High Depth & Kinetic Tactility
+
+   DELIVERABLE: /tmp/pw-design/bold/v1-shell.css
+
+   SELECTOR VERIFICATION MANIFEST:
+   - aside.sidebar                               → index.html:40, style.css:377, 10121, 12588
+   - .brand                                      → index.html:41, style.css:391
+   - .brand-icon                                 → index.html:42, style.css:404, 14022
+   - .brand-icon svg                             → index.html:43, style.css:404
+   - .brand span                                 → index.html:47, style.css:391
+   - .brand b                                    → index.html:47, style.css:401, 14002
+   - .nav-label                                  → index.html:49, style.css:423, 9684
+   - aside.sidebar nav                           → index.html:50, style.css:432
+   - aside.sidebar nav button.nav                → index.html:51, style.css:439, 10121, 12588
+   - aside.sidebar nav button.nav svg            → index.html:53, style.css:458, 12644
+   - aside.sidebar nav button.nav.active         → index.html:51, style.css:468, 10148, 12628
+   - aside.sidebar nav button.nav::before        → style.css:10129, 12600
+   - aside.sidebar nav button.nav.active::before → style.css:10143, 12622
+   - aside.sidebar nav button.nav small          → index.html:61, style.css:476
+   - .sidebar-bottom                             → index.html:120, style.css:495, 5872
+   - .sidebar-status                             → index.html:121, style.css:502
+   - .sidebar-lang-btn                           → index.html:127, style.css:523
+   - header                                      → index.html:169, style.css:555, 10098
+   - .breadcrumb                                 → index.html:170, style.css:572
+   - .breadcrumb span                            → index.html:171, style.css:572
+   - .breadcrumb b#page-label                    → index.html:173, style.css:580, app.js:2769
+   - .header-actions                             → index.html:175, style.css:585
+   - #theme-toggle                               → index.html:176, style.css:589, app.js:6669
+   - #lang-toggle                                → index.html:177, style.css:589
+   - .local-badge                                → index.html:178, style.css:597, 10109
+   - #page-scan                                  → index.html:182, app.js:2758
+   - #page-scan .page-heading                    → index.html:183, style.css:660, 12526
+   - #page-scan .page-heading::before            → style.css:12534
+   - #page-scan .page-heading .eyebrow           → index.html:185, style.css:673, 12870
+   - #page-scan .page-heading h1                 → index.html:186, style.css:682, 9569
+   - #page-scan .page-heading p                  → index.html:187, style.css:691, 9703
+   - #page-scan .save-settings-btn               → index.html:189, style.css:698
+   - .scenarios-container                        → index.html:196, style.css:1448
+   - .scenarios-header                           → index.html:197, style.css:1454
+   - .scenarios-title                            → index.html:198, style.css:1455
+   - .scenarios-sub                              → index.html:199, style.css:1456, 9706
+   - .scenarios-grid.one-line-grid               → index.html:201, style.css:6019, 10183
+   - .scenario-card                              → index.html:202, style.css:1241, 1643, 10183
+   - .scenario-card .scenario-icon               → index.html:203, style.css:1666, 6069
+   - .scenario-card strong                       → index.html:205, style.css:1670, 6060, 10225
+   - .scenario-card .scenario-tag                → index.html:207, style.css:1682, 6077, 10235
+   - .scenario-card.active                       → index.html:234, style.css:1661, 10213, 14055
+   - .scenario-card.active::after                → new corner checkmark badge
+   ========================================================================== */
+
+/* ==========================================================================
+   1. SIDEBAR — REFINED OBSIDIAN ARCHITECTURE & BREATHING ROOM
+   ========================================================================== */
+
+/* Wider desktop layout breathing room (1440px and desktop viewports) */
+@media (min-width: 1201px) {
+  aside.sidebar {
+    width: 240px !important;
+  }
+  main {
+    margin-left: 240px !important;
+  }
+}
+
+/* Base sidebar obsidian surface enhancement */
+aside.sidebar {
+  padding: 22px 14px 20px 14px !important;
+  background: linear-gradient(
+    180deg,
+    var(--bg-sidebar, #0b111a) 0%,
+    var(--bg-app, #090d13) 100%
+  ) !important;
+  border-right: 1px solid var(--line, rgba(255, 255, 255, 0.08)) !important;
+  box-shadow: 1px 0 24px -4px rgba(0, 0, 0, 0.5) !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+/* Brand wordmark & radiant logo mark */
+.brand {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 6px 10px 22px 10px !important;
+  text-decoration: none !important;
+  color: var(--ink, #f8fafc) !important;
+}
+
+/* Brand logo tile: glowing perimeter & radiant inner wash */
+.brand-icon {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: var(--radius-md, 8px) !important;
+  background: radial-gradient(
+    circle at 30% 30%,
+    rgba(52, 211, 153, 0.24) 0%,
+    rgba(16, 185, 129, 0.08) 80%
+  ) !important;
+  border: 1px solid var(--teal-border, rgba(52, 211, 153, 0.35)) !important;
+  color: var(--teal, #34d399) !important;
+  box-shadow:
+    0 0 16px var(--teal-glow, rgba(52, 211, 153, 0.28)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.45));
+  transition:
+    transform var(--dur-med, 220ms) var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1)),
+    box-shadow var(--dur-med, 220ms) ease,
+    border-color var(--dur-med, 220ms) ease,
+    filter var(--dur-med, 220ms) ease;
+}
+
+.brand:hover .brand-icon {
+  transform: translateY(-1px) scale(1.04);
+  border-color: rgba(52, 211, 153, 0.6) !important;
+  box-shadow:
+    0 0 24px rgba(52, 211, 153, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+  filter: drop-shadow(0 0 14px rgba(52, 211, 153, 0.7));
+}
+
+/* Brand wordmark typography with luminous gradient fill */
+.brand span:last-child {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.12em !important;
+  line-height: 1.25 !important;
+  background: linear-gradient(
+    135deg,
+    var(--ink, #f8fafc) 0%,
+    #cbd5e1 35%,
+    var(--teal, #34d399) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.2));
+}
+
+.brand b {
+  display: block !important;
+  font-size: 13.5px !important;
+  font-weight: 850 !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+  background: linear-gradient(
+    135deg,
+    #a7f3d0 0%,
+    var(--teal, #34d399) 45%,
+    var(--teal-hover, #10b981) 100%
+  ) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+  filter: drop-shadow(0 0 12px rgba(52, 211, 153, 0.45));
+  transition: filter var(--dur-med, 220ms) ease;
+}
+
+.brand:hover b {
+  filter: drop-shadow(0 0 18px rgba(52, 211, 153, 0.7));
+}
+
+/* Section labels: letterspaced micro-caps */
+.nav-label {
+  font-size: 10px !important;
+  font-weight: 750 !important;
+  letter-spacing: 0.18em !important;
+  text-transform: uppercase !important;
+  font-variant-caps: all-small-caps !important;
+  color: var(--faint, #64748b) !important;
+  padding: 14px 12px 6px 12px !important;
+  line-height: 1.5 !important;
+  opacity: 0.85;
+}
+
+/* Sidebar navigation stack */
+aside.sidebar nav {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+  flex: 1 !important;
+}
+
+/* Nav items: sleek pills with smooth physics */
+aside.sidebar nav button.nav {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  width: 100% !important;
+  height: 40px !important;
+  padding: 0 16px 0 14px !important;
+  border-radius: var(--radius-full, 9999px) !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: var(--muted, #94a3b8) !important;
+  font-size: 13px !important;
+  font-weight: 550 !important;
+  cursor: pointer !important;
+  text-align: left !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  transition:
+    transform var(--dur-fast, 120ms) var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1)),
+    box-shadow var(--dur-fast, 120ms) ease,
+    border-color var(--dur-fast, 120ms) ease,
+    color var(--dur-fast, 120ms) ease,
+    background var(--dur-fast, 120ms) ease !important;
+}
+
+/* Icon container */
+aside.sidebar nav button.nav span:first-child {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+}
+
+aside.sidebar nav button.nav svg {
+  flex-shrink: 0 !important;
+  stroke: currentColor !important;
+  transition:
+    color var(--dur-fast, 120ms) ease,
+    stroke var(--dur-fast, 120ms) ease,
+    filter var(--dur-fast, 120ms) ease,
+    transform var(--dur-fast, 120ms) var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1)) !important;
+}
+
+/* Nav hover state: subtle pill lift and icon tinting */
+aside.sidebar nav button.nav:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: var(--ink, #f8fafc) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+  transform: translateX(2px) !important;
+}
+
+aside.sidebar nav button.nav:hover:not(.active) svg {
+  color: var(--teal, #34d399) !important;
+  stroke: var(--teal, #34d399) !important;
+  filter: drop-shadow(0 0 6px rgba(52, 211, 153, 0.45)) !important;
+  transform: scale(1.08) !important;
+}
+
+/* Nav ACTIVE item: gradient teal fill + glow bar */
+aside.sidebar nav button.nav.active {
+  background: linear-gradient(
+    135deg,
+    var(--teal-pale, rgba(16, 185, 129, 0.16)) 0%,
+    rgba(52, 211, 153, 0.06) 45%,
+    transparent 100%
+  ) !important;
+  color: var(--ink, #f8fafc) !important;
+  font-weight: 650 !important;
+  border-color: var(--teal-border, rgba(52, 211, 153, 0.32)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 0 16px rgba(16, 185, 129, 0.08),
+    0 2px 8px rgba(0, 0, 0, 0.35) !important;
+}
+
+aside.sidebar nav button.nav.active svg {
+  color: var(--teal, #34d399) !important;
+  stroke: var(--teal, #34d399) !important;
+  filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.6)) !important;
+}

@@ -1,0 +1,116 @@
+    <!-- Page: Mobile & Clients Hub -->
+    <section class="page" id="page-mobile">
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow" data-i18n="results.groupClients">Client Configs</div>
+          <h1 data-i18n="mobile.heading">Mobile Profiles &amp; Client Configs</h1>
+          <p data-i18n="mobile.lead">Client configs are fail-closed: an empty or expired pool blocks traffic instead of silently using DIRECT.</p>
+        </div>
+      </div>
+
+      <p class="hint" id="mobile-archive-warning" role="status" hidden></p>
+      <div class="mobile-grid">
+        <!-- sing-box Card -->
+        <div class="card mobile-client-card">
+          <div class="card-title">
+            <div class="client-title-wrap">
+              <span class="client-icon">📦</span>
+              <div>
+                <h2 data-i18n="mobile.singboxTitle">sing-box (iOS &amp; Android)</h2>
+                <small data-i18n="mobile.singboxDesc">Client config with automatic proxy group.</small>
+              </div>
+            </div>
+          </div>
+          <div class="client-features-wrap">
+            <span class="client-feature-tag">JSON Outbounds</span>
+            <span class="client-feature-tag">URLTest Failover</span>
+            <span class="client-feature-tag">TUN Mode</span>
+            <span class="client-feature-tag">iOS · Android · Mac</span>
+          </div>
+          <div class="client-actions-row">
+            <button class="button primary" data-copy-config="singbox.json" data-i18n="mobile.copyConfig">Copy Config</button>
+            <button class="button light download-chip" data-download="singbox.json" disabled data-i18n="mobile.downloadConfig">Download File</button>
+          </div>
+        </div>
+
+        <!-- Clash Card -->
+        <div class="card mobile-client-card">
+          <div class="card-title">
+            <div class="client-title-wrap">
+              <span class="client-icon">🐱</span>
+              <div>
+                <h2 data-i18n="mobile.clashTitle">Clash / Mihomo</h2>
+                <small data-i18n="mobile.clashDesc">Fail-closed URLTest group with fastest-latency selection.</small>
+              </div>
+            </div>
+          </div>
+          <div class="client-features-wrap">
+            <span class="client-feature-tag">YAML Proxy Group</span>
+            <span class="client-feature-tag">Fastest Latency</span>
+            <span class="client-feature-tag">Fail-Closed</span>
+            <span class="client-feature-tag">Windows · Android · Linux</span>
+          </div>
+          <div class="client-actions-row">
+            <button class="button primary" data-copy-config="clash.yaml" data-i18n="mobile.copyConfig">Copy Config</button>
+            <button class="button light download-chip" data-download="clash.yaml" disabled data-i18n="mobile.downloadConfig">Download File</button>
+          </div>
+        </div>
+
+        <!-- Telegram Mobile Card -->
+        <div class="card mobile-client-card telegram-mobile-card">
+          <div class="card-title">
+            <div class="client-title-wrap">
+              <span class="client-icon">✈️</span>
+              <div>
+                <h2 data-i18n="mobile.telegramTitle">Telegram Mobile</h2>
+                <small data-i18n="mobile.telegramDesc">Scan QR for instant SOCKS5 setup.</small>
+              </div>
+            </div>
+          </div>
+          <div class="client-features-wrap">
+            <span class="client-feature-tag">SOCKS5 Protocol</span>
+            <span class="client-feature-tag">Desktop &amp; Mobile</span>
+            <span class="client-feature-tag">Zero-Config</span>
+            <span class="client-feature-tag">Direct Link</span>
+          </div>
+          <div class="telegram-qr-preview-wrap">
+            <div id="mobile-tg-qr-box" class="qr-container"></div>
+          </div>
+          <div class="client-actions-row">
+            <a class="button primary" id="mobile-tg-btn-link" target="_blank" rel="noopener" aria-disabled="true" data-i18n="gateway.openTelegram">Open in Telegram Desktop</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Walkthrough Guide -->
+      <section class="card mobile-guide-card">
+        <div class="guide-header">
+          <h2 data-i18n="mobile.guideTitle">How to setup on Mobile</h2>
+          <p class="guide-lead" data-i18n="mobile.guideLead">Step-by-step instructions for popular mobile proxy clients</p>
+        </div>
+        <div class="guide-steps-grid">
+          <div class="guide-step-card">
+            <div class="guide-step-header">
+              <span class="step-badge step-badge-ios">iOS</span>
+              <span class="guide-step-apps">sing-box · Shadowrocket</span>
+            </div>
+            <ol class="guide-step-list">
+              <li><span class="guide-num">1</span> <span data-i18n="mobile.ios1">Install sing-box or Shadowrocket from the App Store</span></li>
+              <li><span class="guide-num">2</span> <span data-i18n="mobile.ios2">Import downloaded config file or scan LAN QR code</span></li>
+              <li><span class="guide-num">3</span> <span data-i18n="mobile.ios3">Review routing rules and enable TUN VPN mode</span></li>
+            </ol>
+          </div>
+          <div class="guide-step-card">
+            <div class="guide-step-header">
+              <span class="step-badge step-badge-android">Android</span>
+              <span class="guide-step-apps">sing-box · Hiddify · v2rayNG</span>
+            </div>
+            <ol class="guide-step-list">
+              <li><span class="guide-num">1</span> <span data-i18n="mobile.android1">Install sing-box or Hiddify from Google Play</span></li>
+              <li><span class="guide-num">2</span> <span data-i18n="mobile.android2">Add profile via imported file or scan LAN QR code</span></li>
+              <li><span class="guide-num">3</span> <span data-i18n="mobile.android3">Tap Connect to route traffic through the proxy pool</span></li>
+            </ol>
+          </div>
+        </div>
+      </section>
+    </section>
