@@ -991,6 +991,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 **После 3.2.0, в исходниках.** После проверки своего сервиса в разделе «Мои прокси» используйте [`proxybroker --verify-ssl serve`](proxybroker.md#require-a-verified-https-check-before-serving). Для выбранной записи файлового хранилища нужен последний GET с ответом 200, подтверждённым сертификатом и именем сервера. Повторного запроса при запуске порта нет.
 
+**После 3.2.0, в исходниках.** В своём локальном скрипте можно [открыть `ProxyPool` через `async with`](proxybroker.md#use-the-first-result-before-the-queue-is-complete) и получить первую подходящую запись, пока остальная выборка ещё готовится. Оставьте задачу чтения и всех потребителей внутри блока и дождитесь завершения, чтобы не пропустить позднюю ошибку.
+
 **После 3.2.0, в исходниках.** Чтобы [сверить параметры ProxyBroker](proxybroker.md#check-a-serve-command-before-migration) без запуска порта, выполните `proxybroker preflight -- proxybroker serve --types HTTP --port 8181`. Устраните несовместимости до запуска.
 
 **После 3.2.0, в исходниках.** Для [ранее выполненного HTTPS POST](proxybroker.md#read-a-verified-https-post) в личном профиле используйте `proxybroker --verify-ssl find --post`. Метод и проверка сертификата должны совпадать с сохранённым измерением. Команда не отправляет запросов.
