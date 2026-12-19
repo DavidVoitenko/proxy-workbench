@@ -32,6 +32,20 @@ preserves the reader’s place. Add a link to the specific guide in
 that require a development checkout. Keep install instructions in both
 READMEs tied to actual releases.
 
+## Keep modules focused
+
+Use `python -I -B -S packaging/module_sizes.py` from the checkout to list the
+ten longest handwritten sources. For a review against the proposed
+2,000-line guideline, run the same command with `--limit 2000`. It counts
+physical lines in tracked files, excluding tests, catalogs, data and the six
+[assembled browser files](frontend/README.md). Stage new files before counting.
+The optional limit reports every file above that size and exits 1 if any
+exceed it. It does not block a release or a merge.
+
+Separate a large module by responsibility. Keep public imports working and
+run the same behavioral tests before and after the move. Submit behavior
+changes separately so reviewers can compare the two versions.
+
 ## Development setup
 
 Use Python 3.11 or newer and Git. The [API guide](docs/api.md) covers job submission, progress, results and retries.
