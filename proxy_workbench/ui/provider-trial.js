@@ -79,24 +79,43 @@
   function chooser(stores, area, status) {
     const storage = node('select'), profile = node('select'), sample = node('input'), cap = node('input');
     const choices = node('div', 'imp-counters'), selected = hint(''), result = node('div');
+    const extra = node('div', 'field-grid two'), seriesHint = hint(label('seriesHint'));
+    const controls = [profile];
     const preview = button(label('preview'), prepare);
     const form = node('div', '', node('div', 'field-grid two',
-      field('storage', storage), field('profile', profile)), selected, node('div', 'matrix-wrap', choices),
+      field('storage', storage), field('profile', profile)), seriesHint, extra, selected,
+      node('div', 'matrix-wrap', choices),
       node('div', 'field-grid two', field('sample', sample), field('cap', cap)), node('div', 'button-row', preview));
     profile.required = sample.required = true;
     storage.autocomplete = profile.autocomplete = sample.autocomplete = cap.autocomplete = 'off';
     sample.type = cap.type = 'number';
     sample.min = sample.step = cap.min = cap.step = sample.value = '1';
     for (const name of stores.keys()) storage.append(new Option(storageName(name), name));
-    let boxes, providers;
+    let boxes, providers, profileIds;
     function change() {
       invalidate();
       result.replaceChildren();
       status.textContent = '';
       providers = boxes.filter(box => box.checked).map(box => box.value);
       for (const box of boxes) box.disabled = providers.length >= 5 && !box.checked;
+      for (let i = 1; i < controls.length; i++) {
+        controls[i].disabled = !controls[i - 1].value;
+        if (controls[i].disabled) controls[i].value = '';
+      }
+      profileIds = controls.map(control => control.value).filter(Boolean);
+      for (const control of controls) {
+        for (const option of control.options) {
+          option.disabled = !option.selected && profileIds.includes(option.value);
+        }
+      }
+      const limits = stores.get(storage.value).limits;
+      const maximum = Math.min(limits.max_sample_per_provider,
+        Math.floor(limits.max_total_requests / Math.max(1, profileIds.length * providers.length)));
+      sample.max = String(maximum);
       selected.textContent = uiLabel('personal.provider') + ' · ' + count(providers.length) + ' / 5';
-      preview.disabled = !profile.value || providers.length < 2 || providers.length > 5;
+      if (profileIds.length > 1) selected.textContent += ' · ' + label('maxSample') + ' ≤ ' + count(maximum);
+      preview.disabled = !profile.value || providers.length < 2 || providers.length > 5 ||
+        new Set(profileIds).size !== profileIds.length;
     }
     function selectStore() {
       const current = stores.get(storage.value);
@@ -105,6 +124,16 @@
       profile.replaceChildren(new Option(label('choose'), ''));
       for (const {name, profile_id} of current.profiles) {
         profile.append(new Option(name ? name + ' · ' + profile_id : profile_id, profile_id));
+      }
+      extra.replaceChildren();
+      controls.splice(1);
+      seriesHint.hidden = current.profiles.length < 2;
+      for (let i = 2; i <= Math.min(4, current.profiles.length); i++) {
+        const control = profile.cloneNode(true);
+        control.required = false;
+        control.addEventListener('change', change);
+        controls.push(control);
+        extra.append(node('label', '', node('span', '', label('profile') + ' · ' + count(i)), control));
       }
       choices.replaceChildren();
       boxes = current.providers.map(({provider:name}) => {
@@ -127,74 +156,26 @@
 
     async function prepare() {
       if (preview.disabled || !sample.reportValidity() || !cap.reportValidity()) return;
-      const selection = {storage:storage.value, profile_id:profile.value, providers, sample:sample.valueAsNumber};
+      const series = profileIds.length > 1;
+      const selection = {storage:storage.value, providers, sample:sample.valueAsNumber,
+        ...(series ? {profile_ids:profileIds} : {profile_id:profile.value})};
       if (cap.value) selection.max_bytes = cap.valueAsNumber;
       const active = invalidate();
       result.replaceChildren();
       preview.disabled = true;
       status.textContent = uiLabel('provider.loading');
       try {
-        const plan = await trial({action:'preview', ...selection});
+        const plan = await trial({action:series ? 'series-preview' : 'preview', ...selection});
         if (!active()) return;
         if (!sameSelection(plan, selection) || plan.per_provider.length !== providers.length ||
             !plan.per_provider.every((row, i) => row.provider === providers[i])) throw new Error();
-        const estimates = plan.estimates;
-        const summary = [
-          storageName(selection.storage) + ' · ' + selection.providers.join(' · '),
-          label('profile') + ' · ' + profile.selectedOptions[0].text,
-          label('sample') + ' · ' + count(selection.sample),
-          label('requests') + ' · ' + count(estimates.total_requests),
-          label('bytes') + ' · ' + count(estimates.max_total_bytes)
-        ];
         result.append(hint(label('maxSample') + ' · ' + count(plan.max_equal_sample)), availability(plan.per_provider));
         if (plan.ready !== true) {
           status.textContent = plan.reason === 'budget_exhausted' ? uiLabel('personal.budgetExceeded') : label('insufficient');
           return;
         }
-        if (typeof plan.ticket !== 'string' || !plan.ticket || typeof plan.selection_digest !== 'string' ||
-            !plan.selection_digest || !Number.isFinite(plan.expires_at) ||
-            estimates.total_requests !== providers.length * selection.sample ||
-            !plan.per_provider.every(row => row.selected === selection.sample) ||
-            estimates.max_total_bytes !== estimates.total_requests * estimates.max_bytes_per_request ||
-            estimates.max_total_bytes <= 0 || estimates.max_total_bytes > (selection.max_bytes || Number(cap.max))) {
-          throw new Error();
-        }
-        const expiry = plan.expires_at * 1000;
-        function expire() {
-          if (!active()) return;
-          change();
-          status.textContent = label('expired');
-        }
-        if (expiry <= Date.now()) return expire();
-        timer = setTimeout(expire, expiry - Date.now());
-        status.textContent = '';
-        result.append(...summary.map(hint), hint(label('expires') + ' ' + new Date(expiry).toLocaleTimeString(lang)),
-          hint(uiLabel('personal.useOnlyTrustedProxiesTheOperator')),
-          node('div', 'button-row', button(label('start'), start), button(label('cancel'), change)));
-
-        async function start() {
-          if (!active()) return;
-          if (expiry <= Date.now()) return expire();
-          if (!confirm([label('confirm'), ...summary].join('\n'))) return;
-          if (expiry <= Date.now()) return expire();
-          const current = invalidate();
-          form.inert = true;
-          result.replaceChildren();
-          status.textContent = uiLabel('personal.working');
-          try {
-            const run = await trial({action:'start', ticket:plan.ticket,
-              selection_digest:plan.selection_digest, confirm:true});
-            if (!current()) return;
-            if (!sameSelection(run, selection)) throw new Error();
-            show(run);
-          } catch (error) {
-            if (current()) {
-              form.inert = false;
-              preview.disabled = false;
-              status.textContent = error?.code ? message(error) : label('unknown');
-            }
-          }
-        }
+        if (!plan.per_provider.every(row => row.selected === selection.sample)) throw new Error();
+        confirmPlan(plan, selection, result, status, active, change, form);
       } catch (error) {
         if (active()) {
           result.replaceChildren();
@@ -212,10 +193,92 @@
     return data;
   }
   function sameSelection(data, selection) {
-    return data.storage === selection.storage && data.profile_id === selection.profile_id &&
-      data.sample === selection.sample && data.providers.length === selection.providers.length &&
+    const profiles = selection.profile_ids || selection.series?.profile_ids;
+    const ids = data.series?.profile_ids || data.profile_ids;
+    if (profiles) {
+      const expected = selection.series?.stage || 1;
+      if (!Array.isArray(ids) || profiles.length !== ids.length || profiles.length < 2 || profiles.length > 4 ||
+          new Set(ids).size !== ids.length || !profiles.every((id, i) => ids[i] === id && /^[0-9a-f]{24}$/.test(id)) ||
+          data.profile_id !== ids[expected - 1] || (data.ready !== false && (data.series?.stage !== expected ||
+            !/^[0-9a-f]{16}$/.test(data.series.sample_digest) ||
+            (selection.series && data.series.sample_digest !== selection.series.sample_digest)))) return false;
+    } else if (ids || data.profile_id !== selection.profile_id) return false;
+    return data.storage === selection.storage && data.sample === selection.sample &&
+      data.providers.length === selection.providers.length &&
       selection.providers.every((provider, i) => data.providers[i] === provider);
   }
+
+  function stageName(series) {
+    return label('stage') + ' · ' + count(series.stage) + ' / ' + count(series.profile_ids.length);
+  }
+
+  function confirmPlan(plan, selection, result, status, active, cancel, form) {
+    const {series, estimates, providers, sample} = plan;
+    const total = series?.estimates || estimates;
+    if (!sameSelection(plan, selection) || plan.ready !== true || typeof plan.ticket !== 'string' || !plan.ticket ||
+        typeof plan.selection_digest !== 'string' || !plan.selection_digest || !Number.isFinite(plan.expires_at) ||
+        estimates.total_requests !== providers.length * sample || estimates.max_bytes_per_request !== 262144 ||
+        estimates.max_total_bytes !== estimates.total_requests * estimates.max_bytes_per_request ||
+        total.total_requests !== estimates.total_requests * (series?.profile_ids.length || 1) ||
+        total.total_requests > 200 || total.max_total_bytes !== total.total_requests * 262144 ||
+        total.max_total_bytes <= 0 || total.max_total_bytes > (selection.max_bytes || 52428800)) throw new Error();
+    const summary = [
+      storageName(plan.storage) + ' · ' + providers.join(' · '),
+      label('sample') + ' · ' + count(sample),
+      ...(series ? [
+        comparison('totals') + ' · ' + series.profile_ids.join(' → '),
+        label('requests') + ' · ' + count(total.total_requests),
+        label('bytes') + ' · ' + count(total.max_total_bytes),
+        label('sampleCode') + ' · ' + series.sample_digest,
+        stageName(series)
+      ] : []),
+      label('profile') + ' · ' + plan.profile_id,
+      label('requests') + ' · ' + count(estimates.total_requests),
+      label('bytes') + ' · ' + count(estimates.max_total_bytes)
+    ];
+    const expiry = plan.expires_at * 1000;
+    function expire() {
+      if (!active()) return;
+      cancel();
+      status.textContent = label('expired');
+    }
+    if (expiry <= Date.now()) return expire();
+    timer = setTimeout(expire, expiry - Date.now());
+    status.textContent = '';
+    result.append(...summary.map(hint), hint(label('expires') + ' ' + new Date(expiry).toLocaleTimeString(lang)),
+      hint(uiLabel('personal.useOnlyTrustedProxiesTheOperator')),
+      node('div', 'button-row', button(label(series ? 'startStage' : 'start'), start),
+        button(label('cancel'), cancel)));
+
+    async function start() {
+      if (!active()) return;
+      if (expiry <= Date.now()) return expire();
+      if (!confirm([label('confirm'), ...summary].join('\n'))) return;
+      if (expiry <= Date.now()) return expire();
+      const current = invalidate();
+      form.inert = true;
+      result.replaceChildren();
+      status.textContent = uiLabel('personal.working');
+      try {
+        const run = await trial({action:'start', ticket:plan.ticket,
+          selection_digest:plan.selection_digest, confirm:true});
+        if (!current()) return;
+        if (!sameSelection(run, plan)) throw new Error();
+        show(run);
+      } catch (error) {
+        if (!current()) return;
+        if (series && (series.stage > 1 || ['vault_locked','stale_trial'].includes(error?.code))) {
+          const panelState = panel();
+          panelState.area.append(button(label('latest'), latest));
+          panelState.status.textContent = error?.code ? message(error) : label('unknown');
+          return;
+        }
+        form.inert = false;
+        status.textContent = error?.code ? message(error) : label('unknown');
+      }
+    }
+  }
+
   function message(error) {
     switch (error?.code) {
       case 'preview_expired':
@@ -227,7 +290,9 @@
       case 'stale_trial': return label('stale');
       case 'busy': return uiLabel('personal.waitForTheCurrentCheckTo');
       case 'budget_exhausted': return uiLabel('personal.budgetExceeded');
+      case 'check_cooldown':
       case 'interval_active': return uiLabel('personal.waitForCheck');
+      case 'vault_unavailable':
       case 'vault_locked': return uiLabel('personal.passwordStoreLocked');
       default: return label('failed');
     }
@@ -296,7 +361,7 @@
         rows.map(row => [row.provider, ...counts(row, 'denylist')])));
   }
 
-  function outcomeTable(rows, withCost = false) {
+  function outcomeTable(rows, withCost = false, firstColumn = uiLabel('personal.provider')) {
     const percent = new Intl.NumberFormat(lang, {style:'percent', maximumFractionDigits:2});
     const headings = ['passed', 'rate', 'inconclusive', 'median', 'p95', 'traffic'].map(comparison);
     const exits = rows.some(row => Object.hasOwn(row, 'exit_diversity'));
@@ -304,9 +369,13 @@
     if (withCost) headings.push(comparison('tariff'), comparison('totalCost'), comparison('cost'));
     const latency = n => Number.isFinite(n) && n >= 0 ? n.toLocaleString(lang) : '—';
     const money = n => Number.isFinite(n) && n >= 0 ? n.toLocaleString(lang, {maximumFractionDigits:10}) : '—';
-    return table([uiLabel('personal.provider'), ...headings], rows.map(row => {
+    const planned = rows.every(row => Object.hasOwn(row, 'planned'));
+    if (planned) headings.unshift(comparison('observations'), comparison('shortfall'));
+    return table([firstColumn, ...headings], rows.map(row => {
       const cells = [
-        row.provider, count(row.passed) + ' / ' + count(row.checks),
+        row.provider ?? row.service,
+        ...(planned ? [count(row.observations) + ' / ' + count(row.planned), count(row.shortfall)] : []),
+        count(row.passed) + ' / ' + count(row.checks),
         row.checks ? percent.format(row.passed / row.checks) : '—', count(row.unknown),
         latency(row.latency_ms.median), latency(row.latency_ms.p95), count(row.traffic_bytes)
       ];
@@ -503,6 +572,109 @@
       node('div', 'button-row', calcBtn, exportBtn, timedBtn, htmlBtn), costStatus, hint(label('exportNote')));
   }
 
+  function validSeriesExport(response, run) {
+    const {series, providers} = run, exp = response.export;
+    const exact = (obj, keys) => obj && !Array.isArray(obj) && typeof obj === 'object' &&
+      Object.keys(obj).length === keys.length && keys.every(key => Object.hasOwn(obj, key));
+    if (response.action !== 'series-export' || response.filename !== 'provider-series-anonymized.json' ||
+        response.trial_id !== run.trial_id || !exact(exp, ['schema','state','sample','incomplete','insufficient_cells',
+          'rows','totals','services']) || exp.schema !== 'provider-series-export/1' ||
+        exp.state !== series.state || exp.incomplete !== series.incomplete || exp.sample !== run.sample ||
+        exp.insufficient_cells !== series.insufficient_cells) return false;
+    const counters = ['observations','planned','shortfall','checks','passed','unknown','traffic_bytes'];
+    return ['rows','totals','services'].every(group => {
+      const byProvider = group !== 'services', byService = group !== 'totals';
+      const keys = [...counters,'success_rate','latency_ms', ...(byProvider ? ['provider'] : []),
+        ...(byService ? ['service'] : [])];
+      return Array.isArray(exp[group]) && exp[group].length === series[group].length && exp[group].every((row, i) => {
+        const base = series[group][i], latency = ['samples','median','p95'];
+        return exact(row, keys) && exact(row.latency_ms, latency) &&
+          (!byProvider || row.provider === 'provider-' + (i % providers.length + 1)) &&
+          (!byService || row.service === 'service-' + ((byProvider ? Math.floor(i / providers.length) : i) + 1)) &&
+          counters.every(key => Number.isSafeInteger(row[key]) && row[key] >= 0 && row[key] === base[key]) &&
+          isOptNonNeg(row.success_rate) && row.success_rate === base.success_rate &&
+          latency.every(key => isOptNonNeg(row.latency_ms[key]) && row.latency_ms[key] === base.latency_ms[key]);
+      });
+    });
+  }
+
+  function showSeries(data, area, status, active, showError, stop) {
+    const {series, providers, trial_id} = data;
+    const {profile_ids:ids, stage, rows, services, totals} = series;
+    const waiting = series.state === 'awaiting_confirmation';
+    if (!['completed','stopped','failed','partial','awaiting_confirmation'].includes(series.state) ||
+        series.incomplete !== (series.state !== 'completed') || series.sample !== data.sample ||
+        (waiting && stage >= ids.length) || rows.length !== ids.length * providers.length ||
+        services.length !== ids.length || totals.length !== providers.length ||
+        !totals.every((row, i) => row.provider === providers[i]) ||
+        !services.every((row, i) => row.service === ids[i]) ||
+        !rows.every((row, i) => row.provider === providers[i % providers.length] &&
+          row.service === ids[Math.floor(i / providers.length)] && row.planned === data.sample &&
+          row.shortfall + row.observations === data.sample && row.checks + row.unknown === row.observations))
+      throw new Error();
+    const actions = node('div', 'button-row'), preview = node('div');
+    const save = button(label('exportJson'), download);
+    if (waiting) {
+      actions.append(button(label('previewNext'), prepareNext), button(label('endSeries'), () => {
+        if (actions.inert) return;
+        actions.inert = true;
+        stop();
+      }));
+    } else if (series.incomplete) {
+      status.textContent = label(series.state === 'stopped' ? 'stopped' : 'partial');
+      if (data.progress.retry_at) {
+        status.textContent += ' · ' + uiLabel('personal.waitForCheck') + ' ' +
+          new Date(data.progress.retry_at * 1000).toLocaleString(lang);
+      }
+    }
+    actions.append(save);
+    area.replaceChildren(node('h3', '', stageName(series)),
+      hint(storageName(data.storage) + ' · ' + label('sampleCode') + ' · ' + series.sample_digest),
+      hint(series.incomplete ? comparison('incomplete') + ' · ' + count(series.insufficient_cells)
+        : comparison('complete')), actions, preview,
+      node('h3', '', comparison('totals')), hint(comparison('sampleHelp')), outcomeTable(totals),
+      outcomeTable(services, false, comparison('profile')));
+    for (const [i, id] of ids.entries()) {
+      area.append(node('h3', '', comparison('profile') + ' ' + count(i + 1) + ' · ' + id),
+        outcomeTable(rows.filter(row => row.service === id)));
+    }
+    async function prepareNext() {
+      if (!active() || actions.inert) return;
+      actions.inert = true;
+      status.textContent = uiLabel('provider.loading');
+      try {
+        const plan = await trial({action:'series-next', trial_id});
+        if (!active()) return;
+        const expected = {...data, series:{...series, stage:stage + 1}, max_bytes:series.estimates.applied_max_bytes};
+        confirmPlan(plan, expected, preview, status, active, () => {
+          clearTimeout(timer);
+          preview.replaceChildren();
+          actions.inert = false;
+        }, actions);
+      } catch (error) {
+        if (active()) showError(error);
+      }
+    }
+    async function download() {
+      if (!active() || actions.inert) return;
+      actions.inert = true;
+      const previousStatus = status.textContent;
+      status.textContent = uiLabel('provider.loading');
+      try {
+        const response = await trial({action:'series-export', trial_id});
+        if (!active()) return;
+        if (!validSeriesExport(response, data)) throw new Error();
+        await saveAsFallback(new Blob([JSON.stringify(response.export, null, 2) + '\n'],
+          {type:'application/json'}), response.filename);
+        if (active()) status.textContent = previousStatus;
+      } catch (error) {
+        if (active()) showError(error);
+      } finally {
+        if (active()) actions.inert = false;
+      }
+    }
+  }
+
   function panel() {
     const active = invalidate();
     const area = node('div'), status = hint(uiLabel('provider.loading'));
@@ -567,6 +739,7 @@
         timer = setTimeout(() => update(false), 900);
         return;
       }
+      if (data.series) return showSeries(data, area, status, active, showError, () => update(true));
       area.replaceChildren(hint(storageName(data.storage) + ' · ' + data.providers.join(' · ') + ' · ' + data.profile_id));
       if (data.results) {
         const report = data.results;
@@ -603,6 +776,7 @@
       status.textContent = message(error);
     }
     try {
+      if (run.running && run.series) area.append(node('h3', '', stageName(run.series)));
       if (run.running) area.append(hint(storageName(run.storage) + ' · ' + run.providers.join(' · ') + ' · ' +
         run.profile_id), hint(label('background')), stop);
       draw(run);
