@@ -689,6 +689,53 @@ its last complete write in `full`. A missing entry or null `full` means
 no complete write for that variant. The summary stays in memory. Reading
 it sends no request to the phone or to the exits.
 
+### Compare a saved profile with the last full file
+
+Use this check when you have the original subscription file saved on the
+client device. Bring a private copy to the Desktop computer. Keep it
+out of shared folders and messages because it may contain credentials.
+The check works for activated HTTPS links in this session, including
+Clash, sing-box, plain links and Base64 lists.
+
+1. In **Sources → VPN setup → Device access**, match the device name,
+   ID ending and format. Choose **Check activation** beside that ID.
+   Open **Compare saved profile**. Check the settings revision and the
+   ordinary profile request number shown as `#`.
+2. If there is no full file for the active revision, request a complete
+   download in the client and check activation again. A page check,
+   Mihomo startup YAML, HTTP 304 or interrupted write cannot supply a
+   file for comparison. These requests leave any earlier complete file
+   for the same revision available.
+3. Choose **Compare with a local file** and select the unedited download
+   (nonempty, up to 1 MiB). Desktop compares it immediately. Preserve
+   line endings, whitespace and Base64 encoding. An app may rewrite
+   files on import, so an exported configuration can differ.
+4. A match means the selected bytes match the displayed full write.
+   It cannot establish who saved the file, which device received it,
+   whether it was imported or whether a connection succeeded. Verify
+   those details in the client. If the bytes differ, check the device,
+   revision and original download before importing.
+5. If another full profile was sent, even with the same settings, or
+   access changed, refresh VPN setup and review the current entry.
+   If no answer arrived, select the file again. Checking a copy neither
+   downloads another profile nor consumes a subscription use.
+
+The browser uses Web Crypto to calculate SHA-256. It sends the digest
+and the selected delivery identifiers to the authenticated Desktop
+handler on loopback. The file, its name and its path stay in the browser.
+The check stores no copy, returns no digest and contacts no device or
+exit. Desktop keeps the digest of the last complete profile in memory
+for that live link. Close the comparison to clear its result.
+
+For an owner API check, POST JSON to `/api/personal/vpn-preview` in the
+same authenticated session. Include `"action":"subscription-file-check"`,
+the full grant `id`, current `delivery_revision` (including JSON `null`),
+`revision` and `number` from `profile_refresh.full`, and `sha256` as 64
+lowercase hex digits calculated locally. Keep this value private.
+A successful response contains `id`, `revision`, `number` and the Boolean
+`matches`. Missing or superseded writes, inactive links and stale
+requests return an error without a verdict.
+
 ## Watch one refresh after a core or profile change
 
 Use a separate activated HTTPS link for each client. Save the new settings

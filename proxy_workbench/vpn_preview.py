@@ -499,6 +499,16 @@ class Preview:
         if action in _SCHEDULE_ACTIONS:
             from . import vpn_preview_schedule
             return vpn_preview_schedule.action(self, body)
+        if action == 'subscription-file-check':
+            if set(body) != {'action', 'id', 'revision', 'number', 'sha256', 'delivery_revision'}:
+                raise VpnError('invalid_request')
+            if not self.delivery.matches_revision(body['delivery_revision']):
+                raise VpnError('preview_expired')
+            result = self.subscriptions.compare_profile(body['id'], share=self.share, revision=body['revision'],
+                                                        number=body['number'], sha256=body['sha256'])
+            if not self.delivery.matches_revision(body['delivery_revision']):
+                raise VpnError('preview_expired')
+            return result
         if action in ('subscription-region-review', 'subscription-region-follow',
                       'subscription-region-compare', 'subscription-region-advance', 'subscription-region-receipts'):
             from . import vpn_subscription_region
