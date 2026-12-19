@@ -20,15 +20,19 @@ from .vpn_exits import VpnError
 def parse(raw):
     """Validate metadata independently of the installed package for offline review."""
     doc = json.loads(raw.decode('ascii'), object_pairs_hook=dist._unique)
-    _require(type(doc) is dict and doc.keys() <= {'version', 'targets', 'previous'}, 'invalid_asset')
+    fields = {'version', 'targets', 'compatible'}
+    _require(type(doc) is dict and doc.keys() <= fields | {'previous'}, 'invalid_asset')
     for release in (doc, doc.get('previous')):
         if release is None:
             continue
-        _require(type(release) is dict and (release is doc or release.keys() == {'version', 'targets'})
+        _require(type(release) is dict and (release is doc or release.keys() <= fields)
                  and type(release.get('version')) is str and dist._VERSION.fullmatch(release['version'])
                  and type(release.get('targets')) is dict and release['targets']
-                 and release['targets'].keys() <= set(kit.PLATFORMS), 'invalid_asset')
-        for target, row in release['targets'].items():
+                 and release['targets'].keys() <= set(kit.PLATFORMS) - set(dist.COMPATIBLE_TARGETS), 'invalid_asset')
+        compatible = release.get('compatible', {})
+        _require(type(compatible) is dict and ('compatible' not in release or compatible)
+                 and compatible.keys() <= set(dist.COMPATIBLE_TARGETS), 'invalid_asset')
+        for target, row in (release['targets'] | compatible).items():
             win = target.startswith('windows-')
             archive = f"mihomo-{target}-{release['version']}." + ('zip' if win else 'gz')
             _require(type(row) is dict and row.keys() == {'archive', 'member', 'size', 'sha256',
@@ -211,18 +215,33 @@ def _download(args, archive, pin, unchanged):
                     pass
 
 
-def _current(core):
-    target = dist._target()
-    pin = next(iter(dist._pins(target).values()))
-    _require(core['version'] == pin.version, 'version_mismatch')
-    _require(target in core['targets'], 'platform_mismatch')
-    _require(dict(core['targets'][target], target=target, version=core['version']) == asdict(pin),
-             'core_pin_mismatch')
-    return pin
+def _selection(data):
+    """Read the selected CPU family without touching the binary or creating a workspace."""
+    pins = dist._pins(dist._target())
+    path = data / 'vpn-core' / 'active.json'
+    stamp = _stamp(path)
+    if stamp is not None:
+        active, _ = dist._selection(dist._root(data), pins, strict=True)
+        _require(active is not None and stamp == _stamp(path), 'changed_file')
+        if active.target in dist.COMPATIBLE_TARGETS:
+            pins = dist._pins(active.target)
+    return next(iter(pins.values())), stamp
+
+
+def _matches(state, pin):
+    platform = pin.target.removesuffix('-compatible')
+    cpu = 'compatible' if pin.target in dist.COMPATIBLE_TARGETS else None
+    return (state['platform'], state.get('cpu')) == (platform, cpu)
 
 
 def prepare(args, core, unchanged):
-    pin = _current(core)
+    pin, stamp = args.selection
+    section = 'compatible' if pin.target in dist.COMPATIBLE_TARGETS else 'targets'
+    rows = core.get(section, {})
+    _require(core['version'] == pin.version, 'version_mismatch')
+    _require(pin.target in rows, 'platform_mismatch')
+    _require(dict(rows[pin.target], target=pin.target, version=core['version']) == asdict(pin),
+             'core_pin_mismatch')
     cache = dist._local(args.data / 'signed-core')
     if args.mirrors:
         cache.mkdir(mode=0o700, exist_ok=True)
@@ -235,21 +254,25 @@ def prepare(args, core, unchanged):
         offset = _download(args, archive, pin, unchanged)
     else:
         _check(archive, pin)
-    selection = args.data / 'vpn-core' / 'active.json'
-    stamp = _stamp(selection)
     state = dist.status(args.data)
     _require(state['code'] in ('ok', 'not_installed', 'binary_mismatch'), state['code'])
     unchanged()
-    _require(_current(core) == pin and stamp == _stamp(selection), 'changed_file')
+    _require(_matches(state, pin), 'changed_file')
     plan = _sha(_json(dict(action='install-core-v1', catalog=args.confirm_sha256, pin=asdict(pin),
                            workspace=_stamp(args.data, folder=True), selection=stamp, current=state)))
     if args.preview:
         return dict(code='core_planned', applied=False, core=asdict(pin), current=state,
                     install_sha256=plan, resume_offset=offset)
     _require(args.install_core == plan, 'install_plan_mismatch')
-    status = dist.install(args.data, archive=archive)
+
+    def approved(candidate):
+        # Called under the core writer lock before staging and before activation.
+        _require(candidate == pin, 'core_pin_mismatch')
+        unchanged()
+
+    status = dist.install(args.data, archive=archive, guard=approved)
     _require(status['ok'], status['code'])
-    _require((status['platform'], status['version']) == (pin.target, pin.version), 'changed_file')
+    _require(_matches(status, pin) and status['version'] == pin.version, 'changed_file')
     return dict(code='core_installed', applied=True, current=status)
 
 
@@ -260,7 +283,6 @@ def update(args, *, check=None):
         _require(bundles._digest(args.install_core), 'invalid_digest')
     _require(not args.resume or args.mirror, 'invalid_mirrors')
     sources = asset_catalog_mirrors.sources(args.mirror, assets=True) if args.mirror else ()
-    args.mirrors = catalog._Mirrors(sources, args.version, before_request=check) if sources else None
     cache, key, _ = bundles._locations(args.data, allow_missing_cache=True)
     args.public_key_file = key
     args.data = cache.parent
@@ -268,14 +290,21 @@ def update(args, *, check=None):
     workspace = _stamp(args.data, folder=True)
     public = catalog._key(cache, key)
     root = dist._local(cache / f'v{args.version}')
+    args.selection = _selection(args.data)
+
+    def check_selection():
+        if check is not None:
+            check()
+        _require(args.selection == _selection(args.data), 'changed_file')
+
+    args.mirrors = catalog._Mirrors(sources, args.version, before_request=check_selection) if sources else None
     if args.mirrors and not root.exists():
         fetch = SimpleNamespace(command='fetch', preview=False, cache=cache, mirror=args.mirror,
                                 public_key_file=key, version=args.version, confirm_sha256=args.confirm_sha256)
         catalog._fetch(fetch, required=('mihomo',), resume=args.resume, mirrors=args.mirrors)
 
     def guard():
-        if check is not None:
-            check()
+        check_selection()
         _require(workspace == _stamp(args.data, folder=True) and catalog._workspace_key(args.data) == key,
                  'changed_file')
         for folder in (cache, root):

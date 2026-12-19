@@ -191,7 +191,8 @@ switches active data or opens an installer.
 
 1. For `--core` or `--data-set`, save the [asset publisher key and plan](#install-mihomo-in-desktop)
    in the workspace. The two components share one asset release. Include
-   `mihomo` metadata for the current platform in that release when choosing
+   `mihomo` metadata for the current platform and
+   [selected CPU build](#keep-the-selected-mihomo-cpu-build) when choosing
    `--core`. Include `source_bundle`, `check_bundle` and `geoip` for
    `--data-set`. Add `--with-filter` when the same catalog also carries
    the `filter` you want to select.
@@ -1226,6 +1227,28 @@ number. A new installation still needs a higher number. If there was
 no previous file, the command reports `geoip_backup_unavailable`.
 Stop on a digest mismatch and recover from an independent trusted backup.
 
+## Keep the selected Mihomo CPU build
+
+Desktop and the CLI use the CPU build already selected in the workspace.
+For a first installation from a signed catalog, Workbench uses the standard
+build. On a native x86-64 host where you previously installed the
+`compatible` build with `vpn --cpu compatible`, check the following before
+approving an update.
+
+- Run `proxy-workbench vpn --data "$DATA" --status`. Look for
+  `"cpu": "compatible"` alongside the base platform, such as `linux-amd64`.
+- Check the full target, for example `linux-amd64-compatible`, and the
+  archive name in Desktop or in the CLI reports `plan.core` for
+  `prepare --core` and `core` for `update-core --preview`. Compare both
+  SHA-256 values with your approved archive and executable.
+
+The signed release must include that exact target for the current package
+version. If the matching metadata or archive is missing, the update stops.
+A standard archive for the same version cannot substitute for it. To change
+CPU builds, use the [core installer](vpn-distribution.md) with an explicit
+`--cpu standard` or `--cpu compatible` choice, then review the new plan.
+Switching builds invalidates the earlier approval.
+
 ## Install Mihomo in Desktop
 
 1. Obtain the publisher's Ed25519 public key, catalog release number and
@@ -1262,7 +1285,8 @@ Stop on a digest mismatch and recover from an independent trusted backup.
    the same settings again and repeat this step. The [CLI resume rules](#install-the-mihomo-core-from-signed-mirrors)
    also apply in Desktop.
 4. Check the signed release, expiry, publisher, current installation,
-   proposed version, platform, archive and executable sizes and hashes.
+   proposed version, [platform and CPU build](#keep-the-selected-mihomo-cpu-build),
+   archive and executable sizes and hashes.
    Only the current Mihomo version pinned by this Workbench package can
    be installed. Choose **Install verified Mihomo core** and confirm the
    target version and executable hash. Desktop rechecks the signed release,
@@ -1299,7 +1323,7 @@ private storage with Python 3.13 or later. Avoid concurrent core changes.
 
 2. Check for `core_planned` and `applied: false`. Compare the publisher,
    expiry and catalog digest with your records. Check `current` for your
-   existing installation and `core` for the target OS and architecture,
+   existing installation and `core` for the [exact CPU build](#keep-the-selected-mihomo-cpu-build),
    Mihomo version, archive and executable sizes and SHA-256 digests.
    A mismatch with the local package prevents the archive request.
    Only the highest cached catalog release can authorize installation.
@@ -1378,6 +1402,10 @@ support before including a bundle, GeoIP or Mihomo metadata.
 
 For core delivery, add `--asset mihomo ./vpn-cores.json` to `create` using
 the [manifest packaged with the matching Workbench version](../proxy_workbench/vpn-cores.json).
+Keep standard entries under `targets` and the optional baseline x86-64
+entries under `compatible`. Older releases with only `targets` still work
+for standard installations. Clients predating the `compatible` field
+reject manifests containing it. Check client versions before publishing.
 Publish the resulting `mihomo.json` with the other assets. Place each
 unmodified compressed archive separately on the same approved mirrors
 at [the standard core path](vpn-distribution.md#optional-public-mirrors)

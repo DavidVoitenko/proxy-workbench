@@ -283,8 +283,16 @@ def _mirror(app, payload):
         _require(not app.running(), busy)
         app._asset_mirror_busy = True
 
+    def inputs():
+        plan, workspace = _mirror_source(app.data)
+        if kind == 'core':
+            from . import asset_catalog_core
+            # The download ticket must not follow a later CPU switch.
+            workspace = (workspace, asset_catalog_core._selection(app.data))
+        return plan, workspace
+
     try:
-        source = _mirror_source(app.data)
+        source = inputs()
         if confirmed:
             _require(pending.source == source, 'install_plan_mismatch')
         plan, _ = source
@@ -293,7 +301,7 @@ def _mirror(app, payload):
             if install:
                 fresh()
             _require(not app.running(), busy)
-            _require(source == _mirror_source(app.data), 'changed_file')
+            _require(source == inputs(), 'changed_file')
 
         if operation == 'plan':
             report = dict(ok=True, code=kind + '_mirrors', applied=False, **plan)

@@ -141,7 +141,10 @@ def _profile_summary(entry):
 def _preview(kind, data, args):
     """Summarize the validated in-memory object without reopening or activating it."""
     if kind == 'mihomo':
-        return dict(version=data['version'], platforms=sorted(data['targets']))
+        summary = dict(version=data['version'], platforms=sorted(data['targets']))
+        if 'compatible' in data:
+            summary['compatible'] = sorted(data['compatible'])
+        return summary
     if kind == 'geoip':
         return data
     if kind == 'source_bundle':
