@@ -253,6 +253,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** In [saved searches in Desktop](quick-find.md#стабильность-по-сохранённой-истории), select **Use saved checks only, fastest first → Stable only**. Check any shortfall before copying results. Inspect local country and provider databases with [`geo status --json --data DIR`](guide.md#network-filters-and-saved-checks).
 
+**After 3.2.0, from source.** In **Sources → Account readiness and quota alerts**, choose [Plan one gateway session](provider-budget.md#plan-one-gateway-session). Enter both directions together in GB to see which local cap would run out first. The accounts share one provider balance. Refresh after traffic.
+
 **After 3.2.0, from source.** In **Sources → My proxies**, [estimate a shared quota across stores](provider-budget.md#estimate-one-quota-across-stores). Select the connections billed together, set the UTC period and enter either the remaining allowance or other usage. This one-time estimate leaves active limits unchanged.
 
 **After 3.2.0, from source.** If both saved Webshare connections share one plan, [compare the copy with System](provider-replacement.md#check-a-webshare-copy-against-system) using `--system-quota DIR --confirm-same-account`. Close Workbench first. Supply the quota policy with external usage only. The report cannot verify live billing.
