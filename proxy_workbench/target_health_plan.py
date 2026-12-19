@@ -23,7 +23,7 @@ class Queue:
     def reasons(self, row, signals, reports):
         """Classify a saved entry independently of which queue made the requests."""
         reasons = defaultdict(list)
-        conflict = diagnosis.row_conflict(row, self.targets)
+        conflict = diagnosis.row_conflict(row, self.targets, reports=reports)
         for index, (signal, report) in enumerate(zip(signals, reports)):
             if signal == 'incomplete' and report['complete'] and report['planned'] == 1:
                 signal = 'insufficient_attempts'

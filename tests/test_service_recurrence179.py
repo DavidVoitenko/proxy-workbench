@@ -18,6 +18,101 @@ class PrivateEpisodes(cli._Digest):
     def passed(self):
         return self.check(lambda i, s: 200)
 
+    def test_one_service_timeout_preserves_its_peer_and_history_in_both_orders(self):
+        for failed in (1, 2):
+            def timeout(i, s):
+                return httpx.ConnectTimeout('PRIVATE') if i == 3 and s == failed else 200
+
+            first = self.check(timeout)
+            key = self.check(timeout, reverse=True)
+            verdict, = self.conn.execute('SELECT verdict FROM observations WHERE job_id=? AND endpoint_id=?',
+                                         (key, self.keys[3])).fetchone()
+            row = json.loads(verdict)
+            self.assertEqual((row['successes'], row['http_responses'], row['requests']), (1, 1, 2))
+            self.assertEqual(row['probe_targets'][failed - 1]['code'], 'TCP_TIMEOUT')
+            self.assertEqual(row['probe_targets'][2 - failed]['status'], 200)
+
+            result = self.module(key)
+            self.assertEqual((result['finding'], result['queue']['confirmed']), ('timeout', 5))
+            self.assertEqual(result['service'], failed)
+            self.assertNotIn('failed_item', result)
+            for marker in ('PRIVATE', 'TCP_TIMEOUT', 'ConnectTimeout', self.group, *self.keys):
+                self.assertNotIn(marker, json.dumps(result))
+            self.assertFalse(result['history']['direct_confirmed'])
+            good, bad = result['services'][2 - failed], result['services'][failed - 1]
+            self.assertEqual((good['observations'], good['confirmed']), ({'valid': 6}, 6))
+            self.assertEqual(good['history']['failed_paths'][-2:], [0, 0])
+            self.assertEqual((bad['attempts'], bad['confirmed']), ({'passed': 5, 'timeout': 1}, 5))
+            self.assertEqual((bad['history']['finding'], bad['history']['failed_item']), ('repeated_path', 3))
+            self.assertEqual(bad['history']['failed_paths'][-2:], [1, 1])
+            past = self.digest(first, time.time() + 8000)
+            self.assertEqual(past['services'][2 - failed]['observations'], {'expired': 6})
+            self.assertEqual(past['queue']['confirmed'], 0)
+
+    def test_repeated_attempts_only_count_as_one_job_and_mixed_retries_cannot_confirm_it(self):
+        self.conn.execute("UPDATE profiles SET config=json_set(config,'$.attempts',2) WHERE id='fixture'")
+        self.conn.commit()
+
+        def timeout(i, s):
+            return httpx.ConnectTimeout('PRIVATE') if i < 2 and s == 2 else 200
+
+        self.check(timeout)
+        key = self.check(timeout)
+        result = self.digest(key)
+        self.assertEqual((result['finding'], result['service'], result['history']['jobs']), ('timeout', 2, 2))
+        good, bad = result['services']
+        self.assertEqual((good['observations'], good['attempts']), ({'valid': 6}, {'passed': 12}))
+        self.assertEqual((bad['confirmed'], bad['history']['finding']), (4, 'repeated_service'))
+        self.assertEqual(bad['history']['failed_paths'], [2, 2])
+        self.assertEqual(bad['attempts'], {'timeout': 4, 'passed': 8})
+
+        self.passed()
+        key = self.check(timeout)
+        episode = self.digest(key)['services'][1]['history']['recurrence']
+        self.assertEqual((episode['finding'], episode['episodes'][-1]['returned_from']), ('recurrence', 1))
+
+        key = self.check(lambda i, s: timeout(i, s) if self.calls.count((i, s)) == 1 else 200)
+        result = self.digest(key)
+        self.assertEqual(result['history']['jobs'], 0)
+        self.assertEqual(result['services'][1]['confirmed'], 4)
+        self.assertNotIn('service', result)
+
+    def test_incomplete_or_conflicting_mixed_entry_breaks_the_comparison(self):
+        def timeout(i, s):
+            return httpx.ConnectTimeout('PRIVATE') if i == 3 and s == 2 else 200
+
+        self.check(timeout)
+        key = self.check(timeout)
+        raw, = self.conn.execute('SELECT verdict FROM observations WHERE job_id=? AND endpoint_id=?',
+                                 (key, self.keys[3])).fetchone()
+        for case, change in enumerate((
+                lambda row: row.update(code='DNS_TIMEOUT'),
+                lambda row: row.update(http_responses=2),
+                lambda row: row['outcomes'].update(passed=True),
+                lambda row: row['probe_targets'][1].pop('stage'),
+                lambda row: row['probe_targets'][1].update(successes=False),
+                lambda row: row['probe_targets'][0].update(status=204),
+                lambda row: row['probe_targets'][1].update(http_responses=1),
+                lambda row: row['probe_targets'][1].update(code='TCP_REFUSED'),
+                lambda row: row['samples'][1].pop('error_code'),
+                lambda row: row['samples'][1].update(error='ConnectionRefusedError'),
+                lambda row: row['samples'][1].update(headers_sent=True),
+                lambda row: row['samples'][1].update(bytes=1),
+                lambda row: row['samples'][1].update(wire={'status': 200}),
+                lambda row: row['samples'][1].update(attempt=2),
+                lambda row: row['samples'].pop())):
+            row = json.loads(raw)
+            change(row)
+            with self.subTest(case=case):
+                self.conn.execute('UPDATE observations SET verdict=? WHERE job_id=? AND endpoint_id=?',
+                                  (json.dumps(row), key, self.keys[3]))
+                self.conn.commit()
+                result = self.digest(key)
+                self.assertEqual(result['history']['jobs'], 0)
+                for service in result['services']:
+                    self.assertEqual(service['confirmed'], 5)
+                    self.assertEqual(service['history']['finding'], 'unknown')
+
     def test_module_links_reordered_timeout_after_complete_passes(self):
         def timeout(i, s):
             return httpx.ConnectTimeout('PRIVATE') if i == 3 else 200

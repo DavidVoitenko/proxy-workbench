@@ -5,33 +5,6 @@ from itertools import groupby
 from . import branding, proxytool, target_health as health, target_health_https as https
 
 
-def _outcomes(row, reasons, reports, targets):
-    """Reuse the HTTPS evidence rules. Repetition here comes from distinct jobs."""
-    https._check_row(row)
-    samples = [[] for _ in targets]
-    for sample in row['samples']:
-        samples[sample['target']].append(sample)
-    outcomes = []
-    for index, (report, target, group) in enumerate(zip(reports, targets, samples)):
-        if not report['complete'] or target['method'] != 'GET':
-            raise ValueError
-        if report['finding'] == 'connection':
-            signal, _ = health._local_signals(dict(row=row), target, report, minimum=1)
-            summary = row['probe_targets'][index]
-            code, stage = summary['code'], summary['stage']
-            if (signal != 'connection' or not code or not stage or len(report['counts']) != 1
-                    or any(s.get('error_code') != code or s.get('error_stage') != stage for s in group)
-                    or any(s.get('wire') or s.get('headers_sent') or s.get('bytes') for s in (summary, *group))):
-                raise ValueError
-            # Keep raw transport markers internal, including when comparing jobs.
-            outcomes.append(('connection', code, stage))
-        else:
-            passed = index in reasons.get('valid', ()) or index in reasons.get('expired', ())
-            phase, status = https._path(row, target, 'passed' if passed else None, index, group)
-            outcomes.append(None if phase == 'none' else (phase, status))
-    return outcomes
-
-
 class Period:
     """One bounded private job. Keep only signatures, original positions and times."""
 
@@ -66,7 +39,7 @@ class Period:
         if not self.valid or position is None:
             return
         try:
-            values = _outcomes(row, reasons, reports, self.targets)
+            values = https.service_outcomes(row, reports, self.targets, reasons=reasons)
         except (ValueError, KeyError, TypeError, IndexError, OverflowError):
             self.valid = False
             return
@@ -94,6 +67,16 @@ class Period:
                 and len(report['windows']) == 1 and not report['omitted_windows']
                 and report['windows'][0]['endpoint_hosts'] == total
                 and self.end - self.first <= proxytool.TARGET_OUTAGE_WINDOW_S and self.end < self.expires)
+
+    def timeout_service(self, report):
+        """One service timed out on some or all paths. Every other service passed."""
+        failed = [i for i, paths in enumerate(self.failures) if paths]
+        if len(failed) != 1 or len(self.targets) < 2 or not self.complete(report):
+            return None
+        index = failed[0]
+        if all(value[0] == 'connection' and value[1] in health._PRE_HTTP_TIMEOUTS
+               for value in self.failures[index].values()):
+            return index + 1
 
     def signature(self, index):
         failed = self.failures[index]
