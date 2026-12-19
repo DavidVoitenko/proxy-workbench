@@ -2,7 +2,7 @@
 
 In **Sources → My proxies**, save an HTTPS check profile without a query string. Note the profile ID next to its name. Keep the profile and your entries for at least two named providers in the same store. An encrypted file must be unlocked.
 
-## Plan a comparison
+## Plan a single-profile comparison
 
 1. Open **Sources → Test my providers → Plan a comparison**. Choose the session or unlocked file, the saved profile and 2–5 providers. Only stores with a saved HTTPS profile and at least two providers appear.
 2. Enter the number of distinct accesses per provider, from 1 to 40. An optional limit caps the estimated total response body bytes. This estimate excludes transport overhead and does not predict the provider’s bill.
@@ -10,7 +10,44 @@ In **Sources → My proxies**, save an HTTPS check profile without a query strin
 4. Review the store, providers, profile ID, sample size, number of requests, byte ceiling and expiry. **Cancel preview** clears the local selection confirmation. Editing the settings or leaving Sources also clears it. No site requests have been sent yet.
 5. Choose **Start comparison** and confirm the displayed plan only if you trust the selected proxies and accept any traffic charges. The server verifies the single-use preview before launching the checks. If the request times out, check **Last comparison** before starting another run.
 
-### What is checked again at launch
+## Test the same accesses on two to four services
+
+1. Save each HTTPS check under **My proxies** in the same store as your
+   entries. In **Plan a comparison**, choose the profiles in the order you
+   want to test them. Leave unused profile fields empty. Select 2–5 providers.
+2. Enter the sample per provider. **Preview checks** counts only entries
+   eligible for every chosen profile. For example, two providers with three
+   entries each and four profiles require 24 requests, up to 6 MiB of
+   response bodies. The optional byte limit covers all stages together.
+   A series can use at most 200 requests and 50 MiB.
+3. Check the profile IDs, sample code, whole-series limits and the current
+   stage's requests and bytes. Choose **Start this stage** and confirm only
+   the displayed stage. Your provider may charge for these requests.
+4. Review the first results. **Preview next stage** checks whether the same
+   entries are still eligible. Verify the unchanged sample code and the new
+   profile ID before confirming. You can dismiss the confirmation, cancel the
+   preview or choose **End series** between stages. No later profile runs
+   on its own. **Last comparison** reopens the current series.
+5. Read the tables for all providers, all profiles, then each provider on
+   each profile. **Saved checks / target** counts recorded observations.
+   **Missing checks** includes every unstarted stage. The success rate uses
+   conclusive checks only. An inconclusive result can therefore reduce the
+   denominator even with no missing checks. Latency uses timed successes
+   only. The totals combine measurements across the selected profiles.
+6. After any stage, choose **Export anonymized JSON** for a local copy of all
+   three tables. In `provider-series-anonymized.json`, `provider-1` and
+   `service-1` refer to the first selected provider and first profile.
+   Only aliases and aggregate results are saved. An unfinished series has
+   `incomplete: true`. The export sends no new requests to the services.
+
+A stop, service pause, access denial, network problem or failed eligibility
+check can end the series early. No other access takes the place of a selected
+entry. Keep any partial report before starting another comparison. Locking
+the encrypted file hides its results even after unlocking. The series lives
+only in the current desk session. See the [local API](provider-trial.md#multi-profile-series)
+for the selection order and exact fields.
+
+## What is checked again at launch
 
 The preview reads the selected providers from one store. At launch the
 app rechecks the selected accounts, their revision, cooldown, quarantine,
@@ -28,7 +65,7 @@ provider.
 
 **Stop check** targets the displayed trial ID. Closing the panel leaves a running check active. Return through **Last comparison** to view progress or inspect the latest result. A stopped or interrupted run may have only some observations. A dash in the success-rate column means there were no conclusive checks.
 
-**This comparison only** shows the recorded outcomes for this run. **Compare saved checks for the shared period** separately reads the last seven days across all open stores, for the same provider labels, profile and requested sample size. It can include earlier observations. Even a completed trial can lack a shared observation period. In that case the panel reports no comparable data.
+For a single profile, **This comparison only** shows the recorded outcomes for this run. **Compare saved checks for the shared period** separately reads the last seven days across all open stores, for the same provider labels, profile and requested sample size. It can include earlier observations. Even a completed trial can lack a shared observation period. In that case the panel reports no comparable data.
 
 ### Repeated exits in a fixed sample
 
@@ -68,7 +105,7 @@ A missing or changed file makes its results unknown for the whole trial.
 An address absent from the list has no match in that file. That does not
 establish a good reputation or a safe connection.
 
-## Response-body cost and anonymized export
+## Single-profile response-body cost and anonymized export
 
 To compare a bill for this exact trial, use **Export JSON with trial start and end times (UTC)**.
 This second option includes timestamps and duration. The ordinary export

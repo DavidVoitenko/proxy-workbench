@@ -1,20 +1,20 @@
 # Provider trial
 
-Controlled comparative sampling across your own saved personal proxy accounts for
-one explicitly saved HTTPS profile. Each run uses the desk's standard personal
-checker (`PersonalDesk.handle('check', ...)`) and records observations in the
+Compare your own saved personal proxy accounts on one saved HTTPS profile or
+a [series of two to four profiles](#multi-profile-series). Each stage uses the
+desk's standard personal checker (`PersonalDesk.handle('check', ...)`) and records observations in the
 local private history so they can also be reviewed later in
 [Provider report](provider-report.md).
 
 ## Scope and guarantees
 
-- **Single storage and single saved HTTPS profile:** selects accesses from one
-  explicitly chosen storage (`session` or `file`) against one saved HTTPS profile
-  with no query string. Clients cannot supply target URLs, search strings,
+- **One storage and one saved HTTPS profile per stage.** Select accesses and
+  profiles from the same open storage (`session` or `file`). Profiles must have
+  no query string and require only one request per access. Clients cannot supply target URLs, search strings,
   access IDs, credentials, import batches, or `retry_quarantined`.
 - **Equal-size sample without duplicates:** selects the exact same number of
   distinct, eligible accesses (`sample`) per requested provider (2–5 providers),
-  preferring accesses checked least recently on that profile.
+  preferring accesses checked least recently across the selected profiles.
 - **Two-step confirmed launch:** `preview` computes the exact selection,
   request ceiling, and byte ceiling, returning a single-use `ticket` and
   `selection_digest` valid for 120 seconds. `start` requires `confirm: true` and
@@ -33,7 +33,7 @@ local private history so they can also be reviewed later in
 | `min_providers` | 2 | Distinct saved provider labels |
 | `max_providers` | 5 | Distinct normalized provider keys |
 | `max_sample_per_provider` | 40 | Distinct valid accesses per provider |
-| `max_total_requests` | 200 | `len(providers) * sample <= 200` |
+| `max_total_requests` | 200 | `len(providers) * sample * profile_count <= 200` |
 | `max_bytes_per_request` | 262144 | Enforced by `personal_check.check_config` |
 | `max_total_bytes` | 52428800 | `200 * 262144` bytes |
 | `global_concurrency` | 8 | Shared desk check worker ceiling (`CHECK_WORKERS`) |
@@ -52,8 +52,8 @@ The provider may still charge for the requests, headers and transport overhead.
 Authenticated local route: `POST /api/personal/provider-trial` (dispatched to
 `PersonalDesk.handle('provider-trial', body)`).
 
-HTTP status mapping from `gui.py`: `200` on success, `409` for `busy` and
-`preview_expired`, `400` for other `PersonalError` codes.
+Successful requests return HTTP 200. Conflicts such as `busy`,
+`preview_expired` and `stale_trial` return 409. Invalid input returns 400.
 
 ### 1. List available providers and HTTPS profiles (`options`)
 
@@ -585,6 +585,91 @@ Response:
 }
 ```
 
+## Multi-profile series
+
+Use the same authenticated local route. `preview` and its single-profile
+response are unchanged. A series starts with an ordered list of **2–4 distinct
+saved HTTPS profile IDs** from `options` for the chosen storage.
+
+```json
+{
+  "action": "series-preview",
+  "storage": "session",
+  "providers": ["Alpha", "Beta"],
+  "profile_ids": ["3f0c9e2b7a1d4c5e6f708192", "abcdef0123456789abcdef01"],
+  "sample": 3,
+  "max_bytes": 3145728
+}
+```
+
+This example plans six requests per stage and twelve in total. The optional
+`max_bytes` applies to the **entire series**. The hard limits are 200 requests
+and 52,428,800 response body bytes across all stages, with at most 40 distinct
+accesses per provider. The preview checks the full allowance against access
+and provider budgets. Later stages check the ceiling for all remaining
+requests against current budgets. Ordinary gateway accounting still applies.
+
+Only accesses eligible for every profile can enter the sample. The sort
+uses the latest observation across those profiles in the last seven days,
+oldest first, then the access's last check and its internal ID. An absent
+time sorts first. The same ordered accesses and revisions are used at each
+stage. A sample below the requested size returns `ready: false`, the ordered
+`profile_ids`, availability and no ticket. A budget violation can reject
+the request before a preview is available.
+
+1. For a ready plan, read `profile_id` and `estimates` for the current stage.
+   The nested `series` contains the one-based `stage`, ordered `profile_ids`,
+   combined `estimates` and the fixed `sample_digest`. Display both ceilings,
+   the sample code, the selected providers and the stage profile.
+2. Ask the owner to confirm **this stage only**. Call `start` with that
+   plan's `ticket`, `confirm: true` and **required** `selection_digest`.
+   Every stage needs a fresh single-use ticket, valid for 120 seconds.
+   The stage digest changes with the stage. The sample code stays fixed.
+3. Poll `status` for the returned `trial_id`. The top-level progress, state
+   and results describe the current stage. Only when
+   `series.state` is `awaiting_confirmation` can the owner request another
+   preview with `{"action":"series-next","trial_id":"9f8e7d6c5b4a3210"}`.
+   Supply the latest stage ID. No profile, sample, provider or access overrides
+   are accepted. This returns a new preview without contacting a site.
+   Repeat the confirmation step for each profile. Nothing starts automatically.
+4. `stop` targets the displayed stage ID. Between stages it ends the series and
+   revokes any open next-stage ticket. Starting another comparison replaces
+   the snapshot. Older stage IDs cannot stop or export a newer stage.
+
+The checker retains its concurrency and rate limits. Stages cannot overlap.
+The next launch also observes a minimum gap of one request interval after
+completion. The desk rechecks the exact store, profile fingerprints, access
+revisions, credential availability, labels, pending profile cooldowns,
+quarantine, local denylist, active listener and budgets at preview and start.
+No substitutes are selected. An expired ticket requires a fresh preview.
+A failed revalidation, access denial, inconclusive observation, proxy failure,
+stop or service pause prevents further stages. The current profile's
+`progress.retry_at`, when present, still blocks that profile. A locked or
+replaced store hides the report and disallows continuation and export.
+
+### Reading and exporting a series
+
+`series.rows` contains each provider and service pair in profile order,
+`series.totals` pools observations by provider and `series.services` pools them
+by profile. The local `service` field identifies the saved profile. Frozen
+numbers come from committed observations of finished stages only.
+`shortfall` is `planned - observations`. Unstarted cells have a full shortfall.
+`unknown` counts observations excluded from the denominator of
+`success_rate = passed / checks`. With zero conclusive checks the rate is
+`null`. Median and P95 use all timed successes in the group. Traffic is the
+sum of measured response body bytes. `incomplete` remains true until the
+entire series finishes successfully, even when some pairs have no shortfall.
+
+After any finished stage, submit
+`{"action":"series-export","trial_id":"9f8e7d6c5b4a3210"}`.
+Save only the returned `export` object as `provider-series-anonymized.json`.
+Its schema is `provider-series-export/1`. The only identifiers are sequential
+`provider-1`, `service-1` aliases in selection order. The file contains the
+state, sample size, incomplete flag, count of insufficient cells and three
+numeric tables. It omits labels, profile and access IDs, sample codes, times,
+addresses and credentials. Single-stage cost and timed export actions cover
+only the latest stage. Series export accepts no rates or time options.
+
 ## Error codes
 
 | Code | Meaning |
@@ -594,10 +679,10 @@ Response:
 | `select_storage` | `storage` is neither `"session"` nor `"file"`. |
 | `vault_locked` | Encrypted `file` vault is locked or was relocked after preview/start. |
 | `invalid_providers` | Fewer than 2 or more than 5 providers, duplicate normalized keys, or unsafe/IP/URL labels. |
-| `invalid_selection` | Unknown `profile_id` in the chosen storage. |
+| `invalid_selection` | Unknown profile in the chosen storage, invalid series size or duplicate profile ID. |
 | `selection_changed` | Mismatched `selection_digest`, ambiguous access ID, removed or quarantined access, or changed selection before `start`. |
 | `invalid_target` | Selected profile is not a valid HTTPS profile without a query string. |
-| `invalid_sample` | `sample` is not an integer `1..40` or `len(providers) * sample > 200`. |
+| `invalid_sample` | `sample` is not an integer `1..40` or `len(providers) * sample * profile_count > 200`. |
 | `invalid_limits` | Invalid `max_bytes` or damaged saved provider concurrency/budget settings. |
 | `invalid_rates` | Invalid `rates` object, unknown/duplicate provider key, or rate outside `0` or `0.0000005..100000` USD/GB. |
 | `confirmation_required` | `start` was called without `"confirm": true`. |
@@ -605,12 +690,14 @@ Response:
 | `profile_changed` | The saved HTTPS profile was modified or deleted between `preview` and `start`. |
 | `revision_changed` | An access revision changed, expired, or became unavailable between `preview` and `start`. |
 | `disconnect_first` | The personal listener connected to one of the previewed accesses before `start`. |
-| `interval_active` | Profile cooldown or service `Retry-After` backoff prevents running now. |
+| `interval_active` | Profile cooldown, service `Retry-After` or the gap between stages prevents running now. |
+| `vault_unavailable` | A selected access no longer has a usable saved credential. |
+| `check_cooldown` | A saved service delay still applies. |
 | `budget_exhausted` | Estimated bytes exceed `max_bytes`, per-access `limit_mb`, or remaining shared provider traffic budget. |
 | `busy` | Another personal check or provider sync is currently running (`HTTP 409`). |
 | `unavailable` | The personal desk has been closed or the finished trial snapshot is unavailable. |
 
-## UI wiring summary
+## Single-profile UI wiring summary
 
 1. Load storage choices (`options`) to populate provider checkboxes (2–5) and saved HTTPS profile selector.
 2. Call `preview` on selection/sample changes and display `estimates` (`total_requests`, `max_total_bytes`), `per_provider[].skipped`, and `max_equal_sample`.

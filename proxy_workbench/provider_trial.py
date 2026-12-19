@@ -277,11 +277,11 @@ def _load_denylist(data_dir):
     return rules
 
 
-def _load_https_profile(desk, storage, profile_id):
+def _load_https_profile(desk, storage, profile_id, *, entries=None):
     if not isinstance(profile_id, str) or not _PROFILE_RE.fullmatch(profile_id):
         raise personal.PersonalError('invalid_selection')
-    conn = desk._db.get(storage)
-    entries = personal_profiles.entries({storage: conn}) if conn is not None else []
+    if entries is None:
+        entries = personal_profiles.entries({storage: desk._db.get(storage)})
     profile = next((p for p in entries if p['storage'] == storage and p['id'] == profile_id), None)
     if profile is None:
         raise personal.PersonalError('invalid_selection')
@@ -295,6 +295,11 @@ def _load_https_profile(desk, storage, profile_id):
     if task != profile_id or parsed.scheme != 'https' or parsed.query or 'reference_pair' in spec:
         raise personal.PersonalError('invalid_target')
     return spec, config, interval_min
+
+
+def _trial_profiles(desk, storage, ids):
+    entries = personal_profiles.entries({storage: desk._db.get(storage)})
+    return {pid: _load_https_profile(desk, storage, pid, entries=entries) for pid in ids}
 
 
 def _provider_budgets_remaining(desk, storage, provider_keys):
@@ -324,19 +329,20 @@ def _provider_budgets_remaining(desk, storage, provider_keys):
 def _history_for_trial(conn, now, *, access_ids=None, providers=None, profile_id=None):
     """Build trial-needed history state using personal_history._rows validation."""
     week_ago = now - personal_history.WEEK
+    wanted = profile_id if isinstance(profile_id, tuple) else (profile_id,)
     result = {}
     for key, _, _, _, _, streak, trimmed_at, events in personal_history._rows(
         conn, now, access_ids=access_ids, providers=providers,
     ):
-        profile_at = None
+        profile_at = {}
         for event in events:
             streak = personal_history._advance(event.status, streak)
-            if profile_id and event.task == profile_id and event.at >= week_ago:
-                profile_at = event.at
+            if profile_id and event.task in wanted and event.at >= week_ago:
+                profile_at[event.task] = event.at
         result[key] = dict(
             quarantined=streak >= 3,
             trimmed_at=trimmed_at,
-            sites=(dict(profile_id=profile_id, checked_at=profile_at),) if profile_at is not None else (),
+            sites=tuple(dict(profile_id=pid, checked_at=stamp) for pid, stamp in profile_at.items()),
         )
     return result
 
@@ -470,11 +476,11 @@ def _copy_results(results):
     )
 
 
-def _item_skip_reason(desk, item, profile_id, interval_min, rules, now):
+def _item_skip_reason(desk, item, profile_id, interval_min, rules, now, stages=1):
     if (item['status'] in UNUSABLE or item['status'] in AUTH_LOST
             or (item['expires'] and date.fromisoformat(item['expires']) < date.today())):
         return 'unusable'
-    if desk.listener is not None and desk.listener.access_id == item['id']:
+    if desk.listener is not None and personal.in_use(desk.listener, item['id']):
         return 'busy'
     if rules.match(item['proxy']):
         return 'denied'
@@ -486,14 +492,16 @@ def _item_skip_reason(desk, item, profile_id, interval_min, rules, now):
     if interval_min > 0 and not list(personal_profiles.eligible([item], profile_id, interval_min, False, now)):
         return 'cooldown'
     charged = max(item['traffic_bytes'], item.get('reserved_bytes', 0))
-    if item.get('over_limit') or (item['limit_mb'] > 0 and charged + MAX_CHECK_BYTES > item['limit_mb'] * 1_000_000):
+    if item.get('over_limit') or (item['limit_mb'] > 0
+                                  and charged + stages * MAX_CHECK_BYTES > item['limit_mb'] * 1_000_000):
         return 'budget'
     return None
 
 
 def _sort_key(item, profile_id):
     sites = (item.get('history') or {}).get('sites', ())
-    profile_at = next((s.get('checked_at') or 0 for s in sites if s.get('profile_id') == profile_id), 0)
+    wanted = profile_id if isinstance(profile_id, tuple) else (profile_id,)
+    profile_at = max((s['checked_at'] for s in sites if s['profile_id'] in wanted), default=0)
     return (profile_at, item.get('checked_at') or 0, item['id'])
 
 
@@ -569,6 +577,71 @@ def _exit_counts(picked, tags, quality):
     return counts
 
 
+def _series_summary(plan):
+    series = plan['series']
+    profiles = list(series['profiles'])
+    estimates = _estimates(plan['sample'] * len(profiles), len(plan['providers']), plan['max_bytes'])
+    return dict(stage=plan['stage'], profile_ids=profiles, estimates=estimates, sample_digest=series['sample_digest'])
+
+
+def _series_metrics(groups, planned):
+    """Pool timed successes, never percentiles or averages of different denominators."""
+    observed = sum(row['observations'] for row in groups)
+    checks = sum(row['checks'] for row in groups)
+    passed = sum(row['passed'] for row in groups)
+    times = sorted(ms for row in groups for ms in row['times'])
+    return dict(
+        planned=planned, observations=observed, shortfall=planned - observed,
+        checks=checks, passed=passed, unknown=observed - checks,
+        success_rate=passed / checks if checks else None,
+        traffic_bytes=sum(row['traffic_bytes'] for row in groups),
+        latency_ms=dict(samples=len(times), median=provider_report._median(times) if times else None,
+                        p95=provider_report._percentile(times, .95) if times else None),
+    )
+
+
+def _series_state(run, state):
+    plan = run['series_plan']
+    if state == 'failed' and plan['stage'] > 1:
+        return 'partial'
+    if state != 'completed':
+        return state
+    if run.get('series_blocked'):
+        return run['series_blocked']
+    if (not run['results'] or run['progress'].get('retry_at') or run['outcomes'].get('blocked')
+            or _is_incomplete(state, run['results'], run['progress'])
+            or any(row['unknown'] or row['errors']['proxy'] for row in run['results']['rows'])):
+        return 'partial'
+    return 'awaiting_confirmation' if plan['stage'] < len(plan['series']['profiles']) else 'completed'
+
+
+def _series_report(run, state, *, anonymous=False):
+    """Construct new numeric rows from this series only. Unstarted cells stay visible."""
+    plan = run['series_plan']
+    profiles = plan['series']['profiles']
+    providers = plan['providers']
+    cells = plan['series']['cells']
+    sample = plan['sample']
+    state = _series_state(run, state)
+    rows, totals, services = [], [], []
+    for i, pid in enumerate(profiles, 1):
+        service = f'service-{i}' if anonymous else pid
+        group = []
+        for j, label in enumerate(providers, 1):
+            cell = cells.get((pid, label))
+            if cell:
+                group.append(cell)
+            rows.append(dict(service=service, provider=f'provider-{j}' if anonymous else label,
+                             **_series_metrics([cell] if cell else [], sample)))
+        services.append(dict(service=service, **_series_metrics(group, sample * len(providers))))
+    for j, label in enumerate(providers, 1):
+        group = [cells[pid, label] for pid in profiles if (pid, label) in cells]
+        totals.append(dict(provider=f'provider-{j}' if anonymous else label,
+                           **_series_metrics(group, sample * len(profiles))))
+    return dict(state=state, incomplete=state != 'completed', sample=sample, rows=rows,
+                totals=totals, services=services, insufficient_cells=sum(row['shortfall'] > 0 for row in rows))
+
+
 class Trial:
     """Controlled preview -> confirm -> run -> stop -> results lifecycle."""
 
@@ -607,9 +680,17 @@ class Trial:
         except sqlite3.Error:
             return False
         if run['storage'] == 'file':
-            return self._vault_valid('file', run['vault_ref'])
+            if not self._vault_valid('file', run['vault_ref']):
+                return False
+            if 'series' in run or 'series_plan' in run:
+                try:
+                    self.desk._file.require_current(self.desk._file.unlock_id)
+                except (personal.file_vault.VaultError, personal.vaults.SecretError, OSError):
+                    return False
+            return True
         vault = self.desk._session
-        if vault is None or vault.locked or vault.expired or run['session_ref']() is not vault:
+        if (vault is None or vault.locked or vault.expired or run['session_ref'] is None
+                or run['session_ref']() is not vault):
             return False
         try:
             return vault.claim(vault.session_id) is vault
@@ -628,9 +709,12 @@ class Trial:
         """Called under desk.lock when the encrypted file vault locks."""
         if self._pending and self._pending['storage'] == 'file':
             self._pending['vault_invalidated'] = True
+            self._pending.pop('series', None)
+            self._pending.pop('connection', None)
         if self._run and self._run['storage'] == 'file':
             self._run['results'] = None
             self._run['connection'] = None
+            self._run.pop('series_plan', None)
             self._run.pop('exit_key', None)
             self._run.pop('exit_tags', None)
             self._run.pop('exit_quality', None)
@@ -672,6 +756,8 @@ class Trial:
         if run is None:
             return
         run['finished_at'] = self.clock()
+        if 'series_plan' in run:
+            run['next_allowed'] = self._elapsed() + 1 / personal.CHECK_RATE
         run['progress'] = progress = _safe_progress(run['progress'])
         run['outcomes'] = _safe_outcomes(run['outcomes'])
         if progress.get('retry_at'):
@@ -708,8 +794,12 @@ class Trial:
             action = 'status' if not body else body.get('action')
             if action == 'options':
                 return self._options(body)
-            if action == 'preview':
+            if action in ('preview', 'series-preview'):
                 return self._preview(body)
+            if action == 'series-next':
+                return self._next(body)
+            if action == 'series-export':
+                return self._series_export(body)
             if action == 'start':
                 return self._start(body)
             if action in ('status', 'result'):
@@ -767,9 +857,9 @@ class Trial:
         )
 
     def _preview(self, body):
-        allowed = {'action', 'storage', 'providers', 'profile_id', 'sample', 'max_bytes'}
-        required = {'action', 'storage', 'providers', 'profile_id', 'sample'}
-        if not required <= set(body) or set(body) - allowed:
+        series = body['action'] == 'series-preview'
+        required = {'action', 'storage', 'providers', 'profile_ids' if series else 'profile_id', 'sample'}
+        if not required <= set(body) or set(body) - required - {'max_bytes'}:
             raise personal.PersonalError('invalid_request')
         if self.desk.running or self.desk.sync.busy:
             raise personal.PersonalError('busy')
@@ -784,11 +874,18 @@ class Trial:
         if len(set(providers)) != len(providers) or len(set(provider_keys)) != len(provider_keys):
             raise personal.PersonalError('invalid_providers')
 
-        profile_id = body['profile_id']
-        spec, _, interval_min = _load_https_profile(self.desk, storage, profile_id)
-
+        ids = body['profile_ids'] if series else [body['profile_id']]
+        if series and (type(ids) is not list or not 2 <= len(ids) <= 4
+                       or not all(type(pid) is str for pid in ids) or len(set(ids)) != len(ids)):
+            raise personal.PersonalError('invalid_selection')
+        stages = len(ids)
+        profile_id = ids[0]
+        profiles = _trial_profiles(self.desk, storage, ids)
+        spec = profiles[profile_id][0]
+        wanted = tuple(ids) if series else profile_id
         sample = body['sample']
-        if type(sample) is not int or not 1 <= sample <= MAX_SAMPLE or sample * len(providers) > MAX_TOTAL_REQUESTS:
+        if (type(sample) is not int or not 1 <= sample <= MAX_SAMPLE
+                or sample * len(providers) * stages > MAX_TOTAL_REQUESTS):
             raise personal.PersonalError('invalid_sample')
 
         max_bytes = body.get('max_bytes')
@@ -796,11 +893,11 @@ class Trial:
             raise personal.PersonalError('invalid_limits')
 
         now = self.clock()
-        if self._retry_after.get((storage, profile_id), 0) > now:
+        if any(self._retry_after.get((storage, pid), 0) > now for pid in ids):
             raise personal.PersonalError('interval_active')
 
         rules = _load_denylist(self.desk.path.parent)
-        per_provider_max_bytes = sample * MAX_CHECK_BYTES
+        per_provider_max_bytes = stages * sample * MAX_CHECK_BYTES
         total_max_bytes = len(providers) * per_provider_max_bytes
         if max_bytes is not None and total_max_bytes > max_bytes:
             raise personal.PersonalError('budget_exhausted')
@@ -815,7 +912,7 @@ class Trial:
 
         by_provider = {label: [] for label in providers}
         matching_items = []
-        for item in _storage_items(self.desk, storage, providers=providers, profile_id=profile_id):
+        for item in _storage_items(self.desk, storage, providers=providers, profile_id=wanted):
             label = item['provider'].strip()
             if label in by_provider:
                 by_provider[label].append(item)
@@ -829,7 +926,10 @@ class Trial:
             elig_list = []
             skip_counts = _empty_skipped()
             for item in by_provider[label]:
-                reason = _item_skip_reason(self.desk, item, profile_id, interval_min, rules, now)
+                for pid, (_, _, minutes) in profiles.items():
+                    reason = _item_skip_reason(self.desk, item, pid, minutes, rules, now, stages)
+                    if reason is not None:
+                        break
                 if reason is None:
                     elig_list.append(item)
                 else:
@@ -863,7 +963,7 @@ class Trial:
                 )
                 for label, pkey in zip(providers, provider_keys)
             ]
-            return dict(
+            response = dict(
                 schema=SCHEMA,
                 ready=False,
                 reason=reason,
@@ -880,10 +980,14 @@ class Trial:
                 per_provider=per_provider,
             )
 
+            if series:
+                response['profile_ids'] = list(ids)
+            return response
+
         chosen_by_provider = {
-            label: (heapq.nsmallest(sample, eligible[label], key=lambda item: _sort_key(item, profile_id))
+            label: (heapq.nsmallest(sample, eligible[label], key=lambda item: _sort_key(item, wanted))
                     if sample < len(eligible[label])
-                    else sorted(eligible[label], key=lambda item: _sort_key(item, profile_id)))
+                    else sorted(eligible[label], key=lambda item: _sort_key(item, wanted)))
             for label in providers
         }
         ordered = [chosen_by_provider[label][idx] for idx in range(sample) for label in providers]
@@ -922,6 +1026,24 @@ class Trial:
             vault_ref=_file_ref(self.desk) if storage == 'file' else None,
             vault_invalidated=False,
         )
+        if series:
+            fps = {pid: _fingerprint(profile[0]) for pid, profile in profiles.items()}
+            digest = _fingerprint([selection_digest, [fp.hex() for fp in fps.values()], max_bytes]).hex()[:16]
+            if storage == 'session' and self.desk._session is None:
+                self._pending = None
+                raise personal.PersonalError('stale_trial')
+            self._pending.update(
+                series=dict(profiles=tuple(ids), fingerprints=fps, sample_digest=digest, cells={}),
+                connection=self.desk._db[storage],
+                session_ref=weakref.ref(self.desk._session) if storage == 'session' else None,
+                stage=1,
+                selection_digest=_fingerprint([digest, 1]).hex()[:16],
+            )
+            try:
+                self._verify_plan(self._pending, now, preview=True)
+            except Exception:
+                self._pending = None
+                raise
         per_provider = [
             dict(
                 provider=label,
@@ -934,7 +1056,7 @@ class Trial:
             )
             for label, pkey in zip(providers, provider_keys)
         ]
-        return dict(
+        response = dict(
             schema=SCHEMA,
             ready=True,
             reason=None,
@@ -944,12 +1066,64 @@ class Trial:
             sample=sample,
             max_equal_sample=max_equal_sample,
             ticket=ticket,
-            selection_digest=selection_digest,
+            selection_digest=self._pending['selection_digest'],
             expires_at=expires_at,
             expires_in_s=PREVIEW_SECONDS,
-            estimates=estimates,
+            estimates=dict(estimates),
             per_provider=per_provider,
         )
+        if series:
+            response['series'] = _series_summary(self._pending)
+        return response
+
+    def _finished_series(self, body):
+        if set(body) != {'action', 'trial_id'} or type(body['trial_id']) is not str:
+            raise personal.PersonalError('invalid_request')
+        run = self._run
+        if not run or run['id'] != body['trial_id']:
+            raise personal.PersonalError('stale_trial')
+        if not self._run_storage_valid(run):
+            raise personal.PersonalError('vault_locked' if run['storage'] == 'file' else 'stale_trial')
+        if 'series_plan' not in run:
+            raise personal.PersonalError('stale_trial')
+        if self.desk.running or self.desk.sync.busy or run['finished_at'] is None:
+            raise personal.PersonalError('busy')
+        return run, self._run_state(run)[1]
+
+    def _next(self, body):
+        run, state = self._finished_series(body)
+        if _series_state(run, state) != 'awaiting_confirmation':
+            raise personal.PersonalError('stale_trial')
+        previous = run['series_plan']
+        series = previous['series']
+        stage = previous['stage'] + 1
+        pid = series['profiles'][stage - 1]
+        now = self.clock()
+        self._pending = pending = dict(
+            previous, stage=stage, previous=run['id'], profile_id=pid,
+            profile_fingerprint=series['fingerprints'][pid],
+            ticket=secrets.token_urlsafe(32), expires_at=now + PREVIEW_SECONDS,
+            deadline_mono=self._elapsed() + PREVIEW_SECONDS,
+            selection_digest=_fingerprint([series['sample_digest'], stage]).hex()[:16],
+        )
+        try:
+            self._verify_plan(pending, now, preview=True)
+        except Exception:
+            self._reject_plan(pending)
+            raise
+        return dict(
+            schema=SCHEMA, ready=True, storage=run['storage'], profile_id=pid,
+            providers=list(run['providers']), sample=run['sample'], estimates=dict(run['estimates']),
+            ticket=pending['ticket'], selection_digest=pending['selection_digest'],
+            expires_at=pending['expires_at'], expires_in_s=PREVIEW_SECONDS, series=_series_summary(pending),
+        )
+
+    def _series_export(self, body):
+        run, state = self._finished_series(body)
+        report = _series_report(run, state, anonymous=True)
+        return dict(schema=SCHEMA, action='series-export', trial_id=run['id'],
+                    filename='provider-series-anonymized.json',
+                    export=dict(schema='provider-series-export/1', **report))
 
     def _start(self, body):
         allowed = {'action', 'ticket', 'confirm', 'selection_digest'}
@@ -967,8 +1141,8 @@ class Trial:
         ticket = body.get('ticket')
         if not isinstance(ticket, str) or not ticket.isascii() or not hmac.compare_digest(ticket, pending['ticket']):
             raise personal.PersonalError('preview_expired')
-        if 'selection_digest' in body:
-            digest = body['selection_digest']
+        if 'selection_digest' in body or 'series' in pending:
+            digest = body.get('selection_digest')
             if (not isinstance(digest, str) or not digest.isascii()
                     or not hmac.compare_digest(digest, pending['selection_digest'])):
                 raise personal.PersonalError('selection_changed')
@@ -982,21 +1156,51 @@ class Trial:
             self._pending = None
             raise personal.PersonalError('preview_expired')
 
+        if 'series' in pending and pending['stage'] > 1:
+            if self._run is None or self._run['id'] != pending['previous'] or self._run.get('series_blocked'):
+                self._pending = None
+                raise personal.PersonalError('stale_trial')
+            if self._elapsed() < self._run['next_allowed']:
+                raise personal.PersonalError('interval_active')
+        try:
+            return self._launch(pending, now)
+        except Exception:
+            self._reject_plan(pending)
+            raise
+
+    def _reject_plan(self, pending):
+        self._pending = None
+        if self._run and pending.get('previous') == self._run['id']:
+            self._run['series_blocked'] = 'partial'
+
+    def _verify_plan(self, pending, now, *, preview=False):
         storage = pending['storage']
         profile_id = pending['profile_id']
-        if self._retry_after.get((storage, profile_id), 0) > now:
+        series = pending.get('series')
+        ids = series['profiles'] if series else (profile_id,)
+        remaining = ids[pending.get('stage', 1) - 1:]
+        if series and not self._run_storage_valid(pending):
+            raise personal.PersonalError('vault_locked' if storage == 'file' else 'stale_trial')
+        if any(self._retry_after.get((storage, pid), 0) > now for pid in remaining):
             raise personal.PersonalError('interval_active')
-
         try:
-            spec, _, interval_min = _load_https_profile(self.desk, storage, profile_id)
+            profiles = _trial_profiles(self.desk, storage, ids)
         except personal.PersonalError:
-            self._pending = None
             raise personal.PersonalError('profile_changed') from None
-        if _fingerprint(spec) != pending['profile_fingerprint']:
-            self._pending = None
+        fingerprints = series['fingerprints'] if series else {profile_id: pending['profile_fingerprint']}
+        if any(_fingerprint(profiles[pid][0]) != fingerprints[pid] for pid in ids):
             raise personal.PersonalError('profile_changed')
-
-        quality = trial_exit_quality.Snapshot.configured() if spec.get('exit_lookup') is True else None
+        spec = profiles[profile_id][0]
+        if series:
+            from . import personal_recovery
+            store = self.desk._store(storage)
+            for pid in remaining:
+                fields, config, _ = profiles[pid]
+                if set(fields) - {'target', 'expected_status', 'contains', 'interval_min', 'exit_lookup',
+                                  'reference', 'ipv6_pin'}:
+                    raise personal.PersonalError('invalid_target')
+                personal_recovery.check_delay(self.desk, [dict(storage=storage)], config)
+        quality = trial_exit_quality.Snapshot.configured() if not preview and spec.get('exit_lookup') is True else None
         if quality is not None:
             self._expire_pending()
             if self._pending is None:
@@ -1018,17 +1222,15 @@ class Trial:
                     selected_ids,
                 ).fetchone()
                 if dup is not None:
-                    self._pending = None
                     raise personal.PersonalError('selection_changed')
 
         by_id = {}
         for row in _storage_items(
             self.desk, storage, access_ids=selected_ids,
-            profile_id=profile_id if interval_min > 0 else None,
+            profile_id=remaining if any(profiles[pid][2] for pid in remaining) else None,
         ):
             key = row['id']
             if key in by_id:
-                self._pending = None
                 raise personal.PersonalError('selection_changed')
             by_id[key] = row
 
@@ -1036,50 +1238,60 @@ class Trial:
         for access_id in selected_ids:
             row = by_id.get(access_id)
             if row is None or row['provider'].strip() != pending['provider_of'][access_id]:
-                self._pending = None
                 raise personal.PersonalError('selection_changed')
             if (row['revision'] != pending['revisions'][access_id]
                     or row['status'] in UNUSABLE
                     or (row['expires'] and date.fromisoformat(row['expires']) < date.today())):
-                self._pending = None
                 raise personal.PersonalError('revision_changed')
             if row['status'] in AUTH_LOST:
-                self._pending = None
                 raise personal.PersonalError('selection_changed')
-            if self.desk.listener is not None and self.desk.listener.access_id == access_id:
-                self._pending = None
+            if self.desk.listener is not None and personal.in_use(self.desk.listener, access_id):
                 raise personal.PersonalError('disconnect_first')
             if (row.get('history') or {}).get('quarantined') or rules.match(row['proxy']):
-                self._pending = None
                 raise personal.PersonalError('selection_changed')
             checked = row.get('checked_at')
-            if (checked is not None and checked > now) or (
-                    interval_min > 0 and not list(personal_profiles.eligible([row], profile_id, interval_min, False, now))):
-                self._pending = None
+            if (checked is not None and checked > now) or any(
+                    profiles[pid][2] and not list(personal_profiles.eligible([row], pid, profiles[pid][2], False, now))
+                    for pid in remaining):
                 raise personal.PersonalError('interval_active')
             charged = max(row['traffic_bytes'], row.get('reserved_bytes', 0))
-            if row.get('over_limit') or (row['limit_mb'] > 0 and charged + MAX_CHECK_BYTES > row['limit_mb'] * 1_000_000):
-                self._pending = None
+            if row.get('over_limit') or (row['limit_mb'] > 0
+                    and charged + len(remaining) * MAX_CHECK_BYTES > row['limit_mb'] * 1_000_000):
                 raise personal.PersonalError('budget_exhausted')
+            if series:
+                try:
+                    if not store.usable(self.desk._access(store, row)):
+                        raise personal.PersonalError('vault_unavailable')
+                except personal.vaults.SecretError:
+                    raise personal.PersonalError('vault_unavailable') from None
             chosen_items.append(row)
 
-        per_provider_max_bytes = pending['sample'] * MAX_CHECK_BYTES
+        per_provider_max_bytes = pending['sample'] * len(remaining) * MAX_CHECK_BYTES
         if pending['max_bytes'] is not None and len(pending['providers']) * per_provider_max_bytes > pending['max_bytes']:
-            self._pending = None
             raise personal.PersonalError('budget_exhausted')
         remaining_by_key = _provider_budgets_remaining(self.desk, storage, pending['provider_keys'])
         for pkey in pending['provider_keys']:
             rem = remaining_by_key[pkey]
             if rem is not None and rem < per_provider_max_bytes:
-                self._pending = None
                 raise personal.PersonalError('budget_exhausted')
 
         self.desk._admission_limits(chosen_items)
 
+        self._expire_pending()
+        if self._pending is not pending:
+            raise personal.PersonalError('preview_expired')
+        return spec, quality
+
+    def _launch(self, pending, now):
+        spec, quality = self._verify_plan(pending, now)
+        storage = pending['storage']
+        profile_id = pending['profile_id']
         self._pending = None
         check_body = dict(spec)
         check_body.pop('retry_quarantined', None)
         check_body['ids'] = list(pending['selected_ids'])
+        if 'series' in pending:
+            check_body['expected_accesses'] = [[storage, pending['revisions'][key]] for key in pending['selected_ids']]
         self.desk.handle('check', check_body, apply_saved_reference=False)
 
         self._run = dict(
@@ -1103,6 +1315,8 @@ class Trial:
             recorded={},
             results=None,
         )
+        if 'series' in pending:
+            self._run['series_plan'] = {k: v for k, v in pending.items() if k != 'ticket'}
         if spec.get('exit_lookup') is True:
             self._run.update(exit_key=secrets.token_bytes(32), exit_tags={})
             if quality is not None:
@@ -1206,6 +1420,11 @@ class Trial:
         if self._is_running():
             self._run['stopped'] = True
             self.desk.stop.set()
+        elif ('series_plan' in self._run
+              and _series_state(self._run, self._run_state(self._run)[1]) == 'awaiting_confirmation'):
+            self._run['series_blocked'] = 'stopped'
+            if self._pending and self._pending.get('previous') == self._run['id']:
+                self._pending = None
         return self._render_run()
 
     def _status(self, body):
@@ -1253,6 +1472,17 @@ class Trial:
             [run['profile_id']],
         )
         short = sum(1 for row in rows if row['insufficient'])
+        if 'series_plan' in run:
+            # Keep only numeric measurements, even if an earlier stage leaves history.
+            cells = run['series_plan']['series']['cells']
+            for row in rows:
+                picked = by_provider[row['provider']]
+                times = tuple(event.latency for event, _, _ in picked
+                              if event.status == 'passed' and event.latency is not None)
+                cells[run['profile_id'], row['provider']] = dict(
+                    observations=row['observations'], checks=row['checks'], passed=row['passed'],
+                    traffic_bytes=row['traffic_bytes'], times=times,
+                )
         return dict(
             schema=RESULT_SCHEMA,
             profile_id=run['profile_id'],
@@ -1272,6 +1502,7 @@ class Trial:
             pending is not None
             and not pending.get('vault_invalidated')
             and self._vault_valid(pending['storage'], pending['vault_ref'])
+            and ('series' not in pending or self._run_storage_valid(pending))
         )
         preview_expires_at = pending['expires_at'] if has_preview else None
 
@@ -1301,8 +1532,7 @@ class Trial:
             )
 
         running, state, progress, outcomes = self._run_state(run)
-
-        return dict(
+        result = dict(
             schema=SCHEMA,
             state=state,
             trial_id=run['id'],
@@ -1321,3 +1551,6 @@ class Trial:
             has_preview=has_preview,
             preview_expires_at=preview_expires_at,
         )
+        if 'series_plan' in run:
+            result['series'] = dict(**_series_summary(run['series_plan']), **_series_report(run, state))
+        return result

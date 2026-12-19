@@ -261,6 +261,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** In [saved searches in Desktop](quick-find.md#стабильность-по-сохранённой-истории), select **Use saved checks only, fastest first → Stable only**. Check any shortfall before copying results. Inspect local country and provider databases with [`geo status --json --data DIR`](guide.md#network-filters-and-saved-checks).
 
+**After 3.2.0, from source.** In **Sources → Test my providers → Plan a comparison**, choose [2–4 saved HTTPS profiles](provider-trial-ui.md#test-the-same-accesses-on-two-to-four-services) in order, then 2–5 providers. Confirm each stage for the same sample. The entire series is limited to 200 requests and 50 MiB of response bodies. You can export anonymized JSON even if you stop early.
+
 **After 3.2.0, from source.** In **Sources → Account readiness and quota alerts**, choose [Plan one gateway session](provider-budget.md#plan-one-gateway-session). Enter both directions together in GB to see which local cap would run out first. The accounts share one provider balance. Refresh after traffic.
 
 **After 3.2.0, from source.** In **Sources → My proxies**, [estimate a shared quota across stores](provider-budget.md#estimate-one-quota-across-stores). Select the connections billed together, set the UTC period and enter either the remaining allowance or other usage. This one-time estimate leaves active limits unchanged.
