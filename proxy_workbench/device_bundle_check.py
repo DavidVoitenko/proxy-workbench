@@ -16,7 +16,7 @@ import sys
 import tempfile
 import time
 
-from . import corporate_bundle, exportsvc, vpn_core, vpn_distribution
+from . import corporate_bundle, exportsvc, memory_limits, vpn_core, vpn_distribution
 from .vpn_exits import VpnError
 
 
@@ -115,7 +115,8 @@ def _invoke(command, directory, *, version):
 
 # Bound the total retained bytes even for a batch of 16 different validators.
 # Larger binaries still use the ordinary streaming copy and hash checks.
-_SNAPSHOT_BUDGET = 144 * 1024**2
+MAX_CACHE_MIB = 144
+_SNAPSHOT_BUDGET = MAX_CACHE_MIB * 1024**2
 
 
 class _Blocks(list):
@@ -128,30 +129,65 @@ def _compare(stream, blocks):
         raise VpnError('wrong_hash')
 
 
+def _check_bytes(stream, info, pin, blocks, budget=0):
+    try:
+        if blocks:
+            _compare(stream, blocks)
+        else:
+            blocks = _Blocks() if 0 < info.st_size <= budget else None
+            vpn_distribution._verify(stream, info.st_size, pin.sha256, 'wrong_hash', output=blocks)
+        return blocks
+    except MemoryError:
+        # Release partial captures and all retained binaries. Keep their
+        # paths so a changed original or private copy still fails.
+        if pin.snapshots is None or not (budget or blocks or pin.snapshots.saved):
+            raise VpnError('check_unavailable') from None
+        if blocks is not None:
+            blocks.clear()
+        pin.snapshots.drop_blocks()
+    # Retry from byte zero on the same guarded descriptor. Never retry
+    # a mismatch or run the validator again.
+    stream.seek(0)
+    try:
+        vpn_distribution._verify(stream, info.st_size, pin.sha256, 'wrong_hash')
+    except MemoryError:
+        raise VpnError('check_unavailable') from None
+    return None
+
+
 def _verify(binary, pin, blocks=None, *, budget=0):
     with vpn_distribution._read(binary) as (stream, info):
         if not 0 < info.st_size <= vpn_core._MAX_BINARY:
             raise VpnError('invalid_binary')
-        if blocks is not None:
-            _compare(stream, blocks)
-        else:
-            capture = _Blocks() if info.st_size <= budget else None
-            vpn_distribution._verify(stream, info.st_size, pin.sha256, 'wrong_hash', output=capture)
-            if capture is not None:
-                blocks = tuple(capture)
-    return blocks
+        return _check_bytes(stream, info, pin, blocks, budget)
 
 
 class BinarySnapshots:
     """One CLI operation. Only the executable moves between fresh working directories."""
 
-    def __init__(self, resources):
+    def __init__(self, resources, limit_mib=MAX_CACHE_MIB):
         self.resources = resources
-        self.remaining = _SNAPSHOT_BUDGET
+        self.limit = min(_SNAPSHOT_BUDGET, limit_mib * 1024**2)
+        self.remaining = None
         self.saved = {}
         self.names = count()
         self.directory = None
         resources.callback(self.saved.clear)
+
+    def budget(self):
+        # Probe only after arguments and permissions pass, once per command.
+        if self.remaining is None:
+            try:
+                available = memory_limits.available_memory_bytes()
+            except (MemoryError, OSError, ValueError):
+                available = None
+            self.remaining = min(self.limit, (available or 0) // 4)
+        return self.remaining
+
+    def drop_blocks(self):
+        self.remaining = 0
+        for _, blocks, _ in self.saved.values():
+            blocks.clear()
 
     def save(self, pin, executable, blocks, original):
         if self.directory is None:
@@ -171,7 +207,9 @@ class BinarySnapshots:
         with vpn_distribution._read(source, private=False) as (stream, info):
             if not info.st_mode & 0o111 or info.st_mode & (stat.S_ISUID | stat.S_ISGID):
                 raise VpnError('invalid_binary')
-            _compare(stream, blocks)
+            if info.st_size != original.st_size:
+                raise VpnError('wrong_hash')
+            _check_bytes(stream, info, pin, blocks)
             if _stat_stamp(info) != _stat_stamp(original):
                 raise VpnError('changed_file')
         path.rename(executable)
@@ -199,7 +237,7 @@ def _versioned_binary(kind, pin):
             snapshots = None
         if blocks is None and not vpn_core._stage(source, executable):
             raise VpnError('invalid_binary')
-        blocks = _verify(executable, pin, blocks, budget=snapshots.remaining if snapshots else 0)
+        blocks = _verify(executable, pin, blocks, budget=snapshots.budget() if snapshots else 0)
         executable.chmod(0o500)
         command = [*prefix, str(executable)]
         banner = _invoke([*command, '-v' if kind == 'clash' else 'version'], work, version=True)
@@ -212,7 +250,7 @@ def _versioned_binary(kind, pin):
         except VpnError:
             raise VpnError('invalid_version') from None
         yield work, command, version
-        if snapshots and blocks is not None:
+        if snapshots and blocks:
             snapshots.save(pin, executable, blocks, original)
 
 
