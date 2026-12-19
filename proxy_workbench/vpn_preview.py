@@ -175,6 +175,7 @@ class Preview:
         self.lock = threading.Lock()
         # Keep capacity for revocation and ordinary control requests.
         self._profile_waits = threading.BoundedSemaphore(4)
+        self._mac_check = threading.Lock()
         self.delivery = DeliveryGuard()
         if tracker is not None:
             self.delivery.attach_tracker(tracker)
@@ -299,6 +300,8 @@ class Preview:
         if type(body) is not dict:
             raise personal.PersonalError('invalid_request')
         action = body.get('action')
+        if action == 'check-mac-apps':
+            return self._check_mac_apps(body)
         if action in ('wait-profile', 'wait-profiles'):
             return self._wait_profile(body)
         # The visible deadline monitor polls wake-status and exit-schedules
@@ -315,6 +318,39 @@ class Preview:
             raise personal.PersonalError(error.code) from None
         finally:
             self.lock.release()
+
+    def _check_mac_apps(self, body):
+        """One synthetic loopback check. Keep revoke and close available while clients run."""
+        fields = {'action', 'confirm', 'platform', 'version', 'cpu', 'delivery_revision'}
+        if set(body) != fields or body['confirm'] is not True:
+            raise personal.PersonalError('invalid_request')
+        if sys.platform != 'darwin':
+            raise personal.PersonalError('unavailable')
+        if not self._mac_check.acquire(blocking=False):
+            raise personal.PersonalError('busy')
+        try:
+            from . import vpn_app_routes_probe
+            data = self.desk.path.parent
+
+            def require_current():
+                if self.closed or not self.delivery.matches_revision(body['delivery_revision']):
+                    raise personal.PersonalError('preview_expired')
+                installed = vpn_distribution.status(data)
+                if (not installed['ok'] or installed['platform'] != body['platform']
+                        or installed['version'] != body['version'] or installed.get('cpu') != body['cpu']):
+                    raise personal.PersonalError('preview_expired')
+
+            require_current()
+            report = vpn_app_routes_probe.check_macos(data)
+            require_current()
+            if report['version'] != body['version']:
+                raise personal.PersonalError('preview_expired')
+            return dict(version=report['version'], process_name=report['native']['supported'],
+                        launcher=report['run_mac']['supported'])
+        except VpnError:
+            raise personal.PersonalError('unavailable') from None
+        finally:
+            self._mac_check.release()
 
     def _wait_profile(self, body):
         # Do not park the owner's lock while a device is refreshing. In

@@ -502,6 +502,10 @@ class StrictPostMixin:
                             return self.respond(409, dict(code='unavailable'))
                     return self.respond(200, dict(enabled=True, tunnel=False))
                 if path == '/api/personal/vpn-preview':
+                    if (type(payload) is dict and payload.get('action') == 'check-mac-apps'
+                            and (self.server.server_address[0] != '127.0.0.1' or not self._browser_request()
+                                 or 'X-Workbench-Session' not in self.headers)):
+                        return self.respond(403, dict(code='session_required'))
                     if self.app.vpn_preview is None:
                         return self.respond(404, dict(code='unavailable'))
                     result = self.app.vpn_preview.action(payload)

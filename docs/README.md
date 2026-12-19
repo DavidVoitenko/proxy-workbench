@@ -129,6 +129,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Copy addresses common to several saved searches | [Desktop, TXT and JSON](quick-find.md#общие-адреса-нескольких-поисков) |
 | Check a downloaded subscription against the full file sent | [Compare a saved profile](vpn-subscription.md#compare-a-saved-profile-with-the-last-full-file) |
 | Continue a manual check when DNS is slow to return | [Interrupting a DNS lookup](personal-check-performance.md#continue-while-an-earlier-dns-lookup-is-still-running) |
+| Test application rules on this Mac without changing system settings | [Desktop and CLI](app-routes.md#проверка-на-своём-mac) |
 | Check a personal subscription | [Export split routes](personal-nodes.md#export-a-checked-subscription-or-mixed-list-from-the-cli) · [Linux test with private publishers](personal-nodes.md#linux-test-with-private-publishers) |
 | Investigate an interrupted write | [Check private records](update-preflight.md#check-what-happened-to-private-data) · [Check a saved GitHub branch](export-events.md#recover-a-lost-github-branch-reply) |
 | Upload a TXT without manual splitting | [Stage the files, resume and obtain IDs](api.md#stage-files-from-the-terminal) · [When the next result appears](run-stream-recovery.md#когда-видны-первые-результаты) |

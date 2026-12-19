@@ -431,6 +431,8 @@
       }
     });
     details.append(review, inventory, localRoutesPanel(current, windows));
+    if (status.core.ok && ['darwin-amd64', 'darwin-arm64'].includes(status.core.platform))
+      details.append(macAppCheck(status, active));
     if (anchor.dataset?.tunSession === '1') details.append(offerInstalledTunnel(current));
     if (anchor.dataset?.windowsTun === '1') details.append(windowsTunPanel(current));
     if (macos) details.append(macosTunPanel(current));
