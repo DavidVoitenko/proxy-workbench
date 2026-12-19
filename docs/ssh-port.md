@@ -1269,6 +1269,19 @@ removed the remote session, left no client directory and reported
 Mihomo 1.19.35. The Android import, manual update and failed refresh
 after revocation all ran on this subscription.
 
+Another run placed a Mihomo session between the interrupted attempt
+and the Android handoff. Approval for sing-box did not authorize
+Mihomo. After its own approval, the installed Mihomo 1.19.35 validator
+accepted the exact profile offline and both service paths returned 204.
+An independent HTTPS client checked the certificate, response headers
+and all 780 bytes against `mihomo.json`. The final receipt confirmed
+cleanup before the sing-box session began. This check covered file
+delivery, without running a Mihomo GUI or a system tunnel.
+
+[The server and client CI job](ci-checks.md#матрица-сервера-и-клиентов)
+requires both installed programs to validate the generated files.
+In CI the SSH host and the subscription response are simulated.
+
 The Windows command was checked with simulated interfaces. The Android
 test covered import and update only. It did not use a physical camera,
 the system app chooser, device VPN traffic, a public VPS or a carrier network.

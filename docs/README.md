@@ -41,6 +41,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Require origin evidence for cached updates | [Offline check before staging for Desktop](update-mirrors.md#require-offline-build-origin-before-staging) |
 | Choose the right VPN core on a Mac | [Move an older Intel selection to ARM64](vpn-distribution.md#move-a-previous-intel-selection-to-apple-silicon) |
 | Check activation while editing a device | [Draft names and lifetimes](vpn-share-tls.md#check-the-connection-after-activation) |
+| Validate personal profiles with both native clients | [Five offline checks and one local exchange](ci-checks.md#матрица-сервера-и-клиентов) |
 | Run the selected Desktop workflows | [Eleven Chrome scenarios for search, providers and devices](ci-checks.md#операции-desktop-в-chrome) |
 | Apply signed limits to a personal search | [Start and resume with the approved revision](region-presets.md#limit-a-protected-private-search) |
 | Check the phone connection from Desktop | [Verify a manually forwarded Android port](personal-vpn-android.md#verify-a-manual-forward-in-desktop) |

@@ -43,7 +43,9 @@ class ClientMatrixTests(unittest.TestCase):
             self.assertIn(flag, exchange)
 
     def test_the_selected_methods_exist(self):
-        self.assertEqual([name.split('.')[1] for name in ci.REQUIRED], ['test_proof227', 'test_kit239', 'test_kit240'])
+        self.assertEqual([name.split('.')[1] for name in ci.REQUIRED],
+                         ['test_proof227', 'test_kit239', 'test_kit240', 'test_clientgate190', 'test_clientconfig190'])
+        self.assertEqual(len(set(ci.REQUIRED + ci.LOOPBACK_REQUIRED)), 6)
         loader = unittest.TestLoader()
         for name in ci.REQUIRED + ci.LOOPBACK_REQUIRED:
             test, = loader.loadTestsFromName(name)

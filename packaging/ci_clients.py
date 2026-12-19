@@ -22,6 +22,8 @@ REQUIRED = (
     'tests.test_proof227.InstalledMatrixTests.test_installed_server_two_installed_clients_and_reissue',
     'tests.test_kit239.LocalClients.test_cli_preserves_extra_protocol_only_for_the_client_accepting_it',
     'tests.test_kit240.InstalledReissue.test_pinned_clients_recheck_each_changed_profile_at_publication',
+    'tests.test_clientgate190.SubscriptionGate.test_native_client_checks_the_exact_generated_file_before_ssh',
+    'tests.test_clientconfig190.MihomoHost.test_installed_mihomo_validates_exact_bytes_offline_before_ssh',
 )
 LOOPBACK_REQUIRED = (
     'tests.test_clients155.InstalledBatch.test_exchanges_before_and_after_policy_update',
@@ -81,7 +83,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix='pwb-matrix-') as folder:
         home = Path(folder).resolve()
         binary = stage_sing(args.sing_box_archive.absolute(), target, home)
-        env = dict(HOME=str(home), TMPDIR=str(home), PATH='/usr/bin:/bin', PYTHONUTF8='1',
+        env = dict(HOME=str(home), TMPDIR=str(home), PROXY_WORKBENCH_DATA=str(home / 'data'),
+                   PATH='/usr/bin:/bin', PYTHONUTF8='1',
                    PYTHONNOUSERSITE='1', PYTHONDONTWRITEBYTECODE='1',
                    PYTHON_KEYRING_BACKEND='keyring.backends.null.Keyring', PROXY_WORKBENCH_SYSTEM_PROXY='0',
                    PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE=str(archive),
