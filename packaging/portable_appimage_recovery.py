@@ -1,6 +1,7 @@
 """Offline recovery of a previously working Linux AppImage and stopped profile."""
 import os
 from pathlib import Path
+import stat
 import tempfile
 
 from proxy_workbench import db, portable_upgrade as upgrade
@@ -23,14 +24,15 @@ def _verify_database(data, files):
     for folder in ('cache', 'logs', 'home', 'tmp'):
         if folder in files:
             raise Refusal('invalid_profile')
-    return check._database(data)
+    schema = check._database(data)
+    if schema is None:
+        raise Refusal('profile_database_required')
+    return schema
 
 
-def recover(image, into, sha256, backup_id=None, confirm=None):
-    """Create a cold backup or restore the exact pair identified by backup_id."""
+def _pair(image, sha256):
     if os.name != 'posix' or os.geteuid() == 0:
         raise Refusal('ordinary_posix_user_required')
-    restoring = backup_id is not None
     image = store.resolve_target_dir(image)
     stamp, arch = upgrade._image(image, sha256)
     source = workspace.resolve_source_dir(image.with_name(image.name + '.profile'))
@@ -40,6 +42,54 @@ def recover(image, into, sha256, backup_id=None, confirm=None):
         raise Refusal('unexpected_profile_contents')
     data = workspace.resolve_source_dir(source / 'data')
     profile._check_folder(data)
+    return image, stamp, arch, source, source_stamp, data
+
+
+def verify_restored(image, sha256, backup_id):
+    """Compare the published pair to the saved cold backup before first use."""
+    image, stamp, arch, source, source_stamp, data = _pair(image, sha256)
+    root = image.parent
+    if any(part.startswith(('.pwb-recovery-', profile.UPGRADE_STAGE_PREFIX)) for part in root.parts):
+        raise Refusal('incomplete_installation')
+    profile._check_folder(root)
+    root_stamp = workspace._stat_stamp(root.lstat())
+    if set(root.iterdir()) != {image, source}:
+        raise Refusal('unexpected_restore_contents')
+    # A backup holds exactly the same bytes, but must never be launched.
+    if stat.S_IMODE(image.lstat().st_mode) != 0o700 or not os.access(image, os.X_OK):
+        raise Refusal('executable_restored_image_required')
+    with workspace._stopped_source_guard(data) as (snapshot, recheck):
+        files, identity = _identity(data, snapshot, image.name, sha256)
+        if identity != backup_id:
+            raise Refusal('backup_id_mismatch')
+        # The portable ID records owner bits on files only. Check the rest
+        # of the published permissions separately, including empty folders.
+        for rel, directory, _ in snapshot['entries']:
+            path = data / rel
+            if path.name.startswith(('.pw-store-', '.pw-write-')):
+                raise Refusal('pending_changes')
+            info = path.lstat()
+            if stat.S_IMODE(info.st_mode) != (0o700 if directory else files[rel][2]):
+                raise Refusal('data_not_private')
+            if rel in workspace._LOCK_SET and (directory or not os.access(path, os.W_OK)):
+                raise Refusal('writable_profile_lock_required')
+        if not os.access(data / db.DB_FILENAME, os.W_OK):
+            raise Refusal('writable_profile_database_required')
+        schema = _verify_database(data, files)
+        recheck()
+        check._require_unchanged(image, stamp)
+        if (source_stamp != workspace._stat_stamp(source.lstat())
+                or root_stamp != workspace._stat_stamp(root.lstat())):
+            raise Refusal('source_changed')
+    return dict(action='verify-restored', status='verified', image=str(image), sha256=sha256,
+                arch=arch, schema=schema, backup_id=identity, data=str(data),
+                profile_bytes=sum(size for _, _, size in snapshot['entries']))
+
+
+def recover(image, into, sha256, backup_id=None, confirm=None):
+    """Create a cold backup or restore the exact pair identified by backup_id."""
+    restoring = backup_id is not None
+    image, stamp, arch, source, source_stamp, data = _pair(image, sha256)
     target = workspace.resolve_target_dir_for_upgrade(into, source)
     if os.path.lexists(target):
         raise Refusal('target_conflict')
