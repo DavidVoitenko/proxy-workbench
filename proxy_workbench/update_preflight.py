@@ -393,6 +393,8 @@ class _Parser(argparse.ArgumentParser):
 
 
 def _parser():
+    from .release_proof import _Once
+
     parser = _Parser(prog='proxy-workbench update-preflight', description=__doc__, allow_abbrev=False)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--manifest', type=Path, help='one signed update pointer, used with --artifact')
@@ -409,6 +411,15 @@ def _parser():
                              '(40 lowercase hex digits), plus optional tun+https://host/path last '
                              'for an already active personal tunnel')
     parser.add_argument('--cache', type=Path, help='dedicated private release cache for fetch or staging')
+    proof = parser.add_argument_group('offline build origin for --stage-version only')
+    proof.add_argument('--proof', type=Path, action=_Once, metavar='FILE',
+                       help='require verify-release check with this complete saved proof and local gh')
+    proof.add_argument('--proof-sha256', type=str.lower, action=_Once, metavar='HASH',
+                       help='independently retained SHA-256 from verify-release save, required with --proof')
+    proof.add_argument('--commit', type=str.lower, action=_Once,
+                       help='independently reviewed commit (40 hex digits), required with --proof')
+    proof.add_argument('--checksums', type=Path, action=_Once, metavar='PATH',
+                       help='with --proof use this SHA256SUMS (default: beside the cached installer)')
     source.add_argument('--verify-recovery', type=Path, metavar='FILE', help='check a saved recovery point')
     source.add_argument('--inspect-handoff', action='store_true',
                         help='check the pending Desktop handoff and identify its recovery point offline')
@@ -436,6 +447,12 @@ def main(argv=None):
     utf8_output()
     parser = _parser()
     args = parser.parse_args(argv)
+    if any(v is not None for v in (args.proof, args.proof_sha256, args.commit, args.checksums)):
+        from . import release_provenance as origin
+        if (args.stage_version is None or args.proof is None or not origin.COMMIT.fullmatch(args.commit or '')
+                or not re.fullmatch('[a-f0-9]{64}', args.proof_sha256 or '')
+                or args.checksums is not None and args.checksums.name != origin.INDEX):
+            parser.error('invalid staging proof options')
     if _BUILTIN_PUBLISHER is not None:
         try:
             args.publisher_key = _publisher_key(args.publisher_key)

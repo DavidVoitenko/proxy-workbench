@@ -38,6 +38,7 @@ The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 | Check Linux tunnel recovery | [What happened after core and interface loss on x86-64](vpn-linux-tun.md#recovery-on-debian-x86-64) |
 | Move a restricted profile between clients | [Keep the original site rules and TCP port limits](device-bundle.md#keep-tcp-destination-limits) |
 | Find unresolved connections by service | [API pages](api.md#read-interrupted-paths-for-one-service) · [Read all positions in the CLI](watch-jobs.md#read-interrupted-paths-for-one-service) |
+| Require origin evidence for cached updates | [Offline check before staging for Desktop](update-mirrors.md#require-offline-build-origin-before-staging) |
 | Apply signed limits to a personal search | [Start and resume with the approved revision](region-presets.md#limit-a-protected-private-search) |
 | Check the phone connection from Desktop | [Verify a manually forwarded Android port](personal-vpn-android.md#verify-a-manual-forward-in-desktop) |
 | Follow the Windows tunnel | [Observe the service and both IP route families](vpn-windows-service.md#follow-a-confirmed-service-command) |
