@@ -405,13 +405,20 @@
       review.disabled = true;
       inventory.replaceChildren(hint(uiLabel('personal.working')));
       try {
-        const report = await post({action:'inventory'});
+        const report = await post({action:'inventory', cpu_info:true});
         if (current !== generation) return;
         inventory.replaceChildren();
         for (const [label, item] of [['activeVersion',report.active], ['previousVersion',report.previous]]) {
           inventory.append(hint(title(label) + ' · ' + (item.version || '—') + ' · ' +
             (item.verified ? title('verified') : item.code)));
         }
+        const cpu = report.cpu_info;
+        if (cpu?.selected === 'compatible') inventory.append(hint(title('baselineBuild')));
+        if (cpu?.selected === 'standard') inventory.append(hint(title('standardBuild')));
+        if (cpu?.suggestion === 'arm64') inventory.append(hint(title('armCore')));
+        if (cpu?.suggestion === 'compatible') inventory.append(hint(title('baselineSuggested')));
+        if (cpu?.avx2 === 'reported') inventory.append(hint(title('avxReported')));
+        if (cpu?.avx2 === 'unknown' && report.platform?.endsWith('-amd64')) inventory.append(hint(title('avxUnknown')));
         if (report.repair_available) inventory.append(hint(title('repair')));
         if (report.rollback_available) inventory.append(hint(title('rollback')));
         if (!report.ok && !report.repair_available && !report.rollback_available) {
