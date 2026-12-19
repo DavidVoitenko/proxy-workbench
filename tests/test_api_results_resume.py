@@ -164,14 +164,19 @@ class ResultsResume(unittest.TestCase):
     def test_retry_has_its_own_cursor_and_does_not_extend_original_results(self):
         case = self.case
         case.submit(check_as_collected=True, budget={'max_requests': 1})
-        case.execute('partial')
+        first = case.execute('partial')
+        self.assertEqual((first['checked'], first['progress']['unfinished']), (1, 1))
         parent = case.path
         original, = self.page(parent)
         retry = case.post(parent + '/retry', 'retry')
         self.assertEqual(retry.status_code, 202, retry.body)
         case.job_id = retry.json()['job_id']
         case.path = '/v1/jobs/' + case.job_id
-        case.execute('partial')
+        detail = case.execute('succeeded')
+        self.assertEqual((detail['requests'], detail['checked'], detail['progress']['unfinished']), (1, 1, 0))
+        self.assertEqual(detail['budget_remaining']['requests'], 0)
+        self.assertEqual(case.reads, [fixture.FIRST])
+        case.restart_api()
         self.page(case.path, cursor=original[0], expected=400)
         self.assertEqual(self.page(parent, cursor=original[0]), [])
         child, = self.page(case.path)
