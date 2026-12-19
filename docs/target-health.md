@@ -247,8 +247,10 @@ downtime or recovery of the direct internet connection.
 look for **Direct checks for the same proxy failure**. The first line
 shows the failed proxy paths and stage. Expand **Selected queue · original
 positions** for a list when several paths failed and others passed.
-The list below the failure groups direct results by outcome and job
-number. Job 1 is the oldest comparable job. Positions refer to the
+The list below the failure groups direct results by outcome and stage.
+For example, **TLS handshake · Timeout** and **Waiting for HTTP response
+headers · Timeout** have separate counts, even when the same proxy path
+failed each time. Job 1 is the oldest comparable job. Positions refer to the
 selected queue, even if its order changed.
 
 For example, the same path returned HTTP 500 in jobs 1, 2, 4 and 5,
@@ -276,7 +278,8 @@ result. A lone job still uses `private_comparison` for its own result.
 | `failed_items`, `jobs` | One-based positions in the selected queue and the number of jobs with this failure on these paths. Each job counts once. |
 | `stage`, `path_result`, `path_status` | HTTP 500, failure to verify the TLS certificate, or a timeout at `dns`, `tcp` or `handshake`. Only HTTP has a status. |
 | `outcomes[].count`, `outcomes[].jobs` | How often this direct outcome occurred and the corresponding job numbers, in the same order as `history.failed_paths`. |
-| `outcomes[].direct_result`, `direct_status`, `finding` | The [direct comparison](#compare-one-private-service-directly) for those jobs. A recorded `timeout` does not identify the stage of the direct failure. A missing HTTP reply alone does not establish a timeout. |
+| `outcomes[].direct_result`, `direct_status`, `finding` | The [direct comparison](#compare-one-private-service-directly) for those jobs. A missing HTTP reply alone does not establish a timeout. |
+| `outcomes[].direct_stage` | Optional stage of the direct failure. Read the group's `stage` for the proxy failure. An unknown direct stage counts separately. |
 | `historical` | True as soon as any contributing job reaches its original deadline. The whole group then describes the past only. Desktop displays a warning when the deadline passes. |
 
 The comparison requires the same collection, network, profile revision,
@@ -328,7 +331,9 @@ seen by the server. This check does not change routes or start a proxy.
    valid only in this tab for at most 30 seconds, subject to the earlier
    job deadline. Editing the URL or refreshing the report clears the
    confirmation. Closing the window after dispatch cannot cancel the request.
-4. Read **Saved direct check** alongside the failed proxy paths. If the
+4. Read **Saved direct check** alongside the failed proxy paths. For a
+   timeout, check the stage on each line. **Stage unknown** means the
+   direct record cannot distinguish where the request stopped. If the
    reply was lost, use **Refresh** or reopen the same job. Both read local
    records. An attempt reserved before DNS may still have no final result.
    The job cannot send another comparison, even from the CLI.
@@ -390,9 +395,30 @@ the later direct GET returned HTTP 200. Review the certificate chain, name,
 validity dates and clock for that path. Keep verification enabled. A
 `null` in `path_status` or `direct_status` means there is no HTTP status
 on that side of the comparison. A recorded `direct_result` of `timeout`
-identifies an explicit timeout on the direct connection or request.
-It still counts as `no_response` in the finding. An older missing status
-alone does not establish a timeout.
+identifies an explicit timeout during name resolution, connection or
+the request. Its finding stays `no_response`.
+
+For a proxy timeout, `path_stage` gives the saved proxy stage. The optional
+`direct_stage` describes where the single direct attempt failed. For
+example, `path_stage` of `tcp` together with `direct_stage` of `headers`
+means that the proxy path timed out connecting and the direct attempt
+reached the wait for HTTP headers. Check the service logs for that time.
+This does not prove that the service received the GET, identify a faulty
+component or establish network filtering.
+
+| `direct_stage` | Where the direct attempt stopped |
+| --- | --- |
+| `dns` | The system resolver failed or exceeded its time limit. No GET was sent. |
+| `tcp` | Opening the TCP connection to the approved address. |
+| `tls` | Negotiating TLS. Only `certificate_verification` confirms a certificate failure. |
+| `send` | Sending the GET request. Delivery is uncertain. |
+| `headers` | Waiting for or reading the HTTP response headers. |
+
+Older timeouts and failures without a distinguishable stage omit
+`direct_stage`. A connection timeout alone cannot distinguish TCP from
+TLS. An explicit certificate failure already identifies TLS, even in an
+older record. A missing HTTP status alone cannot establish a timeout.
+The stage comes from the original operation and requires no extra request.
 
 | Finding | What the comparison shows |
 | --- | --- |
@@ -403,7 +429,7 @@ alone does not establish a timeout.
 | `direct_limited` | The service returned HTTP 429. Respect its limits. |
 | `different_response` | The direct status differed. Review the HTTP code and server logs. |
 | `no_response` | No direct HTTP status or confirmed certificate failure was recorded. This includes generic TLS errors and older records without a status. |
-| `unconfirmed` | The comparison was reserved, but no final result could be confirmed. This includes interruptions and refused DNS answers. The job cannot send another comparison. |
+| `unconfirmed` | The comparison was reserved, but no final result could be confirmed. This includes interruptions and DNS answers rejected by the address policy. The job cannot send another comparison. |
 
 The full credential-free private queue must have at least three distinct
 proxy hosts and two HTTPS services on different hosts. Every planned
@@ -418,11 +444,11 @@ An incomplete job, a search, a suspended job, a signed regional plan
 or a changed collection cannot authorize a request.
 
 The private record contains the service number, times, HTTP status if
-available, a marker for any confirmed direct certificate failure or timeout and a
-digest tied to the original measurements. It stores no URL, exit IP,
-raw exception, certificate, response body or credentials. A mismatched
-record gives `state: unavailable` in the digest. Both owner interfaces
-read the same local record.
+available, a marker for any confirmed direct certificate failure or timeout,
+the failure stage when known and a digest tied to the original measurements.
+It stores no URL, exit IP, raw exception, certificate, response body or
+credentials. A mismatched record gives `state: unavailable` in the digest.
+Both owner interfaces read the same local record.
 
 ## Pause a private check when connectivity changes
 

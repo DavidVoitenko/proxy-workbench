@@ -229,6 +229,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** To [compare private HTTPS checks](target-health.md#compare-private-checks-of-the-same-paths), open **Explain HTTPS queue**. Look for repeated failures on the same path or service and later recovery. The comparison uses saved results only. A gap in coverage can prevent a conclusion.
 
+**After 3.2.0, from source.** For a private HTTPS timeout, compare `path_stage` with `direct_stage` in **Explain HTTPS queue** or `service-evidence`. [The direct check](target-health.md#compare-one-private-service-directly) can distinguish DNS, TCP, TLS, sending a request and waiting for headers. The stage can be unknown in an earlier record. Two matching stages alone cannot establish the cause.
+
 **After 3.2.0, from source.** For a [certificate failure](target-health.md#compare-one-private-service-directly), compare `path_result` with `direct_result`. The same failure category on both paths cannot identify a certificate or establish a cause. Keep certificate verification enabled.
 
 **After 3.2.0, from source.** For an eligible private job, open **Explain HTTPS queue** and [compare one service directly](target-health.md#compare-one-private-service-directly). Enter the exact test URL and approve the direct IP disclosure in the same tab. If the reply is lost, use **Refresh** to read the saved status.
