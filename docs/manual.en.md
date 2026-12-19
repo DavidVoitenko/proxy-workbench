@@ -1007,7 +1007,7 @@ To read fresh results without starting another check, use [the saved matches end
 
 **After 3.2.0, from source.** To [filter private matches by stability](quick-find.md#выбрать-только-стабильные-адреса), add `--stable-only` to `quick-find --cached-only` or `--cached-batch`. In the API, use `stable_only=true` or enable the option per group. An incomplete history can leave the list short.
 
-**After 3.2.0, from source.** With [several prepared TXT files](run-stream-recovery.md#несколько-подготовленных-txt), resume the original upload or job. Workbench checks each approved digest and access again before skipping completed work. Older checkpoints remain readable.
+**After 3.2.0, from source.** With [several prepared TXT files](run-stream-recovery.md#несколько-подготовленных-txt), resume the original upload or job. Before skipping a finished file, the service checks access and every byte again. It verifies large completed files in 256 KiB blocks, including older checkpoints. Files still needed for parsing use a full verified copy.
 
 **After 3.2.0, from source.** If several [staged TXT lists overlap](run-stream-recovery.md#если-списки-пересекаются), resume the original job. The worker keeps distinct saved addresses across committed batches. After an interrupted database transaction check the remaining byte budget before continuing.
 

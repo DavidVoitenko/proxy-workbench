@@ -707,6 +707,8 @@ class JobRunner:
             if inputs:
                 kwargs.update(_completed_inputs=completed_inputs, origin='import', allow_private_endpoints=inputs[0][3],
                               _open_input=lambda item: run_inputs.open_input(workbench.data, item))
+                kwargs['_verify_completed'] = lambda item, rules, proof: run_inputs.matches_completed(
+                    workbench.data, item, rules, proof)
                 kwargs['_input_prefix'] = input_prefix
             if self.collect is None or inputs:
                 kwargs['on_checkpoint'] = save_cost
