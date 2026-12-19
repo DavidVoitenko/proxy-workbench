@@ -12,7 +12,7 @@ from . import (
     region_presets,
     target_health_pause,
 )
-from .source_assessment import Refusal
+from .local_arguments import Refusal
 from .workbench import WorkbenchError
 
 

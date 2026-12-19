@@ -1,16 +1,15 @@
 """Estimate the overlap of a saved public source with a closed Workbench database."""
 from __future__ import annotations
 
-import argparse
 from contextlib import ExitStack, closing, contextmanager
 import json
-from pathlib import Path
 import sqlite3
 import sys
 import time
 
 from . import core, db, jobrunner, jobs, orphans, probes, proxytool, quality, source_adapters, source_catalog, sourcedesk
 from .i18n import tr
+from .local_arguments import Refusal as Refusal, _local as _local, _Parser as _Parser
 from .redirect_compare import write_new_file
 
 
@@ -28,24 +27,6 @@ METHOD_FIELDS = ('schema_version', 'mode', 'source_format', 'profile_revision')
 COUNT_FIELDS = ('records', 'rejected_records', 'unique', 'duplicates', 'known', 'new', 'passed', 'failed',
                 'expired', 'inconclusive', 'no_result', 'unknown')
 CHANGE_FIELDS = ('unique', 'known', 'new', 'passed', 'failed', 'expired', 'inconclusive', 'no_result', 'unknown')
-
-
-class Refusal(Exception):
-    """Fixed diagnostic only. Arguments, paths and source data stay private."""
-
-
-class _Parser(argparse.ArgumentParser):
-    def error(self, message):
-        raise Refusal('invalid_arguments')
-
-
-def _local(value):
-    if not value.strip() or '://' in value or value.replace('\\', '/').startswith('//'):
-        raise Refusal('local_path_required')
-    path = Path(value).absolute()
-    if path.is_symlink():
-        raise Refusal('local_path_required')
-    return path
 
 
 def _read(path, kind, budget):

@@ -14,7 +14,7 @@ import threading
 import time
 from types import SimpleNamespace
 
-from . import db, jobs, scheduler
+from . import db, jobs
 from .http_outcomes import service_stop
 from .maintenance import exclusive_lock
 
@@ -182,7 +182,7 @@ def _schedule_pauses(workbench, collection, profile, revision, config):
 
 def submit_schedule(data, run, *, db_path=None):
     """Create exactly one durable job for a requested schedule occurrence."""
-    from . import proxytool
+    from . import proxytool, scheduler
     with proxytool.Workbench(data, db_path=db_path) as workbench:
         existing = workbench.conn.execute('SELECT id FROM job WHERE idempotency_key=?',
                                           (run.run_id,)).fetchone()
@@ -823,7 +823,7 @@ class JobRunner:
         return collection_summary(saved)
 
     def _execute(self, workbench, job):
-        from . import api, proxytool
+        from . import api, proxytool, scheduler
         store = workbench.jobs()
         if store.job(job.id).state != 'queued':
             return {'job_id': job.id, 'state': store.job(job.id).state}

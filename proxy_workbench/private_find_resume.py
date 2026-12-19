@@ -16,7 +16,7 @@ from . import (
 )
 from . import proxytool as engine
 from . import quick_find_plan as plan
-from .source_assessment import Refusal
+from .local_arguments import Refusal
 
 _COST = ('requests', 'bytes', 'seconds')
 

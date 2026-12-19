@@ -7,7 +7,7 @@ import sqlite3
 import time
 
 from . import apiv1, core, db, geoip, proxytool as engine, quick_find
-from .source_assessment import Refusal
+from .local_arguments import Refusal
 
 
 def selections(collection_id, body):

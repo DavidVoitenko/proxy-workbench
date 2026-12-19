@@ -233,6 +233,8 @@ The [publisher-pinned build](update-mirrors.md#build-with-separate-asset-and-des
 
 **After 3.2.0, from source.** For [a short queue across multiple private collections](quick-find.md#короткая-очередь-в-базе-с-несколькими-коллекциями), keep your usual `--max-items` or `budget.max_items`. The reader automatically limits work on unrelated addresses and continues with the selected collection when necessary.
 
+**After 3.2.0, from source.** For [repeated offline commands](quick-find.md#повторные-вызовы-из-терминала), `quick-find --cached-only` now starts without loading source assessment or scheduling. The reader reopens the local database and checks current eligibility on each invocation.
+
 **After 3.2.0, from source.** Use `quick-find --protocol` and `--country` as usual. On a large private collection, [queue preparation can skip unrelated schemes and seek rare countries](quick-find.md#быстрее-выбрать-протокол-и-редкую-страну). `--max-items` still applies after filtering and access checks.
 
 **After 3.2.0, from source.** To [limit a protected private search](region-presets.md#limit-a-protected-private-search), confirm the same signed regional preset and revision at creation and on every `quick-find --resume`. An expired or changed revision stops further requests. A preset can only tighten your limits.

@@ -13,7 +13,7 @@ import time
 
 from . import apiv1, collection_find, db, geoip, jobrunner, jobs, private_find_advance, quick_find
 from . import proxytool as engine
-from .source_assessment import Refusal
+from .local_arguments import Refusal
 
 
 _FIELDS = frozenset({
