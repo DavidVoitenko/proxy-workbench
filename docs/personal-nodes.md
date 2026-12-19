@@ -309,27 +309,55 @@ in this VLESS example with your own values.
 }
 ```
 
-All three protocols require the TCP and TLS fields shown above. Use a
-lower-case certificate hostname. You can omit `allowInsecure` or set it
-to `false`. Each entry describes exactly one server with a literal public
-IPv4 `address` and an integer `port` from 1 to 65535.
+Each entry describes one server with a literal public IPv4 `address`
+and an integer `port` from 1 to 65535. For VLESS, VMess and Trojan,
+include the TCP and TLS fields shown above. Use a lower-case certificate
+hostname. You can omit `allowInsecure` or set it to `false`.
 
 | `protocol` | Server in `settings` | Credential on that server |
 | --- | --- | --- |
 | `vless` | One object in `vnext` | One object in `users` with `id` and `"encryption": "none"`. TLS remains required. |
 | `vmess` | One object in `vnext` | One object in `users` with `id`, `"alterId": 0` and `"security": "auto"` |
 | `trojan` | One object in `servers` | A `password` string directly alongside `address` and `port`. Omit `users`. |
+| `shadowsocks` | Directly in `settings` or one object in `servers` | `method` and `password`. Omit `streamSettings`. |
 
-Use a nonzero hyphenated UUID for `id`. Enter passwords as 12–128 printable
-non-space ASCII characters with JSON escaping only. An optional `tag` must
-be unique and contain 1–128 printable characters without outer spaces.
-Workbench discards tags and builds its own restricted profile.
+Use a nonzero hyphenated UUID for `id`. Enter Trojan passwords as 12–128
+printable non-space ASCII characters with JSON escaping only. An optional
+`tag` must be unique and contain 1–128 printable characters without outer
+spaces. Workbench discards tags and builds its own restricted profile.
+
+You can mix all four protocols in one `outbounds` array. For
+[Xray Shadowsocks](https://xtls.github.io/en/config/outbounds/shadowsocks.html),
+use an entry like this one.
+
+```json
+{
+  "protocol": "shadowsocks",
+  "settings": {
+    "address": "<public IPv4>",
+    "port": 443,
+    "method": "aes-256-gcm",
+    "password": "<private password>"
+  }
+}
+```
+
+For [V2Ray](https://www.v2fly.org/en_US/config/protocols/shadowsocks.html),
+wrap that same server object in a one-element `settings.servers` array.
+Use the [five supported methods](#prepare-a-private-list) and enter a
+literal AEAD password or one padded Base64 key for Shadowsocks 2022.
+Both forms accept optional server fields `"level": 0` and `email` (up
+to 128 printable characters). Workbench discards both. Do not combine
+the forms or add plugin fields, even empty ones.
 
 In **Gateway → Personal nodes**, enter the full path and your HTTPS
 service name, then choose **Review nodes**. In the [CLI](#use-the-cli),
 use `node-port --conf` with the same file. Check the numbered protocols
 before confirming ownership. Your [pinned private subscription](#fetch-a-pinned-private-subscription)
-can supply the same JSON.
+can supply the same JSON. Approve the download and checks separately.
+The CLI labels Shadowsocks rows `ss`. Select the reviewed row number for
+a [local client export](#export-a-local-port-for-mihomo-or-sing-box)
+or a [checked subscription export](#export-a-checked-subscription-or-mixed-list-from-the-cli).
 
 A duplicate key or node, missing field, extra setting or mixed sing-box
 and Xray rows reject the entire list with `invalid_node_list`. Keep
@@ -1796,9 +1824,13 @@ accepted all five synthetic CLI exports with its offline `check` command.
 No tunnel or client listener was started.
 
 The [Xray and V2Ray import tests](../tests/test_xray_import179.py)
-compare all three protocols with equivalent links and check rejection
-of ambiguous or unsupported settings. The CLI and Desktop handler use
-simulated core and HTTPS checks. No Xray or V2Ray process runs.
+compare the three TLS protocols with equivalent links. The
+[Shadowsocks tests](../tests/test_xjson190.py) compare both JSON forms
+with SIP008 and exercise mixed lists through the CLI and Desktop handler
+with a loopback publisher and simulated checks. On macOS ARM64, a separate
+local file test exported all five methods to Mihomo 1.19.35 and sing-box
+1.14.9. HTTP CONNECT and SOCKS5 each reached the approved HTTPS service
+with status 204 through all ten profiles. No Xray or V2Ray process runs.
 
 The [sing-box import tests](../tests/test_group240.py) compare all six
 types with Clash rows and exported outbounds. They check the same mixed
