@@ -4,6 +4,20 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Personal checks, subscriptions and release files
+
+- [Read the last HTTPS stage](docs/personal-nodes.md#read-the-check-stage) after an interruption. Import private Xray and V2Ray Shadowsocks JSON lists.
+- [Check an approved subscription](docs/ssh-port.md#verify-the-subscription-before-sending-it-to-the-server) locally before SSH. With `--require-all-nodes` the session closes without a handoff if either service check fails.
+- Read [shared results](docs/api-results-performance.md#polling-for-addresses-shared-by-private-jobs) faster on repeated API requests. Compare provider costs by service, save a printable anonymized report and inspect subsequent checks of a replacement separately from its receipt.
+- [Fetch installers for multiple computers](docs/update-mirrors.md#fetch-for-several-computers-in-one-pass) together. Compare published asset IDs and SHA-256 digests with `verify-release inventory`.
+
+### Личные проверки, подписки и файлы выпуска
+
+- После прерывания доступен [этап проверки HTTPS](docs/personal-nodes.md#read-the-check-stage). Поддержан импорт личных списков Shadowsocks из JSON Xray и V2Ray.
+- Перед SSH можно [проверить согласованную подписку](docs/ssh-port.md#verify-the-subscription-before-sending-it-to-the-server) локально. С `--require-all-nodes` сбой любого из двух путей прерывает сеанс до выдачи профиля.
+- Ускорены повторные запросы [общих результатов API](docs/api-results-performance.md#polling-for-addresses-shared-by-private-jobs). Доступны расчёт стоимости по сервисам, печатный отчёт без адресов и результаты проверок после замены отдельно от исходной квитанции.
+- [Установщики для нескольких машин](docs/update-mirrors.md#fetch-for-several-computers-in-one-pass) можно скачать за один запуск. Команда `verify-release inventory` сверяет ID опубликованных файлов и SHA-256.
+
 ### Shared search results, provider trials and portable recovery
 
 - Find addresses that passed every selected service across 2–8 private jobs in Desktop, the API, `watch-jobs` or Python. Read overlapping country and protocol selections together.
