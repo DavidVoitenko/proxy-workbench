@@ -1259,6 +1259,16 @@ saved 736 bytes matching the CLI digest. Both entries matched
 A manual **Update** succeeded while the session was live. After shutdown,
 **Update** showed an error and SFA kept the previous file.
 
+In another run on Linux ARM64, a minimum version above the installed
+sing-box 1.14.9 stopped the operation before SSH. With the accepted
+version, omitting the client-check confirmation also prevented launch.
+The service then closed its first connection before replying to HEAD.
+Only the second path returned 204. With `--require-all-nodes` the command
+removed the remote session, left no client directory and reported
+`not_all_nodes_passed`. After fresh approval, both paths returned 204 via
+Mihomo 1.19.35. The Android import, manual update and failed refresh
+after revocation all ran on this subscription.
+
 The Windows command was checked with simulated interfaces. The Android
 test covered import and update only. It did not use a physical camera,
 the system app chooser, device VPN traffic, a public VPS or a carrier network.
