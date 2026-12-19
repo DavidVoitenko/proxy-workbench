@@ -245,7 +245,7 @@ proxy-workbench
 
 **После 3.2.0, в исходниках.** Чтобы узнать, какие адреса прошли несколько проверок в одной личной коллекции, запросите [общие результаты](api.md#read-addresses-shared-by-private-jobs). Передайте от двух до восьми ID заданий и `matches=true&intersection_want=2`. При недоборе придут счётчики и пустой список. Новые проверки не запускаются.
 
-**После 3.2.0, в исходниках.** При [повторном запросе общих адресов](api-results-performance.md#polling-for-addresses-shared-by-private-jobs) передайте прежний `ETag` в `If-None-Match` с теми же параметрами `intersection_want`. Пока база не менялась, API может использовать уже проверенную очередь. После записи он заново сверяет её состав.
+**После 3.2.0, в исходниках.** При [повторном запросе общих адресов](api-results-performance.md#polling-for-addresses-shared-by-private-jobs) передайте прежний `ETag` в `If-None-Match` с теми же параметрами `intersection_want`. Пока база не менялась, API может использовать уже проверенную очередь. [После записи](api-results-performance.md#first-intersection-after-a-write) он заново проверяет состав очереди, обычно за один проход. Менять настройки клиента не нужно.
 
 **После 3.2.0, в исходниках.** Из терминала запустите [`watch-jobs --snapshot-matches --intersection-want 2`](watch-jobs.md#find-addresses-that-passed-every-selected-service) с отдельным `--job` для каждого сервиса. В Python используйте `read_match_intersection`.
 

@@ -406,6 +406,45 @@ for one run. Use `benchmark(dense=True)` for the last two rows. Copy the
 for comparison. Run `python -B -m unittest tests.test_interpoll190 tests.test_servicecommon186`
 for changed inputs, concurrent writes, access changes, filters and expiry.
 
+### First intersection after a write
+
+**After 3.2.0, from source.** Keep using the same request and ETag. On
+the first read after a commit, SQLite checks each item's public access ID,
+revision and equality of item and endpoint IDs while reading the queue in
+insertion order. When all rows follow this layout, only one ID per row
+needs to cross into Python. The reader reconstructs the four original
+fields for the usual digest and still checks the queue size. This saves
+a second pass over pending items. The IDs are local to that check.
+
+If an item has its own ID or any row fails the layout check, the reader
+repeats the general digest and access checks. These queues can take
+longer. A damaged digest, excess items or restricted access still produce
+HTTP 409. Expiry and grant checks still apply even without a write.
+
+The table gives median milliseconds for the first loopback HTTP response
+after each commit, compared with `3845aa38`. One client used the eight
+5,000-item queues described above. Each row covers 40 pairs after two
+warm-up pairs, alternating which version ran first in the same process
+on macOS ARM64 with CPython 3.14.10 and SQLite 3.54.1. Writes were outside
+the timed requests.
+
+| Write before each request | Stable only | Before, ms | After, ms |
+| --- | --- | ---: | ---: |
+| Checkpoint | off | 38.24 | 30.55 |
+| Checkpoint | on | 43.25 | 35.10 |
+| One more finished item | off | 40.65 | 33.44 |
+| One more finished item | on | 47.03 | 36.95 |
+
+All checkpoint responses matched byte for byte. For the other two rows,
+the first job resumed and started. Before every request the fixture
+claimed its next item and recorded a synthetic `unreachable` outcome.
+Every response showed the increased finished count and the same shared
+address. Results depend on local load and the queue layout.
+
+Run `python -B -m unittest tests.test_dsreload190 tests.test_interpoll190 tests.test_servicecommon186`
+for progress writes, reordered pending items, distinct item IDs, missing
+access fields, deadlines, expiry and concurrent changes.
+
 ## Polling recovery for several jobs
 
 `GET /v1/jobs/progress?recovery=true&ids=…` uses each visible queue's progress
