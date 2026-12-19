@@ -99,6 +99,19 @@ can return the same JSON. Keep only the URL in `source.conf`. Obtain
 the SHA-256 separately and approve the fetch and node checks in separate
 steps. Even a change to a counter requires a new digest and review.
 
+#### Client check with a local SIP008 file
+
+On macOS ARM64 and in an isolated Linux ARM64 guest, the
+[client check](../tests/test_sipclients187.py) read one local file with
+the five supported methods. Each row passed the CLI check before export
+to Mihomo 1.19.35 and sing-box 1.14.9. With each of the ten profiles,
+both HTTP CONNECT and SOCKS5 reached the approved HTTPS service and
+received HTTP 204. A second name, a different port and missing local
+authentication were refused. The service received exactly three requests
+per export, one from Workbench and two from the client. This test used
+loopback and a temporary certificate authority. It does not cover an
+external provider, phone or system tunnel.
+
 ### Import a Clash or Mihomo YAML list
 
 Save the YAML as a private `nodes.conf` using the file permissions above.
