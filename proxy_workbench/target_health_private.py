@@ -1,5 +1,6 @@
 """Private HTTPS history. Compare complete job observations, never continuation counters."""
 import math
+from itertools import groupby
 
 from . import branding, proxytool, target_health as health, target_health_https as https
 
@@ -149,7 +150,84 @@ def describe(periods, index):
     return result
 
 
-def attach(result, periods, now):
+_EPISODE_SUMMARIES = {
+    'passed': 'Every saved path passed for this service.',
+    'first_failure': 'No earlier recovered pattern is available for comparison.',
+    'different_failure': 'This failure differs from the earlier recovered patterns. See changes in the last episode.',
+    'recurrence': 'The same failure returned on the same paths after all paths passed for this service.',
+    'recovered': 'All paths passed for this service after a consistent failure.',
+    'unknown': 'The failures do not establish a single pattern for this interval.',
+}
+
+
+def _recurrence(periods, index, fresh_jobs):
+    """Match only uniform failure episodes separated by a complete service pass."""
+    if len(periods) < 2:
+        return dict(finding='unknown', evidence='insufficient_jobs',
+                    summary='At least two comparable jobs are needed to trace failures.')
+
+    episodes = []
+    recovered = {}
+    previous = None
+    finding = 'passed'
+    # Ordinals follow failed_paths. Path identity is already fixed by the
+    # whole-queue access map. Only display positions in the selected queue.
+    jobs = enumerate(reversed(periods), 1)
+    for failed, group in groupby(jobs, lambda item: bool(item[1].failures[index])):
+        if not failed:
+            continue
+        first, period = next(group)
+        failures = period.failures[index]
+        kind = period.signature(index)
+        last = first
+        for last, later in group:
+            if later.failures[index] != failures or later.signature(index) != kind:
+                kind = 'unknown'
+        episode = dict(first_job=first, last_job=last)
+        episodes.append(episode)
+        if kind == 'unknown':
+            # Do not link a matching subset through a conflicting interval.
+            episode['scope'] = 'mixed'
+            recovered.clear()
+            previous = None
+            finding = 'unknown'
+            continue
+
+        outcome = next(iter(failures.values()))
+        episode.update(scope=kind.removeprefix('repeated_'), stage=outcome[0], failed_paths=len(failures))
+        if kind == 'repeated_path':
+            episode['failed_item'] = periods[0].positions[next(iter(failures))]
+        if outcome[0] == 'http':
+            episode['http_status'] = outcome[1]
+
+        # A known signature requires the same outcome on every failed path.
+        identity = kind, frozenset(failures), outcome
+        if identity in recovered:
+            episode['returned_from'] = recovered[identity]
+            finding = 'recurrence'
+        elif previous:
+            episode['changes'] = [name for name, old, new in zip(('scope', 'paths', 'result'), previous, identity)
+                                  if old != new]
+            finding = 'different_failure'
+        else:
+            finding = 'first_failure'
+        if last < len(periods):
+            # groupby can end a failure span only on a full pass or at the selection.
+            episode['recovered_job'] = last + 1
+            recovered[identity] = first
+            previous = identity
+            finding = 'recovered'
+
+    evidence = 'historical' if fresh_jobs < len(periods) else 'proxy_paths'
+    summary = _EPISODE_SUMMARIES[finding]
+    if evidence == 'historical':
+        summary = 'Historical observations. ' + summary
+    return dict(finding=finding, evidence=evidence, summary=summary, episodes=episodes,
+                recoveries=sum('recovered_job' in e for e in episodes),
+                recurrences=sum('returned_from' in e for e in episodes))
+
+
+def attach(result, periods, now, *, include_recurrence=False):
     coverage = dict(jobs=len(periods), paths=result['queue']['total'], direct_confirmed=False)
     if periods:
         coverage.update(oldest_age_s=math.ceil(now - periods[-1].first),
@@ -164,3 +242,5 @@ def attach(result, periods, now):
     result['history'] = coverage
     for index, service in enumerate(result['services']):
         service['history'] = describe(periods, index)
+        if include_recurrence:
+            service['history']['recurrence'] = _recurrence(periods, index, coverage.get('fresh_jobs', 0))
