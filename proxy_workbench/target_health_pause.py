@@ -12,7 +12,11 @@ from .route_policy import unique_fields
 SETTING = 'outage-pause.json'
 STOPS = ('NETWORK_UNCERTAIN', 'LOCAL_NETWORK_UNAVAILABLE', 'TARGET_UNAVAILABLE', 'INCONCLUSIVE')
 _MAX_WINDOWS = 20
-_REFUSALS = {'429', '502', '503', '504'}
+_REFUSAL_CODES = {'429': 'r', '502': 'b', '503': 'c', '504': 'd'}
+_REFUSALS = set(_REFUSAL_CODES)
+_PATH_FAILURES = {'s': 'connection', 'n': 'device_network', 'b': 'http_502', 'c': 'http_503', 'd': 'http_504'}
+_PATH_RESULTS = {**_PATH_FAILURES, 'p': 'passed', '?': 'inconclusive', 'r': 'rate_limit'}
+_PATH_CODES = {'.', *_PATH_RESULTS, *(code.upper() for code in _PATH_FAILURES)}
 
 
 def enabled(data):
@@ -77,7 +81,7 @@ def _multiple_refusals(samples):
 class RecoveryRun(proxytool._CheckRun):
     """Use the ordinary request limiter, service guard and manual-check silence window."""
 
-    def __init__(self, config, options, *, armed, digest, previous, created, queue):
+    def __init__(self, config, options, *, armed, digest, previous, created, queue, job_id, prior_paths):
         super().__init__(options.get('rate', 100), config, min_success=options['min_success'])
         self.network = NetworkWindow((), None, resuming=armed)
         self.protect_tail = armed
@@ -89,6 +93,11 @@ class RecoveryRun(proxytool._CheckRun):
         self.earliest = 0
         self.limited = False
         self.positions = {item[1]: i for i, item in enumerate(queue, 1)}
+        self.job_id = job_id
+        self.prior_paths = prior_paths
+        self.attempts = config['attempts']
+        self.paths = [{} for _ in config['targets']]
+        self.settled = set()
         self.planned = len(config['targets']) * config['attempts']
         self.first = None
         self.peers = set()
@@ -111,24 +120,51 @@ class RecoveryRun(proxytool._CheckRun):
         self.limited |= status == 429
         super()._pause_target(index, status, until)
 
-    def observe_interruption(self, target, sample, deferred):
+    def observe_interruption(self, proxy, target, sample, deferred, device_offline):
         # Called at the end of one dispatched request, including an explicit
         # service delay that prevents the endpoint from returning a verdict.
         index = self._targets[id(target)]
         if sample['ok']:
-            outcome = 'passed'
+            outcome, code = 'passed', 'p'
         elif _silence(sample):
-            outcome = 'silence'
+            outcome, code = 'silence', 's'
         elif deferred is not None or http_outcomes.temporary_refusal(sample):
             outcome = 'service'
             status = str(sample['status'])
+            code = _REFUSAL_CODES[status]
             codes = self.refusals[index]
             codes[status] = codes.get(status, 0) + 1
-        elif target_health._reason(sample) in ('connect', 'proxy_auth', 'dns', 'tls', 'timeout'):
-            outcome = 'transport'
         else:
-            outcome = 'other'
+            transport = target_health._reason(sample) in ('connect', 'proxy_auth', 'dns', 'tls', 'timeout')
+            outcome = 'transport' if transport else 'other'
+            code = 'n' if device_offline else '?'
         self.counts[index][outcome] += 1
+        position = self.positions[db.endpoint_id(proxy)]
+        seen, count = self.paths[index].get(position, (code, 0))
+        self.paths[index][position] = (seen if seen == code else '?', count + 1)
+
+    def _settling(self, save):
+        # The silence and gateway guards may settle a different, earlier row.
+        def settle(proxy, verdict, passed):
+            self.settled.add(self.positions[db.endpoint_id(proxy)])
+            return save(proxy, verdict, passed)
+        return settle
+
+    def _path_rows(self, reason):
+        # One character per service and position keeps 20 x 20 x 500 paths
+        # within the execution checkpoint limit, regardless of repeat count.
+        rows = []
+        for paths in self.paths:
+            row = ['.'] * len(self.positions)
+            for position, (code, count) in paths.items():
+                if count > self.attempts or code == 'p' and count < self.attempts:
+                    code = '?'
+                elif reason in STOPS and position not in self.settled and code in _PATH_FAILURES:
+                    # Only failures left unfinished by the interruption open an incident.
+                    code = code.upper()
+                row[position - 1] = code
+            rows.append(''.join(row).rstrip('.'))
+        return rows
 
     def record(self, proxy, samples, passed, verdict, save):
         host = proxytool._candidate_host(proxy)
@@ -158,7 +194,7 @@ class RecoveryRun(proxytool._CheckRun):
         refusals = _multiple_refusals(samples) if not passed and not no_reply else None
         receipt = SimpleNamespace(status='passed' if passed else 'failed', args=(proxy, samples, passed, verdict))
         for ready in self.network.observe(host, receipt, no_reply, refusals):
-            super().record(*ready.args, save)
+            super().record(*ready.args, self._settling(save))
         if self.network.paused and not self.backoff:
             if refusals:
                 # The leading service is the stop marker. Each service
@@ -182,8 +218,8 @@ class RecoveryRun(proxytool._CheckRun):
             self._possible_outages.clear()
             return
         for ready in self.network.release():
-            super().record(*ready.args, save)
-        super().settle_failures(save)
+            super().record(*ready.args, self._settling(save))
+        super().settle_failures(self._settling(save))
 
     def capture(self, counters):
         """Carry the stop through the final batch commit, even if a manual pause wins."""
@@ -205,8 +241,12 @@ class RecoveryRun(proxytool._CheckRun):
             item['failed_item'] = self.suspect[1]
         counters['interruption'] = dict(digest=self.digest, earliest=self.earliest, limited=self.limited,
                                         windows=[*self.previous, item][-_MAX_WINDOWS:])
+        event = counters['interruption']
         if self.goal:
-            counters['interruption']['goal'] = self.goal
+            event['goal'] = self.goal
+        if not isolated:
+            paths = [*self.prior_paths, self._path_rows(reason)][-_MAX_WINDOWS:]
+            event.update(paths=paths, paths_digest=jobs._digest(self.job_id, self.digest, event['windows'], paths))
 
 
 def history(saved, digest, targets):
@@ -274,8 +314,7 @@ def _finding(window, index):
     return 'unknown'
 
 
-def review_history(windows, progress, execution, attempts):
-    """Compare observed attempts in dispatch order, separately for each service."""
+def _consistent(windows, progress, execution, attempts):
     latest = windows[-1]
     consistent = (latest['checked'] == progress['finished'] == execution.get('checked')
                   and latest['pending'] == progress['unfinished'] == execution.get('pending'))
@@ -289,9 +328,79 @@ def review_history(windows, progress, execution, attempts):
         requests += sum(sum(row.values()) for row in run['services'])
         offset, checked = run['offset'], run['checked']
     # The retained suffix can cover fewer requests than the entire job.
-    if requests > execution['requests']:
-        consistent = False
+    return consistent and requests <= execution['requests']
 
+
+def saved_paths(job_id, execution, total):
+    """Keep optional position evidence separate from pause decisions and public run summaries."""
+    event = execution.get('interruption', {})
+    windows = event.get('windows', [])
+    paths = event.get('paths')
+    missing = [None] * len(windows)
+    if type(paths) is not list or len(paths) != len(windows):
+        return missing
+    for rows, window in zip(paths, windows):
+        if rows is None:
+            continue
+        if (type(rows) is not list or len(rows) != len(window['services']) or 'refusals' not in window
+                or any(type(row) is not str or len(row) > total or not set(row) <= _PATH_CODES for row in rows)):
+            return missing
+    if event.get('paths_digest') != jobs._digest(job_id, event['digest'], windows, paths):
+        return missing
+    return paths
+
+
+def path_recovery(job_id, execution, progress, attempts):
+    """Compare one queue position and service only with their own later dispatched attempts."""
+    windows = execution['interruption']['windows']
+    paths = saved_paths(job_id, execution, progress['total'])
+    if not _consistent(windows, progress, execution, attempts):
+        paths = [None] * len(windows)
+    missing = [i for i, rows in enumerate(paths, 1) if rows is None]
+    tracked = {}
+    # Do not bridge a gap. A legacy prefix cannot identify an incident.
+    for run, rows in enumerate(paths, 1):
+        if rows is None:
+            tracked.clear()
+            continue
+        for service, row in enumerate(rows, 1):
+            for item, code in enumerate(row, 1):
+                if code == '.':
+                    continue
+                key = service, item
+                if key not in tracked:
+                    if code.isupper():
+                        tracked[key] = dict(service=service, item=item, first_run=run,
+                                            first_failure=_PATH_FAILURES[code.lower()])
+                    continue
+                entry = tracked[key]
+                if code == 'p':
+                    entry['last_pass_run'] = run
+                entry.update(last_run=run, last_result=_PATH_RESULTS[code.lower()])
+    recovered, failing, unconfirmed = [], [], []
+    for _, entry in sorted(tracked.items()):
+        latest = entry.get('last_result')
+        if latest == 'passed':
+            recovered.append(entry)
+        elif latest in _PATH_FAILURES.values():
+            failing.append(entry)
+        else:
+            unconfirmed.append(entry)
+    summary = 'No interrupted paths could be identified.'
+    if tracked:
+        noun = 'path' if len(tracked) == 1 else 'paths'
+        summary = (f'Of {len(tracked)} interrupted {noun}, {len(recovered)} passed on the same entry and service, '
+                   f'{len(failing)} failed again and {len(unconfirmed)} had no conclusive follow-up.')
+    if missing:
+        summary = f'Path history is unavailable through run {missing[-1]}. ' + summary
+    return dict(summary=summary, unavailable_runs=missing, recovered=recovered,
+                still_failing=failing, unconfirmed=unconfirmed)
+
+
+def review_history(windows, progress, execution, attempts):
+    """Compare observed attempts in dispatch order, separately for each service."""
+    latest = windows[-1]
+    consistent = _consistent(windows, progress, execution, attempts)
     series = []
     for index in range(len(latest['services'])):
         timeline = [dict(finding=_finding(run, index) if consistent else 'unknown') for run in windows]
