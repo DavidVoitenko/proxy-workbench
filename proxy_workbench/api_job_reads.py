@@ -385,9 +385,47 @@ def _union(selections, query):
     return union
 
 
+def _check_intersection_input(conn, queue, cap, check_deadline):
+    """Verify ordinary public inputs in one ordered read of the pinned snapshot."""
+    from itertools import repeat
+    from . import db, private_find_advance as advance
+
+    # A normal queue repeats the endpoint ID and two constants on every
+    # row. Project one ID only if all three other fields agree. A NULL
+    # sentinel keeps even a single exceptional row from being skipped.
+    rows = conn.execute("""SELECT CASE WHEN item_id IS endpoint_id COLLATE BINARY
+                                 AND access_id IS ? COLLATE BINARY
+                                 AND access_revision IS 1 AND typeof(access_revision)='integer'
+                                 THEN item_id END
+                           FROM job_item WHERE job_id=? ORDER BY rowid LIMIT ?""",
+                        (db.PUBLIC_ACCESS_ID, queue.id, cap + 1))
+    rows.row_factory = None
+    ids = []
+    for key, in rows:
+        # Keep at most cap + 1 ordinary queue IDs, even on corrupt input.
+        if type(key) is not str or len(key) > 256:
+            rows.close()
+            break
+        ids.append(key)
+    else:
+        # Keep the writer's exact digest, including order and JSON escapes.
+        advance._check_input(conn, queue, cap, zip(ids, ids, repeat(db.PUBLIC_ACCESS_ID), repeat(1)))
+        check_deadline()
+        return
+
+    # An item can legitimately have its own ID. Preserve the general
+    # digest check and error ordering for those and malformed queues.
+    advance._check_input(conn, queue, cap)
+    check_deadline()
+    if conn.execute("""SELECT 1 FROM job_item WHERE job_id=?
+                       AND (access_id IS NOT ? OR access_revision IS NOT 1) LIMIT 1""",
+                    (queue.id, db.PUBLIC_ACCESS_ID)).fetchone():
+        raise advance.conflict()
+
+
 def _intersection_jobs(service, store, call, ids, check_deadline, version):
     """Validate all frozen inputs, including any earlier approved queues."""
-    from . import db, jobs, private_find_advance as advance
+    from . import jobs, private_find_advance as advance
 
     members = {key: service._read_job(store, call, key) for key in ids}
     if len({job.collection_id for job in members.values()}) != 1:
@@ -401,15 +439,13 @@ def _intersection_jobs(service, store, call, ids, check_deadline, version):
         history = 'previous' in marker
         queues = advance._chain(store, job, marker) if history else (job,)
         try:
-            for queue in advance._approved(store, queues, call.principal, verified_inputs=inputs):
-                check_deadline()
+            for queue in queues:
+                cap = advance._input_cap(queue, call.principal)
                 key = queue.id, queue.input_digest
                 if key in inputs:
+                    check_deadline()
                     continue
-                if store._conn.execute("""SELECT 1 FROM job_item WHERE job_id=?
-                        AND (access_id IS NOT ? OR access_revision IS NOT 1) LIMIT 1""",
-                        (queue.id, db.PUBLIC_ACCESS_ID)).fetchone():
-                    raise advance.conflict()
+                _check_intersection_input(store._conn, queue, cap, check_deadline)
                 # Bound even long chains. Store only after both the ordered
                 # digest and the public access check pass for this queue.
                 if len(inputs) >= 64:

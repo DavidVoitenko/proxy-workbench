@@ -53,29 +53,36 @@ def _chain(store, job, marker):
             raise conflict()
 
 
+def _input_cap(queue, principal):
+    """Check the current grant and limits even for a previously verified queue."""
+    scope = queue.scope
+    if (queue.profile_id, queue.profile_revision) != (scope.profile_id, scope.profile_revision):
+        raise conflict()
+    pool = scope.filters.get('pool_id')
+    if principal.pools and pool is not None and pool not in principal.pools:
+        raise conflict()
+    cap = scope.budgets.get('max_items', 5000)
+    if type(cap) is not int or not 1 <= cap <= 5000:
+        raise conflict()
+    return cap
+
+
+def _check_input(conn, queue, cap, rows=None):
+    if rows is None:
+        rows = conn.execute("""SELECT item_id,endpoint_id,access_id,access_revision
+                               FROM job_item WHERE job_id=? ORDER BY rowid LIMIT ?""", (queue.id, cap + 1))
+        rows.row_factory = None
+    digest, size = jobs._digest_rows(queue.kind, queue.scope, rows)
+    if digest != queue.input_digest or size > cap:
+        raise conflict()
+
+
 def _approved(store, queues, principal, *, verified_inputs=()):
     """Check each frozen private input before rating any of its saved members."""
     for queue in queues:
-        scope = queue.scope
-        if (queue.profile_id, queue.profile_revision) != (scope.profile_id, scope.profile_revision):
-            raise conflict()
-        pool = scope.filters.get('pool_id')
-        if principal.pools and pool is not None and pool not in principal.pools:
-            raise conflict()
-        cap = queue.scope.budgets.get('max_items', 5000)
-        if type(cap) is not int or not 1 <= cap <= 5000:
-            raise conflict()
-        # Only the queue contents can be shared. Always recheck the
-        # principal, scope, limits and reciprocal links of each chain.
-        if (queue.id, queue.input_digest) in verified_inputs:
-            yield queue
-            continue
-        rows = store._conn.execute("""SELECT item_id,endpoint_id,access_id,access_revision
-                                      FROM job_item WHERE job_id=? ORDER BY rowid LIMIT ?""", (queue.id, cap + 1))
-        rows.row_factory = None
-        digest, size = jobs._digest_rows(queue.kind, queue.scope, rows)
-        if digest != queue.input_digest or size > cap:
-            raise conflict()
+        cap = _input_cap(queue, principal)
+        if (queue.id, queue.input_digest) not in verified_inputs:
+            _check_input(store._conn, queue, cap)
         yield queue
 
 
