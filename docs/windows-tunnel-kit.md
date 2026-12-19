@@ -53,6 +53,12 @@ $inputs = @('--service', (Join-Path $work 'service.exe'),
 python $tool prepare @trusted @inputs --confirm-owner --confirm-network-loss
 ```
 
+**After 3.2.0, from source.** If the approved profile carries TCP over
+IPv6, append `--confirm-ipv6` to **both** `prepare` and `verify` and use
+`-ConfirmIPv6` in the PowerShell preflight. Leave these options out for
+the default IPv4-only profile. The native service must support the
+selected format. Do not edit the profile or its digest to force a match.
+
 `--confirm-owner` authorizes copying the reviewed profile and credentials.
 `--confirm-network-loss` records acceptance of the persistent guard for this
 specific profile. Without that flag the command refuses with

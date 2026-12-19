@@ -495,6 +495,7 @@ def main(argv=None):
                          help='Read up to 256 approved IPv4 service addresses from stdin')
     windows.add_argument('--profile', type=Path, help='Compare the private default-route export with local routes')
     windows.add_argument('--confirm-owner', action='store_true', help='Confirm the profile is your own')
+    windows.add_argument('--confirm-ipv6', action='store_true', help='Require the reviewed IPv6 TCP profile')
     status = commands.add_parser('macos-status', allow_abbrev=False,
                                  help='Read the local tunnel or prepare an administrator command')
     installed = status.add_subparsers(dest='scope').add_parser('installed', allow_abbrev=False)
@@ -514,6 +515,7 @@ def main(argv=None):
     service.add_argument('--output', type=Path, required=True, help='New approval directory')
     service.add_argument('--arch', choices=('amd64', 'arm64'), required=True)
     service.add_argument('--confirm-owner', action='store_true', required=True)
+    service.add_argument('--confirm-ipv6', action='store_true', help='Require the reviewed IPv6 TCP profile')
     service.add_argument('--confirm', help='Write only the approved digest, without credentials')
     mac = commands.add_parser('macos-service', allow_abbrev=False,
                               help='Check a macOS profile and prepare launchd files. Never installs or starts')
@@ -598,7 +600,7 @@ def main(argv=None):
         if args.command == 'windows-service':
             from . import vpn_windows_service
             print(json.dumps(vpn_windows_service.prepare(args.profile, args.output, args.arch,
-                             confirm_owner=args.confirm_owner, confirm=args.confirm)))
+                             confirm_owner=args.confirm_owner, confirm=args.confirm, confirm_ipv6=args.confirm_ipv6)))
             return 0
         if args.command == 'macos-service':
             from . import vpn_macos_service

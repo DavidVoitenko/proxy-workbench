@@ -34,13 +34,47 @@ Do not start the Workbench interface as root.
    independent of Desktop. Revoke compromised credentials at the provider.
 
 The profile uses [Mihomo TUN](https://wiki.metacubex.one/en/config/inbound/tun/)
-with strict routing. TCP over IPv4 uses the selected HTTPS exit. Inside the
-tunnel, IPv6 and non-DNS UDP including QUIC are rejected. Port 53 is
+with strict routing. TCP over IPv4 uses the selected HTTPS exit. By default
+IPv6 is blocked. Non-DNS UDP including QUIC is rejected in both modes. Port 53 is
 intercepted for DNS. A synthetic address can be returned locally. Actual
 [resolver requests](https://wiki.metacubex.one/en/config/dns/) use DNS over
 HTTPS through the same exit. No direct fallback, public listener or management
 port is configured. A client outside Workbench can override these settings.
 A saved profile alone does not prevent direct connections after a crash.
+
+### Allow IPv6 TCP with a measured personal exit
+
+**After 3.2.0, from source.** Keep IPv6 blocked unless your own HTTPS
+proxy can reach your IPv6 service. The address of the proxy and your
+DNS over HTTPS resolver must still be two different public IPv4 addresses.
+
+1. In **My proxies**, check this access against your own HTTPS IP echo.
+   Use an IPv6 literal or [bind a fixed IPv6 address to the domain](personal-history.md#use-a-fixed-ipv6-address-for-your-https-domain).
+   Enable exit lookup. The server must return its caller's public IPv6
+   address. A separate site result and an unrelated echo are insufficient.
+2. In **VPN setup**, choose only this account. Its **latest** successful
+   check must show both IPv6 destination and IPv6 exit on that access
+   revision, be unambiguous and less than 15 minutes old. Reopen the panel
+   to refresh the list after checking.
+3. Open **Personal TUN for the default route**. Select the destination
+   platform, enter your resolver, then select **Allow IPv6 TCP through this
+   HTTPS proxy**. Confirm trust and check the profile. Read the IPv6 scope
+   before confirming the download. The credentials prompt remains separate.
+   A changed selection or measurement requires another review.
+4. For this export only, add `--confirm-ipv6` to **both** the preview and
+   confirmation of `vpn-policy linux-guard` below. The profile name is
+   unchanged. The command checks the exact file and does not repeat the
+   measurement. The home forwarding mode remains IPv4-only.
+
+This option allows TCP to global IPv6 destinations in `2000::/3` through
+the selected HTTPS proxy. Other IPv6 literals are rejected. The profile
+uses [Mihomo's synthetic IPv6 range](https://wiki.metacubex.one/en/config/dns/#fake-ip-range6)
+for names. A synthetic AAAA answer alone cannot prove which address
+family the proxy uses for a name. Check the peer seen by your service.
+The [route rules](https://wiki.metacubex.one/en/config/rules/) contain
+no direct fallback. The guard still permits the core to reach only the
+approved IPv4 proxy over TCP outside the tunnel. A static export cannot
+observe later changes to your access or measurements.
 
 ## Prepare a reviewed Linux service pair
 
