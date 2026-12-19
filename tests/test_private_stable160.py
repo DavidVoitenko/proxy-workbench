@@ -3,6 +3,7 @@ from contextlib import closing, redirect_stderr, redirect_stdout
 from dataclasses import replace
 from io import StringIO
 import json
+import sqlite3
 import unittest
 from unittest.mock import patch
 
@@ -258,3 +259,79 @@ class StableSaved(unittest.TestCase):
         self.assertNotIn('etag', self.poll(stable_only=True).headers)
         self.now += 1
         self.assertEqual(self.poll(stable_only=True).json()['found'], 1)
+
+    def test_long_private_histories_stop_at_decisions_and_keep_cli_and_api_order(self):
+        expired = self.add(11000, 'DE', 1, ttl=-1)
+        refused = self.add(11001, 'DE', 2)
+        fast = self.add(11002, 'DE', 3)
+        slow = self.add(11003, 'DE', 4)
+        self.save(expired, '+' * 80)
+        self.save(refused, '-' + '+' * 79)
+        self.save(fast, '?' * 12 + '+' * 68)
+        self.save(slow, '++++++++--' + '+' * 70)
+        query = dict(want=2, stable_only=True, sort='latency', countries='DE')
+        # Count actual verdicts delivered by SQLite, including those a
+        # grouping iterator would drain without ever decoding their JSON.
+        delivered = {}
+        connect = self.service.connection
+
+        def measured(*args, **kwargs):
+            conn = connect(*args, **kwargs)
+            factory = conn.row_factory
+
+            def count(cursor, row):
+                if len(row) == 4 and cursor.description[1][0] == 'started_at' and isinstance(row[2], bytes):
+                    delivered[row[0]] = delivered.get(row[0], 0) + 1
+                return factory(cursor, row)
+
+            conn.row_factory = count
+            return conn
+
+        with patch.object(self.service, 'connection', measured):
+            group, again = self.batch([query, query])
+        self.assertEqual(group, again)
+        self.assertEqual([item['proxy'] for item in group['items']], [fast, slow])
+        self.assertEqual(delivered, {db.endpoint_id(refused): 1, db.endpoint_id(fast): 23, db.endpoint_id(slow): 11})
+        self.compare([query], [group])
+        with (redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()) as err,
+              patch.object(proxytool.time, 'time', return_value=self.now)):
+            code = __main__.main(['quick-find', '--data', str(self.home), '--collection', self.group,
+                                  '--profile', 'saved', '--cached-only', '--stable-only', '--sort', 'latency',
+                                  '--country', 'DE', '--want', '2', '--json'])
+        self.assertEqual(code, 0, err.getvalue())
+        result = json.loads(out.getvalue())
+        self.assertEqual((result['items'], result['requests'], result['bytes']), (group['items'], 0, 0))
+        with patch.object(sqlite3, 'sqlite_version_info', (3, 42, 0)):
+            self.assertEqual(self.batch([query]), [group])
+        with self.conn:
+            self.conn.execute('DROP INDEX observations_endpoint_started')
+        self.assertEqual(self.batch([query]), [group])
+
+    def test_long_history_caps_count_all_visible_bytes_and_only_visible_rows(self):
+        self.keys.principals['reader'] = replace(self.reader, pools=('selected',))
+        self.save(self.first, '+' * 64)
+        self.save(self.first, '-', age=200, job=False, checks=64)
+        with self.conn:
+            self.conn.execute("UPDATE observations SET verdict=zeroblob(?) WHERE job_id IS NULL",
+                              (quality.VERDICT_LIMIT + 1,))
+        size, = self.conn.execute('SELECT sum(length(CAST(verdict AS BLOB))) FROM observations '
+                                  'WHERE job_id IS NOT NULL').fetchone()
+        for limit, budget, found in ((64, size, 1), (64, size - 1, 0), (63, size, 0)):
+            with (patch.object(quality, 'HISTORY_CANDIDATES', limit), patch.object(quality, 'BYTE_LIMIT', budget)):
+                self.assertEqual(self.poll(stable_only=True).json()['found'], found)
+        with self.conn:
+            self.conn.execute('UPDATE observations SET verdict=zeroblob(?) WHERE started_at=?',
+                              (quality.VERDICT_LIMIT + 1, self.now - 73))
+        self.assertEqual(self.poll(stable_only=True).json()['found'], 0)
+
+    def test_tie_at_tenth_confirmed_check_reopens_long_history_on_etag_boundary(self):
+        self.save(self.first, '+' * 10, oldest=self.now - WEEK + 2)
+        self.save(self.first, '+', age=WEEK - 2)
+        self.save(self.first, '+' * 40, age=WEEK + 1, checks=51)
+        first = self.poll(stable_only=True)
+        self.assertEqual(first.json()['found'], 0)
+        self.now += 1
+        self.poll(first.headers['etag'], 304, stable_only=True)
+        self.now += 1
+        updated = self.poll(first.headers['etag'], stable_only=True)
+        self.assertEqual([item['proxy'] for item in updated.json()['items']], [self.first])

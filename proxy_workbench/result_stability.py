@@ -268,7 +268,8 @@ def detail(conn, row, config, status, access, now):
     return history['checks'], summary
 
 
-def _score(records, scope, endpoint, candidate, config, transfer_targets, generation, now, *, summaries=None):
+def _score(records, scope, endpoint, candidate, config, transfer_targets, generation, now, *, summaries=None,
+           tail_ok=None):
     """Score a retained timeline up to the exact measurement selected by its reader."""
     proxy, at, checks, first = candidate
     identity = dict(scope, proxy=proxy)
@@ -280,6 +281,12 @@ def _score(records, scope, endpoint, candidate, config, transfer_targets, genera
         _, started, raw = record[:3]
         if started > at:
             continue
+        if tail_ok is not None and rating.checks == 10 and started < rating.oldest:
+            # All ties are settled. The retained start no longer matters
+            # with a full window, but every older byte still counts.
+            if tail_ok(rating.oldest, quality.BYTE_LIMIT - size):
+                expiry = rating.expires(False)
+            break
         if raw is None:
             break
         if not raw:
@@ -475,10 +482,10 @@ class PrivateRatings:
         if not candidates or not self.enabled:
             return self.stable
         try:
-            records = self._records(candidates)
-            for endpoint, timeline in groupby(records, key=lambda record: record[0]):
+            for endpoint, timeline, tail_ok in self._records(candidates):
                 expiry, boundary = _score(timeline, self.scope, endpoint, candidates[endpoint], self.config,
-                                          len(self.config['targets']), None, self.now, summaries=self.summaries)
+                                          len(self.config['targets']), None, self.now,
+                                          summaries=self.summaries, tail_ok=tail_ok)
                 self.until = min(self.until, boundary)
                 if expiry is not None:
                     self.stable.add(endpoint)
@@ -502,25 +509,74 @@ class PrivateRatings:
               AND j.profile_id=:profile_id AND j.profile_revision=:profile_revision {pool}))"""
         # Observation access IDs name the credential store, whereas the JSON
         # verdict carries the consumer access. Both identities must agree.
-        where = f"""h.endpoint_id=q.key AND h.started_at>0 AND h.started_at<=q.value
-            AND h.profile_id=:profile_id AND h.profile_revision=:profile_revision AND {visible}
+        access = f"""h.profile_id=:profile_id AND h.profile_revision=:profile_revision AND {visible}
             AND h.access_revision=1 AND EXISTS (
                 SELECT 1 FROM accesses a WHERE a.id=h.access_id AND a.endpoint_id=h.endpoint_id
                   AND a.access_revision=1 AND a.mode='none' AND a.secret_ref IS NULL)"""
-        # Cap each visible timeline before loading any verdicts. Sort row IDs
-        # only. LIMIT -1 prevents flattening that ordered page, and CROSS JOIN
-        # keeps it as the outer loop for the single-row blob lookups.
+        period = 'h.endpoint_id=q.key AND h.started_at>0 AND h.started_at<=q.value'
+        where = f'{period} AND {access}'
+        params = dict(self.scope, limit=quality.HISTORY_CANDIDATES, cap=quality.VERDICT_LIMIT,
+                      pools=values[0] if values else None)
+        ids = {k: v[1] for k, v in candidates.items()}
+        # An index-only probe separates long timelines from the ordinary
+        # batch. Its unscoped count can prove a history fits, never exclude
+        # an address. Only the exact visible count can reject an overflow.
+        guard = f'NOT EXISTS (SELECT 1 FROM observations h WHERE {where} LIMIT 1 OFFSET :limit) AND'
+        if self.conn.execute("SELECT 1 FROM sqlite_master WHERE type='index' "
+                             "AND name='observations_endpoint_started' AND tbl_name='observations'").fetchone():
+            long = self.conn.execute(f"""
+                SELECT q.key, q.value, CASE WHEN EXISTS (
+                    SELECT 1 FROM observations h WHERE {period} LIMIT 1 OFFSET :limit)
+                THEN EXISTS (SELECT 1 FROM observations h WHERE {where} LIMIT 1 OFFSET :limit)
+                ELSE 0 END
+                FROM json_each(:ids) q WHERE EXISTS (
+                    SELECT 1 FROM observations h WHERE {period} LIMIT 1 OFFSET min(32, :limit))
+            """, dict(params, ids=json.dumps(ids)))
+            for endpoint, at, overflow in long:
+                del ids[endpoint]
+                if not overflow:
+                    yield self._timeline(endpoint, access, dict(params, endpoint=endpoint, at=at))
+            if not ids:
+                return
+            # Every remaining range fits even before applying access filters.
+            guard = ''
+
+        # Keep small or unindexed timelines together. Sort row IDs only.
         sql = f"""
             WITH page AS (
                 SELECT h.rowid AS rid FROM json_each(:ids) q CROSS JOIN observations h
-                WHERE NOT EXISTS (SELECT 1 FROM observations h WHERE {where} LIMIT 1 OFFSET :limit)
-                  AND {where}
+                WHERE {guard} {where}
                 ORDER BY h.endpoint_id, h.started_at DESC LIMIT -1
             )
             SELECT h.endpoint_id, h.started_at, CASE WHEN length(CAST(h.verdict AS BLOB))<=:cap
                 THEN CAST(h.verdict AS BLOB) END, h.job_id
             FROM page CROSS JOIN observations h ON h.rowid=page.rid
         """
-        return self.conn.execute(sql, dict(self.scope, ids=json.dumps({k: v[1] for k, v in candidates.items()}),
-                                           limit=quality.HISTORY_CANDIDATES, cap=quality.VERDICT_LIMIT,
-                                           pools=values[0] if values else None))
+        records = self.conn.execute(sql, dict(params, ids=json.dumps(ids)))
+        for endpoint, timeline in groupby(records, key=lambda record: record[0]):
+            yield endpoint, timeline, None
+
+    def _timeline(self, endpoint, access, params):
+        # Independent cursors let a decisive failure stop immediately
+        # without draining this endpoint to find the start of the next.
+        where = f'h.endpoint_id=:endpoint AND h.started_at>0 AND {access}'
+        # On recent SQLite versions the stored byte length is available
+        # without reading overflow pages of a large text or blob verdict.
+        size = ('octet_length(h.verdict)' if sqlite3.sqlite_version_info >= (3, 43)
+                else 'length(CAST(h.verdict AS BLOB))')
+        rows = self.conn.execute(f"""
+            SELECT h.endpoint_id, h.started_at, CASE WHEN {size}<=:cap THEN CAST(h.verdict AS BLOB) END,
+                   h.job_id
+            FROM observations h WHERE {where} AND h.started_at<=:at ORDER BY h.started_at DESC
+        """, params)
+
+        def tail_ok(before, remaining):
+            # The first older row proves this range is nonempty. Use the
+            # same read snapshot, access filters and per-verdict byte cap.
+            total, = self.conn.execute(f"""
+                SELECT sum(CASE WHEN {size}<=:cap THEN {size} ELSE :over END)
+                FROM observations h WHERE {where} AND h.started_at<:before
+            """, dict(params, before=before, over=remaining + 1)).fetchone()
+            return total is not None and total <= remaining
+
+        return endpoint, rows, tail_ok
