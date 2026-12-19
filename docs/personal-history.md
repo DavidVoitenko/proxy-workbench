@@ -1052,6 +1052,68 @@ A changed input, login, password or network can cause `checkpoint_changed`.
 The command checks the whole selection again before publishing the file.
 It never repeats a GET or replaces an existing file.
 
+##### Compare two site and echo checkpoints
+
+Use `ipv6-pair compare` to see what changed on **every** input line,
+including those that failed or stopped partway through. Use the latest
+two new `ipv6-pair site --checkpoint` starts in the same data directory.
+Give the earlier name to `--previous` and the latest to `--checkpoint`.
+Keep the original ordered private file, credentials, URLs, IPv6 pins,
+checkpoint files, sequence marker and locks. Replace the example values
+with the exact values from both runs.
+
+```sh
+proxy-workbench ipv6-pair compare --checkpoint second --previous morning \
+  --data ./workbench-data --input ./private.txt \
+  --target https://status.example.org/health --ipv6 2001:db8::10 \
+  --echo https://echo.example.org/peer-family --echo-ipv6 2001:db8::20
+```
+
+The command checks the local route with the operating system to open
+the sealed records. It sends no packets, makes no DNS lookups and leaves
+both runs untouched. The report contains no addresses, logins, passwords
+or selection tokens. To write a file, use a separate
+[two-run export preview](#confirm-the-same-lines-in-two-checkpoints).
+
+Read `rows[].line` as the one-based input position. Each line shows
+`previous`, `current`, `change` and `reasons` separately under `exit` and
+`site`. Each change contributes once to `counts.exit` or `counts.site`.
+Zero counts are omitted.
+
+| Change | `exit` at the echo | `site` at the pinned HTTPS page |
+| --- | --- | --- |
+| Stable | `stable_ipv6` or `stable_ipv4` | `stable_passed` or `stable_failed` |
+| `lost` | IPv6 then IPv4 | Passed then a site check failure |
+| `restored` | IPv4 then IPv6 | Site check failure then passed |
+| `unknown` | At least one peer family is unknown | At least one page result is inconclusive |
+| `not_comparable` | Evidence cannot be compared | Evidence cannot be compared |
+
+For example, `echo_failed` after `ipv6` leaves the exit change `unknown`.
+Only an explicit `ipv4` observation can show loss of IPv6. A successful
+echo without a recognized family gives `family_unknown`. The page can
+still show `restored` on that line. A page failure means the HTTPS check
+failed its requirements, including a refusal or unexpected response.
+Neither `proxy_failure` nor `inconclusive` establishes a page failure.
+The labels `missing`, `interrupted` and `unconfirmed` distinguish unfinished
+attempts. Two checks cannot prove continuous availability or which exit
+the page saw.
+
+Check `reasons` for the [same time, path and pause codes as two-run
+export](#confirm-the-same-lines-in-two-checkpoints). An active
+`retry_after` blocks comparison until `retry_at` in Unix seconds.
+A `previous_retry_after` conflict, overlapping observations, inconsistent
+times, changed proxy address or path, or a local denial blocks both
+comparisons on the affected line. With per-side evidence,
+`network_unverified` can affect only one comparison. Export still requires
+the entire line’s connection evidence. A `previous_` prefix points to the
+earlier run. A changed input or local route, reversed or nonconsecutive
+starts, or a start outside the last hour prevents the whole comparison.
+
+Exit code 0 means every comparison was stable, even if a page failed
+twice. Code 1 means at least one loss or recovery. Code 3 takes precedence
+if any comparison was unknown or impossible. Code 2 means the pair or
+arguments could not be validated.
+
 ##### Confirm the same lines in two checkpoints
 
 Add `--previous FIRST` to an offline export of `--checkpoint SECOND`.
