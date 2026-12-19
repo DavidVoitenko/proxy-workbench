@@ -25,13 +25,15 @@ class RetryError(ValueError):
         super().__init__(code)
 
 
-def _recent(conn):
+def _recent(conn, *, collections=None):
     if conn is None or not conn.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='job'").fetchone():
         return []
-    return [key for key, in conn.execute("""
+    predicates, params = jobs.scope_sql(collections, None)
+    allowed = ' AND '.join(predicates) or '1'
+    return [key for key, in conn.execute(f"""
         SELECT j.id FROM job j JOIN collections c ON c.id=j.collection_id
-        WHERE c.kind='private' AND c.archived_at IS NULL AND c.id NOT IN (?,?)
+        WHERE {allowed} AND c.kind='private' AND c.archived_at IS NULL AND c.id NOT IN (?,?)
           AND j.kind IN ('check','recheck','quick_test','run','scan')
           AND ((j.state IN ('partial','succeeded') AND j.finished_at IS NOT NULL)
             OR (j.state='paused' AND EXISTS (
@@ -40,7 +42,7 @@ def _recent(conn):
           AND length(CAST(j.scope_json AS BLOB))<=65536
           AND (j.idempotency_key IS NULL OR j.idempotency_key NOT GLOB 'outage:*')
         ORDER BY j.created_at DESC,j.id DESC LIMIT 20
-    """, (db.PUBLIC_COLLECTION_ID, db.LEGACY_COLLECTION_ID)) if type(key) is str and _JOB.fullmatch(key)]
+    """, (*params, db.PUBLIC_COLLECTION_ID, db.LEGACY_COLLECTION_ID)) if type(key) is str and _JOB.fullmatch(key)]
 
 
 def _profile(conn, job, *, snapshot=None):
@@ -389,7 +391,7 @@ def recovery_summary(service, store, job, *, at=None, snapshot=None):
     return result
 
 
-def _observations(conn, job, cfg, denylist, counts):
+def _observations(conn, job, cfg, denylist, counts, *, strict=False):
     # The historic observation is authoritative. A current result can veto a
     # retry if replaced, but cannot supply a missing attempt from another job.
     sql = """
@@ -419,18 +421,35 @@ def _observations(conn, job, cfg, denylist, counts):
         if len(queue) >= _MAX_REVIEW or remaining < 0:
             raise RetryError('limit')
         queue.append((item, endpoint, access, revision))
+        if strict and (access != db.PUBLIC_ACCESS_ID or revision != 1 or item != endpoint
+                        or not address or db.endpoint_id(address) != endpoint):
+            raise RetryError('changed')
         if state in jobs.UNFINISHED_ITEM_STATES:
+            if strict and obs is not None:
+                raise RetryError('changed')
             counts['pending'] += 1
             continue
         if (state not in ('done', 'unreachable') or not raw or access != db.PUBLIC_ACCESS_ID
                 or revision != 1 or item != endpoint or type(at) not in (int, float)
                 or not job.created_at <= at <= job.finished_at):
+            if strict:
+                raise RetryError('changed')
             counts['other'] += 1
             continue
         observed = quality._observation(raw, scope, endpoint, at, object_pairs_hook=unique_fields)
         if not observed or observed[0]['proxy'] != address:
+            if strict:
+                raise RetryError('changed')
             counts['other'] += 1
             continue
+        # A passing overall verdict may still contain a rate-limited attempt.
+        if strict:
+            row = observed[0]
+            if (row.get('code') == 'HTTP_429' or 'rate_limit' in row.get('outcomes', {})
+                    or any(sample.get('status') == 429 or sample.get('error') == 'HTTP_429'
+                           or sample.get('code') == 'HTTP_429' or sample.get('outcome') == 'rate_limit'
+                           for samples in (row['samples'], row.get('probe_targets', [])) for sample in samples)):
+                raise RetryError('rate')
         category = target_health.outage_evidence(observed[0], cfg)
         counts[category] += 1
         if category not in _SERVICE:
@@ -440,7 +459,7 @@ def _observations(conn, job, cfg, denylist, counts):
                 or denylist.match(address)):
             counts['excluded'] += 1
             continue
-        selected.append((endpoint, added, obs, hashlib.sha256(raw).hexdigest()))
+        selected.append((endpoint, added, obs, hashlib.sha256(raw).hexdigest(), len(queue)))
     if job.kind in ('check', 'recheck') and jobs._digest_rows(job.kind, job.scope, queue)[0] != job.input_digest:
         raise RetryError('changed')
     return selected
@@ -486,13 +505,39 @@ def _limits(job, count, requests):
     return limits
 
 
-def _plan(app, conn, job_id, expires, denylist):
+def _remaining_limits(job, execution, limits):
+    """The API cannot renew the original request, byte or time allowance."""
+    remaining = execution.get('budget_remaining', {})
+    for field in ('requests', 'bytes', 'seconds'):
+        name = 'max_' + field
+        cap = job.scope.budgets.get(name)
+        if field == 'seconds':
+            cap = jobrunner._minimum(cap, job.scope.budgets.get('timeout_s'), job.scope.budgets.get('deadline_s'))
+        cost = execution.get(field)
+        types = (float, int) if field == 'seconds' else (int,)
+        if type(cost) not in types or not 0 <= cost < 2**53:
+            raise RetryError('changed')
+        if cap is None and field not in remaining:
+            continue
+        left = remaining.get(field)
+        if type(left) not in types or not 0 < left < 2**53 or (cap is not None and left > cap - cost + 1e-6):
+            raise RetryError('limit')
+        limits[name] = min(limits[name], left, cap - cost if cap is not None else left)
+        if limits[name] <= 0:
+            raise RetryError('limit')
+
+
+def _plan(app, conn, job_id, expires, denylist, *, api_operator=None):
     store = jobs.JobStore(conn)
     parent = store.job(job_id)
     if parent.protected_cli_search or 'region' in parent.scope.filters:
         # Protected plans require renewed approval in their original client.
         return None
     execution = _execution(conn, job_id)
+    strict = api_operator is not None
+    if strict and ('interruption' in execution or execution.get('target_status') not in (None, 502, 503, 504)
+                   or execution.get('stop_reason') not in ('complete', 'TARGET_UNAVAILABLE')):
+        raise RetryError('changed')
     if 'interruption' in execution:
         report = _continuation(conn, parent, execution, denylist, app.data)
         if 'resume_seq' in report and not getattr(app, '_job_runner', None):
@@ -503,8 +548,10 @@ def _plan(app, conn, job_id, expires, denylist):
             or not 0 < parent.created_at <= parent.finished_at <= time.time()):
         raise RetryError('changed')
     cfg, digest = _profile(conn, parent)
+    if strict and not permitted_targets(cfg, protected=True):
+        raise RetryError('profile')
     counts = dict.fromkeys((*_SERVICE, 'passed', 'transport', 'pending', 'rate_limit', 'other', 'excluded'), 0)
-    selected = _observations(conn, parent, cfg, denylist, counts)
+    selected = _observations(conn, parent, cfg, denylist, counts, strict=strict)
     status = execution.get('target_status')
     reason = execution.get('stop_reason')
     stopped = reason in ('TARGET_UNAVAILABLE', 'RATE_LIMITED')
@@ -518,6 +565,8 @@ def _plan(app, conn, job_id, expires, denylist):
     count = len(selected)
     requests = count * len(cfg['targets']) * cfg['attempts']
     limits = _limits(parent, count, requests)
+    if strict:
+        _remaining_limits(parent, execution, limits)
     report = dict(job_id=parent.id, created_at=parent.created_at, profile=parent.profile_id,
                   revision=parent.profile_revision, targets=len(cfg['targets']), counts=counts, eligible=count,
                   stop_status=code, retry=previous, requests=requests, limits=limits)
@@ -544,7 +593,7 @@ def _plan(app, conn, job_id, expires, denylist):
             (parent.collection_id, parent.profile_id)).fetchone():
         report['reason'] = 'busy'
     else:
-        until = _later_delay(conn, parent, parent.finished_at, until)
+        until = _later_delay(conn, parent, 0 if strict else parent.finished_at, until)
         if until and until > now:
             report.update(reason='cooldown', until=until)
             return report, None, ()
@@ -557,8 +606,12 @@ def _plan(app, conn, job_id, expires, denylist):
                            budgets=limits)
         proof = json.dumps([expires, report, scope.canonical(), selected, parent.input_digest, execution, denylist.digest],
                            sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
-        tag = hmac.digest(app._detail_key, b'outage-retry-v1\0' + proof, 'sha256').hex()
-        report['approval'] = f'{expires}.{tag}'
+        if strict:
+            tag = hmac.digest(app._outage_approval_key, b'api-outage-v1\0' + api_operator.encode() + proof, 'sha256')
+            report.update(approval=f'api1.{expires}.{tag.hex()}', positions=[row[-1] for row in selected])
+        else:
+            tag = hmac.digest(app._detail_key, b'outage-retry-v1\0' + proof, 'sha256').hex()
+            report['approval'] = f'{expires}.{tag}'
         return report, scope, selected
     return report, None, ()
 
@@ -568,6 +621,12 @@ def _rules(app):
     if denylist.error or denylist.invalid:
         raise RetryError('unavailable')
     return denylist
+
+
+def _submit(store, job_id, scope, selected):
+    items = [jobs.QueueItem(endpoint, access_id=db.PUBLIC_ACCESS_ID, access_revision=1)
+             for endpoint, *_ in selected]
+    return store.submit('check', scope, items, idempotency_key=_key(job_id))
 
 
 def _queue(app, job_id, approval):
@@ -590,11 +649,9 @@ def _queue(app, job_id, approval):
                 raise RetryError(report.get('reason', 'changed'))
             if not hmac.compare_digest(approval, report['approval']) or not 0 < expires - time.time() <= 120:
                 raise RetryError('changed')
-            items = [jobs.QueueItem(endpoint, access_id=db.PUBLIC_ACCESS_ID, access_revision=1)
-                     for endpoint, *_ in selected]
-            child = store.submit('check', scope, items, idempotency_key=_key(job_id))
+            child = _submit(store, job_id, scope, selected)
         jobrunner.notify_queued(path, child)
-        return dict(job_id=child.id, state=child.state, total=len(items), finished=0)
+        return dict(job_id=child.id, state=child.state, total=len(selected), finished=0)
 
 
 def handler(app, payload):

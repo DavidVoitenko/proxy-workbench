@@ -59,3 +59,80 @@ The original job keeps its observations. Reopening the dialog or repeating
 the confirmation cannot create a second retry for that job. If another
 service interruption occurs, review it in **Jobs and their progress**.
 There is no automatic follow-up.
+
+## Retry from the local API
+
+**After 3.2.0, from source.** Use a loopback-only Workbench API with the
+worker running. Supply an existing bearer key for the original collection
+with `jobs.control`, `jobs.read`, `jobs.submit`, `read.results` and
+`read.results.detail`. Keys restricted to pools cannot use this action.
+A Desktop confirmation belongs to Desktop alone.
+
+Choose the original job ID from Jobs or `GET /v1/jobs`. The API reviews
+the latest 20 jobs described above within your collection scope. Use a
+completed or partial ordinary check or recheck without a search goal or
+reuse. All members of the original queue must still be verifiable manual
+or imported entries with anonymous access. A missing member, a vault
+restriction anywhere in the queue, a recorded HTTP 429 or an active service
+delay blocks the action. For a protected interruption, use
+[the original job's recovery report](api.md#inspect-a-private-interruption).
+
+### Review the saved results
+
+Send the following request with the original ID. The example uses
+placeholders. Keep your key and the returned approval private.
+
+```http
+POST /v1/jobs/job-0123456789abcdef/outage-retry-plan
+Authorization: Bearer <existing key>
+Content-Type: application/json
+
+{}
+```
+
+The HTTP 200 response contains the original collection, profile and
+revision, target count, outcome counts, and `positions` numbered from 1
+in the original queue. These positions are the entire proposed set. No
+address, URL or new check is sent during review. Inspect `limits` and
+`min_host_interval_s`. The API also caps the new job at the verified
+remaining request, byte and time allowances. If all planned requests
+cannot fit, the whole proposal is refused.
+
+### Confirm once and follow the result
+
+Only after reviewing the set and verifying your permission to check it,
+send the exact `approval` to the same API instance with the same key.
+Use a fresh `Idempotency-Key`. The approval expires at `expires_at`
+in Unix seconds, within two minutes.
+
+```http
+POST /v1/jobs/job-0123456789abcdef/outage-retry
+Authorization: Bearer <existing key>
+Content-Type: application/json
+Idempotency-Key: <unique request ID>
+
+{"approval":"<approval from the review>","confirm":true}
+```
+
+HTTP 202 returns the new `job_id`, `parent_job_id`, collection, item count
+and initial `state` of `queued`. Follow the response's `Location` with
+`?progress=true`. Inspect `progress.finished`, `progress.unfinished` and
+`passed`. The last planned request can exhaust the exact request limit
+and leave `state` at `partial` with no unfinished entries.
+
+If the reply is lost, resend **the same body and Idempotency-Key** with
+the same operator key. An accepted request returns its original receipt
+even after approval expiry or an API restart, subject to current access
+and retained job records. Neither a second confirmation nor Desktop can
+queue another retry for that original job. The general API `/retry`
+action cannot give a service retry a fresh budget.
+
+- HTTP 400 indicates invalid fields or a missing request ID.
+- HTTP 401 or 403 requires checking the key, local listener and permissions.
+  HTTP 404 also covers a job outside the permitted collection.
+- HTTP 409 can indicate a stale review, an ineligible job, an existing
+  retry or a changed request under the same ID. Check the original job
+  and review again if appropriate. Avoid automatic retries.
+- HTTP 429 from the API can indicate full capacity or a request quota.
+  Respect the API delay. An HTTP 429 in a saved service response prevents
+  this action entirely.

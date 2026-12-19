@@ -368,6 +368,14 @@ class JobOperationsMixin:
             self._job_store_of(workbench, call).pause(call.params.get('id'), reason_code='paused_by_user',
                                                        idempotency_key=call.idempotency_key)))
 
+    def _op_jobs_outage_retry_plan(self, call):
+        from . import api_outage_retry
+        return api_outage_retry.preview(self, call)
+
+    def _op_jobs_outage_retry(self, call):
+        from . import api_outage_retry
+        return api_outage_retry.confirm(self, call)
+
     def _op_jobs_resume_plan(self, call):
         from . import private_find_resume
         return private_find_resume.preview(self, call)
@@ -398,6 +406,10 @@ class JobOperationsMixin:
             store = self._job_store_of(workbench, call, background=True)
             job_id = str(call.params.get('id'))
             from .jobs import RetryDeferred
+            if 'outage_parent' in store.job(job_id).scope.filters:
+                # The ordinary retry would give a one-off service retry fresh budgets.
+                raise apiv1.ApiError('E_CONFLICT_REVISION', status=409,
+                                     action='Review the service retry result in Jobs.')
             try:
                 retried, excluded = store.retry_in_collection(job_id, idempotency_key=call.idempotency_key)
             except RetryDeferred as exc:

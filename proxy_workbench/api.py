@@ -851,6 +851,7 @@ class WorkbenchService(
         self.started = self.clock()
         self._private_find_plans = {}
         self._input_review_key = random_source.token_bytes(32)
+        self._outage_approval_key = random_source.token_bytes(32)
         self._match_tags = {}
         self._pending_matches = {}
         self._progress_version = api_job_reads.ProgressVersion()
@@ -1188,7 +1189,7 @@ def make_control_api(data, host='127.0.0.1', port=V1_DEFAULT_PORT, token=None,
             manager.conn.close()
         raise
     server = _with_key_manager(server, manager, service)
-    return _with_job_runner(server, data) if execute_jobs else server
+    return _with_job_runner(server, data, service) if execute_jobs else server
 
 
 def make_api_server(data, host='127.0.0.1', port=DEFAULT_PORT, token=None, v1=True,
@@ -1229,7 +1230,7 @@ def make_api_server(data, host='127.0.0.1', port=DEFAULT_PORT, token=None, v1=Tr
     server.exports = exports
     server.workbench_service = service
     server = _with_key_manager(server, manager, service)
-    return _with_job_runner(server, data) if execute_jobs else server
+    return _with_job_runner(server, data, service) if execute_jobs else server
 
 
 def _with_key_manager(server, manager, service):
@@ -1254,7 +1255,7 @@ def _with_key_manager(server, manager, service):
     return server
 
 
-def _with_job_runner(server, data):
+def _with_job_runner(server, data, service):
     """Tie queue execution to a real server lifecycle, not test construction."""
     from . import jobrunner
     worker = jobrunner.runner_for(data)
@@ -1265,11 +1266,13 @@ def _with_job_runner(server, data):
     def stop_worker():
         if state['started']:
             state['started'] = False
+            service._job_runner = None
             worker.stop()
 
     def serve_forever(*args, **kwargs):
         if not state['started']:
             worker.start()
+            service._job_runner = worker
             state['started'] = True
         try:
             return original_serve(*args, **kwargs)
