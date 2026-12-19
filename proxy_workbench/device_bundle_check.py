@@ -2,13 +2,15 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from itertools import count
 import json
 import os
 from pathlib import Path
 import re
 import selectors
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -40,6 +42,7 @@ _TIMEOUT = 5
 class Pin:
     path: str
     sha256: str
+    snapshots: BinarySnapshots | None = field(default=None, compare=False, kw_only=True)
 
     def __post_init__(self):
         if (not Path(self.path).is_absolute() or self.path.startswith(('//', '\\\\'))
@@ -110,11 +113,73 @@ def _invoke(command, directory, *, version):
                     pass
 
 
-def _verify(binary, pin):
+# Bound the total retained bytes even for a batch of 16 different validators.
+# Larger binaries still use the ordinary streaming copy and hash checks.
+_SNAPSHOT_BUDGET = 144 * 1024**2
+
+
+class _Blocks(list):
+    """Retain exactly the immutable bytes hashed by vpn_distribution._verify."""
+    write = list.append
+
+
+def _compare(stream, blocks):
+    if any(stream.read(len(block)) != block for block in blocks) or stream.read(1):
+        raise VpnError('wrong_hash')
+
+
+def _verify(binary, pin, blocks=None, *, budget=0):
     with vpn_distribution._read(binary) as (stream, info):
         if not 0 < info.st_size <= vpn_core._MAX_BINARY:
             raise VpnError('invalid_binary')
-        vpn_distribution._verify(stream, info.st_size, pin.sha256, 'wrong_hash')
+        if blocks is not None:
+            _compare(stream, blocks)
+        else:
+            capture = _Blocks() if info.st_size <= budget else None
+            vpn_distribution._verify(stream, info.st_size, pin.sha256, 'wrong_hash', output=capture)
+            if capture is not None:
+                blocks = tuple(capture)
+    return blocks
+
+
+class BinarySnapshots:
+    """One CLI operation. Only the executable moves between fresh working directories."""
+
+    def __init__(self, resources):
+        self.resources = resources
+        self.remaining = _SNAPSHOT_BUDGET
+        self.saved = {}
+        self.names = count()
+        self.directory = None
+        resources.callback(self.saved.clear)
+
+    def save(self, pin, executable, blocks, original):
+        if self.directory is None:
+            self.directory = Path(self.resources.enter_context(tempfile.TemporaryDirectory(prefix='pwb-binaries-')))
+            vpn_distribution._safe(self.directory.stat(), directory=True)
+        path = self.directory / str(next(self.names))
+        executable.rename(path)
+        self.saved[pin] = path, blocks, original
+        self.remaining -= sum(map(len, blocks))
+
+    def restore(self, pin, source, executable):
+        from .workspace_guard import _stat_stamp
+
+        if pin not in self.saved:
+            return None
+        path, blocks, original = self.saved[pin]
+        with vpn_distribution._read(source, private=False) as (stream, info):
+            if not info.st_mode & 0o111 or info.st_mode & (stat.S_ISUID | stat.S_ISGID):
+                raise VpnError('invalid_binary')
+            _compare(stream, blocks)
+            if _stat_stamp(info) != _stat_stamp(original):
+                raise VpnError('changed_file')
+        path.rename(executable)
+        # A failed check discards its working directory. Never retain a
+        # reference to that file for another row in the same batch.
+        del self.saved[pin]
+        self.remaining += sum(map(len, blocks))
+        return blocks
 
 
 @contextmanager
@@ -124,27 +189,37 @@ def _versioned_binary(kind, pin):
         work = Path(name)
         vpn_distribution._safe(work.stat(), directory=True)
         executable = work / 'client'
-        if not vpn_core._stage(corporate_bundle.local_path(pin.path), executable):
+        source = corporate_bundle.local_path(pin.path)
+        snapshots = pin.snapshots
+        original = source.lstat() if snapshots else None
+        blocks = snapshots.restore(pin, source, executable) if snapshots else None
+        # _stage also accepts hard-linked originals. Retain the streaming
+        # path for these, since _read requires a single link on reuse.
+        if original and original.st_nlink != 1:
+            snapshots = None
+        if blocks is None and not vpn_core._stage(source, executable):
             raise VpnError('invalid_binary')
-        _verify(executable, pin)
+        blocks = _verify(executable, pin, blocks, budget=snapshots.remaining if snapshots else 0)
         executable.chmod(0o500)
         command = [*prefix, str(executable)]
         banner = _invoke([*command, '-v' if kind == 'clash' else 'version'], work, version=True)
         match = _BANNERS[kind].match(banner)
         if not match:
             raise VpnError('invalid_version')
-        _verify(executable, pin)
+        _verify(executable, pin, blocks)
         try:
             version = release(match[1].decode('ascii'))
         except VpnError:
             raise VpnError('invalid_version') from None
         yield work, command, version
+        if snapshots and blocks is not None:
+            snapshots.save(pin, executable, blocks, original)
 
 
 @contextmanager
 def verified_versions(clients):
-    """Probe fresh pinned copies, then catch replacements during later probes."""
-    from .workspace_transfer import _stat_stamp
+    """Repeat the pinned version probes and catch changes during later probes."""
+    from .workspace_guard import _stat_stamp
 
     def stamp(pin):
         return _stat_stamp(corporate_bundle.local_path(pin.path).lstat())
@@ -165,10 +240,10 @@ def verified_versions(clients):
         raise VpnError('plan_changed') from None
 
 
-def server_core(directory):
+def server_core(directory, *, snapshots=None):
     """Check only the active Workbench installation. Never pass it a profile."""
     binary, digest, tag = vpn_distribution.resolve_pinned(directory)
-    pin = Pin(str(binary), digest)
+    pin = Pin(str(binary), digest, snapshots=snapshots)
     try:
         with _versioned_binary('clash', pin) as (_, _, version):
             if 'v' + '.'.join(map(str, version)) != tag:
