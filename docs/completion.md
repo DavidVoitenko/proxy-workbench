@@ -48,6 +48,7 @@ Put standalone utilities first, before their options. For example, type `proxy-w
 | `dev-clients setup plan --tool do` | `docker` |
 | `dev-clients setup apply --rev` | `--revision` |
 | `quick-find --res` | `--resume` |
+| `quick-find --ins` | [`--inspect-plan`](quick-find.md#inspect-plan) |
 | `provider-cost --text --out` | `--output` |
 | `launch-local --port 8080 --cho` | `--choose-browser` |
 | `launch-local --port 8080 --browser ch` | `chrome`, `chromium` |

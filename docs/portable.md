@@ -962,6 +962,23 @@ executable ran from a read-only FUSE mount owned by UID 1000. Both launches
 returned HTTP 200 for the local interface and released the mount after
 `--quit`. The saved gallery profile retained its ID and contents.
 
+<a id="x86-64-fuse"></a>
+**Linux x86-64 from source after 3.2.0.** The offline image built from
+`df150144` booted twice without arguments in a QEMU guest running
+Debian 13.8 and Linux 6.12.117 for x86-64. The guest had only loopback,
+Xvfb and FUSE 3.17.2, with no system Python. A regular user (UID 1000)
+started the executable from a read-only FUSE mount. A recorder captured
+the browser URL, where the Desktop page returned HTTP 200. After
+`--quit`, the mount disappeared. Copying the image and sibling profile
+out of a folder with a Cyrillic name and making the old path unavailable
+preserved the image checksum, profile ID and complete saved gallery entry.
+The second start and unmount gave the same results.
+
+The same image also passed the extraction path under user-mode emulation,
+including refusal on a read-only database and data directory. These tests
+used emulation on an Apple Silicon host, no physical USB drive or browser
+rendering. The local image was unsigned.
+
 The [USB probe](../tests/test_portable215.py) ran the 3.2.0b6 arm64
 AppImage in two fresh, loopback-only Ubuntu Base 24.04.5 VMs. The same
 256 MiB ext4 virtual USB mass storage device moved from
@@ -1056,7 +1073,7 @@ still need a Windows test.
 | Reproducible Linux source ZIP | `--zip` and `--verify-zip` |
 | Verified Linux source folder | `packaging/build_linux_portable.py` |
 | Linux portable source launch | `packaging/linux_portable.py` |
-| AppDir and Linux type-2 AppImage builder | `packaging/build_linux_appimage.py` builds offline. Native arm64 CLI and desktop host verified with FUSE and extraction. |
+| AppDir and Linux type-2 AppImage builder | `packaging/build_linux_appimage.py` builds offline. FUSE and extraction checked on arm64 and [emulated x86-64](#x86-64-fuse). |
 | Portable updates | Windows [signed kit upgrade](#upgrade-a-signed-windows-kit-and-keep-the-previous-copy) keeps the old folder. [Backup and restore](#recover-a-signed-windows-kit-after-a-failed-upgrade) can recover the old kit and profile on another disk. Windows verified `install --update` preserves the marker decision. Linux [confirmed side-by-side upgrade](#upgrade-a-linux-appimage-and-keep-the-previous-copy) keeps the old pair. No unattended binary replacement. |
 | Signed builds, antivirus false-positive work | separate tasks. The kit only records signing state |
 
