@@ -107,7 +107,8 @@ def _content(raw, first, private):
         _require(value is not None, 'invalid_endpoint')
         rows[value] = None
         count += 1
-    return ''.join(k + '\n' for k in rows).encode('utf-8'), len(rows), count
+    normalized = '\n'.join(rows) + '\n' if rows else ''
+    return normalized.encode('utf-8'), len(rows), count
 
 
 def _plan(options, confirmed=()):

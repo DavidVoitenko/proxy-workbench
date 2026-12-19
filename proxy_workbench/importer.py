@@ -515,13 +515,11 @@ def _parts(canonical: str) -> Parsed:
         return Parsed(canonical, scheme, host, int(port), 4)
     scheme, _, rest = canonical.partition('://')
     host, _, port = rest.rpartition(':')
+    # The shared normalizer brackets IPv6 and emits every IPv4 in the
+    # dotted form matched above. A remaining hostname needs no IP parsing.
     if host.startswith('[') and host.endswith(']'):
-        host = host[1:-1]
-    try:
-        ip_version = ipaddress.ip_address(host).version
-    except ValueError:
-        ip_version = None
-    return Parsed(canonical, scheme, host, int(port), ip_version)
+        return Parsed(canonical, scheme, host[1:-1], int(port), 6)
+    return Parsed(canonical, scheme, host, int(port), None)
 
 
 def _split_credentials(value: str):

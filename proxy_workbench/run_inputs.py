@@ -96,7 +96,7 @@ def prepare(service, workbench, call, plan, *, commit):
     keep = plan.keep
     if plan.partial or not keep or len(keep) > 500_000:
         raise apiv1.field_error('content', 'supply 1 to 500000 valid credential-free addresses')
-    content = ''.join(row.canonical + '\n' for row in keep).encode()
+    content = ('\n'.join(row.canonical for row in keep) + '\n').encode()
     if len(content) > importer.MAX_IMPORT_BYTES:
         raise apiv1.field_error('content', 'split the list into smaller chunks')
     metadata = dict(input_owner=owner(call), input_sha256=hashlib.sha256(content).hexdigest(),
