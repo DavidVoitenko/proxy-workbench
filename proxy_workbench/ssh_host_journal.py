@@ -1,4 +1,4 @@
-"""Private, bounded closure receipts for one saved host on macOS and Linux."""
+"""Private, bounded closure receipts for one saved host."""
 from __future__ import annotations
 
 from contextlib import contextmanager
@@ -68,6 +68,9 @@ class Journal:
         _private(info)
         return _stamp(info)
 
+    def _read(self):
+        return ssh_port_saved.read_private(self.path)
+
     def check(self):
         _require(self.stamp == self._stamp(), 'review_changed')
 
@@ -77,7 +80,7 @@ class Journal:
     def load(self, key, receipt_for, checking):
         self.key = key
         self.entries = []
-        state = ssh_port_saved.read_private(self.path)
+        state = self._read()
         self.check()
         if state is None:
             _require(not checking, 'journal_missing')
@@ -105,14 +108,17 @@ class Journal:
         _require(self.lock, 'ssh_storage')
         self.check()
         state = dict(entries=self.entries, seal=self._seal(self.entries))
+        self._write(state)
+        self.stamp = self._stamp()
+        _require(self._read() == state, 'ssh_storage')
+        self.check()
+
+    def _write(self, state):
         ssh_port_saved.write_private(self.path, state)
         try:
             os.fsync(self.directory)
         except OSError:
             raise VpnError('ssh_storage') from None
-        self.stamp = self._stamp()
-        _require(ssh_port_saved.read_private(self.path) == state, 'ssh_storage')
-        self.check()
 
     def reserve(self, receipt):
         _require(all(previous != receipt for previous, _ in self.entries), 'journal_changed')
