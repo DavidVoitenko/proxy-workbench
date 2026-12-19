@@ -20,6 +20,9 @@ from .vpn_subscription import Subscriptions, normalized_policy, render_profile
 from .vpn_wake import DeliveryGuard
 
 
+_SCHEDULE_ACTIONS = ('exit-schedules', 'exit-schedule-review', 'exit-schedule-start')
+
+
 def _evidence(value, limit):
     """Only uploaded bytes, never paths, URLs or previously computed verdicts."""
     if value is None:
@@ -295,9 +298,14 @@ class Preview:
     def action(self, body):
         if type(body) is not dict:
             raise personal.PersonalError('invalid_request')
-        if body.get('action') in ('wait-profile', 'wait-profiles'):
+        action = body.get('action')
+        if action in ('wait-profile', 'wait-profiles'):
             return self._wait_profile(body)
-        if not self.lock.acquire(blocking=False):
+        # The visible deadline monitor polls wake-status and exit-schedules
+        # while My proxies can confirm or reread a timer. Allow a short handoff
+        # in either direction, before validation and without replaying a command.
+        grace = 0.1 if action == 'wake-status' or action in _SCHEDULE_ACTIONS else 0
+        if not self.lock.acquire(timeout=grace):
             raise personal.PersonalError('busy')
         try:
             if self.closed:
@@ -488,7 +496,7 @@ class Preview:
 
     def _action(self, body):
         action = body.get('action')
-        if action in ('exit-schedules', 'exit-schedule-review', 'exit-schedule-start'):
+        if action in _SCHEDULE_ACTIONS:
             from . import vpn_preview_schedule
             return vpn_preview_schedule.action(self, body)
         if action in ('subscription-region-review', 'subscription-region-follow',

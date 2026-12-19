@@ -89,6 +89,12 @@ interrupt updates. Review all original exits before a planned download.
    expiring a device link leaves ordinary timers running. Stopping a timer
    never extends device access or removes a service wait.
 
+You can keep **Track check deadlines** open while changing schedules.
+Desktop waits briefly for a simultaneous local read before checking your
+request. It sends a confirmed change only once. If Desktop stays busy,
+reopen **Schedules** to see which changes took effect before confirming
+another action. If an original entry changed, review the entries again.
+
 The Desktop owner endpoint uses `exit-schedules` for the local observation,
 `exit-schedule-review` for the matching plans and `exit-schedule-start`
 for one confirmed create or resume. It rechecks the live grant, delivery
@@ -114,11 +120,13 @@ ordinary timer or saved plan before changing modes.
    Quotas, profile cooldowns, other work, network restrictions, power
    saving and service waits can still delay a check. The timer never
    grants access to an expired or failed entry.
-3. Choose **Remove** to end it early. The temporary timer cannot follow a
-   renewed, revoked or replaced link or restart with Desktop. Existing
-   requests may already be in progress. The scheduler checks the current
-   authorization before starting more work. A lost approval or changed
-   selection can leave a stopped timer to remove.
+3. Choose **Remove** to end it early. If a check is still stopping,
+   Desktop shows **Schedule removed** and waits for the check to finish
+   before refreshing the available schedules. Requests already sent can
+   still complete. The temporary timer cannot follow a renewed, revoked
+   or replaced link or restart with Desktop. The scheduler checks the
+   current authorization before starting more work. A lost approval or
+   changed selection can leave a stopped timer to remove.
 
 The schedule and its queue stay in memory, even with file storage.
 Completed measurements and service waits follow the ordinary storage
