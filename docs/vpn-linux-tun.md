@@ -585,6 +585,36 @@ compromised service account.
 
 ## Verification scope
 
+### A measured IPv6 exit and route recovery
+
+In an isolated Debian ARM64 guest with no external network adapter, the
+personal check connected through an authenticated HTTPS proxy to an
+IPv6 echo with its own TLS certificate. The echo returned the IPv6 peer
+it received. The Desktop owner API then verified and exported the
+default-route profile. Its bytes matched the file used by the installed
+systemd service with Mihomo 1.19.35.
+
+An application with no proxy setting sent TCP over IPv4, over a literal
+IPv6 address and to a name using a synthetic AAAA answer. The controlled
+proxy logged the corresponding CONNECT targets. The IPv6 service verified
+the upstream IPv6 peer and returned a unique marker for each request.
+The DNS TXT check reached the approved DoH endpoint through the same
+proxy. After deliberately taking down the guest tunnel, the supervisor
+recreated it. All three TCP paths and the DNS check worked again.
+
+The control run kept IPv6 disabled. Before and after recovery, the IPv6
+literal was rejected and the AAAA answer was empty. Both runs included
+attempts to reach a private IPv6 address and to send UDP on ports 443
+and 4455. The virtual uplink capture saw no unexpected outbound traffic
+and reported no dropped packets. Both runs ended with a normal Desktop
+stop. These observations cover the isolated guest, synthetic credentials
+and simulated Wi-Fi only.
+
+The [Desktop and handoff tests](../tests/test_tun_ipv6_171.py) also
+cover mismatched families, expired consent, changed measurements and
+the generated profiles for each target system. They do not operate the
+host's network or establish live macOS or Windows routing.
+
 [Network recovery tests](../tests/test_linuxresume202.py) run the CLI
 and its generated supervisor with synthetic links, unit states, rule
 counters, file metadata and route-check results. They exercise replacement,

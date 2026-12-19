@@ -89,6 +89,18 @@ class DesktopIPv6(unittest.TestCase):
         self.request(dict(base, confirm_ipv6=True, ipv6_tcp=True), 409)
         self.request(dict(self.approved(), target='macos'), 409)
 
+    def test_expired_review_and_changed_positive_evidence(self):
+        observe(self.desk, self.first)
+        approval = self.approved()
+        preview = self.server.app.vpn_preview
+        _, key, proof = preview._split_review
+        preview._split_review = (time.monotonic() - 1, key, proof)
+        self.request(approval, 409)
+        approval = self.approved()
+        observe(self.desk, self.first)
+        self.request(approval, 409)
+        self.request(self.approved())
+
     def test_each_os_uses_its_own_exact_profile(self):
         observe(self.desk, self.first)
         for target in ('linux', 'macos', 'windows'):
