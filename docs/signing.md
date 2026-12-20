@@ -50,6 +50,22 @@ attachments with the bundled lists. All 12 names and hashes from 3.2.0
 and all 20 from 3.1.0 matched. No files ran or left the device. This
 covers the local file comparison only.
 
+## Release 3.3.0
+
+All 22 attachments in [3.3.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.0) were downloaded on 20 December 2026. Each file matched the GitHub SHA-256 digest and its build attestation for commit `fc6f583ae0b70fc430fe0e5dcf667a049ccf3380` from the [release workflow](https://github.com/DavidVoitenko/proxy-workbench/actions/runs/50562376316). The publication job skipped the combined index, so the complete-release command that requires an attested `SHA256SUMS` cannot be used for this version.
+
+Use the [separate checksum list](checksums-v3.3.0.txt) from a trusted checkout to compare the original files offline. Keep only the 22 attachments in the download directory. Leave out GitHub’s automatically generated archives.
+
+```sh
+python3 packaging/check_download.py --all ./downloads docs/checksums-v3.3.0.txt --json
+```
+
+The list is a record of the verified bytes. It has no separate build attestation. For an individual download, verify the original build with GitHub CLI using the file’s exact name in place of `FILE`.
+
+```sh
+gh attestation verify FILE --repo DavidVoitenko/proxy-workbench --signer-workflow DavidVoitenko/proxy-workbench/.github/workflows/release.yml --source-digest fc6f583ae0b70fc430fe0e5dcf667a049ccf3380
+```
+
 ## Release 3.2.0
 
 The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0) has no GitHub build attestation for the complete release. The attached `SHA256SUMS` covers 11 files. The [separate checksum list](checksums-v3.2.0.txt) also covers `SHA256SUMS` itself. All 12 file sizes and SHA-256 digests matched the [GitHub release metadata](https://api.github.com/repos/DavidVoitenko/proxy-workbench/releases/tags/v3.2.0) saved on 18 December 2026.

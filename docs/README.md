@@ -165,6 +165,7 @@ Native clients, optional dependencies and system services have separate installa
 | Check an IP or provider | [Offline pause](connection-review.md#pause-a-measured-exit-offline) · [Scheduled Webshare proposals](provider-replacement.md#schedule-offline-reviews-in-desktop) |
 | Work with trusted devices | [Return on unfamiliar Wi-Fi](trusted-networks.md#return-on-unfamiliar-wi-fi-on-linux) · [USB modem supervision](usb-modems.md) · [Telegram from files](telegram-profile.md#telegram-from-files) |
 | Prepare packages locally | [Intel Mac](macos-intel.md) · [Partial package catalogs](package-managers.md#prepare-a-private-catalog-from-a-partial-release) |
+| Verify the 22 files in 3.3.0 | [Release checksums and build attestations](signing.md#release-330) |
 | Verify the 12 files in 3.2.0 | [Release checksums](signing.md#release-320) |
 | Resume without losing an update | [Acknowledge Python results](watch-jobs.md#acknowledge-processed-updates-in-python) · [Recover a completed node report](personal-nodes.md#resume-a-named-cli-check) |
 | Investigate slow or failed paths | [Repeated failures on the same path](target-health.md#did-the-same-proxy-path-fail-again) · [HAR phases](redirect-report.md#finding-slowdowns-and-failures) · [IPv6 site and exit](personal-history.md#compare-saved-site-and-exit-checks) |
