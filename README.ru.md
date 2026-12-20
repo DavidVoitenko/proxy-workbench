@@ -2,13 +2,19 @@
 
 [English](README.md) · **Русский** · [Скачать](#скачать-333) · [Руководство](docs/manual.ru.md) · [Карта возможностей](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [VPN](docs/vpn-preview.ru.md) · [Планы](docs/next.md#ru)
 
-**Узнайте, какие прокси открывают нужный сайт и как быстро он отвечает.** Загрузите список, выберите страницу, которую вам разрешено проверять, и укажите ожидаемый ответ. Подходящие адреса появляются в таблице по мере проверки.
+**Какие прокси из вашего списка откроют нужный сайт?**
 
-<img src="docs/assets/screenshots/ru/results-dark.png" alt="Результаты проверки с задержкой и статусом каждого прокси" width="760">
+Загрузите список и укажите страницу, которую вам разрешено проверять. Proxy Workbench покажет время ответа и причину каждого сбоя. Сохраните подходящие адреса в TXT или CSV либо подключите их к приложению через один локальный порт.
+
+**[Попробовать демо](https://davidvoitenko.github.io/proxy-workbench/demo.html)　·　[Скачать 3.3.3](#скачать-333)　·　[Подключить Android](docs/vpn-preview.ru.md#личный-пул-для-android)**
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/demo.html"><img src="docs/assets/screenshots/ru/results-dark.png" alt="Таблица результатов Proxy Workbench с задержкой и статусом каждого прокси" width="900"></a>
+
+*Нажмите на скриншот, чтобы попробовать интерфейс на демонстрационных данных.*
 
 ## Скачать 3.3.3
 
-Для Windows и Mac отдельная установка Python не нужна. Перед обновлением сохраните резервную копию данных. В Windows 11 ARM64 значок в трее может не появиться. Нажмите **Alt+Tab** и выберите окно Proxy Workbench или запустите приложение ещё раз.
+Для Windows и Mac Python уже включён в сборку. Перед обновлением сохраните копию данных.
 
 > **Сборки 3.3.3 для Mac и Windows выпущены без подписи издателя.** Перед первым запуском сверьте SHA-256 файла со значением из доверенного источника для той же версии и файла, все 64 символа. **Не открывайте файл**, если суммы нет, она отличается или предупреждение осталось. Совпадение суммы не подтверждает издателя. [Что делать, если система предупредила о загрузке](docs/download-warnings.md)
 
@@ -32,32 +38,27 @@ macOS · `shasum -a 256 'FILE'`
 
 ## Первая проверка
 
-1. В «Источниках» добавьте свои адреса HTTP, HTTPS, SOCKS4 или SOCKS5. Записи с паролями храните отдельно в «Моих прокси».
-2. Выберите сайт и запустите проверку. В **Результаты → Свежие** откройте строку, чтобы увидеть время ответа и причину сбоя.
-3. Сохраните подходящие адреса в TXT или CSV. Чтобы использовать их в приложении, включите [локальный шлюз](docs/manual.ru.md#gateway) и скопируйте его адрес в настройки приложения.
-
-## Что уже работает
-
-Все функции взяты из открытого списка запланированных возможностей. 129 из них готовы и проверены, ещё 24 уже работают, но пока проверяются. Нажмите на любое число, чтобы увидеть функции за ним.
-
-| Раздел | [Проверено](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=verified) | [Ждёт проверки](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) | [Начато](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) | [Не начато](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=open) | [Отложено](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=deferred) | [Вне планов](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=limited) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Основные функции](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=core) | 54 | 7 | 2 | 0 | 0 | 1 |
-| [Дополнения](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra) | 22 | 4 | 4 | 1 | 0 | 3 |
-| [VPN и дополнения](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn) | 53 | 13 | 8 | 0 | 5 | 19 |
-| **[Все 196 пунктов](https://davidvoitenko.github.io/proxy-workbench/roadmap.html)** | **129** | **24** | **14** | **1** | **5** | **23** |
-
-**VPN и устройства.** Используйте свои узлы для подключения приложения, подготовки профиля для телефона или роутера. Для системного туннеля нужны отдельные службы. [Как открыть настройки](docs/vpn-preview.ru.md#как-открыть-панель) · [Статус 31 функции VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
+1. Добавьте адреса HTTP, HTTPS, SOCKS4 или SOCKS5 в **Источники**. Записи с паролями храните в **Моих прокси**.
+2. Укажите сайт и ожидаемый ответ, затем запустите проверку. В разделе **Результаты → Свежие** откройте строку, чтобы увидеть результат каждой попытки.
+3. Выгрузите список или запустите [локальный шлюз](docs/manual.ru.md#gateway). В настройках приложения укажите адрес шлюза.
 
 ## Что нового в 3.3.3
 
-- **Workbench VPN для Android.** Подключение к своим серверам Trojan/TLS и защищённому пулу из Desktop.
-- **Переключение локального порта Windows.** Исправлено переключение локального порта на Windows.
+- **VPN для Android.** Выберите свои серверы Trojan/TLS в Desktop и перенесите их на телефон одним файлом. По умолчанию список зашифрован. [Как подключиться](docs/vpn-preview.ru.md#личный-пул-для-android)
+- **Тот же порт после смены сети.** В Windows локальный шлюз сохраняет порт при переключении сети. Перенастраивать приложения не нужно.
+- **Управление через Alt+Tab.** Если Проводник Windows 11 ARM64 не показывает значок, переключитесь на окно Proxy Workbench. Из него можно открыть интерфейс, включить или остановить шлюз и выйти.
 
-### Поиск и работа со списками
+## Карта возможностей
 
-- **Один список для нескольких сайтов.** Выберите до восьми поисков в личной коллекции и сохраните адреса, которые прошли все проверки.
-- **Сравнение провайдеров.** Проверьте одну выборку на нескольких сервисах, сравните цену успешного запроса и сохраните отчёт без адресов.
-- **Восстановление после сбоя.** Продолжите прерванную проверку большого списка. Для личного HTTPS-запроса видно, на каком этапе прервалось соединение.
+В открытом списке 196 пунктов. Из них **129 проверены**, ещё **24 реализованы и ждут проверки**. Нажмите на число в таблице, чтобы открыть соответствующие функции и узнать, что осталось сделать.
+
+| Раздел | [Проверено](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=verified) | [Ждёт проверки](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) | [Начато](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) | [Не начато](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=open) | [Отложено](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=deferred) | [Вне планов](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=limited) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Основные функции](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=core) | [54](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=core&state=verified) | [7](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=core&state=review) | [2](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=core&state=partial) | 0 | 0 | [1](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=core&state=limited) |
+| [Дополнения](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra) | [22](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra&state=verified) | [4](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra&state=review) | [4](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra&state=partial) | [1](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra&state=open) | 0 | [3](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra&state=limited) |
+| [VPN и дополнения](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn) | [53](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=verified) | [13](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=review) | [8](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=partial) | 0 | [5](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=deferred) | [19](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn&state=limited) |
+| **[Все 196 пунктов](https://davidvoitenko.github.io/proxy-workbench/roadmap.html)** | **[129](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=verified)** | **[24](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review)** | **[14](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial)** | **[1](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=open)** | **[5](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=deferred)** | **[23](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=limited)** |
+
+**VPN и устройства.** Workbench VPN для Android 10+ ARM64 использует ваши серверы. Встроенных серверов нет. Для системного туннеля на компьютере нужны отдельные службы. [Как открыть настройки](docs/vpn-preview.ru.md#как-открыть-панель) · [Статус 31 функции VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
 [Все инструкции](docs/README.md) · [API](docs/api.md) · [Docker](docs/docker.md) · [Конфиденциальность](docs/privacy.ru.md) · [История версий](CHANGELOG.md) · [Как помочь проекту](CONTRIBUTING.ru.md) · [MIT](LICENSE)
