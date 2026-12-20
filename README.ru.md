@@ -1,33 +1,42 @@
 # Proxy Workbench
 
-[English](README.md) · **Русский** · [Руководство](docs/manual.ru.md) · [API](docs/api.md) · [Статус разработки](docs/implementation.ru.md)
+[English](README.md) · **Русский** · [Руководство](docs/manual.ru.md) · [Все инструкции](docs/README.md) · [API](docs/api.md)
 
-Проверьте свои HTTP(S) и SOCKS-прокси на нужном сайте. Сохраните подходящие адреса или подключите приложение к локальному шлюзу.
+**Найдите прокси, которые на самом деле работают с нужным вам сайтом.** Proxy Workbench проверяет HTTP(S), SOCKS4 и SOCKS5-прокси на выбранном вами сервисе, а не только на то, отвечают ли они, и оставляет те, что прошли.
 
-## Выпуск 3.2.0
+- **Проверка на своём сайте.** Вставьте список, загрузите публичные источники или подключите аккаунт провайдера и смотрите задержку и результат по каждому прокси.
+- **Результаты по ходу проверки.** Рабочие прокси появляются до конца проверки, а прерванная проверка продолжается с того места, где остановилась.
+- **Сразу в дело.** Сохраните подходящие адреса или подключите приложение через локальный шлюз.
+- **Свои прокси.** Импортируйте личные списки или подключите Webshare, Proxy-Cheap, Proxy-Seller, IPRoyal, Decodo или Oxylabs.
+- **Автоматизация.** Локальный API, Python CLI и Docker для скриптов и серверов.
 
-**Установщики 3.2.0 выпущены без подписи издателя.** [Проверьте SHA-256 перед первым запуском](docs/download-warnings.md). Сверьте все 64 символа со значением из доверенного источника для той же версии и файла. **Не открывайте файл**, если суммы нет, она отличается или предупреждение осталось. Совпадение суммы не подтверждает издателя.
+<img src="docs/assets/screenshots/ru/results-dark.png" alt="Результаты проверки с задержкой и статусом каждого прокси" width="640">
 
-Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
-macOS · `shasum -a 256 'FILE'`
+## Скачать 3.2.0
+
+Приложения для Mac с чипом Apple Silicon и Windows x64. Python не нужен.
+
+> **Установщики 3.2.0 выпущены без подписи издателя.** Перед первым запуском сверьте SHA-256 файла со значением из доверенного источника для той же версии и файла, все 64 символа. **Не открывайте файл**, если суммы нет, она отличается или предупреждение осталось. Совпадение суммы не подтверждает издателя. [Что делать, если система предупредила о загрузке](docs/download-warnings.md)
+>
+> Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
+> macOS · `shasum -a 256 'FILE'`
 
 - **Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.zip)
 - **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-portable.zip)
 - [Linux и Python](docs/manual.ru.md#install) · [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy_workbench-3.2.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-source.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/SHA256SUMS)
 
-Перед установкой сохраните резервную копию данных. Часть проверок Windows и Linux завершилась с ошибками. Сборка для Mac с Intel не запустилась и в выпуск не вошла.
+Обновляетесь с прошлой версии? Сначала сохраните резервную копию данных.
 
-<img src="docs/assets/screenshots/ru/results-dark.png" alt="Результаты проверки с задержкой и статусом каждого прокси" width="640">
+<details>
+<summary>Известные ограничения 3.2.0</summary>
 
-Для [сверки всей версии 3.2.0](docs/signing.md#release-320) положите 12 вложений выпуска в пустую папку `downloads`. Два автоматических архива GitHub оставьте за её пределами. Из доверенной копии проекта с отдельным списком сумм выполните команду ниже. Совпадение подтверждает только содержимое файлов. Аттестации всего выпуска нет.
+- Сборка для Mac с Intel не запустилась и в выпуск не вошла.
+- Часть проверок Windows и Linux при сборке выпуска завершилась с ошибками.
+- Для нативных приложений VPN, включая [Android](native/android-vpn/README.md), нужна отдельная сборка из исходников.
 
-```sh
-python3 packaging/check_download.py --all ./downloads docs/checksums-v3.2.0.txt --json
-```
+</details>
 
-**В исходниках после 3.2.0.** Повторную загрузку файла с прежней контрольной суммой можно обнаружить командой [`proxy-workbench verify-release inventory v3.2.0 --github --all ./downloads`](docs/signing.md#detect-a-replaced-release-attachment). Команда получает публичные сведения о выпуске без ключа. Происхождение сборки она не подтверждает.
-
-## 🚀 Быстрый старт
+## Быстрый старт через Python
 
 Для установки из Git нужны Python 3.11 или новее, Git и pipx.
 
@@ -38,10 +47,8 @@ proxy-workbench
 
 Выберите свой сайт, запустите проверку, откройте **Результаты → Свежие**. Используйте только разрешённые адреса и доверенные выходы.
 
-[Первый запуск и вопросы](docs/manual.ru.md) · [Все инструкции](docs/README.md) · [Docker](docs/docker.md) · [Что изменилось](CHANGELOG.md) · [Приватность](docs/privacy.ru.md) · [MIT](LICENSE)
+## Что нового в 3.2.0
 
-**[Версия 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0)** ускоряет выдачу первых результатов и возобновляет прерванные проверки. [122 подтверждённых требования](docs/confirmed-3.2.0.ru.md) перечислены с условиями приёмки. Для нативных приложений VPN, включая [Android](native/android-vpn/README.md), нужна отдельная сборка из исходников.
+Результаты приходят ещё во время сбора источников, приостановленную проверку личного списка можно продолжить, а API отбирает стабильные адреса по сохранённой истории. Списки провайдеров можно импортировать и обновлять, а отказы диагностировать, сравнивая DNS и HTTPS. [Полная история изменений](CHANGELOG.md) · [Страница выпуска](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0)
 
-**В разработке после 3.2.0.** [Сравнение сохранённых выборок](docs/api.md#compare-saved-matches-from-one-collection), [ход загрузки большого TXT](docs/api.md#poll-several-jobs-in-one-snapshot) и [проверка нескольких профилей](docs/device-bundle.md#test-each-protocol-across-several-bundles). [Разбор личных проверок](docs/api.md#explain-saved-private-https-checks), [пробное обновление базы](docs/doctor.md#plan-an-upgrade-of-a-stopped-database) и [маршрут IPv6](docs/vpn-preview.ru.md#когда-можно-включить-tcp-по-ipv6). [Что уже проверено](docs/implementation.ru.md#приёмка-после-320).
-
-При запуске из исходников можно [найти общие адреса нескольких проверок](docs/quick-find.md#общие-адреса-нескольких-поисков), [сравнить провайдеров на одной выборке](docs/provider-trial-ui.md#test-the-same-accesses-on-two-to-four-services) и [продолжить поиск с подписанными лимитами](docs/signed-find.md). Для настройки и восстановления доступны [совместимое ядро для старых компьютеров x86‑64](docs/vpn-distribution.md#older-intel-or-amd-computers), [сверка восстановленной базы](docs/storage.md#verify-an-existing-restore) и [резервная копия AppImage для Linux](docs/portable.md#manage-a-linux-appimage-without-a-python-installation).
+[Первый запуск и вопросы](docs/manual.ru.md) · [Docker](docs/docker.md) · [Приватность](docs/privacy.ru.md) · [Статус разработки](docs/implementation.ru.md) · [Как помочь проекту](CONTRIBUTING.md) · [MIT](LICENSE)
