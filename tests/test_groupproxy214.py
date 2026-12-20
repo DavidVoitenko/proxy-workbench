@@ -107,7 +107,12 @@ class GroupProfiles(unittest.TestCase):
         self.assertEqual(right.recv(20), b'seco')
         first.sendall(b'first-login')
         self.assertEqual(left.recv(20), b'first')
-        self.assertEqual([r['traffic_bytes'] for r in self.desk.listing()['items']], [5, 4, 0])
+        # The socket can become readable before the relay commits its meter.
+        end = time.monotonic() + 3
+        while (usage := [r['traffic_bytes'] for r in self.desk.listing()['items']]) != [5, 4, 0]:
+            if time.monotonic() >= end:
+                self.fail(f'Incorrect persisted traffic counters: {usage}')
+            time.sleep(.01)
         forecast = provider_forecast.handler(self.server.app, dict(action='quota-watch', storage='file'))
         group = next(group for group in forecast['groups'] if group['provider'] == 'Scrapoxy')
         active = next(item for item in group['accounts'] if item['account_id'] == login['account_id'])

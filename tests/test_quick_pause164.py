@@ -50,6 +50,7 @@ class ProtectedPlan(unittest.TestCase):
         self.assertFalse(self.calls)
         pointer = self.plan.read_bytes()
         self.assertTrue(json.loads(pointer)['pause_on_interruption'])
+        self.assertNotIn(b'\r', pointer)  # canonical plan bytes on every OS
         self.assertNotIn(b'fixture', pointer)
         self.assertNotIn(b'://', pointer)
         self.resume('--pause-on-interruption', expected=2)
@@ -251,7 +252,7 @@ class ProtectedPlan(unittest.TestCase):
         changed = json.loads(original)
         del changed['pause_on_interruption']
         changed['schema'] = 'quick-find/1'
-        self.plan.write_text(json.dumps(changed, sort_keys=True, separators=(',', ':')) + '\n')
+        self.plan.write_text(json.dumps(changed, sort_keys=True, separators=(',', ':')) + '\n', newline='\n')
         self.assertEqual(self.resume(expected=2)['error'], 'plan_changed')
         self.plan.write_bytes(original)
         self.conn.execute("INSERT INTO accesses(id,endpoint_id,mode,access_revision) VALUES ('x',?,'none',2)",

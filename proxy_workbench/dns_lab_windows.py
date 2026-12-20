@@ -9,6 +9,7 @@ import stat
 from contextlib import ExitStack, contextmanager
 from ctypes import wintypes as w
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 from . import dns_lab as lab
@@ -49,22 +50,44 @@ def _parent(target, parent):
         yield api
 
 
+def _create_file(api, path):
+    """Create with the account as owner even if the token defaults to a group."""
+    import msvcrt
+
+    with api._attributes(directory=False) as attributes:
+        # GENERIC_READ | GENERIC_WRITE, no sharing, CREATE_NEW, OPEN_REPARSE_POINT.
+        handle = w.HANDLE(api.kernel.CreateFileW(
+            str(path), 0xC0000000, 0, attributes, 1, 0x00200000, None))
+    if not handle.value or handle.value == w.HANDLE(-1).value:
+        raise OSError('private file creation failed')
+    try:
+        return msvcrt.open_osfhandle(handle.value, os.O_RDWR | os.O_BINARY)
+    except BaseException:
+        api.kernel.CloseHandle(handle)
+        raise
+
+
+def _create_directory(api, stage):
+    with api._attributes(directory=True) as attributes:
+        if not api.kernel.CreateDirectoryW(str(stage), attributes):
+            raise OSError('private directory creation failed')
+
+
 def publish_bundle(target, parent, files, recheck):
     """Use a protected inheritable DACL even where mkdir ignores mode 0700."""
     from . import corporate_bundle
 
     stage = target.with_name('.pwb-device-' + os.urandom(16).hex())
     with _parent(target, parent) as api:
-        with api._attributes(directory=True) as attributes:
-            if not api.kernel.CreateDirectoryW(str(stage), attributes):
-                raise OSError('private directory creation failed')
+        _create_directory(api, stage)
         made, created = stage.lstat(), {}
         try:
             with ExitStack() as stack:
                 folder = api.directory(stack, stage, create=False, private=True)
                 api._inspect(folder, directory=True, private=True, staged=True)
+                create = partial(_create_file, api)
                 for name, content in files.items():
-                    transfer._write_exclusive(None, stage, name, content, created)
+                    transfer._write_exclusive(create, stage, name, content, created)
                 recheck()
                 if not os.path.samestat(made, stage.lstat()) or set(os.listdir(stage)) != set(files):
                     raise ValueError
@@ -72,8 +95,7 @@ def publish_bundle(target, parent, files, recheck):
                 for name, content in files.items():
                     path = stage / name
                     reader = api._open(path, directory=False, private=True, staged=True)
-                    # These files inherit the protected directory's current-user grant.
-                    api._verify(stack, reader, directory=False, private=True)
+                    api._verify(stack, reader, directory=False, private=True, staged=True)
                     with vpn_distribution._read(path) as (stream, info):
                         if (transfer._stat_stamp(info) != transfer._stat_stamp(created[name])
                                 or stream.read(len(content) + 1) != content):
@@ -93,22 +115,12 @@ def publish_file(target, parent, content, recheck, *, previous_stamp=None):
 
     stage = target.with_name('.pwb-write-' + os.urandom(16).hex())
     with _parent(target, parent) as api:
-        with api._attributes(directory=False) as attributes:
-            # GENERIC_READ | GENERIC_WRITE, no sharing, CREATE_NEW, OPEN_REPARSE_POINT.
-            handle = w.HANDLE(api.kernel.CreateFileW(
-                str(stage), 0xC0000000, 0, attributes, 1, 0x00200000, None))
-        if not handle.value or handle.value == w.HANDLE(-1).value:
-            raise OSError('private file creation failed')
-        try:
-            fd = msvcrt.open_osfhandle(handle.value, os.O_RDWR | os.O_BINARY)
-        except BaseException:
-            api.kernel.CloseHandle(handle)
-            raise
+        fd = _create_file(api, stage)
         made = None
         try:
             with os.fdopen(fd, 'w+b') as stream:
                 made = os.fstat(fd)
-                api._inspect(handle, directory=False, private=True, staged=True)
+                api._inspect(w.HANDLE(msvcrt.get_osfhandle(fd)), directory=False, private=True, staged=True)
                 if stream.write(content) != len(content):
                     raise OSError('private file write failed')
                 stream.flush()
@@ -314,15 +326,20 @@ def publish(target, parent, files, recheck, previous):
     made, created = None, {}
     try:
         if not previous or not previous.already_current:
-            # Inherit the verified private parent's ACL. Require a grant
-            # inherited by files before writing even the first byte.
-            stage.mkdir(mode=0o777 if os.name == 'nt' else 0o700)
+            create = None
+            if os.name == 'nt':
+                from .private_storage_windows import _Windows
+                api = _Windows(stage)
+                _create_directory(api, stage)
+                create = partial(_create_file, api)
+            else:
+                stage.mkdir(mode=0o700)
             made = stage.lstat()
             with _pin(stage) as acl:
                 if not re.search(r'\(A;[A-Z]*OI[A-Z]*;', acl):
                     raise lab.LabInputError('unsafe_storage')
                 for name, content in files.items():
-                    transfer._write_exclusive(None, stage, name, content, created)
+                    transfer._write_exclusive(create, stage, name, content, created)
                 staged = _check(stage, files)
         recheck()
         with _pin(target.parent):

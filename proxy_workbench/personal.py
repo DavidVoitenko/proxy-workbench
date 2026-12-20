@@ -258,7 +258,7 @@ def _records(conn, *, access_ids=None):
              JOIN endpoints e ON e.id=a.endpoint_id"""
     if access_ids is not None:
         sql += ' WHERE p.id IN (' + ','.join('?' for _ in access_ids) + ')'
-    return conn.execute(sql + ' ORDER BY a.created_at, p.id', access_ids or ())
+    return conn.execute(sql + ' ORDER BY a.created_at, a.rowid', access_ids or ())
 
 
 def _public(row, storage):

@@ -59,6 +59,12 @@ class PersonalMaintenance(unittest.TestCase):
         self.assertFalse(view['running'])
         return view
 
+    def test_equal_clock_values_keep_import_order(self):
+        with patch('time.time', return_value=1800000000.0):
+            rows = self.add('abcdefgh')
+        self.assertEqual([row['proxy'] for row in rows],
+                         [f'http://{host}.invalid:{8100+i}' for i, host in enumerate('abcdefgh')])
+
     def test_only_unfinished_entries_resume_and_previous_history_survives(self):
         self.add(storage='system')
         before = self.check([200] * 6)

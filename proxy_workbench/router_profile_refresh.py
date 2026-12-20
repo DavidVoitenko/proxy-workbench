@@ -49,7 +49,19 @@ def _stamp(raw, info):
 
 
 def _check(path, previous):
-    if vpn_distribution._destination(corporate_bundle.local_path(path)) != previous:
+    path = corporate_bundle.local_path(path)
+    if previous is None:
+        current = vpn_distribution._destination(path)
+    else:
+        # Compare two handle revisions. On Windows lstat's ctime can be the
+        # creation time, while fstat records metadata changes. _read also
+        # checks that the path still names the opened file.
+        try:
+            with vpn_distribution._read(path) as (_, info):
+                current = _revision(info)
+        except FileNotFoundError:
+            current = None
+    if current != previous:
         raise VpnError('refresh_conflict')
 
 

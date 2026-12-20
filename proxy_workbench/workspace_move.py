@@ -14,7 +14,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from . import backup_guard, backup_recovery, corporate_bundle, db
-from .paths import regular_file, unchanged_read
+from .paths import regular_file, unchanged_read, windows_local_path
 
 _SETTINGS = ('gui-settings.json', 'gui-views.json', 'denylist.txt', 'gui-targets.json', 'gui-sources.json')
 
@@ -32,10 +32,8 @@ def _path(value):
     path = Path(raw).absolute()
     if sys.platform == 'darwin' and path.parts[1:2] in (('tmp',), ('var',)):
         path = Path('/private', *path.parts[1:])
-    if os.name == 'nt':
-        from .private_storage_windows import _local
-        if not _local(path):
-            _fail('invalid workspace path')
+    if os.name == 'nt' and not windows_local_path(path):
+        _fail('invalid workspace path')
     if not path.name:
         _fail('invalid workspace path')
     for folder in (*reversed(path.parents), path):

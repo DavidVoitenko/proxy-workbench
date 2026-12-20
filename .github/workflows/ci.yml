@@ -110,7 +110,8 @@ jobs:
           cache-dependency-path: requirements.txt
 
       - name: Install pinned dependencies
-        run: python -m pip install --requirement requirements.txt
+        # The offline OpenWrt wheel test uses --no-build-isolation.
+        run: python -m pip install --requirement requirements.txt setuptools==84.0.0
 
       # The test suite uses temporary data and local HTTP/DNS mocks.
       # Do not replace this command with a live proxy scan or network check.

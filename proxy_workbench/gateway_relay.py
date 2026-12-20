@@ -465,8 +465,10 @@ class GatewayRelayMixin:
             # Its EOF therefore ends the exchange even if an upload is still
             # pending (for example after an early 413).  Tunnels retain their
             # independent half-close semantics in both directions.
-            await asyncio.wait_for(download if first else asyncio.gather(*transfers),
-                                   self.max_session or None)
+            # Await the gather directly. On Python 3.11 cancelling wait_for
+            # can leave its exception unobserved when a budget stops the relay.
+            async with asyncio.timeout(self.max_session or None):
+                await (download if first else asyncio.gather(*transfers))
             if (cache_capture is not None and cache_stamp is not None
                     and state['eof']
                     and outcome == 'ok' and not (budget and budget.stopped)

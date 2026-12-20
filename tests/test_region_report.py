@@ -202,7 +202,7 @@ class HappyPathAndVerdictTests(BaseCase):
         self.assertEqual(rc, region_report.EXIT_PROBLEMS)
         self.assertEqual(stderr.getvalue(), '')
         self.assertEqual(stdout.getvalue(), '')
-        self.assertEqual(stat.S_IMODE(out_json.stat().st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE(out_json.stat().st_mode), 0o666 if os.name == 'nt' else 0o600)
 
         raw_json = out_json.read_text(encoding='utf-8')
         # Compact JSON (single line, no pretty indent).

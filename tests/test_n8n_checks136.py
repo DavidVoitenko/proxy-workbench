@@ -94,7 +94,7 @@ class Checks(unittest.TestCase):
                       params=dict(dict(operation='start', allowRun=True, requestId='order-17', maxItems=5,
                                        want=2, maxSeconds=15), **changes))
         child = subprocess.run([node.NODE, '-e', HARNESS], cwd=node.ROOT, input=json.dumps(config),
-                               text=True, capture_output=True, timeout=15, env={'PATH': os.environ['PATH']})
+                               text=True, capture_output=True, timeout=15, env={k: v for k, v in os.environ.items() if k in ('PATH', 'SYSTEMROOT')})
         self.assertEqual(child.returncode, 0, child.stderr)
         for marker in ('private-marker', 'col-mine', 'key-marker', 'ignored.invalid'):
             self.assertNotIn(marker, child.stdout + child.stderr)

@@ -4,13 +4,13 @@ from __future__ import annotations
 from contextlib import ExitStack, contextmanager
 import ctypes as c
 from ctypes import wintypes as w
-import ntpath
 from pathlib import PureWindowsPath
 import re
 import stat
 import time
 
 from .export_events_live_windows import _Attributes, current_user_sid
+from .paths import windows_local_path as _local
 from .ssh_port_windows import _descriptor
 from .vpn_exits import VpnError
 
@@ -32,17 +32,6 @@ def _private(descriptor, sid, *, directory):
     ace = rf'\(A;{flags};FA;;;(?:{owner}|SY|BA|OW)\)'
     return bool(re.fullmatch(rf'O:{owner}D:{control}(?:{ace})+', descriptor)
                 and re.search(rf';;;(?:{owner}|OW)\)', descriptor))
-
-
-def _local(path):
-    if not path.is_absolute() or not re.fullmatch('[a-zA-Z]:', path.drive):
-        return False
-    for part in path.parts[1:]:
-        if (part.endswith((' ', '.')) or re.search(r'[:*?"<>|\x00-\x1f]', part)
-                or (ntpath.isreserved(part) if hasattr(ntpath, 'isreserved')
-                    else type(path)(part).is_reserved())):
-            return False
-    return True
 
 
 class _Windows:

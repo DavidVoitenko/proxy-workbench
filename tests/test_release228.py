@@ -1,5 +1,6 @@
 """Crash real offline transfer processes against disposable Actions fixtures."""
 import json
+import os
 import subprocess
 import sys
 import unittest
@@ -39,6 +40,9 @@ runpy.run_path(sys.argv[0], run_name='__main__')
 
 class RecoveryTests(unittest.TestCase):
     def setUp(self):
+        # The WinGet fixture replaces SystemRoot with a fake SDK folder.
+        # A real child Python needs the host SystemRoot to initialize Winsock.
+        self.system_root = os.environ.get('SystemRoot')
         self.fx = fixture.TransferTests()
         self.addCleanup(lambda: self.assertTrue(self.fx.doCleanups()))
         self.fx.setUp()
@@ -53,7 +57,10 @@ class RecoveryTests(unittest.TestCase):
         if interrupt:
             args.extend(['-c', CRASH, interrupt])
         args.extend(map(str, [CLI, *self.fx.args, *self.fx.targets, *flags]))
-        with subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as child:
+        env = os.environ.copy()
+        if self.system_root:
+            env['SystemRoot'] = self.system_root
+        with subprocess.Popen(args, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as child:
             out, err = child.communicate(timeout=30)
         self.assertEqual(child.returncode, 71 if interrupt else int(bool(failure)), err)
         if failure or interrupt:

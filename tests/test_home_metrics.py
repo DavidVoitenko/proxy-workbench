@@ -156,7 +156,7 @@ class HomeMetricsTests(unittest.TestCase):
         self.assertIn('state="healthy"} 1', files['prometheus'])
         self.assertEqual(sorted(os.listdir(self.out)), sorted(metrics.OUTPUT_FILES.values()))
         for name in metrics.OUTPUT_FILES.values():
-            self.assertEqual(stat.S_IMODE((self.out / name).stat().st_mode), 0o644)
+            self.assertEqual(stat.S_IMODE((self.out / name).stat().st_mode), 0o666 if os.name == 'nt' else 0o644)
         # The check fails afterwards: no green status may survive.
         (self.root / exportsvc.POINTER_NAME).write_text('{"kind": "published"}', encoding='utf-8')
         self.cli('--write', str(self.out))

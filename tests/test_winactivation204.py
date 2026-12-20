@@ -39,6 +39,15 @@ class WindowsTunnelKit(unittest.TestCase):
         guard = self.enterContext(offline_network())
         self.addCleanup(self.assertEqual, guard, [])
         self.enterContext(patch('subprocess.Popen', side_effect=AssertionError('unexpected process')))
+        # This fixture models the target kit without an interactive login.
+        # Check the real host rejection separately, then model that identity.
+        if os.name == 'nt':
+            from proxy_workbench import wireguard_port_windows as host
+            import ctypes
+            if ctypes.WinDLL('shell32.dll', winmode=0x800).IsUserAnAdmin():
+                with self.assertRaisesRegex(ValueError, 'ordinary_user_required'):
+                    host._identity()
+                self.enterContext(patch.object(host, '_identity', return_value='fixture'))
         self.home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.output = self.home / 'kit'
         self.service = self.home / 'service.exe'

@@ -32,6 +32,7 @@ class RegionalDesktopPair(unittest.TestCase):
         if os.name == 'nt':
             from proxy_workbench import dns_lab, dns_lab_windows as win, ssh_port_windows
             from proxy_workbench.export_events_live_windows import current_user_sid
+            from proxy_workbench.private_storage_windows import _Windows
             # A hosted runner may have a full administrator token. First prove
             # the real guard denies it. For the positive case model only token
             # elevation, retaining the actual user SID, ACLs and sharing flags.
@@ -47,6 +48,12 @@ class RegionalDesktopPair(unittest.TestCase):
             with win._pin(self.data):
                 with self.assertRaises(PermissionError):
                     self.data.rename(self.data.with_suffix('.moved'))
+            # A full token can default new objects to the Administrators group.
+            # Give the synthetic inputs the same explicit owner as the workspace.
+            _Windows(self.data)._mkdir(self.data / 'region-presets')
+            win.publish_file(self.ca_file, self.data.lstat(), self.ca_file.read_bytes(), lambda: None,
+                             previous_stamp=workspace_transfer._stat_stamp(self.ca_file.lstat()))
+            win.publish_file(self.source, self.data.lstat(), b'', lambda: None)
         self.signer = Ed25519PrivateKey.generate()
         self.key = self.signer.public_key().public_bytes_raw().hex()
         self.now = int(time.time())

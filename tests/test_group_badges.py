@@ -176,7 +176,7 @@ class GroupBadgeTests(unittest.TestCase):
         for item in name.values():
             self.badge(item)
             mode = (self.out / gm.SHIELDS_DIR / f'{item}.json').stat().st_mode
-            self.assertEqual(stat.S_IMODE(mode), 0o644)
+            self.assertEqual(stat.S_IMODE(mode), 0o666 if os.name == 'nt' else 0o644)
         self.assertEqual(self.badge(name['settled'])['message'], '2 working of 3 assigned · 10 min ago')
         for path in (self.out / gm.DASHBOARD_FILE, *(self.out / gm.SHIELDS_DIR).iterdir()):
             self.assertClean(path.read_text(encoding='utf-8'))

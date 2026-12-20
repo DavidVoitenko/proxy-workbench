@@ -51,8 +51,10 @@ class ApprovedRetry(unittest.TestCase):
         return finish()
 
     def interrupted(self):
-        with patch.object(receipt, 'save', side_effect=OSError):
+        with patch.object(receipt, 'save', side_effect=OSError) as save:
             self.assertEqual(self.finish(), 1)
+        # A refusal before the simulated write failure is not an interrupted approval.
+        self.assertEqual(save.call_count, 1, self.case.prompt.call_args_list)
         self.case.launch.assert_not_called()
         self.assertEqual(self.record.read_bytes(), self.original)
         self.point = self.case.point()

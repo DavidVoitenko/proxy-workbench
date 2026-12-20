@@ -95,6 +95,24 @@ class RouterRefresh(unittest.TestCase):
         self.assertEqual(self.out.read_bytes(), original)
         self.cli(error='output_exists')
 
+    def test_refresh_compares_change_times_between_handles(self):
+        # Windows can report creation time for a path and change time for a handle.
+        original = os.fstat
+        offset = 1000
+
+        def handle(fd):
+            fields, named = original(fd).__reduce__()[1]
+            named['st_ctime_ns'] += offset
+            return os.stat_result(fields, named)
+
+        with patch.object(os, 'fstat', side_effect=handle):
+            self.assertEqual(self.cli('--enable-refresh')['code'], 'refresh_enabled')
+            self.assertEqual(self.cli('--refresh')['code'], 'unchanged')
+            _, info = refresh._read(self.source, self.source.stat().st_size, 'input_unavailable')
+            offset += 1
+            with self.assertRaisesRegex(refresh.VpnError, 'refresh_conflict'):
+                refresh._check(self.source, refresh._revision(info))
+
     def test_reject_incomplete_policy_and_member_changes_even_when_omitted(self):
         self.cli('--enable-refresh')
         saved = self.out.read_bytes()

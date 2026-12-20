@@ -110,26 +110,29 @@ class WindowsPaths(unittest.TestCase):
             expanded = ''
             self.assertFalse(win._canonical(path, api))
 
+    def simulate_creation(self):
+        from proxy_workbench import corporate_bundle, private_storage_windows as storage
+        self.enterContext(patch.object(os, 'O_BINARY', 0, create=True))
+        self.enterContext(patch.object(corporate_bundle, '_publish',
+                                       lambda fd, src, dst: simulation.SimulatedWindows.move(src, dst)))
+        api = self.enterContext(patch.object(storage, '_Windows')).return_value
+        api._attributes.return_value = nullcontext(object())
+        self.enterContext(aliases({'msvcrt': Mock(open_osfhandle=lambda fd, flags: fd,
+                                                   get_osfhandle=lambda fd: fd)}))
+
+        def create(path, access, share, attrs, mode, flags, template):
+            self.assertEqual((access, share, mode, flags), (0xC0000000, 0, 1, 0x00200000))
+            self.assertIsNotNone(attrs)
+            return os.open(path, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600)
+
+        api.kernel.CreateFileW.side_effect = create
+        api.kernel.CreateDirectoryW.side_effect = lambda path, attrs: not os.mkdir(path, 0o700)
+
     def test_private_sibling_closed_bytes_and_last_approval_before_rename(self):
-        from proxy_workbench import private_storage_windows as storage
         folder = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         target, original = folder / 'selection.json', b'{"choice":1}'
         if os.name != 'nt':
-            # Exercise the actual write, close, readback and publication here.
-            # Only Win32 handle creation and inspection need a stand-in.
-            from proxy_workbench import corporate_bundle
-            self.enterContext(patch.object(os, 'O_BINARY', 0, create=True))
-            self.enterContext(patch.object(corporate_bundle, '_publish',
-                                           lambda fd, src, dst: simulation.SimulatedWindows.move(src, dst)))
-            api = self.enterContext(patch.object(storage, '_Windows')).return_value
-            api._attributes.return_value = nullcontext(object())
-            self.enterContext(aliases({'msvcrt': Mock(open_osfhandle=lambda fd, flags: fd)}))
-
-            def create(path, access, share, attrs, mode, flags, template):
-                self.assertEqual((access, share, mode, flags), (0xC0000000, 0, 1, 0x00200000))
-                return os.open(path, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600)
-
-            api.kernel.CreateFileW.side_effect = create
+            self.simulate_creation()
 
         def reject():
             self.assertFalse(target.exists())
@@ -152,17 +155,11 @@ class WindowsPaths(unittest.TestCase):
         self.assertEqual(target.read_bytes(), b'new')
 
     def test_bundle_rechecks_closed_files_before_publishing(self):
-        from proxy_workbench import corporate_bundle
-        from proxy_workbench import private_storage_windows as storage
         folder = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         target, parent = folder / 'desktop', folder.lstat()
         files = {'device.yaml': b'device', 'gateway.json': b'{}'}
         if os.name != 'nt':
-            self.enterContext(patch.object(corporate_bundle, '_publish',
-                                           lambda fd, src, dst: simulation.SimulatedWindows.move(src, dst)))
-            api = self.enterContext(patch.object(storage, '_Windows')).return_value
-            api._attributes.return_value = nullcontext(object())
-            api.kernel.CreateDirectoryW.side_effect = lambda path, attrs: not os.mkdir(path, 0o700)
+            self.simulate_creation()
 
         def tamper():
             stage, = folder.glob('.pwb-device-*')

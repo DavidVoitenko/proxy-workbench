@@ -282,6 +282,8 @@ def _save(directory, content, *, initial):
 
 def watch(state_dir, configs, measure):
     """Check in command order, but persist in URL order in one atomic replacement."""
+    if os.name != 'posix':
+        raise MonitorError('state_unavailable')
     import fcntl
     try:
         root = corporate_bundle.local_path(state_dir)

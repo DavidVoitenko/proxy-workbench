@@ -513,6 +513,9 @@ class _Port:
                     report(state='resumed', **details)
                     return
         except TimeoutError:
+            # When both timers fire in the same event-loop turn, the original
+            # lifetime and traffic limit take precedence over a reconnect.
+            self.require_active()
             raise VpnError('mobile_resume_timeout') from None
 
     async def observe(self, report):

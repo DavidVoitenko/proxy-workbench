@@ -28,6 +28,7 @@ class TLSGuards(unittest.TestCase):
 
     def test_no_https_if_sandbox_is_unavailable(self):
         with (patch.object(loopback.sys, 'platform', 'linux'),
+              patch.object(loopback.os, 'geteuid', return_value=1000, create=True),
               patch.object(loopback, '_identity', side_effect=AssertionError)):
             self.assertEqual(loopback.check('clash', None, None, 'https'), 'loopback_unavailable')
 

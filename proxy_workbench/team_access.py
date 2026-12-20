@@ -615,7 +615,8 @@ def _windows_file(target):
         sid = w.LPWSTR()
         check(advapi.ConvertSidToStringSidW(ptr.from_buffer(user), c.byref(sid)))
         try:
-            dacl = f'D:P(A;;FA;;;{sid.value})'
+            from .export_events_live_windows import _owner_sddl
+            dacl = f'D:P(A;;FA;;;{_owner_sddl(kernel, advapi, sid.value)})'
         finally:
             kernel.LocalFree(sid)
     finally:

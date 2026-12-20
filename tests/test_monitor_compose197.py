@@ -109,6 +109,11 @@ class ComposeWorkers(fixture.LocalPage, unittest.TestCase):
 
     def test_digest_pinned_before_connect_and_bound_to_history(self):
         args = [*fixture.ARGS, '--state-dir', str(self.root), '--compose-worker', self.pin]
+        if os.name != 'posix':
+            # Saved watch state requires a POSIX directory lock.
+            self.assertEqual(self.cli(args, expected=1)['code'], 'state_unavailable')
+            self.assertEqual(self.server.requests, [])
+            return
         self.assertIsNone(self.cli(args)['changed'])
         self.assertFalse(self.cli(args)['changed'])
         self.assertEqual(len(self.commands), 6)

@@ -41,6 +41,17 @@ class RegionalRules(unittest.TestCase):
 
     def setUp(self):
         https.SubscriptionClient.setUp(self)
+        if os.name == 'nt':
+            from proxy_workbench import ssh_port_windows
+            from proxy_workbench.export_events_live_windows import current_user_sid
+            from proxy_workbench.private_storage_windows import _Windows
+            if dns_lab_windows.c.WinDLL('shell32.dll', winmode=0x800).IsUserAnAdmin():
+                with self.assertRaisesRegex(ValueError, 'ordinary_user_required'):
+                    ssh_port_windows._user(dns_lab_windows.c.WinDLL('advapi32.dll', winmode=0x800),
+                                           dns_lab_windows.c.WinDLL('kernel32.dll', winmode=0x800))
+                self.enterContext(patch.object(ssh_port_windows, '_user',
+                                  lambda security, kernel: current_user_sid(kernel, security)))
+            _Windows(self.home)._mkdir(self.home / 'region-presets')
         self.root = self.home
         self.source = self.home / 'releases'
         self.source.mkdir()

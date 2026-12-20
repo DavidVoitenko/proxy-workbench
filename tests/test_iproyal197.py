@@ -19,9 +19,18 @@ B = f'http://{LOGIN}:{PASSWORD}@two.invalid:12323\n'
 
 def export(home, text, protocol='http'):
     directory = home / 'private-imports'
-    directory.mkdir(mode=0o700, exist_ok=True)
     file = directory / f'iproyal-{protocol}.txt'
-    file.write_bytes(text.encode() if isinstance(text, str) else text)
+    content = text.encode() if isinstance(text, str) else text
+    if os.name == 'nt':
+        from proxy_workbench import dns_lab_windows, private_storage_windows
+        private_storage_windows._Windows(directory)._mkdir(directory)
+        if not file.exists():
+            dns_lab_windows.publish_file(file, directory.lstat(), content, lambda: None)
+        else:
+            file.write_bytes(content)
+    else:
+        directory.mkdir(mode=0o700, exist_ok=True)
+        file.write_bytes(content)
     file.chmod(0o600)
     return file
 

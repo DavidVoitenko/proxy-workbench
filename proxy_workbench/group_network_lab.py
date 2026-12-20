@@ -1100,6 +1100,7 @@ def run_cli_group(args, parser):
         auto_summary.append(summary)
         done.set()
 
+    prev_sigbreak = signal.getsignal(signal.SIGBREAK) if hasattr(signal, 'SIGBREAK') else None
     prev_sigint = signal.getsignal(signal.SIGINT)
     prev_sigterm = signal.getsignal(signal.SIGTERM) if hasattr(signal, 'SIGTERM') else None
 
@@ -1118,6 +1119,8 @@ def run_cli_group(args, parser):
             on_stop=on_auto_stop,
         ) as (lab_manager, session):
             signal.signal(signal.SIGINT, handle_signal)
+            if prev_sigbreak is not None:
+                signal.signal(signal.SIGBREAK, handle_signal)
             if prev_sigterm is not None:
                 signal.signal(signal.SIGTERM, handle_signal)
             if as_json:
@@ -1176,6 +1179,8 @@ def run_cli_group(args, parser):
         return 1
     finally:
         signal.signal(signal.SIGINT, prev_sigint)
+        if prev_sigbreak is not None:
+            signal.signal(signal.SIGBREAK, prev_sigbreak)
         if prev_sigterm is not None:
             signal.signal(signal.SIGTERM, prev_sigterm)
 

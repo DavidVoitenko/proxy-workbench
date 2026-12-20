@@ -194,6 +194,14 @@ class PersonalRefresh(unittest.TestCase):
             self.assertEqual(outbound.pop('tag'), 'podkop')
             seen.append(outbound)
 
+        if os.name == 'nt':
+            # The synthetic POSIX sandbox never runs a process on Windows.
+            # Keep actual staged bytes, digest and client document checks.
+            import shutil
+            self.enterContext(patch.object(device_bundle_check.vpn_core, '_stage',
+                                           side_effect=shutil.copyfile))
+            self.enterContext(patch.object(device_bundle_check.vpn_core, '_new_file',
+                                           side_effect=lambda path: path.open('xb')))
         with patch.object(device_bundle_check, '_isolation', return_value=['offline']), \
                 patch.object(device_bundle_check, '_invoke', side_effect=invoke):
             self.cli('--preview-refresh', *self.live, *wrong, error='wrong_hash')

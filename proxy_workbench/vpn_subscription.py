@@ -1716,6 +1716,10 @@ def _handler(owner):
             pass
 
         def send_error(self, code, message=None, explain=None):
+            # Older http.server versions leave the 0.9 sentinel in place
+            # when parsing fails, suppressing the entire error status line.
+            self.request_version = 'HTTP/1.0'
+            self.close_connection = True
             # Malformed requests: no echo of the request line in the body.
             self._reply(code if code in (400, 408, 414, 431) else 400)
 

@@ -762,7 +762,10 @@ class PersonalListener(gateway.Background):
         if network_handoff is None:
             # POSIX can reuse a closed fixed port while old connections
             # drain in TIME_WAIT. Never share a listening socket.
-            reuse = self.protected_binding is not None and bind.port != 0 and sys.platform != 'win32'
+            # Linux requires reuse on both sides of a stop/reservation
+            # handoff, even for an originally ephemeral metered port.
+            reuse = ((self.protected_binding is not None and bind.port != 0 and sys.platform != 'win32')
+                     or (self.phone_binding is not None and sys.platform == 'linux'))
             server = await loop.create_server(protocol, '127.0.0.1', bind.port, reuse_address=reuse,
                                               backlog=self.backlog)
         else:

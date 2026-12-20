@@ -402,7 +402,7 @@ class PackageTest(unittest.TestCase):
     def test_description_offers_no_free_form_target(self):
         process = subprocess.run([NODE, '-e', HARNESS, str(NODE_FILE), str(CREDENTIAL_FILE), '{"describe": true}'],
                                  capture_output=True, text=True, timeout=30, cwd=str(ROOT),
-                                 env={'PATH': os.environ.get('PATH', '')})
+                                 env={k: v for k, v in os.environ.items() if k in ('PATH', 'SYSTEMROOT')})
         self.assertEqual(process.returncode, 0, process.stderr)
         data = json.loads(process.stdout)
         description, credential = data['description'], data['credential']

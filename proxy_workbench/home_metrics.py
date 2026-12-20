@@ -234,7 +234,9 @@ def main(argv=None):
                         help=f'healthy needs a publication at most this many seconds old (default {DEFAULT_MAX_AGE})')
     parser.add_argument('--label', type=_label, default='proxies', help='badge label (default proxies)')
     output = parser.add_mutually_exclusive_group()
-    output.add_argument('--format', choices=tuple(OUTPUT_FILES), default='json',
+    # Apply the default after parsing so an explicit --format json always
+    # conflicts with --write, even on Python 3.11.
+    output.add_argument('--format', choices=tuple(OUTPUT_FILES),
                         help='print one document to stdout (default json)')
     output.add_argument('--write', type=Path, metavar='DIR',
                         help='atomically replace all three files in this dedicated folder')
@@ -243,7 +245,7 @@ def main(argv=None):
         data = summary(args.data, minimum=args.minimum, max_age=args.max_age)
         missing = not args.data.is_dir()
         if args.write is None:
-            sys.stdout.write(render_all(data, label=args.label)[args.format])
+            sys.stdout.write(render_all(data, label=args.label)[args.format or 'json'])
             sys.stdout.flush()
         else:
             try:

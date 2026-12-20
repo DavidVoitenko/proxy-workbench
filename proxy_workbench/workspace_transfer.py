@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable
 from contextlib import ExitStack, closing, suppress
 import getpass
 import hashlib
@@ -238,10 +239,18 @@ def _publish_file(output_path: Path, content: bytes, parent_info, recheck) -> No
             os.fsync(fd)
 
 
-def _write_exclusive(stage_fd: int | None, stage_path: Path, name: str, content: bytes, created: dict) -> None:
-    target = name if stage_fd is not None else (stage_path / name)
-    flags = os.O_RDWR | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
-    with os.fdopen(os.open(target, flags, 0o600, dir_fd=stage_fd), 'w+b') as stream:
+def _write_exclusive(stage_fd: int | Callable[[Path], int] | None, stage_path: Path, name: str,
+                     content: bytes, created: dict) -> None:
+    if callable(stage_fd):
+        # A Windows directory can supply a CREATE_NEW opener with an explicit
+        # owner and DACL. Keep the same durability, identity and readback checks.
+        target = stage_path / name
+        fd = stage_fd(target)
+    else:
+        target = name if stage_fd is not None else (stage_path / name)
+        flags = os.O_RDWR | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
+        fd = os.open(target, flags, 0o600, dir_fd=stage_fd)
+    with os.fdopen(fd, 'w+b') as stream:
         created[name] = os.fstat(stream.fileno())
         if stream.write(content) != len(content):
             raise WorkspaceTransferError('io_error')

@@ -98,7 +98,7 @@ class PoolReportTests(unittest.TestCase):
         self.assertIn('<svg role="img"', page)
         self.assertEqual(page.count('<svg'), 5)
         self.assertIn('6 of 8 published addresses are within their check lifetime.', page)
-        self.assertEqual(os.stat(self.out).st_mode & 0o777, 0o600)
+        self.assertEqual(os.stat(self.out).st_mode & 0o777, 0o666 if os.name == 'nt' else 0o600)
 
     def test_packaged_command_dispatches_to_the_same_reader(self):
         from proxy_workbench import __main__ as cli

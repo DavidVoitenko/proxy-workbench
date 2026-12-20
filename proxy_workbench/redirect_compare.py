@@ -355,7 +355,7 @@ def render_text(report):
 def write_new_file(path, text):
     """Create ``path`` with owner-only permissions; never overwrite."""
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0), 0o600)
-    with os.fdopen(fd, 'w', encoding='utf-8') as handle:
+    with os.fdopen(fd, 'w', encoding='utf-8', newline='\n') as handle:
         handle.write(text)
 
 

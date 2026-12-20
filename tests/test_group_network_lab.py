@@ -489,6 +489,7 @@ class GroupNetworkLabTests(unittest.TestCase):
              '--group-port', str(group['port']),
              '--profile', 'slow-response', '--delay-ms', '5', '--rate-kib-s', '0', '--json'],
             cwd=Path(__file__).resolve().parents[1],
+            creationflags=getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
@@ -499,7 +500,7 @@ class GroupNetworkLabTests(unittest.TestCase):
             self.assertFalse(started['ip_packet_loss_emulated'])
             listen_port = started['session']['listen_port']
             self.assertTrue(self._http_get(listen_port, '/cli').endswith(b'cli-ok'))
-            child.send_signal(signal.SIGINT)
+            child.send_signal(signal.CTRL_BREAK_EVENT if sys.platform == 'win32' else signal.SIGINT)
             out, err = child.communicate(timeout=10)
             self.assertEqual((child.returncode, err), (0, b''))
             stopped = json.loads(out.decode('utf-8').strip())

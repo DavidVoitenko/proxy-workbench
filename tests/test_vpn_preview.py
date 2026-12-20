@@ -26,6 +26,10 @@ class DesktopPreview(unittest.TestCase):
         guard = self.enterContext(offline_network())
         self.addCleanup(self.assertEqual,guard,[])
         self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        if os.name == 'nt':
+            from proxy_workbench.private_storage_windows import _Windows
+            self.home = self.home.resolve() / 'profile'
+            _Windows(self.home)._mkdir(self.home)
 
     def start(self, enabled=True):
         with patch.dict(os.environ,PROXY_WORKBENCH_VPN_PREVIEW='1' if enabled else '0'):

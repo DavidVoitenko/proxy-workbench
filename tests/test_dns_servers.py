@@ -191,19 +191,32 @@ class DnsServersTests(unittest.TestCase):
         self.assertIsNone(report['selection']['best_server'])
 
     def test_parallel_execution_and_global_limits(self):
-        slow1 = self.zone(faults={'a.lab.test': {'delay'}, 'v6.lab.invalid': {'delay'}}, delay=0.15)
-        slow2 = self.zone(faults={'a.lab.test': {'delay'}, 'v6.lab.invalid': {'delay'}}, delay=0.15)
+        slow1, slow2 = self.zone(), self.zone()
         two_cases = cases(case(), case('v6.lab.invalid', 'AAAA', ['2001:db8::10']))
+        # Require both servers to receive their first query before either
+        # responds. Wall time alone is unreliable on shared CI runners.
+        arrived = threading.Barrier(2)
+        def synchronized(answer):
+            first = True
+            def handle(data, transport):
+                nonlocal first
+                if first:
+                    first = False
+                    try:
+                        arrived.wait(timeout=2)
+                    except threading.BrokenBarrierError:
+                        return None
+                return answer(data, transport)
+            return handle
 
-        started = time.monotonic()
-        parallel = lab.compare_servers(
-            [f'{lab.HOST}:{slow1.port}', f'{lab.HOST}:{slow2.port}'],
-            two_cases, transport='udp', rounds=1, timeout=1.0, qps=50,
-        )
-        elapsed = time.monotonic() - started
+        with (patch.object(slow1, 'answer', synchronized(slow1.answer)),
+              patch.object(slow2, 'answer', synchronized(slow2.answer))):
+            parallel = lab.compare_servers(
+                [f'{lab.HOST}:{slow1.port}', f'{lab.HOST}:{slow2.port}'],
+                two_cases, transport='udp', rounds=1, timeout=3.0, qps=50,
+            )
+        self.assertFalse(arrived.broken)
         self.assertEqual(parallel['verdict'], 'pass')
-        # Sequential execution across 2 servers x 2 cases x 0.15s would take >= 0.60s.
-        self.assertLess(elapsed, 0.52)
 
         fast1 = self.zone()
         fast2 = self.zone()

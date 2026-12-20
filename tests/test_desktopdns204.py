@@ -25,7 +25,11 @@ class DesktopRegionalDNS(unittest.TestCase):
         self.sender = self.data / 'sender'
         self.sender.mkdir(mode=0o700)
         self.stage = self.data / 'dns-region'
-        self.stage.mkdir(mode=0o700)
+        if os.name == 'nt':
+            from proxy_workbench.private_storage_windows import _Windows
+            _Windows(self.stage)._mkdir(self.stage)
+        else:
+            self.stage.mkdir(mode=0o700)
         self.approval = self.stage / 'approval.json'
         self.prepare(7, 'dot')
         item, = self.post(dict(action='status'))['accounts']
@@ -50,7 +54,11 @@ class DesktopRegionalDNS(unittest.TestCase):
                            ('lab-ca.pem', self.ca_file.read_bytes()), ('cases.json', self.questions.read_bytes()),
                            ('approval.json', json.dumps(approval).encode())]:
             path = self.stage / name
-            path.write_bytes(blob)
+            if os.name == 'nt' and not path.exists():
+                from proxy_workbench import dns_lab_windows
+                dns_lab_windows.publish_file(path, self.stage.lstat(), blob, lambda: None)
+            else:
+                path.write_bytes(blob)
             path.chmod(0o600)
 
     def approved(self):

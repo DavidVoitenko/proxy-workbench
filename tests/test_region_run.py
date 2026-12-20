@@ -2,6 +2,7 @@
 import gzip
 import io
 import json
+import os
 from pathlib import Path
 import stat
 import tempfile
@@ -195,7 +196,7 @@ class PreviewTests(BaseCase):
         self.assertEqual(rc, region_run.EXIT_OK)
         self.assertEqual(stdout.getvalue(), '')
         self.assertEqual(stderr.getvalue(), '')
-        self.assertEqual(stat.S_IMODE(out_path.stat().st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE(out_path.stat().st_mode), 0o666 if os.name == 'nt' else 0o600)
         text = out_path.read_text(encoding='utf-8')
         self.assertIn('region-run preview: 2 countries (2 ports) | ready=no', text)
         self.assertIn('missing: confirm_owner', text)
@@ -342,7 +343,7 @@ class EndToEndExecutionTests(BaseCase):
         self.assertEqual(opened_ports, [8901, 8902, 8903, 8904])
         # Only the explicitly requested output file is written to disk.
         self.assertEqual([p.name for p in out_dir.iterdir()], ['report.txt'])
-        self.assertEqual(stat.S_IMODE(out_file.stat().st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE(out_file.stat().st_mode), 0o666 if os.name == 'nt' else 0o600)
 
         text = out_file.read_text(encoding='utf-8')
         self.assertIn('region-report: 5 countries (5 ports)', text)

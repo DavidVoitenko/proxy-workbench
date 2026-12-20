@@ -273,7 +273,10 @@ class LoopbackTests(Base):
                 self.assertEqual(caught.exception.reason, reason)
                 self.assertEqual(len(seen), 1)
                 # The request headers travel inside TLS; the local port only sees the tunnel target.
-                self.assertEqual(seen[0], ['CONNECT echo.example.test:443 HTTP/1.1', 'Host: echo.example.test:443'])
+                # http.client switched CONNECT from HTTP/1.0 to 1.1 in Python 3.12.
+                expected = (['CONNECT echo.example.test:443 HTTP/1.1', 'Host: echo.example.test:443']
+                            if sys.version_info >= (3, 12) else ['CONNECT echo.example.test:443 HTTP/1.0'])
+                self.assertEqual(seen[0], expected)
 
     def test_verifier_over_loopback_does_not_retry(self):
         port, seen = self.fake_proxy(502)
@@ -281,7 +284,8 @@ class LoopbackTests(Base):
         result, = region_qa.RegionVerifier(entries, echo_url=ECHO, country_db=DB, samples=5, timeout=5).run()
         self.assertEqual((result.status, result.reason), ('unverified', 'group_unavailable'))
         # One TCP availability probe (no request line) plus exactly one CONNECT.
-        self.assertEqual([head[:1] for head in seen if head], [['CONNECT echo.example.test:443 HTTP/1.1']])
+        protocol = '1.1' if sys.version_info >= (3, 12) else '1.0'
+        self.assertEqual([head[:1] for head in seen if head], [[f'CONNECT echo.example.test:443 HTTP/{protocol}']])
 
     def test_port_open(self):
         port, _ = self.fake_proxy(502)

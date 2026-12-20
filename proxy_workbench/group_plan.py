@@ -98,7 +98,13 @@ def _loads(raw, hook=route_policy.unique_fields):
     except json.JSONDecodeError as exc:
         # Only the position is kept, never the text around it.
         error = PlanError('invalid_json')
-        error.position = dict(line=exc.lineno, column=exc.colno)
+        # Before Python 3.13 the decoder points at the closing delimiter
+        # rather than the trailing comma. Report the same offending byte.
+        prefix = text[:exc.pos].rstrip()
+        if text[exc.pos:exc.pos + 1] in ('}', ']') and prefix.endswith(','):
+            error.position = dict(line=prefix.count('\n') + 1, column=len(prefix.rsplit('\n', 1)[-1]))
+        else:
+            error.position = dict(line=exc.lineno, column=exc.colno)
         raise error from None
     except ValueError as exc:
         raise PlanError('duplicate_field' if str(exc) == 'duplicate_field' else 'invalid_json') from None

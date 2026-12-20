@@ -1,6 +1,7 @@
 """Offline checks for the instructions a visitor sees before a release link."""
 import hashlib
 import os
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -62,9 +63,10 @@ class DownloadGuidance(unittest.TestCase):
                     ['pwsh', '-NoProfile', '-NonInteractive', '-Command', WINDOWS.replace('FILE', sample.name)]]
         for args in commands:
             with self.subTest(command=args[0]):
-                if not shutil.which(args[0]):
+                executable = shutil.which(args[0])
+                if not executable or (os.name == 'nt' and not executable.lower().endswith('.exe')):
                     self.skipTest(f'{args[0]} unavailable')
-                result = subprocess.run(args, cwd=home, capture_output=True, text=True, timeout=15, check=True)
+                result = subprocess.run([executable, *args[1:]], cwd=home, capture_output=True, text=True, timeout=15, check=True)
                 self.assertEqual(result.stdout.strip().split()[0].lower(), expected)
 
     @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'opt-in offline Chrome check')

@@ -3,7 +3,7 @@ from contextlib import closing, redirect_stderr, redirect_stdout
 import io
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import sqlite3
 import subprocess
 import sys
@@ -19,11 +19,15 @@ from tests.test_area_ddl_migration import migrate_upto
 
 class StoppedProfile(unittest.TestCase):
     def setUp(self):
-        self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.data = self.home / 'not-a-public-profile'
         self.data.mkdir(mode=0o700)
         self.scratch = self.home / 'private'
-        self.scratch.mkdir(mode=0o700)
+        if os.name == 'nt':
+            from proxy_workbench.private_storage_windows import _Windows
+            _Windows(self.scratch)._mkdir(self.scratch)
+        else:
+            self.scratch.mkdir(mode=0o700)
         self.path = self.data / db.DB_FILENAME
         self.enterContext(patch.dict(os.environ, HOME=str(self.home), PROXY_WORKBENCH_DATA=str(self.data)))
         self.attempts = self.enterContext(offline_network())
@@ -60,22 +64,24 @@ class StoppedProfile(unittest.TestCase):
         for version in (18, 19, 20):
             with self.subTest(version=version):
                 self.old(version)
-                preview = self.command()
-                self.assertEqual(preview['schema'], version)
-                self.assertTrue(preview['backup_required'])
-                self.assertIsNone(preview['trial'])
-                self.assertEqual([s['version'] for s in preview['steps']], list(range(version, db.SCHEMA_VERSION+1)))
-                self.assertTrue(preview['steps'][0]['boundary'])
-                self.assertTrue(preview['space']['same_volume'])
-                self.assertEqual(preview['space']['data']['required_bytes'],
-                                 preview['space']['workspace_bytes'] + preview['space']['backup_bytes'])
-                trial = self.command('--rehearse-in', str(self.scratch))['trial']
-                self.assertEqual(trial['schema'], db.SCHEMA_VERSION)
-                self.assertTrue(trial['backup_verified'])
-                with closing(sqlite3.connect(self.path.as_uri() + '?mode=ro&immutable=1', uri=True)) as reader:
-                    self.assertEqual(trial['content_tables'], len(db.tables(reader)) - 1)
-                self.assertIsNone(trial['identity_tables'])
-                self.path.unlink()
+                try:
+                    preview = self.command()
+                    self.assertEqual(preview['schema'], version)
+                    self.assertTrue(preview['backup_required'])
+                    self.assertIsNone(preview['trial'])
+                    self.assertEqual([s['version'] for s in preview['steps']], list(range(version, db.SCHEMA_VERSION+1)))
+                    self.assertTrue(preview['steps'][0]['boundary'])
+                    self.assertTrue(preview['space']['same_volume'])
+                    self.assertEqual(preview['space']['data']['required_bytes'],
+                                     preview['space']['workspace_bytes'] + preview['space']['backup_bytes'])
+                    trial = self.command('--rehearse-in', str(self.scratch))['trial']
+                    self.assertEqual(trial['schema'], db.SCHEMA_VERSION)
+                    self.assertTrue(trial['backup_verified'])
+                    with closing(sqlite3.connect(self.path.as_uri() + '?mode=ro&immutable=1', uri=True)) as reader:
+                        self.assertEqual(trial['content_tables'], len(db.tables(reader)) - 1)
+                    self.assertIsNone(trial['identity_tables'])
+                finally:
+                    self.path.unlink(missing_ok=True)
 
     def test_trial_rebuild_preserves_earlier_keys(self):
         self.old(12)
@@ -211,6 +217,22 @@ runpy.run_module('proxy_workbench', run_name='__main__')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(json.loads(result.stdout)['ok'])
         self.assertEqual(before, self.snapshot())
+
+    def test_windows_path_check_never_imports_private_storage_or_network_stack(self):
+        self.assertTrue(migration_plan.workspace_move.windows_local_path(PureWindowsPath(r'D:\a\proxy-workbench\data')))
+        for bad in (r'\\server\share\data', r'D:\a\CON\data', r'D:\a\bad \data', r'D:\a\bad.\data', r'D:\a\a:b\data'):
+            self.assertFalse(migration_plan.workspace_move.windows_local_path(PureWindowsPath(bad)), bad)
+        nt_os = SimpleNamespace(name='nt', fspath=os.fspath)
+        with (patch.dict(sys.modules, {'proxy_workbench.private_storage_windows': None, 'httpx': None, 'keyring': None}),
+              patch.object(migration_plan.workspace_move, 'os', nt_os),
+              patch.object(migration_plan.workspace_move, 'windows_local_path', return_value=True) as local):
+            self.assertEqual(migration_plan._folder(self.data), self.data.resolve())
+            local.assert_called_once()
+        with (patch.dict(sys.modules, {'proxy_workbench.private_storage_windows': None}),
+              patch.object(migration_plan.workspace_move, 'os', nt_os),
+              patch.object(migration_plan.workspace_move, 'windows_local_path', return_value=False)):
+            with self.assertRaisesRegex(migration_plan._Refusal, '^unsafe_path$'):
+                migration_plan._folder(self.data)
 
     def test_requires_an_explicit_profile_and_no_additional_actions(self):
         for extra in ([], ['--data', 'a', '--data', 'b'], ['--data', 'a', '--check-internet'],

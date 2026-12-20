@@ -1,7 +1,9 @@
 """Where the application keeps its data and how it starts its own worker processes."""
 from __future__ import annotations
 
+import ntpath
 import os
+import re
 from pathlib import Path
 import stat
 import sys
@@ -27,6 +29,18 @@ def worker_command(*args):
     if FROZEN:
         return [sys.executable, *args]
     return [sys.executable, '-u', '-m', 'proxy_workbench', *args]
+
+
+def windows_local_path(path):
+    """Validate a local drive path without loading Windows storage or network code."""
+    if not path.is_absolute() or not re.fullmatch('[a-zA-Z]:', path.drive):
+        return False
+    for part in path.parts[1:]:
+        if (part.endswith((' ', '.')) or re.search(r'[:*?"<>|\x00-\x1f]', part)
+                or (ntpath.isreserved(part) if hasattr(ntpath, 'isreserved')
+                    else type(path)(part).is_reserved())):
+            return False
+    return True
 
 
 def snapshot_time_ns(info: os.stat_result) -> int:

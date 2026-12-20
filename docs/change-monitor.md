@@ -652,6 +652,10 @@ python -m proxy_workbench change-monitor --personal-port "$personal_port" \
   --owner-meta "$marker" --state-dir "$HOME/status-watch"
 ```
 
+Saving history with `--state-dir` needs a POSIX directory lock. On Windows,
+use a one-time check without that option. An unavailable lock returns
+`state_unavailable` before the page is fetched.
+
 Use the exit code and JSON together in CI. Only `--state-dir` uses exit code 3.
 
 | Exit | JSON | Meaning |

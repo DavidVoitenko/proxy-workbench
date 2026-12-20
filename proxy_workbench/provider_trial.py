@@ -392,7 +392,7 @@ def _storage_items(desk, storage, *, providers=None, access_ids=None, profile_id
         params.extend(ids)
     if clauses:
         sql += " WHERE " + " AND ".join(clauses)
-    sql += " ORDER BY a.created_at, p.id"
+    sql += " ORDER BY a.created_at, a.rowid"
     rows = conn.execute(sql, params).fetchall()
     if not rows:
         return []

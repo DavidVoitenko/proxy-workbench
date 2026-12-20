@@ -100,7 +100,7 @@ class ShippedAndCliTests(ReviewCase):
         env = dict(os.environ)
         env.pop('PYTHONPATH', None)
         proc = subprocess.run(
-            [sys.executable, '-I', '-B', str(ROOT / 'packaging' / 'check_gallery.py'), '--json', str(EXAMPLES)],
+            [sys.executable, '-I', '-X', 'utf8', '-B', str(ROOT / 'packaging' / 'check_gallery.py'), '--json', str(EXAMPLES)],
             cwd=str(decoy_dir),
             env=env,
             capture_output=True,

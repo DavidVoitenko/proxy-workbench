@@ -91,9 +91,9 @@ class Protected(Inspect):
         with maintenance.exclusive_lock(self.home / 'workbench.lock'):
             self.inspect(error='workbench_busy')
         pointer = self.plan.read_text()
-        self.plan.write_text(pointer.replace('quick-find/2', 'quick-find/3'))
+        self.plan.write_text(pointer.replace('quick-find/2', 'quick-find/3'), newline='\n')
         self.inspect(error='plan_changed')
-        self.plan.write_text(pointer)
+        self.plan.write_text(pointer, newline='\n')
         profile = self.conn.execute("SELECT config FROM profiles WHERE id='fixture'").fetchone()[0]
         self.conn.execute("UPDATE profiles SET config=json_set(config,'$.timeout',3) WHERE id='fixture'")
         self.conn.commit()

@@ -157,7 +157,10 @@ def worker_shards(index, count, workers):
 def run_parallel(index, count, workers):
     def run_child(shard):
         part, total = shard
-        with tempfile.TemporaryDirectory() as directory:
+        # The runner's private workspace is much shorter than the Windows
+        # user's temp path. Startup commands have a 260 UTF-16 unit limit.
+        parent = os.getenv('RUNNER_TEMP') if os.name == 'nt' else None
+        with tempfile.TemporaryDirectory(dir=parent) as directory:
             # On macOS /var is a symlink. Tests that reject links must start
             # in a real directory, without relaxing the production checks.
             root = str(Path(directory).resolve())

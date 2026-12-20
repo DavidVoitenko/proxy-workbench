@@ -260,13 +260,19 @@ def write(data, output, now=None):
     page = render(summary).encode('utf-8')
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0)
     fd = os.open(target, flags, 0o600)
+    original = os.fstat(fd)
     try:
-        with os.fdopen(fd, 'wb') as stream:
+        try:
+            stream = os.fdopen(fd, 'wb')
+        except BaseException:
+            os.close(fd)
+            raise
+        with stream:
             stream.write(page)
     except BaseException:
-        # Only this call created the file, so removing it touches nothing else.
         try:
-            target.unlink()
+            if os.path.samestat(original, target.lstat()):
+                target.unlink()
         except OSError:
             pass
         raise

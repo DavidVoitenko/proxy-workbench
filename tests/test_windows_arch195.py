@@ -115,6 +115,21 @@ class PayloadTests(unittest.TestCase):
             self.assertCountEqual(source.namelist(), kit.LEGACY_MEMBERS)
             self.assertIn(b'x64 emulation', source.read(kit.PORTABLE_README))
 
+    def test_cleanup_retries_only_temporary_windows_locks_and_still_fails_on_timeout(self):
+        locked = PermissionError('busy')
+        locked.winerror = 5
+        with (patch.object(build.tempfile, 'TemporaryDirectory') as folder,
+              patch.object(build.time, 'monotonic', side_effect=[0, 1, 0, 11]),
+              patch.object(build.time, 'sleep') as sleep):
+            cleanup = folder.return_value.cleanup
+            cleanup.side_effect = [locked, None, locked]
+            with build._portable_workspace():
+                pass
+            sleep.assert_called_once_with(0.2)
+            with self.assertRaises(PermissionError), build._portable_workspace():
+                pass
+            self.assertEqual(cleanup.call_count, 3)
+
     def test_verification_rejects_mojibake_and_a_wrong_target(self):
         target = self.enterContext(patch.object(dist, '_target'))
         self.enterContext(patch.object(subprocess, 'run', side_effect=self.frozen))

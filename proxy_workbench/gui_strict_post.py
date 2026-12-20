@@ -322,10 +322,14 @@ class StrictPostMixin:
                 code = exc.args[0] if exc.args and type(exc.args[0]) is str else None
                 if code not in redirect_report.DESKTOP_ERRORS:
                     code = 'invalid_request'
-                return self.respond(400, dict(code=code, error='Cannot compare these files.'))
+                status, result = 400, dict(code=code, error='Cannot compare these files.')
+            else:
+                status = 200
             finally:
+                # A client can submit the next comparison as soon as it
+                # receives the response, including after an invalid file.
                 self.app._redirect_review.release()
-            return self.respond(200, result)
+            return self.respond(status, result)
         if path in _ENCRYPTED_VIEWS:
             return self._encrypted_views(path, payload)
         if path == '/api/results/service-evidence':

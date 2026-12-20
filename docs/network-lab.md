@@ -168,7 +168,7 @@ estimate physical network loss or impair UDP traffic from other programs.
 3. Point the test client's proxy setting at `127.0.0.1:8900`. Keep the same
    proxy protocol and credentials. Compare against a direct run through
    `127.0.0.1:8899`.
-4. Press Ctrl+C to stop the lab and close its connections. To repeat with a
+4. Press Ctrl+C to stop the lab and close its connections. A Windows group session also accepts Ctrl+Break. To repeat with a
    cutoff, run the following command and use the local port printed at startup.
 
    ```sh

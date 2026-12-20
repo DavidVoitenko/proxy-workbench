@@ -40,6 +40,9 @@ class InterfaceCase(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.home = Path(self.temp.name)
+        self._start_server()
+
+    def _start_server(self):
         self.server = gui.make_server(self.home)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
@@ -47,12 +50,15 @@ class InterfaceCase(unittest.TestCase):
                                    trust_env=False, headers={'X-Workbench-Token': self.server.app.token},
                                    timeout=10)
 
-    def tearDown(self):
+    def _stop_server(self):
         self.server.app.close()
         self.client.close()
         self.server.shutdown()
         self.server.server_close()
         self.thread.join()
+
+    def tearDown(self):
+        self._stop_server()
         self.temp.cleanup()
 
     def seed(self, rows, *, scope=None):
@@ -308,14 +314,8 @@ class ServiceCatalogTests(InterfaceCase):
         self.assertEqual(saved.json()['set']['required'], ['telegram-home'])
         listed = {item['id'] for item in self.client.get('/api/service-catalog').json()['sets']}
         self.assertIn('my-set', listed)
-        self.server.app.close()
-        self.server = gui.make_server(self.home)
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
-        self.thread.start()
-        self.client.close()
-        self.client = httpx.Client(base_url=f'http://127.0.0.1:{self.server.server_port}',
-                                   trust_env=False, headers={'X-Workbench-Token': self.server.app.token},
-                                   timeout=10)
+        self._stop_server()
+        self._start_server()
         again = self.client.get('/api/service-catalog').json()
         self.assertIn('my-set', {item['id'] for item in again['sets']})
         detail = self.client.get('/api/service-catalog/set?set=my-set').json()

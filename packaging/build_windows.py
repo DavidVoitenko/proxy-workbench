@@ -23,6 +23,7 @@ this script never creates or imports a certificate.
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -207,6 +208,24 @@ def build_installer(root, dist, version, *, compiler=None):
     return setup, None
 
 
+@contextmanager
+def _portable_workspace():
+    """Give Windows a bounded window to release an emulated executable."""
+    scratch = tempfile.TemporaryDirectory(prefix='pw-win-cli-')
+    try:
+        yield scratch.name
+    finally:
+        deadline = time.monotonic() + 10
+        while True:
+            try:
+                scratch.cleanup()
+                break
+            except PermissionError as exc:
+                if getattr(exc, 'winerror', None) not in (5, 32) or time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.2)
+
+
 def verify_portable_cli(cli, *, timeout=120):
     """Probe the frozen CLI offline in a private, marked copy with Unicode paths."""
     try:
@@ -215,7 +234,7 @@ def verify_portable_cli(cli, *, timeout=120):
             raise NotThisPlatform('Windows CLI verification needs a compatible Windows host')
     except vpn_distribution.VpnError as exc:
         raise BuildError('Cannot determine the native Windows core architecture') from exc
-    with tempfile.TemporaryDirectory(prefix='pw-win-cli-') as temp:
+    with _portable_workspace() as temp:
         home = Path(temp).resolve()
         folder = home / 'Программа 測試'
         desktop.write_portable_marker(folder)
