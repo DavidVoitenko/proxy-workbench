@@ -27,6 +27,7 @@ import re
 
 from . import backup_guard
 from . import offline_kit as kit
+from . import paths
 from . import update_preflight as preflight
 from . import vpn_distribution as dist
 from .branding import PRODUCT_NAME, PRODUCT_VERSION, PROJECT_URL
@@ -103,7 +104,7 @@ def _validate_app_name(name: str) -> str:
 
 def _file_stamp(info) -> tuple[int, int, int, int, int, int]:
     return (info.st_dev, info.st_ino, info.st_nlink, info.st_size,
-            info.st_mtime_ns, info.st_ctime_ns)
+            info.st_mtime_ns, paths.snapshot_time_ns(info))
 
 
 def _stream_digest(stream, expected_size: int, eof_code: str) -> str:
