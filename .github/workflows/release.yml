@@ -553,6 +553,12 @@ jobs:
   # Without review the build jobs attach directly and this is just a join.
   python-package-and-desktop-release:
     needs: [source-archive, python-package, windows-desktop, macos-desktop]
+    # Optional signing jobs are skipped for unsigned builds. Require every
+    # actual deliverable explicitly, including both rows of the Mac matrix.
+    if: >-
+      !cancelled() && needs.source-archive.result == 'success' &&
+      needs.python-package.result == 'success' && needs.windows-desktop.result == 'success' &&
+      needs.macos-desktop.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -599,8 +605,16 @@ jobs:
             staged/reviewed-arm64/*
             staged/reviewed-x86_64/*
 
+      - name: Confirm the published tag matches the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          actual=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
+          test "$actual" = "$GITHUB_SHA"
+
   release-checksums:
     needs: python-package-and-desktop-release
+    if: ${{ !cancelled() && needs.python-package-and-desktop-release.result == 'success' }}
     runs-on: ubuntu-latest
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
@@ -638,6 +652,7 @@ jobs:
 
   container-image:
     needs: python-package-and-desktop-release
+    if: ${{ !cancelled() && needs.python-package-and-desktop-release.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:
@@ -677,6 +692,7 @@ jobs:
 
   container-index:
     needs: container-image
+    if: ${{ !cancelled() && needs.container-image.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -4,9 +4,54 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+## [3.3.1] — 2026-12-20
+
+## Один список прокси для нескольких сайтов
+
+В 3.3.1 добавлен общий список контрольных сумм для всех загрузок. Если вы установили 3.3.0, ваши настройки и списки можно сохранить.
+
+Теперь можно выбрать до восьми сохранённых проверок и сразу выгрузить адреса, которые подошли для всех выбранных сайтов. Это удобно, если приложение обращается сразу к нескольким сервисам.
+
+- **Сравнение провайдеров.** Проверьте одну выборку на разных сайтах. В отчёте видна расчётная цена успешного запроса по каждому сервису. Отчёт можно сохранить без адресов прокси.
+- **Продолжение после обрыва.** Возобновите импорт большого TXT. Программа проверит уже сохранённые данные небольшими блоками и продолжит работу.
+- **Понятные причины ошибок.** В личных проверках HTTPS видно, где остановилось соединение и удалось ли проверить сертификат.
+
+[Руководство](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.1/docs/manual.ru.md) · [Планы](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.1/docs/next.md#ru)
+
+## Скачать · Downloads
+
+На Windows ARM64 значок в трее может не появиться при входе. Используйте обычный запуск приложения.
+
+Перед обновлением сделайте резервную копию. Сборки для Windows и Mac без подписи издателя. [Сверьте SHA-256 перед запуском](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.1/docs/download-warnings.md).
+
+On Windows ARM64 the tray icon may be missing at login. Launch the app directly. Back up your workspace before updating. The desktop builds have no publisher signature. [Check SHA-256 before opening a download](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.1/docs/download-warnings.md#if-your-system-warns-about-a-download).
+
+| Система · System | Файл · File |
+| --- | --- |
+| Windows x64 | [Установщик · Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-windows-x64-portable.zip) |
+| Mac · Apple Silicon | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-arm64.zip) |
+| Mac · Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-x86_64.zip) |
+| Linux · Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy_workbench-3.3.1-py3-none-any.whl) |
+
+[Исходный код · Source](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-v3.3.1.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/SHA256SUMS)
+
+## One proxy list for several sites
+
+Version 3.3.1 adds a shared checksum file for all downloads.
+
+Select up to eight saved checks and export the addresses that worked on every site. You can also compare providers using the same sample, estimate the cost per successful request and share a report without proxy addresses.
+
+Large TXT imports resume using less memory. When a private HTTPS request fails, you can see which step failed and whether the certificate check succeeded.
+
+[User guide](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.1/docs/manual.en.md) · [Roadmap](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.1/docs/next.md#en)
+
+<!-- end release notes -->
+
 ## [3.3.0] — 2026-12-20
 
 ## Один список прокси для нескольких сайтов
+
+Для этого выпуска доступны отдельные суммы рядом с файлами. Общий список доступен начиная с [3.3.1](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.1).
 
 Теперь можно выбрать до восьми сохранённых проверок и сразу выгрузить адреса, которые подошли для всех выбранных сайтов. Это удобно, если приложение обращается сразу к нескольким сервисам.
 
@@ -31,7 +76,7 @@ On Windows ARM64 the tray icon may be missing at login. Launch the app directly.
 | Mac · Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-x86_64.zip) |
 | Linux · Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy_workbench-3.3.0-py3-none-any.whl) |
 
-[Исходный код · Source](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-v3.3.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/SHA256SUMS)
+[Исходный код · Source](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-v3.3.0.tar.gz)
 
 ## One proxy list for several sites
 

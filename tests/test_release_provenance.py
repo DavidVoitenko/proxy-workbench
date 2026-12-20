@@ -32,6 +32,21 @@ class ProvenanceTests(unittest.TestCase):
         self.assertNotIn('continue-on-error', tests)
         self.assertNotIn('secrets.', tests)
 
+    def test_unsigned_release_still_requires_all_packages_and_attested_checksums(self):
+        join = RELEASE.split('\n  python-package-and-desktop-release:\n', 1)[1].split('\n  release-checksums:', 1)[0]
+        self.assertIn('!cancelled()', join)
+        for job in ('source-archive', 'python-package', 'windows-desktop', 'macos-desktop'):
+            self.assertIn(f"needs.{job}.result == 'success'", join)
+        verify = join.split('      - name: Confirm the published tag', 1)[1]
+        self.assertNotIn('if:', verify)
+        self.assertIn('test "$actual" = "$GITHUB_SHA"', verify)
+        for job, parent in [('release-checksums', 'python-package-and-desktop-release'),
+                            ('container-image', 'python-package-and-desktop-release'),
+                            ('container-index', 'container-image')]:
+            block = RELEASE.split(f'\n  {job}:\n', 1)[1].split('    steps:', 1)[0]
+            self.assertIn(f"needs: {parent}", block)
+            self.assertIn(f"!cancelled() && needs.{parent}.result == 'success'", block)
+
     def test_container_promotes_a_checked_immutable_digest(self):
         job = RELEASE.split('\n  container-index:\n', 1)[1]
         self.assertIn('subject-digest: $' + '{{ steps.index.outputs.digest }}', job)

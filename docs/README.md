@@ -6,16 +6,16 @@
 
 Development status (in Russian): [Приёмка 100 требований](acceptance-100.ru.md) · [Новые действия в исходниках](integrated-workflows.ru.md)
 
-[Proxy Workbench 3.3.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.0) · [Roadmap](next.md#en) · [Будущие обновления](next.md#ru) · [Состояние всех требований](implementation.ru.md)
+[Proxy Workbench 3.3.1](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.1) · [Roadmap](next.md#en) · [Будущие обновления](next.md#ru) · [Состояние всех требований](implementation.ru.md)
 
 Native clients, optional dependencies and system services have separate installation guides.
 
-**The 3.3.0 installers have no publisher signature.** [Check SHA-256](download-warnings.md#if-your-system-warns-about-a-download) before opening a file. Back up your workspace before installing.
+**The 3.3.1 installers have no publisher signature.** [Check SHA-256](download-warnings.md#if-your-system-warns-about-a-download) before opening a file. Back up your workspace before installing.
 
-- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-x86_64.zip)
-- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-windows-x64-portable.zip)
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy_workbench-3.3.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-v3.3.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/SHA256SUMS)
+- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-x86_64.zip)
+- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-windows-x64-portable.zip)
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy_workbench-3.3.1-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-v3.3.1.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/SHA256SUMS)
 
 | Task | Guide |
 | --- | --- |
@@ -221,7 +221,7 @@ Native clients, optional dependencies and system services have separate installa
 | Connect IPRoyal | [Residential API](iproyal.md#connect-iproyal-residential-by-api) · [Datacenter export](iproyal.md#connect-a-local-export) |
 | Resume and diagnose | [Next service on a node](personal-nodes.md#resume-at-the-next-service) · [DNS and HTTPS evidence](target-health.md#compare-a-job-with-saved-dns-replies) · [Two IPv6 runs](personal-history.md#download-rows-confirmed-in-the-last-two-runs) · [HTTP judge results](proxybroker.md#filter-by-saved-http-level) |
 | Choose local settings | [Android apps](personal-vpn-android.md#choose-apps-for-one-session) · [Country mirror order](region-presets.md#compare-and-replace-mirrors-in-desktop) · [Prepare downloads](asset-catalog.md#prepare-updates-in-desktop) |
-| Upgrade to 3.3.0 | [Install 3.3.0](manual.en.md#install) · [Resume a provider list](provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) · [Compare exchanges](owner-fetch.md#inspect-saved-exchanges-in-desktop) · [Telegram export](telegram-profile.md#add-mtproto-to-the-desktop-page) |
+| Upgrade to 3.3.1 | [Install 3.3.1](manual.en.md#install) · [Resume a provider list](provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) · [Compare exchanges](owner-fetch.md#inspect-saved-exchanges-in-desktop) · [Telegram export](telegram-profile.md#add-mtproto-to-the-desktop-page) |
 | Update personal VPN clients | [Import sing-box](personal-nodes.md#import-a-sing-box-json-list) · [Reissue selected profiles](device-bundle.md#reissue-different-selections-after-an-update) · [Switch Android servers](personal-vpn-android.md#switch-servers-without-disconnecting) |
 | Check a private Desktop build | [Verify both publisher fingerprints](asset-catalog.md#verify-the-publishers-in-a-desktop-build) |
 | Require a running VPN for updates | [Bind to the existing personal tunnel](asset-catalog.md#require-an-existing-personal-tunnel-for-the-last-mirror) |

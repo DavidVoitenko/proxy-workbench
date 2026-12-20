@@ -2,7 +2,7 @@
 
 <a id="ru"></a>
 
-[English](#en) · [Что уже доступно](manual.ru.md) · [Скачать](../README.ru.md#скачать-330)
+[English](#en) · [Что уже доступно](manual.ru.md) · [Скачать](../README.ru.md#скачать-331)
 
 ## Что планируем улучшить
 
@@ -29,7 +29,7 @@
 
 ## What we’re working on
 
-[Русский](#ru) · [Current features](manual.en.md) · [Download](../README.md#download-330)
+[Русский](#ru) · [Current features](manual.en.md) · [Download](../README.md#download-331)
 
 | Area | Next steps |
 | --- | --- |

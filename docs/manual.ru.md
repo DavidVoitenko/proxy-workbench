@@ -9,7 +9,7 @@ description: Установка, первая проверка личного с
 
 [Установка](#install) · [Первая проверка](#check) · [Шлюз](#gateway) · [API](#api) · [Экспорт](#export) · [Частые вопросы](#faq) · [Решение проблем](#help)
 
-[Версия 3.3.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.0) · [Что изменилось](../CHANGELOG.md) · [Планы](next.md#ru)
+[Версия 3.3.1](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.1) · [Что изменилось](../CHANGELOG.md) · [Планы](next.md#ru)
 
 Нативные VPN-клиенты собираются отдельно. В конце каждого раздела можно раскрыть дополнительные инструкции.
 
@@ -19,24 +19,24 @@ description: Установка, первая проверка личного с
 
 > **Установщики не подписаны издателем.** Сравните SHA-256 с доверенным значением для того же файла. Если оно отсутствует или не совпадает, не открывайте файл. [Предупреждения при загрузке](download-warnings.md). Сверка суммы не подтверждает издателя.
 
-- **Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-x86_64.zip)
-- **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-windows-x64-portable.zip)
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy_workbench-3.3.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-v3.3.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/SHA256SUMS)
+- **Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-x86_64.zip)
+- **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-windows-x64-portable.zip)
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy_workbench-3.3.1-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-v3.3.1.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/SHA256SUMS)
 
 Перед установкой сохраните резервную копию данных. На Windows ARM64 при входе в систему значок может не появиться в трее. Используйте обычный запуск приложения.
 
 **Установка wheel.** После проверки SHA-256 активируйте отдельное окружение с Python 3.11 или новее. Выполните команды в папке загрузки.
 
 ```sh
-python -m pip install ./proxy_workbench-3.3.0-py3-none-any.whl
+python -m pip install ./proxy_workbench-3.3.1-py3-none-any.whl
 proxy-workbench
 ```
 
 В Linux или на другом компьютере с Python 3.11+, Git и pipx установите версию из тега и запустите приложение.
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.3.0
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.3.1
 proxy-workbench
 ```
 
@@ -97,7 +97,7 @@ proxy-workbench
 
 В Desktop откройте раздел подписанных данных и [проверьте зеркала для установки Mihomo](asset-catalog.md#install-mihomo-in-desktop). Сверьте версию и хеши, затем отдельно подтвердите установку. Ядро не запускается.
 
-В поддерживаемой установленной сборке Mac или Windows x64 выберите [«Обновить до…»](update-preflight.md#update-from-a-live-signed-release-notice) после получения подписанного каталога. Подтвердите загрузку и сверку подписей. Оставьте вкладку открытой для перехода к резервному копированию. Сохраните парольную фразу отдельно. Неподписанные сборки 3.1.0, 3.2.0 и 3.3.0 не поддерживают этот путь.
+В поддерживаемой установленной сборке Mac или Windows x64 выберите [«Обновить до…»](update-preflight.md#update-from-a-live-signed-release-notice) после получения подписанного каталога. Подтвердите загрузку и сверку подписей. Оставьте вкладку открытой для перехода к резервному копированию. Сохраните парольную фразу отдельно. Неподписанные сборки 3.1.0, 3.2.0 и 3.3.1 не поддерживают этот путь.
 
 Для [докачки Mihomo](asset-catalog.md#install-the-mihomo-core-from-signed-mirrors) используйте `asset-catalog update-core --preview --resume` с подписанным каталогом и согласованными зеркалами. После сверки версии и хешей подтвердите установку офлайн.
 
@@ -105,7 +105,7 @@ proxy-workbench
 
 Чтобы [восстановить выбор подписанных наборов](asset-catalog.md#recover-lost-bundle-history), укажите исходный хеш при новом предпросмотре. При [обновлении из галереи](profile-gallery.md#local-sync) параметр `--keep-local-as` сохраняет изменённый профиль под отдельным именем.
 
-В Windows x64 для [обновления переносимой копии](portable.md#upgrade-a-signed-windows-kit-and-keep-the-previous-copy) сохраните оба подписанных ZIP. Для установленной копии [подтвердите перезапуск](update-preflight.md#what-permits-the-restart) после успешной установки и сверки. Оба способа требуют подписи, которой у загрузок 3.1.0, 3.2.0 и 3.3.0 нет.
+В Windows x64 для [обновления переносимой копии](portable.md#upgrade-a-signed-windows-kit-and-keep-the-previous-copy) сохраните оба подписанных ZIP. Для установленной копии [подтвердите перезапуск](update-preflight.md#what-permits-the-restart) после успешной установки и сверки. Оба способа требуют подписи, которой у загрузок 3.1.0, 3.2.0 и 3.3.1 нет.
 
 Чтобы [обновить источники, проверки и GeoIP](asset-catalog.md#update-sources-checks-and-geoip-together) с одобренных зеркал, сверьте оба выбора перед применением. После обрыва повторите предпросмотр.
 

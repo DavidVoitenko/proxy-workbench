@@ -9,7 +9,7 @@ description: Install the app, check your first list, use the local gateway and A
 
 [Install](#install) · [First check](#check) · [Gateway](#gateway) · [API](#api) · [Export](#export) · [FAQ](#faq) · [Troubleshooting](#help)
 
-[Version 3.3.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.0) · [Release notes](../CHANGELOG.md) · [Roadmap](next.md#en)
+[Version 3.3.1](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.1) · [Release notes](../CHANGELOG.md) · [Roadmap](next.md#en)
 
 Native VPN clients require separate builds. Expand the details at the end of each section for advanced options.
 
@@ -19,24 +19,24 @@ Native VPN clients require separate builds. Expand the details at the end of eac
 
 > **These installers are unsigned.** Compare the SHA-256 with a trusted value for the same file. If it differs or is unavailable, do not open the file. [Download warnings](download-warnings.md#if-your-system-warns-about-a-download). A checksum does not verify the publisher.
 
-- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-x86_64.zip)
-- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-windows-x64-portable.zip)
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy_workbench-3.3.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-v3.3.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/SHA256SUMS)
+- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-x86_64.zip)
+- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-windows-x64-portable.zip)
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy_workbench-3.3.1-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-v3.3.1.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/SHA256SUMS)
 
 Back up your workspace before installing. On Windows ARM64 the tray icon may be missing at login. Start the app directly.
 
 **Install the wheel.** After verifying SHA-256, activate a Python 3.11+ virtual environment. Run these commands in the download folder.
 
 ```sh
-python -m pip install ./proxy_workbench-3.3.0-py3-none-any.whl
+python -m pip install ./proxy_workbench-3.3.1-py3-none-any.whl
 proxy-workbench
 ```
 
 On Linux, or on another computer with Python 3.11+, Git and pipx, install the tagged source and start the desktop app.
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.3.0
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.3.1
 proxy-workbench
 ```
 
@@ -97,7 +97,7 @@ For Windows release builds, the [SignPath route](signing.md#signpath-foundation-
 
 In Desktop, [review approved mirrors and install Mihomo](asset-catalog.md#install-mihomo-in-desktop) under **Signed data releases**. Review the signed version and hashes before confirming the separate installation. The core stays stopped.
 
-On a supported installed Mac or Windows x64 build, choose [Update to VERSION](update-preflight.md#update-from-a-live-signed-release-notice) on a live signed release notice. Review the download and signature checks. Keep the tab visible to continue to the encrypted backup. Save the passphrase separately. The unsigned 3.1.0, 3.2.0 and 3.3.0 builds cannot complete this procedure.
+On a supported installed Mac or Windows x64 build, choose [Update to VERSION](update-preflight.md#update-from-a-live-signed-release-notice) on a live signed release notice. Review the download and signature checks. Keep the tab visible to continue to the encrypted backup. Save the passphrase separately. The unsigned 3.1.0, 3.2.0 and 3.3.1 builds cannot complete this procedure.
 
 To [resume a Mihomo download](asset-catalog.md#install-the-mihomo-core-from-signed-mirrors) use `asset-catalog update-core --preview --resume` with a signed catalog and approved mirrors. Confirm installation offline after checking the version and hashes.
 
@@ -105,7 +105,7 @@ Before updating a portable Linux copy, [back up the AppImage and profile](portab
 
 To [recover a lost signed bundle choice](asset-catalog.md#recover-lost-bundle-history), use the original set hash with a new preview. For [gallery updates](profile-gallery.md#local-sync), `--keep-local-as` saves your edited profile under a separate name.
 
-On Windows x64, keep both signed ZIPs when you [upgrade a portable copy](portable.md#upgrade-a-signed-windows-kit-and-keep-the-previous-copy). For an installed copy, [confirm the restart](update-preflight.md#what-permits-the-restart) only after setup and verification succeed. The unsigned 3.1.0, 3.2.0 and 3.3.0 downloads cannot use either path.
+On Windows x64, keep both signed ZIPs when you [upgrade a portable copy](portable.md#upgrade-a-signed-windows-kit-and-keep-the-previous-copy). For an installed copy, [confirm the restart](update-preflight.md#what-permits-the-restart) only after setup and verification succeed. The unsigned 3.1.0, 3.2.0 and 3.3.1 downloads cannot use either path.
 
 To [update sources, checks and GeoIP](asset-catalog.md#update-sources-checks-and-geoip-together) from approved mirrors, preview the set and review both selections before applying it. Repeat the preview if interrupted.
 
