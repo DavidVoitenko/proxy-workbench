@@ -666,6 +666,7 @@ class JobRunner:
             _account_segment(counters, previous_cost, started, limits, collecting=True)
             save_batch(with_feeds(counters, live=True))
 
+        deadline_expired = False
         if _budget_spent(limits) or limits.get('max_items') == 0:
             # A stream may already have verified this exact checkpoint just
             # before calling us. Never retain that answer across a yield.
@@ -729,6 +730,7 @@ class JobRunner:
                     kwargs[key] = int(limits[key])
 
             async def collect_once():
+                nonlocal deadline_expired
                 deadline = asyncio.timeout(limits.get('max_seconds'))
                 try:
                     async with deadline:
@@ -738,6 +740,7 @@ class JobRunner:
                 except TimeoutError:
                     if not deadline.expired():
                         raise
+                    deadline_expired = True
                     state.update(state='partial', stop_reason='DEADLINE_EXCEEDED')
                     return None
             if batches is None:
@@ -768,6 +771,12 @@ class JobRunner:
                     else:
                         state.update(state='partial', stop_reason='want_short_endpoint')
         _account_segment(state, previous_cost, started, limits, collecting=True)
+        # On a coarse clock asyncio may expire one tick early. A terminal
+        # deadline cannot grant those milliseconds back on a later resume.
+        if deadline_expired and limits.get('max_seconds') is not None:
+            ceiling = previous_cost.get('seconds', 0) + limits['max_seconds']
+            state['seconds'] = max(state['seconds'], ceiling)
+            state.setdefault('budget_remaining', {})['seconds'] = 0
         return with_feeds(state)
 
     def _prepare_run(self, workbench, job, store, limits, started):

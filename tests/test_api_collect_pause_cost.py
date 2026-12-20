@@ -161,6 +161,53 @@ class CollectPauseCost(unittest.TestCase):
         self.assertEqual((detail['requested'], detail['goal_met'], detail['sources_done']), (5, False, 1))
         self.assertEqual(len(self.calls), 2)
 
+    def test_deadline_early_tick_consumes_allowed_seconds(self):
+        real_timeout = asyncio.timeout
+        timer = None
+        loop = None
+
+        def early_timeout(delay):
+            nonlocal timer, loop
+            current = real_timeout(delay)
+            if delay == 30:
+                timer = current
+                loop = asyncio.get_running_loop()
+            return current
+
+        with patch.object(p, 'resolve_collect_sources', return_value=[SLOW]):
+            response = self.post('/v1/checks/collect', 'deadline-early', collection_id=self.group,
+                                 profile_id='fixture', budget=BUDGET, max_seconds=30)
+            self.assertEqual(response.status_code, 202, response.json())
+            path = '/v1/jobs/' + response.json()['job_id']
+            worker = jobrunner.JobRunner(self.home)
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                with patch.object(jobrunner.asyncio, 'timeout', side_effect=early_timeout):
+                    future = pool.submit(worker.run_pending)
+                    try:
+                        self.assertTrue(self.waiting.wait(5))
+                        deadline = time.monotonic() + 5
+                        while True:
+                            live = self.details(path, live=True)
+                            if live.get('active_requests') == 1:
+                                break
+                            self.assertLess(time.monotonic(), deadline)
+                            time.sleep(.025)
+                        self.assertIsNotNone(timer)
+                        loop.call_soon_threadsafe(lambda: timer.reschedule(loop.time()))
+                        self.assertTrue(self.interrupted.wait(5))
+                    finally:
+                        self.release.set()
+                    report, = future.result(timeout=5)
+        self.assertEqual(report['state'], 'partial')
+        self.assertEqual(report['result']['seconds'], 30)
+        detail = self.details(path, live=False)
+        self.assertEqual((detail['stop_reason'], detail['budget_remaining']['seconds']), ('DEADLINE_EXCEEDED', 0))
+        self.assertEqual((detail['requests'], detail['bytes'], detail['added']), (1, 0, 0))
+        self.assertEqual(detail['budget_remaining']['requests'], BUDGET['max_requests'] - 1)
+        self.assertEqual(detail['budget_remaining']['bytes'], BUDGET['max_bytes'])
+        self.assertEqual(detail['budget_remaining']['items'], BUDGET['max_items'])
+        self.assertEqual(self.calls, [SLOW])
+
     def test_waiting_for_the_first_body_already_charges_a_request(self):
         with patch.object(p, 'resolve_collect_sources', return_value=[SLOW]):
             response = self.post('/v1/checks/collect', 'waiting', collection_id=self.group, profile_id='fixture',
