@@ -35,6 +35,8 @@ def _profile(source, confirm_credentials):
 
 def _pin(ca_file):
     try:
+        if not isinstance(ca_file, (str, os.PathLike)):
+            raise ValueError
         path = lab._local_path(ca_file)
         return lab._PinnedCA(path, corporate_ca.preview(path)['sha256'])
     except (OSError, ValueError):
@@ -115,7 +117,8 @@ def run_profile(args, cases, *, rounds, timeout, qps, review_only=False, publica
 
         try:
             paths = [path for _, source, selection, _ in args.local_profile for path in (source, selection)]
-            with dns_lab_windows.storage(args.data, inputs=[args.ca_file, *paths]):
+            inputs = [args.ca_file, *paths] if args.ca_file is not None else paths
+            with dns_lab_windows.storage(args.data, inputs=inputs):
                 return _run_profile(args, cases, windows=True, **options)
         except lab.LabInputError:
             raise

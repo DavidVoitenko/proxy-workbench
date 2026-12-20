@@ -22,12 +22,18 @@ _NAMES = ('device.yaml', 'gateway.json', 'lab-ca.pem', 'mihomo.json')
 
 def fixed_path(value):
     """Reject drive-relative paths, device names, streams and remote drives before any stat."""
-    from .private_storage_windows import _local
-
-    path = Path(value)
-    if (not str(value) or not str(value).isprintable() or '..' in path.parts
+    try:
+        raw = os.fspath(value)
+    except TypeError:
+        raise ValueError from None
+    if not isinstance(raw, str) or not raw or not raw.isprintable():
+        raise ValueError
+    path = Path(raw)
+    if ('..' in path.parts
             or (path.drive or path.root) and not path.is_absolute()):
         raise ValueError
+    from .private_storage_windows import _local
+
     path = path.absolute()
     if not path.name or not _local(path):
         raise ValueError
@@ -213,7 +219,7 @@ def storage(data, *, desktop=False, inputs=()):
         stack.enter_context(_pin(data))
         stack.enter_context(_pin(data / 'region-presets'))
         for path in inputs:
-            stack.enter_context(_pin(Path(path), directory=False))
+            stack.enter_context(_pin(path, directory=False))
         if desktop:
             folder = data / 'dns-region'
             stack.enter_context(_pin(folder))
