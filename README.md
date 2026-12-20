@@ -8,7 +8,7 @@
 
 ## Download 3.3.3
 
-Windows and Mac downloads include the runtime. Back up your workspace before updating. On Windows ARM64 the tray icon may be missing at login. Start the app directly.
+Windows and Mac downloads include the runtime. Back up your workspace before updating. On Windows 11 ARM64 the tray icon may be missing at login. Press **Alt+Tab** to select the Proxy Workbench window or launch the app again.
 
 > **The 3.3.3 Mac and Windows builds have no publisher signature.** Before opening a download, compare its SHA-256 with the value from a trusted source for the same release and filename, all 64 characters. Do not open the file if the checksum is missing or differs, or if a warning persists. A matching checksum does not verify the publisher. [What to do if your system warns you](docs/download-warnings.md#if-your-system-warns-about-a-download)
 

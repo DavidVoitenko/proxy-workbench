@@ -90,11 +90,11 @@ def _probe_shell():
             user32.DestroyWindow(hwnd)
 
 
-def _tray(required):
+def _tray(required, *, verify_window=False):
     get_shell = ctypes.WinDLL('user32.dll', winmode=0x800).GetShellWindow
     get_shell.restype = wintypes.HWND
     if not get_shell():
-        if required:
+        if required or verify_window:
             raise build.BuildError('The interactive tray check requires an Explorer desktop')
         print('::warning::Windows tray unverified. No interactive Explorer shell.')
         return 'unverified (no interactive Explorer shell)'
@@ -103,6 +103,20 @@ def _tray(required):
                                 stdout=subprocess.PIPE, timeout=270, check=True)
     except subprocess.CalledProcessError as exc:
         error = _probe_shell()
+        # Missing controls, a broken app or an ordinary test error must fail.
+        # Only a confirmed Explorer refusal on the hosted ARM desktop can
+        # start the separate, real-window acceptance test.
+        if (verify_window and not required and error == '0x80004005' and exc.returncode == 78
+                and (exc.stdout or b'').splitlines() == [b'WINDOWS_EXPLORER_REFUSED']):
+            result = subprocess.run([sys.executable, '-B', str(HERE / 'verify_tray_windows.py'),
+                                     '--status-window'], stdout=subprocess.PIPE, timeout=270, check=True)
+            lines = result.stdout.splitlines()
+            if (not lines or lines[-1] != b'WINDOWS_STATUS_WINDOW_PASS' or b'WINDOWS_TRAY_PASS' in lines
+                    or _probe_shell() != error):
+                raise build.BuildError('Windows controls or the shell refusal could not be verified') from exc
+            print('::warning::Explorer rejected the independent icon (0x80004005). '
+                  'Tray unverified. Native window controls passed both login modes.')
+            return 'unverified (Explorer 0x80004005). Native status window passed both login modes.'
         if error is not None:
             raise build.BuildError(f'Windows notification area rejected a minimal Win32 icon ({error})') from exc
         raise
@@ -127,9 +141,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--dist', type=Path, required=True, help='verified Windows distribution folder')
     parser.add_argument('--expected-core', choices=('windows-amd64', 'windows-arm64'), required=True)
-    parser.add_argument('--require-tray', action='store_true', help='fail if no interactive shell is available')
+    controls = parser.add_mutually_exclusive_group()
+    controls.add_argument('--verify-window-on-shell-error', action='store_true',
+                          help='require native controls on Windows ARM64 when Explorer rejects independent icons')
+    controls.add_argument('--require-tray', action='store_true', help='fail if no interactive shell is available')
     parser.add_argument('--core-archive', type=Path, help='offline lab only, pinned archive on a local disk')
     args = parser.parse_args(argv)
+    if args.verify_window_on_shell_error and args.expected_core != 'windows-arm64':
+        parser.error('the alternative controls check is for Windows ARM64 only')
     build.require_windows()
     if sys.version_info < (3, 13):
         parser.error('Python 3.13 or newer required')
@@ -144,7 +163,7 @@ def main(argv=None):
     build.verify_launch(folder / build.GUI_EXE)
     with patch.dict(os.environ, PWB_WINDOWS_NATIVE_TEST='1'):
         _tests(*NATIVE)
-    tray = _tray(args.require_tray)
+    tray = _tray(args.require_tray, verify_window=args.verify_window_on_shell_error)
     if args.core_archive:
         _offline_core(args.core_archive)
     core = 'offline syntax and local authentication passed' if args.core_archive else 'not launched'

@@ -217,4 +217,9 @@ jobs:
 
       - name: Exercise Desktop, login, local ports and IP Helper
         shell: pwsh
-        run: python packaging/verify_windows_runtime.py --expected-core ${{ matrix.target }} --dist dist
+        run: |
+          $controls = @()
+          if ('${{ matrix.target }}' -eq 'windows-arm64') {
+            $controls += '--verify-window-on-shell-error'
+          }
+          python packaging/verify_windows_runtime.py --expected-core ${{ matrix.target }} --dist dist @controls
