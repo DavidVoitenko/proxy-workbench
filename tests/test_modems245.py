@@ -1,4 +1,5 @@
 """Opt-in recovery of a reviewed USB port. Synthetic devices and loopback TLS only."""
+import asyncio
 from http.client import HTTPException
 import json
 import signal
@@ -7,7 +8,7 @@ import subprocess
 import sys
 import threading
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from proxy_workbench import __main__, trusted_modems_port as port
 from proxy_workbench.vpn_exits import VpnError
@@ -149,6 +150,81 @@ class Recovery(unittest.TestCase):
         self.trigger(first)
         c.stopped(1, 'expired', first[0])
         self.finish(second)
+
+    def test_early_timeout_waits_for_nearest_deadline_without_resuming(self):
+        class Timeout:
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, exc_type, exc, tb):
+                return False
+
+        cases = [
+            ('equal_both', (102.0, 202.0), (102.0, 202.0), (102.0, 202.0),
+             port.TrafficLimit, 0.01, False, False),
+            ('monotonic_equal_wall_pause_first', (102.0, 202.0), (102.0, 201.995), (101.995, 201.995),
+             VpnError, 0.005, False, False),
+            ('wall_equal_monotonic_pause_first', (103.0, 202.0), (101.995, 202.0), (101.995, 201.995),
+             VpnError, 0.005, False, False),
+            ('wall_expires_before_monotonic', (103.0, 202.0), (102.5, 202.0), (102.0, 202.0),
+             port.TrafficLimit, 0.01, False, False),
+            ('monotonic_expires_before_wall', (102.0, 203.0), (102.0, 202.5), (102.0, 202.0),
+             port.TrafficLimit, 0.01, False, False),
+            ('stop_during_wait', (102.0, 202.0), (102.0, 202.0), (101.99, 201.99),
+             port.TrafficLimit, 0.01, True, False),
+            ('budget_during_wait', (102.0, 202.0), (102.0, 202.0), (101.99, 201.99),
+             port.TrafficLimit, 0.01, False, True),
+            ('pause_strictly_shorter_both', (103.0, 203.0), (102.0, 202.0), (101.99, 201.99),
+             VpnError, None, False, False),
+        ]
+
+        for name, lifetime, window, after, expected, expected_wait, stop_now, exhaust in cases:
+            with self.subTest(name=name):
+                spec = dict(token='a' * 43, port=0, seconds=2, max_bytes=16, resume_seconds=2)
+                p = port._Port(1, 'example.test', '198.51.100.1', spec)
+                p.route = object()
+                p.budget = Mock(exhausted=False)
+                p.budget.snapshot.return_value = {'used_bytes': 0}
+                p.deadline, p.wall = lifetime
+                p.pause_deadline, p.pause_wall = window
+                p.pause_reason = 'mobile_path_mismatch'
+                p.paused.set()
+                now = [101.99, 201.99]
+                waits = []
+                events = []
+
+                async def fake_sleep(_):
+                    raise TimeoutError
+
+                async def fake_wait_for(awaitable, timeout):
+                    awaitable.close()
+                    waits.append(timeout)
+                    now[0], now[1] = after
+                    if stop_now:
+                        p.stop.set()
+                        return True
+                    if exhaust:
+                        p.budget.exhausted = True
+                    raise TimeoutError
+
+                with (patch.object(port.time, 'monotonic', side_effect=lambda: now[0]),
+                      patch.object(port.time, 'time', side_effect=lambda: now[1]),
+                      patch.object(port.asyncio, 'timeout', return_value=Timeout()),
+                      patch.object(port.asyncio, 'sleep', fake_sleep),
+                      patch.object(port.asyncio, 'wait_for', fake_wait_for),
+                      patch.object(port, '_route', side_effect=AssertionError),
+                      patch.object(port, '_bound', side_effect=AssertionError)):
+                    with self.assertRaises(expected) as caught:
+                        asyncio.run(p.recover(lambda **event: events.append(event)))
+                if expected is VpnError:
+                    self.assertEqual(caught.exception.code, 'mobile_resume_timeout')
+                if expected_wait is None:
+                    self.assertEqual(waits, [])
+                else:
+                    self.assertEqual(len(waits), 1)
+                    self.assertAlmostEqual(waits[0], expected_wait, places=6)
+                self.assertTrue(p.paused.is_set())
+                self.assertEqual([event['state'] for event in events], ['paused'])
 
     @unittest.skipIf(sys.platform == 'win32', 'POSIX signals')
     def test_signal_while_paused_stops_both_ports(self):

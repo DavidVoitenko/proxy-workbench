@@ -515,6 +515,18 @@ class _Port:
         except TimeoutError:
             # When both timers fire in the same event-loop turn, the original
             # lifetime and traffic limit take precedence over a reconnect.
+            if self.deadline <= self.pause_deadline or self.wall <= self.pause_wall:
+                while True:
+                    self.require_active()
+                    monotonic, wall = time.monotonic(), time.time()
+                    wait = min(self.deadline - monotonic, self.wall - wall,
+                               self.pause_deadline - monotonic, self.pause_wall - wall)
+                    if wait <= 0:
+                        break
+                    try:
+                        await asyncio.wait_for(self.stop.wait(), wait)
+                    except TimeoutError:
+                        continue
             self.require_active()
             raise VpnError('mobile_resume_timeout') from None
 
