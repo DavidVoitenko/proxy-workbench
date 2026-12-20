@@ -35,8 +35,18 @@ class RefreshTests(unittest.TestCase):
         self.record(self.other)
 
     def record(self, item, status='passed', observation='passed', *, age=0):
-        self.now = time.time()
-        at = self.now - age
+        key = (item['id'], item['revision'])
+        last = self.__dict__.setdefault('_last_recorded_at', {})
+        previous = last.get(key)
+        now = time.time()
+        at = now - age
+        deadline = time.monotonic() + 1.0
+        while previous is not None and at <= previous and time.monotonic() < deadline:
+            time.sleep(0.001)
+            now = time.time()
+            at = now - age
+        self.now = now
+        last[key] = at
         conn = self.desk._db['session']
         with self.desk.lock, conn:
             self.assertTrue(personal_history.record(conn, item['id'], item['revision'],

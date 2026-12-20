@@ -28,13 +28,62 @@ class StreamRecovery(unittest.TestCase):
         self.app = self.fixture.app
         self.client = self.fixture.client
         self.live = self.app.live_state
+        self._slow_lock = threading.Lock()
+        self._slow_clients = set()
+        serve = self.live.serve
+
+        def bounded_stream(handler):
+            # Winsock can buffer an entire 4 MiB event even when the client
+            # never reads. Bound the server buffer before sending any bytes,
+            # and split slow-client writes into 16 KiB chunks so backpressure
+            # stalls instead of completing as one large loopback send.
+            handler.connection.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 4096)
+            with self._slow_lock:
+                slow = handler.client_address in self._slow_clients
+            if not slow:
+                return serve(handler)
+            write = handler.wfile.write
+            flush = handler.wfile.flush
+
+            def chunked_write(data):
+                if len(data) <= 16 * 1024:
+                    return write(data)
+                with memoryview(data) as view:
+                    for offset in range(0, len(view), 16 * 1024):
+                        write(view[offset:offset + 16 * 1024])
+                        flush()
+                    return len(view)
+
+            try:
+                with patch.object(handler.wfile, 'write', chunked_write):
+                    return serve(handler)
+            finally:
+                with self._slow_lock:
+                    self._slow_clients.discard(handler.client_address)
+
+        self.enterContext(patch.object(self.live, 'serve', bounded_stream))
 
     def stream(self, *, slow=False):
         conn = HTTPConnection('127.0.0.1', self.fixture.server.server_port, timeout=3)
         self.addCleanup(conn.close)
         if slow:
-            conn.connect()
-            conn.sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            addr = None
+            try:
+                sock.settimeout(conn.timeout)
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+                sock.bind(('127.0.0.1', 0))
+                addr = sock.getsockname()
+                with self._slow_lock:
+                    self._slow_clients.add(addr)
+                sock.connect((conn.host, conn.port))
+            except BaseException:
+                if addr is not None:
+                    with self._slow_lock:
+                        self._slow_clients.discard(addr)
+                sock.close()
+                raise
+            conn.sock = sock
         conn.request('GET', STREAM, headers={'X-Workbench-Token': self.app.token})
         reply = conn.getresponse()
         self.addCleanup(reply.close)
@@ -122,23 +171,23 @@ class StreamRecovery(unittest.TestCase):
             self.assertEqual(self.event(response), (poll.headers['etag'], poll.json()))
 
     def test_slow_tabs_time_out_while_the_remaining_tab_and_polls_stay_live(self):
-        with patch.object(gui_live, 'WRITE_TIMEOUT', .75), \
-                patch.object(self.app, 'state', return_value={'fixture': 'x' * (4 * 1024 * 1024)}):
-            slow = [self.stream(slow=True) for _ in range(gui_live.MAX_STREAMS - 1)]
-            for response in slow:
-                self.assertEqual(response.readline(), b'event: state\n')
-            self.assertEqual(self.live._readers, len(slow))
-        self.live.wake()
-        with closing(self.stream()) as active:
-            poll = self.client.get(STATE)
-            self.assertEqual(self.event(active), (poll.headers['etag'], poll.json()))
-            self.wait_readers(1)
-            self.app._gateway_notice('fixture', 9010)
-            changed = self.client.get(STATE, headers={'If-None-Match': poll.headers['etag']})
-            self.assertEqual(changed.status_code, 200)
-            self.assertEqual(self.event(active), (changed.headers['etag'], changed.json()))
-            with closing(self.stream()) as replacement:
-                self.assertEqual(self.event(replacement), (changed.headers['etag'], changed.json()))
+        with patch.object(gui_live, 'WRITE_TIMEOUT', .75):
+            with patch.object(self.app, 'state', return_value={'fixture': 'x' * (4 * 1024 * 1024)}):
+                slow = [self.stream(slow=True) for _ in range(gui_live.MAX_STREAMS - 1)]
+                for response in slow:
+                    self.assertEqual(response.readline(), b'event: state\n')
+                self.assertEqual(self.live._readers, len(slow))
+            self.live.wake()
+            with closing(self.stream()) as active:
+                poll = self.client.get(STATE)
+                self.assertEqual(self.event(active), (poll.headers['etag'], poll.json()))
+                self.wait_readers(1)
+                self.app._gateway_notice('fixture', 9010)
+                changed = self.client.get(STATE, headers={'If-None-Match': poll.headers['etag']})
+                self.assertEqual(changed.status_code, 200)
+                self.assertEqual(self.event(active), (changed.headers['etag'], changed.json()))
+                with closing(self.stream()) as replacement:
+                    self.assertEqual(self.event(replacement), (changed.headers['etag'], changed.json()))
 
     def test_shutdown_releases_a_blocked_writer_before_send_timeout(self):
         # A non-reading peer with a tiny receive window stalls a full frame.

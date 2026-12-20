@@ -127,11 +127,13 @@ class DirectFailureStage(direct._Private):
         stream = self.connect.return_value = httpcore.AsyncMockStream([])
         # Connection closed before a response. No timeout or HTTP code can be inferred.
         self.run_direct('headers', 'no_response')
-        limits = partial(diagnostics.ControlLimits, per_check_timeout_s=.25)
+        # Leave room for event-loop, client and DNS setup on loaded CI runners
+        # so the deadline cancels the stalled read instead of firing pre-stage.
+        limits = partial(diagnostics.ControlLimits, per_check_timeout_s=2.0)
         stream = self.connect.return_value = httpcore.AsyncMockStream([])
 
         async def stall(*args, **kwargs):
-            await asyncio.sleep(5)
+            await asyncio.sleep(10)
 
         with (patch.object(diagnostics, 'ControlLimits', limits),
               patch.object(stream, 'read', side_effect=stall) as read):

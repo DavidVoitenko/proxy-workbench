@@ -46,6 +46,10 @@ class SavedControls(cli._Digest):
             failure = status if status in ('timeout', 'certificate_verification') else None
             self.receipt(key, control._fact(self.identity, service, at, None if status == 'reserved' else at,
                                             status if type(status) is int else None, failure=failure))
+            # Advance past Windows' coarse time.time() tick so the next job cannot overlap this receipt.
+            deadline = time.monotonic() + .05
+            while time.time() <= at and time.monotonic() < deadline:
+                time.sleep(.001)
         return key
 
     def receipt(self, key, saved):

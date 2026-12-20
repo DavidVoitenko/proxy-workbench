@@ -68,8 +68,22 @@ class FirstFeedDeadline(unittest.TestCase):
         self.assertEqual(self.conn.execute('SELECT count(*) FROM observations').fetchone()[0], 0)
         self.assertEqual([r[0] for r in self.conn.execute('SELECT proxy FROM candidates')], [resume.A])
 
+    def expired_deadline_clock(self, step=0.001):
+        # Windows Python 3.11/3.12 time.monotonic() ticks at ~15.6 ms, so a 1 ns
+        # deadline can appear unexpired until the next tick; advance deterministically.
+        base = time.monotonic()
+        calls = 0
+
+        def clock():
+            nonlocal calls
+            calls += 1
+            return base + calls * step
+
+        return patch.object(time, 'monotonic', side_effect=clock)
+
     def test_expired_before_first_dispatch_never_starts_an_external_read(self):
-        progress = self.cli('--check-as-collected', '--deadline', '0.000000001')
+        with self.expired_deadline_clock():
+            progress = self.cli('--check-as-collected', '--deadline', '0.000000001')
         self.assertEqual((self.feeds, self.hits), ([], []))
         self.assertEqual(progress['stop_reason'], 'DEADLINE_EXCEEDED')
         self.assertEqual((progress['checked'], progress['pending']), (0, 0))
@@ -127,7 +141,7 @@ class FirstFeedDeadline(unittest.TestCase):
         self.assertEqual(progress['stop_reason'], 'DEADLINE_EXCEEDED')
 
     def test_no_judge_or_source_request_after_the_deadline(self):
-        with patch.object(engine, 'detect_own_ips', return_value=()) as judge:
+        with patch.object(engine, 'detect_own_ips', return_value=()) as judge, self.expired_deadline_clock():
             progress = self.cli('--deadline', '0.000000001', '--judge-url', 'https://judge.invalid/')
         judge.assert_not_awaited()
         self.assertEqual((self.feeds, self.hits), ([], []))
