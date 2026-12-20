@@ -36,18 +36,7 @@ class Passwall2(unittest.TestCase):
         self.source.chmod(0o600)
 
     def measure(self, delays, *, age=1, profile='a'):
-        now = time.time()
-        stamp = now - age
-        if age == 1:
-            previous = getattr(self, '_last_check', None)
-            if previous is not None and stamp <= previous:
-                stamp = previous + 0.001
-                deadline = time.monotonic() + 2.0
-                while stamp > now:
-                    self.assertLess(time.monotonic(), deadline, 'wall clock did not advance')
-                    time.sleep(0.001)
-                    now = time.time()
-            self._last_check = stamp
+        stamp = time.time() - age
         rows = [dict(profile_id=profile * 24, checked_at=stamp, status='passed', checks=5,
                      success_rate=1, avg_latency_ms=value) for value in delays]
         digest = hashlib.sha256(self.source.read_bytes()).hexdigest()
@@ -183,3 +172,32 @@ class Passwall2(unittest.TestCase):
         other.chmod(0o600)
         other.replace(self.out)
         self.cli('--refresh', error='refresh_conflict')
+
+    def test_snapshot_clock_tick_wait_windows_only(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from proxy_workbench import router_profile_home as home
+        from proxy_workbench.vpn_exits import VpnError
+
+        args = SimpleNamespace(target='passwall2', input_format='links', max_exits=1,
+                               max_bytes=4096, include_credentials=False)
+        raw = (self.links[0] + '\n').encode()
+        entries, trim = home.candidates(args, raw, measured=False)
+
+        def run(name, mtime, readings):
+            clock = Mock()
+            clock.time.side_effect = readings
+            with patch.object(home, 'os', SimpleNamespace(name=name)), patch.object(home, 'time', clock):
+                try:
+                    info = SimpleNamespace(st_mtime=mtime)
+                    return home.prepare(args, raw, info, entries, trim, None, None)
+                finally:
+                    self.assertEqual(clock.sleep.call_count, len(readings) - 1)
+                    if clock.sleep.called:
+                        self.assertLess(clock.sleep.call_args.args[0], .05)
+
+        self.assertEqual(run('nt', 100.016, [100.0, 100.033])[1]['exits'], 1)
+        for name, mtime, now in [('posix', 100.016, [100.0]), ('nt', 100.033, [100.0]),
+                                 ('nt', 100.016, [100.0, 100.015]), ('nt', 100.0, [100.0 + home.MAX_AGE])]:
+            with self.subTest(name=name, mtime=mtime), self.assertRaisesRegex(VpnError, '^snapshot_expired$'):
+                run(name, mtime, now)

@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import re
 import time
 
@@ -157,7 +158,14 @@ def prepare(args, raw, source_info, entries, trim, evidence, personal_results):
         raise VpnError('measurements_required')
     else:
         deadline = source_info.st_mtime + MAX_AGE
-        if not source_info.st_mtime <= time.time() < deadline:
+        now = time.time()
+        lead = source_info.st_mtime - now
+        # On Windows the filesystem may tick before the process wall clock.
+        # Wait at most once, then apply the original strict freshness bounds.
+        if os.name == 'nt' and 0 < lead <= 0.032:
+            time.sleep(lead + 0.017)
+            now = time.time()
+        if not source_info.st_mtime <= now < deadline:
             raise VpnError('snapshot_expired')
     if args.target == 'podkop':
         output, report = podkop(entries[order[0]], len(entries), args.max_bytes, args.include_credentials)
