@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Proxy Workbench Local Port",
   "short_name": "Workbench Port",
-  "version": "3.3.1.65535",
-  "version_name": "3.3.1",
+  "version": "3.3.2.65535",
+  "version_name": "3.3.2",
   "description": "Explicit one-button toggle for a configured local 127.0.0.1 Proxy Workbench group port.",
   "permissions": [
     "proxy",

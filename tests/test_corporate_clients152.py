@@ -103,7 +103,8 @@ class CorporateClients(tools.CorporateBundleTools):
                 origin = f'https://127.0.0.1:{server.server_port}'
                 argv = [arg.replace(self.url, origin) for arg in args]
                 server.paths.clear()
-                response = subprocess.run(tools.scoped_command(argv, env), cwd=self.bundle, env=env,
+                response = subprocess.run(tools.scoped_command(argv, env), cwd=self.bundle,
+                                          env=tools.scoped_env(argv, env),
                                           stdin=subprocess.DEVNULL,
                                           capture_output=True, timeout=20)
                 output = response.stdout + response.stderr

@@ -2,9 +2,11 @@
 
 <a id="ru"></a>
 
-[English](#en) · [Что уже доступно](manual.ru.md) · [Скачать](https://github.com/DavidVoitenko/proxy-workbench/blob/main/README.ru.md#скачать-331)
+[English](#en) · [Что уже доступно](manual.ru.md) · [Скачать](https://github.com/DavidVoitenko/proxy-workbench/blob/main/README.ru.md#скачать-332)
 
 ## Что планируем улучшить
+
+[Карта всех 196 пунктов](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [Требуют проверки](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) · [Начаты](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) · [Отложены](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=deferred) · [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
 | Направление | Что ещё предстоит сделать |
 | --- | --- |
@@ -30,7 +32,9 @@
 
 ## What we’re working on
 
-[Русский](#ru) · [Current features](manual.en.md) · [Download](https://github.com/DavidVoitenko/proxy-workbench#download-331)
+[Interactive tracker in Russian](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [Needs verification](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) · [In progress](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) · [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
+
+[Русский](#ru) · [Current features](manual.en.md) · [Download](https://github.com/DavidVoitenko/proxy-workbench#download-332)
 
 | Area | Next steps |
 | --- | --- |

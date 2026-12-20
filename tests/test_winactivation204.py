@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import struct
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -32,6 +33,9 @@ def image(machine=0x8664, flags=0x22, signature=b'PE\0\0', magic=0x20B):
     struct.pack_into('<H14xI48xH', raw, 88, magic, 4096, 3)
     struct.pack_into('<III12xI', raw, 340, 4096, 512, 512, 0x60000020)
     return bytes(raw)
+
+
+_WINDOWS_PRIVATE = unittest.skipIf(os.name == 'nt' and sys.version_info < (3, 13), 'private Windows mkdir required')
 
 
 class WindowsTunnelKit(unittest.TestCase):
@@ -102,6 +106,7 @@ class WindowsTunnelKit(unittest.TestCase):
         self.assertEqual(parsed['ok'], not refused)
         return parsed
 
+    @_WINDOWS_PRIVATE
     def test_exact_private_payload_checksums_and_non_overwrite(self):
         prepared = self.cli(service_sha256=sha(image()).upper())
         self.assertFalse(prepared['installed'] or prepared['executed'])
@@ -122,6 +127,7 @@ class WindowsTunnelKit(unittest.TestCase):
             for path in self.output.iterdir():
                 self.assertEqual(path.stat().st_mode & 0o777, 0o600)
 
+    @_WINDOWS_PRIVATE
     def test_ipv6_requires_separate_confirmations_for_prepare_and_verify(self):
         self.assertEqual(self.cli(ipv6=True, refused=True)['error'], 'invalid_default_tun')
         raw = (ROOT / 'native/windows-tun/testdata/ipv6.json').read_bytes()
@@ -149,8 +155,11 @@ class WindowsTunnelKit(unittest.TestCase):
 
     def test_guard_requires_explicit_consent_to_network_loss(self):
         self.assertEqual(self.cli(refused=True, guard=False)['error'], 'network_loss_confirmation_required')
+        if os.name == 'nt' and sys.version_info < (3, 13):
+            self.assertEqual(self.cli(refused=True)['error'], 'private_storage_unavailable')
         self.assertFalse(self.output.exists())
 
+    @_WINDOWS_PRIVATE
     def test_x64_baseline_must_match_archive_approval_and_guard(self):
         standard = json.loads(self.manifest.read_text())
         normal_zip = self.archive
@@ -180,6 +189,7 @@ class WindowsTunnelKit(unittest.TestCase):
         (self.output / 'mihomo.exe').write_bytes(image() + b'core')
         self.assertEqual(self.cli('verify', refused=True)['error'], 'binary_mismatch')
 
+    @_WINDOWS_PRIVATE
     def test_service_requires_approval_executable_entry_arch_and_name(self):
         self.cli(refused=True, confirm=False)
         self.cli(refused=True, service_sha256='0'*64)
@@ -191,6 +201,7 @@ class WindowsTunnelKit(unittest.TestCase):
                              'invalid_windows_executable')
         self.assertFalse(self.output.exists())
 
+    @_WINDOWS_PRIVATE
     def test_core_name_pins_single_member_and_pe(self):
         renamed = self.home / 'untrusted.zip'
         renamed.write_bytes(self.archive.read_bytes())
@@ -203,6 +214,7 @@ class WindowsTunnelKit(unittest.TestCase):
         self.assertEqual(self.cli(refused=True)['error'], 'invalid_windows_executable')
         self.assertFalse(self.output.exists() or (self.home / 'outside.exe').exists())
 
+    @_WINDOWS_PRIVATE
     def test_receipt_must_match_exact_canonical_windows_export(self):
         self.approval.write_bytes(b'a'*64 + b'\n')
         self.assertEqual(self.cli(refused=True)['error'], 'profile_mismatch')
@@ -212,6 +224,7 @@ class WindowsTunnelKit(unittest.TestCase):
         self.assertEqual(self.cli(refused=True)['error'], 'invalid_default_tun')
         self.assertFalse(self.output.exists())
 
+    @_WINDOWS_PRIVATE
     def test_recheck_external_approval_and_complete_unmodified_kit(self):
         self.cli()
         self.cli('verify', refused=True, approval=self.output / 'profile.sha256')

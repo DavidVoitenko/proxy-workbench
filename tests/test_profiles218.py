@@ -41,6 +41,9 @@ class Imports(unittest.TestCase):
         args.extend(['--check-client', 'hiddify', str(self.home / 'absent'), '0' * 64, '--confirm-client-check'])
         for flag in ('--confirm-running-exchange', '--confirm-loopback-check'):
             self.assertEqual(self.cli(*args, flag, error=True)['code'], 'hiddify_exchange_unsupported')
+        if os.name == 'nt' and sys.version_info < (3, 13):
+            self.assertEqual(self.cli(*args, error=True)['code'], 'private_storage_unavailable')
+            return
         self.source.write_bytes(b'socks5h://host.invalid:1080\n')
         node = vpn_exits.parse_exit('https://private-host.invalid:8443', source=vpn_exits.Source.OWNER_APPROVED)
         for kind, reason in [('links', 'remote_dns_marker_not_representable'),

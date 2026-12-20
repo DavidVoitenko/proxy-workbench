@@ -38,7 +38,16 @@ class Restart(unittest.TestCase):
         self.kernel = Mock()
         self.kernel.CreateEventW.return_value = 88
         self.kernel.GetFileType.return_value = 3
-        self.enterContext(patch.object(restart.c, 'WinDLL', create=True, return_value=self.kernel))
+        ctypes_module = restart.c
+
+        class _RestartCtypes:
+            def __init__(self, kernel):
+                self.WinDLL = Mock(return_value=kernel)
+
+            def __getattr__(self, name):
+                return getattr(ctypes_module, name)
+
+        self.enterContext(patch.object(restart, 'c', _RestartCtypes(self.kernel)))
         case.launch.side_effect = lambda package, *, watch: watch(99) or True
         self.enterContext(patch.object(restart, '_launcher', return_value=123))
         self.enterContext(patch.object(restart, 'desktop', case.desktop))
@@ -77,6 +86,9 @@ class Restart(unittest.TestCase):
             return result
 
     def test_exact_installed_app_and_verified_next_start(self):
+        import ctypes
+
+        self.assertIsNot(getattr(ctypes, 'WinDLL', None), restart.c.WinDLL)
         case = self.case
         self.install()
 

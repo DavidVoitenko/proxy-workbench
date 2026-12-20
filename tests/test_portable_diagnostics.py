@@ -228,6 +228,40 @@ class PortableInstallTests(unittest.TestCase):
         self.assertEqual(json.loads((target / bp.INSTALL_RECEIPT).read_text())['version'], '3.1.0')
         self.assertEqual(sorted(p.name for p in target.iterdir()), sorted(PROGRAM + list(bp.DATA_DIRS)))
 
+    def test_update_uses_lstat_identity_when_scandir_stat_omits_inode(self):
+        """Windows DirEntry.stat(follow_symlinks=False) returns st_dev=0 and st_ino=0."""
+        target = self.installed('3.0.0')
+        path, digest, _ = self.kit('3.1.0')
+        real_scandir = os.scandir
+
+        class _WindowsLikeEntry:
+            def __init__(self, entry):
+                self._entry = entry
+                self.name = entry.name
+                self.path = entry.path
+
+            def stat(self, *, follow_symlinks=True):
+                info = self._entry.stat(follow_symlinks=follow_symlinks)
+                fields = list(info)
+                fields[1] = 0  # st_ino
+                fields[2] = 0  # st_dev
+                return os.stat_result(fields)
+
+        class _ScandirContext:
+            def __init__(self, directory):
+                self._ctx = real_scandir(directory)
+
+            def __enter__(self):
+                return [_WindowsLikeEntry(entry) for entry in self._ctx.__enter__()]
+
+            def __exit__(self, *exc):
+                return self._ctx.__exit__(*exc)
+
+        with mock.patch.object(bp.os, 'scandir', _ScandirContext):
+            plan = bp.install_kit(path, target, sha256=digest, update=True)
+        self.assertEqual((plan['action'], plan['previous_version'], plan['version']), ('update', '3.0.0', '3.1.0'))
+        self.assertEqual((target / bp.GUI_EXE).read_bytes(), self.programs('3.1.0')[0])
+
     def test_update_keeps_a_deliberately_deleted_marker_deleted(self):
         target = self.installed('3.0.0')
         (target / MARKER).unlink()

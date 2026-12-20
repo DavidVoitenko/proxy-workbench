@@ -663,7 +663,8 @@ def _inspect_target(target, update):
         info = os.lstat(target)
         if _link_like(info) or not stat.S_ISDIR(info.st_mode):
             raise PortableError(f'{target} must be a folder, not a link or a file')
-        entries = sorted(os.scandir(target), key=lambda entry: entry.name)
+        with os.scandir(target) as scanned:
+            entries = sorted(scanned, key=lambda entry: entry.name)
     else:
         if not target.parent.is_dir():
             raise PortableError(f'the parent folder of {target} does not exist; name an explicit folder')
@@ -682,7 +683,9 @@ def _inspect_target(target, update):
             raise PortableError('interrupted install detected; preserve this folder and recover in a new one')
         if known.get(entry.name.casefold()) != entry.name:
             raise PortableError(f'unexpected entry {entry.name!r} in {target}; nothing was changed')
-        info = entry.stat(follow_symlinks=False)
+        # On Windows DirEntry.stat(follow_symlinks=False) uses WIN32_FIND_DATA,
+        # which reports st_dev == 0 and st_ino == 0 unlike os.lstat().
+        info = os.lstat(entry.path)
         if _link_like(info):
             raise PortableError(f'{entry.name} in {target} is a link; nothing was changed')
         if entry.name in DATA_DIRS:
@@ -796,7 +799,8 @@ def install_kit(path, target, *, sha256, update=False, expected=None, dry_run=Fa
             final = target / name
             if os.path.lexists(final):
                 info = os.lstat(final)
-                if (info.st_dev, info.st_ino) != state['files'].get(name) or not stat.S_ISREG(info.st_mode):
+                if ((info.st_dev, info.st_ino) != state['files'].get(name)
+                        or not stat.S_ISREG(info.st_mode) or _link_like(info)):
                     raise PortableError(f'{name} in {target} changed during the install')
                 backup = target / f'{STAGE_PREFIX}old-{os.urandom(6).hex()}-{name}'
                 os.rename(final, backup)

@@ -100,7 +100,8 @@ class LinuxDesktop(unittest.TestCase):
     def setUp(self):
         self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.folder = self.home / 'system-proxy'
-        self.enterContext(patch.dict(os.environ, {'HOME': str(self.home), 'XDG_CURRENT_DESKTOP': 'ubuntu:GNOME',
+        self.enterContext(patch.dict(os.environ, {'HOME': str(self.home), 'USERPROFILE': str(self.home),
+                                                  'XDG_CURRENT_DESKTOP': 'ubuntu:GNOME',
                                                   'DBUS_SESSION_BUS_ADDRESS': 'unix:path=/run/user/1234/bus'},
                                      clear=True))
         for module in (gnome, runtime, watch):
@@ -110,7 +111,7 @@ class LinuxDesktop(unittest.TestCase):
         self.ids = SimpleNamespace(environ=os.environ, getuid=lambda: 1234, geteuid=lambda: 1234,
                                    getgid=lambda: 10, getegid=lambda: 10)
         self.enterContext(patch.object(gnome, 'os', self.ids))
-        self.enterContext(patch.object(runtime, 'os', SimpleNamespace(environ=os.environ, name='posix',
+        self.enterContext(patch.object(runtime, 'os', SimpleNamespace(environ=os.environ, name=os.name,
                                                                     getuid=getattr(os, 'getuid', None), geteuid=lambda: 1234)))
         self.enterContext(patch.object(runtime, 'default_dir', return_value=self.folder))
         self.initial = {'http.host': 'office.invalid', 'http.port': 8080, 'ignore-hosts': ['keep.invalid']}
@@ -265,7 +266,7 @@ class LinuxDesktop(unittest.TestCase):
         self.enterContext(patch.object(watch, 'os', SimpleNamespace(name='posix', geteuid=lambda: 1234,
                                                                    write=lambda fd, data: len(data),
                                                                    read=lambda fd, count: b'')))
-        with patch.dict(os.environ, HOME=str(self.home / 'other')):
+        with patch.dict(os.environ, HOME=str(self.home / 'other'), USERPROFILE=str(self.home / 'other')):
             self.assertEqual(watch.main(), 1)
         self.assertTrue(self.switch.journal.exists())
         self.assertFalse(self.store.commits)

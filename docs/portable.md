@@ -905,6 +905,9 @@ python3 "Proxy Workbench/packaging/linux_portable.py" home-metrics --data "Proxy
 
 ## Windows portable kit
 
+In 3.3.2, updating an existing folder on Windows compares each file’s identity at review time and again before replacement. If a file changed or became a link, the update stops. Review the folder before trying again.
+
+
 The portable kit is a ZIP for Windows that needs no installer and no administrator rights. Unpack it to a USB stick or any writable folder. The program keeps its data, cache and logs in that folder.
 
 ### Windows architecture and core selection

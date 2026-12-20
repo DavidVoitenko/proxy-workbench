@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Какие функции Proxy Workbench уже проверены, что можно попробовать сейчас и что осталось сделать. Статус каждого из 196 предложений, включая VPN.">
+  <title>Карта возможностей · Proxy Workbench</title>
+  <link rel="stylesheet" href="roadmap.css">
+  <script defer src="roadmap-data.js"></script>
+  <script defer src="roadmap.js"></script>
+</head>
+<body id="top">
+  <a class="skip" href="#items">К списку функций</a>
+  <header><div class="wrap bar">
+    <a class="brand" href="index.html"><span aria-hidden="true">PW</span> Proxy Workbench</a>
+    <nav aria-label="Основное меню"><a href="manual.ru.html">Руководство</a><a href="next.html#ru">Планы</a><a href="https://github.com/DavidVoitenko/proxy-workbench/releases/latest">Скачать ↗</a></nav>
+  </div></header>
+  <main class="wrap">
+    <div class="intro">
+      <div><p class="eyebrow">Proxy Workbench · 3.3.2</p><h1>Карта возможностей</h1>
+        <p>Выберите раздел или статус. Откройте пункт, чтобы узнать, что проверили и что ещё предстоит сделать.</p>
+      </div>
+      <a class="plan" href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/implementation.ru.md">Отчёты о проверках ↗</a>
+    </div>
+    <noscript>Для поиска нужен JavaScript. <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/implementation.ru.md">Открыть таблицы без JavaScript</a>.</noscript>
+    <section class="summary" aria-label="Готовность выбранного раздела">
+      <div class="labels"><h2 id="scope">Все возможности</h2><strong id="fraction"></strong></div>
+      <div id="stripe" aria-hidden="true"></div>
+      <div id="statuses" aria-label="Фильтр по статусу" role="group"></div>
+      <p class="legend" id="meaning"></p>
+    </section>
+    <div class="layout">
+      <aside>
+        <h2>Разделы</h2>
+        <div id="lists" role="group" aria-label="Исходный список"></div>
+        <h2>По темам</h2>
+        <div id="topics" role="group" aria-label="Тема"></div>
+        <a class="vpn" href="vpn-preview.ru.html">Как настроить VPN ↗</a>
+      </aside>
+      <section id="items" tabindex="-1" aria-label="Возможности">
+        <div class="tools">
+          <label class="search"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+          <input type="search" id="search" placeholder="Поиск по названию или номеру" aria-label="Поиск по названию, описанию или номеру" maxlength="160" autocomplete="off"></label>
+          <button type="button" class="reset" id="clear">Сбросить</button>
+        </div>
+        <div class="result-head">
+          <h2 id="found" aria-live="polite"></h2>
+          <button id="copy" type="button">Скопировать ссылку</button>
+        </div>
+        <div id="filters"></div>
+        <div id="copied" role="status"></div>
+        <div id="rows"></div>
+      </section>
+    </div>
+  </main>
+  <footer class="wrap"><span>Каждое предложение учтено один раз в своём списке. Проверка относится к указанной среде.</span><a href="#top">Наверх ↑</a></footer>
+</body>
+</html>

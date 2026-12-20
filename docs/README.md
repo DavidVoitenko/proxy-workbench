@@ -4,18 +4,34 @@
 
 [English user guide](guide.md) · [Руководство на русском](guide.ru.md) · [Release history](../CHANGELOG.md)
 
-Development status (in Russian): [Приёмка 100 требований](acceptance-100.ru.md) · [Новые действия в исходниках](integrated-workflows.ru.md)
+**[Карта всех возможностей](https://davidvoitenko.github.io/proxy-workbench/roadmap.html)** · [VPN и устройства](vpn-preview.ru.md) · [Что осталось проверить](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) · [Начатые функции](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial)
 
-[Proxy Workbench 3.3.1](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.1) · [Roadmap](next.md#en) · [Будущие обновления](next.md#ru) · [Состояние всех требований](implementation.ru.md)
+[Proxy Workbench 3.3.2](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.2) · [Roadmap](next.md#en) · [Будущие обновления](next.md#ru) · [Состояние всех требований](implementation.ru.md)
 
 Native clients, optional dependencies and system services have separate installation guides.
 
-**The 3.3.1 installers have no publisher signature.** [Check SHA-256](download-warnings.md#if-your-system-warns-about-a-download) before opening a file. Back up your workspace before installing.
+**The 3.3.2 installers have no publisher signature.** [Check SHA-256](download-warnings.md#if-your-system-warns-about-a-download) before opening a file. Back up your workspace before installing.
 
-- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-macos-x86_64.zip)
-- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-3.3.1-windows-x64-portable.zip)
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy_workbench-3.3.1-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/proxy-workbench-v3.3.1.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.1/SHA256SUMS)
+- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-x86_64.zip)
+- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-windows-x64-portable.zip)
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy_workbench-3.3.2-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-v3.3.2.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/SHA256SUMS)
+
+## Начните с задачи · Start here
+
+| Задача · Task | Руководства · Guides |
+| --- | --- |
+| Первый запуск · First check | [Русский](manual.ru.md#check) · [English](manual.en.md#check) |
+| Свои списки · Private lists | [Импорт](personal.ru.md) · [My proxies](personal.md) |
+| Шлюз · Gateway | [Настройка](manual.ru.md#gateway) · [Group ports](group-ports.md) |
+| VPN и устройства · VPN and devices | [Подключение](vpn-preview.ru.md) · [Device profiles](vpn-devices.md) · [Android](personal-vpn-android.md) |
+| Провайдеры · Providers | [Accounts](provider-adapters.md) · [Compare costs](provider-trial-ui.md) |
+| Экспорт · Export | [Выгрузка](manual.ru.md#export) · [Templates](export-templates.md) |
+| Автоматизация · Automation | [API](api.md) · [Docker](docker.md) · [Python](clients.md) |
+| Восстановление · Recovery | [База данных](storage.md) · [Backups](workspace-transfer.md) |
+
+<details markdown="1">
+<summary>Все технические инструкции · Full technical reference</summary>
 
 | Task | Guide |
 | --- | --- |
@@ -222,7 +238,7 @@ Native clients, optional dependencies and system services have separate installa
 | Connect IPRoyal | [Residential API](iproyal.md#connect-iproyal-residential-by-api) · [Datacenter export](iproyal.md#connect-a-local-export) |
 | Resume and diagnose | [Next service on a node](personal-nodes.md#resume-at-the-next-service) · [DNS and HTTPS evidence](target-health.md#compare-a-job-with-saved-dns-replies) · [Two IPv6 runs](personal-history.md#download-rows-confirmed-in-the-last-two-runs) · [HTTP judge results](proxybroker.md#filter-by-saved-http-level) |
 | Choose local settings | [Android apps](personal-vpn-android.md#choose-apps-for-one-session) · [Country mirror order](region-presets.md#compare-and-replace-mirrors-in-desktop) · [Prepare downloads](asset-catalog.md#prepare-updates-in-desktop) |
-| Upgrade to 3.3.1 | [Install 3.3.1](manual.en.md#install) · [Resume a provider list](provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) · [Compare exchanges](owner-fetch.md#inspect-saved-exchanges-in-desktop) · [Telegram export](telegram-profile.md#add-mtproto-to-the-desktop-page) |
+| Upgrade to 3.3.2 | [Install 3.3.2](manual.en.md#install) · [Resume a provider list](provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) · [Compare exchanges](owner-fetch.md#inspect-saved-exchanges-in-desktop) · [Telegram export](telegram-profile.md#add-mtproto-to-the-desktop-page) |
 | Update personal VPN clients | [Import sing-box](personal-nodes.md#import-a-sing-box-json-list) · [Reissue selected profiles](device-bundle.md#reissue-different-selections-after-an-update) · [Switch Android servers](personal-vpn-android.md#switch-servers-without-disconnecting) |
 | Check a private Desktop build | [Verify both publisher fingerprints](asset-catalog.md#verify-the-publishers-in-a-desktop-build) |
 | Require a running VPN for updates | [Bind to the existing personal tunnel](asset-catalog.md#require-an-existing-personal-tunnel-for-the-last-mirror) |
@@ -580,3 +596,5 @@ See [release 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/ta
 - **Unexpected bandwidth.** The transfer test is optional. Its byte limit applies to each qualifying address per pass. The gateway reports relayed bytes, excluding transport overhead. The provider may bill a different amount.
 - **Missing provider rows.** Verify the storage choice and unlock the encrypted file. The provider panel shows the last successful synchronization and whether hourly refresh is enabled. A manual entry with the same address and login takes precedence.
 - **Login refused.** Stop a running private gateway before changing that login. For provider-managed entries, update the provider list or disconnect the account to keep a manually managed copy.
+
+</details>

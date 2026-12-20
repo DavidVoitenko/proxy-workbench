@@ -4,6 +4,41 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+## [3.3.2] — 2026-12-20
+
+## Карта возможностей и обновление Windows
+
+[Открыть карту 196 пунктов](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel) · [Планы](https://davidvoitenko.github.io/proxy-workbench/next.html#ru)
+
+Выберите тему или статус, чтобы увидеть готовые функции, начатые работы и то, что ещё нужно проверить. У каждого пункта есть прямая ссылка. Для VPN есть отдельный раздел из 31 пункта с результатами проверок на разных устройствах.
+
+В переносимой версии Windows исправлена проверка файлов при обновлении папки. Программа останавливает замену, если файл изменился после проверки.
+
+## Скачать · Downloads
+
+На Windows ARM64 значок в трее может не появиться при входе. Используйте обычный запуск приложения.
+
+Перед обновлением сделайте резервную копию. Сборки для Windows и Mac без подписи издателя. [Сверьте SHA-256 перед запуском](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.2/docs/download-warnings.md).
+
+On Windows ARM64 the tray icon may be missing at login. Launch the app directly. Back up your workspace before updating. The desktop builds have no publisher signature. [Check SHA-256 before opening a download](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.2/docs/download-warnings.md#if-your-system-warns-about-a-download).
+
+| Система · System | Файл · File |
+| --- | --- |
+| Windows x64 | [Установщик · Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-windows-x64-portable.zip) |
+| Mac · Apple Silicon | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-arm64.zip) |
+| Mac · Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-x86_64.zip) |
+| Linux · Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy_workbench-3.3.2-py3-none-any.whl) |
+
+[Исходный код · Source](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-v3.3.2.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/SHA256SUMS)
+
+## Feature map and Windows portable updates
+
+The [interactive map in Russian](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) covers all 196 requests. Filter by topic and status or open the [31 VPN features](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel). Updates to a Windows portable folder now compare the original files again before replacement.
+
+[User guide](https://davidvoitenko.github.io/proxy-workbench/manual.en.html) · [Руководство](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html) · [Roadmap](https://davidvoitenko.github.io/proxy-workbench/next.html#en)
+
+<!-- end release notes -->
+
 ## [3.3.1] — 2026-12-20
 
 ## Один список прокси для нескольких сайтов

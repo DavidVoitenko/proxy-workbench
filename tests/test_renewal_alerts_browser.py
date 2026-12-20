@@ -23,10 +23,12 @@ def add_batch(desk):
     items = desk.handle('list', {})['items']
     conn = desk._db['session']
     with desk.lock, conn:
+        base = time.time() - 10
+        conn.execute('UPDATE accesses SET created_at=?', (base,))
         for index,row in enumerate(items):
             events = ('proxy_error','proxy_error') if index<6 else ('passed',)
-            for status in events:
-                now = time.time()
+            for step,status in enumerate(events,1):
+                now = base + step
                 if not personal_history.record(conn,row['id'],1,'https://owner.invalid',status,4,now):
                     raise AssertionError('history was not recorded')
                 conn.execute('UPDATE personal SET checked_at=?,status=? WHERE id=?',(now,status,row['id']))
