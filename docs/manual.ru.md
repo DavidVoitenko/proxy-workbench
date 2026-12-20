@@ -959,7 +959,7 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 Для [получения прогресса](api.md#read-progress-and-decide-what-to-do-next) добавьте `?progress=true`. MCP может [сохранить заданное число адресов](mcp-status.md#export-an-exact-count-without-showing-addresses-to-the-client) из разрешённой личной очереди. В LXC [проверьте, какая версия запустилась](proxmox.md#как-проверить-результат-обновления).
 
-[Узел Private Find в n8n](n8n.md#find-approved-endpoints-by-country) учитывает разную точность часов приложения и API. Просроченные результаты по-прежнему отклоняются.
+[Установите четыре узла для собственной копии n8n](n8n.md#install-the-community-nodes) через npm или из локального архива. [Узел Private Find в n8n](n8n.md#find-approved-endpoints-by-country) учитывает разную точность часов приложения и API. Просроченные результаты по-прежнему отклоняются.
 
 [Посмотрите страну выхода на момент проверки](api.md#recorded-exit-geography). Доступны [совместное чтение очередей поиска](api.md#continue-a-private-search-after-a-short-queue) и [отдельные правила для каждого HTTPS-сервиса в задании MCP](mcp-status.md#require-the-owners-local-robotstxt-rules).
 

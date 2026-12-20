@@ -961,7 +961,7 @@ For repeat [private searches](quick-find.md#поиск-через-локальн
 
 [Read progress](api.md#read-progress-and-decide-what-to-do-next) with `?progress=true`. MCP can [save an exact count](mcp-status.md#export-an-exact-count-without-showing-addresses-to-the-client) from an approved private job. For a service in LXC, [check which version actually started](proxmox.md#как-проверить-результат-обновления).
 
-The [n8n Private Find node](n8n.md#find-approved-endpoints-by-country) handles API timestamps between two clock ticks. Expired results still fail validation.
+[Install the four nodes for self-hosted n8n](n8n.md#install-the-community-nodes) with npm or a local archive. The [n8n Private Find node](n8n.md#find-approved-endpoints-by-country) handles API timestamps between two clock ticks. Expired results still fail validation.
 
 [View the country recorded at check time](api.md#recorded-exit-geography). [Read several private queues together](api.md#continue-a-private-search-after-a-short-queue) and [authorize each HTTPS origin in an MCP run](mcp-status.md#require-the-owners-local-robotstxt-rules).
 
