@@ -1,10 +1,10 @@
 {
-  "description": "Check HTTP and SOCKS proxies against your own services. Import lists, confirm matches, track reliability and stream results from a local API. Desktop apps for macOS and Windows, plus a Python CLI and Docker.",
+  "description": "Which proxies actually work on your site? Test HTTP and SOCKS lists locally, see why requests fail, and export the matches. Desktop, CLI, Docker and Android VPN.",
   "homepage_from_pages": true,
   "has_discussions": true,
   "has_issues": true,
   "has_wiki": false,
   "has_projects": false,
-  "topics": ["proxy", "proxy-checker", "proxy-list", "free-proxy", "http-proxy", "socks4", "socks5", "rotating-proxy", "proxy-gateway", "proxy-api", "desktop-app", "macos", "windows", "anonymity", "web-scraping", "dnsbl", "geoip", "python", "self-hosted", "docker"],
+  "topics": ["proxy", "proxy-checker", "proxy-list", "free-proxy", "http-proxy", "socks4", "socks5", "rotating-proxy", "proxy-gateway", "proxy-api", "desktop-app", "macos", "windows", "vpn", "android", "dnsbl", "geoip", "python", "self-hosted", "docker"],
   "pages": {"branch": "main", "path": "/docs"}
 }

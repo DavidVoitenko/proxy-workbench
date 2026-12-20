@@ -76,6 +76,14 @@ every five seconds) tries again. The same check detects a missing icon even
 when Explorer sends no restart notification and the gateway stays idle.
 Recovery leaves the gateway and existing connections alone.
 
+If Explorer still refuses the icon after startup, Desktop keeps retrying
+and opens a minimized control window. Use **Alt+Tab** to reach it. You
+can open the interface, start or pause the local gateway, change the
+login setting or quit. The window closes when the tray icon returns.
+On Windows 11 ARM64 the notification area can reject even a Windows
+system icon. In this case the tray remains unconfirmed in the status
+report and the control window is listed separately.
+
 Check `--status` for the Explorer diagnostic. **Help** refreshes the message
 every five seconds and keeps unsaved checkbox changes. You can also click
 **Apply** in **Help → The background layer** to retry. Turning off the tray
@@ -151,8 +159,8 @@ It does not restart Explorer or verify the Windows notification area visually.
 
 ### Windows graphical acceptance
 
-On a disposable Windows account with the tray extra installed, run either
-command from the checkout root. Both checks run without pointer input or
+On a disposable Windows account with the tray extra installed, run the
+commands from the checkout root. The checks run without pointer input or
 manual confirmation. The default timeout is 120 seconds per launch.
 Use `--timeout SECONDS` to change it.
 
@@ -161,10 +169,21 @@ Use `--timeout SECONDS` to change it.
 | `python packaging/verify_tray_windows.py` | `WINDOWS_TRAY_PASS` with an interactive Explorer desktop |
 | `python packaging/verify_tray_windows.py --simulate-shell` | `WINDOWS_TRAY_SIMULATED_SHELL_PASS` with a private notification area |
 
+On a desktop that rejects even a separate system icon,
+`python packaging/verify_tray_windows.py --status-window` exercises the
+real window, its buttons, local gateway and shutdown for both login
+settings. It requires the tray to report an Explorer failure. Its marker
+is `WINDOWS_STATUS_WINDOW_PASS`. It cannot verify tray registration.
+
 The Windows runtime CI job runs the second command on both x64 and ARM64
 hosts, even in a service session. It also runs the first check when Explorer
-is present. Without Explorer, the first command fails and the CI runtime
-report leaves real shell registration unverified.
+is present. On ARM64 the real check always runs on an interactive desktop.
+If Desktop reports a missing icon at first login, the runtime verifies that
+Explorer also rejects an independent Windows system icon with 0x80004005.
+Only then does it require the native window test and a second independent
+icon refusal. CI explicitly reports the tray as unverified. A missing
+desktop, an unexpected failure or a missing control fails that job.
+Use `--require-tray` to require Explorer registration in every case.
 
 Each launch gets a temporary profile. The check saves the tray and login
 preferences with the gateway off, then repeats with the gateway on in a

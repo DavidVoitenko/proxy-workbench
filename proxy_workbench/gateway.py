@@ -562,6 +562,9 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin):
         # client handler tasks.  Track the latter so Background.close() can
         # cancel and await them before the helper loop is stopped.
         self.tasks = set()
+        # Bounded separately from accepted clients so shutdown can cancel
+        # in-flight 503 drains immediately instead of waiting on their read.
+        self._rejecting = set()
         self.connections = {}
         self.streams = {}
         self._live = {}
@@ -944,8 +947,14 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin):
         refresher, self.refresher = self.refresher, None
         if refresher is not None and not refresher.done():
             refresher.cancel()
+        rejecting = [task for task in self._rejecting if not task.done()]
+        for task in rejecting:
+            task.cancel()
+        if refresher is not None and not refresher.done():
             with contextlib.suppress(asyncio.CancelledError):
                 await refresher
+        if rejecting:
+            await asyncio.gather(*rejecting, return_exceptions=True)
         grace = self.drain_timeout if grace is None else grace
         loop = asyncio.get_running_loop()
         deadline = loop.time() + max(0.0, grace)
@@ -1121,6 +1130,9 @@ async def start(data, host=DEFAULT_HOST, port=DEFAULT_PORT, token=None, filters=
 class Background:
     """The gateway on its own event loop thread, for the GUI."""
 
+    def _new_loop(self):
+        return asyncio.new_event_loop()
+
     def _listen(self, data, **options):
         return start(data, **options)
 
@@ -1128,7 +1140,7 @@ class Background:
         bind = resolve_bind(host, port, options.pop('lan', None), options.pop('bind', None),
                             options.pop('interface', None))
         self.bind = bind
-        self.loop = asyncio.new_event_loop()
+        self.loop = self._new_loop()
         try:
             self.server = self.loop.run_until_complete(self._listen(data, bind=bind, token=token, **options))
         except BaseException:
@@ -1168,10 +1180,11 @@ class Background:
         if threading.current_thread() is self.thread:
             raise RuntimeError('use Gateway methods on the listener loop')
         deadline = time.monotonic() + LIVE_CONTROL_TIMEOUT
+        cancelled = threading.Event()
 
         async def run():
             # A stalled loop must never act on an already expired close request.
-            if time.monotonic() >= deadline:
+            if cancelled.is_set() or time.monotonic() >= deadline:
                 raise TimeoutError
             if self.gateway.shutting_down:
                 return default
@@ -1194,6 +1207,7 @@ class Background:
         try:
             return pending.result(max(0, deadline - time.monotonic()))
         except TimeoutError:
+            cancelled.set()
             pending.cancel()
             raise
 

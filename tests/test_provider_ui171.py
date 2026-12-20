@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from io import StringIO
 import json
 import os
+import socket
 from pathlib import Path
 import tempfile
 import time
@@ -13,7 +14,7 @@ from unittest.mock import patch
 
 import httpx
 
-from proxy_workbench import provider_replacement, personal_history, secrets
+from proxy_workbench import gui_http, provider_replacement, personal_history, secrets
 from tests import test_provider_sync as fixture, web_support
 from tests.offline_guard import offline_network
 
@@ -47,6 +48,25 @@ def seed(case):
                 period_end=str(day + timedelta(days=3)))
 
 
+class RefusedBodyTests(unittest.TestCase):
+    def test_refusal_shuts_down_writes_first_and_bounds_volume_and_time(self):
+        from unittest.mock import Mock, call
+
+        connection = Mock()
+        connection.recv.side_effect = lambda size: b'x' * size
+        with patch.object(gui_http.time, 'monotonic', return_value=1.0):
+            gui_http._finish_refusal(connection)
+        self.assertEqual(connection.method_calls[0], call.shutdown(socket.SHUT_WR))
+        self.assertEqual(connection.recv.call_count, 16)
+        self.assertEqual(connection.recv.call_args, call(16384))
+
+        connection.reset_mock()
+        with patch.object(gui_http.time, 'monotonic', side_effect=[1.0, 1.1, 1.3]):
+            gui_http._finish_refusal(connection)
+        connection.recv.assert_called_once_with(16384)
+        self.assertAlmostEqual(connection.settimeout.call_args.args[0], .1)
+
+
 class ProviderUI(unittest.TestCase):
     def setUp(self):
         guard = self.enterContext(offline_network())
@@ -77,7 +97,10 @@ class ProviderUI(unittest.TestCase):
         self.assertEqual(self.client.post(ROUTE + '?file=private', json=self.preview).status_code, 400)
         headers = {'Content-Type':'application/json'}
         self.assertEqual(self.client.post(ROUTE, content=b'{"action":1,"action":2}', headers=headers).status_code, 400)
-        self.assertEqual(self.client.post(ROUTE, content=b' ' * 131073, headers=headers).status_code, 413)
+        refused = self.client.post(ROUTE, content=b' ' * 131073, headers=headers)
+        self.assertEqual(refused.status_code, 413)
+        self.assertEqual(refused.headers['connection'], 'close')
+        self.assertEqual(refused.json()['code'], 'invalid_request')
         for changes in (dict(path=str(self.home)), dict(action='apply'), dict(confirm=True), dict(file='a')):
             self.post(dict(self.preview, **changes), 'invalid_request')
         for policy in ('/private', dict(self.policy, address='11.22.33.1'), dict(self.policy, prior_used=True),

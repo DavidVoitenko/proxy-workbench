@@ -6,6 +6,7 @@ import ctypes as c
 from ctypes import wintypes as w
 import hashlib
 import json
+import ntpath
 import secrets
 
 from . import backup_guard, private_storage_windows
@@ -29,10 +30,56 @@ def _storage():
         raise VpnError('ssh_storage') from None
 
 
+class _IoResult(c.Union):
+    _fields_ = [('status', c.c_int32), ('pointer', c.c_void_p)]
+
+
+class _IoStatus(c.Structure):
+    """IO_STATUS_BLOCK."""
+    _anonymous_ = ('result',)
+    _fields_ = [('result', _IoResult), ('information', c.c_size_t)]
+
+
 class _Rename(c.Structure):
     """FILE_RENAME_INFO, with a variable-length UTF-16 destination."""
     _fields_ = [('replace', c.c_uint32), ('root', w.HANDLE),
                 ('length', c.c_uint32), ('name', c.c_uint16)]
+
+
+def _nt_rename(set_info):
+    """Resolve NtSetInformationFile before creating a staging handle."""
+    ntdll = c.WinDLL('ntdll.dll', winmode=0x800)
+    nt_set_info = ntdll.NtSetInformationFile
+    nt_set_info.argtypes = [w.HANDLE, c.POINTER(_IoStatus), c.c_void_p, w.ULONG, w.ULONG]
+    nt_set_info.restype = c.c_int32
+
+    def commit(handle, leaf, *, replace, prepare, check, error):
+        discard = True
+        try:
+            prepare(handle)
+            target = leaf.encode('utf-16-le')
+            size = max(_Rename.name.offset + len(target) + 2, c.sizeof(_Rename))
+            buffer = c.create_string_buffer(size)
+            rename = _Rename.from_buffer(buffer)
+            rename.replace = replace
+            rename.root = None
+            rename.length = len(target)
+            c.memmove(c.addressof(rename) + _Rename.name.offset, target, len(target))
+            io_status = _IoStatus()
+            check()
+            # FileRenameInformation with a leaf name renames the verified handle
+            # inside the pinned folder without reopening the parent. An interrupt
+            # after success must never delete the published file.
+            discard = False
+            if nt_set_info(handle, c.byref(io_status), c.byref(rename), size, 10) or io_status.status:
+                discard = True
+                raise error
+        finally:
+            if discard:
+                delete = w.BOOL(True)
+                set_info(handle, 4, c.byref(delete), c.sizeof(delete))
+
+    return commit
 
 
 class WindowsJournal(Journal):
@@ -129,29 +176,20 @@ class WindowsJournal(Journal):
         content = json.dumps(state, sort_keys=True).encode()
         stage = self.path.with_name('.ssh-host-' + secrets.token_hex(16) + '.tmp')
         with _storage(), ExitStack() as stack:
+            leaf = self.path.name
+            _require(leaf and leaf not in ('.', '..') and ntpath.basename(leaf) == leaf
+                     and not any(char in leaf for char in '\\/:'), 'unsafe_path')
             # Resolve the rename and discard API before creating a sibling.
-            set_info = self.kernel.SetFileInformationByHandle
-            handle = self._create(stack, stage, lock=False)
-            discard = True
-            try:
-                _require(not self._file(handle).size_low, 'ssh_storage')
+            rename = _nt_rename(self.kernel.SetFileInformationByHandle)
+
+            def prepare(staged):
+                _require(not self._file(staged).size_low, 'ssh_storage')
                 count = w.DWORD()
-                _require(self.kernel.WriteFile(handle, content, len(content), c.byref(count), None)
-                         and count.value == len(content) and self.kernel.FlushFileBuffers(handle)
-                         and self.kernel.SetFilePointerEx(handle, c.c_int64(0), None, 0)
-                         and self._bytes(handle)[1] == content, 'ssh_storage')
-                target = str(self.path).encode('utf-16-le')
-                rename = _Rename(replace=self.stamp is not None, length=len(target))
-                c.resize(rename, c.sizeof(_Rename) + len(target))
-                c.memmove(c.addressof(rename) + _Rename.name.offset, target, len(target))
-                self.check()
-                # Rename the still-exclusive verified handle on the same volume.
-                # An interrupt after success must never delete the live journal.
-                discard = False
-                if not set_info(handle, 3, c.byref(rename), c.sizeof(rename)):
-                    discard = True
-                    raise VpnError('ssh_storage')
-            finally:
-                if discard:
-                    delete = w.BOOL(True)
-                    set_info(handle, 4, c.byref(delete), c.sizeof(delete))
+                _require(self.kernel.WriteFile(staged, content, len(content), c.byref(count), None)
+                         and count.value == len(content) and self.kernel.FlushFileBuffers(staged)
+                         and self.kernel.SetFilePointerEx(staged, c.c_int64(0), None, 0)
+                         and self._bytes(staged)[1] == content, 'ssh_storage')
+
+            handle = self._create(stack, stage, lock=False)
+            rename(handle, leaf, replace=self.stamp is not None, prepare=prepare,
+                   check=self.check, error=VpnError('ssh_storage'))

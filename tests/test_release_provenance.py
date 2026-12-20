@@ -11,7 +11,7 @@ class ProvenanceTests(unittest.TestCase):
     def test_release_attests_the_exact_upload_lists_after_checksums(self):
         jobs = dict(re.findall(r'^  ([a-z-]+):\n(.*?)(?=^  [a-z-]+:\n|\Z)', RELEASE.split('jobs:\n', 1)[1],
                                re.M | re.S))
-        for name in ('source-archive', 'python-package', 'windows-desktop', 'macos-desktop'):
+        for name in ('source-archive', 'python-package', 'windows-desktop', 'macos-desktop', 'android-apk'):
             with self.subTest(job=name):
                 job = jobs[name]
                 self.assertRegex(job, r'uses: actions/attest@[a-f0-9]{40}\b')
@@ -35,7 +35,7 @@ class ProvenanceTests(unittest.TestCase):
     def test_unsigned_release_still_requires_all_packages_and_attested_checksums(self):
         join = RELEASE.split('\n  python-package-and-desktop-release:\n', 1)[1].split('\n  release-checksums:', 1)[0]
         self.assertIn('!cancelled()', join)
-        for job in ('source-archive', 'python-package', 'windows-desktop', 'macos-desktop'):
+        for job in ('source-archive', 'python-package', 'windows-desktop', 'macos-desktop', 'android-apk'):
             self.assertIn(f"needs.{job}.result == 'success'", join)
         verify = join.split('      - name: Confirm the published tag', 1)[1]
         self.assertNotIn('if:', verify)

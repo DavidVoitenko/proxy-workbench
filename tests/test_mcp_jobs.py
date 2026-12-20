@@ -1,6 +1,7 @@
 """Compact job listing over the read-only MCP monitor: loopback stubs and real handlers only."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import importlib.util
+import itertools
 import json
 import os
 from pathlib import Path
@@ -185,7 +186,7 @@ class MonitorJobsTest(LoopbackCase):
         db.migrate(home)
         conn = db.connect(home)
         try:
-            store = jobs.JobStore(conn)
+            store = jobs.JobStore(conn, clock=itertools.count(1.0).__next__)
             created = [store.submit('scan', jobs.Scope(group, 'profile', 1, filters={'label': MARKER})).id
                        for group in ('mine', 'theirs', 'mine')]
         finally:

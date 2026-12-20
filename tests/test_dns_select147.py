@@ -128,6 +128,19 @@ class ProfileSelection(unittest.TestCase):
                 self.source.write_text(json.dumps({**original, **override}))
                 self.assertEqual(self.invoke(args, 2)['reason'], 'invalid_profile')
 
+    def test_fixed_path_and_missing_ca_reject_none_without_type_error(self):
+        from proxy_workbench import dns_lab_profile, dns_lab_windows
+
+        for bad in (None, b'ca.pem', 123, ''):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                dns_lab_windows.fixed_path(bad)
+        with self.assertRaises(lab.LabInputError):
+            dns_lab_profile._pin(None)
+        with patch.object(lab, 'compare_servers', side_effect=AssertionError):
+            report = self.invoke(self.args('127.0.0.1:5353', '127.0.0.1:5354', transport='doh'), 2)
+        self.assertEqual((report['verdict'], report['reason']), ('invalid_input', 'invalid_ca'))
+        self.assertFalse(self.copy.exists())
+
     def test_auto_report_is_separate_and_an_ipv4_answer_is_required(self):
         bad = self.zone(faults={'a.lab.test': {'servfail'}})
         good = self.zone()

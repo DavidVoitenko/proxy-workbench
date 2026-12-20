@@ -145,20 +145,28 @@ class WindowsTests(unittest.TestCase):
         self.assertEqual(self.wlan.WlanFreeMemory.call_count, 9)
 
     def test_timeout_and_busy_reader(self):
-        started, release = threading.Event(), threading.Event()
+        started, release, expired = threading.Event(), threading.Event(), threading.Event()
 
         def stalled(*args):
             started.set()
-            release.wait(5)
-            return self.query(*args)
+            try:
+                release.wait(5)
+                return self.query(*args)
+            finally:
+                expired.set()
+
+        def monotonic():
+            return 100.2 if expired.is_set() else 100.0
 
         self.wlan.WlanQueryInterface.side_effect = stalled
-        with patch.object(win, '_TIMEOUT', 0.1):
+        fake_time = SimpleNamespace(time=win.time.time, monotonic=monotonic)
+        with patch.object(win, '_TIMEOUT', 0.1), patch.object(win, 'time', fake_time):
             try:
                 self.assertEqual(self.read()['live_problem'], 'unavailable')
                 self.assertTrue(started.is_set())
                 self.assertEqual(self.read()['live_problem'], 'unavailable')
             finally:
+                expired.set()
                 release.set()
                 self.assertTrue(win._READ.acquire(timeout=2))
                 win._READ.release()

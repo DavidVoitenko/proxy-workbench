@@ -29,7 +29,7 @@ if (config.nowMs !== null) {
     const data = await request(...args);
     if (data.matches) {
       Date.now = () => config.nowMs;
-      setImmediate(() => config.nowMs++);
+      setImmediate(() => { config.nowMs += config.tick; });
     }
     return data;
   };
@@ -88,9 +88,9 @@ class Checks(unittest.TestCase):
     stub = node.N8nNodeTest.stub
     reply = staticmethod(node.N8nNodeTest.reply)
 
-    def run_checks(self, port, *, count=1, key='key-marker', soft=False, now_ms=None, **changes):
+    def run_checks(self, port, *, count=1, key='key-marker', soft=False, now_ms=None, tick=1, **changes):
         config = dict(credentials=dict(apiKey=key, apiPort=port, collectionId='col-mine', profileId='fixture',
-                                       profileRevision=1), count=count, soft=soft, nowMs=now_ms,
+                                       profileRevision=1), count=count, soft=soft, nowMs=now_ms, tick=tick,
                       params=dict(dict(operation='start', allowRun=True, requestId='order-17', maxItems=5,
                                        want=2, maxSeconds=15), **changes))
         child = subprocess.run([node.NODE, '-e', HARNESS], cwd=node.ROOT, input=json.dumps(config),
@@ -174,9 +174,9 @@ class Checks(unittest.TestCase):
         server.progress = dict(pinned, id=job, kind='run', state='succeeded', no_sources=True,
                                scope=dict(pinned, filters=filters), matches=matches)
 
-        def read():
+        def read(tick=1):
             return self.run_checks(server.server_port, operation='getList', jobId=job, privateFind=True,
-                                   countries='DE', allowResults=True, resultLimit=1, now_ms=now * 1000)
+                                   countries='DE', allowResults=True, resultLimit=1, now_ms=now * 1000, tick=tick)
 
         self.assertEqual(read()['result']['items'], [item])
         matches['items'][0]['valid_until'] = now + 0.001
@@ -185,6 +185,13 @@ class Checks(unittest.TestCase):
         matches['items'][0]['valid_until'] = now + 10
         matches['as_of'] = now + 0.001
         self.assertEqual(read()['error'], 'invalid_response')
+        matches['as_of'] = now + 0.015
+        before = len(server.calls)
+        self.assertEqual(read(tick=32)['result']['items'], [item])
+        self.assertEqual(len(server.calls) - before, 2)  # one collection and one result read
+        self.assertEqual(read(tick=0)['error'], 'invalid_response')
+        matches['as_of'] = now + 0.050
+        self.assertEqual(read(tick=64)['error'], 'invalid_response')
 
     def test_real_v1_replay_and_read_only_progress(self):
         home = Path(self.enterContext(tempfile.TemporaryDirectory()))

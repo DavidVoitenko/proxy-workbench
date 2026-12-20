@@ -259,6 +259,7 @@ class PystrayBackend:
         self._indicator = 'idle'
         self._items = []
         self._dispatch = None
+        self._on_registration = None
         self._lock = threading.Lock()
 
     def _import_pystray(self):
@@ -390,10 +391,14 @@ class PystrayBackend:
 
         def connection_changed(connected):
             nonlocal announced
+            previous = self.registered
             self.registered = bool(connected)
             if connected and not announced and not self._stopping.is_set():
                 announced = True
                 ready(report)
+            callback = self._on_registration
+            if callback is not None and previous != self.registered:
+                callback(self.registered)
 
         if self.platform == 'win32' and type(icon).__module__ == 'pystray._win32':
             from .tray_windows import WindowsRegistration
@@ -479,6 +484,11 @@ class PlatformTray:
         self._wake_poll = threading.Event()
         self._shown = ('', [], 'idle')
         self._lock = threading.Lock()
+        self._window_lock = threading.Lock()
+        self._status_window = None
+        self._window_shown = None
+        self._window_error = ''
+        self._timed_out = False
         self._thread = None
         self._poller = None
         self._failures = 0
@@ -524,7 +534,8 @@ class PlatformTray:
             self.reason = ''
             changed = (title, items, indicator) != (self.title, self.items, self.indicator)
             self.title, self.items, self.indicator = title, items, indicator
-        if changed and self._ready.is_set() and not self._stopped.is_set():
+        fallback_active = self._should_show_status_window()
+        if changed and (self._ready.is_set() or fallback_active) and not self._stopped.is_set():
             try:
                 if hasattr(self.backend, 'set_indicator'):
                     self.backend.set_indicator(indicator)
@@ -532,6 +543,8 @@ class PlatformTray:
             except Exception as exc:
                 with self._lock:
                     self.reason = f'{type(exc).__name__}: {exc}'
+        if (fallback_active or self._has_status_window()) and not self._stopped.is_set():
+            self._sync_status_window()
         return True
 
     def dispatch(self, action):
@@ -616,6 +629,8 @@ class PlatformTray:
                 return
             if hasattr(self.backend, 'set_indicator'):
                 self.backend.set_indicator(self._shown[2])
+            if isinstance(self.backend, PystrayBackend):
+                self.backend._on_registration = self._on_registration_change
             self.backend.run(image, self._shown[0], list(self._shown[1]), self.dispatch,
                              self._on_ready)
         except Exception as exc:
@@ -624,10 +639,14 @@ class PlatformTray:
                                  f'the tray failed: {type(exc).__name__}: {exc}')
             desktop.journal(self.layout, 'platform_tray.failed', reason=self.reason)
         finally:
+            if (isinstance(self.backend, PystrayBackend)
+                    and self.backend._on_registration == self._on_registration_change):
+                self.backend._on_registration = None
             self._running = False
             self._stopped.set()
             self._wake_poll.set()
             self._settled.set()
+            self._close_status_window()
 
     def _on_ready(self, report):
         with self._lock:
@@ -656,22 +675,121 @@ class PlatformTray:
         # before the backend confirms the icon. Keep the wakeup in either case.
         self._wake_poll.set()
 
-    def _poll(self):
-        if not self._settled.wait(self.ready_timeout) and not self._stopped.is_set():
-            # The panel may connect later. Its current registration state
-            # supplies a reversible diagnostic in status().
-            if getattr(self.backend, 'registered', None) is None:
+    def _should_show_status_window(self):
+        return (self._running
+                and not self._stopped.is_set()
+                and self.platform == 'win32'
+                and isinstance(self.backend, PystrayBackend)
+                and getattr(self.backend, '_windows', None) is not None
+                and getattr(self.backend, 'registered', None) is False
+                and (self._settled.is_set() or self._timed_out))
+
+    def _has_status_window(self):
+        with self._lock:
+            return self._status_window is not None
+
+    def _on_registration_change(self, connected):
+        if self.platform == 'win32' and self._settled.is_set() and (not connected or self._timed_out or self._has_status_window()):
+            self._wake_poll.set()
+
+    def _close_status_window(self):
+        with self._lock:
+            window = self._status_window
+            self._status_window = None
+            self._window_shown = None
+            self._window_error = ''
+        if window is not None:
+            with contextlib.suppress(Exception):
+                window.close()
+
+    def _record_window_error(self, exc):
+        error = f'{type(exc).__name__}: {exc}'
+        with self._lock:
+            if self._window_error == error:
+                return
+            self._window_error = error
+        desktop.journal(self.layout, 'platform_tray.fallback_failed', error=error)
+
+    def _sync_status_window(self):
+        if not self._should_show_status_window():
+            self._close_status_window()
+            return
+        with self._window_lock:
+            if not self._should_show_status_window():
+                self._close_status_window()
+                return
+            with self._lock:
+                window = self._status_window
+                shown = self._window_shown
+                current = (self.title, [dict(item) for item in self.items])
+            if window is None:
+                try:
+                    from .windows_status_window import StatusWindow
+                    window = StatusWindow(self.dispatch)
+                except Exception as exc:
+                    self._record_window_error(exc)
+                    return
                 with self._lock:
-                    late = tr('трей не подтвердил значок за отведённое время',
-                              'the tray did not confirm its icon in time')
-                    self.reason = f'{late}; {self.reason}' if self.reason else late
+                    if not self._should_show_status_window():
+                        close_now = True
+                    else:
+                        self._status_window = window
+                        self._window_shown = None
+                        shown = None
+                        close_now = False
+                if close_now:
+                    with contextlib.suppress(Exception):
+                        window.close()
+                    return
+            if shown != current:
+                with self._lock:
+                    active = (self._status_window is window
+                              and self._should_show_status_window())
+                if not active:
+                    if not self._should_show_status_window():
+                        self._close_status_window()
+                    return
+                try:
+                    window.update(current[0], current[1])
+                except Exception as exc:
+                    self._record_window_error(exc)
+                else:
+                    with self._lock:
+                        if self._status_window is window:
+                            self._window_shown = current
+                            self._window_error = ''
+
+    def _poll(self):
+        try:
+            if not self._settled.wait(self.ready_timeout) and not self._stopped.is_set():
+                # The panel may connect later. Its current registration state
+                # supplies a reversible diagnostic in status().
+                if getattr(self.backend, 'registered', None) is None:
+                    with self._lock:
+                        late = tr('трей не подтвердил значок за отведённое время',
+                                  'the tray did not confirm its icon in time')
+                        self.reason = f'{late}; {self.reason}' if self.reason else late
+                self._timed_out = True
+                self._sync_status_window()
+                self._settled.set()
+            while not self._stopped.is_set():
+                self._wake_poll.wait(self.poll_s)
+                self._wake_poll.clear()
+                if self._stopped.is_set():
+                    break
+                self._sync_status_window()
+                if self.refresh():
+                    if self.platform == 'win32' and hasattr(self.backend, 'check_registration'):
+                        self.backend.check_registration()
+                self._sync_status_window()
+        except Exception as exc:
+            with self._lock:
+                self.reason = tr(f'монитор трея завершился с ошибкой: {type(exc).__name__}: {exc}',
+                                 f'the tray monitor failed: {type(exc).__name__}: {exc}')
+            desktop.journal(self.layout, 'platform_tray.failed', reason=self.reason)
+        finally:
             self._settled.set()
-        while not self._stopped.is_set():
-            self._wake_poll.wait(self.poll_s)
-            self._wake_poll.clear()
-            if not self._stopped.is_set() and self.refresh():
-                if self.platform == 'win32' and hasattr(self.backend, 'check_registration'):
-                    self.backend.check_registration()
+            self._close_status_window()
 
     def reap(self, previous=None):
         """``desktop.Tray`` parity: an in-process icon leaves no helper to reap."""
@@ -686,6 +804,7 @@ class PlatformTray:
         was_running = self._running
         self._stopped.set()
         self._wake_poll.set()
+        self._close_status_window()
         try:
             self.backend.stop()
         except Exception:
@@ -698,6 +817,7 @@ class PlatformTray:
     def status(self):
         with self._lock:
             reason, ready = self.reason, dict(self.ready)
+            window = self._status_window
         running = bool(self._running and self._ready.is_set() and not self._stopped.is_set())
         issue = self.issue
         if (self._running and not self._stopped.is_set()
@@ -712,11 +832,20 @@ class PlatformTray:
                 else:
                     reason = tr('панель Wayland не подтвердила значок StatusNotifier',
                                 'the Wayland panel has not acknowledged the StatusNotifier item')
+        windows_controls = bool(not self._stopped.is_set() and _window_has_hwnd(window))
         return dict(supported=self._usable, running=running, pid=0, path=str(self.path) if self.path else None,
                     starting=bool(self._running and not running and not reason),
                     issue=issue, indicator=self.indicator,
                     backend=getattr(self.backend, 'name', type(self.backend).__name__),
-                    reason=reason, ready=ready, started_at=self.started_at)
+                    reason=reason, ready=ready, started_at=self.started_at,
+                    windows_controls=windows_controls)
+
+
+def _window_has_hwnd(window):
+    if window is None:
+        return False
+    hwnd = getattr(window, 'hwnd', 0)
+    return isinstance(hwnd, int) and not isinstance(hwnd, bool) and hwnd != 0
 
 
 def _failure_notice(action, reply):

@@ -784,8 +784,10 @@ set -- node-port --data ./data --conf ./office.conf \
 proxy-workbench "$@"
 ```
 
-Check the source locations, order and request count. **Android receives
-plaintext passwords and no per-service restrictions.** Set `APPROVAL`
+Check the source locations, order and request count. Add `--encrypt-android-pool`
+to both commands to save encrypted `pool.pwb`. Without it, the TXT file
+contains readable passwords. Neither format carries Desktop restrictions
+on which services the device may reach. Set `APPROVAL`
 to this export preview's `confirm` value and run within five minutes.
 
 ```sh
@@ -1462,9 +1464,9 @@ must have passed all your services. Both file formats contain VPN
 credentials. The Android VPN can route other destinations because the
 file carries no Desktop service restrictions.
 
-For a protected transfer to a current Android client, select **Encrypt
-the Android pool (pool.pwb)** before **Review Android pool**. Check
-the file order, rows and services. For subscriptions, follow the
+**Encrypt the Android pool (pool.pwb)** is enabled by default. Choose
+**Review Android pool**, then check the file order, rows and services. For
+subscriptions, follow the
 [additional approvals below](#export-a-checked-mix-of-files-and-subscriptions-in-desktop).
 At the final review, confirm ownership, the device VPN scope and
 credential export. Separately approve saving the encrypted file.
@@ -1482,9 +1484,11 @@ phrase, export again. Cancelling or changing the format or row order
 clears the fields and requires a fresh review. A failed protected
 export never produces a TXT file.
 
-For compatibility, leaving encryption unchecked selects **Recheck
-and download pool.txt**. **This file contains readable passwords.**
-For terminal instructions see [Export from Workbench](personal-vpn-android.md#export-from-workbench).
+For compatibility, explicitly turn off **Encrypt the Android pool
+(pool.pwb)** to select **Recheck and download pool.txt**. **This file
+contains readable passwords.** For terminal instructions (the CLI
+requires `--encrypt-android-pool` for `pool.pwb`) see
+[Export from Workbench](personal-vpn-android.md#export-from-workbench).
 
 ### Export a checked mix of files and subscriptions in Desktop
 
@@ -1494,8 +1498,9 @@ For terminal instructions see [Export from Workbench](personal-vpn-android.md#ex
    **Android pool** and enter the combined numbers of Trojan/TLS rows
    in import order, for example `2,1`. If the check was interrupted,
    only rows that already passed every service are eligible.
-2. Select **Encrypt the Android pool (pool.pwb)** for a protected file.
-   Choose **Review Android pool**. Verify the filename, order, numbered
+2. **Encrypt the Android pool (pool.pwb)** is enabled by default;
+   `pool.txt` is available after explicitly turning it off. Choose
+   **Review Android pool**. Verify the filename, order, numbered
    files, subscription hosts, SHA-256 values, services and direct GET count.
    Approve **Fetch lists for review** (**Fetch list for review** for
    one subscription). Each publisher sees your IP. This step checks
@@ -1549,8 +1554,9 @@ proxy-workbench "$@" --confirm-owner --confirm-credentials \
 ```
 
 Workbench reads all sources again, checks every response digest and
-retests every service on each selected node in order. Only if all pass
-does it write `private-android/pool.txt`. It includes just the selected
+retests every service on each selected node in order. To save encrypted
+`pool.pwb`, add `--encrypt-android-pool` from the first preview; otherwise,
+only if all pass does it write `private-android/pool.txt`. It includes just the selected
 Trojan/TLS entries, without subscription URLs, source paths, service
 lists or routes. The first new probe consumes the receipt
 for export, continuation and port selection. The original five-minute

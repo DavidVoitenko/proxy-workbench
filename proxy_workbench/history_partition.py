@@ -1055,16 +1055,18 @@ def _build_cold_db(src_ro, scratch_cold, staged_cold, eligible_rowids, *, retent
         for start in range(0, len(eligible_rowids), _INSERT_BATCH):
             chunk = eligible_rowids[start:start + _INSERT_BATCH]
             marks = ','.join('?' * len(chunk))
-            rows = src_ro.execute(
-                f'SELECT _rowid_, * FROM observations WHERE _rowid_ IN ({marks}) ORDER BY _rowid_',
-                chunk,
-            )
-            inserted = cold.executemany(
-                f'INSERT INTO cold_observations VALUES ({placeholders})',
-                rows,
-            )
-            if inserted.rowcount != len(chunk):
-                raise ValueError('Cold archive row selection mismatch')
+            with (
+                closing(src_ro.execute(
+                    f'SELECT _rowid_, * FROM observations WHERE _rowid_ IN ({marks}) ORDER BY _rowid_',
+                    chunk,
+                )) as rows,
+                closing(cold.executemany(
+                    f'INSERT INTO cold_observations VALUES ({placeholders})',
+                    rows,
+                )) as inserted,
+            ):
+                if inserted.rowcount != len(chunk):
+                    raise ValueError('Cold archive row selection mismatch')
         digest = _observations_digest(cold, cold=True)
         meta = {
             'format': JOB_FORMAT if jobs is not None else FORMAT,

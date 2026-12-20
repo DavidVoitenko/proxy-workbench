@@ -6,16 +6,16 @@
 
 **[Карта всех возможностей](https://davidvoitenko.github.io/proxy-workbench/roadmap.html)** · [VPN и устройства](vpn-preview.ru.md) · [Что осталось проверить](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) · [Начатые функции](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial)
 
-[Proxy Workbench 3.3.2](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.2) · [Roadmap](next.md#en) · [Будущие обновления](next.md#ru) · [Состояние всех требований](implementation.ru.md)
+[Proxy Workbench 3.3.3](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.3) · [Roadmap](next.md#en) · [Будущие обновления](next.md#ru) · [Состояние всех требований](implementation.ru.md)
 
 Native clients, optional dependencies and system services have separate installation guides.
 
-**The 3.3.2 installers have no publisher signature.** [Check SHA-256](download-warnings.md#if-your-system-warns-about-a-download) before opening a file. Back up your workspace before installing.
+**The 3.3.3 installers have no publisher signature.** [Check SHA-256](download-warnings.md#if-your-system-warns-about-a-download) before opening a file. Back up your workspace before installing.
 
-- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-x86_64.zip)
-- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-windows-x64-portable.zip)
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy_workbench-3.3.2-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-v3.3.2.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/SHA256SUMS)
+- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.zip)
+- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-portable.zip)
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy_workbench-3.3.3-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-v3.3.3.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS)
 
 ## Начните с задачи · Start here
 
@@ -24,7 +24,7 @@ Native clients, optional dependencies and system services have separate installa
 | Первый запуск · First check | [Русский](manual.ru.md#check) · [English](manual.en.md#check) |
 | Свои списки · Private lists | [Импорт](personal.ru.md) · [My proxies](personal.md) |
 | Шлюз · Gateway | [Настройка](manual.ru.md#gateway) · [Group ports](group-ports.md) |
-| VPN и устройства · VPN and devices | [Подключение](vpn-preview.ru.md) · [Device profiles](vpn-devices.md) · [Android](personal-vpn-android.md) |
+| VPN и устройства · VPN and devices | [Подключение](vpn-preview.ru.md) · [Device profiles](vpn-devices.md) · [Android Workbench VPN](personal-vpn-android.md) |
 | Провайдеры · Providers | [Accounts](provider-adapters.md) · [Compare costs](provider-trial-ui.md) |
 | Экспорт · Export | [Выгрузка](manual.ru.md#export) · [Templates](export-templates.md) |
 | Автоматизация · Automation | [API](api.md) · [Docker](docker.md) · [Python](clients.md) |
@@ -208,7 +208,7 @@ Native clients, optional dependencies and system services have separate installa
 | Connect after checking | [Mixed node sources](personal-nodes.md#mix-files-and-subscriptions-in-desktop) · [Open one SSH profile](ssh-port.md#open-one-port-from-a-finished-group) |
 | Share a private setup | [Print signed instructions](device-invite.md#signed-install-guides) · [Repeat a phone check](vpn-share-tls.md#repeat-on-one-link-and-save-a-local-report) · [Server and client checks](ci-checks.md#матрица-сервера-и-клиентов) |
 | Check certificates and IPv6 | [Verified HTTPS measurements](proxybroker.md#require-verified-service-certificates) · [Certificate errors](error-messages.md) · [Desktop IPv6 verification](personal-history.md#check-a-site-and-a-separate-ipv6-echo) |
-| Use your private Android pool | [Export from Desktop or CLI](personal-vpn-android.md#export-from-workbench) · [Build for a test device](../native/android-vpn/README.md#build-a-disposable-test-apk) |
+| Use your private Android pool | [Encrypted pool from Desktop or CLI](personal-vpn-android.md#export-from-workbench) · [Build and test](../native/android-vpn/README.md#build-and-test) · [Disposable test APK](../native/android-vpn/README.md#build-a-disposable-test-apk) |
 | Recover a connection | [Mac app routes](app-routes.md#запуск-из-командной-строки-на-mac) · [Webshare request history](provider-replacement.md#recover-a-standalone-request-in-desktop) · [Linux address changes](vpn-linux-tun.md#address-changes-without-a-new-activation) |
 | Check several owned services | [One personal node](personal-nodes.md#check-several-services-on-the-same-node) · [IPv6 site and echo](personal-history.md#check-a-site-and-a-separate-ipv6-echo) · [Transfer diagnosis](target-health.md#interpret-failed-transfers) |
 | Keep private access current | [Verify a USB modem](trusted-networks.md#check-an-active-usb-modem-on-linux) · [Recover Webshare](provider-replacement.md#recover-a-lost-queue-reply) · [Проверка страны на общем порту](migration-from-scrapoxy.md#разные-клиенты-на-одном-защищённом-порту) |
@@ -238,7 +238,7 @@ Native clients, optional dependencies and system services have separate installa
 | Connect IPRoyal | [Residential API](iproyal.md#connect-iproyal-residential-by-api) · [Datacenter export](iproyal.md#connect-a-local-export) |
 | Resume and diagnose | [Next service on a node](personal-nodes.md#resume-at-the-next-service) · [DNS and HTTPS evidence](target-health.md#compare-a-job-with-saved-dns-replies) · [Two IPv6 runs](personal-history.md#download-rows-confirmed-in-the-last-two-runs) · [HTTP judge results](proxybroker.md#filter-by-saved-http-level) |
 | Choose local settings | [Android apps](personal-vpn-android.md#choose-apps-for-one-session) · [Country mirror order](region-presets.md#compare-and-replace-mirrors-in-desktop) · [Prepare downloads](asset-catalog.md#prepare-updates-in-desktop) |
-| Upgrade to 3.3.2 | [Install 3.3.2](manual.en.md#install) · [Resume a provider list](provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) · [Compare exchanges](owner-fetch.md#inspect-saved-exchanges-in-desktop) · [Telegram export](telegram-profile.md#add-mtproto-to-the-desktop-page) |
+| Upgrade to 3.3.3 | [Install 3.3.3](manual.en.md#install) · [Resume a provider list](provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) · [Compare exchanges](owner-fetch.md#inspect-saved-exchanges-in-desktop) · [Telegram export](telegram-profile.md#add-mtproto-to-the-desktop-page) |
 | Update personal VPN clients | [Import sing-box](personal-nodes.md#import-a-sing-box-json-list) · [Reissue selected profiles](device-bundle.md#reissue-different-selections-after-an-update) · [Switch Android servers](personal-vpn-android.md#switch-servers-without-disconnecting) |
 | Check a private Desktop build | [Verify both publisher fingerprints](asset-catalog.md#verify-the-publishers-in-a-desktop-build) |
 | Require a running VPN for updates | [Bind to the existing personal tunnel](asset-catalog.md#require-an-existing-personal-tunnel-for-the-last-mirror) |

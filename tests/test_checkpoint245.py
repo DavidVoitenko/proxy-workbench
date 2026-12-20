@@ -300,6 +300,7 @@ class Loopback(unittest.TestCase):
         approve(fetch)
         expect(status).to_contain_text('Saved results restored')
         button('Android pool').click()
+        area.get_by_label('Encrypt the Android pool').uncheck()
         area.get_by_label('Trojan row numbers in import order').fill('2')
         button('Review Android pool').click()
         approve(fetch)

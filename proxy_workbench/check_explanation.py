@@ -821,7 +821,16 @@ def render_html(report, *, lang=None, attempt=None, include_evidence=False):
 
 def _write_html(path, document):
     def exclusive(name, flags):
-        return os.open(name, flags | getattr(os, 'O_NOFOLLOW', 0), 0o600)
+        nofollow = getattr(os, 'O_NOFOLLOW', 0)
+        if not nofollow:
+            # Windows lacks O_NOFOLLOW; refuse existing entries including dangling symlinks.
+            try:
+                os.lstat(name)
+            except FileNotFoundError:
+                pass
+            else:
+                raise FileExistsError
+        return os.open(name, flags | nofollow, 0o600)
 
     try:
         with open(path, 'x', encoding='utf-8', opener=exclusive) as handle:

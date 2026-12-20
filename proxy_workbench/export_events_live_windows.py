@@ -10,6 +10,7 @@ import secrets
 import sys
 
 from . import vpn_distribution
+from .paths import windows_local_path
 
 
 class _Attributes(c.Structure):
@@ -26,22 +27,21 @@ def _check(ok):
         raise c.WinError(c.get_last_error())
 
 
-def _kernel():
-    if sys.version_info < (3, 13):
+def _kernel(*, offline=False):
+    if not offline and sys.version_info < (3, 13):
         raise ValueError
     return c.WinDLL('kernel32.dll', winmode=0x800, use_last_error=True)
 
 
-def check_local(*values):
+def check_local(*values, offline=False):
     # Reject UNC, devices, streams and mapped drives before walking a path.
-    kernel = _kernel()
+    kernel = _kernel(offline=offline)
     for value in values:
         path = Path(value)
         if path.drive and (len(path.drive) != 2 or not path.is_absolute()):
             raise ValueError
         path = path.absolute()
-        if (len(path.drive) != 2 or not path.is_absolute()
-                or any(os.path.isreserved(part) for part in path.parts[1:])
+        if (not windows_local_path(path)
                 or kernel.GetDriveTypeW(path.anchor) != 3):  # DRIVE_FIXED
             raise ValueError
 

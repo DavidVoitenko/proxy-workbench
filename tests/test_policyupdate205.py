@@ -5,7 +5,7 @@ import unittest
 from contextlib import redirect_stderr
 from unittest.mock import patch
 
-from proxy_workbench import __main__, corporate_bundle, corporate_pac_fetch
+from proxy_workbench import __main__, corporate_bundle, corporate_pac_fetch, corporate_pac_update
 from tests import test_pac_update194 as setup
 
 
@@ -123,6 +123,45 @@ class PersonalRotation(unittest.TestCase):
             self.assertEqual(result['installed_pac'], 'previous')
             self.assertNotIn('backup_sha256', result)
         self.assertEqual(self.path.read_bytes(), OLD)
+        self.get.assert_not_called()
+
+    def test_equal_length_change_with_unchanged_stamp_revokes_commit(self):
+        write = corporate_bundle._write
+        real_stamp = corporate_pac_update._stamp
+        for target, original, installed, has_backup in (
+                (self.backup, OLD, 'previous', False),
+                (self.candidate, NEW, 'previous', True),
+                (self.path, OLD, 'unverified', True)):
+            with self.subTest(target=target.name):
+                if self.backup.exists():
+                    self.backup.unlink()
+                self.path.write_bytes(OLD)
+                self.path.chmod(0o600)
+                self.candidate.write_bytes(NEW)
+                self.candidate.chmod(0o600)
+                args = self.confirm(self.base)
+                replaced = original[:-1] + b' '
+                self.assertEqual(len(replaced), len(original))
+                stamps = {}
+
+                def frozen(file):
+                    key = os.path.normcase(os.path.abspath(file))
+                    return stamps.setdefault(key, real_stamp(file))
+
+                def edit(*options):
+                    write(*options)
+                    if options[2] == NEW:
+                        target.write_bytes(replaced)
+
+                with patch.object(corporate_bundle, '_write', side_effect=edit):
+                    with patch.object(corporate_pac_update, '_stamp', side_effect=frozen):
+                        result = self.cli('pac_changed', args)
+                self.assertEqual(result['installed_pac'], installed)
+                self.assertEqual('backup_sha256' in result, has_backup)
+                if has_backup:
+                    self.assertEqual(result['backup_sha256'], pin(OLD))
+                self.assertEqual(target.read_bytes(), replaced)
+                self.assertEqual(self.path.read_bytes(), replaced if target == self.path else OLD)
         self.get.assert_not_called()
 
     def test_remote_update_keeps_previous_on_transport_failure_or_detects_concurrent_edit(self):

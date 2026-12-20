@@ -52,16 +52,74 @@ def _frozen_routes(cli):
         raise build.BuildError('Frozen Windows CLI could not inspect local routes')
 
 
-def _tray(required):
+def _probe_shell():
+    from pystray._util import win32
+
+    user32 = ctypes.WinDLL('user32.dll', winmode=0x800, use_last_error=True)
+    shell32 = ctypes.WinDLL('shell32.dll', winmode=0x800, use_last_error=True)
+    user32.CreateWindowExW.argtypes = [
+        wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD,
+        ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+        wintypes.HWND, wintypes.HMENU, wintypes.HINSTANCE, wintypes.LPVOID]
+    user32.CreateWindowExW.restype = wintypes.HWND
+    user32.LoadIconW.argtypes, user32.LoadIconW.restype = [wintypes.HINSTANCE, ctypes.c_void_p], wintypes.HICON
+    user32.DestroyWindow.argtypes, user32.DestroyWindow.restype = [wintypes.HWND], wintypes.BOOL
+    shell32.Shell_NotifyIconW.argtypes = [wintypes.DWORD, ctypes.POINTER(win32.NOTIFYICONDATAW)]
+    shell32.Shell_NotifyIconW.restype = wintypes.BOOL
+    hwnd = user32.CreateWindowExW(0, 'STATIC', 'pwb-tray-probe', 0, 0, 0, 0, 0, None, None, None, None)
+    if not hwnd:
+        return None
+    added = False
+    try:
+        icon = user32.LoadIconW(None, 32512)
+        if not icon:
+            return None
+        data = win32.NOTIFYICONDATAW(cbSize=ctypes.sizeof(win32.NOTIFYICONDATAW),
+                                     hWnd=hwnd, uID=1, uFlags=win32.NIF_ICON, hIcon=icon)
+        if hasattr(ctypes, 'set_last_error'):
+            ctypes.set_last_error(0)
+        added = bool(shell32.Shell_NotifyIconW(win32.NIM_ADD, ctypes.byref(data)))
+        if added:
+            return None
+        return f"0x{(ctypes.get_last_error() if hasattr(ctypes, 'get_last_error') else 0) & 0xffffffff:08x}"
+    finally:
+        try:
+            if added:
+                shell32.Shell_NotifyIconW(win32.NIM_DELETE, ctypes.byref(data))
+        finally:
+            user32.DestroyWindow(hwnd)
+
+
+def _tray(required, *, verify_window=False):
     get_shell = ctypes.WinDLL('user32.dll', winmode=0x800).GetShellWindow
     get_shell.restype = wintypes.HWND
     if not get_shell():
-        if required:
+        if required or verify_window:
             raise build.BuildError('The interactive tray check requires an Explorer desktop')
         print('::warning::Windows tray unverified. No interactive Explorer shell.')
         return 'unverified (no interactive Explorer shell)'
-    result = subprocess.run([sys.executable, '-B', str(HERE / 'verify_tray_windows.py')],
-                            stdout=subprocess.PIPE, timeout=270, check=True)
+    try:
+        result = subprocess.run([sys.executable, '-B', str(HERE / 'verify_tray_windows.py')],
+                                stdout=subprocess.PIPE, timeout=270, check=True)
+    except subprocess.CalledProcessError as exc:
+        error = _probe_shell()
+        # Missing controls, a broken app or an ordinary test error must fail.
+        # Only a confirmed Explorer refusal on the hosted ARM desktop can
+        # start the separate, real-window acceptance test.
+        if (verify_window and not required and error == '0x80004005' and exc.returncode == 78
+                and (exc.stdout or b'').splitlines() == [b'WINDOWS_EXPLORER_REFUSED']):
+            result = subprocess.run([sys.executable, '-B', str(HERE / 'verify_tray_windows.py'),
+                                     '--status-window'], stdout=subprocess.PIPE, timeout=270, check=True)
+            lines = result.stdout.splitlines()
+            if (not lines or lines[-1] != b'WINDOWS_STATUS_WINDOW_PASS' or b'WINDOWS_TRAY_PASS' in lines
+                    or _probe_shell() != error):
+                raise build.BuildError('Windows controls or the shell refusal could not be verified') from exc
+            print('::warning::Explorer rejected the independent icon (0x80004005). '
+                  'Tray unverified. Native window controls passed both login modes.')
+            return 'unverified (Explorer 0x80004005). Native status window passed both login modes.'
+        if error is not None:
+            raise build.BuildError(f'Windows notification area rejected a minimal Win32 icon ({error})') from exc
+        raise
     if b'WINDOWS_TRAY_PASS' not in result.stdout.splitlines():
         raise build.BuildError('No confirmation of Windows tray shutdown')
     return 'passed with Explorer and simulated login registry'
@@ -83,9 +141,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--dist', type=Path, required=True, help='verified Windows distribution folder')
     parser.add_argument('--expected-core', choices=('windows-amd64', 'windows-arm64'), required=True)
-    parser.add_argument('--require-tray', action='store_true', help='fail if no interactive shell is available')
+    controls = parser.add_mutually_exclusive_group()
+    controls.add_argument('--verify-window-on-shell-error', action='store_true',
+                          help='require native controls on Windows ARM64 when Explorer rejects independent icons')
+    controls.add_argument('--require-tray', action='store_true', help='fail if no interactive shell is available')
     parser.add_argument('--core-archive', type=Path, help='offline lab only, pinned archive on a local disk')
     args = parser.parse_args(argv)
+    if args.verify_window_on_shell_error and args.expected_core != 'windows-arm64':
+        parser.error('the alternative controls check is for Windows ARM64 only')
     build.require_windows()
     if sys.version_info < (3, 13):
         parser.error('Python 3.13 or newer required')
@@ -100,7 +163,7 @@ def main(argv=None):
     build.verify_launch(folder / build.GUI_EXE)
     with patch.dict(os.environ, PWB_WINDOWS_NATIVE_TEST='1'):
         _tests(*NATIVE)
-    tray = _tray(args.require_tray)
+    tray = _tray(args.require_tray, verify_window=args.verify_window_on_shell_error)
     if args.core_archive:
         _offline_core(args.core_archive)
     core = 'offline syntax and local authentication passed' if args.core_archive else 'not launched'

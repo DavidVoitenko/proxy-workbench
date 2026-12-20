@@ -113,9 +113,13 @@ class Addon(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, WORKBENCH_CORE_EVENTS='1', SUPERVISOR_TOKEN='supervisor-marker'))
         self.enterContext(patch.multiple(panel, POLL_SECONDS=.1, SUPERVISOR_PORT=sink.server_port))
         tls_init = http.client.HTTPSConnection.__init__
+        outage = threading.Event()
 
         def loopback(connection, host, *args, **kwargs):
             self.assertEqual(host, HOST)
+            if outage.is_set():
+                # Avoid ~2s per-connect loopback refusal delays on Windows during outage.
+                kwargs['timeout'] = .25
             tls_init(connection, LOCAL, *args, **kwargs)
 
         self.enterContext(patch.object(http.client.HTTPSConnection, '__init__', loopback))
@@ -144,6 +148,7 @@ class Addon(unittest.TestCase):
             self.assertIn('Доступно сейчас</dt><dd>4', fresh)
             self.assertIn('Минимум достигнут', fresh)
             self.assertEqual(fresh.count('На паузе</dt><dd>1'), 2)
+            outage.set()
         saved = self.wait_record('unavailable')
         self.panel.refresh_at = 0
         down = self.request()
@@ -160,6 +165,7 @@ class Addon(unittest.TestCase):
         queue.resume(job.id)
         store.set_target(pool, desired=0)
         self.enterContext(self.backend(port))
+        outage.clear()
         self.wait_record('ok', queued=1, shortfall=0)
         self.panel.refresh_at = 0
         recovered = self.request()

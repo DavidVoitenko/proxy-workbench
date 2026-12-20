@@ -7,7 +7,7 @@ use std::os::unix::fs::OpenOptionsExt;
 
 // The Python handoff test compares the entire requirement with the one used
 // by desktop_updates_macos, including both signed version fields.
-const VERSION: &str = "3.3.2";
+const VERSION: &str = "3.3.3";
 const FILE: &str = "desktop.approved";
 
 pub(super) fn team_valid(team: &str) -> bool {

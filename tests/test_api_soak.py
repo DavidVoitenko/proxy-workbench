@@ -7,7 +7,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from proxy_workbench import api, exportsvc
+from proxy_workbench import api, export_files, exportsvc, proxytool
 from tests.offline_guard import offline_network
 
 spec = importlib.util.spec_from_file_location(
@@ -83,3 +83,82 @@ class SoakHarnessTests(unittest.TestCase):
         for option in (dict(seconds=0), dict(rows=1_000_000), dict(rps=100), dict(switch_s=0)):
             with self.assertRaises(ValueError):
                 soak.benchmark(**option)
+
+
+class ExportManifestRetryTests(unittest.TestCase):
+    def setUp(self):
+        attempts = self.enterContext(offline_network())
+        self.addCleanup(self.assertEqual, attempts, [])
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.first = soak._snapshot(self.root, 'first', 128, time.time())
+        exportsvc.publish(self.first, self.root, confirm=True)
+        self.pointer = self.root / 'current.json'
+
+    def _patch_pointer_read(self, side_effect):
+        original = Path.read_text
+        calls = 0
+
+        def read_text(path, *args, **kwargs):
+            nonlocal calls
+            if path == self.pointer:
+                calls += 1
+                result = side_effect(calls)
+                if isinstance(result, BaseException):
+                    raise result
+            return original(path, *args, **kwargs)
+
+        return patch.object(Path, 'read_text', read_text), lambda: calls
+
+    def test_transient_permission_error_recovers_on_retry(self):
+        patcher, calls = self._patch_pointer_read(
+            lambda count: PermissionError('transient lock') if count <= 2 else None)
+        with patcher:
+            manifest = export_files.export_manifest(self.root)
+        self.assertIsNotNone(manifest)
+        self.assertEqual(manifest['generation'], self.first.generation)
+        self.assertEqual(calls(), 3)
+
+        reader = api.Exports(self.root)
+        patcher, calls = self._patch_pointer_read(
+            lambda count: PermissionError('transient lock') if count == 1 else None)
+        with patcher:
+            rows, status = reader.load()
+        self.assertEqual(calls(), 2)
+        self.assertEqual(len(rows), 128)
+        self.assertEqual(status['reader_state'], 'ok')
+        self.assertEqual(status['generation'], self.first.generation)
+
+    def test_persistent_permission_error_missing_and_malformed_still_refuse(self):
+        patcher, calls = self._patch_pointer_read(lambda _count: PermissionError('denied'))
+        with patch.object(proxytool, 'ATOMIC_REPLACE_ATTEMPTS', 3), patcher:
+            manifest = export_files.export_manifest(self.root)
+            self.assertIsNone(manifest)
+            self.assertEqual(calls(), 4)
+            rows, status = api.Exports(self.root).load()
+        self.assertEqual(rows, [])
+        self.assertEqual(status['reader_state'], 'broken')
+        self.assertEqual(status['reader_detail'], 'E_STATE_NO_SNAPSHOT')
+        self.assertNotIn('generation', status)
+        self.assertEqual(calls(), 8)
+
+        for payload in ('{broken json', '[]', json.dumps({'generation': ''}),
+                        json.dumps({'generation': '../escape'})):
+            self.pointer.write_text(payload, encoding='utf-8')
+            patcher, calls = self._patch_pointer_read(lambda _count: None)
+            with patcher:
+                self.assertIsNone(export_files.export_manifest(self.root))
+            self.assertEqual(calls(), 1)
+            rows, status = api.Exports(self.root).load()
+            self.assertEqual(rows, [])
+            self.assertEqual(status['reader_state'], 'broken')
+            self.assertEqual(status['reader_detail'], 'E_STATE_NO_SNAPSHOT')
+
+        self.pointer.unlink()
+        patcher, calls = self._patch_pointer_read(lambda _count: None)
+        with patcher:
+            self.assertIsNone(export_files.export_manifest(self.root))
+        self.assertEqual(calls(), 1)
+        rows, status = api.Exports(self.root).load()
+        self.assertEqual(rows, [])
+        self.assertEqual(status['reader_state'], 'broken')
+        self.assertEqual(status['reader_detail'], 'E_STATE_NO_SNAPSHOT')

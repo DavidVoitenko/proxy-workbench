@@ -31,6 +31,8 @@ class _TLSProbe(socketserver.BaseRequestHandler):
                 self.server.received.append(tls.recv(1))
         except ssl.SSLError:
             self.server.rejections += 1
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+            return
 
 
 class LiveCorporateChainTests(unittest.TestCase):

@@ -92,6 +92,16 @@ class RestartTests(unittest.TestCase):
         checking, done = threading.Event(), threading.Event()
         write = group_ports.desktop._write_json
         check = self.manager._check_config
+        loop_thread = []
+        ready = threading.Event()
+        lease.listener.loop.call_soon_threadsafe(
+            lambda: (loop_thread.append(threading.get_ident()), ready.set()))
+        self.assertTrue(ready.wait(5))
+        loop_id = loop_thread[0]
+        state = threading.Lock()
+        active_on_loop = 0
+        waiting = False
+        entered = False
 
         def pulse():
             try:
@@ -101,20 +111,43 @@ class RestartTests(unittest.TestCase):
                 done.set()
 
         def checking_config():
-            checking.set()
-            check()
+            nonlocal active_on_loop, entered
+            if threading.get_ident() != loop_id:
+                return check()
+            if self.manager._storage_lock.acquire(blocking=False):
+                try:
+                    return check()
+                finally:
+                    self.manager._storage_lock.release()
+            with state:
+                active_on_loop += 1
+                if waiting:
+                    entered = True
+                    checking.set()
+            try:
+                return check()
+            finally:
+                with state:
+                    active_on_loop -= 1
 
         def write_and_pulse(path, payload):
+            nonlocal waiting, entered
             write(path, payload)
             # The manager still holds the storage lock and hasn't recorded
             # the new stamp. Run the first port's heartbeat in that window.
-            with patch.object(self.manager, '_check_config', checking_config):
-                lease.listener.loop.call_soon_threadsafe(pulse)
-                self.assertTrue(checking.wait(5))
+            with state:
+                waiting = True
+                if active_on_loop:
+                    entered = True
+                    checking.set()
+            lease.listener.loop.call_soon_threadsafe(pulse)
+            self.assertTrue(checking.wait(5))
+            self.assertTrue(entered)
 
-        with patch.object(group_ports.desktop, '_write_json', write_and_pulse):
+        with patch.object(self.manager, '_check_config', checking_config), \
+                patch.object(group_ports.desktop, '_write_json', write_and_pulse):
             self.manager.action(dict(action='save', name='Third', port=free_port()))
-        self.assertTrue(done.wait(5))
+            self.assertTrue(done.wait(5))
         preview, = self.cli()
         self.assertEqual(preview['result'], 'local_repo_preview')
 

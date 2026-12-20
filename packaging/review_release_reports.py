@@ -25,7 +25,7 @@ _HOST = 'www.virustotal.com'
 _MAX = 4 * 1024 * 1024
 _MAX_AGE = 7 * 86400
 _COUNTS = ('malicious', 'suspicious', 'harmless', 'undetected')
-_TYPES = ('.exe', '.zip', '.dmg', '.whl', '.tar.gz', '.AppImage', '.pkg', '.msi')
+_TYPES = ('.exe', '.zip', '.dmg', '.whl', '.tar.gz', '.AppImage', '.pkg', '.msi', '.apk')
 _CHANNELS = {
     'Microsoft': 'https://www.microsoft.com/en-us/wdsi/filesubmission',
     'Avast': 'https://www.avast.com/report-false-positive',
@@ -487,7 +487,12 @@ def _release_follow_up(args):
     return dict(files=results, packet_written=True, **flags)
 
 
-_GROUPS = ('source', 'python', 'windows', 'arm64', 'x86_64')
+_BASE_GROUPS = ('source', 'python', 'windows', 'arm64', 'x86_64')
+_GROUPS = (*_BASE_GROUPS, 'android')
+
+
+def _groups(tag):
+    return _GROUPS if origin.includes_android(tag) else _BASE_GROUPS
 
 
 def _group(name):
@@ -495,6 +500,8 @@ def _group(name):
         return 'source'
     if name.endswith(('.whl', '.whl.sha256')):
         return 'python'
+    if name.endswith(('.apk', '.apk.sha256')):
+        return 'android'
     for arch in ('arm64', 'x86_64'):
         if f'-macos-{arch}' in name:
             return arch
@@ -520,11 +527,12 @@ def _verify_staged(root, tag, commit):
     """Check all build outputs before creating even a manual release's tag."""
     if not origin.TAG.fullmatch(tag or '') or not origin.COMMIT.fullmatch(commit or ''):
         raise Refused('release_tag_and_commit_required')
-    if (root.is_symlink() or {d.name for d in root.iterdir()} != {'reviewed-' + g for g in _GROUPS}):
+    groups = _groups(tag)
+    if (root.is_symlink() or {d.name for d in root.iterdir()} != {'reviewed-' + g for g in groups}):
         raise Refused('incomplete_staging')
     expected = origin.asset_names(tag)
     batches = {}
-    for group in _GROUPS:
+    for group in groups:
         directory = root / ('reviewed-' + group)
         names = {name for name in expected if _group(name) == group}
         extras = {'notes.md'} if group == 'source' else set()

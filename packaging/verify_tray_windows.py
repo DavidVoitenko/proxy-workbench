@@ -27,6 +27,10 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
+class WaitExpired(RuntimeError):
+    """Distinguish a missing state from an assertion inside its probe."""
+
+
 def wait(message, probe, timeout=25):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -34,7 +38,7 @@ def wait(message, probe, timeout=25):
         if result:
             return result
         time.sleep(0.1)
-    raise RuntimeError(message)
+    raise WaitExpired(message)
 
 
 class MemoryRun:
@@ -234,10 +238,10 @@ def owner_session(url):
         yield client
 
 
-def settings(url, enabled):
+def settings(url, enabled, status='running'):
     with owner_session(url) as client:
         view = client.post('/api/tray-settings', json={'action': 'status'}).raise_for_status().json()
-        require(view['ok'] and view['enabled'] and view['status'] == 'running' and view['watch']
+        require(view['ok'] and view['enabled'] and view['status'] == status and view['watch']
                 and view['autostart'] and view['gateway'] is enabled and not view['override'],
                 'wrong tray or login state in Help')
 
@@ -357,18 +361,24 @@ def proxy_session(home, state, native, request, ready, api):
         return restored
 
 
-def exercise(home, enabled, simulated, simulate_proxy=False):
+def exercise(home, enabled, simulated, simulate_proxy=False, status_window=False):
     """Run inside the login interpreter. Keep all test substitutions here."""
+    require(not (status_window and (simulated or simulate_proxy)),
+            'status window mode cannot use shell or proxy simulation')
     sys.path.insert(0, str(ROOT))
+    if status_window:
+        sys.path.insert(0, str(ROOT / "packaging"))
     with simulated_proxy(home) if simulate_proxy and enabled else nullcontext() as api:
-        _exercise(home, enabled, simulated, api)
+        _exercise(home, enabled, simulated, api, status_window)
 
 
-def _exercise(home, enabled, simulated, api):
+def _exercise(home, enabled, simulated, api, status_window=False):
     from proxy_workbench import desktop, gateway, platform_tray, tray_windows
     import pystray
     from pystray._util import win32
 
+    if status_window:
+        from check_windows_status_window import StatusControls
     require(pystray.Icon.__module__ == 'pystray._win32', 'requires pystray Win32')
     registry = MemoryRun()
     sys.modules['winreg'] = registry
@@ -408,6 +418,20 @@ def _exercise(home, enabled, simulated, api):
         if not state.get('url'):
             return None
         tray = state['tray']
+        if status_window:
+            require(not tray['running'], 'tray unexpectedly running in status-window mode')
+            info = tray.get('ready')
+            if info:
+                require(info.get('status_item') is not True,
+                        'status window mode requires status_item to be False')
+            if tray['starting'] and tray['issue'] != 'explorer':
+                return None
+            require(tray['issue'] == 'explorer', tray['reason'] or 'expected Explorer tray issue')
+            if (not info or info.get('status_item') is not False
+                    or tray.get('windows_controls') is not True):
+                return None
+            require(len(pystray.Icon._HWND_TO_ICON) == 1, 'missing or duplicated native Windows backend')
+            return state
         if not tray['running']:
             require(tray['starting'] or tray['issue'] == 'explorer', tray['reason'] or 'tray failed to start')
             return None
@@ -421,15 +445,39 @@ def _exercise(home, enabled, simulated, api):
         if (state and state['gateway']['running'] is running and state['gateway']['controllable']
                 and state['indicator'] == state['tray']['indicator'] == indicator
                 and native.icon.title == platform_tray.tray_title(state) and native.menu(state)
-                and (area is None or area.matches(native.icon))):
+                and (controls.matches(state) if status_window else area is None or area.matches(native.icon))):
             require(not state['gateway']['lan'], 'LAN gateway active')
             return state
 
+    tray_status = 'explorer' if status_window else 'running'
     try:
-        wait('quiet login did not start Desktop and tray', ready)
+        try:
+            wait('quiet login did not start Desktop and status window' if status_window
+                 else 'quiet login did not start Desktop and tray', ready, timeout=35 if status_window else 25)
+        except WaitExpired:
+            # Only the very first real login can establish that the shell
+            # refused the icon. Never classify a later smoke failure this way.
+            if not (enabled or simulated or status_window):
+                status = request('status')
+                tray = status.get('tray', {})
+                if (thread.is_alive() and not opened and status.get('url')
+                        and tray.get('issue') == 'explorer' and tray.get('running') is False
+                        and tray.get('ready', {}).get('status_item') is False
+                        and tray.get('windows_controls') is True
+                        and not NativeTray(None).shell(win32.NIM_MODIFY)):
+                    (home / 'refused').touch()
+                    raise SystemExit(78) from None
+            raise
         native = NativeTray(area)
-        state = wait('wrong initial gateway or icon', lambda: gateway_state(enabled))
-        settings(state['url'], enabled)
+        controls = StatusControls() if status_window else None
+        chooser = controls if status_window else native
+        state = wait('wrong initial gateway or status window' if status_window
+                     else 'wrong initial gateway or icon', lambda: gateway_state(enabled),
+                     timeout=35 if status_window else 25)
+        if status_window:
+            require(not native.shell(native.win32.NIM_MODIFY),
+                    'unexpected real tray icon in status-window mode')
+        settings(state['url'], enabled, status=tray_status)
         require(not opened, 'quiet login tried to open a browser')
         owner = desktop.read_instance(layout)
         listener = state['gateway'].get('address')
@@ -441,14 +489,16 @@ def _exercise(home, enabled, simulated, api):
             require(desktop.main(['--data', str(layout.data)]) == 0 and opened == [state['url']],
                     'second launch did not open the existing GUI once')
         opened.clear()
-        native.recover(request, broadcast=False)
-        state = wait('unchanged tray did not recover', lambda: gateway_state(enabled))
+        if not status_window:
+            native.recover(request, broadcast=False)
+        state = wait('wrong status window state after relaunch' if status_window
+                     else 'unchanged tray did not recover', lambda: gateway_state(enabled))
         require(desktop.read_instance(layout) == owner and state['gateway'].get('address') == listener
                 and list(pystray.Icon._HWND_TO_ICON.values()) == [native.icon],
                 'Desktop, gateway or tray changed after relaunch or recovery')
         if not enabled:
             idle_pixels = native.icon.icon.tobytes()
-            native.choose(state, 'gateway-resume')
+            chooser.choose(state, 'gateway-resume')
             state = wait('gateway did not start', lambda: gateway_state(True))
             require(native.icon.icon.tobytes() != idle_pixels, 'gateway icon unchanged')
         host, port = state['gateway']['address'].rsplit(':', 1)
@@ -456,35 +506,43 @@ def _exercise(home, enabled, simulated, api):
         with socket.create_connection((host, int(port)), timeout=3):
             pass
         active_pixels = native.icon.icon.tobytes()
-        native.recover(request)
-        state = wait('gateway status lost after TaskbarCreated', lambda: gateway_state(True))
-        native.choose(state, 'activate')
-        wait('left click did not request the GUI', lambda: opened == [state['url']])
-        settings(opened[0], enabled)
+        if not status_window:
+            native.recover(request)
+            state = wait('gateway status lost after TaskbarCreated', lambda: gateway_state(True))
+        require(not opened, 'unexpected browser launch before activate')
+        chooser.choose(state, 'activate')
+        wait('status window activate did not request the GUI' if status_window
+             else 'left click did not request the GUI', lambda: opened == [state['url']])
+        settings(opened[0], enabled, status=tray_status)
         if api is not None:
             state = proxy_session(home, state, native, request, ready, api)
-        native.choose(state, 'gateway-pause')
+        chooser.choose(state, 'gateway-pause')
         state = wait('gateway did not pause', lambda: gateway_state(False))
         require(native.icon.icon.tobytes() != active_pixels, 'idle icon unchanged')
         closed(host, int(port))
-        native.choose(state, 'autostart')
+        chooser.choose(state, 'autostart')
         wait('login command still present', lambda: registry.line is None)
-        state = wait('login still enabled', lambda: (s := ready()) and not s['autostart']['enabled'] and s)
+        state = wait('login still enabled',
+                     lambda: (s := ready()) and not s['autostart']['enabled']
+                     and (not status_window or (native.icon.title == platform_tray.tray_title(s)
+                                                and native.menu(s) and controls.matches(s))) and s)
         require(not desktop.read_preferences(layout)['autostart']['gateway'], 'login gateway still enabled')
         # Quit with a live listener, so that pausing cannot mask a shutdown leak.
-        native.choose(state, 'gateway-resume')
+        chooser.choose(state, 'gateway-resume')
         state = wait('gateway did not resume', lambda: gateway_state(True))
         host, port = state['gateway']['address'].rsplit(':', 1)
         require(host == '127.0.0.1' and native.icon.icon.tobytes() == active_pixels,
                 'wrong resumed gateway or icon')
         with socket.create_connection((host, int(port)), timeout=3):
             pass
-        native.choose(state, 'quit')
+        chooser.choose(state, 'quit')
         thread.join(20)
         require(result in ([0], [None]) and not desktop.read_instance(layout), 'unclean Desktop exit')
         require(not pystray.Icon._HWND_TO_ICON and not native.shell(native.win32.NIM_MODIFY),
                 'tray remained after quit')
         require(area is None or area.key is None, 'registered icon leaked')
+        if status_window:
+            require(controls.gone(), 'status window remained after quit')
         closed(host, int(port))
         closed('127.0.0.1', urlsplit(state['url']).port)
         (home / 'passed').touch()
@@ -500,10 +558,12 @@ def closed(host, port):
         require(sock.connect_ex((host, port)) == errno.ECONNREFUSED, 'listener did not refuse the connection')
 
 
-def login_command(home, enabled, simulated, simulate_proxy=False):
+def login_command(home, enabled, simulated, simulate_proxy=False, status_window=False):
     """Wrap the generated source command with an explicit, process-local test driver."""
     from proxy_workbench import desktop
 
+    require(not (status_window and (simulated or simulate_proxy)),
+            'status window mode cannot use shell or proxy simulation')
     registry = MemoryRun()
     with patch.dict(sys.modules, winreg=registry):
         layout = desktop.resolve_layout({desktop.DATA_ENV: str(home / 'Data Folder')})
@@ -518,7 +578,7 @@ def login_command(home, enabled, simulated, simulate_proxy=False):
     # parses both. -c installs the in-memory Run key before desktop.py runs.
     driver = ("import pathlib, runpy, sys; sys.argv.pop(0); "
               f"runpy.run_path({str(Path(__file__).resolve())!r})['exercise']"
-              f"(pathlib.Path.cwd(), {enabled}, {simulated}, {simulate_proxy})")
+              f"(pathlib.Path.cwd(), {enabled}, {simulated}, {simulate_proxy}, {status_window})")
     prefix = subprocess.list2cmdline([program])
     return subprocess.list2cmdline([program, '-I', '-B', '-c', driver]) + registry.line[len(prefix):]
 
@@ -530,12 +590,16 @@ def main():
                         help='test Win32 without Explorer using a private notification area')
     parser.add_argument('--simulate-proxy', action='store_true',
                         help='also test personal gateway loss with an in-memory registry and WinINet')
+    parser.add_argument('--status-window', action='store_true',
+                        help='verify the native Windows status window when Explorer is unavailable')
     args = parser.parse_args()
+    if args.status_window and (args.simulate_shell or args.simulate_proxy):
+        parser.error('--status-window cannot be combined with --simulate-shell or --simulate-proxy')
     if sys.platform != 'win32':
         parser.error('requires a disposable Windows user session with Explorer')
     shell_window = ct.WinDLL('user32.dll', winmode=0x800).GetShellWindow
     shell_window.restype = wt.HWND
-    if not args.simulate_shell and not shell_window():
+    if not args.simulate_shell and not args.status_window and not shell_window():
         parser.error('requires a disposable Windows user session with Explorer')
     if args.timeout <= 0:
         parser.error('timeout must be positive')
@@ -547,20 +611,32 @@ def main():
             home = Path(tmp).resolve()
             env = profile(home)
             with patch.dict(os.environ, env, clear=True):
-                command = login_command(home, enabled, args.simulate_shell, args.simulate_proxy)
+                command = login_command(home, enabled, args.simulate_shell, args.simulate_proxy,
+                                        args.status_window)
             # pythonw has no console. Explicit handles preserve worker failures.
             with (home / 'worker.log').open('w+b') as log:
                 worker = subprocess.run(command, cwd=home, env=env, timeout=args.timeout,
                                         stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+                if (worker.returncode == 78 and not enabled and not args.simulate_shell
+                        and not args.status_window and (home / 'refused').is_file()):
+                    print('WINDOWS_EXPLORER_REFUSED')
+                    raise SystemExit(78)
                 if worker.returncode:
                     log.seek(0)
                     raise RuntimeError(log.read().decode(errors='replace') or 'login worker failed')
             require((home / 'passed').is_file(), 'worker exited without verifying shutdown')
-            print(f'Windows login gateway={enabled}, relaunch, HMENU, recovery with and without '
-                  'TaskbarCreated, HTTP, pause and quit passed')
+            if args.status_window:
+                print(f'Windows login gateway={enabled}, status window, relaunch, HMENU, '
+                      'pause, autostart, resume and quit passed')
+            else:
+                print(f'Windows login gateway={enabled}, relaunch, HMENU, recovery with and without '
+                      'TaskbarCreated, HTTP, pause and quit passed')
             if args.simulate_proxy and enabled:
                 print('WINDOWS_TRAY_SIMULATED_PROXY_PASS')
-    print('WINDOWS_TRAY_SIMULATED_SHELL_PASS' if args.simulate_shell else 'WINDOWS_TRAY_PASS')
+    if args.status_window:
+        print('WINDOWS_STATUS_WINDOW_PASS')
+    else:
+        print('WINDOWS_TRAY_SIMULATED_SHELL_PASS' if args.simulate_shell else 'WINDOWS_TRAY_PASS')
 
 
 if __name__ == '__main__':

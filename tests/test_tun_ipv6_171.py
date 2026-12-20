@@ -18,7 +18,15 @@ from tests.test_vpn_two_hop185 import add
 def observe(desk, row, *, exit_family=6, target=True, at=None):
     """Record a synthetic response with the actual personal history format."""
     db = desk._db[row['storage']]
-    at = time.time() if at is None else at
+    if at is None:
+        previous = db.execute('SELECT checked_at FROM personal WHERE id=?', (row['id'],)).fetchone()[0]
+        at = time.time()
+        deadline = time.monotonic() + 1.0
+        while previous is not None and at <= previous:
+            if time.monotonic() >= deadline:
+                raise AssertionError('clock did not advance past previous observation')
+            time.sleep(0.001)
+            at = time.time()
     check = personal_profiles.validate(SPEC)[1]['targets'][0] if target else 'https://other.invalid/health'
     assert personal_history.record(db, row['id'], row['revision'], check, 'passed', 8, at, family=exit_family)
     db.execute("UPDATE personal SET checked_at=?,status='passed',latency_ms=8 WHERE id=?", (at, row['id']))

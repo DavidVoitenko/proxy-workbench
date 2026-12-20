@@ -9,7 +9,7 @@ description: Установка, первая проверка личного с
 
 [Установка](#install) · [Первая проверка](#check) · [Шлюз](#gateway) · [API](#api) · [Экспорт](#export) · [Частые вопросы](#faq) · [Решение проблем](#help)
 
-[Версия 3.3.2](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.2) · [Что изменилось](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Планы](next.md#ru)
+[Версия 3.3.3](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.3) · [Что изменилось](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Планы](next.md#ru)
 
 Нативные VPN-клиенты собираются отдельно. В конце каждого раздела можно раскрыть дополнительные инструкции.
 
@@ -21,24 +21,24 @@ description: Установка, первая проверка личного с
 
 > **Установщики не подписаны издателем.** Сравните SHA-256 с доверенным значением для того же файла. Если оно отсутствует или не совпадает, не открывайте файл. [Предупреждения при загрузке](download-warnings.md). Сверка суммы не подтверждает издателя.
 
-- **Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-x86_64.zip)
-- **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-windows-x64-portable.zip)
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy_workbench-3.3.2-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-v3.3.2.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/SHA256SUMS)
+- **Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.zip)
+- **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-portable.zip)
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy_workbench-3.3.3-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-v3.3.3.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS)
 
-Перед установкой сохраните резервную копию данных. На Windows ARM64 при входе в систему значок может не появиться в трее. Используйте обычный запуск приложения.
+Перед установкой сохраните резервную копию данных. В Windows 11 ARM64 значок в трее может не появиться. Нажмите **Alt+Tab** и выберите окно Proxy Workbench или запустите приложение ещё раз.
 
 **Установка wheel.** После проверки SHA-256 активируйте отдельное окружение с Python 3.11 или новее. Выполните команды в папке загрузки.
 
 ```sh
-python -m pip install ./proxy_workbench-3.3.2-py3-none-any.whl
+python -m pip install ./proxy_workbench-3.3.3-py3-none-any.whl
 proxy-workbench
 ```
 
 В Linux или на другом компьютере с Python 3.11+, Git и pipx установите версию из тега и запустите приложение.
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.3.2
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.3.3
 proxy-workbench
 ```
 
@@ -79,7 +79,7 @@ proxy-workbench
 
 Перед установкой TUN в Windows [сверьте комплект и состояние системы](vpn-windows-service.md#offline-preflight) с помощью `Test-WindowsTunnel.ps1` в обычном 64-разрядном PowerShell. При отказе или неполном результате остановите установку. Скрипт ничего не устанавливает и не запускает службу.
 
-[Отдельный клиент для Android](personal-vpn-android.md) использует ваши серверы Trojan/TLS. Тестовая сборка предназначена для ARM64 с Android 10 и новее. Выпуска с подписью издателя нет. Работа VPN на телефоне пока требует проверки.
+[Workbench VPN для Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk) работает на устройствах ARM64 с Android 10 и новее. [Перенесите зашифрованный пул из Desktop](vpn-preview.ru.md#личный-пул-для-android) и подключитесь к своим серверам Trojan/TLS. Проверено на виртуальном Android 13. Физические телефоны и мобильная сеть ещё требуют проверки.
 
 Для [загрузки на другой компьютер](update-mirrors.md#fetch-for-another-computer) укажите `--fetch-target` и отдельный кеш. Установка не запускается. Перед выдачей профиля [проверьте, что именно импортировал Hiddify Core](device-bundle.md#check-a-hiddify-core-import).
 
@@ -99,7 +99,7 @@ proxy-workbench
 
 В Desktop откройте раздел подписанных данных и [проверьте зеркала для установки Mihomo](asset-catalog.md#install-mihomo-in-desktop). Сверьте версию и хеши, затем отдельно подтвердите установку. Ядро не запускается.
 
-В поддерживаемой установленной сборке Mac или Windows x64 выберите [«Обновить до…»](update-preflight.md#update-from-a-live-signed-release-notice) после получения подписанного каталога. Подтвердите загрузку и сверку подписей. Оставьте вкладку открытой для перехода к резервному копированию. Сохраните парольную фразу отдельно. Неподписанные сборки 3.1.0, 3.2.0 и 3.3.2 не поддерживают этот путь.
+В поддерживаемой установленной сборке Mac или Windows x64 выберите [«Обновить до…»](update-preflight.md#update-from-a-live-signed-release-notice) после получения подписанного каталога. Подтвердите загрузку и сверку подписей. Оставьте вкладку открытой для перехода к резервному копированию. Сохраните парольную фразу отдельно. Неподписанные сборки 3.1.0, 3.2.0 и 3.3.3 не поддерживают этот путь.
 
 Для [докачки Mihomo](asset-catalog.md#install-the-mihomo-core-from-signed-mirrors) используйте `asset-catalog update-core --preview --resume` с подписанным каталогом и согласованными зеркалами. После сверки версии и хешей подтвердите установку офлайн.
 
@@ -107,7 +107,7 @@ proxy-workbench
 
 Чтобы [восстановить выбор подписанных наборов](asset-catalog.md#recover-lost-bundle-history), укажите исходный хеш при новом предпросмотре. При [обновлении из галереи](profile-gallery.md#local-sync) параметр `--keep-local-as` сохраняет изменённый профиль под отдельным именем.
 
-В Windows x64 для [обновления переносимой копии](portable.md#upgrade-a-signed-windows-kit-and-keep-the-previous-copy) сохраните оба подписанных ZIP. Для установленной копии [подтвердите перезапуск](update-preflight.md#what-permits-the-restart) после успешной установки и сверки. Оба способа требуют подписи, которой у загрузок 3.1.0, 3.2.0 и 3.3.2 нет.
+В Windows x64 для [обновления переносимой копии](portable.md#upgrade-a-signed-windows-kit-and-keep-the-previous-copy) сохраните оба подписанных ZIP. Для установленной копии [подтвердите перезапуск](update-preflight.md#what-permits-the-restart) после успешной установки и сверки. Оба способа требуют подписи, которой у загрузок 3.1.0, 3.2.0 и 3.3.3 нет.
 
 Чтобы [обновить источники, проверки и GeoIP](asset-catalog.md#update-sources-checks-and-geoip-together) с одобренных зеркал, сверьте оба выбора перед применением. После обрыва повторите предпросмотр.
 
@@ -547,11 +547,11 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 На macOS и Linux можно [проверить свой HTTPS-сервис через временную привязку USB-порта Android](personal-vpn-android.md#check-with-a-temporary-usb-forward-in-desktop). В CLI разрешите одно устройство и укажите контрольную сумму локального adb. В течение пяти минут введите одноразовый код в Desktop и подтвердите проверку.
 
-В разделе «Пул Android» выберите [шифрование файла](personal-nodes.md#send-approved-rows-to-workbench-vpn-for-android) до предпросмотра. Дважды введите парольную фразу при подтверждении. Для [проверки клиентских комплектов в Linux](device-bundle.md#recheck-several-bundles-through-one-running-server) параметр `--confirm-running-protocols` добавляет SOCKS5 к обязательному HTTP CONNECT в изолированной среде.
+В разделе **Пул для Android** по умолчанию включён флажок [**Зашифровать пул для Android (pool.pwb)**](personal-nodes.md#send-approved-rows-to-workbench-vpn-for-android). Дважды введите парольную фразу при подтверждении; открытый `pool.txt` доступен после его явного отключения. Для [проверки клиентских комплектов в Linux](device-bundle.md#recheck-several-bundles-through-one-running-server) параметр `--confirm-running-protocols` добавляет SOCKS5 к обязательному HTTP CONNECT в изолированной среде.
 
 На Android нажмите [«Проверить пул без VPN»](personal-vpn-android.md#check-the-pool-before-connecting). Приложение проверяет до двух серверов одновременно. Дождитесь всех результатов, отметьте любую успешную строку и нажмите «Выбрать №…». VPN запускается отдельно.
 
-Для [переноса пула на Android](personal-vpn-android.md#export-an-encrypted-pool) укажите `--encrypt-android-pool` при просмотре и подтверждении. Передайте `pool.pwb` и парольную фразу отдельно. Для активной подписки [временный таймер на десять минут](vpn-personal.md#recheck-only-during-this-links-lifetime) помогает перепроверять исходные выходы до истечения срока.
+Для [переноса зашифрованного пула на Android в CLI](personal-vpn-android.md#export-an-encrypted-pool) укажите `--encrypt-android-pool` при просмотре и подтверждении. Передайте `pool.pwb` и парольную фразу отдельно. Для активной подписки [временный таймер на десять минут](vpn-personal.md#recheck-only-during-this-links-lifetime) помогает перепроверять исходные выходы до истечения срока.
 
 Чтобы [показать панель установленного туннеля](vpn-preview.ru.md#как-показать-установленный-туннель), откройте «Источники → Настройка VPN» и подтвердите выбор в браузере и системном окне. Панель доступна всем локальным вкладкам до выхода из Desktop. Служба при этом не запускается.
 
@@ -959,7 +959,7 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 Для [получения прогресса](api.md#read-progress-and-decide-what-to-do-next) добавьте `?progress=true`. MCP может [сохранить заданное число адресов](mcp-status.md#export-an-exact-count-without-showing-addresses-to-the-client) из разрешённой личной очереди. В LXC [проверьте, какая версия запустилась](proxmox.md#как-проверить-результат-обновления).
 
-[Узел Private Find в n8n](n8n.md#find-approved-endpoints-by-country) учитывает разную точность часов приложения и API. Просроченные результаты по-прежнему отклоняются.
+[Установите четыре узла для собственной копии n8n](n8n.md#install-the-community-nodes) через npm или из локального архива. [Узел Private Find в n8n](n8n.md#find-approved-endpoints-by-country) учитывает разную точность часов приложения и API. Просроченные результаты по-прежнему отклоняются.
 
 [Посмотрите страну выхода на момент проверки](api.md#recorded-exit-geography). Доступны [совместное чтение очередей поиска](api.md#continue-a-private-search-after-a-short-queue) и [отдельные правила для каждого HTTPS-сервиса в задании MCP](mcp-status.md#require-the-owners-local-robotstxt-rules).
 
@@ -1100,9 +1100,9 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 Добавьте [проверенные записи MTProto на страницу SOCKS5](telegram-profile.md#add-mtproto-to-the-desktop-page). В загруженном HTML есть открытые пароли. При [переиздании комплектов](device-bundle.md#reissue-different-selections-after-an-update) подтверждайте новые пропуски отдельно для каждого получателя.
 
-В Desktop можно [выгрузить пул Android из файлов и подписок](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop). Храните `pool.txt` в закрытой папке. Для [разных наборов по клиентам](device-bundle.md#keep-a-different-selection-for-each-client) используйте `device-bundle --require-client-matrix --per-client-subsets` и подтвердите каждый пропуск отдельно.
+В Desktop можно [выгрузить пул Android из файлов и подписок](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop). По умолчанию включён флажок **Зашифровать пул для Android (pool.pwb)**; открытый `pool.txt` доступен после его явного отключения. Храните файл в закрытой папке. Для [разных наборов по клиентам](device-bundle.md#keep-a-different-selection-for-each-client) используйте `device-bundle --require-client-matrix --per-client-subsets` и подтвердите каждый пропуск отдельно.
 
-Для страницы приглашения можно подключить [подписанные инструкции по установке](device-invite.md#signed-install-guides). В версии 3.2.0 они проверяются заново перед печатью или сохранением PDF. С телефона можно [проверить порты по IPv4](vpn-share-tls.md#проверка-нескольких-портов-с-телефона) до трёх раз по одной ссылке. При выдаче ссылок [подтверждайте пропуск каждой несовместимой строки `socks5h`](device-bundle.md#approve-individual-uri-omissions) отдельно. Оставшиеся записи должны пройти проверку всеми выбранными клиентами. Для Android можно [собрать один пул из проверенных записей Trojan в файлах и подписках](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-from-the-cli). Храните `pool.txt` в закрытой папке. Файл содержит пароли без ограничений по адресам назначения.
+Для страницы приглашения можно подключить [подписанные инструкции по установке](device-invite.md#signed-install-guides). В версии 3.2.0 они проверяются заново перед печатью или сохранением PDF. С телефона можно [проверить порты по IPv4](vpn-share-tls.md#проверка-нескольких-портов-с-телефона) до трёх раз по одной ссылке. При выдаче ссылок [подтверждайте пропуск каждой несовместимой строки `socks5h`](device-bundle.md#approve-individual-uri-omissions) отдельно. Оставшиеся записи должны пройти проверку всеми выбранными клиентами. Для Android можно [собрать один пул из проверенных записей Trojan в файлах и подписках](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-from-the-cli). В CLI для `pool.pwb` нужен `--encrypt-android-pool`; без него сохраняется открытый `pool.txt`. Храните файл в закрытой папке; он содержит пароли без ограничений по адресам назначения.
 
 В «Источниках» откройте «Мои прокси», отметьте проверенные личные SOCKS5 и выберите [QR для Telegram](telegram-profile.md#desktop). HTML содержит логины и пароли в открытом виде. Храните его в закрытой папке. При [обновлении региональных настроек](region-presets.md#update-several-countries-together) повторите `--country` для каждой нужной страны.
 
@@ -1125,7 +1125,7 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 Для сверки [личных ссылок SOCKS5](telegram-profile.md#import-your-own-socks5-links) используйте `telegram-profile --socks-links FILE` с сохранёнными проверками. Для [комплекта нескольких клиентов](device-bundle.md#require-every-client-to-pass-in-offline-ci) параметр `--require-client-matrix` блокирует выдачу при ошибке или пропуске обязательной проверки.
 
 
-Для [пула Android](personal-vpn-android.md#export-from-workbench) выберите проверенные строки Trojan, сверьте их порядок и подтвердите повторную проверку. В `pool.txt` пароли хранятся открыто, ограничения сайтов из Desktop не переносятся. Передайте файл по защищённому каналу и удалите открытые копии после импорта.
+Для [пула Android](personal-vpn-android.md#export-from-workbench) выберите проверенные строки Trojan, сверьте порядок, подтвердите согласия и повторную проверку. В Desktop по умолчанию включён флажок **Зашифровать пул для Android (pool.pwb)**; открытый `pool.txt` доступен после его явного отключения. В CLI для `pool.pwb` нужен `--encrypt-android-pool`, иначе сохраняется `pool.txt`. Ограничения сайтов из Desktop не переносятся; передайте файл по защищённому каналу и удалите копии после импорта.
 
 На этом компьютере можно [согласовать одну проверенную ревизию DNS для нескольких подписок](vpn-subscription.md#approve-one-dns-revision-for-several-local-subscriptions). Для выгрузки частного снимка по расписанию на локальном сервере доступны [Gitea Actions](export-events.md#schedule-a-private-snapshot-with-local-gitea-actions).
 

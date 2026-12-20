@@ -1,10 +1,62 @@
 # Workbench VPN for Android
 
 Standalone GPL-3.0-only source project, package `org.proxyworkbench.vpn`.
-The Russian-language app is for arm64-v8a devices running Android 10 or later.
-The VPN uses your own Trojan/TLS servers and needs no desktop process,
+The Russian-language app is for **arm64-v8a devices running Android 10 (API 29)
+or later**. It uses your own Trojan/TLS servers and needs no desktop process,
 account, subscription service or local proxy port. A separate, optional
-[USB mode](#mobile-proxy-over-usb) serves one approved HTTPS destination. No signed release is included.
+[USB mode](#mobile-proxy-over-usb) serves one approved HTTPS destination.
+The source supports an unsigned local APK (`./build.sh`), a disposable
+test APK (`./build.sh --test-only`), and signed release packaging for
+stable `v3.3.3+` tags (requires the owner's keystore matching
+`release/certificate.sha256`; an arbitrary key is rejected; CI accepts
+only a real tag push by the repository owner; see
+[Android APK signing and verification](../../docs/signing.md#sign-and-verify-the-android-apk)).
+
+## Quick start
+
+1. **Requirements.** You need your own Trojan/TLS server(s), a public IPv4
+   DNS resolver reachable from those servers over TCP and UDP port 53, and
+   an arm64-v8a Android 10+ device.
+2. **App build.** Use
+   [Build and test](#build-and-test),
+   [Build a disposable test APK](#build-a-disposable-test-apk), or
+   [Build and verify a signed release APK](#build-and-verify-a-signed-release-apk)
+   (signing requires the owner's keystore matching
+   `release/certificate.sha256`; an arbitrary key is rejected). Never import
+   real credentials into a disposable test build.
+3. **Export and check from Desktop (or CLI).** Use
+   [Desktop export](../../docs/personal-vpn-android.md#quick-start-transfer-and-run-on-android-10-arm64)
+   with **Encrypt the Android pool (pool.pwb)** or
+   [`node-port --android-pool … --encrypt-android-pool`](../../docs/personal-vpn-android.md#export-an-encrypted-pool).
+   Plaintext `pool.txt` is accepted only for compatibility.
+4. **Transfer privately.** Copy only `pool.pwb` to the phone over a private
+   local channel and keep the transfer passphrase separate. After import,
+   Desktop is not needed.
+5. **Import and check on the phone.** Tap **Открыть файл** (or
+   **Заменить пул**), enter the passphrase and tap **Расшифровать** (cancel
+   if **Открытый TXT** appears unexpectedly). Review the servers, enter the
+   approved DNS resolver IPv4 and tap **Подтверждаю**. Delete transfer
+   copies. Optionally run **Проверить пул без VPN** → **Проверить все**.
+6. **Connect.** Set optional session flags (**Если проверка DNS не пройдёт…**,
+   **Только на мобильной сети…**, or **Только выбранные приложения на этот
+   сеанс**), tap **Подключить** and approve Android's VPN prompt. Wait for
+   the TCP DNS check to pass. Switch servers later with
+   **Переключить сервер** → **Перейти на №…**.
+7. **Disconnect and remove data.** Tap **Отключить** in the app or
+   notification. To erase the saved pool and its Android Keystore key,
+   disconnect first and tap **Удалить пул**.
+
+**Limitations:**
+
+- Imported pools contain server credentials and drop desktop destination
+  restrictions.
+- Always-on VPN and a device-wide kill switch are unsupported; stopping,
+  revoking permission or killing the app can restore ordinary networking.
+- DNS on port 53 exits unencrypted between your server and resolver; other
+  apps may use their own DNS.
+- A passing TCP DNS check does not verify UDP, IPv6, throughput or every app.
+- Physical phones and carrier networks remain untested (the signed `v3.3.3`
+  candidate was verified on virtual Android 13 with install and reinstall).
 
 ## Build and test
 
@@ -15,11 +67,12 @@ Put the tools on PATH and run this in the directory containing this README.
 OUT_DIR="$(mktemp -d)" ./build.sh
 ```
 
-The build downloads open-source tooling and Go modules. It prints the SHA-256
-and absolute path of `workbench-vpn-arm64-unsigned.apk`. Keep OUT_DIR private.
-Reusing the same directory caches the build tools. The default build creates
-an unsigned file. Nothing is installed or uploaded. There is no publisher
-key or debug keystore in this project.
+The build downloads open-source tooling and Go modules. When run without
+flags, it prints the SHA-256 and absolute path of
+`workbench-vpn-arm64-unsigned.apk`. Keep OUT_DIR private. Reusing the same
+directory caches the build tools. Nothing is installed or uploaded. There
+is no publisher private key, keystore or debug keystore in this source tree
+(only the public certificate pin in `release/certificate.sha256`).
 
 * [Mihomo 1.19.35](https://github.com/MetaCubeX/mihomo/tree/v1.19.35)
   runs in the packaged arm64 process. The Android `cmfa` tag lets the app manage
@@ -91,6 +144,37 @@ with the generated path. Never import real credentials for a test.
 adb install -t /path/to/workbench-vpn-arm64-test.apk
 ```
 
+### Build and verify a signed release APK
+
+Signing requires the owner's PKCS#12 keystore (alias `workbench`, same
+store/key password) matching `release/certificate.sha256`; an arbitrary
+key is rejected. The repo contains no keystore. Tags must be stable
+`vMAJOR.MINOR.PATCH` (`v3.3.3` → `versionCode=3003003`), and `OUT_DIR`
+must remain the parent of the release build directory so `release.py`
+finds the pinned `apksig.jar`.
+
+```sh
+# Two-step (matches CI; --dest must not already contain the outputs)
+export OUT_DIR="$(mktemp -d)"
+./build.sh --prepare-release v3.3.3
+PWB_ANDROID_KEYSTORE_FILE=/path/to/workbench.p12 \
+PWB_ANDROID_PASSWORD_FILE=/path/to/password.txt \
+python3 -I -B release/release.py sign v3.3.3 "$(cat "$OUT_DIR/release-build-path")" --dest /path/to/new-dist
+
+# Single-step (outputs under $OUT_DIR/build.*/dist)
+OUT_DIR="$(mktemp -d)" \
+PWB_ANDROID_KEYSTORE_FILE=/path/to/workbench.p12 \
+PWB_ANDROID_PASSWORD_FILE=/path/to/password.txt \
+./build.sh --release v3.3.3
+```
+
+Outputs are `workbench-vpn-VERSION-android-arm64.apk` and `.apk.sha256`
+(five verified payload entries, v2/v3 signatures only, no
+`android:testOnly` or `android:debuggable`). For CI (real tag push by the
+repository owner only), `apksigner` verification against
+`release/certificate.sha256`, attestation and `keytool` validity checks,
+see [docs/signing.md](../../docs/signing.md#sign-and-verify-the-android-apk).
+
 ### Reproducible Android acceptance (B28)
 
 From this directory, use the exact path and SHA-256 printed by your own
@@ -158,53 +242,46 @@ network and recovery. The scripts belong in a disposable guest only.
 
 ## Import and connect
 
-1. Use [`node-port --android-pool … --encrypt-android-pool`](../../docs/personal-vpn-android.md#export-an-encrypted-pool)
-   and transfer `pool.pwb` privately. Keep its transfer phrase separate.
-   The app also accepts the original ASCII TXT with readable credentials.
-   Both carry one to eight lines, LF or CRLF, 4,096 bytes total before encryption.
-   Each server must have a different IPv4 and port pair. Use this syntax,
-   substituting your actual values.
+Both encrypted `pool.pwb` exports and compatibility ASCII TXT files carry
+one to eight lines, LF or CRLF, 4,096 bytes total before encryption. Each
+server must have a different IPv4 and port pair. Use this syntax,
+substituting your actual values.
 
-   ```text
-   trojan://PASSWORD@IPV4:PORT?sni=DNS_NAME
-   ```
+```text
+trojan://PASSWORD@IPV4:PORT?sni=DNS_NAME
+```
 
-   Use a public IPv4, port 1–65535 and a password of 12–128 ASCII letters,
-   digits, underscores or hyphens. Use a lowercase DNS name matching the
-   TLS certificate. Optional fields are `&security=tls` and `&type=tcp`.
-   No labels, percent escapes, other settings or arbitrary profiles.
-2. Tap **Открыть файл** or **Заменить пул**. For a protected file, enter
-   the transfer phrase and tap **Расшифровать**. Cancel if you expected
-   encryption but see **Открытый TXT**. Check every server. Enter the public IPv4 of a DNS
-   resolver you're authorized to use, reachable from your servers over both
-   UDP and TCP port 53. Tap **Подтверждаю**. This replaces the whole pool.
-   Remove the source file and other plaintext copies once import succeeds.
-3. While disconnected, select a row and use **Сделать первым** or
-   **Исключить сервер** to [edit the encrypted list](../../docs/personal-vpn-android.md#edit-the-saved-pool).
-   Confirm the new order with **Сохранить**. Saving clears session choices
-   and selects the first row without starting any traffic.
-   Choose a server or use [**Проверить пул без VPN**](../../docs/personal-vpn-android.md#check-the-pool-before-connecting).
-   Set the mobile-only option first if required. **Проверить все** runs
-   one foreground DNS pass, with at most two checks in parallel. Compare
-   elapsed times, tap a passing row and confirm with **Выбрать №…**.
-   Closing the report keeps the previous selection.
-   To allow backup servers for this session, check
-   **Если проверка DNS не пройдёт…** before connecting. All listed servers
-   are eligible, starting with the selected entry. To change this permission
-   disconnect first. For a [pause on all Wi-Fi](#mobile-only-session),
-   also select **Только на мобильной сети…**. Optionally
-   [choose specific apps](../../docs/personal-vpn-android.md#choose-apps-for-one-session).
-   Tap **Подключить** and confirm any app selection and Android VPN prompt.
-   Allow notifications to see status and the stop action. The service routes
-   covered IPv4 and IPv6 traffic via this server. It excludes its own
-   UID to let the core reach the server. Devices or policies may have
-   additional system exemptions. Use only a server you trust with this traffic.
-4. To [switch without disconnecting](../../docs/personal-vpn-android.md#switch-servers-without-disconnecting)
-   choose another row, tap **Переключить сервер** and confirm **Перейти на №…**.
-   To retry the same row tap **Переподключить и проверить** and **Повторить №…**.
-   Both actions require an eligible network and make a single attempt.
-   **Отключить** stops the VPN. **Заменить пул** and **Удалить пул** work
-   while disconnected. Deletion also removes the Android Keystore key.
+Use a public IPv4, port 1–65535 and a password of 12–128 ASCII letters,
+digits, underscores or hyphens. Use a lowercase DNS name matching the
+TLS certificate. Optional fields are `&security=tls` and `&type=tcp`.
+No labels, percent escapes, other settings or arbitrary profiles.
+
+After importing (see [Quick start](#quick-start)):
+
+* While disconnected, select a row and use **Сделать первым** or
+  **Исключить сервер** to [edit the encrypted list](../../docs/personal-vpn-android.md#edit-the-saved-pool).
+  Confirm the new order with **Сохранить**. Saving clears session choices
+  and selects the first row without starting any traffic.
+* Use [**Проверить пул без VPN**](../../docs/personal-vpn-android.md#check-the-pool-before-connecting)
+  to test saved servers without starting the VPN. Set the mobile-only
+  option first if required. **Проверить все** runs one foreground DNS
+  pass, with at most two checks in parallel. Compare elapsed times, tap a
+  passing row and confirm with **Выбрать №…**. Closing the report keeps
+  the previous selection.
+* Before connecting, check **Если проверка DNS не пройдёт…** to allow
+  backup servers (all listed servers are eligible, starting with the
+  selected entry; disconnect first to change this permission). Select
+  **Только на мобильной сети…** for a [pause on all Wi-Fi](#mobile-only-session),
+  and optionally [choose specific apps](../../docs/personal-vpn-android.md#choose-apps-for-one-session).
+  Allow notifications to see status and the stop action. The service routes
+  covered IPv4 and IPv6 traffic via the selected server and excludes its
+  own UID so the core can reach it. Devices or policies may have
+  additional system exemptions. Use only a server you trust with this traffic.
+* To [switch without disconnecting](../../docs/personal-vpn-android.md#switch-servers-without-disconnecting)
+  choose another row, tap **Переключить сервер** and confirm **Перейти на №…**.
+  To retry the same row tap **Переподключить и проверить** and **Повторить №…**.
+  Both actions require an eligible network and make a single attempt.
+  **Заменить пул** and **Удалить пул** work while disconnected.
 
 The optional check uses the same core and TCP DNS exchange. Its one-use
 local socket carries a check-only marker without a TUN descriptor. The

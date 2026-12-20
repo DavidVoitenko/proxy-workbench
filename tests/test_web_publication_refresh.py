@@ -5,7 +5,7 @@ import shutil
 import unittest
 from unittest.mock import patch
 
-from proxy_workbench import gui
+from proxy_workbench import gui, proxytool
 from tests import web_support as ws
 
 
@@ -63,7 +63,7 @@ class PublicationRefreshTests(unittest.TestCase):
         temp = path.with_suffix('.next')
         temp.write_bytes(content)
         os.utime(temp, ns=(before.st_atime_ns, before.st_mtime_ns))
-        os.replace(temp, path)
+        proxytool.retry_file_access(lambda: os.replace(temp, path))
         self.assertEqual(path.stat().st_mtime_ns, before.st_mtime_ns)
 
     def test_expiry_edges_refresh_state_results_and_downloads_within_seconds(self):

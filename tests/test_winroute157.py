@@ -69,10 +69,12 @@ class WindowsLaunch(Setup):
         self.enterContext(patch.object(routes, 'sys', platform))
         self.enterContext(patch.object(apps, 'sys', platform))
         self.enterContext(patch.object(desktop_updates_install, '_pin', side_effect=lambda path: nullcontext()))
-        self.enterContext(patch.object(routes.win.vpn_local_routes, '_windows_directory', return_value=self.directory))
+        system = routes.win.vpn_local_routes._windows_directory() if sys.platform == 'win32' else self.directory
+        self.enterContext(patch.object(routes.win.vpn_local_routes, '_windows_directory', return_value=system))
         self.enterContext(patch.object(routes, 'Path', side_effect=lambda path:
                                       PYTHON if path == str(PYTHON) else Path(path)))
-        self.enterContext(patch.object(socket, 'SO_EXCLUSIVEADDRUSE', socket.SO_KEEPALIVE, create=True))
+        if not hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
+            self.enterContext(patch.object(socket, 'SO_EXCLUSIVEADDRUSE', socket.SO_KEEPALIVE, create=True))
         self.api = Windows()
         self.api.GetModuleFileNameW = Mock(side_effect=self.module_path)
         self.api.QueryFullProcessImageNameW = Mock(side_effect=self.image)

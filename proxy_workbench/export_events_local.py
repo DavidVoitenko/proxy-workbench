@@ -17,12 +17,21 @@ def _owner(info):
 
 
 def _destination(path, source, existing):
-    if os.name == 'nt' and sys.version_info < (3, 13):
-        # Older Windows Python versions ignore owner-only directory permissions.
-        raise ValueError
     target = corporate_bundle.local_path(path)
     if (existing is not None and os.path.lexists(target) != existing) or target.name.casefold() == '.git':
         raise ValueError
+    if os.name == 'nt' and sys.version_info < (3, 13):
+        # Older Windows Python versions ignore mode=0o700; allow only new
+        # directories on volumes supporting explicit owner-only ACLs.
+        if existing is not False:
+            raise ValueError
+        import ctypes
+        from .vpn_exits import VpnError
+
+        try:
+            offline_kit._check_private_directory_support(target)
+        except (AttributeError, ctypes.ArgumentError, OSError, TypeError, ValueError, OverflowError, VpnError):
+            raise ValueError from None
     for parent in target.parents:
         if (os.path.samestat(parent.lstat(), source) or parent.name.casefold() == '.git'
                 or os.path.lexists(parent / '.git')

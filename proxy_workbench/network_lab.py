@@ -693,6 +693,9 @@ def _udp_probe(client, peer, marker, drop, delay, deadline, volume=None):
 
     request, reply = b'Q' + marker, b'R' + marker
     started = time.monotonic()
+    # time.monotonic() has ~15.6 ms ticks on Windows Python 3.11/3.12; measure
+    # short UDP intervals with perf_counter while keeping deadline on monotonic().
+    measured = time.perf_counter()
     if delay > deadline - started:
         return 'budget_exhausted', None
     time.sleep(delay)
@@ -726,7 +729,7 @@ def _udp_probe(client, peer, marker, drop, delay, deadline, volume=None):
         return 'invalid_reply', None
     if volume is not None:
         volume['reply_bytes'] += len(reply)
-    elapsed = time.monotonic() - started
+    elapsed = time.perf_counter() - measured
     return ('delivered' if elapsed >= 0.8 * (2 * delay) else 'early_reply'), round(elapsed * 1000, 3)
 
 

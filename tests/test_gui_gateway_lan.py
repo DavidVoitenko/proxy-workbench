@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from proxy_workbench import desktop, gateway, gui
+from proxy_workbench import desktop, gateway, gateway_recovery, gui
 from tests import web_support as ws
 from tests.test_gateway_regressions import stream_pair
 
@@ -112,6 +112,20 @@ class GatewayLanTests(unittest.TestCase):
         self.addresses.return_value = {'203.0.113.8'}
         self.assertEqual(self.client.post(ROUTE + '/preview', json={}).status_code, 400)
         self.assertEqual(self.opened, ['127.0.0.1'])
+
+    def test_coarse_monotonic_tick_accepts_same_tick_and_rejects_past_or_expired(self):
+        tick = 480.007
+        with patch.object(gui, 'time', wraps=gui.time) as gui_clock, \
+                patch.object(gateway_recovery, 'time', wraps=gateway_recovery.time) as rec_clock:
+            gui_clock.monotonic.return_value = tick
+            rec_clock.monotonic.return_value = tick
+            approval = self.preview()
+            preview = self.app._gateway_preview
+            self.assertTrue(gateway_recovery.review_current(preview, tick))
+            self.assertFalse(gateway_recovery.review_current(preview, tick - 1))
+            self.assertFalse(gateway_recovery.review_current(preview, preview.deadline))
+            self.assertFalse(gateway_recovery.review_current(preview, preview.deadline + 1))
+            self.assertEqual(self.client.post(ROUTE, json=approval).status_code, 200)
 
     def test_failed_lan_bind_restores_local_gateway(self):
         self.fail_address = HOST

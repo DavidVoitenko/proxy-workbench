@@ -13,15 +13,30 @@ from tests.web_support import ServerFixture
 from tests.workbench_support import add_candidate
 
 
+def _wait_next_tick(case):
+    last = getattr(case, '_last_tick', None)
+    if last is not None:
+        deadline = time.monotonic() + 2.0
+        while time.time() <= last:
+            case.assertLess(time.monotonic(), deadline, 'wall clock did not advance')
+            time.sleep(0.005)
+
 class History(cli._Digest):
     client = desktop.Private.client
     start = desktop.Private.start
-    segment = desktop.Private.segment
     setUp = desktop.Private.setUp
     module = runs.PrivateRuns.module
     send = runs.PrivateRuns.send
 
+    def segment(self, *args, **kwargs):
+        _wait_next_tick(self)
+        try:
+            return desktop.Private.segment(self, *args, **kwargs)
+        finally:
+            self._last_tick = time.time()
+
     def check(self, answer, *, reverse=False):
+        _wait_next_tick(self)
         if reverse:
             scope = jobs.Scope(self.group, 'fixture', 1, profile_digest='fixture',
                                budgets={'workers': 1, 'rate': 100})
@@ -154,10 +169,12 @@ class History(cli._Digest):
 
     def test_pause_resume_has_only_one_vote(self):
         self.check(lambda i, s: 200)
+        _wait_next_tick(self)
         key = self.start()
         self.segment(lambda i, s: 503 if s == 2 else 200, 'paused')
         self.assertEqual(self.digest(key)['history']['jobs'], 0)
         time.sleep(.025)
+        _wait_next_tick(self)
         self.store.resume(key)
         self.segment(lambda i, s: 200, 'succeeded')
         result = self.digest(key)

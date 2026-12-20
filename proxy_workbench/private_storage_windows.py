@@ -34,6 +34,48 @@ def _private(descriptor, sid, *, directory):
                 and re.search(rf';;;(?:{owner}|OW)\)', descriptor))
 
 
+_ADMINISTRATORS_SID = 'S-1-5-32-544'
+
+
+def _elevated_admin_auxiliary(descriptor, sid, *, directory, auxiliary, staged):
+    return (auxiliary and not directory and not staged
+            and isinstance(descriptor, str) and isinstance(sid, str) and bool(sid)
+            and descriptor == f'O:BAD:(A;;FA;;;{sid})')
+
+
+def _elevated_admin_token(kernel, security):
+    token, size = w.HANDLE(), w.DWORD()
+    try:
+        if (not security.OpenProcessToken(w.HANDLE(-1), 8, c.byref(token))  # TOKEN_QUERY
+                or not token.value or token.value == w.HANDLE(-1).value):
+            return False
+        try:
+            owner = c.create_string_buffer(1024)
+            if not security.GetTokenInformation(token, 4, owner, len(owner), c.byref(size)):  # TokenOwner
+                return False
+            owner_ptr = w.LPVOID.from_buffer(owner)
+            if not owner_ptr.value:
+                return False
+            sid = w.LPWSTR()
+            if not security.ConvertSidToStringSidW(owner_ptr, c.byref(sid)):
+                return False
+            try:
+                if sid.value != _ADMINISTRATORS_SID:
+                    return False
+            finally:
+                if sid.value is not None:
+                    kernel.LocalFree(sid)
+            elevation = w.DWORD()
+            if not security.GetTokenInformation(
+                    token, 20, c.byref(elevation), c.sizeof(elevation), c.byref(size)):  # TokenElevation
+                return False
+            return elevation.value == 1
+        finally:
+            kernel.CloseHandle(token)
+    except (AttributeError, c.ArgumentError, OSError, TypeError, ValueError, OverflowError):
+        return False
+
+
 class _Windows:
     def __init__(self, path):
         if not _local(path):
@@ -100,7 +142,7 @@ class _Windows:
                 raise VpnError('store_unavailable')
             time.sleep(0.002)
 
-    def _inspect(self, handle, *, directory, private, staged=False):
+    def _inspect(self, handle, *, directory, private, staged=False, auxiliary=False):
         info = _FileInfo()
         if not self.kernel.GetFileInformationByHandle(handle, c.byref(info)):
             raise VpnError('store_unavailable')
@@ -115,13 +157,16 @@ class _Windows:
             if staged:
                 if acl.replace('D:PAI', 'D:P') != self._owner_acl(directory=directory):
                     raise VpnError('unsafe_permissions')
-            elif not _private(acl, self.sid, directory=directory):
+            elif not (_private(acl, self.sid, directory=directory)
+                      or (_elevated_admin_auxiliary(
+                          acl, self.sid, directory=directory, auxiliary=auxiliary, staged=staged)
+                          and _elevated_admin_token(self.kernel, self.security))):
                 raise VpnError('unsafe_permissions')
         return info
 
-    def _verify(self, stack, handle, *, directory, private, staged=False):
+    def _verify(self, stack, handle, *, directory, private, staged=False, auxiliary=False):
         stack.callback(self.kernel.CloseHandle, handle)
-        self._inspect(handle, directory=directory, private=private, staged=staged)
+        self._inspect(handle, directory=directory, private=private, staged=staged, auxiliary=auxiliary)
 
     def directory(self, stack, path, *, create, private, staged=False):
         try:
@@ -149,7 +194,7 @@ class _Windows:
             except FileNotFoundError:
                 continue
             with ExitStack() as check:
-                self._verify(check, journal, directory=False, private=True)
+                self._verify(check, journal, directory=False, private=True, auxiliary=True)
 
     def input_file(self, stack, path, size, content, *, consume=None):
         # Pin every component without write or delete sharing. Only the

@@ -57,8 +57,8 @@ class PrefilterTests(unittest.IsolatedAsyncioTestCase):
     async def test_only_reachable_addresses_reach_the_full_check(self):
         progress = []
         started = time.monotonic()
-        await p.scan(self.db, config(), workers=2, rate=0, probe=self.probe, progress=False, min_success=1,
-                     prefilter=16, prefilter_timeout=.5, on_progress=progress.append)
+        await p.scan(self.db, config(), workers=8, max_per_host=8, rate=0, probe=self.probe, progress=False,
+                     min_success=1, prefilter=16, prefilter_timeout=.5, on_progress=progress.append)
         self.assertLess(time.monotonic() - started, 10)
         self.assertEqual(self.probed, [self.live])
         rows = self.rows()

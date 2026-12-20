@@ -2,7 +2,11 @@
 
 `integrations/n8n` contains local monitoring, trigger and check nodes. The first two only read health and aggregate counters. **Proxy Workbench Checks** has separate opt-ins to start a check and to release fresh passing addresses from an approved private run. Credentials are excluded from output.
 
-Installation steps and supported versions are in [integrations/n8n/README.md](../integrations/n8n/README.md). The package targets n8n 1.x with `n8nNodesApiVersion: 1` and Node.js 18.17 or later.
+## Install the community nodes
+
+Follow the [npm and offline installation guide](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.3/integrations/n8n/README.md#install) for `n8n-nodes-proxy-workbench` 0.5.0. Use the archive from the checkout if the registry version is unavailable. The package targets self-hosted n8n 1.x and Node.js 18.17 or later. The integration connects to the API over loopback. Keep both services in the same network namespace.
+
+The source manifest keeps its private flag. A registry build uses a separate staging directory with only that flag removed. The four nodes, two credential definitions, license, examples and instructions must match the release checkout.
 
 ## Import a manual check workflow
 

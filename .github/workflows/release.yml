@@ -1,8 +1,7 @@
 name: Source release
 
-# Runs on a pushed v* tag, or manually from the Actions tab
-# ("Run workflow", enter e.g. v1.3.0), which creates the tag on the
-# selected branch's latest commit.
+# Stable Android releases require a tag pushed by the repository owner.
+# Dispatch remains available for releases without Android artifacts.
 on:
   push:
     tags:
@@ -10,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to create, for example v1.3.0'
+        description: 'Legacy release tag only. For stable 3.3.3+ push the tag instead.'
         required: true
 
 concurrency:
@@ -58,6 +57,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       source: ${{ steps.review.outputs.source }}
+      android: ${{ steps.android.outputs.required }}
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
@@ -76,6 +76,28 @@ jobs:
           fi
       - name: Install pinned dependencies
         run: python -m pip install --requirement requirements.txt
+      - name: Determine and validate Android release requirements
+        id: android
+        env:
+          TRUSTED: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && runner.environment == 'github-hosted' }}
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -eu
+          android=$(python -c 'import os; from proxy_workbench import release_provenance as rp; print("true" if rp.includes_android(os.environ["TAG"]) else "false")')
+          if [ "$android" = "true" ]; then
+            if [ "$TRUSTED" != "true" ] || [ "$REF" != "refs/tags/$TAG" ] || [ "$REF_NAME" != "$TAG" ]; then
+              echo "Android release $TAG requires an owner-pushed tag on a github-hosted runner with the same triggering_actor and matching ref/version; manual workflow_dispatch cannot publish an incomplete release" >&2
+              exit 1
+            fi
+            tmp=$(mktemp -d)
+            trap 'rm -rf "$tmp"' EXIT
+            python3 -I -B native/android-vpn/release/release.py manifest "$TAG" "$tmp"
+          elif [ "$android" != "false" ]; then
+            echo "Unexpected includes_android result for $TAG: $android" >&2
+            exit 1
+          fi
+          echo "required=$android" >> "$GITHUB_OUTPUT"
       - name: Build reproducible source archive and checksum
         run: |
           mkdir -p dist
@@ -549,16 +571,105 @@ jobs:
             dist/proxy-workbench-*.manifest.json
             dist/SHA256SUMS-macos-${{ matrix.arch }}
 
+  android-apk:
+    name: Android / signed ARM64 package
+    needs: source-archive
+    if: >-
+      !cancelled() && needs.source-archive.result == 'success' &&
+      needs.source-archive.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      android: ${{ steps.review.outputs.android }}
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Require an owner-pushed release tag on a github-hosted runner
+        env:
+          TRUSTED: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && runner.environment == 'github-hosted' }}
+          REF: ${{ github.ref }}
+        run: |
+          if [ "$TRUSTED" != "true" ] || [ "$REF" != "refs/tags/$TAG" ]; then
+            echo "Android release $TAG requires an owner-pushed tag on a github-hosted runner with the same triggering_actor" >&2
+            exit 1
+          fi
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check Android tag matches product version
+        run: |
+          set -eu
+          version=$(python3 -c 'from proxy_workbench import branding; print(branding.PRODUCT_VERSION)')
+          if [ "$TAG" != "v$version" ]; then
+            echo "Tag $TAG does not match PRODUCT_VERSION $version" >&2
+            exit 1
+          fi
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build and verify unsigned Android input without credentials
+        env:
+          OUT_DIR: ${{ runner.temp }}/android
+        run: native/android-vpn/build.sh --prepare-release "$TAG"
+      - name: Sign, verify both schemes and compare APK entries
+        env:
+          PWB_ANDROID_KEYSTORE_BASE64: ${{ secrets.PWB_ANDROID_KEYSTORE_BASE64 }}
+          PWB_ANDROID_STORE_PASSWORD: ${{ secrets.PWB_ANDROID_STORE_PASSWORD }}
+        run: |
+          set -eu
+          build=$(cat "$RUNNER_TEMP/android/release-build-path")
+          python3 -I -B native/android-vpn/release/release.py sign "$TAG" "$build" --dest dist
+      - name: Review existing VirusTotal reports by digest
+        id: review
+        if: vars.PWB_VT_REVIEW == 'enabled'
+        env:
+          PWB_VT_API_KEY: ${{ secrets.PWB_VT_API_KEY }}
+        run: python3 packaging/review_release_reports.py --lookup-hashes --release-group android dist/*.apk
+      - name: Attest the final release files
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-path: |
+            dist/workbench-vpn-*-android-arm64.apk
+            dist/workbench-vpn-*-android-arm64.apk.sha256
+      - name: Stage reviewed files for the common release
+        if: vars.PWB_VT_REVIEW == 'enabled'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: reviewed-android
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+          path: |
+            dist/workbench-vpn-*-android-arm64.apk
+            dist/workbench-vpn-*-android-arm64.apk.sha256
+      - name: Attach the signed APK and checksum
+        if: vars.PWB_VT_REVIEW != 'enabled'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ env.TAG }}
+          fail_on_unmatched_files: true
+          files: |
+            dist/workbench-vpn-*-android-arm64.apk
+            dist/workbench-vpn-*-android-arm64.apk.sha256
+
   # No release API lookup here. Manual dispatch may not have a tag yet.
   # Without review the build jobs attach directly and this is just a join.
   python-package-and-desktop-release:
-    needs: [source-archive, python-package, windows-desktop, macos-desktop]
+    needs: [source-archive, python-package, windows-desktop, macos-desktop, android-apk]
     # Optional signing jobs are skipped for unsigned builds. Require every
     # actual deliverable explicitly, including both rows of the Mac matrix.
     if: >-
       !cancelled() && needs.source-archive.result == 'success' &&
       needs.python-package.result == 'success' && needs.windows-desktop.result == 'success' &&
-      needs.macos-desktop.result == 'success'
+      needs.macos-desktop.result == 'success' &&
+      (needs.source-archive.outputs.android == 'true' && needs.android-apk.result == 'success' ||
+       needs.source-archive.outputs.android == 'false' && needs.android-apk.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -571,7 +682,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Fetch this run's five reviewed sets separately
+      - name: Fetch this run's six reviewed sets separately
         if: vars.PWB_VT_REVIEW == 'enabled'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
@@ -585,6 +696,7 @@ jobs:
           REVIEWED_SOURCE: ${{ needs.source-archive.outputs.source }}
           REVIEWED_PYTHON: ${{ needs.python-package.outputs.python }}
           REVIEWED_WINDOWS: ${{ needs.windows-desktop.outputs.windows }}
+          REVIEWED_ANDROID: ${{ needs.android-apk.outputs.android }}
           REVIEWED_ARM64: ${{ needs.macos-desktop.outputs.arm64 }}
           REVIEWED_X86_64: ${{ needs.macos-desktop.outputs.x86_64 }}
         run: python3 packaging/review_release_reports.py --verify-staged --tag "$TAG" --commit "$GITHUB_SHA" staged
@@ -604,6 +716,7 @@ jobs:
             staged/reviewed-windows/*
             staged/reviewed-arm64/*
             staged/reviewed-x86_64/*
+            ${{ needs.source-archive.outputs.android == 'true' && 'staged/reviewed-android/*' || '' }}
 
       - name: Confirm the published tag matches the tested commit
         env:

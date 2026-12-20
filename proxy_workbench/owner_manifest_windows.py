@@ -8,7 +8,7 @@ import os
 from pathlib import PureWindowsPath
 
 from .private_storage_windows import _Windows, _local
-from .ssh_host_journal_windows import _Rename
+from .ssh_host_journal_windows import _nt_rename
 
 
 def local_path(raw):
@@ -96,18 +96,13 @@ class WindowsManifest:
                 raise ValueError
 
     def publish(self, raw):
+        leaf = self.target.name
+        if not leaf or leaf in ('.', '..') or ntpath.basename(leaf) != leaf or any(char in leaf for char in '\\/:'):
+            raise ValueError
         stage = self.target.with_name('.owner-har-' + os.urandom(16).hex() + '.tmp')
-        set_info = self.kernel.SetFileInformationByHandle
-        with self.api._attributes(directory=False) as attributes:
-            # GENERIC_READ | GENERIC_WRITE | DELETE, no sharing, CREATE_NEW,
-            # OPEN_REPARSE_POINT. Only our private staging handle may be deleted.
-            handle = w.HANDLE(self.kernel.CreateFileW(
-                str(stage), 0xC0010000, 0, attributes, 1, 0x00200000, None))
-            if not handle.value or handle.value == w.HANDLE(-1).value:
-                raise ValueError
-            self.stack.callback(self.kernel.CloseHandle, handle)
-        discard = True
-        try:
+        rename = _nt_rename(self.kernel.SetFileInformationByHandle)
+
+        def prepare(handle):
             count = w.DWORD()
             made = self._stamp(handle)
             if (made[-1] or not self.kernel.WriteFile(handle, raw, len(raw), c.byref(count), None)
@@ -116,18 +111,13 @@ class WindowsManifest:
             stamp, saved = self._snapshot(handle, len(raw))
             if stamp[:3] != made[:3] or saved != raw:
                 raise ValueError
-            target = str(self.target).encode('utf-16-le')
-            rename = _Rename(replace=False, length=len(target))
-            c.resize(rename, c.sizeof(_Rename) + len(target))
-            c.memmove(c.addressof(rename) + _Rename.name.offset, target, len(target))
-            self.check()
-            # FileRenameInfo with ReplaceIfExists false. Never delete the
-            # published file if interrupted immediately after the rename.
-            discard = False
-            if not set_info(handle, 3, c.byref(rename), c.sizeof(rename)):
-                discard = True
+
+        with self.api._attributes(directory=False) as attributes:
+            # GENERIC_READ | GENERIC_WRITE | DELETE, no sharing, CREATE_NEW,
+            # OPEN_REPARSE_POINT. Only our private staging handle may be deleted.
+            handle = w.HANDLE(self.kernel.CreateFileW(
+                str(stage), 0xC0010000, 0, attributes, 1, 0x00200000, None))
+            if not handle.value or handle.value == w.HANDLE(-1).value:
                 raise ValueError
-        finally:
-            if discard:
-                delete = w.BOOL(True)
-                set_info(handle, 4, c.byref(delete), c.sizeof(delete))
+            self.stack.callback(self.kernel.CloseHandle, handle)
+        rename(handle, leaf, replace=False, prepare=prepare, check=self.check, error=ValueError)

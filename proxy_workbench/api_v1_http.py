@@ -53,7 +53,7 @@ class ControlHTTPServer(LocalHTTPServer):
     def finish_request(self, request, client_address):
         try:
             super().finish_request(request, client_address)
-        except (BrokenPipeError, ConnectionResetError):
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
             # A watcher can close during the reply or the next keep-alive
             # read. Do not log its address and a traceback on disconnect.
             pass

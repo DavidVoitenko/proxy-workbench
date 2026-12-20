@@ -35,3 +35,11 @@ Thumbs.db
 node_modules/
 .tox/
 .coverage.*
+
+# Local Android signing material and build outputs
+*.apk
+*.aab
+*.keystore
+*.jks
+*.p12
+*.pfx

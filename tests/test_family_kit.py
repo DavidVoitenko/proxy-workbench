@@ -1,4 +1,6 @@
 """Offline family handover. Only synthetic Android, core and profile bytes."""
+from contextlib import contextmanager
+import io
 import json
 import os
 from pathlib import Path
@@ -6,10 +8,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from proxy_workbench import mobile_kit, offline_kit, vpn_distribution
+from proxy_workbench import family_kit, mobile_kit, offline_delivery, offline_kit, paths, vpn_distribution
+from proxy_workbench.vpn_exits import VpnError
 from tests.offline_guard import offline_network
 from tests.test_mobile_kit138 import fixture
 from tests.test_offline_kit import VERSION, body, pack, sha
@@ -78,11 +82,11 @@ class FamilyKit(unittest.TestCase):
         result = subprocess.run([sys.executable, '-c', CLI, 'family-kit', *map(str, args)],
                                 env=env, input=(password + '\n').encode(), capture_output=True, timeout=60)
         self.assertEqual(result.stderr, b'')
-        self.assertEqual(result.returncode, int(code != 'ok'))
         self.assertNotIn(str(home).encode(), result.stdout)
         self.assertNotIn(b'PRIVATE', result.stdout)
         doc = json.loads(result.stdout)
         self.assertEqual(doc['code'], code)
+        self.assertEqual(result.returncode, int(code != 'ok'))
         self.assertEqual(doc['ok'], code == 'ok')
         return doc
 
@@ -167,3 +171,78 @@ class FamilyKit(unittest.TestCase):
         for label in ('Sample client', 'Тестовый клиент'):
             with self.subTest(label=label):
                 self.transfer(label, pdf=True)
+
+
+class FamilyKitFileStamp(unittest.TestCase):
+    def test_windows_snapshot_time_across_lstat_and_fstat(self):
+        payload = b'abc'
+        digest = sha(payload)
+        base = dict(st_dev=1, st_ino=2, st_nlink=1, st_size=len(payload),
+                    st_mtime_ns=100, st_ctime_ns=200, st_birthtime_ns=200)
+        lstat_info = SimpleNamespace(**base)
+        fstat_info = SimpleNamespace(**dict(base, st_ctime_ns=300))
+
+        class FakeStage:
+            def __init__(self):
+                self.dirs = []
+                self.files = {}
+
+            def mkdir(self, path):
+                self.dirs.append(path)
+
+            @contextmanager
+            def write(self, path, *, sha256=None):
+                buffer = io.BytesIO()
+                yield buffer
+                self.files[path] = (buffer.getvalue(), sha256)
+
+        src = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        (src / 'item.bin').write_bytes(payload)
+        dst = src / 'out'
+        current = fstat_info
+
+        @contextmanager
+        def fake_read(_path, *, private=True):
+            yield io.BytesIO(payload), current
+
+        with patch.object(paths, 'os', SimpleNamespace(name='nt')), \
+                patch.object(vpn_distribution, '_read', fake_read):
+            stamp = offline_delivery._file_stamp(lstat_info)
+            self.assertEqual(offline_delivery._file_stamp(fstat_info), stamp)
+            snapshot = (stamp, {'item.bin': ('file', *stamp)})
+            stage = FakeStage()
+            family_kit._copy_component(src, dst, snapshot, stage)
+            self.assertEqual(stage.dirs, [dst])
+            self.assertEqual(stage.files, {dst / 'item.bin': (payload, digest)})
+
+            for field, value in (('st_dev', 9), ('st_ino', 9), ('st_nlink', 2),
+                                 ('st_size', 4), ('st_mtime_ns', 101), ('st_birthtime_ns', 201)):
+                with self.subTest(field=field):
+                    current = SimpleNamespace(**dict(base, st_ctime_ns=300, **{field: value}))
+                    self.assertNotEqual(offline_delivery._file_stamp(current), stamp)
+                    with self.assertRaises(VpnError) as exc:
+                        family_kit._copy_component(src, dst, snapshot, FakeStage())
+                    self.assertEqual(exc.exception.code, 'changed_file')
+
+            reads = iter((fstat_info, SimpleNamespace(**dict(base, st_ctime_ns=300, st_mtime_ns=101))))
+
+            @contextmanager
+            def changing_read(_path, *, private=True):
+                yield io.BytesIO(payload), next(reads)
+
+            out_stage = FakeStage()
+            with patch.object(vpn_distribution, '_read', changing_read):
+                with self.assertRaises(VpnError) as exc:
+                    family_kit._copy_component(src, dst, snapshot, out_stage)
+                self.assertEqual(exc.exception.code, 'changed_file')
+            self.assertEqual(out_stage.files, {})
+
+        with patch.object(paths, 'os', SimpleNamespace(name='posix')), \
+                patch.object(vpn_distribution, '_read', fake_read):
+            current = fstat_info
+            posix_stamp = offline_delivery._file_stamp(lstat_info)
+            self.assertEqual(posix_stamp, stamp)
+            self.assertNotEqual(offline_delivery._file_stamp(fstat_info), posix_stamp)
+            with self.assertRaises(VpnError) as exc:
+                family_kit._copy_component(src, dst, (posix_stamp, {'item.bin': ('file', *posix_stamp)}), FakeStage())
+            self.assertEqual(exc.exception.code, 'changed_file')

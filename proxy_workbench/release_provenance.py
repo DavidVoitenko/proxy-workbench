@@ -54,7 +54,23 @@ class VerificationError(Exception):
         self.name = name
 
 
-PLATFORMS = ('windows-x64', 'macos-arm64', 'macos-x86_64', 'linux')
+_TAG_VERSION = re.compile(r'v([0-9]{1,9})\.([0-9]{1,9})\.([0-9]{1,9})((?:a|b|rc)[0-9]{1,9})?')
+ANDROID_PLATFORM = 'android-arm64'
+ANDROID_MIN_VERSION = (3, 3, 3)
+BASE_PLATFORMS = ('windows-x64', 'macos-arm64', 'macos-x86_64', 'linux')
+PLATFORMS = (*BASE_PLATFORMS, ANDROID_PLATFORM)
+
+
+def includes_android(tag):
+    match = _TAG_VERSION.fullmatch(tag)
+    if not match:
+        raise VerificationError('invalid_target')
+    major, minor, patch, prerelease = match.groups()
+    return prerelease is None and (int(major), int(minor), int(patch)) >= ANDROID_MIN_VERSION
+
+
+def platforms_for_tag(tag):
+    return PLATFORMS if includes_android(tag) else BASE_PLATFORMS
 
 
 def asset_names(tag, platforms=PLATFORMS):
@@ -69,6 +85,8 @@ def asset_names(tag, platforms=PLATFORMS):
     if 'windows-x64' in platforms:
         names.update(('proxy-workbench-gui.exe', 'proxy-workbench-cli.exe',
                       f'{windows}-portable.zip', f'{windows}-setup.exe', f'{windows}.manifest.json'))
+    if ANDROID_PLATFORM in platforms and includes_android(tag):
+        names.add(f'workbench-vpn-{version}-android-arm64.apk')
     names |= {f'{name}.sha256' for name in names}
     for arch in ('arm64', 'x86_64'):
         if f'macos-{arch}' in platforms:

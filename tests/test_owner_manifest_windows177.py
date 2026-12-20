@@ -1,13 +1,15 @@
 """Portable owner-har manifests through the ordinary CLI, without sockets."""
 from contextlib import ExitStack, contextmanager
+import ctypes as c
+from ctypes import wintypes as w
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import httpx
 
@@ -52,7 +54,18 @@ class _Files(journal.Files):
 
     def __init__(self, case):
         super().__init__(case)
+        self.ntdll = Mock()
+        self.ntdll.NtSetInformationFile.side_effect = self.nt_rename
+        self.nt_status = -1073741771  # STATUS_OBJECT_NAME_COLLISION
+        self.io_status = 0
+        case.enterContext(patch.object(c, 'WinDLL', side_effect=self.dll, create=True))
         self.kernel.GetFinalPathNameByHandleW.side_effect = self.final_name
+
+    def dll(self, name, **kwargs):
+        if name == 'ntdll.dll':
+            self.case.assertEqual(kwargs.get('winmode'), 0x800)
+            return self.ntdll
+        return self.kernel if name == 'kernel32.dll' else self.api.security
 
     def final_name(self, handle, buf, size, flags):
         path = self.opened[handle.value]
@@ -73,11 +86,52 @@ class _Files(journal.Files):
         return True
 
     def commit(self, handle, action, pointer, size):
-        if action == 3:
-            self.case.assertFalse(pointer._obj.replace)
-            if self.journal in self.files:
-                return False
+        self.case.assertEqual(action, 4)
         return super().commit(handle, action, pointer, size)
+
+    def nt_rename(self, handle, status_ptr, pointer, size, info_class):
+        self.case.assertEqual(info_class, 10)
+        self.case.assertEqual(self.ntdll.NtSetInformationFile.argtypes,
+                              [w.HANDLE, c.POINTER(journal.win._IoStatus), c.c_void_p, w.ULONG, w.ULONG])
+        self.case.assertIs(self.ntdll.NtSetInformationFile.restype, c.c_int32)
+        source = self.opened[handle.value]
+        self.case.assertEqual(source.parent, self.parent)
+        self.case.assertEqual(source.suffix, '.tmp')
+        self.case.assertIn(self.parent, self.opened.values())
+        status = status_ptr._obj
+        self.case.assertEqual(c.sizeof(status), c.sizeof(c.c_void_p) * 2)
+        self.case.assertEqual(status.status, 0)
+        self.case.assertEqual(status.information, 0)
+        rename = pointer._obj
+        self.case.assertFalse(rename.replace)
+        self.case.assertIsNone(rename.root)
+        offset = 20 if c.sizeof(c.c_void_p) == 8 else 12
+        self.case.assertGreaterEqual(size, offset + rename.length + 2)
+        name = c.string_at(c.addressof(rename) + offset, rename.length).decode('utf-16-le')
+        self.case.assertEqual(name, self.journal.name)
+        self.case.assertNotIn('\\', name)
+        self.case.assertNotIn('/', name)
+        self.case.assertNotIn(':', name)
+        relative = PureWindowsPath(name)
+        self.case.assertEqual(relative.parts, (self.journal.name,))
+        target = source.parent / relative
+        self.case.assertEqual(target, self.journal)
+        if target in self.files:
+            status.status = self.nt_status
+            return self.nt_status
+        self.case.assertNotIn(target, self.opened.values())
+        self.commits += 1
+        if self.commits == self.fail_at:
+            status.status = self.nt_status
+            return self.nt_status
+        if self.io_status:
+            status.status = self.io_status
+            return 0
+        self.files[target] = self.files[source]
+        self.ids[target] = self.ids[source]
+        self.opened[handle.value] = target
+        del self.files[source], self.ids[source]
+        return 0
 
 
 class SimulatedWindows(_Series, unittest.TestCase):
@@ -124,6 +178,8 @@ class SimulatedWindows(_Series, unittest.TestCase):
             report = self.invoke(0, *self.reopen(approved, '.\\' + self.file.name))
         self.assertEqual([x['change'] for x in report['entries']], ['initial', 'failed', 'recovered'])
         self.assertEqual(before, self.files)
+        self.assertEqual(self.disk.ntdll.NtSetInformationFile.call_count, 2)
+        self.assertEqual([call.args[1] for call in self.kernel.SetFileInformationByHandle.call_args_list], [4])
         self.assertEqual(self.api.created, [self.api.file, self.api.file])
         for call in self.kernel.CreateFileW.call_args_list:
             self.assertFalse(call.args[2] & 6)
@@ -272,8 +328,15 @@ class SimulatedWindows(_Series, unittest.TestCase):
         self.disk.fail_at = 1
         self.invoke(2, *self.create())
         self.assertEqual(self.files, before)
+        self.disk.fail_at = None
+        self.disk.io_status = -1073741771
+        self.invoke(2, *self.create())
+        self.assertEqual(self.files, before)
+        self.disk.io_status = 0
+        self.assertEqual(self.disk.commits, 2)
+        self.assertEqual(self.disk.ntdll.NtSetInformationFile.call_count, 2)
         self.assertEqual([call.args[1] for call in self.kernel.SetFileInformationByHandle.call_args_list],
-                         [4, 4, 3, 4])
+                         [4, 4, 4, 4])
 
     def test_unprotected_stage_or_wrong_readback_never_publishes(self):
         before = self.files.copy()
@@ -296,6 +359,7 @@ class SimulatedWindows(_Series, unittest.TestCase):
             self.invoke(2, *self.create())
         self.assertEqual(self.files, before)
         self.assertEqual(self.disk.commits, 0)
+        self.disk.ntdll.NtSetInformationFile.assert_not_called()
 
     def test_consent_and_no_access_to_other_modes(self):
         save = self.create()
@@ -320,6 +384,8 @@ class NativeWindows(_Series, unittest.TestCase):
         private.assert_windows_private(self, self.file)
         self.invoke(2, *self.create(list(reversed(self.rows))))
         self.assertEqual(hashlib.sha256(self.file.read_bytes()).hexdigest(), approved)
+        self.assertEqual(sorted(path.name for path in self.home.iterdir()),
+                         sorted([self.file.name, *(row[0].name for row in self.rows)]))
         replay = cli.series._replay_all
 
         def held(replies):

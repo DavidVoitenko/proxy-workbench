@@ -195,15 +195,21 @@ class CollectionScopeTests(InterfaceCase):
         with mock.patch('subprocess.Popen') as popen:
             popen.return_value = Process()
             popen.return_value.wait = lambda timeout=None: 0
-            self.client.post('/api/start', json=dict(action='scan', settings=settings))
+            started = self.client.post('/api/start', json=dict(action='scan', settings=settings))
+            self.assertEqual(started.status_code, 200, started.text)
             recorded['command'] = popen.call_args[0][0]
+            wait_thread = self.server.app._wait_thread
+            self.assertIsNotNone(wait_thread)
+            wait_thread.join(timeout=5)
+            self.assertFalse(wait_thread.is_alive())
         command = recorded['command']
         self.assertIn('--collection', command, command)
         self.assertEqual(command[command.index('--collection') + 1], mine)
         self.assertIn('scan', command)
         # The job the interface reports names the same scope.
-        self.assertEqual(json.loads((self.home/'gui-job.json').read_text(encoding='utf-8'))['collection'],
-                         mine)
+        job = json.loads((self.home/'gui-job.json').read_text(encoding='utf-8'))
+        self.assertEqual(job['collection'], mine)
+        self.assertEqual(job['exit_code'], 0)
 
     def test_a_refused_scope_stops_the_check_before_the_worker_starts(self):
         self.seed([('http://198.51.100.7:8080', None)])

@@ -65,8 +65,15 @@ class BindingTests(unittest.TestCase):
     def complete(self, body):
         self.service.preview[1].stop.wait = self.wait
         self.assertTrue(self.post(body)['started'])
-        self.service.worker.join(timeout=5)
-        self.assertFalse(self.service.worker.is_alive())
+        # A stable transition can include nine loopback observations. Allow
+        # more time only while the simulated polling clock keeps advancing.
+        worker = self.service.worker
+        for _ in range(3):
+            previous = len(self.sleeps)
+            worker.join(timeout=5)
+            if not worker.is_alive() or len(self.sleeps) == previous:
+                break
+        self.assertFalse(worker.is_alive())
         return self.post()
 
     def test_strict_scope_and_two_single_use_phrases(self):

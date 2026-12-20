@@ -16,6 +16,8 @@ IDLE_INTERVAL = 1.0
 REFRESH_INTERVAL = 15.0
 HEARTBEAT = 10.0
 WRITE_TIMEOUT = 5.0
+SEND_CHUNK = 16 * 1024
+SHUTDOWN_POLL = 0.05
 
 
 def encode_state(state):
@@ -146,6 +148,37 @@ class LiveState:
                 latest = self._latest
         return latest if latest and latest[0] != previous else (previous, None)
 
+    def _write(self, connection, data):
+        deadline = time.monotonic() + WRITE_TIMEOUT
+        with memoryview(data) as view:
+            offset = 0
+            total = len(view)
+            while offset < total:
+                with self._changed:
+                    if self._closed:
+                        return False
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return False
+                readable, writable, failed = select.select(
+                    [connection], [connection], [connection], min(remaining, SHUTDOWN_POLL)
+                )
+                with self._changed:
+                    if self._closed:
+                        return False
+                if readable or failed:
+                    return False
+                if not writable:
+                    continue
+                try:
+                    sent = connection.send(view[offset:offset + SEND_CHUNK])
+                except BlockingIOError:
+                    continue
+                if not sent:
+                    return False
+                offset += sent
+        return True
+
     def serve(self, handler):
         if not self._admit(handler.connection):
             return handler.respond(503, dict(code='stream_unavailable'))
@@ -157,6 +190,10 @@ class LiveState:
             handler.send_header('Cache-Control', 'no-store')
             handler.send_header('Connection', 'close')
             handler.end_headers()
+            # Winsock shutdown(SHUT_RDWR) does not reliably wake a blocking
+            # sendall/select(writefds) while the send buffer is full. Send in
+            # non-blocking chunks so close() releases stalled writers promptly.
+            handler.connection.setblocking(False)
             previous = None
             heartbeat = time.monotonic() + HEARTBEAT
             # This GET has no request body. Readability means the peer closed
@@ -168,8 +205,8 @@ class LiveState:
                 previous, frame = event
                 if frame is None and time.monotonic() < heartbeat:
                     continue
-                handler.wfile.write(frame or b': keepalive\n\n')
-                handler.wfile.flush()
+                if not self._write(handler.connection, frame or b': keepalive\n\n'):
+                    return
                 heartbeat = time.monotonic() + HEARTBEAT
         except (OSError, ValueError, sqlite3.Error, TypeError, LookupError, AttributeError, RecursionError, OverflowError):
             # A closed tab is normal. Once headers went out, never append

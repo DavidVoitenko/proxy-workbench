@@ -34,7 +34,7 @@ class ReleaseFollowUp(unittest.TestCase):
         guard = self.enterContext(offline_network())
         self.addCleanup(self.assertEqual, guard, [])
         self.addCleanup(guard.collect_children)
-        self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.root, self.old, self.new, private = (self.home / n for n in ('dist', 'reports', 'later', 'private'))
         for folder in (self.root, self.old, self.new, private):
             folder.mkdir()
@@ -202,15 +202,19 @@ class ReleaseFollowUp(unittest.TestCase):
     def test_mutation_and_linked_evidence_are_refused(self):
         old = self.old / (digest(self.packages[0]) + '.json')
         load = vt._load
+        mutated = False
 
         def mutate(directory, sha, **kwargs):
+            nonlocal mutated
             raw = load(directory, sha, **kwargs)
             if directory == self.new and sha == digest(self.packages[-1]):
                 old.write_bytes(b'changed')
+                mutated = True
             return raw
 
         with patch.object(vt, '_load', side_effect=mutate):
             self.cli(2)
+        self.assertTrue(mutated)
         self.assertFalse(self.target.exists())
         old.unlink()
         try:

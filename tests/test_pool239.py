@@ -184,6 +184,7 @@ class DesktopPool(unittest.TestCase):
         consent.check()
         check.click()
         button('Android pool').click()
+        area.get_by_label('Encrypt the Android pool').uncheck()
         order = area.get_by_label('Trojan row numbers in import order')
         expect(order).to_have_value('1,2')
         button('Review Android pool').click()

@@ -7,16 +7,13 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 
 import httpx
 from tests.workbench_support import add_candidate, add_candidates, store_result  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from proxy_workbench import api, geoip, gui
 from proxy_workbench import proxytool as p
-
-#: A result fixture describes a measurement that just happened; the
-#: admission contract has no "fresh forever" state.
-_NOW = time.time()
 
 ASN_CSV = ('11.0.0.0,11.0.0.255,64500,Example Home Broadband\n'
            '11.0.1.0,11.0.1.255,64501,Hetzner Online GmbH\n'
@@ -25,8 +22,11 @@ ASN_CSV = ('11.0.0.0,11.0.0.255,64500,Example Home Broadband\n'
 
 
 def result_row(proxy):
+    # A result fixture describes a measurement that just happened; stamp it
+    # when the row is built rather than at module import, because the
+    # admission contract has no "fresh forever" state.
     return dict(proxy=proxy, reliability=1, min_target_reliability=1, latency_ms=100, jitter_ms=1, score=90,
-                successes=1, requests=1, checked_at=_NOW, samples=[])
+                successes=1, requests=1, checked_at=time.time(), samples=[])
 
 
 class ProviderTests(unittest.TestCase):
@@ -97,6 +97,16 @@ class ProviderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             api.parse_query('hosting=maybe')
         db.close()
+
+    def test_result_row_stamps_time_on_write(self):
+        first_ts = time.time()
+        later_ts = first_ts + 16 * 60
+        with mock.patch.object(time, 'time', return_value=first_ts):
+            first = result_row('http://11.0.0.1:80')
+        with mock.patch.object(time, 'time', return_value=later_ts):
+            later = result_row('http://11.0.1.1:80')
+        self.assertEqual(first['checked_at'], first_ts)
+        self.assertEqual(later['checked_at'], later_ts)
 
     def test_gui_results_column_and_filter(self):
         db = p.open_db(self.home / 'proxies.sqlite3')

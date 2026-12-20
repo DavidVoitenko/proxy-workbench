@@ -136,6 +136,27 @@ class IntegrityBatchTests(unittest.TestCase):
         self.assertEqual(out, '')
         self.assertIn('folder changed', err)
 
+    def test_folder_changed_with_same_timestamp_gives_no_verdicts(self):
+        self.file('PRIVATE-name-a', BODY, self.samples)
+        frozen_dir = os.lstat(self.samples)
+        real_lstat = batch._lstat_or_none
+        real_check = batch.check_sample
+
+        def same_dir_stat(path):
+            if Path(path) == self.samples:
+                return frozen_dir
+            return real_lstat(path)
+
+        def add_entry(*args, **kwargs):
+            self.file('PRIVATE-name-late', BODY, self.samples)
+            return real_check(*args, **kwargs)
+
+        with patch.object(batch, '_lstat_or_none', same_dir_stat), patch.object(batch, 'check_sample', add_entry):
+            _, out, err = self.cli('--reference', self.reference, '--dir', self.samples,
+                                   '--max-samples', 1, status=batch.EXIT_ERROR)
+        self.assertEqual(out, '')
+        self.assertIn('folder changed', err)
+
     # ------------------------------------------------------------------ explicit list
 
     def test_explicit_list_keeps_independent_results(self):

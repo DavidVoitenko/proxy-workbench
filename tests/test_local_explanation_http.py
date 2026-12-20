@@ -1,11 +1,14 @@
 """Saved public failures are the only GUI input to the local explainer."""
 from contextlib import closing
+from http.client import HTTPMessage
+import io
 import json
 import os
 import unittest
 from unittest.mock import patch
 
-from proxy_workbench import local_explanation as model
+from proxy_workbench import local_explanation as model, local_failures
+from proxy_workbench.gui_strict_post import StrictPostMixin
 from tests import test_inspection_browser as inspection, test_service_result_acceptance as services
 from tests.web_support import ServerFixture
 
@@ -66,6 +69,43 @@ class LocalExplanationHTTP(unittest.TestCase):
             self.assertEqual(answer.status_code, 409)
             self.assertNotIn('private-marker', answer.text)
             self.assertEqual(server.client.post(PATH, json=body).json(), response())
+
+    def test_error_responses_release_lock_before_respond(self):
+        server, body = self.request_fixture()
+        raw = json.dumps(body).encode('utf-8')
+        invalid = local_failures.LocalFailureError.__new__(local_failures.LocalFailureError)
+        invalid.code = 'invalid_request'
+
+        def call():
+            recorded = []
+            headers = HTTPMessage()
+            headers['Content-Length'] = str(len(raw))
+            headers['Content-Type'] = 'application/json'
+
+            class Handler(StrictPostMixin):
+                path = PATH
+                app = server.app
+
+                def __init__(self):
+                    self.headers = headers
+                    self.rfile = io.BytesIO(raw)
+
+                def respond(self, status, data):
+                    free = self.app._local_explanation.acquire(blocking=False)
+                    if free:
+                        self.app._local_explanation.release()
+                    recorded.append((status, data['code'], free))
+                    return status, data
+
+            Handler()._strict_post(PATH)
+            return recorded
+
+        with patch.object(model, 'desktop', side_effect=OSError('private-marker')):
+            self.assertEqual(call(), [(409, 'explanation_unavailable', True)])
+        with patch.object(model, 'from_saved_attempt', return_value=None):
+            self.assertEqual(call(), [(409, 'attempt_unavailable', True)])
+        with patch.object(local_failures, 'explain', side_effect=invalid):
+            self.assertEqual(call(), [(400, 'invalid_request', True)])
 
 
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')

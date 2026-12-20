@@ -98,6 +98,11 @@ class CheckHtml(unittest.TestCase):
         self.invoke('--html', link)
         self.assertTrue(link.is_symlink())
         self.assertFalse(destination.exists())
+        existing_link = self.folder / 'existing-link.html'
+        existing_link.symlink_to(self.output)
+        self.invoke('--html', existing_link)
+        self.assertTrue(existing_link.is_symlink())
+        self.assertEqual(self.output.read_bytes(), first)
 
     def test_invalid_combinations_and_reports_do_not_create_output(self):
         out, _ = self.invoke('--html', self.output, '--json')

@@ -260,3 +260,154 @@ class OfflineChildTests(unittest.TestCase):
                     self.assertEqual(env[key], 'http://127.0.0.1:0')
                 self.assertEqual(os.environ['NO_PROXY'], '*')
                 self.assertEqual(os.environ['HTTPS_PROXY'], 'http://example.invalid')
+
+
+class AndroidCompatibilityTests(unittest.TestCase):
+    def _synthetic_release(self, tag, digests, *, uploader='github-actions[bot]'):
+        return dict(tag_name=tag, draft=False, assets=[
+            dict(name=name, state='uploaded',
+                 uploader=dict(login=uploader), digest='sha256:' + digest)
+            for name, digest in digests.items()])
+
+    def _write_proof(self, path, tag, digests):
+        proof = dict(format='release-attestations-v1', tag=tag, commit=COMMIT, digests=digests,
+                     root='{"test":"root"}\n',
+                     bundles={name: json.dumps({'test': digest}) + '\n' for name, digest in digests.items()})
+        raw = json.dumps(proof, sort_keys=True, separators=(',', ':')).encode('utf-8')
+        path.write_bytes(raw)
+        return sha(raw)
+
+    def test_android_assets_start_strictly_at_v333(self):
+        for tag in ('v3.1.0', 'v3.2.0', 'v3.3.2', 'v3.3.2rc1',
+                    'v3.3.3a1', 'v3.3.3b1', 'v3.3.3rc1', 'v3.4.0a1'):
+            with self.subTest(tag=tag):
+                self.assertFalse(origin.includes_android(tag))
+                self.assertEqual(origin.platforms_for_tag(tag), origin.BASE_PLATFORMS)
+                names = origin.asset_names(tag)
+                self.assertEqual(len(names), 22)
+                self.assertFalse(any(name.endswith(('.apk', '.apk.sha256')) for name in names))
+                self.assertEqual(origin.asset_names(tag, ('android-arm64',)), set())
+        for tag in ('v3.3.3', 'v3.3.4', 'v3.10.0', 'v9.8.7'):
+            with self.subTest(tag=tag):
+                self.assertTrue(origin.includes_android(tag))
+                self.assertEqual(origin.platforms_for_tag(tag), origin.PLATFORMS)
+                apk = f'workbench-vpn-{tag[1:]}-android-arm64.apk'
+                expected_android = {apk, apk + '.sha256'}
+                names = origin.asset_names(tag)
+                self.assertEqual(len(names), 24)
+                self.assertTrue(expected_android <= names)
+                self.assertEqual(origin.asset_names(tag, ('android-arm64',)), expected_android)
+        for bad in ('3.3.3', 'v3.3', 'v3.3.3-dev'):
+            with self.subTest(bad=bad), self.assertRaises(origin.VerificationError) as err:
+                origin.includes_android(bad)
+            self.assertEqual(err.exception.code, 'invalid_target')
+
+    def test_release_digests_strict_for_v332_and_v333(self):
+        old_digests = {name: sha(name.encode()) for name in origin.asset_names('v3.3.2')}
+        old_digests[origin.INDEX] = sha(origin.checksum_bytes(old_digests))
+        self.assertEqual(origin._release_digests('v3.3.2', self._synthetic_release('v3.3.2', old_digests))[0],
+                         old_digests)
+        with_old_apk = dict(old_digests, **{'workbench-vpn-3.3.2-android-arm64.apk': sha(b'apk'),
+                                            'workbench-vpn-3.3.2-android-arm64.apk.sha256': sha(b'sum')})
+        with_old_apk[origin.INDEX] = sha(origin.checksum_bytes(
+            {k: v for k, v in with_old_apk.items() if k != origin.INDEX}))
+        with self.assertRaises(origin.VerificationError) as err:
+            origin._release_digests('v3.3.2', self._synthetic_release('v3.3.2', with_old_apk))
+        self.assertEqual(err.exception.code, 'incomplete')
+
+        new_digests = {name: sha(name.encode()) for name in origin.asset_names('v3.3.3')}
+        new_digests[origin.INDEX] = sha(origin.checksum_bytes(new_digests))
+        self.assertEqual(origin._release_digests('v3.3.3', self._synthetic_release('v3.3.3', new_digests))[0],
+                         new_digests)
+        without_apk = {k: v for k, v in new_digests.items() if not k.endswith(('.apk', '.apk.sha256'))}
+        without_apk[origin.INDEX] = sha(origin.checksum_bytes(
+            {k: v for k, v in without_apk.items() if k != origin.INDEX}))
+        with self.assertRaises(origin.VerificationError) as err:
+            origin._release_digests('v3.3.3', self._synthetic_release('v3.3.3', without_apk))
+        self.assertEqual(err.exception.code, 'incomplete')
+        bad_release = self._synthetic_release('v3.3.3', new_digests)
+        for asset in bad_release['assets']:
+            if asset['name'] == 'workbench-vpn-3.3.3-android-arm64.apk':
+                asset['uploader']['login'] = 'manual-user'
+        with self.assertRaises(origin.VerificationError) as err:
+            origin._release_digests('v3.3.3', bad_release)
+        self.assertEqual(err.exception.code, 'uploader')
+        self.assertEqual(err.exception.name, 'workbench-vpn-3.3.3-android-arm64.apk')
+
+        pre_tag = 'v3.3.3rc1'
+        pre_digests = {name: sha(name.encode()) for name in origin.asset_names(pre_tag)}
+        pre_digests[origin.INDEX] = sha(origin.checksum_bytes(pre_digests))
+        self.assertEqual(origin._release_digests(pre_tag, self._synthetic_release(pre_tag, pre_digests))[0],
+                         pre_digests)
+        with_pre_apk = dict(pre_digests, **{'workbench-vpn-3.3.3rc1-android-arm64.apk': sha(b'apk'),
+                                            'workbench-vpn-3.3.3rc1-android-arm64.apk.sha256': sha(b'sum')})
+        with_pre_apk[origin.INDEX] = sha(origin.checksum_bytes(
+            {k: v for k, v in with_pre_apk.items() if k != origin.INDEX}))
+        with self.assertRaises(origin.VerificationError) as err:
+            origin._release_digests(pre_tag, self._synthetic_release(pre_tag, with_pre_apk))
+        self.assertEqual(err.exception.code, 'incomplete')
+
+    def test_offline_android_platform_check_and_legacy_rejection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            apk = 'workbench-vpn-3.3.3-android-arm64.apk'
+            selected = {apk, apk + '.sha256', origin.INDEX}
+            assets = {name: name.encode() for name in origin.asset_names('v3.3.3')}
+            digests = {name: sha(data) for name, data in assets.items()}
+            assets[origin.INDEX] = origin.checksum_bytes(digests)
+            digests[origin.INDEX] = sha(assets[origin.INDEX])
+            folder = home / 'android'
+            folder.mkdir()
+            for name in selected:
+                (folder / name).write_bytes(assets[name])
+            proof_path = home / 'proof-333.json'
+            pin = self._write_proof(proof_path, 'v3.3.3', digests)
+            checked = []
+
+            def fake_gh(*args, **kwargs):
+                self.assertEqual(args[:2], ('attestation', 'verify'))
+                self.assertTrue(kwargs['offline'])
+                options = dict(zip(args[3::2], args[4::2]))
+                self.assertEqual(options['--repo'], origin.REPOSITORY)
+                self.assertEqual(options['--signer-workflow'], origin.WORKFLOW)
+                self.assertEqual(options['--source-digest'], COMMIT)
+                self.assertEqual(options['--source-ref'], 'refs/tags/v3.3.3')
+                self.assertEqual(options['--predicate-type'], origin.PREDICATE)
+                self.assertEqual(Path(options['--custom-trusted-root']).read_bytes(), b'{"test":"root"}\n')
+                name = Path(args[2]).name
+                self.assertEqual(json.loads(Path(options['--bundle']).read_bytes()), {'test': digests[name]})
+                checked.append(name)
+                return b''
+
+            with patch.object(origin, 'gh', side_effect=fake_gh), redirect_stdout(io.StringIO()) as output:
+                code = entry.main(['verify-release', 'check', 'v3.3.3', str(folder),
+                                   '--platform', 'android-arm64', '--commit', COMMIT,
+                                   '--proof', str(proof_path), '--proof-sha256', pin, '--json'])
+            self.assertEqual(code, 0, output.getvalue())
+            report = json.loads(output.getvalue())
+            self.assertTrue(report['ok'])
+            self.assertEqual(report['platforms'], ['android-arm64'])
+            self.assertEqual(report['verified_files'], sorted(selected))
+            self.assertEqual(checked, sorted(selected))
+
+            for rejected_tag, subdir, proof_name in (('v3.3.2', 'legacy', 'proof-332.json'),
+                                                     ('v3.3.3rc1', 'prerelease', 'proof-333rc1.json')):
+                rejected_assets = {name: name.encode() for name in origin.asset_names(rejected_tag)}
+                rejected_digests = {name: sha(data) for name, data in rejected_assets.items()}
+                rejected_digests[origin.INDEX] = sha(origin.checksum_bytes(rejected_digests))
+                rejected_dir = home / subdir
+                rejected_dir.mkdir()
+                rejected_proof = home / proof_name
+                rejected_pin = self._write_proof(rejected_proof, rejected_tag, rejected_digests)
+                with patch.object(origin, 'gh') as gh:
+                    for flags in (['--platform', 'android-arm64'],
+                                  ['--platform', 'linux', '--platform', 'android-arm64']):
+                        with self.subTest(tag=rejected_tag, flags=flags), redirect_stdout(io.StringIO()) as output:
+                            code = entry.main(['verify-release', 'check', rejected_tag, str(rejected_dir), *flags,
+                                               '--commit', COMMIT, '--proof', str(rejected_proof),
+                                               '--proof-sha256', rejected_pin, '--json'])
+                        self.assertEqual(code, 1)
+                        report = json.loads(output.getvalue())
+                        self.assertFalse(report['ok'])
+                        self.assertEqual(report['code'], 'local_files')
+                    gh.assert_not_called()

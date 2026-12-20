@@ -9,7 +9,7 @@ description: Install the app, check your first list, use the local gateway and A
 
 [Install](#install) · [First check](#check) · [Gateway](#gateway) · [API](#api) · [Export](#export) · [FAQ](#faq) · [Troubleshooting](#help)
 
-[Version 3.3.2](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.2) · [Release notes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Roadmap](next.md#en)
+[Version 3.3.3](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.3) · [Release notes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Roadmap](next.md#en)
 
 Native VPN clients require separate builds. Expand the details at the end of each section for advanced options.
 
@@ -21,24 +21,24 @@ Native VPN clients require separate builds. Expand the details at the end of eac
 
 > **These installers are unsigned.** Compare the SHA-256 with a trusted value for the same file. If it differs or is unavailable, do not open the file. [Download warnings](download-warnings.md#if-your-system-warns-about-a-download). A checksum does not verify the publisher.
 
-- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-macos-x86_64.zip)
-- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-3.3.2-windows-x64-portable.zip)
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy_workbench-3.3.2-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-v3.3.2.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/SHA256SUMS)
+- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.zip)
+- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-portable.zip)
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy_workbench-3.3.3-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-v3.3.3.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS)
 
-Back up your workspace before installing. On Windows ARM64 the tray icon may be missing at login. Start the app directly.
+Back up your workspace before installing. On Windows 11 ARM64 the tray icon may be missing at login. Press **Alt+Tab** to select the Proxy Workbench window or launch the app again.
 
 **Install the wheel.** After verifying SHA-256, activate a Python 3.11+ virtual environment. Run these commands in the download folder.
 
 ```sh
-python -m pip install ./proxy_workbench-3.3.2-py3-none-any.whl
+python -m pip install ./proxy_workbench-3.3.3-py3-none-any.whl
 proxy-workbench
 ```
 
 On Linux, or on another computer with Python 3.11+, Git and pipx, install the tagged source and start the desktop app.
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.3.2
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.3.3
 proxy-workbench
 ```
 
@@ -79,7 +79,7 @@ To verify one file from a complete proof, use `verify-release check vVERSION --f
 
 Before installing Windows TUN, [check the local kit and host](vpn-windows-service.md#offline-preflight) with `Test-WindowsTunnel.ps1` in ordinary 64-bit PowerShell. Stop on a blocked or incomplete result. This step does not install or start the service.
 
-The separate [Android client](personal-vpn-android.md) uses your own Trojan/TLS servers. Test builds are for arm64 devices running Android 10 or later. No release signed by a publisher is included. VPN operation on a phone still requires verification.
+[Workbench VPN for Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk) runs on ARM64 devices with Android 10 or later. [Import an encrypted pool](personal-vpn-android.md) from Desktop and connect to your own Trojan/TLS servers. We tested on virtual Android 13. Physical phones and cellular service still need testing.
 
 To [download for another computer](update-mirrors.md#fetch-for-another-computer), use `--fetch-target` with a separate cache. This does not start installation. [Check what Hiddify Core imports](device-bundle.md#check-a-hiddify-core-import) before distributing a profile.
 
@@ -99,7 +99,7 @@ For Windows release builds, the [SignPath route](signing.md#signpath-foundation-
 
 In Desktop, [review approved mirrors and install Mihomo](asset-catalog.md#install-mihomo-in-desktop) under **Signed data releases**. Review the signed version and hashes before confirming the separate installation. The core stays stopped.
 
-On a supported installed Mac or Windows x64 build, choose [Update to VERSION](update-preflight.md#update-from-a-live-signed-release-notice) on a live signed release notice. Review the download and signature checks. Keep the tab visible to continue to the encrypted backup. Save the passphrase separately. The unsigned 3.1.0, 3.2.0 and 3.3.2 builds cannot complete this procedure.
+On a supported installed Mac or Windows x64 build, choose [Update to VERSION](update-preflight.md#update-from-a-live-signed-release-notice) on a live signed release notice. Review the download and signature checks. Keep the tab visible to continue to the encrypted backup. Save the passphrase separately. The unsigned 3.1.0, 3.2.0 and 3.3.3 builds cannot complete this procedure.
 
 To [resume a Mihomo download](asset-catalog.md#install-the-mihomo-core-from-signed-mirrors) use `asset-catalog update-core --preview --resume` with a signed catalog and approved mirrors. Confirm installation offline after checking the version and hashes.
 
@@ -107,7 +107,7 @@ Before updating a portable Linux copy, [back up the AppImage and profile](portab
 
 To [recover a lost signed bundle choice](asset-catalog.md#recover-lost-bundle-history), use the original set hash with a new preview. For [gallery updates](profile-gallery.md#local-sync), `--keep-local-as` saves your edited profile under a separate name.
 
-On Windows x64, keep both signed ZIPs when you [upgrade a portable copy](portable.md#upgrade-a-signed-windows-kit-and-keep-the-previous-copy). For an installed copy, [confirm the restart](update-preflight.md#what-permits-the-restart) only after setup and verification succeed. The unsigned 3.1.0, 3.2.0 and 3.3.2 downloads cannot use either path.
+On Windows x64, keep both signed ZIPs when you [upgrade a portable copy](portable.md#upgrade-a-signed-windows-kit-and-keep-the-previous-copy). For an installed copy, [confirm the restart](update-preflight.md#what-permits-the-restart) only after setup and verification succeed. The unsigned 3.1.0, 3.2.0 and 3.3.3 downloads cannot use either path.
 
 To [update sources, checks and GeoIP](asset-catalog.md#update-sources-checks-and-geoip-together) from approved mirrors, preview the set and review both selections before applying it. Repeat the preview if interrupted.
 
@@ -547,11 +547,11 @@ On [Windows](personal-vpn-android.md#check-with-a-temporary-usb-forward-in-deskt
 
 On macOS or Linux, [verify your own HTTPS service over a temporary Android USB forward](personal-vpn-android.md#check-with-a-temporary-usb-forward-in-desktop). Approve one device and a pinned local adb in the CLI. Enter the five-minute code in Desktop and confirm the check before it starts.
 
-In **Android pool**, select [Encrypt the Android pool](personal-nodes.md#send-approved-rows-to-workbench-vpn-for-android) before review. Enter the phrase twice at final confirmation. For [existing Linux client bundles](device-bundle.md#recheck-several-bundles-through-one-running-server), `--confirm-running-protocols` checks SOCKS5 alongside the required HTTP CONNECT exchange in an isolated setup.
+In **Android pool**, [**Encrypt the Android pool (pool.pwb)**](personal-nodes.md#send-approved-rows-to-workbench-vpn-for-android) is enabled by default. Enter the phrase twice at final confirmation; plaintext `pool.txt` is available after explicitly turning it off. For [existing Linux client bundles](device-bundle.md#recheck-several-bundles-through-one-running-server), `--confirm-running-protocols` checks SOCKS5 alongside the required HTTP CONNECT exchange in an isolated setup.
 
 On Android, use [Check the pool before connecting](personal-vpn-android.md#check-the-pool-before-connecting) to compare up to two servers at once. After the last result, select any passing row and tap **Выбрать №…**. This changes the current selection. Start VPN separately.
 
-To [transfer a pool to Android](personal-vpn-android.md#export-an-encrypted-pool), include `--encrypt-android-pool` in the preview and confirmation. Send `pool.pwb` and its passphrase separately. For a live subscription, a [temporary ten-minute timer](vpn-personal.md#recheck-only-during-this-links-lifetime) can recheck your original exits before their checks expire.
+To [transfer an encrypted pool to Android from the CLI](personal-vpn-android.md#export-an-encrypted-pool), include `--encrypt-android-pool` in the preview and confirmation. Send `pool.pwb` and its passphrase separately. For a live subscription, a [temporary ten-minute timer](vpn-personal.md#recheck-only-during-this-links-lifetime) can recheck your original exits before their checks expire.
 
 To [show the installed tunnel panel](vpn-linux-tun.md#show-the-installed-tunnel-panel) for this local Desktop session, open **Sources → VPN setup** and confirm in the browser and the system dialog. The panel appears for all local tabs until you quit. Opening it does not start the service.
 
@@ -961,7 +961,7 @@ For repeat [private searches](quick-find.md#поиск-через-локальн
 
 [Read progress](api.md#read-progress-and-decide-what-to-do-next) with `?progress=true`. MCP can [save an exact count](mcp-status.md#export-an-exact-count-without-showing-addresses-to-the-client) from an approved private job. For a service in LXC, [check which version actually started](proxmox.md#как-проверить-результат-обновления).
 
-The [n8n Private Find node](n8n.md#find-approved-endpoints-by-country) handles API timestamps between two clock ticks. Expired results still fail validation.
+[Install the four nodes for self-hosted n8n](n8n.md#install-the-community-nodes) with npm or a local archive. The [n8n Private Find node](n8n.md#find-approved-endpoints-by-country) handles API timestamps between two clock ticks. Expired results still fail validation.
 
 [View the country recorded at check time](api.md#recorded-exit-geography). [Read several private queues together](api.md#continue-a-private-search-after-a-short-queue) and [authorize each HTTPS origin in an MCP run](mcp-status.md#require-the-owners-local-robotstxt-rules).
 
@@ -1102,9 +1102,9 @@ In **Paired check history**, [filter the latest two IPv6 runs](personal-history.
 
 Add [your checked MTProto entries to a SOCKS5 page](telegram-profile.md#add-mtproto-to-the-desktop-page). Protect the downloaded HTML like a password file. When [reissuing device bundles](device-bundle.md#reissue-different-selections-after-an-update), approve new omissions separately for each recipient.
 
-[Download an Android pool from combined files and subscriptions](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop) in Desktop. Keep `pool.txt` private. For a [different selection per client](device-bundle.md#keep-a-different-selection-for-each-client), use `device-bundle --require-client-matrix --per-client-subsets` and approve omissions separately.
+[Download an Android pool from combined files and subscriptions](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop) in Desktop. **Encrypt the Android pool (pool.pwb)** is enabled by default; plaintext `pool.txt` is available after explicitly turning it off. Keep the file private. For a [different selection per client](device-bundle.md#keep-a-different-selection-for-each-client), use `device-bundle --require-client-matrix --per-client-subsets` and approve omissions separately.
 
-Use [signed installation instructions](device-invite.md#signed-install-guides) on the invitation page. In 3.2.0 they are checked again before printing or saving a PDF. From a phone, [repeat the IPv4 check on one link](vpn-share-tls.md#repeat-on-one-link-and-save-a-local-report) up to three times. For URI lists, [approve each unsupported `socks5h` row](device-bundle.md#approve-individual-uri-omissions) before leaving it out. The remaining rows must pass all selected client checks. You can [export checked Trojan rows from files and subscriptions](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-from-the-cli) to one Android pool. Keep `pool.txt` private. It contains credentials and carries no destination rules.
+Use [signed installation instructions](device-invite.md#signed-install-guides) on the invitation page. In 3.2.0 they are checked again before printing or saving a PDF. From a phone, [repeat the IPv4 check on one link](vpn-share-tls.md#repeat-on-one-link-and-save-a-local-report) up to three times. For URI lists, [approve each unsupported `socks5h` row](device-bundle.md#approve-individual-uri-omissions) before leaving it out. The remaining rows must pass all selected client checks. You can [export checked Trojan rows from files and subscriptions](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-from-the-cli) to one Android pool. The CLI requires `--encrypt-android-pool` for `pool.pwb`; otherwise it saves plaintext `pool.txt`. Keep the file private. It contains credentials and carries no destination rules.
 
 In **Sources → My proxies**, select checked personal SOCKS5 entries and choose [Telegram QR](telegram-profile.md#desktop). The saved HTML exposes logins and passwords. Keep it private. For [signed regional updates](region-presets.md#update-several-countries-together), repeat `--country` for each country you need.
 
@@ -1127,7 +1127,7 @@ Before a saved SSH batch, use [`ssh-port estimate --quote FILE`](ssh-port.md#est
 Match [private SOCKS5 setup links](telegram-profile.md#import-your-own-socks5-links) with `telegram-profile --socks-links FILE` and the original saved checks. For a [bundle for several clients](device-bundle.md#require-every-client-to-pass-in-offline-ci), `--require-client-matrix` stops delivery if a required check is missing or fails.
 
 
-For an [Android pool](personal-vpn-android.md#export-from-workbench), choose previously checked Trojan rows, review their order and approve a fresh check. The file `pool.txt` contains plaintext passwords and omits the desktop destination limits. Transfer it privately and delete plaintext copies after import.
+For an [Android pool](personal-vpn-android.md#export-from-workbench), choose previously checked Trojan rows, review their order, confirm the required consents and approve a fresh check. In Desktop, **Encrypt the Android pool (pool.pwb)** is enabled by default; plaintext `pool.txt` is available after explicitly turning it off. In the CLI, pass `--encrypt-android-pool` for `pool.pwb`; otherwise it saves `pool.txt`. The export omits desktop destination limits. Transfer the file privately and delete copies after import.
 
 For devices on this computer you can [approve one measured DNS revision for several subscriptions](vpn-subscription.md#approve-one-dns-revision-for-several-local-subscriptions). To export a private snapshot on a local schedule, see [Gitea Actions](export-events.md#schedule-a-private-snapshot-with-local-gitea-actions).
 

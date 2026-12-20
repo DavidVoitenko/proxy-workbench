@@ -167,7 +167,7 @@
     if (busy || running() || !latest || latest.stale || !canAndroid()) return;
     const available = latest.rows.filter(androidCandidate);
     android = {batch:latest.batch};
-    encryptPool.checked = false;
+    encryptPool.checked = true;
     tun = null;
     androidRows.placeholder = available.map(r => r.row).join(',');
     androidRows.value = mixed() && multiple() ? '' : androidRows.placeholder;
