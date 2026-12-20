@@ -72,7 +72,9 @@ class RecoverDevice(unittest.TestCase):
         body = dict(ticket=ticket, retry_key=secrets.token_hex(32))
         ledger = self.share._ledger
         first = self.send(body)
-        with patch.object(ledger, '_clock', return_value=ledger._clock() + 30):
+        deadline = next(iter(ledger._replies.values())).deadline
+        self.assertLessEqual(deadline, ledger._now() + 30)
+        with patch.object(ledger, '_clock', return_value=deadline):
             self.send(body, 404)
         self.send(body, 404)
         self.assertEqual(self.remote.get(first['url']).status_code, 200)
