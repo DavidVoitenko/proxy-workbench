@@ -1,13 +1,16 @@
 """Contract of the native Windows job. Does not launch Windows binaries on this host."""
 from contextlib import redirect_stdout
+import ctypes
+from ctypes import wintypes
 import io
 import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 with patch.object(sys, 'path', [str(ROOT / 'packaging'), *sys.path]):
@@ -67,3 +70,91 @@ class NativeDelivery(unittest.TestCase):
         self.assertRaises(runtime.build.BuildError, runtime._tray, False)
         self.launch.return_value = Mock(stdout=b'WINDOWS_TRAY_PASS\r\n')
         self.assertIn('passed', runtime._tray(True))
+
+    def _run_tray_probe(self, required, *, hwnd=101, icon=202, add_result=1, last_error=0):
+        class NOTIFYICONDATAW(ctypes.Structure):
+            _fields_ = [
+                ('cbSize', wintypes.DWORD),
+                ('hWnd', wintypes.HWND),
+                ('uID', wintypes.UINT),
+                ('uFlags', wintypes.UINT),
+                ('hIcon', wintypes.HICON),
+            ]
+
+        fake_win32 = types.SimpleNamespace(
+            NOTIFYICONDATAW=NOTIFYICONDATAW, NIM_ADD=0, NIM_DELETE=2, NIF_ICON=2,
+        )
+        fake_util = types.SimpleNamespace(win32=fake_win32)
+        fake_pystray = types.SimpleNamespace(_util=fake_util)
+        user32, shell32 = Mock(), Mock()
+        user32.GetShellWindow.return_value = 1
+        user32.CreateWindowExW.return_value = hwnd
+        user32.LoadIconW.return_value = icon
+        shell32.Shell_NotifyIconW.return_value = add_result
+        failure = subprocess.CalledProcessError(1, ['verify_tray_windows.py'])
+        self.launch.side_effect = failure
+        self.shell.reset_mock()
+        self.shell.side_effect = lambda name, **kw: {'user32.dll': user32, 'shell32.dll': shell32}[name]
+        modules = {'pystray': fake_pystray, 'pystray._util': fake_util, 'pystray._util.win32': fake_win32}
+        with patch.dict(sys.modules, modules), \
+                patch.object(runtime.ctypes, 'set_last_error', create=True) as set_err, \
+                patch.object(runtime.ctypes, 'get_last_error', return_value=last_error, create=True):
+            try:
+                runtime._tray(required)
+            except Exception as caught:
+                return caught, failure, fake_win32, user32, shell32, set_err
+        self.fail('runtime._tray unexpectedly succeeded after smoke failure')
+
+    def test_tray_failure_reports_shell_rejection_and_cleans_window(self):
+        for required in (False, True):
+            with self.subTest(required=required):
+                caught, failure, win32, user32, shell32, set_err = self._run_tray_probe(
+                    required, add_result=0, last_error=0x80004005,
+                )
+                self.assertIsInstance(caught, runtime.build.BuildError)
+                self.assertIn('0x80004005', str(caught))
+                self.assertIs(caught.__cause__, failure)
+                self.assertEqual(self.shell.call_args_list, [
+                    call('user32.dll', winmode=0x800),
+                    call('user32.dll', winmode=0x800, use_last_error=True),
+                    call('shell32.dll', winmode=0x800, use_last_error=True),
+                ])
+                user32.CreateWindowExW.assert_called_once_with(
+                    0, 'STATIC', 'pwb-tray-probe', 0, 0, 0, 0, 0, None, None, None, None,
+                )
+                user32.LoadIconW.assert_called_once_with(None, 32512)
+                set_err.assert_called_once_with(0)
+                self.assertEqual(shell32.Shell_NotifyIconW.call_count, 1)
+                code, ptr = shell32.Shell_NotifyIconW.call_args.args
+                payload = ptr._obj
+                self.assertEqual(code, win32.NIM_ADD)
+                self.assertEqual(payload.cbSize, ctypes.sizeof(win32.NOTIFYICONDATAW))
+                self.assertEqual((payload.hWnd, payload.uID, payload.uFlags, payload.hIcon),
+                                 (101, 1, win32.NIF_ICON, 202))
+                user32.DestroyWindow.assert_called_once_with(101)
+
+    def test_tray_failure_when_shell_accepts_probe_keeps_smoke_error(self):
+        for required in (False, True):
+            with self.subTest(required=required):
+                caught, failure, win32, user32, shell32, set_err = self._run_tray_probe(required, add_result=1)
+                self.assertIs(caught, failure)
+                set_err.assert_called_once_with(0)
+                self.assertEqual([c.args[0] for c in shell32.Shell_NotifyIconW.call_args_list],
+                                 [win32.NIM_ADD, win32.NIM_DELETE])
+                for c in shell32.Shell_NotifyIconW.call_args_list:
+                    payload = c.args[1]._obj
+                    self.assertEqual(payload.cbSize, ctypes.sizeof(win32.NOTIFYICONDATAW))
+                    self.assertEqual((payload.hWnd, payload.uID, payload.uFlags, payload.hIcon),
+                                     (101, 1, win32.NIF_ICON, 202))
+                user32.DestroyWindow.assert_called_once_with(101)
+
+    def test_tray_failure_probe_setup_errors_keep_smoke_error(self):
+        caught, failure, _, user32, shell32, _ = self._run_tray_probe(False, hwnd=0)
+        self.assertIs(caught, failure)
+        shell32.Shell_NotifyIconW.assert_not_called()
+        user32.DestroyWindow.assert_not_called()
+
+        caught, failure, _, user32, shell32, _ = self._run_tray_probe(False, hwnd=101, icon=0)
+        self.assertIs(caught, failure)
+        shell32.Shell_NotifyIconW.assert_not_called()
+        user32.DestroyWindow.assert_called_once_with(101)

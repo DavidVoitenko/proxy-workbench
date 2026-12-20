@@ -52,6 +52,44 @@ def _frozen_routes(cli):
         raise build.BuildError('Frozen Windows CLI could not inspect local routes')
 
 
+def _probe_shell():
+    from pystray._util import win32
+
+    user32 = ctypes.WinDLL('user32.dll', winmode=0x800, use_last_error=True)
+    shell32 = ctypes.WinDLL('shell32.dll', winmode=0x800, use_last_error=True)
+    user32.CreateWindowExW.argtypes = [
+        wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD,
+        ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+        wintypes.HWND, wintypes.HMENU, wintypes.HINSTANCE, wintypes.LPVOID]
+    user32.CreateWindowExW.restype = wintypes.HWND
+    user32.LoadIconW.argtypes, user32.LoadIconW.restype = [wintypes.HINSTANCE, ctypes.c_void_p], wintypes.HICON
+    user32.DestroyWindow.argtypes, user32.DestroyWindow.restype = [wintypes.HWND], wintypes.BOOL
+    shell32.Shell_NotifyIconW.argtypes = [wintypes.DWORD, ctypes.POINTER(win32.NOTIFYICONDATAW)]
+    shell32.Shell_NotifyIconW.restype = wintypes.BOOL
+    hwnd = user32.CreateWindowExW(0, 'STATIC', 'pwb-tray-probe', 0, 0, 0, 0, 0, None, None, None, None)
+    if not hwnd:
+        return None
+    added = False
+    try:
+        icon = user32.LoadIconW(None, 32512)
+        if not icon:
+            return None
+        data = win32.NOTIFYICONDATAW(cbSize=ctypes.sizeof(win32.NOTIFYICONDATAW),
+                                     hWnd=hwnd, uID=1, uFlags=win32.NIF_ICON, hIcon=icon)
+        if hasattr(ctypes, 'set_last_error'):
+            ctypes.set_last_error(0)
+        added = bool(shell32.Shell_NotifyIconW(win32.NIM_ADD, ctypes.byref(data)))
+        if added:
+            return None
+        return f"0x{(ctypes.get_last_error() if hasattr(ctypes, 'get_last_error') else 0) & 0xffffffff:08x}"
+    finally:
+        try:
+            if added:
+                shell32.Shell_NotifyIconW(win32.NIM_DELETE, ctypes.byref(data))
+        finally:
+            user32.DestroyWindow(hwnd)
+
+
 def _tray(required):
     get_shell = ctypes.WinDLL('user32.dll', winmode=0x800).GetShellWindow
     get_shell.restype = wintypes.HWND
@@ -60,8 +98,14 @@ def _tray(required):
             raise build.BuildError('The interactive tray check requires an Explorer desktop')
         print('::warning::Windows tray unverified. No interactive Explorer shell.')
         return 'unverified (no interactive Explorer shell)'
-    result = subprocess.run([sys.executable, '-B', str(HERE / 'verify_tray_windows.py')],
-                            stdout=subprocess.PIPE, timeout=270, check=True)
+    try:
+        result = subprocess.run([sys.executable, '-B', str(HERE / 'verify_tray_windows.py')],
+                                stdout=subprocess.PIPE, timeout=270, check=True)
+    except subprocess.CalledProcessError as exc:
+        error = _probe_shell()
+        if error is not None:
+            raise build.BuildError(f'Windows notification area rejected a minimal Win32 icon ({error})') from exc
+        raise
     if b'WINDOWS_TRAY_PASS' not in result.stdout.splitlines():
         raise build.BuildError('No confirmation of Windows tray shutdown')
     return 'passed with Explorer and simulated login registry'
