@@ -2,7 +2,7 @@
 
 <a id="ru"></a>
 
-[English](#en) · [Что уже доступно](manual.ru.md) · [Скачать](https://github.com/DavidVoitenko/proxy-workbench/blob/main/README.ru.md#скачать-332)
+[English](#en) · [Что уже доступно](manual.ru.md) · [Скачать](https://github.com/DavidVoitenko/proxy-workbench/blob/main/README.ru.md#скачать-333)
 
 ## Что планируем улучшить
 
@@ -34,7 +34,7 @@
 
 [Interactive tracker in Russian](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [Needs verification](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) · [In progress](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) · [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
-[Русский](#ru) · [Current features](manual.en.md) · [Download](https://github.com/DavidVoitenko/proxy-workbench#download-332)
+[Русский](#ru) · [Current features](manual.en.md) · [Download](https://github.com/DavidVoitenko/proxy-workbench#download-333)
 
 | Area | Next steps |
 | --- | --- |

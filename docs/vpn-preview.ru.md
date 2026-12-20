@@ -39,8 +39,7 @@
 ### Требования и установка
 
 - **Серверы и сеть:** от 1 до 8 собственных серверов Trojan/TLS с разными парами публичный IPv4 и порт (`1–65535`), именем DNS в нижнем регистре из TLS-сертификата и ASCII-паролем длиной `12–128` символов (буквы, цифры, дефис или подчёркивание), а также собственный публичный IPv4 DNS-резолвер (доступный с серверов по TCP и UDP на порту 53). На компьютере заранее установите [проверенное ядро](vpn-distribution.md).
-- **Статус APK:** публичный релиз сейчас — **v3.3.2 без APK** (подписанный APK не опубликован). Подписанный APK-кандидат **3.3.3** прошёл установку и повторную установку на виртуальном Android 13, но ещё не опубликован. После публикации сверяйте `.apk.sha256`, подтверждение сборки и подпись v2/v3 по [`certificate.sha256`](../native/android-vpn/release/certificate.sha256) (см. [подпись и проверку Android APK](signing.md#sign-and-verify-the-android-apk)).
-- **До публикации:** для локальной проверки используйте [сборку из исходников](../native/android-vpn/README.md#build-and-test) или [одноразовый тестовый APK](../native/android-vpn/README.md#build-a-disposable-test-apk) (`org.proxyworkbench.vpn.test`, одноразовый ключ — не вносите в него реальные пароли).
+- Скачайте [подписанный APK](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk) и [сверьте SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk.sha256). Установка и повторная установка проверены на виртуальном Android 13.
 
 ### 1. Экспорт зашифрованного `pool.pwb` и перенос
 

@@ -6,6 +6,44 @@ The format follows Keep a Changelog and semantic versioning.
 
 - Issue forms for bugs, feature requests and questions, a Russian contributing guide and first-pull-request steps. Формы для ошибок, предложений и вопросов, руководство для участников на русском.
 
+## [3.3.3] — 2026-12-20
+
+## Workbench VPN для Android
+
+- Подключайте телефон к своим серверам Trojan/TLS. Workbench VPN поддерживает Android 10 и новее на ARM64. Серверы в комплект не входят.
+- Переносите серверы из Desktop в зашифрованном файле. Перед подключением можно проверить DNS и выбрать сервер с ответом.
+- В Windows при смене сети локальный шлюз сохраняет порт. Приложениям не нужно заново задавать адрес прокси.
+
+[Как подключиться](https://davidvoitenko.github.io/proxy-workbench/vpn-preview.ru.html#личный-пул-для-android) · [Android setup](https://davidvoitenko.github.io/proxy-workbench/personal-vpn-android.html)
+
+Проверено на виртуальном Android 13. Физические телефоны и мобильная сеть ещё требуют проверки.
+
+## Downloads · Скачать
+
+| Система · System | Файл · File |
+| --- | --- |
+| Windows x64 | [Установщик · Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-windows-x64-portable.zip) |
+| Mac · Apple Silicon | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-arm64.zip) |
+| Mac · Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-3.3.3-macos-x86_64.zip) |
+| Linux · Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy_workbench-3.3.3-py3-none-any.whl) |
+| Android ARM64 10+ | [workbench-vpn-3.3.3-android-arm64.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/workbench-vpn-3.3.3-android-arm64.apk) |
+
+[Исходный код · Source](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-v3.3.3.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS)
+
+APK подписан. Для Windows и Mac сверяйте контрольную сумму перед запуском. [Проверка SHA-256](https://davidvoitenko.github.io/proxy-workbench/download-warnings.html)
+
+The Android APK is signed. The Mac and Windows builds have no publisher signature. Check SHA-256 before opening a file.
+
+## Workbench VPN for Android
+
+- Connect to your own Trojan/TLS servers on Android 10+ ARM64. No servers are included.
+- Transfer an encrypted server list from Desktop. Check DNS before connecting to pick a responding server.
+- On Windows, switching networks keeps the local gateway port, so apps keep their proxy settings.
+
+Tested on virtual Android 13. Physical phones and cellular service still need testing.
+
+<!-- end release notes -->
+
 ## [3.3.2] — 2026-12-20
 
 ## Карта возможностей и обновление Windows
