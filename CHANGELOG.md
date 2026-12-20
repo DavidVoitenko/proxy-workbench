@@ -4,6 +4,46 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+## [3.3.0] — 2026-12-20
+
+## Один список прокси для нескольких сайтов
+
+Теперь можно выбрать до восьми сохранённых проверок и сразу выгрузить адреса, которые подошли для всех выбранных сайтов. Это удобно, если приложение обращается сразу к нескольким сервисам.
+
+- **Сравнение провайдеров.** Проверьте одну выборку на разных сайтах. В отчёте видна расчётная цена успешного запроса по каждому сервису. Отчёт можно сохранить без адресов прокси.
+- **Продолжение после обрыва.** Возобновите импорт большого TXT. Программа проверит уже сохранённые данные небольшими блоками и продолжит работу.
+- **Понятные причины ошибок.** В личных проверках HTTPS видно, где остановилось соединение и удалось ли проверить сертификат.
+
+[Руководство](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.0/docs/manual.ru.md) · [Планы](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.0/docs/next.md#ru)
+
+## Скачать · Downloads
+
+Перед обновлением сделайте резервную копию. Сборки для Windows и Mac без подписи издателя. [Сверьте SHA-256 перед запуском](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.0/docs/download-warnings.md).
+
+Back up your workspace before updating. The desktop builds have no publisher signature. [Check SHA-256 before opening a download](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.0/docs/download-warnings.md#if-your-system-warns-about-a-download).
+
+| Система · System | Файл · File |
+| --- | --- |
+| Windows x64 | [Установщик · Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-windows-x64-portable.zip) |
+| Mac · Apple Silicon | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-arm64.zip) |
+| Mac · Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-x86_64.zip) |
+| Linux · Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy_workbench-3.3.0-py3-none-any.whl) |
+
+[Исходный код · Source](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-v3.3.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/SHA256SUMS)
+
+## One proxy list for several sites
+
+Select up to eight saved checks and export the addresses that worked on every site. You can also compare providers using the same sample, estimate the cost per successful request and share a report without proxy addresses.
+
+Large TXT imports resume using less memory. When a private HTTPS request fails, you can see which step failed and whether the certificate check succeeded.
+
+[User guide](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.0/docs/manual.en.md) · [Roadmap](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.0/docs/next.md#en)
+
+<!-- end release notes -->
+
+<details>
+<summary>Подробный список изменений · Detailed changes</summary>
+
 ### Personal checks, subscriptions and release files
 
 - [Read the last HTTPS stage](docs/personal-nodes.md#read-the-check-stage) after an interruption. Import private Xray and V2Ray Shadowsocks JSON lists.
@@ -213,6 +253,8 @@ The format follows Keep a Changelog and semantic versioning.
 - Завершённую проверку личных узлов можно снова открыть без повторных проб. Клиент Python умеет подтверждать обработку результата. В календаре провайдеров можно повторить неудачные плановые запросы.
 - После обрыва обновления можно сверить данные с зашифрованной копией. Переносимая сборка Windows откажется открывать неполную установку. Если изменились системные настройки прокси, журнал восстановления сохраняется.
 - В правила DIRECT можно добавить несколько доменов с вариантами `www`. В отчёте VPN видны изменения допуска. На Android потеря мобильной сети завершает сеанс по USB.
+
+</details>
 
 ## [3.2.0] — 2026-12-18
 

@@ -65,6 +65,7 @@ jobs:
           awk -v version="${TAG#v}" '
             index($0, "## [" version "]") == 1 { found = 1; next }
             found && /^## \[/ { exit }
+            found && /^<!-- end release notes -->/ { exit }
             found { print }
           ' CHANGELOG.md > dist/notes.md
           test -s dist/notes.md || echo "See CHANGELOG.md." > dist/notes.md
@@ -100,7 +101,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: Proxy Workbench ${{ env.TAG }}
           body_path: dist/notes.md
-          generate_release_notes: true
+          generate_release_notes: false
           fail_on_unmatched_files: true
           files: |
             dist/proxy-workbench-*.tar.gz
@@ -568,7 +569,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: Proxy Workbench ${{ env.TAG }}
           body_path: staged/reviewed-source/notes.md
-          generate_release_notes: true
+          generate_release_notes: false
           fail_on_unmatched_files: true
           files: |
             staged/reviewed-source/proxy-workbench-*

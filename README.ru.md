@@ -1,54 +1,39 @@
 # Proxy Workbench
 
-[English](README.md) · **Русский** · [Руководство](docs/manual.ru.md) · [Все инструкции](docs/README.md) · [API](docs/api.md)
+[English](README.md) · **Русский** · [Скачать](#скачать-330) · [Руководство](docs/manual.ru.md) · [Планы](docs/next.md#ru)
 
-**Найдите прокси, которые на самом деле работают с нужным вам сайтом.** Proxy Workbench проверяет HTTP(S), SOCKS4 и SOCKS5-прокси на выбранном вами сервисе, а не только на то, отвечают ли они, и оставляет те, что прошли.
+**Узнайте, какие прокси открывают нужный сайт и как быстро он отвечает.** Загрузите список, выберите страницу, которую вам разрешено проверять, и укажите ожидаемый ответ. Подходящие адреса появляются в таблице по мере проверки.
 
-- **Проверка на своём сайте.** Вставьте список, загрузите публичные источники или подключите аккаунт провайдера и смотрите задержку и результат по каждому прокси.
-- **Результаты по ходу проверки.** Рабочие прокси появляются до конца проверки, а прерванная проверка продолжается с того места, где остановилась.
-- **Сразу в дело.** Сохраните подходящие адреса или подключите приложение через локальный шлюз.
-- **Свои прокси.** Импортируйте личные списки или подключите Webshare, Proxy-Cheap, Proxy-Seller, IPRoyal, Decodo или Oxylabs.
-- **Автоматизация.** Локальный API, Python CLI и Docker для скриптов и серверов.
+<img src="docs/assets/screenshots/ru/results-dark.png" alt="Результаты проверки с задержкой и статусом каждого прокси" width="760">
 
-<img src="docs/assets/screenshots/ru/results-dark.png" alt="Результаты проверки с задержкой и статусом каждого прокси" width="640">
+## Первая проверка
 
-## Скачать 3.2.0
+1. В «Источниках» добавьте свои адреса HTTP, HTTPS, SOCKS4 или SOCKS5. Записи с паролями храните отдельно в «Моих прокси».
+2. Выберите сайт и запустите проверку. В **Результаты → Свежие** откройте строку, чтобы увидеть время ответа и причину сбоя.
+3. Сохраните подходящие адреса в TXT или CSV. Чтобы использовать их в приложении, включите [локальный шлюз](docs/manual.ru.md#gateway) и скопируйте его адрес в настройки приложения.
 
-Приложения для Mac с чипом Apple Silicon и Windows x64. Python не нужен.
+## Что нового в 3.3.0
 
-> **Установщики 3.2.0 выпущены без подписи издателя.** Перед первым запуском сверьте SHA-256 файла со значением из доверенного источника для той же версии и файла, все 64 символа. **Не открывайте файл**, если суммы нет, она отличается или предупреждение осталось. Совпадение суммы не подтверждает издателя. [Что делать, если система предупредила о загрузке](docs/download-warnings.md)
+- **Один список для нескольких сайтов.** Выберите до восьми поисков в личной коллекции и сохраните адреса, которые прошли все проверки.
+- **Сравнение провайдеров.** Проверьте одну выборку на нескольких сервисах, сравните цену успешного запроса и сохраните отчёт без адресов.
+- **Восстановление после сбоя.** Продолжите прерванную проверку большого списка. Для личного HTTPS-запроса видно, на каком этапе прервалось соединение.
+
+## Скачать 3.3.0
+
+Для Windows и Mac отдельная установка Python не нужна. Перед обновлением сохраните резервную копию данных.
+
+> **Установщики 3.3.0 выпущены без подписи издателя.** Перед первым запуском сверьте SHA-256 файла со значением из доверенного источника для той же версии и файла, все 64 символа. **Не открывайте файл**, если суммы нет, она отличается или предупреждение осталось. Совпадение суммы не подтверждает издателя. [Что делать, если система предупредила о загрузке](docs/download-warnings.md)
 >
 > Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 > macOS · `shasum -a 256 'FILE'`
 
-- **Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.zip)
-- **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-portable.zip)
-- [Linux и Python](docs/manual.ru.md#install) · [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy_workbench-3.2.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-source.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/SHA256SUMS)
+| Система | Скачать |
+| --- | --- |
+| Windows x64 | [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-windows-x64-portable.zip) |
+| Mac · Apple Silicon | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-arm64.zip) |
+| Mac · Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-x86_64.zip) |
+| Linux · Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy_workbench-3.3.0-py3-none-any.whl) · [Установка](docs/manual.ru.md#install) |
 
-Обновляетесь с прошлой версии? Сначала сохраните резервную копию данных.
+[Все файлы](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/SHA256SUMS) · [Исходный код](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-v3.3.0.tar.gz)
 
-<details>
-<summary>Известные ограничения 3.2.0</summary>
-
-- Сборка для Mac с Intel не запустилась и в выпуск не вошла.
-- Часть проверок Windows и Linux при сборке выпуска завершилась с ошибками.
-- Для нативных приложений VPN, включая [Android](native/android-vpn/README.md), нужна отдельная сборка из исходников.
-
-</details>
-
-## Быстрый старт через Python
-
-Для установки из Git нужны Python 3.11 или новее, Git и pipx.
-
-```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.2.0
-proxy-workbench
-```
-
-Выберите свой сайт, запустите проверку, откройте **Результаты → Свежие**. Используйте только разрешённые адреса и доверенные выходы.
-
-## Что нового в 3.2.0
-
-Результаты приходят ещё во время сбора источников, приостановленную проверку личного списка можно продолжить, а API отбирает стабильные адреса по сохранённой истории. Списки провайдеров можно импортировать и обновлять, а отказы диагностировать, сравнивая DNS и HTTPS. [Полная история изменений](CHANGELOG.md) · [Страница выпуска](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0)
-
-[Первый запуск и вопросы](docs/manual.ru.md) · [Docker](docs/docker.md) · [Приватность](docs/privacy.ru.md) · [Статус разработки](docs/implementation.ru.md) · [Как помочь проекту](CONTRIBUTING.md) · [MIT](LICENSE)
+[Все инструкции](docs/README.md) · [API](docs/api.md) · [Docker](docs/docker.md) · [Конфиденциальность](docs/privacy.ru.md) · [История версий](CHANGELOG.md) · [MIT](LICENSE)

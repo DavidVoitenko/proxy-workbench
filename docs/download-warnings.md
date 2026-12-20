@@ -4,7 +4,7 @@
 
 **Остановитесь и не запускайте файл.** Оставьте защиту включённой. Если система уже изолировала или удалила файл, оставьте решение в силе. Сохраните название предупреждения, имя файла, версию и ссылку на выпуск. Предупреждение само по себе не доказывает ошибку антивируса.
 
-Установщики 3.2.0 и 3.1.0 выпущены без подписи издателя. Для 3.2.0 используйте [отдельный список из 12 файлов](checksums-v3.2.0.txt), включая `SHA256SUMS`. [Команда проверки](signing.md#release-320) работает без сети. Для ручной сверки найдите в доверенном источнике SHA-256 именно для вашей версии и архитектуры. В выпусках с контрольными суммами на Windows ищите файл с тем же именем и окончанием `.sha256`, на macOS — строку с именем образа в `SHA256SUMS-macos-arm64` или `SHA256SUMS-macos-x86_64`. Если записи нет, не открывайте файл.
+Установщики 3.3.0, 3.2.0 и 3.1.0 выпущены без подписи издателя. Для 3.2.0 используйте [отдельный список из 12 файлов](checksums-v3.2.0.txt), включая `SHA256SUMS`. [Команда проверки](signing.md#release-320) работает без сети. Для ручной сверки найдите в доверенном источнике SHA-256 именно для вашей версии и архитектуры. В выпусках с контрольными суммами на Windows ищите файл с тем же именем и окончанием `.sha256`, на macOS — строку с именем образа в `SHA256SUMS-macos-arm64` или `SHA256SUMS-macos-x86_64`. Если записи нет, не открывайте файл.
 
 В папке загрузки замените `FILE` точным именем файла и выполните команду для вашей системы. Сравните все 64 символа без учёта регистра.
 
@@ -58,7 +58,7 @@ python packaging/check_download.py proxy-workbench-VERSION-macos-arm64.dmg SHA25
 
 **Stop and leave the file unopened.** Keep security protections enabled. If the system quarantined or removed the file, leave that decision in place. Record the alert name, filename, version and release link. A warning alone does not establish a false positive.
 
-The 3.2.0 and 3.1.0 installers have no publisher signature. For 3.2.0 use the [separate list covering all 12 files](checksums-v3.2.0.txt), including `SHA256SUMS`. The [verification command](signing.md#release-320) works offline. For a manual check, obtain the SHA-256 from a trusted source for the same version and architecture. For releases that include checksums, look for the matching Windows filename with `.sha256` appended or the exact disk image name in `SHA256SUMS-macos-arm64` or `SHA256SUMS-macos-x86_64`. If there is no matching entry, leave the file unopened.
+The 3.3.0, 3.2.0 and 3.1.0 installers have no publisher signature. For 3.2.0 use the [separate list covering all 12 files](checksums-v3.2.0.txt), including `SHA256SUMS`. The [verification command](signing.md#release-320) works offline. For a manual check, obtain the SHA-256 from a trusted source for the same version and architecture. For releases that include checksums, look for the matching Windows filename with `.sha256` appended or the exact disk image name in `SHA256SUMS-macos-arm64` or `SHA256SUMS-macos-x86_64`. If there is no matching entry, leave the file unopened.
 
 In the download folder, replace `FILE` with the exact filename and run the command for your system. Compare all 64 characters, ignoring case.
 

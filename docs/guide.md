@@ -2,13 +2,15 @@
 
 [Home](../README.md) · [Русский](guide.ru.md) · [All guides](README.md)
 
-[Release 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0) · [Quick start](#-quick-start) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/SHA256SUMS)
+[Release 3.3.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.0) · [Quick start](#-quick-start) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/SHA256SUMS)
 
-**The 3.2.0 installers have no publisher signature.** Check SHA-256 before opening a file. Back up your workspace before installing. Some Windows and Linux checks failed. The Intel Mac app failed to start and is omitted from this release.
+**The 3.3.0 installers have no publisher signature.** Check SHA-256 before opening a file. Back up your workspace before installing.
 
-**Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.zip)
+**Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-arm64.zip)
 
-## New in 3.2.0
+**Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-x86_64.zip)
+
+## New in 3.3.0
 
 In **Gateway**, [check your own IP or a published exit](connection-review.md#check-my-ip-or-a-measured-exit).
 Online lookups require explicit permission to share the address. In **Results**,
@@ -152,7 +154,7 @@ loopback address. It makes no new checks. Stop it with Ctrl+C.
 
 ## Review a service before checking it
 
-**After 3.2.0, from source.** In **Scan → Service catalog → Open catalog**,
+In **Scan → Service catalog → Open catalog**,
 open **Service** on one entry. Its definition already includes the method,
 URL, pass conditions and limits. Opening this panel makes no request to
 the service. A named set has its own details, combination rule and list
@@ -175,7 +177,7 @@ session. The revision counts reflect added, changed and retired IDs.
 
 ## Network filters and saved checks
 
-**After 3.2.0, from source.** To see which local country and provider
+To see which local country and provider
 databases a command uses, run `proxy-workbench geo status --json --data DIR`.
 The `data` field follows the selected directory. `country` and `provider`
 are now JSON objects with `path`, `available`, `stale`, `version` and `error`.
@@ -292,7 +294,7 @@ These features are included in [version 3.1.0](https://github.com/DavidVoitenko/
 
 ## 🧭 The eight tabs
 
-**3.2.0.** New installs start with four tabs. Use **Advanced mode** for all eight. Under **Sources → Add my proxies**, paste a list or choose a text file. You can [check, manage and use separate logins on the same address](personal.md).
+New installs start with four tabs. Use **Advanced mode** for all eight. Under **Sources → Add my proxies**, paste a list or choose a text file. You can [check, manage and use separate logins on the same address](personal.md).
 
 | Tab | What you do there |
 | --- | --- |
@@ -319,14 +321,14 @@ The interface has dark and light themes and 12 languages. HTTP(S), SOCKS4, SOCKS
 
 ## 🚀 Quick start
 
-**The 3.2.0 installers have no publisher signature.** Check SHA-256 before opening a file. [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy_workbench-3.2.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-source.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/SHA256SUMS)
+**The 3.3.0 installers have no publisher signature.** Check SHA-256 before opening a file. [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy_workbench-3.3.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-v3.3.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/SHA256SUMS)
 
 | System | Install or run | Requirements |
 | --- | --- | --- |
-| **Mac with an M-series chip (Apple Silicon)** | Open the [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.dmg) or extract the [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.zip) to a separate directory. | No Python needed |
-| **macOS, Intel** | No 3.2.0 build is available. | [3.1.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0) |
-| **Windows x64** | [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-setup.exe) or [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-portable.zip) | No Python needed |
-| **Linux, or any OS with Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.2.0` then `proxy-workbench` | Python 3.11+, Git and [pipx](https://pypa.io/pipx/) |
+| **Mac with an M-series chip (Apple Silicon)** | Open the [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-arm64.dmg) or extract the [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-arm64.zip) to a separate directory. | No Python needed |
+| **macOS, Intel** | **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-macos-x86_64.zip) | [3.3.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.0) |
+| **Windows x64** | [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-windows-x64-setup.exe) or [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-windows-x64-portable.zip) | No Python needed |
+| **Linux, or any OS with Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.3.0` then `proxy-workbench` | Python 3.11+, Git and [pipx](https://pypa.io/pipx/) |
 | **Source checkout** | `Start.bat` on Windows, `Start.command` on macOS, or `./run.sh` on Linux. | Python 3.11+ |
 | **Docker server/NAS** | Set distinct `PROXY_WORKBENCH_API_TOKEN` and `PROXY_WORKBENCH_GATEWAY_TOKEN` and run `docker compose up -d --build` with [`compose.yml`](../compose.yml). | Docker; headless CLI/API/gateway, no GUI |
 
@@ -383,7 +385,7 @@ started with a separate data folder, pass the same `--data DIR`. In the
 foreground you can also use Ctrl+C. Closing a browser tab does not stop
 Desktop.
 
-**After 3.2.0, from source.** A process manager's normal `SIGTERM`
+A process manager's normal `SIGTERM`
 also goes through the shutdown path of an active Desktop or GUI. The
 signal sets a flag. Between requests, the server stops accepting work,
 closes listeners, asks workers to stop and releases its profile locks.
