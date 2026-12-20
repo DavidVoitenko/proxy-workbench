@@ -41,16 +41,20 @@ def exclusive_lock(path, *, blocking=False):
     try:
         if os.name == 'nt':
             import msvcrt
+            # Lock byte zero even on an empty file. Concurrent writers must
+            # not both try to initialize it before one of them gets the lock.
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK if blocking else msvcrt.LK_NBLCK, 1)
+            acquired = True
             handle.seek(0, os.SEEK_END)
             if handle.tell() == 0:
                 handle.write(b'0')
                 handle.flush()
             handle.seek(0)
-            msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK if blocking else msvcrt.LK_NBLCK, 1)
         else:
             import fcntl
             fcntl.flock(handle, fcntl.LOCK_EX if blocking else fcntl.LOCK_EX | fcntl.LOCK_NB)
-        acquired = True
+            acquired = True
         yield handle
     except OSError as exc:
         if blocking:
