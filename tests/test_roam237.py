@@ -185,14 +185,17 @@ class WifiExitRecovery(unittest.TestCase):
 
         for link in ({}, OFFICE, dict(online=False), {}, dict(captive='yes'), OFFICE):
             change(link)
+        final = {}
         readings = []
 
         def current(seq, with_path):
-            readings.append(time.monotonic())
-            return snapshot(seq, time.time(), **case.link), None
+            link = case.link
+            if link is final:
+                readings.append(time.monotonic())
+            return snapshot(seq, time.time(), **link), None
 
         with patch.object(tn, 'current_network', side_effect=current):
-            change({})
+            change(final)
             case.wait_for(lambda: len(readings) >= 2)
             self.assertTrue(case.action('status')['port']['paused'])
             self.assertFalse(limit.allowed())

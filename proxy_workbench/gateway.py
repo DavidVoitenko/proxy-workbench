@@ -1121,6 +1121,9 @@ async def start(data, host=DEFAULT_HOST, port=DEFAULT_PORT, token=None, filters=
 class Background:
     """The gateway on its own event loop thread, for the GUI."""
 
+    def _new_loop(self):
+        return asyncio.new_event_loop()
+
     def _listen(self, data, **options):
         return start(data, **options)
 
@@ -1128,7 +1131,7 @@ class Background:
         bind = resolve_bind(host, port, options.pop('lan', None), options.pop('bind', None),
                             options.pop('interface', None))
         self.bind = bind
-        self.loop = asyncio.new_event_loop()
+        self.loop = self._new_loop()
         try:
             self.server = self.loop.run_until_complete(self._listen(data, bind=bind, token=token, **options))
         except BaseException:

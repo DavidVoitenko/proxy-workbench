@@ -706,13 +706,29 @@ class _Panel:
 
     def watch(self):
         while not self.stop.is_set():
+            recheck_at = None
             delay = _LIVE_INTERVAL if self.observer in _LIVE.values() else 2
             with self.guard._lock:
                 limit = self._port_limit()
                 if (self.watching and limit and limit.auto and limit.recheck_at is not None
                         and not self.guard._sleeping and not self.failed):
-                    delay = max(0.1, limit.recheck_at - time.monotonic())
-            self.refresh.wait(delay)
+                    recheck_at = limit.recheck_at
+                    delay = max(0.1, recheck_at - time.monotonic())
+            woke = self.refresh.wait(delay)
+            stale = False
+            while not woke and not self.stop.is_set() and recheck_at is not None:
+                remaining = recheck_at - time.monotonic()
+                if remaining <= 0:
+                    break
+                with self.guard._lock:
+                    limit = self._port_limit()
+                    if (not self.watching or not limit or not limit.auto
+                            or limit.recheck_at != recheck_at or self.guard._sleeping or self.failed):
+                        stale = True
+                        break
+                woke = self.refresh.wait(max(0.001, remaining))
+            if stale:
+                continue
             self.refresh.clear()
             with self.lock:
                 if not self.watching or self.stop.is_set() or self.guard.state()['sleeping']:

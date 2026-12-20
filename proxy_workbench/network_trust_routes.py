@@ -1,7 +1,9 @@
 """In-memory choices from explicitly started, metered personal gateways."""
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
+import sys
 import time
 
 from . import listener_usage, vpn_personal
@@ -72,7 +74,8 @@ def switch(desk, limit, target, identity):
     old = limit.listener
     item = target.resolve(desk, opening=True)
     body = dict(ids=[item['id']], confirm=True, device_id=target.device)
-    if desk._selected(body) != [item] or old.phone_paused or not old.gateway.can_admit_device():
+    if (desk._selected(body) != [item] or old.phone_paused or not old.gateway.can_admit_device()
+            or (sys.platform == 'win32' and not isinstance(old.loop, asyncio.SelectorEventLoop))):
         raise VpnError('stale_review')
     # Resolution may block on the vault. If the interface disappeared
     # meanwhile, leave the original meter paused for the next observation.

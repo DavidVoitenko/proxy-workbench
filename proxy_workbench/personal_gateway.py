@@ -726,6 +726,15 @@ class PersonalListener(gateway.Background):
                          asset_cache=asset_cache, grant_guard=grant_guard, upstream_dns=upstream_dns,
                          network_handoff=network_handoff, **({'via': via} if via is not None else {}))
 
+    def _new_loop(self):
+        if sys.platform == 'win32' and self.phone_binding is not None:
+            # Windows cannot move a dup()ed listening socket between IOCPs on
+            # handoff. This metered mode is capped at 24 clients, well within
+            # SelectorEventLoop limits, keeping ownership continuous without
+            # SO_REUSEADDR or a free-port window.
+            return asyncio.SelectorEventLoop()
+        return super()._new_loop()
+
     def close(self):
         self.slots.close()
         super().close()
