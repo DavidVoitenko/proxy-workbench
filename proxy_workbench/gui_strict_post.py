@@ -383,19 +383,21 @@ class StrictPostMixin:
                 # The read snapshot is closed before any model can start.
                 evidence = local_explanation.from_saved_attempt(attempt)
                 if evidence is None:
-                    return self.respond(409, dict(code='attempt_unavailable', error='No supported failure.'))
-                code, category = evidence
-                result = local_explanation.desktop(
-                    dict(action='explain', code=code, category=category, lang=lang, **engine)
-                )
+                    status, result = 409, dict(code='attempt_unavailable', error='No supported failure.')
+                else:
+                    code, category = evidence
+                    result = local_explanation.desktop(
+                        dict(action='explain', code=code, category=category, lang=lang, **engine)
+                    )
+                    status = 200
             except local_failures.LocalFailureError as exc:
-                return self.respond(400 if exc.code == 'invalid_request' else 409,
-                                    dict(code=exc.code, error='Check result unavailable.'))
+                status = 400 if exc.code == 'invalid_request' else 409
+                result = dict(code=exc.code, error='Check result unavailable.')
             except (OSError, sqlite3.Error, ValueError, TypeError, RecursionError, OverflowError):
-                return self.respond(409, dict(code='explanation_unavailable', error='Explanation unavailable.'))
+                status, result = 409, dict(code='explanation_unavailable', error='Explanation unavailable.')
             finally:
                 self.app._local_explanation.release()
-            return self.respond(200, result)
+            return self.respond(status, result)
         if path == '/api/results/local-failures':
             from . import local_failures
             if self.path != path or type(payload) is not dict:

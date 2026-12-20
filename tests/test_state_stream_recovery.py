@@ -28,38 +28,12 @@ class StreamRecovery(unittest.TestCase):
         self.app = self.fixture.app
         self.client = self.fixture.client
         self.live = self.app.live_state
-        self._slow_lock = threading.Lock()
-        self._slow_clients = set()
         serve = self.live.serve
 
         def bounded_stream(handler):
-            # Winsock can buffer an entire 4 MiB event even when the client
-            # never reads. Bound the server buffer before sending any bytes,
-            # and split slow-client writes into 16 KiB chunks so backpressure
-            # stalls instead of completing as one large loopback send.
+            # Exercise the production writer with a small TCP send buffer.
             handler.connection.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 4096)
-            with self._slow_lock:
-                slow = handler.client_address in self._slow_clients
-            if not slow:
-                return serve(handler)
-            write = handler.wfile.write
-            flush = handler.wfile.flush
-
-            def chunked_write(data):
-                if len(data) <= 16 * 1024:
-                    return write(data)
-                with memoryview(data) as view:
-                    for offset in range(0, len(view), 16 * 1024):
-                        write(view[offset:offset + 16 * 1024])
-                        flush()
-                    return len(view)
-
-            try:
-                with patch.object(handler.wfile, 'write', chunked_write):
-                    return serve(handler)
-            finally:
-                with self._slow_lock:
-                    self._slow_clients.discard(handler.client_address)
+            return serve(handler)
 
         self.enterContext(patch.object(self.live, 'serve', bounded_stream))
 
@@ -68,19 +42,11 @@ class StreamRecovery(unittest.TestCase):
         self.addCleanup(conn.close)
         if slow:
             sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            addr = None
             try:
                 sock.settimeout(conn.timeout)
                 sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
-                sock.bind(('127.0.0.1', 0))
-                addr = sock.getsockname()
-                with self._slow_lock:
-                    self._slow_clients.add(addr)
                 sock.connect((conn.host, conn.port))
             except BaseException:
-                if addr is not None:
-                    with self._slow_lock:
-                        self._slow_clients.discard(addr)
                 sock.close()
                 raise
             conn.sock = sock
