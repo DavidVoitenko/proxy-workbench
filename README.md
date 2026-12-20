@@ -37,7 +37,7 @@ macOS · `shasum -a 256 'FILE'`
 
 ## What’s available
 
-Of 196 requests, 153 have been implemented. We’ve verified 129 in the documented environments. Another 24 need additional testing.
+Every feature comes from a public list of planned features. 129 of them are ready and tested, and 24 more already work but are still being tested. Click any number to see the features behind it.
 
 | Area | [Verified](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=verified) | [Needs testing](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) | [Started](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) | [Not started](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=open) | [Deferred](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=deferred) | [Out of scope](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=limited) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -59,4 +59,4 @@ Of 196 requests, 153 have been implemented. We’ve verified 129 in the document
 - **Provider comparisons.** Test the same sample across several services, compare the cost per successful request and save a report without proxy addresses.
 - **Recovery after an interruption.** Resume a large list and see where a private HTTPS connection stopped.
 
-[All guides](docs/README.md) · [API](docs/api.md) · [Docker](docs/docker.md) · [Privacy](docs/privacy.md) · [Changelog](CHANGELOG.md) · [MIT](LICENSE)
+[All guides](docs/README.md) · [API](docs/api.md) · [Docker](docs/docker.md) · [Privacy](docs/privacy.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)

@@ -1,5 +1,7 @@
 # Contributing to Proxy Workbench
 
+**English** · [Русский](CONTRIBUTING.ru.md)
+
 Thanks for helping. Bug reports, new public proxy sources, translations, documentation and code are all welcome.
 
 ## Quick ways to help
@@ -8,6 +10,15 @@ Thanks for helping. Bug reports, new public proxy sources, translations, documen
 - **Suggest a source:** add it to [issue #6](https://github.com/DavidVoitenko/proxy-workbench/issues/6) with the URL and the format it serves.
 - **Improve a translation.** Follow the [one-page translation guide](docs/translating.md). Run `python packaging/locale_coverage.py --summary` to see which of the 12 UI dictionaries need help.
 - **Pick up a task:** look for issues labelled [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) or [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted), or an item on the [roadmap](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
+
+## Your first pull request
+
+1. Pick an issue labelled [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) and leave a comment so nobody else starts the same one. Each issue lists the files involved and how to check the result.
+2. Fork the repository and follow [Development setup](#development-setup).
+3. Make the change and run the tests named in the issue, for example `python -m unittest tests.test_feature_map`. Before opening the pull request, run the whole suite with `python packaging/run_tests.py` if you can.
+4. Open a pull request that says what a user sees before and after, and mention the issue number (`Fixes #123`).
+
+Questions are welcome in the issue itself. Russian or English is fine.
 
 ## Maintaining the sponsor link
 

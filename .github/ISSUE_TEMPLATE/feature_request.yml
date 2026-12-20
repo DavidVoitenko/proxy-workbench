@@ -1,0 +1,28 @@
+name: Feature request / Предложение
+description: Suggest a new feature or an improvement. Предложите новую функцию или улучшение.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do? / Какую задачу решаете?
+      description: Describe the situation, not only the solution. Опишите ситуацию, а не только решение.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help? / Что помогло бы?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What do you use now? / Чем пользуетесь сейчас?
+      description: Optional. Другие программы или обходные пути.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contribution / Участие
+      options:
+        - label: I would like to help build this. Я готов помочь с реализацией.

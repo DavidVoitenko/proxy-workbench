@@ -37,7 +37,7 @@ macOS · `shasum -a 256 'FILE'`
 
 ## Что уже работает
 
-Из 196 предложений реализованы 153. Для 129 выполнены проверки в описанных условиях. Ещё 24 функции доступны, но требуют дополнительной проверки.
+Все функции взяты из открытого списка запланированных возможностей. 129 из них готовы и проверены, ещё 24 уже работают, но пока проверяются. Нажмите на любое число, чтобы увидеть функции за ним.
 
 | Раздел | [Проверено](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=verified) | [Ждёт проверки](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) | [Начато](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) | [Не начато](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=open) | [Отложено](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=deferred) | [Вне планов](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=limited) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -59,4 +59,4 @@ macOS · `shasum -a 256 'FILE'`
 - **Сравнение провайдеров.** Проверьте одну выборку на нескольких сервисах, сравните цену успешного запроса и сохраните отчёт без адресов.
 - **Восстановление после сбоя.** Продолжите прерванную проверку большого списка. Для личного HTTPS-запроса видно, на каком этапе прервалось соединение.
 
-[Все инструкции](docs/README.md) · [API](docs/api.md) · [Docker](docs/docker.md) · [Конфиденциальность](docs/privacy.ru.md) · [История версий](CHANGELOG.md) · [MIT](LICENSE)
+[Все инструкции](docs/README.md) · [API](docs/api.md) · [Docker](docs/docker.md) · [Конфиденциальность](docs/privacy.ru.md) · [История версий](CHANGELOG.md) · [Как помочь проекту](CONTRIBUTING.ru.md) · [MIT](LICENSE)
