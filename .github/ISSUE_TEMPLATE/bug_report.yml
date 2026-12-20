@@ -1,0 +1,62 @@
+name: Bug report / Ошибка
+description: Something does not work as expected. Что-то работает не так.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please remove proxy passwords, API keys and private addresses before posting.
+        Спасибо! Перед отправкой уберите пароли прокси, ключи API и личные адреса.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / Что произошло?
+      description: What you did, what you expected and what you saw instead. Что вы делали, что ожидали и что увидели.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Как повторить
+      placeholder: |
+        1. Open Sources…
+        2. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version / Версия приложения
+      placeholder: "3.3.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System / Система
+      options:
+        - Windows x64
+        - Windows ARM64
+        - macOS Apple Silicon
+        - macOS Intel
+        - Linux
+        - Docker
+        - Other / Другое
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install it? / Как установили?
+      options:
+        - Installer or DMG / Установщик или DMG
+        - Portable ZIP
+        - pip or pipx
+        - Docker
+        - From source / Из исходников
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or diagnostics / Журнал или диагностика
+      description: Optional. Paste text from Results or the diagnostics panel. Необязательно.
+      render: text
