@@ -26,7 +26,7 @@ MATRIX_SMOKES = {
 TEST_ROWS = {
     f"{system}-{version.replace('.', '')}-{index}": (system, version, index, count)
     for version in ('3.11', '3.12', '3.14')
-    for system, count in (('ubuntu', 1), ('macos', 1), ('windows', 3))
+    for system, count in (('ubuntu', 2), ('macos', 2), ('windows', 3))
     for index in range(count)
 }
 MATRIX_RESULTS = {**MATRIX_SMOKES, 'local-mock-unit-tests': tuple(TEST_ROWS)}
@@ -58,6 +58,9 @@ class CIGateTests(unittest.TestCase):
         for os_name in ('ubuntu-latest', 'macos-latest', 'windows-latest'):
             self.assertIn(os_name, JOBS['local-mock-unit-tests'])
             self.assertIn(os_name, JOBS['package'])
+        unit = JOBS['local-mock-unit-tests']
+        self.assertIn('shard-index: [0, 1]\n        shard-count: [2]', unit)
+        self.assertIn("--workers ${{ runner.os == 'Windows' && 3 || 4 }}", unit)
         for version in ('3.11', '3.12', '3.14'):
             for index in range(3):
                 self.assertIn(f'windows-latest, python-version: "{version}", shard-index: {index}, shard-count: 3',

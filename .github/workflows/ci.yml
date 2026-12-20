@@ -32,22 +32,40 @@ jobs:
     outputs:
       ubuntu-311-0: >-
         ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.11' &&
-        matrix.shard-index == 0 && matrix.shard-count == 1 && steps.tests.outcome || '' }}
+        matrix.shard-index == 0 && matrix.shard-count == 2 && steps.tests.outcome || '' }}
+      ubuntu-311-1: >-
+        ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.11' &&
+        matrix.shard-index == 1 && matrix.shard-count == 2 && steps.tests.outcome || '' }}
       ubuntu-312-0: >-
         ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12' &&
-        matrix.shard-index == 0 && matrix.shard-count == 1 && steps.tests.outcome || '' }}
+        matrix.shard-index == 0 && matrix.shard-count == 2 && steps.tests.outcome || '' }}
+      ubuntu-312-1: >-
+        ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12' &&
+        matrix.shard-index == 1 && matrix.shard-count == 2 && steps.tests.outcome || '' }}
       ubuntu-314-0: >-
         ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14' &&
-        matrix.shard-index == 0 && matrix.shard-count == 1 && steps.tests.outcome || '' }}
+        matrix.shard-index == 0 && matrix.shard-count == 2 && steps.tests.outcome || '' }}
+      ubuntu-314-1: >-
+        ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14' &&
+        matrix.shard-index == 1 && matrix.shard-count == 2 && steps.tests.outcome || '' }}
       macos-311-0: >-
         ${{ matrix.os == 'macos-latest' && matrix.python-version == '3.11' &&
-        matrix.shard-index == 0 && matrix.shard-count == 1 && steps.tests.outcome || '' }}
+        matrix.shard-index == 0 && matrix.shard-count == 2 && steps.tests.outcome || '' }}
+      macos-311-1: >-
+        ${{ matrix.os == 'macos-latest' && matrix.python-version == '3.11' &&
+        matrix.shard-index == 1 && matrix.shard-count == 2 && steps.tests.outcome || '' }}
       macos-312-0: >-
         ${{ matrix.os == 'macos-latest' && matrix.python-version == '3.12' &&
-        matrix.shard-index == 0 && matrix.shard-count == 1 && steps.tests.outcome || '' }}
+        matrix.shard-index == 0 && matrix.shard-count == 2 && steps.tests.outcome || '' }}
+      macos-312-1: >-
+        ${{ matrix.os == 'macos-latest' && matrix.python-version == '3.12' &&
+        matrix.shard-index == 1 && matrix.shard-count == 2 && steps.tests.outcome || '' }}
       macos-314-0: >-
         ${{ matrix.os == 'macos-latest' && matrix.python-version == '3.14' &&
-        matrix.shard-index == 0 && matrix.shard-count == 1 && steps.tests.outcome || '' }}
+        matrix.shard-index == 0 && matrix.shard-count == 2 && steps.tests.outcome || '' }}
+      macos-314-1: >-
+        ${{ matrix.os == 'macos-latest' && matrix.python-version == '3.14' &&
+        matrix.shard-index == 1 && matrix.shard-count == 2 && steps.tests.outcome || '' }}
       windows-311-0: >-
         ${{ matrix.os == 'windows-latest' && matrix.python-version == '3.11' &&
         matrix.shard-index == 0 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
@@ -85,8 +103,8 @@ jobs:
           - "3.11"
           - "3.12"
           - "3.14"
-        shard-index: [0]
-        shard-count: [1]
+        shard-index: [0, 1]
+        shard-count: [2]
         include:
           - {os: windows-latest, python-version: "3.11", shard-index: 0, shard-count: 3}
           - {os: windows-latest, python-version: "3.11", shard-index: 1, shard-count: 3}
@@ -122,10 +140,11 @@ jobs:
           HTTP_PROXY: ""
           HTTPS_PROXY: ""
           NO_PROXY: "127.0.0.1,localhost"
-        # Leave room for loopback servers and CLI children. Four concurrent
-        # Windows worker processes stalled even the proactor wakeup for >1s.
+        # Split the eight Unix workers across two runners to leave CPU for
+        # local servers and validator subprocesses. Class groups stay intact.
+        # Four Windows workers stalled the proactor wakeup for over a second.
         # All three shards still run for each Windows Python version.
-        run: python packaging/run_tests.py --shard-index ${{ matrix.shard-index }} --shard-count ${{ matrix.shard-count }} --workers ${{ runner.os == 'Windows' && 3 || 8 }}
+        run: python packaging/run_tests.py --shard-index ${{ matrix.shard-index }} --shard-count ${{ matrix.shard-count }} --workers ${{ runner.os == 'Windows' && 3 || 4 }}
 
   client-matrix:
     name: Server × clients / Mihomo and sing-box
@@ -598,7 +617,7 @@ jobs:
           targets = {
               "local-mock-unit-tests": [
                   f"{system}-{version}-{index}"
-                  for system, count in (("ubuntu", 1), ("macos", 1), ("windows", 3))
+                  for system, count in (("ubuntu", 2), ("macos", 2), ("windows", 3))
                   for version in ("311", "312", "314")
                   for index in range(count)
               ],
