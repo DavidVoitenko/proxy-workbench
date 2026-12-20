@@ -111,6 +111,12 @@ def _invoke(command, directory, *, version):
                     os.killpg(child.pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
+                except PermissionError:
+                    # Darwin can return EPERM for a group whose last member
+                    # exited between poll and killpg. Preserve the probe error
+                    # only when the child is confirmed to have exited.
+                    if child.poll() is None:
+                        raise
 
 
 # Bound the total retained bytes even for a batch of 16 different validators.

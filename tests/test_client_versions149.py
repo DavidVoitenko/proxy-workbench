@@ -157,7 +157,8 @@ class ClientVersions(unittest.TestCase):
         ]:
             # Use the actual validator deadline. Shortening it for all cases
             # can turn sandbox startup under load into a false version error.
-            with self.subTest(case=case, target=target, reason=reason):
+            with self.subTest(case=case, target=target, reason=reason,
+                              banner_len=None if banner is None else len(banner)):
                 args = self.pin(target, banner=banner, case=case)
                 plan = self.cli(*args, '--confirm-client-check')
                 report = plan['clients'][0]['client_check']
@@ -168,6 +169,19 @@ class ClientVersions(unittest.TestCase):
                     self.assertEqual(report['installed_version'], '1.19.35')
                 self.assertIsNone(plan['confirmation'])
                 self.assertFalse(self.output.exists())
+
+    def test_banner_rejection_survives_exit_during_process_group_cleanup(self):
+        for exited, error in ((0, checker.VpnError), (None, PermissionError)):
+            with self.subTest(exit_status=exited), patch.object(subprocess, 'Popen') as launch, \
+                    patch.object(checker, '_banner', side_effect=checker.VpnError('invalid_version')), \
+                    patch.object(os, 'killpg', side_effect=PermissionError) as terminate:
+                child = launch.return_value.__enter__.return_value
+                child.poll.side_effect = [None, exited]
+                with self.assertRaises(error) as failure:
+                    checker._invoke(['client', '-v'], self.home, version=True)
+                terminate.assert_called_once_with(child.pid, checker.signal.SIGKILL)
+                if exited is not None:
+                    self.assertEqual(failure.exception.code, 'invalid_version')
 
     def test_pin_bound_to_confirmation_and_isolation_required(self):
         args = [*self.pin(), '--confirm-client-check']
