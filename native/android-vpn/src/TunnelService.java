@@ -61,6 +61,7 @@ public final class TunnelService extends VpnService {
     private ParcelFileDescriptor tun;
     private Connection connection;
     private volatile boolean revoked;
+    private boolean foreground;
     private String stopped = IDLE;
 
     private void publish(int index, String message) {
@@ -82,25 +83,42 @@ public final class TunnelService extends VpnService {
             .addAction(new Notification.Action.Builder(null, "Отключить", stop).build()).build();
     }
 
+    private void enterForeground(String message) {
+        if (foreground) return;
+        getSystemService(NotificationManager.class).createNotificationChannel(
+            new NotificationChannel(CHANNEL, "VPN", NotificationManager.IMPORTANCE_LOW));
+        startForeground(1, notification(message));
+        foreground = true;
+    }
+
+    private void stopCancelledStart() {
+        // A revoked VPN may no longer be allowed to enter the foreground.
+        try { enterForeground(stopped); }
+        catch (IllegalStateException | SecurityException denied) { /* Stop immediately. */ }
+    }
+
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null || !CONNECT.equals(intent.getAction())) {
+            boolean hadQueued = queued != null;
             queued = null;
             closeTunnel();
+            if (hadQueued) stopCancelledStart();
             stopSelf();
             return START_NOT_STICKY;
         }
         if (queued == null || !queued.ticket.equals(intent.getStringExtra("ticket"))) {
-            if (connection == null) stopSelf(startId);
+            if (connection == null) {
+                stopCancelledStart();
+                stopSelf(startId);
+            }
             return START_NOT_STICKY;
         }
         VpnRequest request = queued;
         queued = null;
         if (connection != null || active >= 0) return START_NOT_STICKY;
         try {
+            enterForeground("Подключение");
             if (revoked || prepare(this) != null) throw new IllegalStateException();
-            getSystemService(NotificationManager.class).createNotificationChannel(
-                new NotificationChannel(CHANNEL, "VPN", NotificationManager.IMPORTANCE_LOW));
-            startForeground(1, notification("Подключение"));
             Vault account = Vault.load(this);
             if (account == null) throw new IllegalStateException();
             boolean useBackup = request.backup && account.pool.nodes.size() > 1;

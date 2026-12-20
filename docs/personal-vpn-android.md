@@ -1,32 +1,102 @@
 # Use a private Android VPN pool
 
 [Workbench VPN](../native/android-vpn/README.md) is a standalone GPL-3.0
-Android client for your own Trojan/TLS servers. The source builds an
-**unsigned** arm64 APK for Android 10 and newer. An optional
+Russian-language Android client (`org.proxyworkbench.vpn`) for your own
+Trojan/TLS servers on **arm64-v8a Android 10 (API 29) and newer**.
+The source supports an unsigned local arm64 build (`./build.sh`), an optional
 [disposable test build](../native/android-vpn/README.md#build-a-disposable-test-apk)
-has a separate package identifier and a one-time signing key. No publisher-signed release is provided.
+(`org.proxyworkbench.vpn.test`, one-time key), and signed release
+packaging for stable `v3.3.3+` tags (requires the owner's keystore
+matching
+[`certificate.sha256`](../native/android-vpn/release/certificate.sha256);
+an arbitrary key is rejected; CI accepts only a real tag push by the
+repository owner; see
+[Android APK signing and verification](signing.md#sign-and-verify-the-android-apk)).
+
 The [Android instrumentation check](../native/android-vpn/README.md#reproducible-android-acceptance-b28)
-can prepare a matched test pair without contacting a device. It requires
-the build cache. The host checks verified the signatures and app payload.
-VPN consent, routing, failover and recovery passed on a virtual Android 13
-device. Physical phones and cellular service remain untested. See the
+can prepare a matched test pair without contacting a device (requires the
+build cache). Host checks verified signatures and app payload. VPN
+consent, routing, failover and recovery passed on a virtual Android 13
+device; the signed `v3.3.3` candidate was checked on virtual Android 13
+with install and reinstall. Physical phones and cellular service remain
+untested. See the
 [build and device checklist](../native/android-vpn/README.md).
+
+## Quick start: transfer and run on Android 10+ (ARM64)
+
+1. **Prepare your server and phone.** You need your own Trojan/TLS
+   server(s) (public IPv4, port 1–65535, lowercase DNS name matching the
+   TLS certificate, and a 12–128 character ASCII password using letters,
+   digits, hyphens or underscores), a public IPv4 DNS resolver you approve
+   (reachable from your servers over TCP and UDP port 53), and an
+   arm64-v8a phone running Android 10 or newer. On the computer, install
+   the [pinned desktop Mihomo](vpn-distribution.md) before checking nodes.
+2. **Get the app.** For a signed release APK, verify its `.apk.sha256`,
+   build attestation and v2/v3 signature against
+   `native/android-vpn/release/certificate.sha256` (see
+   [Android APK signing and verification](signing.md#sign-and-verify-the-android-apk)).
+   For local builds or tests, use a
+   [source build](../native/android-vpn/README.md#build-and-test) or a
+   [disposable test APK](../native/android-vpn/README.md#build-a-disposable-test-apk).
+   Never import real credentials into a disposable test build.
+3. **Export and verify from Desktop (or CLI).** In
+   [Desktop](personal-nodes.md#send-approved-rows-to-workbench-vpn-for-android),
+   run a node check, choose **Android pool**, enter the passed Trojan row
+   numbers in import order (for example, `2,1`), and keep
+   **Encrypt the Android pool (pool.pwb)** selected. Review ownership,
+   credential export and broader device scope, then let Workbench recheck
+   the rows and download `pool.pwb` (or use the
+   [encrypted CLI export](#export-an-encrypted-pool)). Omit encryption only
+   if you intentionally need [plaintext TXT](#export-a-plain-text-pool).
+4. **Transfer privately.** Copy only `pool.pwb` to the phone over a
+   private local channel. Keep the 16–128 character transfer passphrase
+   separate from the file and server passwords. After import, the phone
+   uses its own embedded core and needs no connection to Desktop.
+5. **Import and check on the phone.** While disconnected, tap
+   **Открыть файл** (or **Заменить пул**), select `pool.pwb`, enter the
+   passphrase and tap **Расшифровать** (cancel if **Открытый TXT**
+   appears unexpectedly). Verify each server, enter the approved DNS
+   resolver IPv4 and tap **Подтверждаю**. Delete unneeded transfer files
+   and any plaintext copies. Optionally run **Проверить пул без VPN** →
+   **Проверить все** and select a passing row with **Выбрать №…**.
+6. **Connect and verify.** Choose optional session settings if needed
+   (**Если проверка DNS не пройдёт…**, **Только на мобильной сети…**, or
+   **Только выбранные приложения на этот сеанс**), tap **Подключить** and
+   approve Android's VPN prompt. Wait for the TCP DNS check through the
+   selected server to succeed. You can switch servers later with
+   **Переключить сервер** → **Перейти на №…**.
+7. **Disconnect and remove data.** Tap **Отключить** in the app or
+   notification to stop retries and return to ordinary networking. To
+   erase the encrypted pool and its Android Keystore key, disconnect first
+   and tap **Удалить пул**.
+
+**Limitations:**
+
+- Exported pools contain server credentials and omit desktop destination
+  restrictions: covered apps can send traffic to any destination through
+  your server.
+- Always-on VPN and a device-wide kill switch are unsupported; stopping,
+  revoking permission or killing the app can restore ordinary networking.
+- Ordinary DNS exits unencrypted on port 53 between your server and
+  resolver, and other apps may use their own DNS.
+- A passing TCP DNS check does not verify UDP, IPv6, throughput or every
+  application.
+- Physical phones and cellular service remain untested (see
+  [Verification scope](#verification-scope)).
 
 ## Export from Workbench
 
 Use only [private servers and HTTPS test targets you operate](personal-nodes.md).
-Install the [pinned desktop Mihomo](vpn-distribution.md) before checking.
-The phone has its own embedded core. The imported pool is stored on the device. It needs no
-connection to Desktop.
+The desktop check uses the [pinned desktop Mihomo](vpn-distribution.md);
+the phone runs its own embedded core and stores the imported pool locally.
 
-For a password-protected transfer, use [Desktop](personal-nodes.md#send-approved-rows-to-workbench-vpn-for-android)
-or the [CLI export](#export-an-encrypted-pool) and a current Android build.
-Select **Encrypt the Android pool (pool.pwb)** before review in Desktop.
-Without that option, both paths produce [plaintext TXT](#export-a-plain-text-pool).
-Both formats contain server credentials and omit desktop destination
-restrictions. When you allow the VPN, other apps can send traffic to any
-destination through the selected server. Use dedicated credentials and
-a private local transfer.
+For a password-protected transfer, select
+**Encrypt the Android pool (pool.pwb)** in
+[Desktop](personal-nodes.md#send-approved-rows-to-workbench-vpn-for-android)
+or pass `--encrypt-android-pool` to the
+[CLI export](#export-an-encrypted-pool). Without that option, both paths
+produce [plaintext TXT](#export-a-plain-text-pool). Use dedicated
+credentials and a private local transfer.
 
 For [a mix of files and subscriptions](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop)
 you can check up to eight HTTPS services that you control. Keep their order
@@ -72,26 +142,26 @@ the preview.
 ### Export a plain text pool
 
 **The TXT contains readable server passwords.** For compatibility, omit
-`--encrypt-android-pool` from both CLI commands. Alternatively, in the
-Desktop private node panel, run a check. Choose **Android pool**, review
-the passed Trojan rows, and enter their numbers in import order, e.g. `2,1`.
-Leave encryption unchecked only if you intend to export plaintext.
-Choose **Review Android pool**. Confirm ownership, credential export and
-the broader device scope, then choose **Recheck and download pool.txt**.
+`--encrypt-android-pool` from both CLI commands. In the Desktop
+**Android pool** view, leave encryption unchecked only if you intend to
+export plaintext, then choose **Review Android pool**, confirm the three
+prompts and choose **Recheck and download pool.txt**.
 
 The CLI saves `$OUTPUT/pool.txt` only if all selected rows pass again.
-Each line contains one `trojan://PASSWORD@IPV4:PORT?sni=DNS_NAME` entry.
+Each line contains one `trojan://PASSWORD@IPV4:PORT?sni=DNS_NAME` entry
+(optional `&security=tls` and `&type=tcp` are also accepted by the app).
 Use distinct public IPv4 and port pairs, a lowercase certificate name and
 12–128 ASCII letters, digits, hyphens or underscores for the password.
-Up to eight entries and 4,096 bytes are accepted. An incompatible row
-rejects the entire export. You can also prepare this local file yourself.
+One to eight entries, LF or CRLF, and up to 4,096 bytes are accepted. An
+incompatible row rejects the entire export. You can also prepare this
+local file yourself.
 
 ## On the phone
 
 1. While disconnected, tap **Открыть файл** or **Заменить пул** and choose
    the local file. For `pool.pwb`, enter the transfer phrase and tap
    **Расшифровать**. If the review shows **Открытый TXT** when you expected
-   a protected file, cancel. Check each server and the public IPv4 of a
+   a protected file, cancel. Check each server and enter the public IPv4 of a
    DNS resolver you approve. It must accept TCP and UDP port 53 from your
    servers. Tap **Подтверждаю** to replace the entire saved pool. A wrong
    phrase, a damaged protected file or **Отмена** keeps the saved pool.
@@ -115,8 +185,7 @@ rejects the entire export. You can also prepare this local file yourself.
    A manual check makes one attempt. During normal operation, automatic
    recovery retries only the current server unless you approved the rest of the pool. With approval
    a failed DNS check advances through the list. If all fail, the service
-   normally waits 15 minutes before trying again. A successful TCP DNS
-   check does not verify UDP, IPv6 or every application.
+   normally waits 15 minutes before trying again.
 4. If the default network disappears or Android blocks or suspends it,
    the VPN keeps its routes and pauses traffic. When that network returns
    or another eligible one takes over, the app waits at least two seconds and
@@ -125,13 +194,12 @@ rejects the entire export. You can also prepare this local file yourself.
    minute. Your original backup choice still applies.
 5. Tap **Отключить** in the app or notification to cancel retries and
    return to ordinary networking. Restoring the network will leave the
-   VPN off. To forget the encrypted pool and its key tap **Удалить пул**.
+   VPN off. To forget the encrypted pool and its key tap **Удалить пул**
+   while disconnected.
 
 The app routes both IP families for covered apps through Android's
 [VpnService](https://developer.android.com/develop/connectivity/vpn) and
-excludes its own UID for the encrypted transport. Ordinary DNS can be
-visible between your server and resolver. There is no always-on mode.
-Revocation or termination of the app can restore ordinary networking.
+excludes its own UID for the encrypted transport.
 
 ### Choose apps for one session
 

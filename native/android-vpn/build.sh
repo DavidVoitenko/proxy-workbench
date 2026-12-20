@@ -1,11 +1,13 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# Standalone ARM64 build. Only the opt-in test package uses a disposable key.
+# Standalone ARM64 build. Test and release signing use separate identities.
 set -eu
 case "$#:$*" in
   0:) mode=unsigned ;;
   1:--test-only) mode=test ;;
-  *) echo 'Usage: ./build.sh [--test-only]' >&2; exit 2 ;;
+  2:--prepare-release\ v*) mode=release; tag=$2 ;;
+  2:--release\ v*) mode=release; tag=$2 ;;
+  *) echo 'Usage: ./build.sh [--test-only | --prepare-release vX.Y.Z | --release vX.Y.Z]' >&2; exit 2 ;;
 esac
 cd "$(dirname "$0")"
 : "${OUT_DIR:?Set OUT_DIR to a private absolute build directory}"
@@ -13,6 +15,9 @@ case "$OUT_DIR" in /*) ;; *) echo 'OUT_DIR must be absolute' >&2; exit 1 ;; esac
 umask 077
 mkdir -p "$OUT_DIR"
 out=$(mktemp -d "$OUT_DIR/build.XXXXXXXX")
+if [ "$mode" = release ]; then
+  python3 -I -B release/release.py manifest "$tag" "$out"
+fi
 export GOTOOLCHAIN=local CGO_ENABLED=0
 (
   cd engine
@@ -65,9 +70,10 @@ sdk = "https://android.googlesource.com/platform/prebuilts/sdk/+/3af7c93524be6f5
 stubs = fetch("android.jar.b64", sdk + "/35/public/android.jar?format=TEXT",
               "2983733ea44ec808d25ce4cfd64eb48ff32b0cf540921839c2043a0ee8e0b71f")
 (build/"android.jar").write_bytes(base64.b64decode(stubs))
-if sys.argv[3] == "test":
+if sys.argv[3] in ("test", "release"):
     fetch("apksig.jar", maven + "build/apksig/8.11.1/apksig-8.11.1.jar",
           "c070ed1394629d74641aa0906f60b2ffa1ee77e6366a1f93437f59717b1aeb89")
+if sys.argv[3] == "test":
     import xml.etree.ElementTree as ET
     tree = ET.parse("AndroidManifest.xml")
     root = tree.getroot()
@@ -94,6 +100,9 @@ manifest=AndroidManifest.xml
 if [ "$mode" = test ]; then
   manifest="$out/AndroidManifest.xml"
   apk="$out/test-input.apk"
+elif [ "$mode" = release ]; then
+  manifest="$out/AndroidManifest.xml"
+  apk="$out/release-input.apk"
 fi
 "$out/aapt2" link -I "$out/android.jar" --manifest "$manifest" -o "$apk"
 python3 - "$apk" <<'PY'
@@ -150,3 +159,11 @@ PY
   apk="$out/workbench-vpn-arm64-test.apk"
 fi
 "$out/aapt2" dump badging "$apk" | grep -E '^(package:|launchable-activity:|native-code:)'
+
+if [ "$mode" = release ]; then
+  if [ "$1" = --release ]; then
+    python3 -I -B release/release.py sign "$tag" "$out" --dest "$out/dist"
+  else
+    printf '%s\n' "$out" > "$OUT_DIR/release-build-path"
+  fi
+fi

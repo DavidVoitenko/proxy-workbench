@@ -79,7 +79,7 @@ To verify one file from a complete proof, use `verify-release check vVERSION --f
 
 Before installing Windows TUN, [check the local kit and host](vpn-windows-service.md#offline-preflight) with `Test-WindowsTunnel.ps1` in ordinary 64-bit PowerShell. Stop on a blocked or incomplete result. This step does not install or start the service.
 
-The separate [Android client](personal-vpn-android.md) uses your own Trojan/TLS servers. Test builds are for arm64 devices running Android 10 or later. No release signed by a publisher is included. VPN operation on a phone still requires verification.
+The separate [Android Workbench VPN client](personal-vpn-android.md) uses your own Trojan/TLS servers with an encrypted pool exported from Desktop on arm64 devices running Android 10 or later. Building and verifying a signed APK are available for the 3.3.3 candidate; the public 3.3.2 release still includes no APK. VPN operation on a phone still requires verification.
 
 To [download for another computer](update-mirrors.md#fetch-for-another-computer), use `--fetch-target` with a separate cache. This does not start installation. [Check what Hiddify Core imports](device-bundle.md#check-a-hiddify-core-import) before distributing a profile.
 

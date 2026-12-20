@@ -31,6 +31,7 @@ class DirectoryProofTests(unittest.TestCase):
         for name in self.ci.assets:
             if (('linux' in platforms and ('.tar.gz' in name or '.whl' in name))
                     or ('windows-x64' in platforms and ('windows-x64' in name or '.exe' in name))
+                    or ('android-arm64' in platforms and 'android-arm64' in name)
                     or any(p in name for p in platforms if p.startswith('macos-'))):
                 names.add(name)
         for name in names:
@@ -59,11 +60,15 @@ class DirectoryProofTests(unittest.TestCase):
         return report
 
     def test_each_platform_and_mixed_sets_share_one_proof_and_index(self):
+        apk = f'workbench-vpn-{signing.TAG[1:]}-android-arm64.apk'
         for batch, count in [(('windows-x64',), 11), (('macos-arm64',), 5), (('macos-x86_64',), 5),
-                             (('linux',), 5), (('windows-x64', 'linux', 'macos-arm64'), 19)]:
+                             (('linux',), 5), (('android-arm64',), 3), (('linux', 'android-arm64'), 7),
+                             (('windows-x64', 'linux', 'macos-arm64'), 19)]:
             with self.subTest(batch=batch):
                 names = self.populate(*batch)
                 self.assertEqual(len(names), count)
+                if 'android-arm64' in batch:
+                    self.assertTrue({apk, apk + '.sha256'} <= set(names))
                 self.ci.checked.clear()
                 report = self.check(*batch, success=True)
                 self.assertEqual(report['proof_sha256'], self.pin)
@@ -74,7 +79,10 @@ class DirectoryProofTests(unittest.TestCase):
 
     def test_default_still_requires_all_files_and_reports_all_differences(self):
         self.folder = self.ci.folder
-        self.assertEqual(len(self.check(success=True)['verified_files']), 23)
+        verified = self.check(success=True)['verified_files']
+        self.assertEqual(len(verified), 25)
+        apk = f'workbench-vpn-{signing.TAG[1:]}-android-arm64.apk'
+        self.assertTrue({apk, apk + '.sha256'} <= set(verified))
         origin.gh.reset_mock()
         (self.folder / origin.INDEX).unlink()
         (self.folder / 'proxy-workbench-cli.exe').write_bytes(b'replaced')

@@ -23,6 +23,8 @@ JOIN = 'python-package-and-desktop-release'
 
 
 class ReleaseReview(unittest.TestCase):
+    tag = TAG
+
     def setUp(self):
         self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.root = self.home / 'staged'
@@ -35,15 +37,17 @@ class ReleaseReview(unittest.TestCase):
         self.flagged = None
         self.sizes = {}
         self.groups = {}
-        for group in ('source', 'python', 'windows', 'arm64', 'x86_64'):
+        for group in vt._groups(self.tag):
             directory = self.root / ('reviewed-' + group)
             directory.mkdir()
             self.groups[group] = []
-        for name in vt.origin.asset_names(TAG):
+        for name in vt.origin.asset_names(self.tag):
             if name.startswith('proxy_workbench-'):
                 group = 'python'
             elif '.tar.gz' in name:
                 group = 'source'
+            elif name.endswith(('.apk', '.apk.sha256')):
+                group = 'android'
             elif 'macos' in name:
                 group = 'arm64' if 'arm64' in name else 'x86_64'
             else:
@@ -51,7 +55,7 @@ class ReleaseReview(unittest.TestCase):
             path = self.root / ('reviewed-' + group) / name
             data = ('fixture:' + name).encode()
             path.write_bytes(data)
-            if name.endswith(('.exe', '.zip', '.dmg', '.tar.gz', '.whl')):
+            if name.endswith(('.exe', '.zip', '.dmg', '.tar.gz', '.whl', '.apk')):
                 self.sizes[hashlib.sha256(data).hexdigest()] = len(data)
                 self.groups[group].append(path)
         (self.root / 'reviewed-source/notes.md').write_bytes(b'Release notes')
@@ -83,7 +87,7 @@ class ReleaseReview(unittest.TestCase):
         del os.environ['PWB_VT_API_KEY']
 
     def verify(self, expected):
-        return self.cli(expected, '--verify-staged', '--tag', TAG, '--commit', COMMIT, self.root)
+        return self.cli(expected, '--verify-staged', '--tag', self.tag, '--commit', COMMIT, self.root)
 
     def test_all_reviews_then_attestations_without_published_release(self):
         self.stage()
@@ -110,6 +114,12 @@ class ReleaseReview(unittest.TestCase):
         self.assertEqual(self.verify(2)['code'], 'incomplete_staging')
         self.gh.assert_not_called()
 
+    def test_legacy_release_rejects_android_staging(self):
+        self.stage()
+        (self.root / 'reviewed-android').mkdir()
+        self.assertEqual(self.verify(2)['code'], 'incomplete_staging')
+        self.gh.assert_not_called()
+
     def test_failed_attestation_is_fatal(self):
         self.stage()
         self.gh.side_effect = vt.origin.VerificationError('attestation')
@@ -118,23 +128,96 @@ class ReleaseReview(unittest.TestCase):
     def test_no_direct_release_on_review_path_and_publishers_wait(self):
         jobs = dict(re.findall(r'^  ([a-z-]+):\n(.*?)(?=^  [a-z-]+:\n|\Z)',
                                WORKFLOW.split('jobs:\n')[1], re.M | re.S))
-        self.assertEqual(WORKFLOW.count('secrets.PWB_VT_API_KEY'), 4)
-        self.assertEqual(WORKFLOW.count('softprops/action-gh-release@'), 6)
-        for job in ('source-archive', 'python-package', 'windows-desktop', 'macos-desktop'):
+        self.assertEqual(WORKFLOW.count('secrets.PWB_VT_API_KEY'), 5)
+        self.assertEqual(WORKFLOW.count('softprops/action-gh-release@'), 7)
+        for job in ('source-archive', 'python-package', 'windows-desktop', 'macos-desktop', 'android-apk'):
             section = jobs[job]
             self.assertIn("if: vars.PWB_VT_REVIEW != 'enabled'\n        uses: softprops/", section)
             self.assertIn('steps.review.outputs.', section)
             self.assertLess(section.index('--release-group'), section.index('actions/upload-artifact@'))
             self.assertIn("if: vars.PWB_VT_REVIEW == 'enabled'\n        uses: actions/upload-artifact@", section)
+        self.assertIn('runs-on: ubuntu-latest', jobs['android-apk'])
+        source = jobs['source-archive']
+        self.assertIn('android: ${{ steps.android.outputs.required }}', source)
+        self.assertIn('rp.includes_android(os.environ["TAG"])', source)
+        self.assertIn("runner.environment == 'github-hosted'", source)
+        self.assertIn('github.triggering_actor == github.repository_owner', source)
+        self.assertIn('native/android-vpn/release/release.py manifest "$TAG" "$tmp"', source)
+        self.assertLess(source.index('release.py manifest'), source.index('git archive'))
+        self.assertLess(source.index('release.py manifest'), source.index('softprops/'))
+        self.assertLess(source.index('release.py manifest'), source.index('actions/attest@'))
+        android_job = jobs['android-apk']
+        self.assertIn("needs.source-archive.outputs.android == 'true'", android_job)
+        self.assertIn("runner.environment == 'github-hosted'", android_job)
+        self.assertIn('github.triggering_actor == github.repository_owner', android_job)
+        self.assertIn('branding.PRODUCT_VERSION', android_job)
         gate = jobs[JOIN]
-        self.assertIn('needs: [source-archive, python-package, windows-desktop, macos-desktop]', gate)
+        self.assertIn('needs: [source-archive, python-package, windows-desktop, macos-desktop, android-apk]', gate)
+        self.assertIn("needs.source-archive.outputs.android == 'true' && needs.android-apk.result == 'success'", gate)
+        self.assertIn("needs.source-archive.outputs.android == 'false' && needs.android-apk.result == 'skipped'", gate)
+        self.assertIn("${{ needs.source-archive.outputs.android == 'true' && 'staged/reviewed-android/*' || '' }}", gate)
         self.assertNotIn('continue-on-error', WORKFLOW)
         self.assertNotIn('PWB_VT_API_KEY', gate)
         self.assertIn('merge-multiple: false', gate)
         self.assertLess(gate.index('--verify-staged'), gate.index('softprops/'))
-        for group in self.groups:
+        for group in ('source', 'python', 'windows', 'arm64', 'x86_64', 'android'):
             self.assertIn('REVIEWED_' + group.upper() + ':', gate)
             self.assertIn('staged/reviewed-' + group + '/', gate)
         for job in ('pypi-publish', 'container-image', 'release-checksums'):
             self.assertIn('needs: ' + JOIN + '\n', jobs[job])
         self.assertIn('packaging/release_checksums.py', jobs['release-checksums'])
+
+
+class AndroidReleaseReview(unittest.TestCase):
+    tag = 'v3.3.3'
+    setUp = ReleaseReview.setUp
+    report = ReleaseReview.report
+    cli = ReleaseReview.cli
+    stage = ReleaseReview.stage
+    verify = ReleaseReview.verify
+
+    def test_v333_reviews_and_attests_all_six_groups(self):
+        self.assertIn('android', self.groups)
+        self.assertEqual([p.name for p in self.groups['android']], ['workbench-vpn-3.3.3-android-arm64.apk'])
+        self.stage()
+        self.assertRegex(os.environ['REVIEWED_ANDROID'], '^[a-f0-9]{64}$')
+        self.assertEqual(self.verify(0)['attachments'], 24)
+        self.assertEqual(self.lookup.call_count, 11)
+        self.assertEqual(self.gh.call_count, 24)
+        for call in self.gh.call_args_list:
+            self.assertEqual(call.args[:2], ('attestation', 'verify'))
+            self.assertEqual(call.args[3:], ('--repo', vt.origin.REPOSITORY, '--signer-workflow',
+                                             vt.origin.WORKFLOW, '--source-digest', COMMIT))
+
+    def test_v333_android_alert_blocks_every_attachment(self):
+        self.stage(alert='android')
+        self.assertNotIn('REVIEWED_ANDROID', os.environ)
+        self.assertEqual(self.verify(2)['code'], 'review_mismatch')
+        self.gh.assert_not_called()
+
+    def test_v333_changed_missing_apk_or_sidecar_never_pass(self):
+        self.stage()
+        apk = self.groups['android'][0]
+        apk.write_bytes(b'tampered')
+        self.assertEqual(self.verify(2)['code'], 'review_mismatch')
+        sidecar = apk.with_name(apk.name + '.sha256')
+        sidecar.unlink()
+        self.assertEqual(self.verify(2)['code'], 'incomplete_staging')
+        sidecar.write_bytes(b'restored')
+        apk.unlink()
+        self.assertEqual(self.verify(2)['code'], 'incomplete_staging')
+        self.gh.assert_not_called()
+
+    def test_v333_missing_android_group_is_rejected(self):
+        self.stage()
+        android_dir = self.root / 'reviewed-android'
+        for child in android_dir.iterdir():
+            child.unlink()
+        android_dir.rmdir()
+        self.assertEqual(self.verify(2)['code'], 'incomplete_staging')
+        self.gh.assert_not_called()
+
+    def test_v333_failed_android_attestation_is_fatal(self):
+        self.stage()
+        self.gh.side_effect = vt.origin.VerificationError('attestation')
+        self.assertEqual(self.verify(2)['code'], 'staged_attestation_failed')
