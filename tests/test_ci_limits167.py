@@ -109,6 +109,7 @@ class Fixture(socketserver.StreamRequestHandler):
                     self.wfile.write(b'x' * 128)
             elif head.startswith(b'POST '):
                 self.server.upload = self.rfile.read(1024)
+                self.server.upload_done.set()
             elif b'/slow ' in head:
                 for _ in range(16):
                     self.wfile.write(b'HTTP/1.1 100 Continue\r\n\r\n')
@@ -131,6 +132,7 @@ class ConnectionLimits(unittest.TestCase):
         self.data = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.server = self.enterContext(socketserver.ThreadingTCPServer((LOCAL, 0), Fixture))
         self.server.headers = []
+        self.server.upload_done = threading.Event()
         self.path = profile(self.data, self.server.server_address[1])
         self.config = json.loads(self.path.read_bytes())
         with socket.socket() as sock:
@@ -217,7 +219,12 @@ class ConnectionLimits(unittest.TestCase):
 
     def test_plain_http_includes_request_and_response_heads_and_upload(self):
         _, used = self.run_client('http', '--max-bytes', '4000', '--max-connection-bytes', '180')
-        upload, download = self.server.headers
+        # POST and GET run on different server threads. Either may record
+        # its headers first, even though the client made the POST first.
+        self.assertTrue(self.server.upload_done.wait(2))
+        self.assertEqual(len(self.server.headers), 2)
+        headers = {head.split(b' ', 1)[0]: head for head in self.server.headers}
+        upload, download = headers[b'POST'], headers[b'GET']
         self.assertEqual(self.server.upload, b'y' * (180 - len(upload)))
         self.assertEqual((self.data / 'received').read_bytes(), REPLY[:180 - len(download)])
         self.assertEqual(used, 360)
