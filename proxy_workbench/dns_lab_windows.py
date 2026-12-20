@@ -219,7 +219,7 @@ def storage(data, *, desktop=False, inputs=()):
         stack.enter_context(_pin(data))
         stack.enter_context(_pin(data / 'region-presets'))
         for path in inputs:
-            stack.enter_context(_pin(path, directory=False))
+            stack.enter_context(_pin(Path(path), directory=False))
         if desktop:
             folder = data / 'dns-region'
             stack.enter_context(_pin(folder))
