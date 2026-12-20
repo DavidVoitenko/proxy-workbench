@@ -30,6 +30,10 @@ class ScheduleQuarantine(unittest.TestCase):
         self.now = NOW
         self.enterContext(patch.object(time, 'time', lambda: self.now))
         self.enterContext(patch.object(scheduler, 'Scheduler', partial(scheduler.Scheduler, clock=lambda: self.now)))
+        def job_store(workbench):
+            return workbench._store('jobs', lambda: jobs.JobStore(workbench.conn, clock=lambda: self.now))
+
+        self.enterContext(patch.object(proxytool.Workbench, 'jobs', job_store))
         self.enterContext(patch.object(scheduler, 'read_system_signal', scheduler.PowerSignal.unknown))
         self.workbench = self.enterContext(proxytool.Workbench(self.home))
         self.conn = self.workbench.conn
@@ -229,6 +233,7 @@ class ScheduleQuarantine(unittest.TestCase):
         self.now += 1
         direct = self.workbench.jobs().submit('check', jobs.Scope(PUBLIC, PROFILE, 1),
                                              jobrunner.queue_items(self.workbench, PUBLIC))
+        self.assertGreater(direct.created_at, job.created_at)
         with patch.object(public_quarantine, 'deferred_until', side_effect=AssertionError):
             for expected in (direct, job):
                 self.assertEqual(self.execute(expected)['state'], 'succeeded')

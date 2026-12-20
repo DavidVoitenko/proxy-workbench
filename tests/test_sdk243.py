@@ -163,15 +163,40 @@ class WatchUnion(unittest.TestCase):
 
     def test_deadline_covers_io_and_consumer_time_without_cancelling_consumer(self):
         async def collect():
-            stream = self.stream(max_seconds=.3)
-            self.assertFalse((await anext(stream)).final)
-            with self.assertRaisesRegex(WatchError, '^time_limit$'):
-                await asyncio.wait_for(anext(stream), 2)
-            stream = self.stream(max_seconds=.3)
-            self.assertFalse((await anext(stream)).final)
-            await asyncio.sleep(.35)
-            with self.assertRaisesRegex(WatchError, '^time_limit$'):
-                await anext(stream)
+            # Warm up lazy imports and httpx/TLS setup before enforcing deadlines.
+            warm = self.stream(max_requests=1)
+            await anext(warm)
+            await warm.aclose()
+            loop = asyncio.get_running_loop()
+            clock = loop.time
+            offset = 0.0
+            expired = False
+
+            def expire():
+                nonlocal expired, offset
+                if not expired:
+                    expired = True
+                    offset += 11.0
+
+            wait = self.server.wait_cancelled
+
+            def observe(connection, seconds):
+                loop.call_soon_threadsafe(expire)
+                return wait(connection, seconds)
+
+            with patch.object(loop, 'time', lambda: clock() + offset):
+                stream = self.stream(max_seconds=10, wait_s=15)
+                self.assertFalse((await anext(stream)).final)
+                with patch.object(self.server, 'wait_cancelled', observe), self.assertRaisesRegex(
+                        WatchError, '^time_limit$'):
+                    await asyncio.wait_for(anext(stream), 30)
+                self.assertTrue(expired)
+                stream = self.stream(max_seconds=10)
+                self.assertFalse((await anext(stream)).final)
+                offset += 11.0
+                await asyncio.sleep(0.01)
+                with self.assertRaisesRegex(WatchError, '^time_limit$'):
+                    await anext(stream)
 
         asyncio.run(collect())
 

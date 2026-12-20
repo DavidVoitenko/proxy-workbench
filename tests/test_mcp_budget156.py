@@ -1,7 +1,7 @@
 """Finite local agent budgets, including real simultaneous loopback reads."""
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import AsyncExitStack, closing, redirect_stderr
+from contextlib import AsyncExitStack, ExitStack, closing, redirect_stderr
 from http.server import ThreadingHTTPServer
 import importlib.util
 import io
@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import patch
 
@@ -41,8 +42,24 @@ class Synchronized(support.Stub):
 
 _ONE_READ = """
 import json, sys
-from proxy_workbench.mcp_status import Monitor
-print(json.dumps(Monitor(budget_file=sys.argv[1], api_port=int(sys.argv[2])).pool()))
+try:
+    from proxy_workbench.mcp_status import Monitor
+    monitor = Monitor(budget_file=sys.argv[1], api_port=int(sys.argv[2]))
+    if sys.argv[3:] == ['ready']:
+        print('ready', flush=True)
+        if sys.stdin.readline() != 'go\\n':
+            raise RuntimeError
+    print(json.dumps(monitor.pool()))
+except Exception as exc:
+    parts, seen, cur = [], set(), exc
+    while cur is not None and id(cur) not in seen:
+        seen.add(id(cur))
+        name = type(cur).__name__
+        code = getattr(cur, 'sqlite_errorname', None)
+        parts.append(f'{name}:{code}' if type(code) is str else name)
+        cur = cur.__cause__ or cur.__context__
+    print(' '.join(parts), file=sys.stderr)
+    raise SystemExit(1) from None
 """
 
 
@@ -61,17 +78,53 @@ class AgentBudget(unittest.TestCase):
         self.assertEqual(mcp_status.main(['--init-budget', str(self.file), '--per-minute', str(rate),
                                           '--max-bytes', str(size)]), 0)
 
+    def _safe_stderr(self, err):
+        detail = err.strip()
+        return detail if detail and all(c.isalnum() or c in '_: ' for c in detail) else ''
+
     def read(self):
-        result = subprocess.run([sys.executable, '-c', _ONE_READ, str(self.file), str(self.server.server_port)],
-                                capture_output=True, check=True, timeout=20, text=True)
+        try:
+            result = subprocess.run([sys.executable, '-c', _ONE_READ, str(self.file), str(self.server.server_port)],
+                                    capture_output=True, check=True, timeout=20, text=True)
+        except subprocess.CalledProcessError as exc:
+            detail = self._safe_stderr(exc.stderr)
+            if detail:
+                exc.add_note(detail)
+            raise
         return json.loads(result.stdout)
+
+    def read_pair_after_ready(self):
+        # Launch both interpreters before waiting. A slow import must not
+        # decide which process gets to spend the shared request allowance.
+        deadline = time.monotonic() + 20
+
+        def left():
+            return max(0, deadline - time.monotonic())
+
+        with ThreadPoolExecutor(2) as pool, ExitStack() as stack:
+            procs = []
+            for _ in range(2):
+                proc = stack.enter_context(subprocess.Popen(
+                    [sys.executable, '-c', _ONE_READ, str(self.file), str(self.server.server_port), 'ready'],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True))
+                stack.callback(lambda child=proc: child.kill() if child.poll() is None else None)
+                procs.append(proc)
+            ready = [pool.submit(proc.stdout.readline) for proc in procs]
+            for proc, line in zip(procs, ready):
+                if line.result(timeout=left()) != 'ready\n':
+                    self.fail(self._safe_stderr(proc.communicate(timeout=left())[1]) or 'worker did not start')
+            calls = [pool.submit(proc.communicate, 'go\n', timeout=left()) for proc in procs]
+            results = []
+            for proc, call in zip(procs, calls):
+                out, err = call.result(timeout=left())
+                self.assertEqual(proc.returncode, 0, self._safe_stderr(err))
+                results.append(json.loads(out))
+            return results
 
     def test_only_one_body_fits_simultaneous_processes_and_no_restart_credit(self):
         self.create(10, len(_BODY))
         self.server.ready = threading.Barrier(2)
-        with ThreadPoolExecutor(2) as pool:
-            calls = [pool.submit(self.read) for _ in range(2)]
-            self.assertCountEqual([c.result() for c in calls], [_OK, {'error': 'response_limit'}])
+        self.assertCountEqual(self.read_pair_after_ready(), [_OK, {'error': 'response_limit'}])
         self.server.ready = None
         self.assertEqual(self.read(), _LIMIT)
         self.assertEqual(len(self.server.calls), 2)
@@ -108,9 +161,7 @@ class AgentBudget(unittest.TestCase):
 
     def test_one_request_across_processes(self):
         self.create(1, 1000)
-        with ThreadPoolExecutor(2) as pool:
-            calls = [pool.submit(self.read) for _ in range(2)]
-            self.assertCountEqual([c.result() for c in calls], [_OK, _LIMIT])
+        self.assertCountEqual(self.read_pair_after_ready(), [_OK, _LIMIT])
         self.assertEqual(self.read(), _LIMIT)
         self.assertEqual(len(self.server.calls), 1)
 

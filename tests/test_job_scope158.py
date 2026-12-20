@@ -19,7 +19,8 @@ class JobScope(unittest.TestCase):
         data = Path(self.enterContext(tempfile.TemporaryDirectory()))
         conn, _ = db.open_db(data / db.DB_FILENAME)
         self.enterContext(closing(conn))
-        self.store = jobs.JobStore(conn)
+        self.now = 1_700_000_000.0
+        self.store = jobs.JobStore(conn, clock=lambda: self.now)
         self.user = replace(ADMIN, collections=('alpha', 'beta'), pools=('first',))
         self.keys = FakeKeys([self.user])
         self.service = api.WorkbenchService(data)
@@ -27,6 +28,7 @@ class JobScope(unittest.TestCase):
         self.client = apiv1.ApiV1(self.service, self.keys)
 
     def submit(self, collection, pool=None, kind='check'):
+        self.now += 1.0
         filters = {} if pool is None else {'pool_id': pool}
         return self.store.submit(kind, jobs.Scope(collection, 'fixture', 1, filters=filters)).id
 
@@ -108,3 +110,34 @@ class JobScope(unittest.TestCase):
         self.assertEqual(self.store.count_jobs(pool_ids=['first']), 0)
         self.assertEqual(self.store.job_summaries(pool_ids=['first']), [])
         self.assertEqual(len(self.store.jobs()), 4)
+
+    def test_equal_timestamps_order_by_id(self):
+        def submit_same(collection, pool=None, kind='check'):
+            filters = {} if pool is None else {'pool_id': pool}
+            return self.store.submit(kind, jobs.Scope(collection, 'fixture', 1, filters=filters)).id
+
+        ids = [submit_same('alpha', 'first'), submit_same('alpha', 'second'),
+               submit_same('beta'), submit_same('beta', 'first', 'pool_recheck'),
+               submit_same('hidden', 'first')]
+        self.assertEqual(len({job.created_at for job in self.store.jobs()}), 1)
+        visible = {ids[0], ids[2], ids[3]}
+        expected = sorted(visible)
+        self.assertEqual([job.id for job in self.store.jobs(collection_ids=('alpha', 'beta'), pool_ids=('first',))],
+                         expected)
+        self.assertEqual([job.id for job in self.store.jobs(collection_ids=('alpha', 'beta'), pool_ids=('first',),
+                                                            newest_first=True)],
+                         list(reversed(expected)))
+        for mode in ('true', 'false'):
+            rows = []
+            cursor = ''
+            for _ in range(3):
+                response = get(self.client, '/v1/jobs', key=self.user.key_id,
+                               query=f'compact={mode}&limit=2' + ('&cursor=' + cursor if cursor else ''))
+                self.assertEqual(response.status_code, 200)
+                page = response.json()
+                self.assertEqual(page['total'], 3)
+                rows.extend(row['id'] for row in page['items'])
+                cursor = page.get('next_cursor')
+                if not cursor:
+                    break
+            self.assertEqual(rows, expected)

@@ -36,7 +36,19 @@ class Passwall2(unittest.TestCase):
         self.source.chmod(0o600)
 
     def measure(self, delays, *, age=1, profile='a'):
-        rows = [dict(profile_id=profile * 24, checked_at=time.time() - age, status='passed', checks=5,
+        now = time.time()
+        stamp = now - age
+        if age == 1:
+            previous = getattr(self, '_last_check', None)
+            if previous is not None and stamp <= previous:
+                stamp = previous + 0.001
+                deadline = time.monotonic() + 2.0
+                while stamp > now:
+                    self.assertLess(time.monotonic(), deadline, 'wall clock did not advance')
+                    time.sleep(0.001)
+                    now = time.time()
+            self._last_check = stamp
+        rows = [dict(profile_id=profile * 24, checked_at=stamp, status='passed', checks=5,
                      success_rate=1, avg_latency_ms=value) for value in delays]
         digest = hashlib.sha256(self.source.read_bytes()).hexdigest()
         self.checks.write_text(json.dumps(dict(schema='homeproxy-checks/1', source_sha256=digest, results=rows)))
