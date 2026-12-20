@@ -8,7 +8,7 @@ import os
 from pathlib import PureWindowsPath
 
 from .private_storage_windows import _Windows, _local
-from .ssh_host_journal_windows import _Rename
+from .ssh_host_journal_windows import _nt_rename
 
 
 def local_path(raw):
@@ -24,16 +24,6 @@ def local_path(raw):
     if len(path.parts) < 3 or not _local(path):
         raise ValueError
     return path
-
-
-class _IoResult(c.Union):
-    _fields_ = [('status', c.c_int32), ('pointer', c.c_void_p)]
-
-
-class _IoStatus(c.Structure):
-    """IO_STATUS_BLOCK."""
-    _anonymous_ = ('result',)
-    _fields_ = [('result', _IoResult), ('information', c.c_size_t)]
 
 
 class WindowsManifest:
@@ -110,21 +100,9 @@ class WindowsManifest:
         if not leaf or leaf in ('.', '..') or ntpath.basename(leaf) != leaf or any(char in leaf for char in '\\/:'):
             raise ValueError
         stage = self.target.with_name('.owner-har-' + os.urandom(16).hex() + '.tmp')
-        set_info = self.kernel.SetFileInformationByHandle
-        ntdll = c.WinDLL('ntdll.dll', winmode=0x800)
-        nt_set_info = ntdll.NtSetInformationFile
-        nt_set_info.argtypes = [w.HANDLE, c.POINTER(_IoStatus), c.c_void_p, w.ULONG, w.ULONG]
-        nt_set_info.restype = c.c_int32
-        with self.api._attributes(directory=False) as attributes:
-            # GENERIC_READ | GENERIC_WRITE | DELETE, no sharing, CREATE_NEW,
-            # OPEN_REPARSE_POINT. Only our private staging handle may be deleted.
-            handle = w.HANDLE(self.kernel.CreateFileW(
-                str(stage), 0xC0010000, 0, attributes, 1, 0x00200000, None))
-            if not handle.value or handle.value == w.HANDLE(-1).value:
-                raise ValueError
-            self.stack.callback(self.kernel.CloseHandle, handle)
-        discard = True
-        try:
+        rename = _nt_rename(self.kernel.SetFileInformationByHandle)
+
+        def prepare(handle):
             count = w.DWORD()
             made = self._stamp(handle)
             if (made[-1] or not self.kernel.WriteFile(handle, raw, len(raw), c.byref(count), None)
@@ -133,24 +111,13 @@ class WindowsManifest:
             stamp, saved = self._snapshot(handle, len(raw))
             if stamp[:3] != made[:3] or saved != raw:
                 raise ValueError
-            target = leaf.encode('utf-16-le')
-            size = max(_Rename.name.offset + len(target) + 2, c.sizeof(_Rename))
-            buffer = c.create_string_buffer(size)
-            rename = _Rename.from_buffer(buffer)
-            rename.replace = False
-            rename.root = None
-            rename.length = len(target)
-            c.memmove(c.addressof(rename) + _Rename.name.offset, target, len(target))
-            io_status = _IoStatus()
-            self.check()
-            # FileRenameInformation with ReplaceIfExists false and a leaf name
-            # renames within the current folder without reopening it. Never
-            # delete the published file if interrupted immediately after rename.
-            discard = False
-            if nt_set_info(handle, c.byref(io_status), c.byref(rename), size, 10) or io_status.status:
-                discard = True
+
+        with self.api._attributes(directory=False) as attributes:
+            # GENERIC_READ | GENERIC_WRITE | DELETE, no sharing, CREATE_NEW,
+            # OPEN_REPARSE_POINT. Only our private staging handle may be deleted.
+            handle = w.HANDLE(self.kernel.CreateFileW(
+                str(stage), 0xC0010000, 0, attributes, 1, 0x00200000, None))
+            if not handle.value or handle.value == w.HANDLE(-1).value:
                 raise ValueError
-        finally:
-            if discard:
-                delete = w.BOOL(True)
-                set_info(handle, 4, c.byref(delete), c.sizeof(delete))
+            self.stack.callback(self.kernel.CloseHandle, handle)
+        rename(handle, leaf, replace=False, prepare=prepare, check=self.check, error=ValueError)

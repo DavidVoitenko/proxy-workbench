@@ -105,9 +105,7 @@ class GatewayClientMixin:
         if len(self.tasks) >= self.max_clients:
             # A bounded number of client connections; the rest are told why.
             self.pool.stats['rejected'] += 1
-            with contextlib.suppress(OSError, RuntimeError):
-                writer.write(b'HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
-            await _close_client(writer, min(1.0, self.idle_timeout))
+            await self._reject_busy(reader, writer)
             return
         if task is not None:
             self.tasks.add(task)
@@ -140,6 +138,42 @@ class GatewayClientMixin:
                 if task is not None:
                     self.connections.pop(task, None)
                     self.tasks.discard(task)
+
+    async def _reject_busy(self, reader, writer):
+        # Flush the 503, half-close, then discard a bounded prefix of any
+        # unread request so closing on Windows does not emit TCP RST (10054).
+        timeout = min(1.0, self.idle_timeout)
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + timeout
+        sent = False
+        try:
+            with contextlib.suppress(OSError, RuntimeError, asyncio.TimeoutError):
+                if not writer.is_closing():
+                    writer.write(
+                        b'HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n'
+                    )
+                    await asyncio.wait_for(writer.drain(), _left(deadline))
+                    if not writer.is_closing():
+                        if writer.can_write_eof():
+                            writer.write_eof()
+                        sent = True
+            if sent:
+                drain_deadline = min(deadline, loop.time() + min(0.25, self.idle_timeout))
+                remaining = 65536
+                with contextlib.suppress(OSError, RuntimeError, asyncio.TimeoutError):
+                    while remaining > 0 and not self.shutting_down:
+                        chunk = await asyncio.wait_for(
+                            reader.read(min(8192, remaining)), _left(drain_deadline)
+                        )
+                        if not chunk:
+                            break
+                        remaining -= len(chunk)
+        finally:
+            task = asyncio.current_task()
+            if self.shutting_down or (task is not None and task.cancelling()):
+                _abort_writer(writer)
+            else:
+                await _close_client(writer, timeout)
 
     def enter_asset_replay(self):
         """Freeze only an idle listener, atomically on its event loop.

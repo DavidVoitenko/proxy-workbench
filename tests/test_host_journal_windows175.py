@@ -2,6 +2,7 @@
 from contextlib import ExitStack, contextmanager, redirect_stdout
 import base64
 import ctypes as c
+from ctypes import wintypes as w
 import hashlib
 import io
 import json
@@ -13,7 +14,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from proxy_workbench import __main__, private_storage_windows as storage, ssh_host, ssh_host_worker
 from proxy_workbench import ssh_host_journal_windows as win, ssh_port, ssh_port_panel, ssh_port_saved, ssh_port_windows
@@ -41,11 +42,22 @@ class Files:
         self.kernel.ReadFile.side_effect = self.read
         self.kernel.WriteFile.side_effect = self.write
         self.kernel.SetFileInformationByHandle.side_effect = self.commit
+        self.ntdll = Mock()
+        self.ntdll.NtSetInformationFile.side_effect = self.nt_rename
+        self.nt_status = -1073741771  # STATUS_OBJECT_NAME_COLLISION
+        self.io_status = 0
+        case.enterContext(patch.object(c, 'WinDLL', side_effect=self.dll, create=True))
         self.files, self.ids, self.opened = {}, {}, {}
         self.next = 2
         self.busy = False
         self.bad_link = self.fail_at = None
         self.commits = 0
+
+    def dll(self, name, **kwargs):
+        if name == 'ntdll.dll':
+            self.case.assertEqual(kwargs.get('winmode'), 0x800)
+            return self.ntdll
+        return self.kernel if name == 'kernel32.dll' else self.api.security
 
     def open(self, raw, access, share, attrs, disposition, flags, template):
         path = PureWindowsPath(raw)
@@ -108,25 +120,50 @@ class Files:
     def commit(self, handle, action, pointer, size):
         source = self.opened[handle.value]
         self.case.assertEqual(source.suffix, '.tmp')
-        if action == 3:
-            rename = pointer._obj
-            self.case.assertIsNone(rename.root)
-            offset = 20 if c.sizeof(c.c_void_p) == 8 else 12
-            self.case.assertGreaterEqual(size, offset + rename.length)
-            target = PureWindowsPath(c.string_at(c.addressof(rename) + offset, rename.length).decode('utf-16-le'))
-            self.case.assertEqual(target, self.journal)
-            self.case.assertEqual(bool(rename.replace), target in self.files)
-            self.case.assertNotIn(target, self.opened.values())
-            self.commits += 1
-            if self.commits == self.fail_at:
-                return False
-            self.files[target] = self.files[source]
-            self.ids[target] = self.ids[source]
-            self.opened[handle.value] = target
-        else:
-            self.case.assertEqual(action, 4)  # FileDispositionInfo on our staging handle
+        self.case.assertEqual(action, 4)  # FileDispositionInfo on our staging handle
         del self.files[source], self.ids[source]
         return True
+
+    def nt_rename(self, handle, status_ptr, pointer, size, info_class):
+        self.case.assertEqual(info_class, 10)
+        self.case.assertEqual(self.ntdll.NtSetInformationFile.argtypes,
+                              [w.HANDLE, c.POINTER(win._IoStatus), c.c_void_p, w.ULONG, w.ULONG])
+        self.case.assertIs(self.ntdll.NtSetInformationFile.restype, c.c_int32)
+        source = self.opened[handle.value]
+        self.case.assertEqual(source.parent, self.parent)
+        self.case.assertEqual(source.suffix, '.tmp')
+        self.case.assertIn(self.parent, self.opened.values())
+        status = status_ptr._obj
+        self.case.assertEqual(c.sizeof(status), c.sizeof(c.c_void_p) * 2)
+        self.case.assertEqual(status.status, 0)
+        self.case.assertEqual(status.information, 0)
+        rename = pointer._obj
+        self.case.assertIsNone(rename.root)
+        offset = 20 if c.sizeof(c.c_void_p) == 8 else 12
+        self.case.assertGreaterEqual(size, offset + rename.length + 2)
+        name = c.string_at(c.addressof(rename) + offset, rename.length).decode('utf-16-le')
+        self.case.assertEqual(name, self.journal.name)
+        self.case.assertNotIn('\\', name)
+        self.case.assertNotIn('/', name)
+        self.case.assertNotIn(':', name)
+        relative = PureWindowsPath(name)
+        self.case.assertEqual(relative.parts, (self.journal.name,))
+        target = source.parent / relative
+        self.case.assertEqual(target, self.journal)
+        self.case.assertEqual(bool(rename.replace), target in self.files)
+        self.case.assertNotIn(target, self.opened.values())
+        self.commits += 1
+        if self.commits == self.fail_at:
+            status.status = self.nt_status
+            return self.nt_status
+        if self.io_status:
+            status.status = self.io_status
+            return 0
+        self.files[target] = self.files[source]
+        self.ids[target] = self.ids[source]
+        self.opened[handle.value] = target
+        del self.files[source], self.ids[source]
+        return 0
 
 
 @unittest.skipIf(os.name == 'nt' and sys.version_info < (3, 13), 'Windows host output requires Python 3.13+')
@@ -316,6 +353,18 @@ class WindowsCli(unittest.TestCase):
             self.assertEqual(self.model.files, original)
         self.model.fail_at = self.model.commits + 1
         self.assertEqual(self.cli(*approval, expected=2)['code'], 'ssh_storage')
+        self.assertEqual(self.model.files, original)
+        self.model.fail_at = None
+        self.model.io_status = -1073741771
+        self.assertEqual(self.cli(*approval, expected=2)['code'], 'ssh_storage')
+        self.assertEqual(self.model.files, original)
+        self.model.io_status = 0
+        nt_set_info = self.model.ntdll.NtSetInformationFile
+        del self.model.ntdll.NtSetInformationFile
+        try:
+            self.assertEqual(self.cli(*approval, expected=2)['code'], 'private_storage_unavailable')
+        finally:
+            self.model.ntdll.NtSetInformationFile = nt_set_info
         self.assertEqual(self.model.files, original)
         del self.kernel.SetFileInformationByHandle
         self.assertEqual(self.cli(*approval, expected=2)['code'], 'private_storage_unavailable')

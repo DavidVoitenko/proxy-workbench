@@ -104,14 +104,25 @@ def _lstat_or_none(path):
 
 # --------------------------------------------------------------------------- inputs
 
-def list_directory(directory, max_samples=DEFAULT_MAX_SAMPLES):
-    """Return ``(paths, skipped, dir_stat)`` for one real local folder, non-recursive.
+def _entry_key(entry):
+    return os.fsencode(entry.name), entry.is_dir(follow_symlinks=False), entry.is_symlink()
 
-    Hidden entries (names starting with ``.``) and subfolders are skipped and
-    only counted.  Everything else, including symbolic links and special
-    files, becomes a numbered input so that a refusal is visible.  Order:
-    raw file name bytes.
-    """
+
+def _same_directory_entries(directory, expected):
+    seen = set()
+    try:
+        with os.scandir(directory) as entries:
+            for entry in entries:
+                key = _entry_key(entry)
+                if key not in expected:
+                    return False
+                seen.add(key)
+    except OSError:
+        return False
+    return len(seen) == len(expected)
+
+
+def _scan_directory(directory, max_samples=DEFAULT_MAX_SAMPLES):
     _limit(max_samples, 1, MAX_SAMPLES, '--max-samples')
     if not _is_local(directory):
         raise BatchError(tr('--dir: нужен локальный путь к папке', '--dir: a local folder path is required'))
@@ -119,7 +130,7 @@ def list_directory(directory, max_samples=DEFAULT_MAX_SAMPLES):
     if before is None or not corporate_bundle._real_directory(before):
         raise BatchError(tr('--dir: нужна доступная локальная папка, не ссылка',
                             '--dir: an accessible local folder, not a link, is required'))
-    names, skipped, scanned = [], dict(hidden=0, directories=0), 0
+    names, entries_seen, skipped, scanned = [], set(), dict(hidden=0, directories=0), 0
     try:
         with os.scandir(directory) as entries:
             for entry in entries:
@@ -127,10 +138,12 @@ def list_directory(directory, max_samples=DEFAULT_MAX_SAMPLES):
                 if scanned > MAX_SCANNED_ENTRIES:
                     raise BatchError(tr(f'--dir: в папке больше {MAX_SCANNED_ENTRIES} элементов',
                                         f'--dir: the folder has more than {MAX_SCANNED_ENTRIES} entries'))
+                is_dir = entry.is_dir(follow_symlinks=False)
+                entries_seen.add((os.fsencode(entry.name), is_dir, entry.is_symlink()))
                 if entry.name.startswith('.'):
                     skipped['hidden'] += 1
                     continue
-                if entry.is_dir(follow_symlinks=False):
+                if is_dir:
                     skipped['directories'] += 1
                     continue
                 names.append(entry.name)
@@ -140,7 +153,18 @@ def list_directory(directory, max_samples=DEFAULT_MAX_SAMPLES):
     except OSError:
         raise BatchError(tr('--dir: папка не читается', '--dir: the folder is not readable')) from None
     names.sort(key=os.fsencode)
-    return [os.path.join(directory, name) for name in names], skipped, before
+    return [os.path.join(directory, name) for name in names], skipped, before, frozenset(entries_seen)
+
+
+def list_directory(directory, max_samples=DEFAULT_MAX_SAMPLES):
+    """Return ``(paths, skipped, dir_stat)`` for one real local folder, non-recursive.
+
+    Hidden entries (names starting with ``.``) and subfolders are skipped and
+    only counted.  Everything else, including symbolic links and special
+    files, becomes a numbered input so that a refusal is visible.  Order:
+    raw file name bytes.
+    """
+    return _scan_directory(directory, max_samples)[:3]
 
 
 # --------------------------------------------------------------------------- comparison
@@ -208,9 +232,9 @@ def run_batch(reference_path, *, samples=None, directory=None, encoding=None,
         raise BatchError(tr(f'эталон недоступен ({exc}); образцы не сравнивались, вывода о подмене нет',
                             f'reference unavailable ({exc}); samples were not compared, no claim of tampering')) from None
 
-    skipped, dir_before = None, None
+    skipped, dir_before, dir_entries = None, None, None
     if directory is not None:
-        paths, skipped, dir_before = list_directory(directory, max_samples)
+        paths, skipped, dir_before, dir_entries = _scan_directory(directory, max_samples)
     else:
         paths = list(samples)
         if len(paths) > max_samples:
@@ -243,7 +267,9 @@ def run_batch(reference_path, *, samples=None, directory=None, encoding=None,
                             'the reference changed during the check; no verdicts, run again'))
     if dir_before is not None:
         dir_after = _lstat_or_none(directory)
-        if dir_after is None or not corporate_bundle._real_directory(dir_after) or not _same_file(dir_before, dir_after):
+        if (dir_after is None or not corporate_bundle._real_directory(dir_after)
+                or not _same_file(dir_before, dir_after)
+                or not _same_directory_entries(directory, dir_entries)):
             raise BatchError(tr('папка изменилась во время проверки; итогов нет, повторите',
                                 'the folder changed during the check; no verdicts, run again'))
 

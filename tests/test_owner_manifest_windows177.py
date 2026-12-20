@@ -92,7 +92,7 @@ class _Files(journal.Files):
     def nt_rename(self, handle, status_ptr, pointer, size, info_class):
         self.case.assertEqual(info_class, 10)
         self.case.assertEqual(self.ntdll.NtSetInformationFile.argtypes,
-                              [w.HANDLE, c.POINTER(win._IoStatus), c.c_void_p, w.ULONG, w.ULONG])
+                              [w.HANDLE, c.POINTER(journal.win._IoStatus), c.c_void_p, w.ULONG, w.ULONG])
         self.case.assertIs(self.ntdll.NtSetInformationFile.restype, c.c_int32)
         source = self.opened[handle.value]
         self.case.assertEqual(source.parent, self.parent)

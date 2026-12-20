@@ -17,8 +17,14 @@ EXPORT_GENERATION_RETENTION = 3
 
 def export_manifest(directory, pointer='current.json'):
     """Read one export pointer without ever accepting a path outside ``generations``."""
+    path = Path(directory)/pointer
     try:
-        manifest = json.loads((Path(directory)/pointer).read_text(encoding='utf-8'))
+        try:
+            text = path.read_text(encoding='utf-8')
+        except PermissionError:
+            from .proxytool import retry_file_access
+            text = retry_file_access(lambda: path.read_text(encoding='utf-8'))
+        manifest = json.loads(text)
         generation = manifest.get('generation') if isinstance(manifest, dict) else None
         if (isinstance(generation, str) and generation not in ('', '.', '..')
                 and '/' not in generation and '\\' not in generation):
