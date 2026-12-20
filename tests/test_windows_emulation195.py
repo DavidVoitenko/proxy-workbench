@@ -26,6 +26,7 @@ class WindowsUpdate(SignedFixture):
         self.enterContext(patch.object(check.platform, 'machine', return_value='AMD64'))
         self.kernel = self.enterContext(patch.object(ctypes, 'WinDLL', create=True)).return_value
         self.guest = self.kernel.IsWow64GuestMachineSupported
+        self.kernel.GetMachineTypeAttributes = None
 
     def host(self, machine, process=0):
         def query(handle, current, native):
@@ -68,6 +69,21 @@ class WindowsUpdate(SignedFixture):
                 self.preview(True)
                 self.assertEqual(cores._target(), 'windows-arm64')
         self.assertEqual(self.guest.call_count, 2)
+
+    def test_windows_11_requires_amd64_user_mode_support(self):
+        self.host(ARM64, AMD64)
+        self.emulation(True)
+        for flags, status, allowed in ((0, 0, False), (6, 0, False), (1, 0, True),
+                                       (5, 0, True), (1, -2147467259, False)):
+            def query(machine, output):
+                self.assertEqual(machine, AMD64)
+                ctypes.cast(output, ctypes.POINTER(ctypes.c_uint32))[0] = flags
+                return status
+            with self.subTest(flags=flags, status=status):
+                self.kernel.GetMachineTypeAttributes = query
+                self.preview(allowed)
+                self.assertEqual(cores._target(), 'windows-arm64')
+        self.guest.assert_not_called()
 
     def test_arm64_requires_both_success_and_x64_support(self):
         self.host(ARM64)

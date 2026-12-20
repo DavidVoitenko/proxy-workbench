@@ -398,8 +398,10 @@ PROXY_WORKBENCH_LOCAL_ARCHIVE=1 proxy-workbench gui --data ./data
 
 On Windows, use Python 3.13 or later for both processes. Keep the data and
 archive on a fixed local disk with Windows file permissions and locking,
-such as NTFS. Network drives, junctions and other reparse points are
-refused. Start the interface from a dedicated PowerShell window and close
+such as NTFS. Use full directory names in both commands. The watcher
+checks the file owner even when Windows abbreviates the account identifier.
+Network drives, junctions and other reparse points are refused.
+Start the interface from a dedicated PowerShell window and close
 that window after quitting the interface.
 
 ```powershell

@@ -202,9 +202,17 @@ def _windows_x64_available():
         native = vpn_distribution._windows_machine()
         if native != 'arm64':
             return native == 'amd64'
-        # ARM64 may support only x86 emulation. Require a successful HRESULT
-        # and a positive BOOL for IMAGE_FILE_MACHINE_AMD64 specifically.
+        # On Windows 11, x64 emulation can be available outside WOW64.
+        # Require user-mode support for AMD64, not merely a kernel flag.
         kernel = ctypes.WinDLL('kernel32.dll', winmode=0x800)
+        attributes = getattr(kernel, 'GetMachineTypeAttributes', None)
+        if attributes is not None:
+            attributes.argtypes = [ctypes.c_ushort, ctypes.POINTER(ctypes.c_uint32)]
+            attributes.restype = ctypes.c_int32
+            flags = ctypes.c_uint32()
+            status = attributes(0x8664, ctypes.byref(flags))
+            return status == 0 and bool(flags.value & 1)  # UserEnabled
+        # Older Windows versions have only the WOW64 guest query.
         guest = kernel.IsWow64GuestMachineSupported
         guest.argtypes = [ctypes.c_ushort, ctypes.POINTER(ctypes.c_int)]
         guest.restype = ctypes.c_int32

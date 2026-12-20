@@ -22,7 +22,7 @@ class PrivateWatchTests(unittest.TestCase):
     def setUp(self):
         guard = self.enterContext(offline_network())
         self.addCleanup(self.assertEqual, guard, [])
-        self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.data = self.home / 'data'
         self.target = self.home / 'private'
         exports = self.data / 'exports'

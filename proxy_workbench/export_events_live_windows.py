@@ -46,6 +46,44 @@ def check_local(*values):
             raise ValueError
 
 
+def _owner_sddl(kernel, security, sid):
+    # Windows renders some account SIDs as SDDL aliases (e.g. LA). Use
+    # the system's spelling, but only if it resolves to the same token SID.
+    descriptor, text = w.LPVOID(), w.LPWSTR()
+    _check(security.ConvertStringSecurityDescriptorToSecurityDescriptorW(
+        'O:' + sid, 1, c.byref(descriptor), None))
+    try:
+        _check(security.ConvertSecurityDescriptorToStringSecurityDescriptorW(
+            descriptor, 1, 1, c.byref(text), None))
+        try:
+            rendered = text.value
+        finally:
+            kernel.LocalFree(text)
+    finally:
+        kernel.LocalFree(descriptor)
+    if not rendered or not rendered.startswith('O:') or not rendered[2:]:
+        raise ValueError('Missing Windows owner')
+    if rendered == 'O:' + sid:
+        return sid
+    expanded, owner, defaulted = w.LPVOID(), w.LPVOID(), w.BOOL()
+    _check(security.ConvertStringSecurityDescriptorToSecurityDescriptorW(
+        rendered, 1, c.byref(expanded), None))
+    try:
+        _check(security.GetSecurityDescriptorOwner(expanded, c.byref(owner), c.byref(defaulted)))
+        if not owner.value:
+            raise ValueError('Missing Windows owner')
+        numeric = w.LPWSTR()
+        _check(security.ConvertSidToStringSidW(owner, c.byref(numeric)))
+        try:
+            if numeric.value != sid:
+                raise ValueError('Windows owner mismatch')
+        finally:
+            kernel.LocalFree(numeric)
+    finally:
+        kernel.LocalFree(expanded)
+    return rendered[2:]
+
+
 def current_user_sid(kernel, security):
     token, size = w.HANDLE(), w.DWORD()
     _check(security.OpenProcessToken(w.HANDLE(-1), 8, c.byref(token)))  # TOKEN_QUERY
@@ -54,11 +92,12 @@ def current_user_sid(kernel, security):
         _check(security.GetTokenInformation(token, 1, user, len(user), c.byref(size)))
         _check(security.ConvertSidToStringSidW(w.LPVOID.from_buffer(user), c.byref(sid)))
         try:
-            return sid.value
+            return _owner_sddl(kernel, security, sid.value)
         finally:
             kernel.LocalFree(sid)
     finally:
         kernel.CloseHandle(token)
+
 
 class WindowsFiles:
     def __init__(self):
