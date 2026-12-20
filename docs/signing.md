@@ -376,3 +376,42 @@ This optional route needs [Foundation approval](https://signpath.org/apply). No 
 ```
 
 The workflow sends only the two project executables and then setup to SignPath through GitHub Actions artifacts. It retains intermediate workflow artifacts for one day. The builder reads each raw response ZIP by its expected member names, checks every EXE against the original from the same run and permits only the [PE signing changes](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#the-attribute-certificate-table-image-only) to the checksum, certificate directory, zero alignment and appended certificate. It rechecks the signatures, timestamp and pinned publisher. The final portable ZIP, manifest, checksums, optional common report review and attestations use the verified files. Use the strict download check above for the published result. Signing does not guarantee that SmartScreen will suppress warnings.
+
+## Sign and verify the Android APK
+
+Signed ARM64 release packaging (`org.proxyworkbench.vpn`, API 29+, `workbench-vpn-VERSION-android-arm64.apk`) applies to stable `v3.3.3+` tags in [Workbench VPN for Android](../native/android-vpn/README.md). The signed `v3.3.3` candidate was verified on virtual Android 13 (install and reinstall); physical phones and cellular networks are untested.
+
+### Verify a signed APK against `certificate.sha256`
+
+Pinned SHA-256 in [`certificate.sha256`](../native/android-vpn/release/certificate.sha256): `3ed7510d0b2e2af22d72f6940f709210cb58ca39e4b594cba25ffcf553f8445d`. Check `.apk.sha256` and [build origin](#direct-attestation-check), then verify v3 (API 29+) and v2 (API 24–27) with `apksigner` (replace `VERSION`; use `shasum -a 256 -c` on macOS):
+
+```sh
+sha256sum -c workbench-vpn-VERSION-android-arm64.apk.sha256
+apksigner verify --verbose --print-certs --min-sdk-version 29 workbench-vpn-VERSION-android-arm64.apk
+apksigner verify --verbose --print-certs --min-sdk-version 24 --max-sdk-version 27 workbench-vpn-VERSION-android-arm64.apk
+```
+
+Both checks must pass and `Signer #1 certificate SHA-256 digest:` must match the pin. Schemes v1/v4 are disabled, so `jarsigner` and `keytool -printcert -jarfile` fail. Stop on any failure.
+
+### Build and sign from source
+
+The repo has no keystore. Signing with an arbitrary keystore fails: `SignApk.java` requires the owner's PKCS#12 keystore (alias `workbench`, same store/key password) matching `certificate.sha256`. Build on macOS or Linux x86-64 with Go `1.27.5`, JDK 21, Python 3, `curl` and a private `OUT_DIR` (caches pinned `apksig.jar`). Stable `vMAJOR.MINOR.PATCH` tags set `versionCode` (`v3.3.3` → `3003003`).
+
+```sh
+export OUT_DIR="$(mktemp -d)" # two-step (matches CI; --dest must be new)
+native/android-vpn/build.sh --prepare-release v3.3.3
+PWB_ANDROID_KEYSTORE_FILE=/path/to/workbench.p12 PWB_ANDROID_PASSWORD_FILE=/path/to/password.txt \
+  python3 -I -B native/android-vpn/release/release.py sign v3.3.3 "$(cat "$OUT_DIR/release-build-path")" --dest /path/to/new-dist
+OUT_DIR="$(mktemp -d)" PWB_ANDROID_KEYSTORE_FILE=/path/to/workbench.p12 PWB_ANDROID_PASSWORD_FILE=/path/to/password.txt \
+  native/android-vpn/build.sh --release v3.3.3 # single-step ($OUT_DIR/build.*/dist)
+```
+
+`release.py sign` refuses to overwrite outputs, enforces the manifest (no `testOnly`/`debuggable`) and exact five-entry payload (`AndroidManifest.xml`, `classes.dex`, `lib/arm64-v8a/libowned.so`, `resources.arsc`, `assets/LICENSE`), checks identical entry digests before/after signing, and signs with v2/v3 only. Never commit or log the keystore or password. CI (`android-apk` in `.github/workflows/release.yml`) accepts only a real `refs/tags/v*` push by the repository owner (no manual `workflow_dispatch`), builds without credentials, signs with secrets `PWB_ANDROID_KEYSTORE_BASE64` and `PWB_ANDROID_STORE_PASSWORD`, optionally runs `PWB_VT_REVIEW`, and attests both outputs.
+
+### Check the release key validity period
+
+Certificate dates are not in the repo; `SignApk.java` calls `cert.checkValidity()` at signing time (single cert, no v3 key-rotation lineage; replacing it requires updating `certificate.sha256`). Inspect dates and fingerprint locally (enter password at the prompt; `keytool` prints uppercase hex with colons):
+
+```sh
+keytool -list -v -keystore /path/to/workbench.p12 -storetype PKCS12 -alias workbench
+```

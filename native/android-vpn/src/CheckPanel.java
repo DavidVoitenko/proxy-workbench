@@ -9,7 +9,9 @@ import android.net.NetworkCapabilities;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -89,18 +91,25 @@ final class CheckPanel {
 
         void show() {
             ScrollView scroll = new ScrollView(activity);
+            scroll.setScrollbarFadingEnabled(false);
             LinearLayout content = new LinearLayout(activity);
             content.setOrientation(LinearLayout.VERTICAL);
-            int p = (int) (20 * activity.getResources().getDisplayMetrics().density);
-            content.setPadding(p, p, p, p);
+            int padH = dp(activity.getResources().getConfiguration().screenWidthDp < 360 ? 16 : 20);
+            int padV = dp(16);
+            content.setPadding(padH, padV, padH, padV);
             message.setTextSize(16);
             message.setText("Серверов в пуле: " + sessions.length + ". Через каждый отправим один запрос DNS "
                 + "по TCP к " + account.dns + ". Одновременно проверяем до двух серверов. "
                 + (cellularOnly ? "Только через мобильную сеть. " : "Через текущую сеть. ")
                 + "Возможна плата за трафик. VPN останется выключен. Выбор резерва не изменится.");
+            message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             rows.setSaveFromParentEnabled(false);
+            rows.setVisibility(View.GONE);
+            LinearLayout.LayoutParams rowsParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rowsParams.topMargin = dp(12);
             content.addView(message);
-            content.addView(rows);
+            content.addView(rows, rowsParams);
             scroll.addView(content);
             window = new AlertDialog.Builder(activity).setTitle("Проверка пула без VPN")
                 .setView(scroll).setNegativeButton("Отмена", null).setPositiveButton("Проверить все", null).create();
@@ -108,10 +117,36 @@ final class CheckPanel {
             window.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             window.show();
             cancel = window.getButton(AlertDialog.BUTTON_NEGATIVE);
+            prepareButton(cancel);
             cancel.setOnClickListener(v -> { if (current == this) stop(); });
             approve = window.getButton(AlertDialog.BUTTON_POSITIVE);
+            prepareButton(approve);
             approve.setFilterTouchesWhenObscured(true);
             approve.setOnClickListener(v -> begin());
+        }
+
+        private int dp(int value) {
+            return Math.round(value * activity.getResources().getDisplayMetrics().density);
+        }
+
+        private void ensureMinHeight(TextView view) {
+            int minTouch = dp(48);
+            if (view.getMinimumHeight() < minTouch) view.setMinimumHeight(minTouch);
+            if (view.getMinHeight() < minTouch) view.setMinHeight(minTouch);
+        }
+
+        private void prepareButton(Button button) {
+            button.setHorizontallyScrolling(false);
+            button.setMaxLines(Integer.MAX_VALUE);
+            button.setEllipsize(null);
+            ensureMinHeight(button);
+            int minTouch = dp(48);
+            if (button.getMinimumWidth() < minTouch) button.setMinimumWidth(minTouch);
+            if (button.getMinWidth() < minTouch) button.setMinWidth(minTouch);
+        }
+
+        private void status(String text) {
+            if (!text.contentEquals(message.getText())) message.setText(text);
         }
 
         private void finish(String reason) {
@@ -137,7 +172,7 @@ final class CheckPanel {
         private void begin() {
             if (checks != null || !reviewing()) return;
             approve.setEnabled(false);
-            message.setText("Ожидание подтверждения сети…");
+            status("Ожидание подтверждения сети…");
             try {
                 network = networks.getActiveNetwork();
                 if (!CoreSession.current(networks, network, cellularOnly)) {
@@ -176,12 +211,18 @@ final class CheckPanel {
             if (blocked || !network.equals(other)) changed();
             else if (!started) {
                 started = true;
+                int rowPadV = dp(8);
+                rows.setVisibility(View.VISIBLE);
                 for (int i = 0; i < sessions.length; i++) {
                     RadioButton row = new RadioButton(activity);
                     row.setId(i + 1);
                     row.setEnabled(false);
                     row.setFilterTouchesWhenObscured(true);
-                    rows.addView(row);
+                    row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+                    row.setPadding(row.getPaddingLeft(), rowPadV, row.getPaddingRight(), rowPadV);
+                    ensureMinHeight(row);
+                    rows.addView(row, new RadioGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 }
                 advance();
             }
@@ -222,26 +263,29 @@ final class CheckPanel {
             boolean any = false;
             for (int i = 0; i < sessions.length; i++) {
                 RadioButton row = (RadioButton) rows.getChildAt(i);
-                row.setText(checks.row(i) + "\n" + account.pool.nodes.get(i).label());
-                row.setEnabled(checks.selectable(i, now));
-                any |= row.isEnabled();
+                String text = checks.row(i) + "\n" + account.pool.nodes.get(i).label();
+                if (!text.contentEquals(row.getText())) row.setText(text);
+                boolean selectable = checks.selectable(i, now);
+                if (row.isEnabled() != selectable) row.setEnabled(selectable);
+                any |= selectable;
             }
             if (!checks.complete()) {
-                message.setText("Проверяем DNS. Время каждой проверки указано в миллисекундах.");
+                status("Проверяем DNS. Время каждой проверки указано в миллисекундах.");
                 return;
             }
             cancel.setText("Закрыть");
             if (!any) {
-                message.setText("Нет подтверждённых серверов. Выбор не изменён.");
+                status("Нет подтверждённых серверов. Выбор не изменён.");
                 approve.setVisibility(View.GONE);
                 return;
             }
-            message.setText("Отметьте сервер с ответом DNS и подтвердите выбор. VPN останется выключен.");
+            status("Отметьте сервер с ответом DNS и подтвердите выбор. VPN останется выключен.");
             approve.setText("Выбрать");
             rows.setOnCheckedChangeListener((group, id) -> {
                 if (!valid()) return;
-                approve.setEnabled(checks.selectable(id - 1, SystemClock.elapsedRealtime()));
-                approve.setText("Выбрать №" + id);
+                boolean selectable = id > 0 && checks.selectable(id - 1, SystemClock.elapsedRealtime());
+                approve.setEnabled(selectable);
+                approve.setText(selectable ? "Выбрать №" + id : "Выбрать");
             });
             approve.setOnClickListener(v -> {
                 int index = rows.getCheckedRadioButtonId() - 1;

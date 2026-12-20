@@ -24,7 +24,7 @@ Native clients, optional dependencies and system services have separate installa
 | Первый запуск · First check | [Русский](manual.ru.md#check) · [English](manual.en.md#check) |
 | Свои списки · Private lists | [Импорт](personal.ru.md) · [My proxies](personal.md) |
 | Шлюз · Gateway | [Настройка](manual.ru.md#gateway) · [Group ports](group-ports.md) |
-| VPN и устройства · VPN and devices | [Подключение](vpn-preview.ru.md) · [Device profiles](vpn-devices.md) · [Android](personal-vpn-android.md) |
+| VPN и устройства · VPN and devices | [Подключение](vpn-preview.ru.md) · [Device profiles](vpn-devices.md) · [Android Workbench VPN](personal-vpn-android.md) |
 | Провайдеры · Providers | [Accounts](provider-adapters.md) · [Compare costs](provider-trial-ui.md) |
 | Экспорт · Export | [Выгрузка](manual.ru.md#export) · [Templates](export-templates.md) |
 | Автоматизация · Automation | [API](api.md) · [Docker](docker.md) · [Python](clients.md) |
@@ -208,7 +208,7 @@ Native clients, optional dependencies and system services have separate installa
 | Connect after checking | [Mixed node sources](personal-nodes.md#mix-files-and-subscriptions-in-desktop) · [Open one SSH profile](ssh-port.md#open-one-port-from-a-finished-group) |
 | Share a private setup | [Print signed instructions](device-invite.md#signed-install-guides) · [Repeat a phone check](vpn-share-tls.md#repeat-on-one-link-and-save-a-local-report) · [Server and client checks](ci-checks.md#матрица-сервера-и-клиентов) |
 | Check certificates and IPv6 | [Verified HTTPS measurements](proxybroker.md#require-verified-service-certificates) · [Certificate errors](error-messages.md) · [Desktop IPv6 verification](personal-history.md#check-a-site-and-a-separate-ipv6-echo) |
-| Use your private Android pool | [Export from Desktop or CLI](personal-vpn-android.md#export-from-workbench) · [Build for a test device](../native/android-vpn/README.md#build-a-disposable-test-apk) |
+| Use your private Android pool | [Encrypted pool from Desktop or CLI](personal-vpn-android.md#export-from-workbench) · [Build and test](../native/android-vpn/README.md#build-and-test) · [Disposable test APK](../native/android-vpn/README.md#build-a-disposable-test-apk) |
 | Recover a connection | [Mac app routes](app-routes.md#запуск-из-командной-строки-на-mac) · [Webshare request history](provider-replacement.md#recover-a-standalone-request-in-desktop) · [Linux address changes](vpn-linux-tun.md#address-changes-without-a-new-activation) |
 | Check several owned services | [One personal node](personal-nodes.md#check-several-services-on-the-same-node) · [IPv6 site and echo](personal-history.md#check-a-site-and-a-separate-ipv6-echo) · [Transfer diagnosis](target-health.md#interpret-failed-transfers) |
 | Keep private access current | [Verify a USB modem](trusted-networks.md#check-an-active-usb-modem-on-linux) · [Recover Webshare](provider-replacement.md#recover-a-lost-queue-reply) · [Проверка страны на общем порту](migration-from-scrapoxy.md#разные-клиенты-на-одном-защищённом-порту) |

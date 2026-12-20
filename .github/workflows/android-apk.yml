@@ -1,0 +1,55 @@
+name: Android APK CI
+
+on:
+  pull_request:
+    paths:
+      - 'native/android-vpn/**'
+      - '.github/workflows/release.yml'
+      - '.github/workflows/android-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-apk-prepare:
+    name: Android / unsigned release input
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TAG: v3.3.3
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build and verify unsigned Android input without credentials
+        env:
+          OUT_DIR: ${{ runner.temp }}/android
+        run: native/android-vpn/build.sh --prepare-release "$TAG"
+      - name: Inspect prepared release APK
+        env:
+          OUT_DIR: ${{ runner.temp }}/android
+        run: |
+          python3 -I -B - <<'PY'
+          import os
+          from pathlib import Path
+          import runpy
+
+          raw = Path(os.environ['OUT_DIR'], 'release-build-path').read_text(encoding='utf-8').strip()
+          if not raw:
+              raise ValueError('Empty release-build-path')
+          build = Path(raw).resolve(strict=True)
+          tag = os.environ['TAG']
+          module = runpy.run_path('native/android-vpn/release/release.py')
+          payload = module['inspect'](build / 'release-input.apk', build / 'aapt2', tag)
+          print(f'Verified {len(payload)} APK entries for {tag}')
+          PY

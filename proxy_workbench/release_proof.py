@@ -183,7 +183,12 @@ def verify(args, *, report=None):
             raise origin.VerificationError('local_files')
     else:
         folder = args.directory.absolute()
-        selected = origin.asset_names(args.tag, args.platform) if args.platform else assets
+        if args.platform:
+            if not set(args.platform) <= set(origin.platforms_for_tag(args.tag)):
+                raise origin.VerificationError('local_files')
+            selected = origin.asset_names(args.tag, args.platform)
+        else:
+            selected = assets
     names = selected | {origin.INDEX}
     check_folder(folder)
     check_folder(args.proof.parent)
