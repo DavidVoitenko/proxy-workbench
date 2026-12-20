@@ -123,9 +123,9 @@ class GatewayStats:
         self.private = private
         self._clock = clock
         # An injected wall clock without its own monotonic partner is trusted
-        # as is; the real clock is cross-checked against time.monotonic().
+        # as is; use the high-resolution monotonic timer for real setup times.
         if monotonic is None:
-            monotonic = time.monotonic if clock is time.time else clock
+            monotonic = time.perf_counter if clock is time.time else clock
         self._monotonic = monotonic
         self._quality = [None] * QUALITY_SLOTS
         self._quality_since = clock()

@@ -193,7 +193,7 @@ class GroupMetricsTests(unittest.TestCase):
         key_file = self.out.parent / 'key'
         key = gm.load_key(key_file)
         self.assertEqual((len(key), gm.load_key(key_file)), (32, key))
-        self.assertEqual(stat.S_IMODE(key_file.stat().st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE(key_file.stat().st_mode), 0o666 if os.name == 'nt' else 0o600)
         self.save(standard())
         keyed = json.loads(self.cli('--key-file', str(key_file)))
         self.assertIn(gm.pseudonym(IDS['settled'], key), keyed['groups'])
@@ -245,7 +245,7 @@ class GroupMetricsTests(unittest.TestCase):
             doc['groups'][0]['used_bytes'] = used
             self.save(doc)
             gm.append_history(history, gm.sample(self.home, now=NOW + 60 * step), keep=3)
-        self.assertEqual(stat.S_IMODE(history.stat().st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE(history.stat().st_mode), 0o666 if os.name == 'nt' else 0o600)
         with history.open('a', encoding='utf-8') as stream:
             stream.write('not json\n{"schema": 1}\n')
         samples = gm.read_history(history)
@@ -272,7 +272,7 @@ class GroupMetricsTests(unittest.TestCase):
                          sorted([*gm.OUTPUT_FILES.values(), gm.HISTORY_FILE]))
         for name in gm.OUTPUT_FILES.values():
             self.assertClean((self.out / name).read_text(encoding='utf-8'))
-            self.assertEqual(stat.S_IMODE((self.out / name).stat().st_mode), 0o644)
+            self.assertEqual(stat.S_IMODE((self.out / name).stat().st_mode), 0o666 if os.name == 'nt' else 0o644)
         parse_prometheus((self.out / gm.OUTPUT_FILES['prometheus']).read_text(encoding='utf-8'))
         self.assertEqual(len(gm.read_history(self.out / gm.HISTORY_FILE)), 1)  # Same second.
         self.assertIn('invalid_output', self.cli('--write', str(self.home), status=2))

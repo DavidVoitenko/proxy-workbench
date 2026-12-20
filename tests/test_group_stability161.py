@@ -3,6 +3,7 @@ from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
 from pathlib import Path
+import os
 import stat
 import subprocess
 import sys
@@ -74,7 +75,7 @@ class StabilityTests(unittest.TestCase):
                                                 event='loss', before=1, after=0))
         self.assertEqual([e['event'] for e in row['events']], ['loss', 'recovery'] * 2)
         self.assertEqual(row['coverage_percent'], 42)
-        self.assertEqual(stat.S_IMODE(self.history.stat().st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE(self.history.stat().st_mode), 0o666 if os.name == 'nt' else 0o600)
         self.assertNotIn('observations', json.loads((self.out / 'group-metrics.json').read_text()))
         for secret in (IDS['settled'], 'Germany secret', 'vip-tag', 'pool-private', 'private.example.test',
                        '192.0.2.', str(self.root)):

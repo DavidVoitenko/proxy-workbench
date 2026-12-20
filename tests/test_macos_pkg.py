@@ -46,7 +46,10 @@ class MacPackageTests(unittest.TestCase):
         for key in self.info:
             with self.subTest(key=key), self.assertRaisesRegex(pkg.BuildError, key):
                 self.plist.write_bytes(plistlib.dumps({**self.info, key: 'other'}))
-                pkg.verify_app(self.app, 'arm64', pkg.inventory(self.app))
+                # Supply the inventory separately on Windows, where NTFS
+                # does not expose the POSIX bundle modes under test on Mac.
+                entries = pkg.inventory(self.app) if sys.platform != 'win32' else {}
+                pkg.verify_app(self.app, 'arm64', entries)
         self.plist.write_bytes(b'<broken')
         with patch.object(pkg.sys, 'platform', 'darwin'):
             self.assertEqual(pkg.main(self.args + ['--test-unsigned']), 2)

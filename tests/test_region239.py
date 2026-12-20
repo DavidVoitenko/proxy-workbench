@@ -44,7 +44,7 @@ class DesktopImport(unittest.TestCase):
         self.refused(dict(request, public_key='0' * 64), 'invalid_signature')
         self.assertFalse(self.data.exists())
         self.data.mkdir()
-        self.key_path.write_text(self.key.upper() + '\r\n')
+        self.key_path.write_bytes((self.key.upper() + '\r\n').encode('ascii'))
         other = Ed25519PrivateKey.generate()
         signed = self.catalog(8, signer=other).read_bytes()
         self.refused(dict(self.preview(signed), public_key=other.public_key().public_bytes_raw().hex()),

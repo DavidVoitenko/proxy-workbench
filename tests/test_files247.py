@@ -262,7 +262,9 @@ class LoopbackImport(unittest.TestCase):
             wb.conn.commit()
         key = apiv1.Principal('fixture', collections=(group,),
                               permissions=frozenset({'import.read', 'import.commit', 'jobs.submit', 'jobs.read'}))
-        server = self.enterContext(apiv1.make_server(service=api.WorkbenchService(data), keys=FakeKeys([key]), port=0))
+        service = api.WorkbenchService(data)
+        self.addCleanup(service._progress_version.close)
+        server = self.enterContext(apiv1.make_server(service=service, keys=FakeKeys([key]), port=0))
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         self.addCleanup(thread.join)

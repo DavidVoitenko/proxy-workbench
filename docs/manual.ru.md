@@ -24,7 +24,7 @@ description: Установка, первая проверка личного с
 - **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-3.3.0-windows-x64-portable.zip)
 - [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy_workbench-3.3.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/proxy-workbench-v3.3.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.0/SHA256SUMS)
 
-Перед установкой сохраните резервную копию данных.
+Перед установкой сохраните резервную копию данных. На Windows ARM64 при входе в систему значок может не появиться в трее. Используйте обычный запуск приложения.
 
 **Установка wheel.** После проверки SHA-256 активируйте отдельное окружение с Python 3.11 или новее. Выполните команды в папке загрузки.
 

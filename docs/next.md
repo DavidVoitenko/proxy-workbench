@@ -10,7 +10,7 @@
 | --- | --- |
 | Установка и обновление | Подписать приложения для Windows и Mac, пройти проверку Apple и проверить автоматическое обновление с сохранением данных. |
 | Работа в поездках | Проверить переключение между Wi-Fi и мобильной сетью на физических устройствах, включая обрыв связи и выход из сна. |
-| Windows и macOS | Проверить восстановление системных настроек после сбоя, автозапуск и работу системного туннеля на разных конфигурациях. |
+| Windows и macOS | Проверить восстановление системных настроек после сбоя, появление значка в трее при входе на Windows ARM64 и работу системного туннеля на разных конфигурациях. |
 | Личные прокси | Расширить набор форматов импорта и сравнить расчёт трафика и стоимости с данными реальных тарифов. |
 | Телефоны и роутеры | Проверить передачу настроек на большем числе устройств. Для отдельного приложения iPhone ещё нужны условия для распространения. |
 
@@ -35,7 +35,7 @@
 | --- | --- |
 | Installation and updates | Sign the Windows and Mac apps, complete Apple notarization and test automatic updates with existing data. |
 | Changing networks | Check recovery after sleep, disconnection and switching between Wi-Fi and mobile data on physical devices. |
-| Windows and macOS | Test system settings recovery, startup at login and system tunnels on more configurations. |
+| Windows and macOS | Test system settings recovery, tray registration at login on Windows ARM64 and system tunnels on more configurations. |
 | Private proxies | Support more import formats and compare traffic and cost estimates with actual provider bills. |
 | Phones and routers | Test setup on more devices. A standalone iPhone client still needs a distribution path. |
 

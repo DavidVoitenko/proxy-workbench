@@ -18,9 +18,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## Скачать · Downloads
 
+На Windows ARM64 значок в трее может не появиться при входе. Используйте обычный запуск приложения.
+
 Перед обновлением сделайте резервную копию. Сборки для Windows и Mac без подписи издателя. [Сверьте SHA-256 перед запуском](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.0/docs/download-warnings.md).
 
-Back up your workspace before updating. The desktop builds have no publisher signature. [Check SHA-256 before opening a download](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.0/docs/download-warnings.md#if-your-system-warns-about-a-download).
+On Windows ARM64 the tray icon may be missing at login. Launch the app directly. Back up your workspace before updating. The desktop builds have no publisher signature. [Check SHA-256 before opening a download](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.0/docs/download-warnings.md#if-your-system-warns-about-a-download).
 
 | Система · System | Файл · File |
 | --- | --- |

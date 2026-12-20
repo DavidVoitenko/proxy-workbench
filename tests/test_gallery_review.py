@@ -59,7 +59,7 @@ class ReviewCase(unittest.TestCase):
     def write_text(self, rel_path: str, content: str) -> Path:
         path = self.tmp / rel_path
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding='utf-8')
+        path.write_text(content, encoding='utf-8', newline='\n')
         return path
 
     def write_bytes(self, rel_path: str, content: bytes) -> Path:

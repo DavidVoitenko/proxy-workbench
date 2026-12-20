@@ -29,7 +29,7 @@ class Imports(unittest.TestCase):
         self.output = self.home / 'bundle'
         self.source = self.home / 'PRIVATE-file'
         self.source.write_text('https://PRIVATE-login:PRIVATE-password@private-host.invalid:8443\n'
-                               'http://other.invalid:80\nsocks5://third.invalid:1080\n')
+                               'http://other.invalid:80\nsocks5://third.invalid:1080\n', newline='\n')
         self.source.chmod(0o600)
         self.base = ['device-bundle', '--input', str(self.source), '--input-format', 'links',
                      '--output', str(self.output), '--confirm-owner', '--include-credentials',
@@ -41,7 +41,7 @@ class Imports(unittest.TestCase):
         args.extend(['--check-client', 'hiddify', str(self.home / 'absent'), '0' * 64, '--confirm-client-check'])
         for flag in ('--confirm-running-exchange', '--confirm-loopback-check'):
             self.assertEqual(self.cli(*args, flag, error=True)['code'], 'hiddify_exchange_unsupported')
-        self.source.write_text('socks5h://host.invalid:1080\n')
+        self.source.write_bytes(b'socks5h://host.invalid:1080\n')
         node = vpn_exits.parse_exit('https://private-host.invalid:8443', source=vpn_exits.Source.OWNER_APPROVED)
         for kind, reason in [('links', 'remote_dns_marker_not_representable'),
                              ('clash', 'udp_policy_not_representable'), ('sing-box', 'unsupported_policy')]:

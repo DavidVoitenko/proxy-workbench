@@ -40,9 +40,11 @@ async def _switch(listener, start, live):
                 or not live()):
             return False
         try:
-            await server.start_serving()
+            # Linux rechecks old connections at listen(), not only at bind().
+            # Keep the paused socket exclusive until admission is approved.
             if server.phone_reuse:
                 server.sockets[0].setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            await server.start_serving()
             if await service.set_phone_pause(False, live):
                 server.phone_stopped = False
                 return True

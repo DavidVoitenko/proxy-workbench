@@ -405,6 +405,19 @@ class GroupMetricsHttpTests(unittest.TestCase):
         self.assertIsNone(board['groups'][self.name['settled']]['working'])
         self.assertEqual(board['working_dropped']['rejected'], 1)
 
+    def test_windows_publication_rechecks_even_if_all_file_times_match(self):
+        self.save(config(group('settled',8901,tag='',pool_id='',selection=None)))
+        self.publish()
+        with patch.object(gm_http, 'os', name='nt') as host:
+            host.name = 'nt'
+            cache = gm_http._BoardCache(self.home, working_from_publication=True, cache_seconds=2,
+                                        clock=self.clock.now, monotonic=self.clock.monotonic)
+        with patch.object(cache, '_signature', return_value=()):
+            self.assertEqual(cache.get()['groups'][self.name['settled']]['working'], 5)
+            listing, = (self.home / 'exports' / 'generations').glob('*/proxies.txt')
+            listing.write_bytes(b'X' * listing.stat().st_size)
+            self.assertIsNone(cache.get()['groups'][self.name['settled']]['working'])
+
     def test_cached_publication_invalidated_by_damage_to_another_manifest_file(self):
         self.save(config(group('settled',8901,tag='',pool_id='',selection=None)))
         self.publish()

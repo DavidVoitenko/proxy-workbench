@@ -165,7 +165,8 @@ class PersonalBlocklistTests(unittest.TestCase):
         symlink_path = self.home / 'link.json'
         symlink_path.symlink_to(self.blocklist_path)
         fifo_path = self.home / 'fifo.json'
-        os.mkfifo(fifo_path)
+        if hasattr(os, 'mkfifo'):
+            os.mkfifo(fifo_path)
 
         bad_files = []
         for name, content in (
@@ -188,7 +189,7 @@ class PersonalBlocklistTests(unittest.TestCase):
             self.home / 'missing.json',
             broken_dir,
             symlink_path,
-            fifo_path,
+            *([fifo_path] if hasattr(os, 'mkfifo') else []),
             *bad_files,
         ]
         for candidate in candidates:

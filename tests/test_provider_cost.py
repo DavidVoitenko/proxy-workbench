@@ -192,8 +192,8 @@ class ProviderCostTest(unittest.TestCase):
             '--html', str(html_path),
         ])
         self.assertEqual((rc, stdout, stderr), (0, '', ''))
-        self.assertEqual(stat.S_IMODE(out_path.stat().st_mode), 0o600)
-        self.assertEqual(stat.S_IMODE(html_path.stat().st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE(out_path.stat().st_mode), 0o666 if os.name == 'nt' else 0o600)
+        self.assertEqual(stat.S_IMODE(html_path.stat().st_mode), 0o666 if os.name == 'nt' else 0o600)
 
         doc = json.loads(out_path.read_text('utf-8'))
         self.assertEqual(doc['schema'], 'provider-cost/1')

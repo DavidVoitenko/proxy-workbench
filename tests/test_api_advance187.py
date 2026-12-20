@@ -1,6 +1,8 @@
 """One reviewed successor per full private API queue. No network or provider access."""
 from dataclasses import replace
+import time
 import unittest
+from unittest.mock import patch
 
 from proxy_workbench import api, apiv1, jobrunner
 from tests import test_local_find167 as fixture
@@ -67,6 +69,8 @@ class PrivateAdvance(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.json())
         return response.json()['matches']
 
+    # Three in-memory jobs can fit in one tick of the old Windows clock.
+    @patch.object(time, 'monotonic', time.perf_counter)
     def test_preview_aggregate_admission_and_shared_worker_budget_across_three_queues(self):
         root = self.first(1)
         plan = self.post('plan', 200, advance_from=root)

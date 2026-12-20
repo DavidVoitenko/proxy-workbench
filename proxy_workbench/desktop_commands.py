@@ -104,7 +104,7 @@ def _host_command(argv):
     command = argv[0]
     layout = resolve_layout()
     if command == '--print-paths':
-        print(json.dumps(describe_environment(layout), ensure_ascii=False, indent=2), flush=True)
+        print(json.dumps(describe_environment(layout), ensure_ascii=sys.platform == 'win32', indent=2), flush=True)
         return 0
     if command == '--portable':
         try:

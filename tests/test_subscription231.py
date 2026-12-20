@@ -1,4 +1,5 @@
 """Owner review and exact DNS consent in Desktop, using local DoH and local profile GETs."""
+import errno
 import json
 import os
 import re
@@ -59,15 +60,27 @@ class SubscriptionReview(unittest.TestCase):
     def test_pair_changed_after_last_render_never_publishes(self):
         batch = self.batch()
         render = vpn_subscription_dns.render_locked
+        original = self.approval.read_bytes()
+        denied = []
 
         def change(*args, **kwargs):
             result = render(*args, **kwargs)
             if args[1].sing_box_version:
-                self.approval.write_bytes(self.approval.read_bytes() + b' ')
+                try:
+                    self.approval.write_bytes(original + b' ')
+                except PermissionError as error:
+                    denied.append(error.errno)
+                    raise
             return result
 
         with patch.object(vpn_subscription_dns, 'render_locked', change):
-            self.assertEqual(self.owner(dict(batch, observe=True), 400)['code'], 'invalid_lab_profile')
+            if os.name == 'nt':
+                # Windows pins the file against all writers until publication.
+                self.assertEqual(self.owner(dict(batch, observe=True), 409)['code'], 'unavailable')
+                self.assertEqual(denied, [errno.EACCES])
+                self.assertEqual(self.approval.read_bytes(), original)
+            else:
+                self.assertEqual(self.owner(dict(batch, observe=True), 400)['code'], 'invalid_lab_profile')
         for url in (self.url, self.clash):
             self.assertNotIn('dns', self.client.get(url).json())
 

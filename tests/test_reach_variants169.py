@@ -4,6 +4,7 @@ import os
 import socket
 import unittest
 from urllib.parse import urlsplit
+from unittest.mock import patch
 
 from proxy_workbench import vpn_wake
 from proxy_workbench.vpn_exits import VpnError
@@ -17,6 +18,15 @@ class Config(unittest.TestCase):
     refused = tls.ShareTLS.refused
 
     def test_only_one_or_two_distinct_canonical_extra_ports(self):
+        if os.name == 'nt':
+            # Exercise the port parser independently of Windows service permissions.
+            # Still parse the real test certificates and match the key in OpenSSL.
+            def load(address, cert, key):
+                self.assertEqual((cert, key), (str(self.cert), str(self.secret)))
+                tls_info = tls.share._server_context(address, self.cert.read_bytes(),
+                                                     self.secret.read_bytes(), cert, key)
+                return (self.cert, None), (self.secret, None), *tls_info
+            self.enterContext(patch.object(tls.share, '_load', load))
         for value in ('0', '8443', '8444,8443', '8444,8444', '65536', '1023', '08444', '8444,',
                       ',8444', '8444, 8445', '8444,8445,8446', 'https://other.invalid:8445'):
             self.refused(self.settings, CHECK_PORTS=value)

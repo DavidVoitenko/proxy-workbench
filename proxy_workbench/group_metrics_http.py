@@ -92,7 +92,10 @@ class _BoardCache:
         self._working_path = None if working_path is None else Path(working_path)
         self._working_from_publication = bool(working_from_publication)
         self._max_age = max_age
-        self._cache_seconds = float(cache_seconds)
+        # Windows lstat can report creation time in st_ctime. An edited
+        # report with its original size and mtime can then have the same
+        # signature. Revalidate the manifest on every publication read.
+        self._cache_seconds = 0.0 if self._working_from_publication and os.name == 'nt' else float(cache_seconds)
         self._clock = clock
         self._monotonic = monotonic
         self._lock = threading.Lock()

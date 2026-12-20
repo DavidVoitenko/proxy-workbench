@@ -3,6 +3,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
 import io
 import json
+import os
 import stat
 from unittest.mock import patch
 
@@ -85,7 +86,7 @@ class RegionRedirectHistory(fixtures.BaseCase):
         self.assertIn('step 2 added', text)
         output = self.tmp / 'comparison.json'
         self.cli([files[0], files[-1]], '--output', str(output), expected=0)
-        self.assertEqual(stat.S_IMODE(output.stat().st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE(output.stat().st_mode), 0o666 if os.name == 'nt' else 0o600)
         self.assertFalse(json.loads(output.read_text())['review_required'])
         self.assertEqual(self.cli(files, '--output', str(output), expected=2), 'output_exists')
 

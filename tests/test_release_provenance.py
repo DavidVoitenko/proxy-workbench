@@ -20,7 +20,17 @@ class ProvenanceTests(unittest.TestCase):
                                    re.findall(r'^(?: +)(?:subject-path|files): \|\n((?: {12}dist/.+\n?)+)', job, re.M)]
                 self.assertEqual(subjects, files)
                 self.assertTrue(any('sha256' in s or 'SHA256SUMS' in s for s in subjects))
-        self.assertIn('run: python packaging/run_tests.py', jobs['source-archive'])
+        # No source upload or tag creation until all disjoint workers passed.
+        tests = jobs['release-tests']
+        self.assertIn('    needs: release-tests\n', jobs['source-archive'])
+        self.assertNotIn('    if:', jobs['source-archive'].split('    steps:', 1)[0])
+        self.assertIn('shard: [0, 1, 2, 3, 4, 5]', tests)
+        self.assertIn('run: python packaging/run_tests.py --shard-index ${{ matrix.shard }} '
+                      '--shard-count 6 --workers 2', tests)
+        self.assertIn('contents: read', tests)
+        self.assertIn('persist-credentials: false', tests)
+        self.assertNotIn('continue-on-error', tests)
+        self.assertNotIn('secrets.', tests)
 
     def test_container_promotes_a_checked_immutable_digest(self):
         job = RELEASE.split('\n  container-index:\n', 1)[1]

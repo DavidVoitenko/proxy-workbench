@@ -1,5 +1,6 @@
 """Exercise private checks from the authenticated browser API without a public connection."""
 import json
+import os
 from pathlib import Path
 import tempfile
 import time
@@ -174,6 +175,10 @@ class AccountFlow(unittest.TestCase):
             clean('\n'.join(conn.iterdump()).encode())
         self.assertIn('POST', log.getvalue())
         clean(log.getvalue().encode())
+        if os.name == 'nt':
+            # SQLite and the vault hold mandatory byte-range locks on Windows.
+            # The live stores have been checked above. Inspect the closed files.
+            self.server.app.close()
         for path in self.home.rglob('*'):
             if path.is_file():
                 raw = path.read_bytes()

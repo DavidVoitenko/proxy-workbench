@@ -1,5 +1,6 @@
 """Read the last two sealed site checkpoints through the CLI with synthetic evidence."""
 import json
+import os
 import time
 import unittest
 from unittest.mock import patch
@@ -26,7 +27,17 @@ class CompareCheckpoints(unittest.TestCase):
             argv += ['--previous', previous]
 
         def files():
-            return {p: (p.stat().st_mtime_ns, p.read_bytes()) for p in self.home.iterdir()}
+            def content(path):
+                try:
+                    return path.read_bytes()
+                except PermissionError:
+                    # Windows locks the first byte against reads too. The
+                    # enclosing test checks its bytes again after releasing it.
+                    if os.name != 'nt' or path != self.path.with_suffix('.lock'):
+                        raise
+                    return None
+
+            return {p: (p.stat().st_mtime_ns, content(p)) for p in self.home.iterdir()}
 
         original = files()
         self.lookup.reset_mock()
@@ -139,8 +150,12 @@ class CompareCheckpoints(unittest.TestCase):
                       ('--select', 'hidden-token'), ('--confirm-credentials',), ('--require', 'exit'), ('--resume',)):
             self.assertEqual(self.compare(2, *flags)['error'], 'invalid_arguments')
         self.assertEqual(self.compare(3, previous='skipped')['counts']['site'], dict(unknown=1))
-        with maintenance.exclusive_lock(self.path.with_suffix('.lock')):
+        lock = self.path.with_suffix('.lock')
+        with maintenance.exclusive_lock(lock) as stream:
+            stream.seek(0)
+            original_lock = stream.read()
             self.assertEqual(self.compare(2)['error'], 'checkpoint_busy')
+        self.assertEqual(lock.read_bytes(), original_lock)
         with patch.object(time, 'time', return_value=now + 3541):
             self.assertEqual(self.compare(2, previous='skipped')['error'], 'checkpoint_expired')
         self.routes.return_value = ('changed',)

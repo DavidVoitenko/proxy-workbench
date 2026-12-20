@@ -36,6 +36,10 @@
 предыдущей попытки того же запуска. Если новый коммит отменил предыдущий
 запуск, проверяйте новый коммит.
 
+## Проверка выпуска
+
+Перед созданием архива [сборка выпуска](../.github/workflows/release.yml) запускает весь набор на Linux с Python 3.12. Шесть заданий выполняют по две части в независимых процессах. У заданий тестирования есть только доступ на чтение кода. Сборка исходников и публикация ждут успеха всех шести заданий. Отдельная матрица CI по-прежнему проверяет три версии Python на трёх ОС.
+
 ## Операции Desktop в Chrome
 
 В исходниках после 3.2.0 задача `accessibility` запускает отдельную группу
@@ -219,7 +223,7 @@ PATH и подпись издателя нужно проверять отдел
 [Windows x64 и Windows 11 ARM64](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
 Оба задания повторно сверяют манифест. Скрипт
 [verify_windows_runtime.py](../packaging/verify_windows_runtime.py) сверяет
-архитектуру компьютера и [доступность x64](https://learn.microsoft.com/en-us/windows/win32/api/wow64apiset/nf-wow64apiset-iswow64guestmachinesupported),
+архитектуру компьютера и [доступность x64](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getmachinetypeattributes),
 запускает Desktop и CLI, проверяет повторный запуск и путь с кириллицей
 и иероглифами. На ARM64 ожидается Desktop x64 под эмуляцией и выбор
 ядра ARM64. Нативного установщика Desktop ARM64 в этом задании нет.

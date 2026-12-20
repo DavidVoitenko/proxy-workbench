@@ -19,6 +19,16 @@ from tests.test_corporate_chain import make_cert
 from tests.test_dev_clients_132 import Receiver
 
 
+def scoped_command(args, env):
+    """Use only the current command's CA file with the Windows TLS backend."""
+    if os.name == 'nt':
+        if args[0] == 'curl' and 'SSL_CERT_FILE' in env:
+            return [*args[:2], '--cacert', env['SSL_CERT_FILE'], *args[2:]]
+        if args[0] == 'git' and 'GIT_SSL_CAINFO' in env:
+            return ['git', '-c', 'http.schannelUseSSLCAInfo=true', *args[1:]]
+    return args
+
+
 class _HTTPSReceiver(Receiver):
     def do_GET(self):
         if (self.path not in ('/check', '/repo.git/info/refs?service=git-upload-pack',
@@ -93,7 +103,8 @@ class CorporateBundleTools(unittest.TestCase):
                     self.server.socket.context.load_cert_chain(*identity)
                     env[name] = self.settings[name]
                 self.server.paths.clear()
-                response = subprocess.run(args, cwd=self.bundle, env=env, stdin=subprocess.DEVNULL,
+                response = subprocess.run(scoped_command(args, env), cwd=self.bundle, env=env,
+                                          stdin=subprocess.DEVNULL,
                                           capture_output=True, timeout=20)
                 output = response.stdout + response.stderr
                 self.assertEqual(self.server.unexpected, [])

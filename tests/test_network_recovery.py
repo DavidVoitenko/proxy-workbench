@@ -195,10 +195,10 @@ class NetworkRecoveryTests(unittest.TestCase):
                 for sock in stub._sockets:
                     self.assertEqual(sock.fileno(), -1)
                 with self.assertRaises(ConnectionRefusedError):
-                    socket.create_connection((lab.HOST, stub.port), timeout=1).close()
+                    socket.create_connection((lab.HOST, stub.port), timeout=5).close()
             for port in captured_lab_ports:
                 with self.assertRaises(ConnectionRefusedError):
-                    socket.create_connection((lab.HOST, port), timeout=1).close()
+                    socket.create_connection((lab.HOST, port), timeout=5).close()
 
         # The budget-only test above includes time spent opening sockets.
         # Here both listeners must be open before the clock expires, even

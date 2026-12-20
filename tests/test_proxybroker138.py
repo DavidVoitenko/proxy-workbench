@@ -45,7 +45,7 @@ class BrokerTests(unittest.TestCase):
         else:
             self.assertEqual(proc.stderr, b'')
         self.assertNotIn(b'PRIVATE', proc.stdout + proc.stderr)
-        return proc.stdout.decode()
+        return proc.stdout.decode().replace('\r\n', '\n')
 
     def test_find_and_grab_use_the_same_verified_subset_and_queue_marker(self):
         async def collect():

@@ -292,7 +292,7 @@ class Compare(unittest.TestCase):
         code, stdout, stderr = self.run_main('--before', files[0], '--after', files[1], '--match', '1:1',
                                              '--same-profiles', '--html', str(page), '--output', str(out))
         self.assertEqual((code, stdout, stderr), (0, '', ''))
-        self.assertEqual(oct(page.stat().st_mode & 0o777), '0o600')
+        self.assertEqual(oct(page.stat().st_mode & 0o777), '0o666' if os.name == 'nt' else '0o600')
         body = page.read_text(encoding='utf-8') + out.read_text(encoding='utf-8')
         for secret in (*SECRETS, str(self.home)):
             self.assertNotIn(secret, body)

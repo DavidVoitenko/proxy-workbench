@@ -36,13 +36,13 @@ def prepare(env):
                 raise SystemExit('Unsupported character in macOS signing configuration.')
             return '"' + str(value) + '"'
 
-        key = quote(keychain)
+        key = quote(keychain.as_posix())
         unlock = quote(env['MACOS_KEYCHAIN_PASSWORD'])
         secret = quote(env['MACOS_CERTIFICATE_PASSWORD'])
         for command in (
                 f'create-keychain -p {unlock} {key}',
                 f'unlock-keychain -p {unlock} {key}',
-                f'import {quote(cert)} -k {key} -f pkcs12 -P {secret} -T /usr/bin/codesign',
+                f'import {quote(cert.as_posix())} -k {key} -f pkcs12 -P {secret} -T /usr/bin/codesign',
                 f'set-key-partition-list -S apple-tool:,apple: -s -k {unlock} {key}'):
             done = subprocess.run(['security', '-iq'], input=command + '\n', text=True,
                                   env=clean, capture_output=True, timeout=30)

@@ -15,7 +15,7 @@ class CanonicalUpload(unittest.TestCase):
 
     def test_only_unchanged_canonical_parts_skip_the_second_parse(self):
         case = self.upload
-        case.two.write_text(cli.SECOND + '\n')
+        case.two.write_bytes((cli.SECOND + '\n').encode())
         submit = case.review()
         first, second = case.one.read_bytes(), case.two.read_bytes()
         with patch.object(stage_inputs, '_content', wraps=stage_inputs._content) as parse:
@@ -27,7 +27,7 @@ class CanonicalUpload(unittest.TestCase):
 
     def test_changed_canonical_part_is_never_sent(self):
         case = self.upload
-        case.two.write_text(cli.SECOND + '\n')
+        case.two.write_bytes((cli.SECOND + '\n').encode())
         submit = case.review()
         post = stage_inputs._post
 
@@ -36,7 +36,7 @@ class CanonicalUpload(unittest.TestCase):
             reply = await post(client, url, body, token)
             if token:
                 stamp = case.two.stat()
-                case.two.write_text(cli.FIRST + '\n')
+                case.two.write_bytes((cli.FIRST + '\n').encode())
                 os.utime(case.two, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
             return reply
 

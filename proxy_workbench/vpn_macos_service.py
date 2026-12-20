@@ -25,7 +25,7 @@ IPV6_PROFILE = {
 
 def _launchd():
     """Only the fixed, separately signed helper can run. No startup or keepalive."""
-    program = str(BASE / "vpn-helper")
+    program = (BASE / "vpn-helper").as_posix()
     return plistlib.dumps(
         {
             "Label": LABEL,
@@ -33,7 +33,7 @@ def _launchd():
             "ProgramArguments": [program, "macos-service"],
             "UserName": "root",
             "GroupName": "wheel",
-            "WorkingDirectory": str(BASE),
+            "WorkingDirectory": BASE.as_posix(),
             "Umask": 0o077,
             "RunAtLoad": False,
             "KeepAlive": False,

@@ -370,7 +370,7 @@ Pass `--serve-port PORT` (`0` for an automatic port, or `1024..65535`) to serve 
 
 - Only `GET` and `HEAD` for `/group-dashboard.json`, `/widgets.json`, `/widgets/<pseudonym>.json`, and `/shields/<pseudonym>.json` are served. Every other route, query string, path traversal, `Origin` header, CORS preflight, `PUT`/`POST`, or `HTTP/0.9` request is refused, and `Host` must match `127.0.0.1:<port>` exactly.
 - Requests log nothing, run no outbound connections or proxy probes, and return only pseudonymous counts, budget summaries, states, and timestamps (never paths, addresses, group names, internal IDs, or error details).
-- Snapshots and working counts are cached for at most a second and re-read whenever a source file changes or an age/window limit expires. A damaged or missing snapshot or expired reading never reuses an earlier success (`503` with `check failed` badges for damaged snapshots, and `503` with an empty body on `/widgets.json` and `/widgets/<pseudonym>.json`).
+- Snapshots and working counts are cached for at most a second and re-read whenever a source file changes or an age/window limit expires. On Windows, Workbench rechecks the publication manifest on every request because a file can change without a new timestamp. A damaged or missing snapshot or expired reading never reuses an earlier success (`503` with `check failed` badges for damaged snapshots, and `503` with an empty body on `/widgets.json` and `/widgets/<pseudonym>.json`).
 - Static output flags (`--format`, `--write`, `--keep`, `--badges`, `--history`) cannot be combined with `--serve-port` and write nothing in this mode.
 
 #### Compact widget JSON (opt-in routes)

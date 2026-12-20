@@ -37,6 +37,11 @@ class DirectBrowser(unittest.TestCase):
         return report
 
     def test_no_fallback_or_code_from_export(self):
+        # Windows checks OS support before searching the installed package.
+        # An empty POSIX prefix list alone cannot model a missing Windows client.
+        if os.name == 'nt':
+            from proxy_workbench import vpn_core_windows
+            self.enterContext(patch.object(vpn_core_windows, 'supported', return_value=False))
         with patch.object(stdio.subprocess, 'Popen') as launch, patch.object(stdio, '_PREFIXES', ()):
             self.assertEqual(self.probe()['error'], 'mcp_unavailable')
             self.assertEqual(self.probe('/prohibited')['error'], 'robots_refused')
