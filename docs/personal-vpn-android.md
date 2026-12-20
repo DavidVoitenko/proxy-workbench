@@ -41,13 +41,14 @@ untested. See the
    Never import real credentials into a disposable test build.
 3. **Export and verify from Desktop (or CLI).** In
    [Desktop](personal-nodes.md#send-approved-rows-to-workbench-vpn-for-android),
-   run a node check, choose **Android pool**, enter the passed Trojan row
-   numbers in import order (for example, `2,1`), and keep
-   **Encrypt the Android pool (pool.pwb)** selected. Review ownership,
-   credential export and broader device scope, then let Workbench recheck
-   the rows and download `pool.pwb` (or use the
-   [encrypted CLI export](#export-an-encrypted-pool)). Omit encryption only
-   if you intentionally need [plaintext TXT](#export-a-plain-text-pool).
+   run a node check, choose **Android pool** and enter the passed Trojan row
+   numbers in import order (for example, `2,1`). **Encrypt the Android pool
+   (pool.pwb)** is enabled by default. Confirm ownership, credential export,
+   saving the encrypted file and broader device scope, enter a passphrase
+   twice, then recheck and download `pool.pwb`. In the CLI, pass
+   `--encrypt-android-pool` ([encrypted CLI export](#export-an-encrypted-pool)).
+   [Plaintext TXT](#export-a-plain-text-pool) is available in Desktop after
+   explicitly turning the checkbox off.
 4. **Transfer privately.** Copy only `pool.pwb` to the phone over a
    private local channel. Keep the 16–128 character transfer passphrase
    separate from the file and server passwords. After import, the phone
@@ -90,13 +91,13 @@ Use only [private servers and HTTPS test targets you operate](personal-nodes.md)
 The desktop check uses the [pinned desktop Mihomo](vpn-distribution.md);
 the phone runs its own embedded core and stores the imported pool locally.
 
-For a password-protected transfer, select
-**Encrypt the Android pool (pool.pwb)** in
-[Desktop](personal-nodes.md#send-approved-rows-to-workbench-vpn-for-android)
-or pass `--encrypt-android-pool` to the
-[CLI export](#export-an-encrypted-pool). Without that option, both paths
-produce [plaintext TXT](#export-a-plain-text-pool). Use dedicated
-credentials and a private local transfer.
+In [Desktop](personal-nodes.md#send-approved-rows-to-workbench-vpn-for-android),
+**Encrypt the Android pool (pool.pwb)** is enabled by default;
+[plaintext TXT](#export-a-plain-text-pool) is available after explicitly
+turning it off. The [CLI export](#export-an-encrypted-pool) requires
+`--encrypt-android-pool` for `pool.pwb`; without it, the CLI saves
+[plaintext TXT](#export-a-plain-text-pool). Use dedicated credentials and
+a private local transfer.
 
 For [a mix of files and subscriptions](personal-nodes.md#export-a-checked-mix-of-files-and-subscriptions-in-desktop)
 you can check up to eight HTTPS services that you control. Keep their order
@@ -141,11 +142,11 @@ the preview.
 
 ### Export a plain text pool
 
-**The TXT contains readable server passwords.** For compatibility, omit
-`--encrypt-android-pool` from both CLI commands. In the Desktop
-**Android pool** view, leave encryption unchecked only if you intend to
-export plaintext, then choose **Review Android pool**, confirm the three
-prompts and choose **Recheck and download pool.txt**.
+**The TXT contains readable server passwords.** In the Desktop
+**Android pool** view, explicitly turn off **Encrypt the Android pool
+(pool.pwb)**, then choose **Review Android pool**, confirm the three
+prompts and choose **Recheck and download pool.txt**. In the CLI, omit
+`--encrypt-android-pool` from both commands.
 
 The CLI saves `$OUTPUT/pool.txt` only if all selected rows pass again.
 Each line contains one `trojan://PASSWORD@IPV4:PORT?sni=DNS_NAME` entry

@@ -202,6 +202,7 @@ class Loopback(unittest.TestCase):
             approve('Fetch list for review')
             approve('Fetch again and check nodes')
             button('Android pool').click(timeout=15000)
+            area.get_by_label('Encrypt the Android pool').uncheck()
             rows = area.get_by_label('Trojan row numbers in import order')
             expect(rows).to_have_value('')
             rows.fill('2')

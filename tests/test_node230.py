@@ -206,6 +206,7 @@ class Exports(unittest.TestCase):
         area.get_by_label('I manage these').check()
         button('Check all nodes').click()
         button('Android pool').click()
+        area.get_by_label('Encrypt the Android pool').uncheck()
         area.get_by_label('Trojan row numbers in import order').fill('3,1')
         button('Review Android pool').click()
         area.get_by_label('I manage these').check()

@@ -11,7 +11,7 @@ The format follows Keep a Changelog and semantic versioning.
 ## Workbench VPN для Android
 
 - Подключайте телефон к своим серверам Trojan/TLS. Workbench VPN поддерживает Android 10 и новее на ARM64. Серверы в комплект не входят.
-- Переносите серверы из Desktop в зашифрованном файле. Перед подключением можно проверить DNS и выбрать сервер с ответом.
+- Desktop по умолчанию шифрует файл со списком серверов. Перед подключением можно проверить DNS и выбрать сервер с ответом.
 - В Windows при смене сети локальный шлюз сохраняет порт. Приложениям не нужно заново задавать адрес прокси.
 
 [Как подключиться](https://davidvoitenko.github.io/proxy-workbench/vpn-preview.ru.html#личный-пул-для-android) · [Android setup](https://davidvoitenko.github.io/proxy-workbench/personal-vpn-android.html)
@@ -37,7 +37,7 @@ The Android APK is signed. The Mac and Windows builds have no publisher signatur
 ## Workbench VPN for Android
 
 - Connect to your own Trojan/TLS servers on Android 10+ ARM64. No servers are included.
-- Transfer an encrypted server list from Desktop. Check DNS before connecting to pick a responding server.
+- Desktop encrypts the server list by default. Check DNS before connecting to pick a responding server.
 - On Windows, switching networks keeps the local gateway port, so apps keep their proxy settings.
 
 Tested on virtual Android 13. Physical phones and cellular service still need testing.
