@@ -109,7 +109,7 @@ class RunnerShardingTests(unittest.TestCase):
                 runner.shard_suite(self.fixture_suite(), index, 3))})
 
     def test_workers_cover_exactly_the_parent_shard_and_propagate_failures(self):
-        for count, workers in [(1, 8), (3, 4)]:
+        for count, workers in [(1, 8), (3, 3), (3, 4)]:
             parts = [runner.worker_shards(i, count, workers) for i in range(count)]
             self.assertEqual(sorted(sum(parts, [])), [(i, count * workers) for i in range(count * workers)])
             for index, group in enumerate(parts):

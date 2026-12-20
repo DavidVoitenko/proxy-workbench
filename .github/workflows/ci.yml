@@ -122,7 +122,10 @@ jobs:
           HTTP_PROXY: ""
           HTTPS_PROXY: ""
           NO_PROXY: "127.0.0.1,localhost"
-        run: python packaging/run_tests.py --shard-index ${{ matrix.shard-index }} --shard-count ${{ matrix.shard-count }} --workers ${{ runner.os == 'Windows' && 4 || 8 }}
+        # Leave room for loopback servers and CLI children. Four concurrent
+        # Windows worker processes stalled even the proactor wakeup for >1s.
+        # All three shards still run for each Windows Python version.
+        run: python packaging/run_tests.py --shard-index ${{ matrix.shard-index }} --shard-count ${{ matrix.shard-count }} --workers ${{ runner.os == 'Windows' && 3 || 8 }}
 
   client-matrix:
     name: Server × clients / Mihomo and sing-box
