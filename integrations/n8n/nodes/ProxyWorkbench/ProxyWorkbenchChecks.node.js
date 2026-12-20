@@ -165,11 +165,16 @@ async function searchResults(job, id, scope, countries, single, limit) {
 	const { items, as_of, found, missing, reused } = job.matches ?? {};
 	const receivedMs = Date.now();
 	let now = receivedMs / 1000;
-	// API timestamps have sub-millisecond precision. Recheck the clock once
-	// only for the current tick, without allowing future or expired results.
-	if (Number.isFinite(as_of) && as_of > now && as_of < (receivedMs + 1) / 1000) {
-		await new Promise(resolve => setTimeout(resolve, 2));
+	// API timestamps have sub-millisecond precision and Date.now() ticks coarsely
+	// on Windows. Wait once only for a small lead, then strictly recheck all fields.
+	if (Number.isFinite(as_of) && as_of > now) {
+		const leadMs = as_of * 1000 - receivedMs;
+		if (leadMs > 32) throw new CheckError('invalid_response');
+		await new Promise(resolve => setTimeout(resolve, Math.ceil(leadMs) + 17));
 		now = Date.now() / 1000;
+		// If the snapshot initially appeared to come from the future,
+		// require the local clock to have advanced past it.
+		if (now <= as_of) throw new CheckError('invalid_response');
 	}
 	if (!count(filters.want) || filters.want < 1 || filters.want > 1000 ||
 			!Array.isArray(items) || found !== items.length || !count(missing) || found + missing !== filters.want ||
