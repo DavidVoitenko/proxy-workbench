@@ -77,9 +77,15 @@ class Recovery(unittest.TestCase):
             c.fetch(c.session(first[0], second[1]))
         c.fetch(c.session(*first))
         self.assertEqual(c.dials[-1][0], 'wwan1')
-        for _ in range(12):
+        # Close each completed tunnel before the next connection. The test
+        # must hit the byte ceiling, not the four-client admission limit.
+        for _ in range(24):
             try:
-                c.fetch(c.session(*first))
+                client = c.session(*first)
+                try:
+                    c.fetch(client)
+                finally:
+                    client.close()
             except (OSError, HTTPException):
                 break
         self.assertEqual(c.stopped(1, 'traffic_limit', first[0]), 16384)

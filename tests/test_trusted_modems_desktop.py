@@ -118,7 +118,7 @@ class DesktopModems(unittest.TestCase):
 
     def test_binding_profile_and_sim_failure_are_local(self):
         self.launch()
-        self.case.devices[1]['SimIdentifier'] = 'bad'
+        self.case.devices[1]['SimIdentifier'] = 'invalid-sim-marker'
         self.send('start', **self.selection())
         self.assertEqual(self.wait('stopped', 'ready')[0]['reason'], 'noSim')
         self.case.devices[2]['Apn'] = 'new.invalid'

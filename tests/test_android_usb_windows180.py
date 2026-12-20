@@ -199,6 +199,11 @@ class _Flow:
             self.data.mkdir(mode=0o700)
             self.model = _Model(self)
         self.launch()
+        # This fixture starts a fresh Python interpreter before it reaches
+        # the simulated phone. Leave room for cold imports on shared CI CPUs
+        # without changing the pairing or cancellation deadlines.
+        self.phone.listener.settimeout(20)
+        self.server.client.timeout = 25
         self.cli_run = self.phone.run_cli
         self.grant = self.data / approvals._NAME
         self.adb = self.home / 'adb.exe'

@@ -98,7 +98,10 @@ class CompareCheckpoints(unittest.TestCase):
         self.save('morning', now - 60, *((6, 'passed', key) for key in
                   ['address', 'path', 'unverified', 'late', 'reversed', 'ok']))
         self.save('second', now - 30, *([(4, 'blocked')] * 5), (4, 'blocked', 'late'), retry_at=now + 5)
-        paused = self.compare(3)
+        # The comparisons straddle the exact retry boundary even if the CI
+        # host pauses while the synthetic checkpoints are being written.
+        with patch.object(time, 'time', return_value=now):
+            paused = self.compare(3)
         self.assertEqual(paused['retry_at'], now + 5)
         self.assertTrue(all('retry_after' in r['site']['reasons'] for r in paused['rows']))
         with patch.object(time, 'time', return_value=now + 5):

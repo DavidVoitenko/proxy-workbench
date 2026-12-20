@@ -159,9 +159,15 @@ class Watch(unittest.TestCase):
             self.assertEqual(resumed['used_bytes'], used)
             with self.assertRaisesRegex(OSError, '407'):
                 c.fetch(c.session(first[0], second[1]))
-        for _ in range(12):
+        # Close each completed tunnel before the next connection. The test
+        # must hit the byte ceiling, not the four-client admission limit.
+        for _ in range(24):
             try:
-                c.fetch(c.session(*first))
+                client = c.session(*first)
+                try:
+                    c.fetch(client)
+                finally:
+                    client.close()
             except (OSError, HTTPException):
                 break
         self.assertEqual(c.stopped(1, 'traffic_limit', first[0]), 16384)

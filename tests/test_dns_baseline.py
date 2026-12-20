@@ -272,9 +272,10 @@ class DnsBaselineTests(unittest.TestCase):
 
     def test_common_latency_decides_among_eligible_transports_even_when_udp_truncates(self):
         # UDP truncates wide.lab.test, while tcp, dot, doh complete all 4 queries across 2 rounds.
-        # Add real server delay to dot and doh so tcp clearly wins on common_latency.
-        dot = self.serve(delays=[0.05, 0.05, 0.05, 0.05])
-        doh = self.serve(doh=True, delays=[0.08, 0.08, 0.08, 0.08])
+        # Keep the gaps wider than a scheduling slice on busy shared hosts.
+        # All three ranks and the winning criterion are checked below.
+        dot = self.serve(delays=[0.10] * 4)
+        doh = self.serve(doh=True, delays=[0.30] * 4)
         wide = case('wide.lab.test', 'AAAA', RECORDS['wide.lab.test']['AAAA'])
         report = lab.compare_lab(
             self.plain, cases(case(), wide), dot=dot.address, doh=doh.address,
