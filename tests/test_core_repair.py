@@ -65,7 +65,8 @@ class CoreRepair(unittest.TestCase):
     def damage(self, path):
         path.chmod(0o600)
         path.write_bytes(b'X' * path.stat().st_size)
-        path.chmod(0o500)
+        if os.name == 'posix':
+            path.chmod(0o500)
         self.assertEqual(self.cli('--status')['code'], 'binary_mismatch')
 
     def test_repair_after_rollback_uses_only_selected_pin_and_is_idempotent(self):

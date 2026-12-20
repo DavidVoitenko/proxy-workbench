@@ -234,3 +234,136 @@ class WindowsApiTests(unittest.TestCase):
             self.assertFalse(win._private(acl, self.sid, directory=True))
         for path in ('//server/share/data', 'C:/NUL/db', 'C:/data:stream/db', 'C:/data./db', 'C:/../db'):
             self.assertFalse(win._local(PureWindowsPath(path)))
+
+    def _configure_token(self, *, owner_sid='S-1-5-32-544', elevation=1, open_ok=True,
+                         token_handle=99, owner_ok=True, owner_ptr=1234, sid_ok=True, elevation_ok=True):
+        def open_token(process, access, pointer):
+            if open_ok:
+                pointer._obj.value = token_handle
+            return open_ok
+
+        def token_info(token, info_class, buffer, length, size):
+            if info_class == 4:
+                if not owner_ok:
+                    return False
+                w.LPVOID.from_buffer(buffer).value = owner_ptr
+                return True
+            if info_class == 20:
+                if not elevation_ok:
+                    return False
+                buffer._obj.value = elevation
+                return True
+            return False
+
+        def sid_to_string(ptr, out):
+            if not sid_ok:
+                return False
+            out._obj.value = owner_sid
+            return True
+
+        self.security.OpenProcessToken.side_effect = open_token
+        self.security.GetTokenInformation.side_effect = token_info
+        self.security.ConvertSidToStringSidW.side_effect = sid_to_string
+
+    def test_elevated_admin_auxiliary_matcher_is_exact(self):
+        exact = f'O:BAD:(A;;FA;;;{self.sid})'
+        self.assertTrue(win._elevated_admin_auxiliary(
+            exact, self.sid, directory=False, auxiliary=True, staged=False))
+        for kwargs in (
+            dict(directory=False, auxiliary=False, staged=False),
+            dict(directory=True, auxiliary=True, staged=False),
+            dict(directory=False, auxiliary=True, staged=True),
+        ):
+            self.assertFalse(win._elevated_admin_auxiliary(exact, self.sid, **kwargs))
+        for sid in ('', None):
+            self.assertFalse(win._elevated_admin_auxiliary(
+                exact, sid, directory=False, auxiliary=True, staged=False))
+        for acl in (
+            exact + '(A;;FR;;;WD)',
+            exact + '(A;;FA;;;SY)',
+            exact + '(A;;FA;;;BA)',
+            exact.replace('D:', 'D:P'),
+            exact.replace('D:', 'D:AI'),
+            exact.replace('D:', 'D:PAI'),
+            exact.replace('(A;;FA;;;', '(A;ID;FA;;;'),
+            exact.replace('(A;;FA;;;', '(A;;FR;;;'),
+            exact.replace('O:BA', 'O:SY'),
+            exact.replace('O:BA', f'O:{self.sid}'),
+            'O:BAD:(A;;FA;;;BA)',
+            'O:BAD:(A;;FA;;;S-1-5-21-1-2-3-9999)',
+            '',
+            None,
+        ):
+            self.assertFalse(win._elevated_admin_auxiliary(
+                acl, self.sid, directory=False, auxiliary=True, staged=False))
+
+    def test_elevated_admin_token_checks_owner_elevation_and_fails_closed(self):
+        self._configure_token()
+        self.assertTrue(win._elevated_admin_token(self.kernel, self.security))
+        self.kernel.LocalFree.assert_called_once()
+        self.kernel.CloseHandle.assert_called_once()
+        self.assertEqual(self.kernel.CloseHandle.call_args.args[0].value, 99)
+
+        cases = (
+            dict(owner_sid='S-1-5-32-545'),
+            dict(owner_sid=self.sid),
+            dict(elevation=0),
+            dict(elevation=2),
+            dict(open_ok=False),
+            dict(token_handle=0),
+            dict(token_handle=self.invalid),
+            dict(owner_ok=False),
+            dict(owner_ptr=0),
+            dict(sid_ok=False),
+            dict(elevation_ok=False),
+        )
+        for index, options in enumerate(cases):
+            with self.subTest(case=index, options=options):
+                self.kernel.reset_mock()
+                self.security.reset_mock()
+                self._configure_token(**options)
+                self.assertFalse(win._elevated_admin_token(self.kernel, self.security))
+                if options.get('open_ok', True) and options.get('token_handle', 99) not in (0, self.invalid):
+                    self.kernel.CloseHandle.assert_called_once()
+                else:
+                    self.kernel.CloseHandle.assert_not_called()
+
+        self.kernel.reset_mock()
+        self.security.reset_mock()
+        self._configure_token()
+        self.security.GetTokenInformation.side_effect = OSError('token error')
+        self.assertFalse(win._elevated_admin_token(self.kernel, self.security))
+        self.kernel.CloseHandle.assert_called_once()
+
+    def test_elevated_admin_auxiliary_sqlite_open_scope(self):
+        admin_acl = f'O:BAD:(A;;FA;;;{self.sid})'
+        self._configure_token(owner_sid='S-1-5-32-544', elevation=1)
+        self.kernel.CreateFileW.side_effect = [1, 2, 3, 4, self.invalid, self.invalid]
+        self.acl.side_effect = [self.directory, self.file, admin_acl]
+        with self.hold():
+            pass
+        self.security.OpenProcessToken.assert_called_once()
+
+        for case, token_opts, acls in (
+            ('not_elevated', dict(elevation=0), [self.directory, self.file, admin_acl]),
+            ('wrong_token_owner', dict(owner_sid=self.sid), [self.directory, self.file, admin_acl]),
+            ('extra_ace_on_journal', dict(), [self.directory, self.file, admin_acl + '(A;;FR;;;WD)']),
+            ('main_file', dict(), [self.directory, admin_acl]),
+            ('directory', dict(), [admin_acl]),
+        ):
+            with self.subTest(case=case):
+                self.security.OpenProcessToken.reset_mock()
+                self._configure_token(**token_opts)
+                self.kernel.CreateFileW.side_effect = [1, 2, 3, 4, self.invalid, self.invalid]
+                self.acl.side_effect = acls
+                with self.assertRaisesRegex(VpnError, '^unsafe_permissions$'), self.hold():
+                    self.fail()
+                if case in ('extra_ace_on_journal', 'main_file', 'directory'):
+                    self.security.OpenProcessToken.assert_not_called()
+
+        self.security.OpenProcessToken.reset_mock()
+        self._configure_token()
+        self.acl.side_effect = [admin_acl]
+        with self.assertRaisesRegex(VpnError, '^unsafe_permissions$'):
+            win._Windows(self.path)._inspect(w.HANDLE(4), directory=False, private=True, staged=True)
+        self.security.OpenProcessToken.assert_not_called()

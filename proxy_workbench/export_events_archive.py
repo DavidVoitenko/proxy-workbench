@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import stat
 import subprocess
+import sys
 import tempfile
 
 
@@ -142,7 +143,7 @@ def _receiver(args, target, collection):
     if os.name == 'nt':
         from .export_events_live_windows import check_local
 
-        check_local(args.publish_local)
+        check_local(args.publish_local, offline=True)
     repo = local_path(args.publish_local)
     if (any(':' in part or '\\' in part for part in repo.parts[1:])
             or repo.name.casefold() == '.git' or repo == target or repo in target.parents
@@ -193,10 +194,23 @@ def _commit_files(repo, files, old, published_at, message, *, bare=False):
     return _git(repo, git_dir, 'commit-tree', tree, *parent, '-m', message, published_at=published_at)
 
 
+def _mkdir_private(path):
+    if os.name == 'nt' and sys.version_info < (3, 13):
+        from .offline_kit import _mkdir_private as create_private
+        from .vpn_exits import VpnError
+
+        try:
+            create_private(path)
+        except VpnError:
+            raise ValueError from None
+    else:
+        path.mkdir(mode=0o700)
+
+
 def _publish(receiver, files, hashes, published_at):
     repo, receipt, state = receiver
     if 'identity' not in state:
-        repo.mkdir(mode=0o700)
+        _mkdir_private(repo)
         _git(repo, 'init', '--bare', '--quiet', '--template=', '--initial-branch=main')
         state.update(identity=_identity(repo), config=_digest(_read(repo / 'config')))
         if _receiver_tip(repo, state) is not None:
@@ -250,7 +264,7 @@ def update(args, event, protocols):
     else:
         if receipt.is_symlink():
             raise ValueError
-        target.mkdir(mode=0o700)
+        _mkdir_private(target)
         state = dict(collection=collection, identity=_identity(target), files={}, git=None, committed=None)
     hashes = {name: _digest(raw) for name, raw in files.items()}
     changed = hashes != state['files']

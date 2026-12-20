@@ -3,6 +3,7 @@ import ctypes
 import io
 import json
 import os
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -34,7 +35,11 @@ class CpuReport(unittest.TestCase):
     def test_explicit_report_before_install_and_unchanged_ordinary_inventory(self):
         with patch.object(dist, '_avx2', side_effect=AssertionError):
             ordinary = self.read()
-        for signal, label, suggestion in ((True, 'reported', None), (False, 'not_reported', 'compatible'),
+        expected_code = ('private_storage_unavailable'
+                         if os.name == 'nt' and sys.version_info < (3, 13) else 'not_installed')
+        self.assertEqual(ordinary['code'], expected_code)
+        compatible_hint = 'compatible' if expected_code == 'not_installed' else None
+        for signal, label, suggestion in ((True, 'reported', None), (False, 'not_reported', compatible_hint),
                                           (None, 'unknown', None)):
             with self.subTest(signal=signal), patch.object(dist, '_avx2', return_value=signal):
                 result = self.read('--cpu-info')

@@ -33,6 +33,7 @@ import io
 import json
 import os
 from pathlib import Path
+import sys
 
 from . import corporate_bundle, vpn_distribution as dist
 from .branding import PRODUCT_VERSION
@@ -246,6 +247,45 @@ def verify(kit: Path, *, details=False) -> dict:
         return result
 
 
+def _windows_private_storage(path):
+    """Initialize Windows ACL helpers for a local persistent-ACL volume."""
+    from pathlib import PureWindowsPath
+    from .private_storage_windows import _Windows
+
+    return _Windows(PureWindowsPath(path))
+
+
+def _check_private_directory_support(path):
+    """Confirm Windows <3.13 can build an explicit owner-only directory ACL."""
+    if os.name == 'nt' and sys.version_info < (3, 13):
+        windows = _windows_private_storage(path)
+        with windows._attributes(directory=True):
+            pass
+
+
+def _mkdir_private(path):
+    """Create one new private directory, never overwriting an existing path."""
+    if os.name == 'nt' and sys.version_info < (3, 13):
+        import ctypes as c
+        from ctypes import wintypes as w
+        from pathlib import PureWindowsPath
+
+        target = PureWindowsPath(path)
+        windows = _windows_private_storage(target)
+        windows.kernel.CreateDirectoryW.argtypes = [w.LPCWSTR, w.LPVOID]
+        windows.kernel.CreateDirectoryW.restype = w.BOOL
+        with windows._attributes(directory=True) as attributes:
+            if not windows.kernel.CreateDirectoryW(str(target), attributes):
+                error = c.get_last_error()
+                if error == 183:  # ERROR_ALREADY_EXISTS
+                    raise FileExistsError(str(path))
+                raise c.WinError(error) if hasattr(c, 'WinError') else OSError(f'CreateDirectoryW failed ({error})')
+        with ExitStack() as stack:
+            windows.directory(stack, target, create=False, private=True, staged=True)
+        return
+    os.mkdir(path, 0o700)
+
+
 class _Stage:
     """Track only our own directory entries, relative to pinned directories on POSIX."""
 
@@ -265,7 +305,12 @@ class _Stage:
 
     def mkdir(self, path):
         name, fd = self._entry(path)
-        os.mkdir(name, 0o700, dir_fd=fd)
+        if os.name == 'nt' and sys.version_info < (3, 13):
+            if fd is not None:
+                raise VpnError('storage_error')
+            _mkdir_private(name)
+        else:
+            os.mkdir(name, 0o700, dir_fd=fd)
         made = os.stat(name, dir_fd=fd, follow_symlinks=False)
         dist._safe(made, directory=True, private=False)
         self.directories[path] = (made, None)

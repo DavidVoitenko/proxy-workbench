@@ -26,6 +26,16 @@ def local_path(raw):
     return path
 
 
+class _IoResult(c.Union):
+    _fields_ = [('status', c.c_int32), ('pointer', c.c_void_p)]
+
+
+class _IoStatus(c.Structure):
+    """IO_STATUS_BLOCK."""
+    _anonymous_ = ('result',)
+    _fields_ = [('result', _IoResult), ('information', c.c_size_t)]
+
+
 class WindowsManifest:
     def __init__(self, stack, target):
         self.stack = stack
@@ -96,8 +106,15 @@ class WindowsManifest:
                 raise ValueError
 
     def publish(self, raw):
+        leaf = self.target.name
+        if not leaf or leaf in ('.', '..') or ntpath.basename(leaf) != leaf or any(char in leaf for char in '\\/:'):
+            raise ValueError
         stage = self.target.with_name('.owner-har-' + os.urandom(16).hex() + '.tmp')
         set_info = self.kernel.SetFileInformationByHandle
+        ntdll = c.WinDLL('ntdll.dll', winmode=0x800)
+        nt_set_info = ntdll.NtSetInformationFile
+        nt_set_info.argtypes = [w.HANDLE, c.POINTER(_IoStatus), c.c_void_p, w.ULONG, w.ULONG]
+        nt_set_info.restype = c.c_int32
         with self.api._attributes(directory=False) as attributes:
             # GENERIC_READ | GENERIC_WRITE | DELETE, no sharing, CREATE_NEW,
             # OPEN_REPARSE_POINT. Only our private staging handle may be deleted.
@@ -116,15 +133,21 @@ class WindowsManifest:
             stamp, saved = self._snapshot(handle, len(raw))
             if stamp[:3] != made[:3] or saved != raw:
                 raise ValueError
-            target = str(self.target).encode('utf-16-le')
-            rename = _Rename(replace=False, length=len(target))
-            c.resize(rename, c.sizeof(_Rename) + len(target))
+            target = leaf.encode('utf-16-le')
+            size = max(_Rename.name.offset + len(target) + 2, c.sizeof(_Rename))
+            buffer = c.create_string_buffer(size)
+            rename = _Rename.from_buffer(buffer)
+            rename.replace = False
+            rename.root = None
+            rename.length = len(target)
             c.memmove(c.addressof(rename) + _Rename.name.offset, target, len(target))
+            io_status = _IoStatus()
             self.check()
-            # FileRenameInfo with ReplaceIfExists false. Never delete the
-            # published file if interrupted immediately after the rename.
+            # FileRenameInformation with ReplaceIfExists false and a leaf name
+            # renames within the current folder without reopening it. Never
+            # delete the published file if interrupted immediately after rename.
             discard = False
-            if not set_info(handle, 3, c.byref(rename), c.sizeof(rename)):
+            if nt_set_info(handle, c.byref(io_status), c.byref(rename), size, 10) or io_status.status:
                 discard = True
                 raise ValueError
         finally:

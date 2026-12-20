@@ -121,10 +121,10 @@ class LocalRepositoryTests(unittest.TestCase):
 
         self.assertEqual(check().returncode, 0)
         metadata = self.target / 'proxies.json'
-        metadata.write_text(self.git('show', 'HEAD~2:proxies.json') + '\n')
+        metadata.write_text(self.git('show', 'HEAD~2:proxies.json') + '\n', encoding='utf-8', newline='\n')
         self.assertIn(b'outside its time window', check().stderr)
-        metadata.write_text(self.git('show', 'HEAD:proxies.json') + '\n')
-        (self.target / 'all.txt').write_text('http://127.0.0.1:11000\n')
+        metadata.write_text(self.git('show', 'HEAD:proxies.json') + '\n', encoding='utf-8', newline='\n')
+        (self.target / 'all.txt').write_text('http://127.0.0.1:11000\n', encoding='utf-8', newline='\n')
         self.assertIn(b'Unexpected list', check().stderr)
 
     def test_separate_consent_and_no_git_until_approved(self):
