@@ -140,13 +140,18 @@ class JudgeTransportTests(unittest.IsolatedAsyncioTestCase):
                     'elite': echo('11.0.0.5')}[mode[0]]
 
         server, proxy = await self.serve(respond)
+        # On a loaded Windows runner the first proactor callback can take
+        # over a second. This fixture checks two successful responses and
+        # their classification, not the mock server's startup latency.
+        self.assertTrue(server.is_serving())
+        await asyncio.sleep(0)
         async with server:
             for level in ('transparent', 'anonymous', 'elite'):
                 mode[0] = level
-                row = await p.check_proxy(proxy, scan_config(), p.Rate(0), own_ips={OWN_IP})
+                row = await p.check_proxy(proxy, dict(scan_config(), timeout=3), p.Rate(0), own_ips={OWN_IP})
                 self.assertEqual(row['successes'], 2)
                 self.assertEqual(row['anonymity']['level'], level)
-            row = await p.check_proxy(proxy, scan_config(judge=None), p.Rate(0), own_ips={OWN_IP})
+            row = await p.check_proxy(proxy, dict(scan_config(judge=None), timeout=3), p.Rate(0), own_ips={OWN_IP})
             self.assertNotIn('anonymity', row)
 
     async def test_dead_proxy_is_not_judged_and_judge_errors_are_unknown(self):
