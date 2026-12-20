@@ -35,6 +35,12 @@ def _backup(path, stamp, content, digest):
         raise pac.CorporatePACError('pac_backup_failed') from None
 
 
+def _matches(path, stamp, content):
+    return (_stamp(path) == stamp
+            and pac._read_local_bytes(path, 'pac') == content
+            and _stamp(path) == stamp)
+
+
 def _replace(path, stamp, content, checks):
     """Stage in the same private directory. Never truncate the active file."""
     with corporate_bundle._directory(path.parent) as fd:
@@ -52,8 +58,7 @@ def _replace(path, stamp, content, checks):
             if (not os.path.samestat(created[stage], staged.lstat())
                     or pac._read_local_bytes(staged, 'pac') != content
                     or _stamp(staged) != stage_stamp
-                    or any(_stamp(file) != expected for file, expected in checks)
-                    or _stamp(path) != stamp):
+                    or any(not _matches(file, expected, body) for file, expected, body in checks)):
                 raise pac.CorporatePACError('pac_changed')
             os.replace(stage, path.name if fd is not None else path, src_dir_fd=fd, dst_dir_fd=fd)
         except BaseException:
@@ -148,17 +153,20 @@ def _review(args, remote, path, proxy, old_proxy, *, upload=None):
         return dict(report, code='pac_unchanged')
     if confirm is None:
         return dict(report, code='pac_update_preview', update_sha256=token)
+    sources = [(file, expected, raw) for file, expected in checks]
+    backup = saved = None
     try:
         if args.keep_previous:
-            checks.append(_backup(path, stamp, installed, previous[1]))
+            backup, saved = _backup(path, stamp, installed, previous[1])
+            sources.append((backup, saved, installed))
             report['backup_sha256'] = previous[1]
-        _replace(path, stamp, raw, checks)
+        sources.append((path, stamp, installed))
+        _replace(path, stamp, raw, sources)
     except (OSError, RuntimeError, ValueError) as exc:
         code = exc.code if isinstance(exc, pac.CorporatePACError) else 'pac_update_failed'
         if report.pop('backup_sha256', None):
-            backup, saved = checks[-1]
             with suppress(OSError, RuntimeError, ValueError):
-                if _stamp(backup) == saved:
+                if _matches(backup, saved, installed):
                     report['backup_sha256'] = previous[1]
         return dict(report, ok=False, code=code)
     return {**report, 'code': 'pac_updated', 'applied': True}
