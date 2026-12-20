@@ -1,4 +1,5 @@
 """One real private listener and a non-forwarding loopback upstream."""
+import asyncio
 from datetime import date, timedelta
 from pathlib import Path
 import socket
@@ -401,3 +402,87 @@ class ListenerLimits(unittest.TestCase):
         self.desk._db['file'].execute('UPDATE private_provider_limits SET ceiling=0')
         with self.assertRaisesRegex(personal.PersonalError, 'invalid_limits'):
             self.connect()
+
+
+class BusyRejectionShutdown(unittest.TestCase):
+    def test_reject_busy_is_bounded_and_cancelled_immediately_on_shutdown(self):
+        class Pool:
+            def __init__(self):
+                self.stats = dict(connections=0, rejected=0)
+
+        class Transport:
+            def __init__(self):
+                self.aborted = False
+
+            def abort(self):
+                self.aborted = True
+
+        class Writer:
+            def __init__(self):
+                self.transport = Transport()
+                self.written = bytearray()
+                self.eof = asyncio.Event()
+                self.closing = False
+
+            def is_closing(self):
+                return self.closing
+
+            def write(self, data):
+                self.written.extend(data)
+
+            async def drain(self):
+                await asyncio.sleep(0)
+
+            def can_write_eof(self):
+                return True
+
+            def write_eof(self):
+                self.eof.set()
+
+            def close(self):
+                self.closing = True
+
+            async def wait_closed(self):
+                return None
+
+        class Reader:
+            def __init__(self):
+                self.started = asyncio.Event()
+                self.never = asyncio.Event()
+
+            async def read(self, size):
+                self.started.set()
+                await self.never.wait()
+                return b''
+
+        async def scenario():
+            gw = personal_gateway.gateway.Gateway(Pool(), max_clients=1, idle_timeout=1.0, drain_timeout=0.5)
+            release = asyncio.Event()
+            holder = asyncio.create_task(release.wait())
+            gw.tasks.add(holder)
+            reader, writer = Reader(), Writer()
+            extra_reader, extra_writer = Reader(), Writer()
+            reject_task = asyncio.create_task(gw.handle(reader, writer))
+            await asyncio.wait_for(reader.started.wait(), 1.0)
+            self.assertTrue(bytes(writer.written).startswith(b'HTTP/1.1 503 Service Unavailable\r\n'))
+            self.assertTrue(writer.eof.is_set())
+            self.assertEqual(gw._rejecting, {reject_task})
+            self.assertEqual(gw.tasks, {holder})
+            await gw.handle(extra_reader, extra_writer)
+            self.assertTrue(extra_writer.transport.aborted)
+            self.assertEqual(bytes(extra_writer.written), b'')
+            self.assertEqual(gw._rejecting, {reject_task})
+            shutdown_task = asyncio.create_task(gw.shutdown(grace=1.0))
+            done, _ = await asyncio.wait({reject_task}, timeout=0.2)
+            self.assertEqual(done, {reject_task})
+            self.assertTrue(reject_task.cancelled())
+            self.assertTrue(writer.transport.aborted)
+            self.assertFalse(gw._rejecting)
+            gw.tasks.discard(holder)
+            release.set()
+            await holder
+            report = await asyncio.wait_for(shutdown_task, 1.0)
+            self.assertEqual(report, dict(drained=1, forced=0, closed_sessions=0))
+            self.assertEqual(gw.pool.stats, dict(connections=2, rejected=2))
+
+        asyncio.run(scenario())

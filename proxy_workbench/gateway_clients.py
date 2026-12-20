@@ -142,10 +142,17 @@ class GatewayClientMixin:
     async def _reject_busy(self, reader, writer):
         # Flush the 503, half-close, then discard a bounded prefix of any
         # unread request so closing on Windows does not emit TCP RST (10054).
+        task = asyncio.current_task()
+        if (self.shutting_down or (task is not None and task.cancelling())
+                or len(self._rejecting) >= self.max_clients):
+            _abort_writer(writer)
+            return
         timeout = min(1.0, self.idle_timeout)
         loop = asyncio.get_running_loop()
         deadline = loop.time() + timeout
         sent = False
+        if task is not None:
+            self._rejecting.add(task)
         try:
             with contextlib.suppress(OSError, RuntimeError, asyncio.TimeoutError):
                 if not writer.is_closing():
@@ -169,11 +176,14 @@ class GatewayClientMixin:
                             break
                         remaining -= len(chunk)
         finally:
-            task = asyncio.current_task()
-            if self.shutting_down or (task is not None and task.cancelling()):
-                _abort_writer(writer)
-            else:
-                await _close_client(writer, timeout)
+            try:
+                if self.shutting_down or (task is not None and task.cancelling()):
+                    _abort_writer(writer)
+                else:
+                    await _close_client(writer, timeout)
+            finally:
+                if task is not None:
+                    self._rejecting.discard(task)
 
     def enter_asset_replay(self):
         """Freeze only an idle listener, atomically on its event loop.

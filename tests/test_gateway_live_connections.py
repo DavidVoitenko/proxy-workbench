@@ -240,6 +240,41 @@ class LiveConnections(unittest.TestCase):
         self.assertEqual(listener.live_connections()[0]['id'], entry['id'])
         self.assertTrue(listener.close_connection(entry['id']))
 
+    def test_early_result_timeout_marks_cancelled_before_cancel(self):
+        listener = self.start()
+        self.tunnel(listener)
+        entry, = listener.live_connections()
+        stalled, release, futures = threading.Event(), threading.Event(), []
+        real_submit = gateway.asyncio.run_coroutine_threadsafe
+
+        def fail(timeout=None):
+            raise TimeoutError
+
+        def cancel():
+            release.set()
+            try:
+                futures[0].result(2)
+            except TimeoutError:
+                pass
+            return False
+
+        def early_timeout(coro, loop):
+            futures.append(real_submit(coro, loop))
+            return SimpleNamespace(result=fail, cancel=cancel)
+
+        listener.loop.call_soon_threadsafe(lambda: (stalled.set(), release.wait(3)))
+        try:
+            self.assertTrue(stalled.wait(1))
+            with patch.object(gateway.asyncio, 'run_coroutine_threadsafe', side_effect=early_timeout):
+                with self.assertRaises(TimeoutError):
+                    listener.close_connection(entry['id'])
+        finally:
+            release.set()
+        self.assertTrue(futures[0].done())
+        self.assertIsInstance(futures[0].exception(0), TimeoutError)
+        self.assertEqual(listener.live_connections()[0]['id'], entry['id'])
+        self.assertTrue(listener.close_connection(entry['id']))
+
     def test_private_exit_hidden_and_provider_slot_reusable(self):
         endpoint = SimpleNamespace(canonical=f'http://provider.invalid:{self.port}', scheme='http', port=self.port)
         listener = personal_gateway.PersonalListener(self.home, endpoint, SimpleNamespace(id='synthetic'),

@@ -23,8 +23,8 @@ def review_current(preview, now=None):
     """Reject expired reviews even when monotonic time paused during sleep."""
     now = time.monotonic() if now is None else now
     wall_age = time.time() - preview.created
-    elapsed = 60 - (preview.deadline - now)
-    return (0 <= elapsed < 60 and 0 <= wall_age < 60 and abs(wall_age - elapsed) < 2
+    elapsed = (now + 60) - preview.deadline
+    return (now < preview.deadline and 0 <= elapsed < 60 and 0 <= wall_age < 60 and abs(wall_age - elapsed) < 2
             and preview.epoch == getattr(preview.runner, '_lan_epoch', 0)
             and 0 <= time.time() - getattr(preview.runner, '_lan_tick', preview.created) < LAN_GAP_SECONDS)
 
