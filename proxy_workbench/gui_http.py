@@ -7,6 +7,9 @@ import hmac
 import json
 import re
 import secrets
+import socket
+import sys
+import time
 
 
 MAX_BODY = 32 * 1024 * 1024
@@ -21,6 +24,26 @@ _GUI_CSP = (
     "img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self'; "
     "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 )
+
+
+def _finish_refusal(connection):
+    """Send FIN before discarding bytes still in Winsock's receive queue."""
+    try:
+        connection.shutdown(socket.SHUT_WR)
+        deadline = time.monotonic() + 0.2
+        budget = 256 * 1024
+        while budget:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return
+            connection.settimeout(remaining)
+            block = connection.recv(min(budget, 16384))
+            if not block:
+                return
+            budget -= len(block)
+    except OSError:
+        # The response is complete and this socket will never be reused.
+        return
 
 
 class BrowserSessionMixin:
@@ -66,11 +89,19 @@ class BrowserSessionMixin:
             body = gzip.compress(payload, 6)
             self.send_header('Content-Encoding', 'gzip')
         self.send_header('Content-Length', str(len(body)))
+        rejecting = code in (400, 413) and getattr(self, 'close_connection', False)
+        if rejecting:
+            self.send_header('Connection', 'close')
         # A tab can close between the request and a background response.
         # Never try to report a read error over the already closed connection.
         try:
             self.end_headers()
             self.wfile.write(body)
+            if rejecting and sys.platform == 'win32' and getattr(self, 'connection', None) is not None:
+                # A close with an unread upload can replace the HTTP refusal
+                # with a TCP reset. Do not delay the reply or parse the body.
+                self.wfile.flush()
+                _finish_refusal(self.connection)
         except ConnectionError:
             self.close_connection = True
 
