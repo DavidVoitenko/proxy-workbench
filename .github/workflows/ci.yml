@@ -26,7 +26,7 @@ jobs:
   local-mock-unit-tests:
     name: Python ${{ matrix.python-version }} / ${{ matrix.os }}${{ matrix.shard-count > 1 && format(' / shard {0}', matrix.shard-index) || '' }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 55
     # Only the matching row exports a nonempty result. Read the runner’s
     # outcome directly so a test writing GITHUB_OUTPUT cannot mark other rows.
     outputs:
@@ -121,7 +121,7 @@ jobs:
           HTTP_PROXY: ""
           HTTPS_PROXY: ""
           NO_PROXY: "127.0.0.1,localhost"
-        run: python packaging/run_tests.py --shard-index ${{ matrix.shard-index }} --shard-count ${{ matrix.shard-count }}
+        run: python packaging/run_tests.py --shard-index ${{ matrix.shard-index }} --shard-count ${{ matrix.shard-count }} --workers ${{ runner.os == 'Windows' && 4 || 8 }}
 
   client-matrix:
     name: Server × clients / Mihomo and sing-box

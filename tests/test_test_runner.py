@@ -108,6 +108,19 @@ class RunnerShardingTests(unittest.TestCase):
             self.assertEqual(shard, {test.id() for test in cases(
                 runner.shard_suite(self.fixture_suite(), index, 3))})
 
+    def test_workers_cover_exactly_the_parent_shard_and_propagate_failures(self):
+        for count, workers in [(1, 8), (3, 4)]:
+            parts = [runner.worker_shards(i, count, workers) for i in range(count)]
+            self.assertEqual(sorted(sum(parts, [])), [(i, count * workers) for i in range(count * workers)])
+            for index, group in enumerate(parts):
+                self.assertTrue(all(i % count == index for i, _ in group))
+        with patch.object(runner.subprocess, 'run', side_effect=[
+                types.SimpleNamespace(returncode=1), types.SimpleNamespace(returncode=0)]) as run:
+            self.assertEqual(runner.main(['--workers', '2']), 1)
+            self.assertEqual(run.call_count, 2)
+            roots = {call.kwargs['env']['TMPDIR'] for call in run.call_args_list}
+            self.assertEqual(len(roots), 2)
+
     def test_invalid_shard_arguments_are_refused(self):
         for index, count in [(-1, 3), (3, 3), (0, 0), (0, -1)]:
             with self.subTest(index=index, count=count), self.assertRaises(ValueError):

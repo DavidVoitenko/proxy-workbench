@@ -4,6 +4,9 @@ from contextlib import ExitStack, contextmanager, nullcontext
 import hashlib
 import os
 import socket
+import subprocess
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
 import sys
 import unittest
 from pathlib import Path
@@ -145,17 +148,53 @@ def shard_suite(suite, shard_index=0, shard_count=1):
     return selected
 
 
+def worker_shards(index, count, workers):
+    # Residues modulo count stay in the original job. No fixture class moves
+    # to another runner, including when a failed GitHub job is retried.
+    return [(index + i * count, count * workers) for i in range(workers)]
+
+
+def run_parallel(index, count, workers):
+    def run_child(shard):
+        part, total = shard
+        with tempfile.TemporaryDirectory() as directory:
+            # On macOS /var is a symlink. Tests that reject links must start
+            # in a real directory, without relaxing the production checks.
+            root = str(Path(directory).resolve())
+            env = dict(os.environ, TEMP=root, TMP=root, TMPDIR=root)
+            command = [sys.executable, '-B', str(Path(__file__).resolve()),
+                       '--shard-index', str(part), '--shard-count', str(total)]
+            with tempfile.TemporaryFile() as output:
+                result = subprocess.run(command, env=env, stdout=output, stderr=subprocess.STDOUT)
+                output.seek(0)
+                log = output.read().decode('utf-8', errors='replace')
+            return part, result.returncode, log
+
+    failed = False
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for part, code, log in pool.map(run_child, worker_shards(index, count, workers)):
+            print(f'Worker shard {part} exited with {code}', flush=True)
+            print(log, flush=True)
+            failed |= code != 0
+    return int(failed)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--desktop-workflows', action='store_true',
                         help='run the required local Chrome workflows only, with no skips')
     parser.add_argument('--shard-index', type=int, default=0, help='zero-indexed shard number')
     parser.add_argument('--shard-count', type=int, default=1, help='number of disjoint shards')
+    parser.add_argument('--workers', type=int, default=1, help='independent Python processes per shard')
     args = parser.parse_args(argv)
+    if not 1 <= args.workers <= 16:
+        parser.error('workers must be between 1 and 16')
     if args.shard_count < 1 or not 0 <= args.shard_index < args.shard_count:
         parser.error('shard-count must be positive and 0 <= shard-index < shard-count')
-    if args.desktop_workflows and args.shard_count != 1:
+    if args.desktop_workflows and (args.shard_count != 1 or args.workers != 1):
         parser.error('the required Desktop workflows run together')
+    if args.workers > 1:
+        return run_parallel(args.shard_index, args.shard_count, args.workers)
     chrome = patch.dict(os.environ, PROXY_WORKBENCH_TEST_CHROME='1') if args.desktop_workflows else nullcontext()
     with chrome, offline_network() as violations:
         suite = (unittest.defaultTestLoader.loadTestsFromNames(DESKTOP_WORKFLOWS) if args.desktop_workflows
