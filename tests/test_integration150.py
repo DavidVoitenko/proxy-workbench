@@ -47,7 +47,11 @@ class IntegratedCommands(unittest.TestCase):
 
     def test_proof_arguments_are_local_to_their_release_action(self):
         _, table = completion._grammar({})
-        self.assertEqual(table['after/verify-release'], ['check', 'save'])
+        self.assertEqual(table['after/verify-release'], ['check', 'inventory', 'save'])
+        inventory = table['flags/verify-release/inventory']
+        self.assertTrue({'--all', '--github', '--metadata', '--json'}.issubset(inventory))
+        self.assertNotIn('--proof', inventory)
+        self.assertIn('--github', self.help_text('verify-release', 'inventory'))
         for action in ('save', 'check'):
             flags = table['flags/verify-release/' + action]
             self.assertTrue({'--commit', '--proof', '--json'}.issubset(flags))

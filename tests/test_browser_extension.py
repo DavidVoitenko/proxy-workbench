@@ -1100,8 +1100,8 @@ class BrowserExtensionPackagingTests(unittest.TestCase):
     def test_deterministic_build_and_verify_roundtrip(self):
         with tempfile.TemporaryDirectory(prefix='pwb-ext-a-') as dir_a, \
                 tempfile.TemporaryDirectory(prefix='pwb-ext-b-') as dir_b:
-            res_a = builder.build_extension('all', out_dir=Path(dir_a), unpack=True)
-            res_b = builder.build_extension('all', out_dir=Path(dir_b))
+            res_a = builder.build_extension('all', out_dir=Path(dir_a).resolve(), unpack=True)
+            res_b = builder.build_extension('all', out_dir=Path(dir_b).resolve())
             self.assertTrue(res_a['ok'])
             self.assertEqual(res_a['version'], branding.PRODUCT_VERSION)
             self.assertEqual(len(res_a['artifacts']), 2)
@@ -1126,7 +1126,7 @@ class BrowserExtensionPackagingTests(unittest.TestCase):
         self.assertEqual(args.target, 'chrome')
 
         with tempfile.TemporaryDirectory(prefix='pwb-ext-cli-') as tmp:
-            out_dir = Path(tmp) / 'out'
+            out_dir = Path(tmp).resolve() / 'out'
             stdout = io.StringIO()
             stderr = io.StringIO()
             rc = builder.main(['build', '--target', 'all', '--out', str(out_dir)], stdout=stdout, stderr=stderr)
@@ -1150,7 +1150,7 @@ class BrowserExtensionPackagingTests(unittest.TestCase):
 
     def test_rejects_excess_permissions_images_and_forbidden_patterns(self):
         with tempfile.TemporaryDirectory(prefix='pwb-ext-sec-') as tmp:
-            root = Path(tmp)
+            root = Path(tmp).resolve()
 
             # Excess manifest permission
             src_perm = _copy_sources(root / 'perm')
@@ -1189,7 +1189,7 @@ class BrowserExtensionPackagingTests(unittest.TestCase):
 
     def test_rejects_tampered_and_unsafe_zip_archives(self):
         with tempfile.TemporaryDirectory(prefix='pwb-ext-zip-') as tmp:
-            root = Path(tmp)
+            root = Path(tmp).resolve()
             evil_zip = root / 'traversal.zip'
             with zipfile.ZipFile(evil_zip, 'w') as zf:
                 zf.writestr('../evil.js', 'console.log(1);')
@@ -1227,7 +1227,7 @@ class BrowserExtensionPackagingTests(unittest.TestCase):
 
     def test_rejects_non_object_firefox_settings_and_page_listeners(self):
         with tempfile.TemporaryDirectory(prefix='pwb-ext-manifest-') as tmp:
-            src = _copy_sources(Path(tmp))
+            src = _copy_sources(Path(tmp).resolve())
             manifest = src / 'firefox' / 'manifest.json'
             original = json.loads(manifest.read_text())
             manifest.write_text(json.dumps({**original, 'browser_specific_settings': ['unexpected']}))
@@ -1247,14 +1247,14 @@ class BrowserExtensionPackagingTests(unittest.TestCase):
             self.skipTest('node runtime is unavailable')
 
         with tempfile.TemporaryDirectory(prefix='pwb-ext-node-') as tmp:
-            out_dir = Path(tmp) / 'dist'
+            out_dir = Path(tmp).resolve() / 'dist'
             built = builder.build_extension('all', out_dir=out_dir, unpack=True)
             unpacked = {item['target']: item['unpacked_dir'] for item in built['artifacts']}
             env = os.environ.copy()
             env['PWB_EXT_ROOT'] = str(builder.DEFAULT_SOURCE_DIR)
             env['PWB_CHROME_UNPACKED'] = unpacked['chrome']
             env['PWB_FIREFOX_UNPACKED'] = unpacked['firefox']
-            echo = builder.build_extension('all', out_dir=Path(tmp) / 'echo', unpack=True,
+            echo = builder.build_extension('all', out_dir=Path(tmp).resolve() / 'echo', unpack=True,
                                            echo_host='ip.example.org')
             for item in echo['artifacts']:
                 archive = Path(item['zip'])

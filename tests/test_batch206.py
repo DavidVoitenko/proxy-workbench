@@ -101,7 +101,7 @@ class Batch(unittest.TestCase):
             contexts.append(ctx)
             return Mock()
 
-        with patch.object(node_port, 'HTTPConnection', side_effect=connect), \
+        with patch.object(node_port, '_ProbeConnection', side_effect=connect), \
                 patch.object(ssl.SSLContext, 'wrap_socket', handshake), \
                 patch.object(node_port, '_context', wraps=node_port._context) as roots:
             for run in (1, 2):

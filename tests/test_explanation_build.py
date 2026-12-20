@@ -17,7 +17,7 @@ from proxy_workbench import desktop, local_explanation
 
 class ExplanationBuildTests(unittest.TestCase):
     def setUp(self):
-        self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.bundle = build.app_bundle(self.home)
         self.frameworks = self.bundle / 'Contents' / 'Frameworks'
         self.tray = self.frameworks / 'tray' / desktop.TRAY_HELPER_NAME
