@@ -4,6 +4,7 @@ import base64
 import hashlib
 import httpx
 import os
+import socket
 import ssl
 import unittest
 from unittest.mock import patch
@@ -11,7 +12,6 @@ from unittest.mock import patch
 from proxy_workbench import group_ports, version_notice, web_bot_auth, web_bot_keys
 from tests import test_web_bot_https as wire
 from tests.gateway_support import write_export
-from tests.test_group_ports import free_port
 from tests.web_support import ServerFixture
 
 
@@ -22,20 +22,24 @@ class LiveGroupFetch(unittest.TestCase):
         self.enterContext(patch.object(version_notice.VersionNotice, 'start'))
         data = self.home / 'desktop'
         write_export(data, ['http://127.0.0.1:%s' % self.server.server_port], country='DE')
-        with closing(group_ports.GroupPorts(data)) as manager:
-            group, = manager.action(dict(action='save', name='Fetch', country='DE', port=free_port()))['groups']
-        key = self.home.resolve() / 'owner.pem'
-        self.directory = web_bot_keys.directory(web_bot_keys.generate(key))
-        self.target = wire.ORIGIN + '/ready'
-        self.body = dict(group=group['id'], url=self.target, country='DE', retries=0)
-        self.capability = 'pwb_fetch_' + '1a' * 32
-        digest = hashlib.sha256(self.capability.encode()).hexdigest()
-        self.enterContext(patch.dict(os.environ, PROXY_WORKBENCH_FETCH_URL=self.target,
-                                    PROXY_WORKBENCH_FETCH_TOKEN_SHA256=digest,
-                                    PROXY_WORKBENCH_FETCH_KEY=str(key), PROXY_WORKBENCH_FETCH_AGENT=wire.AGENT,
-                                    PROXY_WORKBENCH_FETCH_GROUP=group['id']))
-        self.desktop = self.enterContext(closing(ServerFixture(data)))
-        self.desktop.app.groups().action(dict(action='start', id=group['id']))
+        with socket.socket() as reservation:
+            reservation.bind(('127.0.0.1', 0))
+            port = reservation.getsockname()[1]
+            with closing(group_ports.GroupPorts(data)) as manager:
+                group, = manager.action(dict(action='save', name='Fetch', country='DE', port=port))['groups']
+            key = self.home.resolve() / 'owner.pem'
+            self.directory = web_bot_keys.directory(web_bot_keys.generate(key))
+            self.target = wire.ORIGIN + '/ready'
+            self.body = dict(group=group['id'], url=self.target, country='DE', retries=0)
+            self.capability = 'pwb_fetch_' + '1a' * 32
+            digest = hashlib.sha256(self.capability.encode()).hexdigest()
+            self.enterContext(patch.dict(os.environ, PROXY_WORKBENCH_FETCH_URL=self.target,
+                                        PROXY_WORKBENCH_FETCH_TOKEN_SHA256=digest,
+                                        PROXY_WORKBENCH_FETCH_KEY=str(key), PROXY_WORKBENCH_FETCH_AGENT=wire.AGENT,
+                                        PROXY_WORKBENCH_FETCH_GROUP=group['id']))
+            self.desktop = self.enterContext(closing(ServerFixture(data)))
+            groups = self.desktop.app.groups()
+        groups.action(dict(action='start', id=group['id']))
         self.enterContext(patch.object(ssl, 'create_default_context', return_value=ssl.create_default_context(cafile=self.ca)))
 
     def post(self, **changes):
