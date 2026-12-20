@@ -6,31 +6,6 @@
 
 <img src="docs/assets/screenshots/ru/results-dark.png" alt="Результаты проверки с задержкой и статусом каждого прокси" width="760">
 
-## Первая проверка
-
-1. В «Источниках» добавьте свои адреса HTTP, HTTPS, SOCKS4 или SOCKS5. Записи с паролями храните отдельно в «Моих прокси».
-2. Выберите сайт и запустите проверку. В **Результаты → Свежие** откройте строку, чтобы увидеть время ответа и причину сбоя.
-3. Сохраните подходящие адреса в TXT или CSV. Чтобы использовать их в приложении, включите [локальный шлюз](docs/manual.ru.md#gateway) и скопируйте его адрес в настройки приложения.
-
-## Что уже работает
-
-Из 196 предложений реализованы 153. Для 129 выполнены проверки в описанных условиях. Ещё 24 функции доступны, но требуют дополнительной проверки.
-
-[Все 196 пунктов](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [Проверено](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=verified) · [Нужна проверка](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) · [Начато](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) · [Будущие обновления](docs/next.md#ru)
-
-**VPN и устройства.** Используйте свои узлы для подключения приложения, подготовки профиля для телефона или роутера. Для системного туннеля нужны отдельные службы. [Как открыть настройки](docs/vpn-preview.ru.md#как-открыть-панель) · [Статус 31 функции VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
-
-## Что нового в 3.3.2
-
-- **Карта возможностей.** Найдите функцию по названию или откройте нужную тему. В каждом пункте есть описание и ссылка на результат проверки.
-- **Переносимая версия Windows.** Исправлена проверка файлов при обновлении существующей папки.
-
-### Поиск и работа со списками
-
-- **Один список для нескольких сайтов.** Выберите до восьми поисков в личной коллекции и сохраните адреса, которые прошли все проверки.
-- **Сравнение провайдеров.** Проверьте одну выборку на нескольких сервисах, сравните цену успешного запроса и сохраните отчёт без адресов.
-- **Восстановление после сбоя.** Продолжите прерванную проверку большого списка. Для личного HTTPS-запроса видно, на каком этапе прервалось соединение.
-
 ## Скачать 3.3.2
 
 Для Windows и Mac отдельная установка Python не нужна. Перед обновлением сохраните резервную копию данных. На Windows ARM64 при входе в систему значок может не появиться в трее. Используйте обычный запуск приложения.
@@ -53,5 +28,35 @@ macOS · `shasum -a 256 'FILE'`
 | Linux · Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy_workbench-3.3.2-py3-none-any.whl) · [Установка](docs/manual.ru.md#install) |
 
 [Все файлы](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.2) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/SHA256SUMS) · [Исходный код](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-v3.3.2.tar.gz)
+
+## Первая проверка
+
+1. В «Источниках» добавьте свои адреса HTTP, HTTPS, SOCKS4 или SOCKS5. Записи с паролями храните отдельно в «Моих прокси».
+2. Выберите сайт и запустите проверку. В **Результаты → Свежие** откройте строку, чтобы увидеть время ответа и причину сбоя.
+3. Сохраните подходящие адреса в TXT или CSV. Чтобы использовать их в приложении, включите [локальный шлюз](docs/manual.ru.md#gateway) и скопируйте его адрес в настройки приложения.
+
+## Что уже работает
+
+Из 196 предложений реализованы 153. Для 129 выполнены проверки в описанных условиях. Ещё 24 функции доступны, но требуют дополнительной проверки.
+
+| Раздел | [Проверено](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=verified) | [Ждёт проверки](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) | [Начато](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) | [Не начато](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=open) | [Отложено](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=deferred) | [Вне планов](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=limited) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Основные функции](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=core) | 54 | 7 | 2 | 0 | 0 | 1 |
+| [Дополнения](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra) | 22 | 4 | 4 | 1 | 0 | 3 |
+| [VPN и дополнения](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn) | 53 | 13 | 8 | 0 | 5 | 19 |
+| **[Все 196 пунктов](https://davidvoitenko.github.io/proxy-workbench/roadmap.html)** | **129** | **24** | **14** | **1** | **5** | **23** |
+
+**VPN и устройства.** Используйте свои узлы для подключения приложения, подготовки профиля для телефона или роутера. Для системного туннеля нужны отдельные службы. [Как открыть настройки](docs/vpn-preview.ru.md#как-открыть-панель) · [Статус 31 функции VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
+
+## Что нового в 3.3.2
+
+- **Карта возможностей.** Найдите функцию по названию или откройте нужную тему. В каждом пункте есть описание и ссылка на результат проверки.
+- **Переносимая версия Windows.** Исправлена проверка файлов при обновлении существующей папки.
+
+### Поиск и работа со списками
+
+- **Один список для нескольких сайтов.** Выберите до восьми поисков в личной коллекции и сохраните адреса, которые прошли все проверки.
+- **Сравнение провайдеров.** Проверьте одну выборку на нескольких сервисах, сравните цену успешного запроса и сохраните отчёт без адресов.
+- **Восстановление после сбоя.** Продолжите прерванную проверку большого списка. Для личного HTTPS-запроса видно, на каком этапе прервалось соединение.
 
 [Все инструкции](docs/README.md) · [API](docs/api.md) · [Docker](docs/docker.md) · [Конфиденциальность](docs/privacy.ru.md) · [История версий](CHANGELOG.md) · [MIT](LICENSE)

@@ -6,31 +6,6 @@
 
 <img src="docs/assets/screenshots/results-dark.png" alt="Proxy results showing response times and outcomes" width="760">
 
-## Quick start
-
-1. Add your HTTP, HTTPS, SOCKS4 or SOCKS5 addresses in **Sources**. Keep password-protected accounts in **My proxies**.
-2. Choose a site and start a check. Open a row in **Results → Fresh** to see how long the request took or why it failed.
-3. Save the matches as TXT or CSV. To use them in an application, start the [local gateway](docs/manual.en.md#gateway) and copy its address into the app’s proxy settings.
-
-## What’s available
-
-Of 196 requests, 153 have been implemented. We’ve verified 129 in the documented environments. Another 24 need additional testing.
-
-[All 196 requests · RU](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [Verified](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=verified) · [Awaiting verification](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) · [In progress](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) · [Upcoming work](docs/next.md#en)
-
-**VPN and devices.** Use your own servers to connect an app or prepare a profile for a phone or router. System tunnels require separate services. [Personal connections](docs/vpn-personal.md) · [Device profiles](docs/vpn-devices.md) · [31 VPN requests · RU](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
-
-## New in 3.3.2
-
-- **Feature map.** Search by name or topic, see what has been tested and open a direct link to each result.
-- **Windows portable updates.** The installer now checks the identity of existing files correctly before updating a folder.
-
-### Searching and comparing lists
-
-- **One list for several sites.** Select up to eight searches in a private collection and keep the addresses that passed every check.
-- **Provider comparisons.** Test the same sample across several services, compare the cost per successful request and save a report without proxy addresses.
-- **Recovery after an interruption.** Resume a large list and see where a private HTTPS connection stopped.
-
 ## Download 3.3.2
 
 Windows and Mac downloads include the runtime. Back up your workspace before updating. On Windows ARM64 the tray icon may be missing at login. Start the app directly.
@@ -53,5 +28,35 @@ macOS · `shasum -a 256 'FILE'`
 | Linux · Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy_workbench-3.3.2-py3-none-any.whl) · [Setup](docs/manual.en.md#install) |
 
 [All downloads](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.2) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/SHA256SUMS) · [Source code](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.2/proxy-workbench-v3.3.2.tar.gz)
+
+## Quick start
+
+1. Add your HTTP, HTTPS, SOCKS4 or SOCKS5 addresses in **Sources**. Keep password-protected accounts in **My proxies**.
+2. Choose a site and start a check. Open a row in **Results → Fresh** to see how long the request took or why it failed.
+3. Save the matches as TXT or CSV. To use them in an application, start the [local gateway](docs/manual.en.md#gateway) and copy its address into the app’s proxy settings.
+
+## What’s available
+
+Of 196 requests, 153 have been implemented. We’ve verified 129 in the documented environments. Another 24 need additional testing.
+
+| Area | [Verified](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=verified) | [Needs testing](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) | [Started](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) | [Not started](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=open) | [Deferred](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=deferred) | [Out of scope](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=limited) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Core features](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=core) | 54 | 7 | 2 | 0 | 0 | 1 |
+| [Extensions](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=extra) | 22 | 4 | 4 | 1 | 0 | 3 |
+| [VPN and related tools](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn) | 53 | 13 | 8 | 0 | 5 | 19 |
+| **[All 196 requests](https://davidvoitenko.github.io/proxy-workbench/roadmap.html)** | **129** | **24** | **14** | **1** | **5** | **23** |
+
+**VPN and devices.** Use your own servers to connect an app or prepare a profile for a phone or router. System tunnels require separate services. [Personal connections](docs/vpn-personal.md) · [Device profiles](docs/vpn-devices.md) · [31 VPN requests · RU](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
+
+## New in 3.3.2
+
+- **Feature map.** Search by name or topic, see what has been tested and open a direct link to each result.
+- **Windows portable updates.** The installer now checks the identity of existing files correctly before updating a folder.
+
+### Searching and comparing lists
+
+- **One list for several sites.** Select up to eight searches in a private collection and keep the addresses that passed every check.
+- **Provider comparisons.** Test the same sample across several services, compare the cost per successful request and save a report without proxy addresses.
+- **Recovery after an interruption.** Resume a large list and see where a private HTTPS connection stopped.
 
 [All guides](docs/README.md) · [API](docs/api.md) · [Docker](docs/docker.md) · [Privacy](docs/privacy.md) · [Changelog](CHANGELOG.md) · [MIT](LICENSE)
