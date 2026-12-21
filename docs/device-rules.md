@@ -1,37 +1,39 @@
-# Какие сайты разрешить устройству
+# Which sites to allow for a device
 
-В разделе «Настройка VPN» можно выдать двум устройствам разные списки сайтов даже для одного личного прокси. Для каждого устройства создайте отдельную подписку. Тогда одну из них можно отозвать, сохранив вторую.
+[Русский](device-rules.ru.md)
 
-**Файл действует в клиенте, который загрузил профиль и соблюдает правила.** Для проверки запросов самим Workbench отдельно [назначьте разрешение личному порту](#как-назначить-разрешение-порту). Выдача файла или ссылки не включает системный VPN и не меняет маршруты устройства.
+In **VPN setup**, you can issue different site lists to two devices even for the same personal proxy. Create a separate subscription for each device so you can revoke one while keeping the other.
 
-## Как подготовить профиль
+**The file takes effect in a client that loads the profile and honors its rules.** To have Workbench itself check requests, separately [assign the grant to a personal port](#how-to-assign-a-grant-to-a-port). Issuing a file or link does not turn on a system VPN or change device routes.
 
-1. Откройте [панель предварительной версии](vpn-preview.ru.md) и выберите свои проверенные выходы. Успешная проверка должна быть моложе 15 минут. Для привязки порта выберите ровно одну запись.
-2. Выберите **sing-box** или **Clash** и включите **Ограничить это устройство определёнными сайтами**. В поле **Разрешённые сайты** укажите по одному полному доменному имени на строку. Например, для сайта и отдельного входа в аккаунт можно задать два имени.
+## How to prepare a profile
+
+1. Open the [preview panel](vpn-preview.ru.md) and select your verified exits. The successful check must be less than 15 minutes old. To bind a port, select exactly one entry.
+2. Choose **sing-box** or **Clash** and enable **Limit this device to specific sites**. In **Allowed sites**, enter one full domain name per line. For example, for a site and a separate account sign-in host, you can enter two names.
 
    ```text
    portal.example.test
    login.example.test
    ```
 
-3. Проверьте список и подтвердите доверие выходам. После изменения списка подтвердите доверие заново. Добавление логинов и паролей требует отдельного согласия.
-4. Нажмите **Сохранить профиль устройства** или **Создать локальную подписку**. Скопируйте ссылку сразу. Она работает на том же компьютере через `127.0.0.1`. На телефоне такой адрес укажет на сам телефон.
+3. Review the list and confirm trust in the exits. After changing the list, confirm trust again. Including usernames and passwords requires separate consent.
+4. Click **Save device profile** or **Create local subscription**. Copy the link immediately. It works on the same computer over `127.0.0.1`. On a phone, that address points to the phone itself.
 
-Совпадение точное. Например, разрешение для `portal.example.test` не распространяется на `img.portal.example.test`. Если нужны изображения или вход с другого домена, проверьте его и добавьте отдельной строкой. Для международных имён используйте корректную ASCII-запись IDNA. Не вводите протокол, путь, порт, IP-адрес, подсеть или шаблон со звёздочкой.
+Matching is exact. For example, allowing `portal.example.test` does not cover `img.portal.example.test`. If images or sign-in use another domain, verify it and add it on a separate line. For internationalized names, use valid ASCII IDNA form. Do not enter a scheme, path, port, IP address, subnet, or wildcard pattern.
 
-Оба профиля отклоняют UDP. Разрешённые назначения идут через группу `Personal`, остальные отклоняются. Если клиент передаёт только IP-адрес, правило для домена не совпадёт. **Списки ссылок и Base64 не передают правила.** Проверка форматов не подтверждает, что клиент применил ограничения. Имена сайтов присутствуют в самом профиле. Храните его и ссылку подписки приватно.
+Both profiles reject UDP. Allowed destinations go through the `Personal` group; all others are rejected. If a client sends only an IP address, a domain rule will not match. **Link lists and Base64 do not carry rules.** Checking export formats does not confirm that a client enforced the restrictions. The site names are present in the profile itself. Keep both the profile and the subscription link private.
 
-Кнопка **Проверить форматы экспорта** проверяет содержимое каждого профиля с текущими правилами. Перед выдачей приложение сверяет порядок маршрутов, блокировку UDP и остальных назначений, выбор выходов, порты и настройки TLS. Отчёт не содержит сами адреса. Эта проверка не заменяет проверку клиента на устройстве.
+**Check export formats** checks the contents of each profile with the current rules. Before issuing, the application verifies route order, blocking of UDP and unlisted destinations, exit selection, ports, and TLS settings. The report does not include the addresses themselves. This check does not replace verifying the client on the device.
 
-В момент первой выдачи с правилами приложение обновляет локальную базу разрешений до версии 2. Существующие обычные разрешения сохраняются. Версия 1 не поддерживает новые правила. Для всех процессов с общей папкой данных используйте обновлённое приложение. В базе хранятся сами правила, в журнале восстановления в памяти — только контрольное значение. Не публикуйте папку данных.
+On the first issue with rules, the application upgrades the local grant store to schema version 2. Existing unrestricted grants are preserved. Version 1 does not support the new rules. Use the updated application for all processes sharing the same data directory. The store retains the rules themselves, while the in-memory recovery journal stores only a digest. Do not publish the data directory.
 
-## Как проверить выдачу через локальный API
+## How to test issuance via the local API
 
-Используйте авторизованный сеанс настольного приложения. Отправляйте JSON на `POST /api/personal/vpn-preview` с заголовком сеанса `X-Workbench-Token`. Примеры содержат вымышленные идентификаторы. Не передавайте токен сеанса в теле запроса или ссылках.
+Use an authenticated Desktop session. Send JSON to `POST /api/personal/vpn-preview` with the `X-Workbench-Token` session header. The examples use placeholder identifiers. Do not pass the session token in the request body or in URLs.
 
-Сначала отправьте `{"action":"status"}`. Из каждой выбранной записи `candidates` скопируйте в `selection` только `id`, `revision` и `storage`. Допускается от 1 до 30 различных записей. Если `delivery.revision` не равна `null`, добавьте её в запрос выдачи или экспорта как `delivery_revision`. Следующие примеры предполагают начальное значение `null`.
+First send `{"action":"status"}`. From each chosen entry in `candidates`, copy only `id`, `revision`, and `storage` into `selection`. Between 1 and 30 distinct entries are allowed. If `delivery.revision` is not `null`, include it in the issue or export request as `delivery_revision`. The following examples assume an initial value of `null`.
 
-### Выдать подписку
+### Issue a subscription
 
 ```json
 {
@@ -52,9 +54,9 @@
 }
 ```
 
-Срок `minutes` задаётся целым числом от 1 до 1440. При успехе ответ содержит `grant` и одноразово отображаемое поле `url`. Сохраните `grant.id` для управления разрешением. Ссылка содержит секрет и повторно в статусе не появится.
+The lifetime `minutes` is an integer from 1 to 1440. On success, the response contains `grant` and a one-time `url` field. Save `grant.id` to manage the grant. The link contains a secret and will not appear again in status responses.
 
-### Получить файл
+### Export a file
 
 ```json
 {
@@ -74,25 +76,25 @@
 }
 ```
 
-Ответ содержит `filename` и текст `content`. Действие `export` не создаёт разрешение. Поле `minutes` здесь недопустимо. Оба действия поддерживают оба формата. Для включения паролей оба флага учётных данных должны быть `true`.
+The response contains `filename` and the `content` text. The `export` action does not create a grant. The `minutes` field is not allowed here. Both actions support both formats. To include passwords, both credential flags must be `true`.
 
-API принимает до 256 правил с действиями `allow` и `block`. Порядок значим, действует первое совпадение. Повтор одного имени после нормализации отклоняется. **Если убрать поле** `destination_policy`, ограничения по этому списку не будет. **Если передать** `{"schema":1,"rules":[]}`, будут запрещены все назначения. Значение `null` в запросе недопустимо.
+The API accepts up to 256 rules with `allow` and `block` actions. Order matters; the first match wins. Duplicate names after normalization are rejected. **If you omit** `destination_policy`, no restriction from this list is applied. **If you pass** `{"schema":1,"rules":[]}`, all destinations are refused. Passing `null` in the request is not allowed.
 
-### Проверить результат и восстановить подписку
+### Check the result and restore a subscription
 
-Повторите `{"action":"status"}` и найдите выданный `grant.id` в `devices.served`. В каждой записи есть `kind`, признак включения паролей `credentials`, имя `device_name` и объект `grant`. У ограниченного разрешения `grant.destination_restricted` равно `true`. У обычного разрешения это поле отсутствует. В `grant` также видны состояние, срок `expires_at`, выборка `selection` и счётчики использования и продления. Список сайтов и токен подписки статус не раскрывает.
+Send `{"action":"status"}` again and find the issued `grant.id` in `devices.served`. Each entry includes `kind`, the `credentials` flag indicating whether passwords are included, `device_name`, and the `grant` object. For a restricted grant, `grant.destination_restricted` is `true`; for an unrestricted grant, this field is omitted. `grant` also shows the state, `expires_at` lifetime, `selection`, and usage and renewal counters. Status does not reveal the site list or the subscription token.
 
-Поля `devices.listening` и `devices.port` относятся к серверу подписок. Через этот порт клиент получает профиль. Для передачи трафика через личный шлюз нужен отдельный запуск.
+The `devices.listening` and `devices.port` fields refer to the subscription server. The client fetches the profile through this port. Forwarding traffic through a personal gateway requires a separate start.
 
-Продление сохраняет правила. Чтобы изменить их, отзовите старую подписку и выдайте новую. Отзыв не удалит уже загруженный файл и не сменит скопированные пароли.
+Renewal preserves the rules. To change them, revoke the old subscription and issue a new one. Revocation does not delete a file that was already downloaded and does not change copied passwords.
 
-После прерывания проверьте `restore.has_pending`. Если запись доступна для восстановления, **введите те же имена в том же порядке и заново подтвердите доверие**. Журнал восстановления хранит контрольное значение списка. Получить из него исходные имена нельзя.
+After an interruption, check `restore.has_pending`. If an entry can be restored, **enter the same names in the same order and confirm trust again**. The recovery journal stores only a digest of the list; the original names cannot be recovered from it.
 
-Для API отправьте `{"action":"restore-status"}`. Выберите запись `entries` с `can_resume: true`. В запросе выдачи замените действие на `restore-issue`, добавьте `entry_id` и одноразовую `restore_revision` из записи. Используйте актуальную `delivery.revision` по правилу выше. Выборка должна входить в `resumable_selection`. Сохраните формат и исходные правила, не увеличивайте срок и не добавляйте пароли, если их раньше не было. Вы получите новую ссылку. Старая не оживёт. Подробности приведены в [руководстве по восстановлению](vpn-wake.md).
+Via the API, send `{"action":"restore-status"}`. Pick an entry in `entries` with `can_resume: true`. In the issue request, change the action to `restore-issue` and add `entry_id` and the one-time `restore_revision` from that entry. Use the current `delivery.revision` as described above. The selection must be a subset of `resumable_selection`. Keep the format and original rules, do not increase the lifetime, and do not add passwords if they were not previously included. You will receive a new link; the old one will not become active again. See the [recovery guide](vpn-wake.md) for details.
 
-## Как назначить разрешение порту
+## How to assign a grant to a port
 
-Для одного выбранного доступа настройте [учёт трафика](device-usage.md) с источником `measured` для выданного `grant.id`. В «Моих прокси» выберите тот же доступ и привяжите разрешение к личному порту при его запуске. Эквивалентный запрос — авторизованный `POST /api/personal/connect`.
+For one selected access, configure [traffic accounting](device-usage.md) with source `measured` for the issued `grant.id`. In **My proxies**, select the same access and bind the grant to the personal port when starting it. The equivalent API request is an authenticated `POST /api/personal/connect`.
 
 ```json
 {
@@ -102,18 +104,18 @@ API принимает до 256 правил с действиями `allow` и 
 }
 ```
 
-В `device_id` подставьте **идентификатор разрешения** из `grant.id`. Токен подписки сюда не подходит. Порт читает правила из разрешения и проверяет назначения HTTP, CONNECT и SOCKS5. Запрос подключения не может заменить правила. Локальный список блокировки и ограничения трафика продолжают действовать.
+Put the **grant ID** from `grant.id` into `device_id`. The subscription token does not work here. The port reads the rules from the grant and checks HTTP, CONNECT, and SOCKS5 destinations. The connect request cannot override the rules. The local blocklist and traffic limits continue to apply.
 
-Все клиенты этого порта делят одни правила и счётчики. Физическое устройство Workbench не распознаёт. Выделите отдельный порт для отдельного разрешения. Подключения напрямую к экспортированному прокси проходят вне этого контроля. При отзыве или истечении разрешения порт закрывается, активные передачи прерываются. Для окончательного учёта остановите личный шлюз. Новая выдача не запускает старый порт. См. [привязку и остановку порта](listener-usage.md).
+All clients using this port share the same rules and counters. Workbench does not identify physical devices. Dedicate a separate port to each separate grant. Direct connections to an exported proxy bypass this enforcement. When a grant is revoked or expires, the port closes and active transfers are interrupted. To finalize accounting, stop the personal gateway. Issuing a new grant does not restart the old port. See [binding and stopping a port](listener-usage.md).
 
-## Если операция отклонена
+## If an operation is rejected
 
-| Код | Что проверить |
+| Code | What to check |
 | --- | --- |
-| `invalid_policy` | Формат, точные имена, повторы и порядок при восстановлении. Не убирайте правила ради повтора. |
-| `invalid_selection`, `selection_changed` | Обновите список доступов, проверьте выборку и ревизии. |
-| `confirmation_required` | Подтвердите доверие и отдельно разрешите передачу паролей, если она нужна. |
-| `preview_expired`, `confirmation_stale` | Снова запросите статус или просмотр восстановления и подтвердите операцию заново. |
-| `device_denied` | Проверьте единственный доступ, разрешение, хранилище, учёт и остаток лимита для порта. |
+| `invalid_policy` | Format, exact names, duplicates, and order during recovery. Do not remove rules just to retry. |
+| `invalid_selection`, `selection_changed` | Refresh the access list and check the selection and revisions. |
+| `confirmation_required` | Confirm trust and separately allow credential inclusion if needed. |
+| `preview_expired`, `confirmation_stale` | Request status or restore status again and reconfirm the operation. |
+| `device_denied` | Check the single access, grant, storage, accounting, and remaining limit for the port. |
 
-Дополнительные сведения приведены в [описании форматов клиента](vpn-devices.md), [правилах выдачи и отзыва](vpn-grants.md) и [условиях локальной подписки](vpn-subscription.md).
+For more details, see [client formats](vpn-devices.md), [grant issuance and revocation rules](vpn-grants.md), and [local subscription terms](vpn-subscription.md).
