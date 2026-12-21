@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Questions and ideas / Вопросы и идеи
+    url: https://github.com/DavidVoitenko/proxy-workbench/discussions
+    about: Ask a question or share an idea. Задайте вопрос или предложите идею.
   - name: Security vulnerability / Уязвимость
     url: https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new
     about: Report vulnerabilities privately, not in a public issue. Сообщайте об уязвимостях закрыто.
