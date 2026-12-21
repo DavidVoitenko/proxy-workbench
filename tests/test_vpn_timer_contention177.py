@@ -19,6 +19,7 @@ class ScheduleContention(unittest.TestCase):
         lock = preview.lock
         inside = threading.Event()
         waiting = threading.Event()
+        released = threading.Event()
 
         def read(body, dispatch):
             result = run(body, dispatch)
@@ -31,12 +32,21 @@ class ScheduleContention(unittest.TestCase):
 
         def observe(**options):
             if lock.locked():
+                self.assertEqual(options['timeout'], 0.1)
                 waiting.set()
+                # Coordinate the synthetic handoff without making this test depend
+                # on the runner scheduling the first handler within the real grace.
+                self.assertTrue(released.wait(3))
             return lock.acquire(**options)
+
+        def release():
+            lock.release()
+            released.set()
 
         with patch.object(preview.delivery, 'run', read), patch.object(preview, 'lock', wraps=lock) as watched, \
                 ThreadPoolExecutor(1) as pool:
             watched.acquire.side_effect = observe
+            watched.release.side_effect = release
             first_response = pool.submit(self.post, first)
             self.assertTrue(inside.wait(3))
             reply = self.post(second, expected)
