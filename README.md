@@ -61,4 +61,12 @@ Of 196 requests, **129 have been verified** and **24 are implemented and awaitin
 
 **VPN and devices.** Workbench VPN for Android 10+ ARM64 requires your own servers. No servers are included. System-wide tunnels on desktop require separate services. [Personal connections](docs/vpn-personal.md) · [Device profiles](docs/vpn-devices.md) · [31 VPN requests · RU](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
+## Contributing
+
+New here? Pick a [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue). Each one lists the files involved and how to check the result. Questions and ideas are welcome in [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), in English or Russian. The steps are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Thanks to everyone who has helped:
+
+[![Contributors](https://contrib.rocks/image?repo=DavidVoitenko/proxy-workbench)](https://github.com/DavidVoitenko/proxy-workbench/graphs/contributors)
+
 [All guides](docs/README.md) · [API](docs/api.md) · [Docker](docs/docker.md) · [Privacy](docs/privacy.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)

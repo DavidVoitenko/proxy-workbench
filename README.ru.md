@@ -61,4 +61,12 @@ macOS · `shasum -a 256 'FILE'`
 
 **VPN и устройства.** Workbench VPN для Android 10+ ARM64 использует ваши серверы. Встроенных серверов нет. Для системного туннеля на компьютере нужны отдельные службы. [Как открыть настройки](docs/vpn-preview.ru.md#как-открыть-панель) · [Статус 31 функции VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
+## Как помочь проекту
+
+Впервые здесь? Выберите задачу с меткой [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue). В каждой указаны нужные файлы и способ проверить результат. Вопросы и идеи пишите в [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), по-русски или по-английски. Порядок действий описан в [CONTRIBUTING.ru.md](CONTRIBUTING.ru.md).
+
+Спасибо всем, кто помогает:
+
+[![Участники](https://contrib.rocks/image?repo=DavidVoitenko/proxy-workbench)](https://github.com/DavidVoitenko/proxy-workbench/graphs/contributors)
+
 [Все инструкции](docs/README.md) · [API](docs/api.md) · [Docker](docs/docker.md) · [Конфиденциальность](docs/privacy.ru.md) · [История версий](CHANGELOG.md) · [Как помочь проекту](CONTRIBUTING.ru.md) · [MIT](LICENSE)
