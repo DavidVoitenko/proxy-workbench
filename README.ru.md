@@ -1,6 +1,6 @@
 # Proxy Workbench
 
-[English](README.md) · **Русский** · [Скачать](#скачать-333) · [Руководство](docs/manual.ru.md) · [Карта возможностей](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [VPN](docs/vpn-preview.ru.md) · [Планы](docs/next.md#ru)
+[English](README.md) · **Русский** · [简体中文](README.zh-CN.md) · [Скачать](#скачать-333) · [Руководство](docs/manual.ru.md) · [Карта возможностей](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [VPN](docs/vpn-preview.ru.md) · [Планы](docs/next.md#ru)
 
 **Какие прокси из вашего списка откроют нужный сайт?**
 
