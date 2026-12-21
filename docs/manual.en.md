@@ -93,7 +93,7 @@ For a [Linux AppImage on FAT32](portable.md#fat32-usb-drives-on-linux), use a tr
 
 On Linux, [check the tray at sign-in](platform-tray.md#x11-sign-in-check). The menu now refreshes as soon as the local interface becomes available.
 
-[Deploy or recover the LXC service](proxmox.md#развернуть-одной-командой-с-автозапуском). To see the latest saved queue status, [enable the administrative sidebar panel](home-assistant.md#снимок-из-lxc) in Home Assistant Supervisor.
+[Deploy or recover the LXC service](proxmox.md#развернуть-одной-командой-с-автозапуском). To see the latest saved queue status, [enable the administrative sidebar panel](home-assistant.md#snapshot-from-lxc) in Home Assistant Supervisor.
 
 For Windows release builds, the [SignPath route](signing.md#signpath-foundation-for-windows) requires an approved project and separate signing approvals. It does not sign existing downloads.
 
@@ -969,7 +969,7 @@ For repeat [private searches](quick-find.md#поиск-через-локальн
 
 [Read several job counters in one request](api.md#poll-several-jobs-in-one-snapshot). In ProxyBroker, [require evidence of every requested protocol](proxybroker.md#require-verified-protocols) with `--strict` on a private collection.
 
-[Serve an approved listener in a legacy script](proxybroker.md#serve-an-existing-personal-port) or [reuse one Crawlee session](crawlee.md#reuse-one-desktop-session). Check a [private OCI manifest](oci-cache.md#check-one-approved-manifest-from-the-runner) before a build. The [Home Assistant panel](home-assistant.md#проверка-установки) separates setup issues from API failures.
+[Serve an approved listener in a legacy script](proxybroker.md#serve-an-existing-personal-port) or [reuse one Crawlee session](crawlee.md#reuse-one-desktop-session). Check a [private OCI manifest](oci-cache.md#check-one-approved-manifest-from-the-runner) before a build. The [Home Assistant panel](home-assistant.md#setup-check) separates setup issues from API failures.
 
 [Filter saved ProxyBroker results](proxybroker.md#filter-by-an-existing-address-list) by your own list, [compare two approved GETs](owner-fetch.md#record-and-compare-with-the-local-client) or [compare a page with the last successful check](change-monitor.md#compare-with-the-last-successful-check). MCP checks [local robots rules](mcp-status.md#require-the-owners-local-robotstxt-rules) when resuming. On Mac, [curl_get](app-routes.md#запуск-системного-curl-на-mac) binds a single request to a verified client.
 
@@ -1295,7 +1295,7 @@ To apply a [transferred DNS reference](dns-lab.md#apply-a-transferred-release), 
 
 After an interrupted Webshare change, [check the saved addition](provider-allowlist.md#recover-an-interrupted-home-addition) before sending anything else. The Desktop [proposal order](provider-replacement.md#rank-webshare-proposals-in-desktop) reserves no replacements. For interrupted downloads, [resume with the same signed manifest](update-mirrors.md#resume-an-interrupted-fetch).
 
-For managed installations, see [Kerberos for an approved Windows proxy](corporate-pac.md#windows-kerberos), [the macOS administrator command](vpn-macos-service.md#control-an-installed-job), [local Home Assistant packages](home-assistant.md#комплект-локального-приложения) and [offline release evidence](signing.md#repeat-the-check-offline).
+For managed installations, see [Kerberos for an approved Windows proxy](corporate-pac.md#windows-kerberos), [the macOS administrator command](vpn-macos-service.md#control-an-installed-job), [local Home Assistant packages](home-assistant.md#local-app-package) and [offline release evidence](signing.md#repeat-the-check-offline).
 
 After an interrupted [signed bundle download](asset-catalog.md#resume-an-interrupted-pair-download), retry with the same approval. For a [Proxmox deployment](proxmox.md#если-обновление-прервалось), inspect the pending version before choosing recovery or rollback.
 

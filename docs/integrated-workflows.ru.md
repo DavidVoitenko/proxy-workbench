@@ -36,7 +36,7 @@
 - [На мобильном подключении](trusted-networks.md#return-on-mobile-data-and-pause-at-home-on-linux) можно согласовать автовозврат личного порта в Linux. [Восстановление после сна](vpn-wake.md#events-and-limits) учитывает счётчик ядра. С `--pause-on-portal` [смена точки без смены SSID](vpn-linux-tun.md#wi-fi-roaming-with-an-active-linux-tunnel) тоже запускает восстановление. При ошибке чтения маршрута защита остаётся активной.
 - На Mac доступен [запуск дочерней программы с профилем Desktop](app-routes.md#файл-desktop-на-mac). В Linux [AppImage на FAT32](portable.md#fat32-usb-drives-on-linux) поддерживает файловое хранилище и штатный выход. Для [сверки IP без сети](connection-review.md#add-a-local-ip2proxy-snapshot) используется локальный снимок PX10.
 - [Полные серверы Firecrawl и Crawl4AI](change-monitor.md#run-the-self-hosted-http-servers-with-compose) работают в изолированных проектах Compose. Для своего сайта можно сохранить один адрес и измеренный остаток лимита при смене двух разрешённых сетей.
-- [Установка и откат LXC](proxmox.md#проверка-штатного-pct) и [обновление панели в Supervisor](home-assistant.md#проверка-через-supervisor) проверены с настоящими пакетами платформ. Меню [трея Linux](platform-tray.md#x11-sign-in-check) обновляется сразу после регистрации адреса интерфейса.
+- [Установка и откат LXC](proxmox.md#проверка-штатного-pct) и [обновление панели в Supervisor](home-assistant.ru.md#проверка-через-supervisor) проверены с настоящими пакетами платформ. Меню [трея Linux](platform-tray.md#x11-sign-in-check) обновляется сразу после регистрации адреса интерфейса.
 - Для [личного узла TLS](personal-nodes.md#export-a-local-port-for-mihomo-or-sing-box) доступен локальный вход через Mihomo или sing-box. При [обновлении подписки Hiddify](vpn-subscription.md#check-an-import-in-hiddify) проверяйте фактический состав. Для старых скриптов есть [формат ProxyBroker 0.3.2](proxybroker.md#keep-proxybroker-032-output).
 - [Отдельная сборка macOS для IKEv2](personal-vpn-macos.md) работает через NetworkExtension. Команда `host-vpn personal` проверяет приложение. Включение доступно только с разрешением Apple.
 - На [одном порту Scrapoxy](migration-from-scrapoxy.md#разные-клиенты-на-одном-защищённом-порту) можно закрепить разные личные доступы за клиентами. Для локальных клиентов доступна [выгрузка CSV](group-csv.md).
@@ -85,7 +85,7 @@
 - [Мои узлы](vpn-preview.ru.md#мои-узлы-tls) проверяют личные VLESS, VMess и Trojan и открывают порт выбранной строки. В CLI доступны [подписка с закреплённой суммой](personal-nodes.md#fetch-a-pinned-private-subscription) и [профиль одного IPv4](personal-nodes.md#export-a-split-tunnel).
 - Для [профиля SSH](ssh-port.md#my-ssh-servers-in-my-proxies) сохраняется последняя проверка. В [ZeroOmega](omega-profile.md#add-a-gateway-to-your-existing-settings) можно дополнить существующую копию. Поддерживается [перенос настроек Windows и Linux](portable.md#transfer-settings-between-windows-and-linux).
 - [Прямой контроль во время проверки](target-health.md#capture-a-control-during-a-long-check) привязывается к подходящей части очереди. [Тестовый ответ в HAR](owner-fetch.md#record-a-verified-test-response) требует подтверждённого хеша. [Проверка допуска](vpn-policy.md#screen-a-batch-of-saved-measurements) сравнивает сохранённые свидетельства.
-- Для администратора есть [команда установленного помощника на Mac](vpn-macos-service.md#control-an-installed-job), [порт Kerberos](corporate-pac.md#windows-kerberos), [комплект Home Assistant](home-assistant.md#комплект-локального-приложения) и [автономная проверка аттестаций выпуска](signing.md#repeat-the-check-offline).
+- Для администратора есть [команда установленного помощника на Mac](vpn-macos-service.md#control-an-installed-job), [порт Kerberos](corporate-pac.md#windows-kerberos), [комплект Home Assistant](home-assistant.ru.md#комплект-локального-приложения) и [автономная проверка аттестаций выпуска](signing.md#repeat-the-check-offline).
 - В **Ошибках локальных проверок** откройте [сравнение соединений](target-health.md#check-whether-connectivity-returned) за несколько заданий. В **Моих прокси** [сопоставьте семейства цели и выхода](personal-history.md#compare-exit-and-target-families-in-one-run) по двум ответам собственного сервиса.
 - Для [домашнего шлюза Linux](vpn-linux-tun.md#control-home-sharing-in-desktop) в Desktop есть отдельные кнопки раздачи. После ручного входа в Wi-Fi [возврат личного порта](vpn-wake.md#events-and-limits) требует подтверждённой сети.
 - [Предложения замены](provider-replacement.md#prepare-a-batch-of-proposals) группируются в пределах квоты. В [ProxyBroker](proxybroker.md#select-from-several-local-provider-lists) можно передать несколько локальных файлов. [Настройки Playwright MCP](mcp-status.md#test-the-playwright-mcp-export-in-local-chrome) можно проверить в Chrome.
@@ -309,7 +309,7 @@
 | API | [Ожидание изменений](api.md) | Передайте предыдущий ETag через `If-None-Match` и задайте `wait_s` до 15 секунд. Без изменений приходит пустой 304. |
 | Второй список, 26 | [Proxy Workbench Checks в n8n](n8n.md) | Включите управление отдельно. Отмена задания требует подтверждения. |
 | Второй список, 7 | [MCP → collection_health](mcp-status.md) | Оператор закрепляет одну коллекцию, профиль и порог. Ассистент видит числовую сводку без адресов и токенов. |
-| Н31 | [Home Assistant](home-assistant.md) | Файл watch.json задаёт наблюдаемые задания и личный пул. Локальные уведомления подключаются отдельно. |
+| Н31 | [Home Assistant](home-assistant.ru.md) | Файл watch.json задаёт наблюдаемые задания и личный пул. Локальные уведомления подключаются отдельно. |
 
 ## Покупки, провайдеры и обслуживание
 
@@ -381,6 +381,6 @@
 - [Управление LAN](gateway-lan.md) показывает выбранный адаптер. [Проверка настройки](connection-review.md) работает отдельно и требует согласия на подключение к собственному серверу.
 - [Наблюдение за редиректами](region-report.md#monitor-redirects-continuously) сравнивает соседние запуски в отдельной папке. Остановка через файл STOP либо Ctrl+C.
 - [Панель Tailscale](tailnet-exit.md#linux-desktop) предлагает личные выходы в уже настроенной сети Linux.
-- [Развёртывание на сервере](docker.md), [политика для Kubernetes](workload-proxy.md), [Proxmox](proxmox.md), [Home Assistant](home-assistant.md) и [OpenWrt](openwrt.md) описаны отдельно с ограничениями их сред.
+- [Развёртывание на сервере](docker.md), [политика для Kubernetes](workload-proxy.md), [Proxmox](proxmox.md), [Home Assistant](home-assistant.ru.md) и [OpenWrt](openwrt.md) описаны отдельно с ограничениями их сред.
 
 Это перечень доступных действий. Некоторые относятся к разным частям одного исходного требования. Системный VPN на основном компьютере, нативные подписанные установщики и внешние публикации в этот перечень не входят.
