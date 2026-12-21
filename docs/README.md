@@ -106,6 +106,7 @@ Native clients, optional dependencies and system services have separate installa
 | Check private lists | [Stable matches](quick-find.md#выбрать-только-стабильные-адреса) · [Webshare Dedicated](webshare-dedicated.md) · [Consecutive CSV readings](provider-invoice.md#compare-saved-counter-csvs-from-the-cli) |
 | Keep device profiles up to date | [Temporary checks for a link](vpn-personal.md#recheck-only-during-this-links-lifetime) · [Android encrypted pool](personal-vpn-android.md#export-an-encrypted-pool) · [Compare saved reports](vpn-share-tls.md#compare-saved-https-checks) |
 | Verify transfers and new results | [Confirm a restored workspace](workspace-transfer.md#verify-a-restored-workspace) · [Reading new API snapshots](api-results-performance.md#reading-a-new-publication) |
+| First read of a published snapshot | [Snapshot read timing](publication-timing.md)  |
 | Copy local data and resume work | [Move the data folder](storage.md#copy-a-workspace-in-desktop) · [TXT reading time](api.md#estimate-remaining-work) · [Continue signed data downloads](asset-catalog.md#resume-an-interrupted-pair-download) |
 | Track availability | [Check recovery by service](target-health.md#follow-one-service-across-continuations) · [Review device schedules](vpn-personal.md#track-check-deadlines) · [Verify a disconnected SSH session](ssh-port.md#verify-one-host-session-after-a-disconnect) |
 | Control access to saved jobs | [Collection and pool boundaries](api.md#list-jobs-for-a-status-dashboard) · [Reuse a JSON queue page](proxybroker.md#reuse-a-saved-json-report) |
