@@ -4,6 +4,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- A short Simplified Chinese README (`README.zh-CN.md`), linked from the language lines of the English and Russian READMEs.
+
 - Issue forms for bugs, feature requests and questions, a Russian contributing guide and first-pull-request steps. Формы для ошибок, предложений и вопросов, руководство для участников на русском.
 
 ## [3.3.3] — 2026-12-20
