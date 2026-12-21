@@ -2,7 +2,7 @@
 
 [English](README.md) · [Русский](README.ru.md) · 简体中文
 
-![Proxy Workbench 检查结果](docs/screenshots/results-dark.png)
+![Proxy Workbench 检查结果](docs/assets/screenshots/ru/results-dark.png)
 
 检查你的 SOCKS5 / HTTP(S) 代理是否真的能打开目标网站，并将可用的代理导出为干净的列表，或通过本机网关直接使用。支持 Windows、Mac、Android 和 Linux。
 
