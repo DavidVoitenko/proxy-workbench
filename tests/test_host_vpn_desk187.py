@@ -44,8 +44,11 @@ class DesktopRAS(unittest.TestCase):
         self.assertIn(f' {status} '.encode(), headers.splitlines()[0])
         if not data:
             return raw.decode()
-        for private in (NAME, 'Private', 'pbk', 'correlation', 'luid', 'revision', 'secret'):
-            self.assertNotIn(private, raw.decode())
+        text = raw.decode()
+        for private in (NAME, 'Private', '.pbk', 'correlation', 'luid', 'revision', 'secret'):
+            self.assertNotIn(private, text)
+        # Match the field name, not incidental text in opaque confirmation values.
+        self.assertNotRegex(text, r'"pbk"\s*:')
         result = json.loads(raw)
         self.transcript.append((data, result))
         return result
