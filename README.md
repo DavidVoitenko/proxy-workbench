@@ -2,9 +2,9 @@
 
 **English** · [Русский](README.ru.md) · [Download](#download-333) · [User guide](docs/manual.en.md) · [Feature map · RU](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [VPN](docs/vpn-personal.md) · [Roadmap](docs/next.md#en)
 
-**Which proxies on your list can actually open your site?**
+**Find free proxies that work for the services you need.**
 
-Import a list and choose a page you have permission to test. See response times and failure reasons as results come in. Export the matches as TXT or CSV, or give your app one local gateway address.
+No list required: Proxy Workbench collects candidates from public feeds, then sends real requests to the services you choose and keeps the proxies that return the expected response. See response times and why checks failed. Export the matches or use them through one local gateway. You can also import your own proxies.
 
 **[Try the demo](https://davidvoitenko.github.io/proxy-workbench/demo.html)　·　[Download 3.3.3](#download-333)　·　[Set up Android VPN](docs/personal-vpn-android.md)**
 
@@ -38,9 +38,15 @@ macOS · `shasum -a 256 'FILE'`
 
 ## Quick start
 
-1. Add your HTTP, HTTPS, SOCKS4 or SOCKS5 addresses in **Sources**. Store password-protected entries in **My proxies**.
+1. Start with the public feeds already selected in **Sources**, or add your own HTTP, HTTPS, SOCKS4 or SOCKS5 addresses. Store password-protected entries in **My proxies**.
 2. Set the site and expected response, then start a check. Open a row in **Results → Fresh** to see each attempt.
 3. Export the matches or start the [local gateway](docs/manual.en.md#gateway) and enter its address in your app.
+
+## What you can do
+
+- **Discover and compare sources.** New installations enable 106 supported public feeds. Add your own lists, see which sources produce unique working addresses, and check how long results stay usable.
+- **Test for your actual use case.** Check one or several services you have permission to test. Define success by status or expected content, compare response time and failure details, and recheck results to keep them fresh. A pass applies to that service and that check.
+- **Put verified results to work.** Filter and export matches, use a local HTTP/SOCKS5 gateway, or run the checker on a NAS with Docker. The local API, MCP and n8n support integrations. Workbench VPN for Android is a separate app for your own servers; it does not supply VPN servers.
 
 ## Use it from AI agents, n8n and scripts
 
