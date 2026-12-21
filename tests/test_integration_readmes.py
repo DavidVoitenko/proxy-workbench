@@ -12,7 +12,6 @@ ALLOWED_MISSING = {
     "changedetection",  # README is tracked by issue #46.
     "crawl4ai",         # README is tracked by issue #46.
     "firecrawl",        # README is tracked by issue #46.
-    "grafana",          # README is tracked by issue #45.
     "crawlee",          # README is tracked by issue #72.
     "home-assistant",   # README is tracked by issue #72.
     "proxmox",          # README is tracked by issue #72.
