@@ -56,7 +56,7 @@ final class ShieldScreen extends Screen {
         if (two) {
             LinearLayout choice = p.group(more);
             String first = Guard.first(app), second = Model.country(app);
-            p.row(choice, "server", Parts.BLUE, t("guard_first"), t("guard_first_hint"), name(first), () -> app.open(new First()));
+            p.row(choice, "server", Parts.BLUE, t("guard_first"), t("guard_first_hint"), name(first), () -> app.open(new FirstServerScreen()));
             p.row(choice, "globe", Parts.AZURE, t("guard_second"), t("guard_second_hint"), name(second), () -> app.tab(1));
             if (Model.ownServers(app) > 0) {
                 LinearLayout own = p.tall(p.bare(more, null));
@@ -103,30 +103,6 @@ final class ShieldScreen extends Screen {
 
     @Override void refresh() {
         if (shown != null && !shown.equals(version()) && app.top() == this) page.post(() -> { if (!version().equals(shown)) redrawHere(); });
-    }
-
-    // ---- The first server ----
-
-    /** The country of the first server. The second one has the country of the main page. */
-    static final class First extends Screen {
-        @Override String title() { return t("guard_first"); }
-        @Override String saved() { return null; }
-
-        @Override void build() {
-            Parts p = new Parts(this);
-            p.head(title(), false, true);
-            p.lead(page, t("guard_first_hint"), false);
-            String now = Guard.first(app), other = Model.country(app);
-            LinearLayout list = p.group(page);
-            p.choice(list, t("guard_any"), now == null, () -> take(null));
-            for (Countries.Country item : Model.countries(app))
-                if (!item.code.equals(other)) p.choice(list, item.name(), item.code.equals(now), () -> take(item.code));
-        }
-
-        private void take(String code) {
-            Guard.first(app, code);
-            app.onBackPressed();
-        }
     }
 
     // ---- For the main page ----

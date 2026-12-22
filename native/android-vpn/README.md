@@ -330,6 +330,9 @@ servers of strangers. A way counts only when `Health` says that a page came thro
   Android starts the VPN with a choice saved before. Without a pair the search ends with `no_pair`. Then `NO_PAIR` asks for
   one server, which counts until the next press of the big button (`Guard.lower`), and with **Always hide my address**
   `NO_PAIR_CLOSED` does not ask.
+* Every start of a saved choice goes through `Guard.connect`, and `AutoRun.adopt` begins a search at once when the person
+  changes the choice of a running session to a single server, because the core refuses that one. Two servers of the person
+  are tried first (`ownKeys`). `Known.heard` puts servers of an earlier direct test last among the second ones.
 * `ReserveKeeper` and the measurements of the page Countries rest while the level is chosen: they contact servers directly.
 
 `PWB_PAIRS=list.json PWB_PAIRS_STEP=search go test -run TestRealPairs -v .` tries it with real servers.

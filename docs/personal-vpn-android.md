@@ -71,9 +71,10 @@ quiet line **Protection** below the big button, or **More → Protection**, lets
 The choice holds until you change it. If you change it while you are connected, the app finds the new way first and then
 switches. **Double** also takes all sites through the servers.
 
-**How a pair is found.** The app tests first servers directly and second ones only through a first one, so a second server
-never hears from your phone, not even in a test. The core refuses every connection from the phone to it, and its name is
-looked up through the first server. A pair counts only when
+**How a pair is found.** The app tests first servers directly and second ones only through a first one. While **Double** is
+chosen, a second server never hears from your phone, not even in a test. The core refuses every connection from the phone to
+it, and its name is looked up through the first server. Before that, with **Standard**, the app may have tested the same free
+server directly, as one of hundreds. It takes such servers second only after all others. A pair counts only when
 
 * a page opens through both and the download does not stop halfway,
 * a service on the internet confirms two different countries and names an address of the second server that is not yours,
@@ -88,9 +89,12 @@ Up to three pairs stay ready. When one half stops answering, the next pair takes
 answer counts for that connection, and the main page says **Only one server for now**. If you have turned on **Always
 hide my address**, nobody asks, and a connection that was lost stays closed until a pair is found.
 
-**Your own server or proxy** is always one of the two. A server that encrypts is the second one, which sites see; a switch
-under **More details** makes it the first one. A SOCKS5 or HTTP proxy does not hide which sites you open, so it can only
-be the first one. There you also choose the country of the first server. The second one has the country of the main page.
+**Your own server or proxy** is always one of the two while it answers. Two of your own in different countries, networks and
+accounts are tried before free ones. A server that encrypts is the second one, which sites see; a switch under **More
+details** makes it the first one. A SOCKS5 or HTTP proxy does not hide which sites you open, and Hysteria2, TUIC and WireGuard
+do not pass through another server here, so these can only be the first one. When you add a server while a pair works, that
+pair goes on until a new one with your server has opened a page. A check that you start yourself on the page of your servers
+contacts them directly. There you also choose the country of the first server. The second one has the country of the main page.
 **Another pair** looks for two others.
 
 **What it does not do.** A site knows you when you sign in. Your provider still sees that you use a VPN. If one person
@@ -332,8 +336,9 @@ phone, and every control has a name for TalkBack.
 Выбор действует, пока вы его не измените. Если менять его при включённом VPN, приложение сначала найдёт новый путь и
 только потом переключится. В режиме **Двойная** через серверы идут все сайты.
 
-Второй сервер никогда не получает соединений с вашего телефона, даже при проверке: его проверяют только через первый, и
-имя его тоже узнают через первый. Пара подходит, если через неё открылась страница, служба в интернете подтвердила две разные
+Пока выбрана **Двойная**, второй сервер не получает соединений с вашего телефона, даже при проверке: его проверяют только
+через первый, и имя его тоже узнают через первый. Раньше, в режиме **Обычная**, приложение могло проверить тот же бесплатный
+сервер напрямую, как один из сотен. Такие серверы оно ставит вторыми в последнюю очередь. Пара подходит, если через неё открылась страница, служба в интернете подтвердила две разные
 страны, у серверов нет общего адреса, сети, домена и учётной записи, а первый не может ни прочитать, ни подменить второй.
 Готовыми остаются до трёх пар: если половина пары замолчала, через несколько секунд работает следующая.
 
@@ -341,8 +346,12 @@ phone, and every control has a name for TalkBack.
 конца этого подключения, и главная страница говорит **Сейчас только один сервер**. Если включено **Всегда скрывать мой адрес**,
 приложение не спрашивает, и прерванная связь остаётся закрытой, пока пара не найдётся.
 
-Свой сервер всегда один из двух. Сервер с шифрованием становится вторым, его видят сайты; переключатель в **Подробнее** делает
-его первым. Прокси SOCKS5 или HTTP не скрывает адреса сайтов, поэтому может быть только первым. Там же выбирается страна
+Свой сервер всегда один из двух, пока он отвечает. Два своих сервера в разных странах, сетях и с разными учётными записями
+приложение пробует раньше бесплатных. Сервер с шифрованием становится вторым, его видят сайты; переключатель в **Подробнее**
+делает его первым. Прокси SOCKS5 или HTTP не скрывает адреса сайтов, а Hysteria2, TUIC и WireGuard здесь не проходят через
+другой сервер, поэтому они могут быть только первыми. Если добавить сервер, когда пара уже работает, она продолжит работать,
+пока новая пара с вашим сервером не откроет страницу. Проверка, которую вы сами запускаете на странице своих серверов,
+обращается к ним напрямую. Там же выбирается страна
 первого сервера, а страна второго — на главной странице. **Другая пара** ищет два других сервера.
 
 Чего это не даёт: сайт узнает вас, если вы войдёте в аккаунт. Провайдер видит, что вы пользуетесь VPN. Если оба сервера тайно

@@ -99,8 +99,21 @@ class Service(unittest.TestCase):
         tells = self.method('static boolean tells(Context context)')
         self.assertIn('areNotificationsEnabled()', tells)
         self.assertIn('getNotificationChannel(SEEN)', tells)
-        self.assertIn('return saved.state.hide || hid && TunnelService.changed == null && !TunnelService.tells(context);', run)
+        self.assertIn('return saved.state.hide || Guard.level(context) == Guard.Level.TWO || hid && TunnelService.changed == null && !TunnelService.tells(context);', run)
         self.assertIn('if (result != Pool.Check.PASSED || hide()) run.fail("bypass_fails");', run)
+
+    def test_one_server_never_takes_the_place_of_two(self):
+        # The core refuses it, so a start that went past the search would only end in a failure.
+        for path in (PHONE / 'src').glob('*.java'):
+            if path.name not in ('MainActivity.java', 'AutoRun.java', 'Guard.java'):
+                self.assertNotIn('app.connect()', path.read_text(encoding='utf-8'), path.name + ' has to use Guard.connect')
+        self.assertIn('quest, descriptor == null ? null : open, Guard.doubled(context));', (PHONE / 'src/CoreSession.java').read_text(encoding='utf-8'))
+        run = (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8')
+        self.assertRegex(run, r'if \(Guard\.doubled\(context\) && !Pairs\.chosen\(next\)\) \{\s+applied = null;\s+search\.resume\(\);')
+        self.assertRegex(run, r'if \(Guard\.doubled\(context\)\) \{\s+pairs\(all, way, network, more\);\s+return;')
+        # A test straight from the phone would tell a second server who is here.
+        for name in ('ReserveKeeper', 'Known'):
+            self.assertIn('Guard.doubled(context)', (PHONE / f'src/{name}.java').read_text(encoding='utf-8'), name)
 
     def test_every_connection_through_a_server_is_watched(self):
         run = (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8')
