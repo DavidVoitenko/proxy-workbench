@@ -510,6 +510,17 @@ class ConnectionTests(Case):
         until(lambda: 'node_unavailable' in self.codes())
         self.assertFalse(self.phase('stopped')['running'])
 
+    def test_a_key_the_core_refused_cannot_be_chosen(self):
+        self.ok('add', text=link('One') + '\n' + link('Three', 444))
+        one = self.ident('One')
+        self.ok('select', id=one)
+        self.ok('start', system_proxy=False, strategy='manual')
+        self.phase('connected')
+        self.sessions[0].failure = 'invalid'
+        self.assertEqual(self.act('select', id=self.ident('Three'))['code'], 'invalid_node')
+        # The earlier choice stays. A saved choice of a refused key would make every later change of the settings fail.
+        self.assertEqual((self.view()['selected'], self.view()['current']['name']), (one, 'One'))
+
     def test_a_dead_choice_does_not_break_the_automatic_start(self):
         self.ok('add', text=link('One') + '\n' + link('Three', 444))
         self.ok('select', id=self.ident('Three'))
@@ -780,13 +791,35 @@ class ToolTests(Case):
             self.assertEqual((ways(), proxy._down), ([f'socks5://127.0.0.1:{port}'], {}))
             self.ok('desync.stop')
             # The bypass of the connection counts too.
+            proxy._down[route] = time.monotonic() + 600, 600, 0
             self.connect('One', use_desync=True, mode='blocked', domains=['example.org'])
             helper = self.service.connection._helper[1]
             self.assertEqual(ways(), [f'socks5://127.0.0.1:{helper}'])
+            until(lambda: not proxy._down)
             self.assertEqual(self.sessions[0].options.desync_port, helper)
             self.ok('stop')
             self.phase('stopped')
             self.assertEqual(ways(), [])
+
+    def test_the_country_decides_what_is_said_about_approved_sites(self):
+        from proxy_workbench.unblock import diagnose
+        asked, active = [], [None]
+
+        async def whitelist(*, country):
+            asked.append(country)
+            return diagnose.WhitelistReport(active[0], 'high')
+
+        async def measure(host, *, country):
+            asked.append((host, country))
+            return diagnose.Report(host, 443, 'ok', 'high', redirect='www.example.net')
+        with mock.patch.multiple(diagnose, whitelist=whitelist, diagnose=measure):
+            for country, code in ((None, 'offline'), ('RU', 'offline'), ('IR', 'whitelist_unclear')):
+                self.assertEqual(self.job('whitelist.check', country=country)['code'], code)
+            active[0] = False
+            self.assertIs(self.job('whitelist.check', country='IR')['result']['active'], False)
+            result = self.job('diagnose', host='example.org', country='IR')['result']
+        self.assertEqual((asked, result['redirect']), ([None, 'RU', 'IR', 'IR', ('example.org', 'IR')], 'www.example.net'))
+        self.assertEqual(self.job('diagnose', host='example.org', country='Iran')['code'], 'invalid_country')
 
     def test_a_found_strategy_is_remembered(self):
         from proxy_workbench.unblock import desync

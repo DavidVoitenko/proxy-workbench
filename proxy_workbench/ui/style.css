@@ -25250,6 +25250,7 @@ footer { gap: 12px 24px; flex-wrap: wrap; }
   border: 1px solid var(--line-strong); border-radius: var(--radius-xl); background: var(--bg-card); color: var(--ink);
   font: inherit; cursor: pointer; overflow-wrap: anywhere;
 }
+#first-run button > * { pointer-events: none; }
 #first-run button:hover { border-color: var(--teal); background: var(--bg-card-hover); }
 #first-run svg { width: 40px; height: 40px; color: var(--accent-text); }
 #first-run b { font-size: 19px; line-height: 1.3; }

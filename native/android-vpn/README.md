@@ -90,9 +90,10 @@ Limits of this mode:
 * A site that answers with a page saying "blocked", or that slows down after
   the connection opens, looks like a working site. Add it to **Сайты и
   приложения**.
-* The pinned core drops some data packets of AmneziaWG servers whose S4 is set, or
-  whose S1 or S2 make a handshake as long as a data packet. Such a tunnel connects
-  and then stalls. Another S1 or S2 on the server helps.
+* The pinned core loses an AmneziaWG data packet that is exactly as long as a
+  handshake packet. This is possible when 148+S1, 92+S2 or 64+S3 equals 32+S4 plus
+  a multiple of 16 and that S differs from S4. Such a tunnel connects, then some
+  requests stall. Change that S by one on the server and in the file.
 * The subscription is downloaded outside the VPN. If its address is blocked,
   open it elsewhere and paste the text.
 * In a network that allows only listed sites the mode without a server does not
@@ -119,7 +120,8 @@ Each entry is `Node.outbound()` of
 The same table of accepted fields is applied in the app and again in the core
 process, so an imported file cannot name a certificate path, another
 outbound or an interface. Entries of other types are skipped and counted.
-`subscription` is optional. In an encrypted `pool.pwb` the container equals
+`subscription` is optional. `public`, also optional, lists the positions of nodes
+that the desktop took from public lists, and the review warns about them. In an encrypted `pool.pwb` the container equals
 [version 1](#import-and-connect) with the version byte `0x02` and up to 1 MiB of
 UTF-8 text. The byte belongs to the authenticated header. Version 1 files work
 as before.
@@ -244,7 +246,7 @@ The stand-in inspects single segments, reassembled records and divided records.
 WireGuard and AmneziaWG connect to a server built from the same libraries.
 The JVM test of links, subscriptions, saved choices and the request text
 compares its output with the text that the Go test feeds to the core, and the
-keys of 29 links with those that the desktop computes.
+keys of its links with those that the desktop computes.
 
 ```sh
 javac -encoding UTF-8 -d "$OUT_DIR/open" src/Pool.java src/PoolFile.java src/OpenNodes.java tests/OpenNodesTest.java

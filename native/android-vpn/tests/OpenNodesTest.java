@@ -140,8 +140,8 @@ public final class OpenNodesTest {
                 {"unsupported_transport", v + "fm=%7B%22tcp%22%3A%5B%7B%22type%22%3A%22sudoku%22%7D%5D%7D"},
                 {"unsupported_security", v + "security=x"}, {"unsupported_security", "trojan://x@a.example:1?security=none"},
                 {"unsupported_flow", v + "flow=xtls-rprx-direct"}, {"invalid_reality", v + "security=reality&pbk=abc"},
-                {"invalid_pin", "trojan://x@a.example:1?pcs=abcd"}, {"unsupported_field", "anytls://x@a.example:1?hpkp=" + PIN},
-                {"unsupported_field", v + "security=tls&sni=a.example&vcn=b.example"}, {"invalid_credentials", "trojan://a.example:443"},
+                {"invalid_pin", "trojan://x@a.example:1?pcs=abcd"}, {"unsupported_transport", v + "type=mkcp"},
+                {"unsupported_field", v + "security=tls&sni=a.example&vcn=b.example,c.example"}, {"invalid_credentials", "trojan://a.example:443"},
                 {"invalid_field", v + "type=ws&path=/%C2%80"}, {"invalid_reality", v + "security=reality"}, {"invalid_field", v + "udp=maybe"},
                 {"invalid_port", "vless://" + ID + "@a.example:0"}, {"invalid_port", "vless://" + ID + "@a.example"},
                 {"invalid_port", "hy2://x@a.example:1,9-2"}, {"invalid_server", "vless://" + ID + "@a..b:1"},
@@ -163,11 +163,18 @@ public final class OpenNodesTest {
             + "%26ed%3D2048&sni=s.example&alpn=h2%2Chttp%2F1.1&allowInsecure=1&packetEncoding=packet&pcs=AB:AB:AB:AB:AB:AB:AB:AB:AB:A"
             + "B:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB",
             "24901c3f5bcf048f73e0b678533ebf06de93f4aa870bb23358521aed7ec0cab4"},
+        {"vless://b831381d-6324-4d53-ad4f-8cda48b30811@a.example:443?security=tls&type=httpupgrade&host=h.example&path=/up?ed=25"
+            + "60#n",
+            "f11ff376682feff0ffd136812453791f45a10503bc2187dd5d095f3cb6141d7e"},
         {"vless://b831381d-6324-4d53-ad4f-8cda48b30811@a.example:443?security=tls&type=grpc&serviceName=svc&mode=multi&ech=e.exa"
             + "mple%2Bhttps%3A%2F%2F1.1.1.1%2Fdns-query#n",
             "e627e6eada8c1c1bb0a1bca934754dc35191c29b4027fc783123542d51f35673"},
+        {"vless://b831381d-6324-4d53-ad4f-8cda48b30811@203.0.113.7:443?security=tls&type=ws&path=/w&sni=s.example#n",
+            "27b29598892dbd1b1ce67990c77a2ab01b3e67764f55709768f26da5cc4c8e5b"},
         {"vless://b831381d-6324-4d53-ad4f-8cda48b30811@a.example:443?type=grpc&serviceName=&mode=gun#n",
             "1427a30463a6625a7d169e1a11f9906116067e852dd53327e9ab0326ed920efc"},
+        {"trojan://p@a.example:443?type=grpc&serviceName=%2Fa%2Fb%7Cc#n",
+            "3059ad8b869963a86607ac27a335d454ff4588b2df124b57fe63e0fba05596b1"},
         {"vless://b831381d-6324-4d53-ad4f-8cda48b30811@a.example:443?security=tls&type=http&host=a.example,b.example&path=/h&ech"
             + "=AEX+DQ==#n",
             "b371dfb20274588581358fd81f73abe53c8cf9de28175d20cf28c2a578aaa429"},
@@ -192,6 +199,21 @@ public final class OpenNodesTest {
             + "gs%22%3A%20%7B%22serverName%22%3A%20%22c.example%22%7D%2C%20%22xhttpSettings%22%3A%20%7B%22path%22%3A%20%22/x%22%7D%7D"
             + "%7D#n",
             "0c65aa27384ad35503dfcdcd0a497dac01940120185279038c4ac20ad8c28552"},
+        {"vless://b831381d-6324-4d53-ad4f-8cda48b30811@a.example:443?security=tls&type=xhttp&host=h.example&pcs=abababababababab"
+            + "abababababababababababababababababababababababab&vcn=c.example&ech=AEX%2BDQ==&extra=%7B%22downloadSettings%22%3A%20%7B"
+            + "%22address%22%3A%20%22d.example%22%2C%20%22port%22%3A%20443%2C%20%22security%22%3A%20%22tls%22%2C%20%22tlsSettings%22%"
+            + "3A%20%7B%22serverName%22%3A%20%22d.example%22%2C%20%22pinnedPeerCertSha256%22%3A%20%22cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+            + "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd%22%2C%20%22verifyPeerCertByName%22%3A%20%22e.example%22%2C%20%22echConfigList%22%3A%2"
+            + "0%22AEX%2BDQ%3D%3D%22%7D%2C%20%22xhttpSettings%22%3A%20%7B%22path%22%3A%20%22/x%22%7D%7D%7D#n",
+            "543f2f8ea81b5172099ce60ff4b627e9fca651ee5ca5a24a558b7b75b68aa7d3"},
+        {"vless://b831381d-6324-4d53-ad4f-8cda48b30811@a.example:443?security=tls&type=xhttp&pcs=abababababababababababababababa"
+            + "babababababababababababababababab&vcn=c.example&ech=AEX%2BDQ==&extra=%7B%22downloadSettings%22%3A%20%7B%22address%22%3"
+            + "A%20%22cdn.example%22%2C%20%22port%22%3A%20443%2C%20%22network%22%3A%20%22xhttp%22%2C%20%22security%22%3A%20%22tls%22%"
+            + "2C%20%22tlsSettings%22%3A%20%7B%22serverName%22%3A%20%22c.example%22%7D%2C%20%22xhttpSettings%22%3A%20%7B%22path%22%3A"
+            + "%20%22/x%22%7D%7D%7D#n",
+            "0f2a1ad91e58d525aac03cd759a7315ab7a8c430cfe6d5a19ae8cd6f3011cf24"},
+        {"vless://b831381d-6324-4d53-ad4f-8cda48b30811@a.example:443?security=tls&sni=s.example&vcn=c.example#n",
+            "ae59b8cab277ff1a92cdeffbed7245b4db66ce5f5c44054cbffa673eca006758"},
         {"vmess://eyJ2IjogIjIiLCAicHMiOiAi0JjQvNGPIPCfmoAiLCAiYWRkIjogImEuZXhhbXBsZSIsICJwb3J0IjogODQ0MywgImlkIjogImI4MzEzODFkLT"
             + "YzMjQtNGQ1My1hZDRmLThjZGE0OGIzMDgxMSIsICJhaWQiOiAyLCAic2N5IjogImFlcy0xMjgtZ2NtIiwgIm5ldCI6ICJ3cyIsICJ0eXBlIjogIm5vbmUi"
             + "LCAiaG9zdCI6ICJoLmV4YW1wbGUiLCAicGF0aCI6ICIvcD9lZD0yMDQ4IiwgInRscyI6ICJ0bHMiLCAic25pIjogInMuZXhhbXBsZSIsICJhbHBuIjogIm"
@@ -205,6 +227,16 @@ public final class OpenNodesTest {
             + "1hZDRmLThjZGE0OGIzMDgxMSIsICJhaWQiOiAiMCIsICJuZXQiOiAidGNwIiwgInR5cGUiOiAiaHR0cCIsICJwYXRoIjogIi9hIiwgImhvc3QiOiAiaC5l"
             + "eGFtcGxlIiwgInRscyI6ICIifQ==",
             "8ef9ddbcc0e6feee54d979fa326079b8ed381ad28d21d45bfe86bbe4f14c431c"},
+        {"vmess://eyJ2IjogIjIiLCAicHMiOiAibiIsICJhZGQiOiAiYS5leGFtcGxlIiwgInBvcnQiOiAiNDQzIiwgImlkIjogImI4MzEzODFkLTYzMjQtNGQ1My"
+            + "1hZDRmLThjZGE0OGIzMDgxMSIsICJhaWQiOiAiMCIsICJuZXQiOiAia2NwIiwgInR5cGUiOiAid2VjaGF0LXZpZGVvIiwgInBhdGgiOiAic2UgZWQiLCAi"
+            + "dGxzIjogIiJ9",
+            "8fae5fd7285b7448276ea96c8737210a48d8706dd23c0dec101448d215e638e6"},
+        {"vmess://b831381d-6324-4d53-ad4f-8cda48b30811@a.example:443?type=kcp&headerType=none&seed=s&mtu=1200#n",
+            "64688aa88e7e487e8febae373dd24e7913a0b54a9e6ef21cdf22c54c5a3ea812"},
+        {"vmess://b831381d-6324-4d53-ad4f-8cda48b30811@a.example:443?type=kcp&fm=%7B%22udp%22%3A%20%5B%7B%22type%22%3A%20%22mkcp"
+            + "-legacy%22%2C%20%22settings%22%3A%20%7B%22value%22%3A%20%22s%22%7D%7D%2C%20%7B%22type%22%3A%20%22mkcp-legacy%22%2C%20%"
+            + "22settings%22%3A%20%7B%22header%22%3A%20%22wechat%22%7D%7D%5D%7D#n",
+            "649c85effbfcf516121b4a900aed399c9b18f3f3d40cbec79b9aab4bd47e67ac"},
         {"vmess://b831381d-6324-4d53-ad4f-8cda48b30811@a.example:443?encryption=chacha20-poly1305&security=tls&type=tcp&packetEn"
             + "coding=none#n",
             "a6b0107d24670554f1620c3626cd6f2c05428368f547a452bbcd6c2c25347a6c"},
@@ -217,6 +249,8 @@ public final class OpenNodesTest {
             "e80a574233f44771d4263b619d5ccd1628d1fd97b60d852d0c972247878afffb"},
         {"ss://YWVzLTI1Ni1nY206cGE6c3NAdw==@a.example:8388/?plugin=obfs-local%3Bobfs%3Dtls%3Bobfs-host%3Dbing.com#n",
             "39bd5b5958ca714080b853926be54c0328ee1dbc3080478aef127cc5efcb18f0"},
+        {"ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTpwQHNzQDEuMi4zLjQ6ODM4OA==#n",
+            "a321b1f12202172fcd2cb6b76e46bc31aa425badeaf2ed0c7760bbd6372d66b1"},
         {"ss://2022-blake3-aes-256-gcm:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE%3D%3A%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%"
             + "2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F8%3D@a.example:443#n",
             "dec7ca32420d9e86a71cf04760aa6d9afa749063382c862a9fe803430bbbb9fe"},
@@ -232,9 +266,24 @@ public final class OpenNodesTest {
             "373cf92ada522a1b0bfbf1f5792cd83407c39a945e301f7c70b83d73610ae621"},
         {"ss://YWVzLTEyOC1nY206cA==@a.example:443?type=ws&security=tls&host=h.example&path=/w?ed=2048#n",
             "435b3f3940c9d446d3f24adfd3836f62d3b981c07026556d86e268fab227fc03"},
+        {"hy2://p@a.example?obfs=gecko&obfs-password=o&obfs-min-packet-size=600&obfs-max-packet-size=1300#n",
+            "a8e98b0f9896a8cecc8db0aae53491a9012401ebcb76eb08a17ae6cc9a8f8e7d"},
+        {"hy2://p@a.example?fm=%7B%22udp%22%3A%20%5B%7B%22type%22%3A%20%22salamander%22%2C%20%22settings%22%3A%20%7B%22password%"
+            + "22%3A%20%22o%22%2C%20%22packetSize%22%3A%20%7B%22from%22%3A%20700%2C%20%22to%22%3A%201300%7D%7D%7D%5D%7D#n",
+            "4480a50ecbfe681e5e5e5b2f918448d9260e659e2a53c7b3a67e5d10670b9bdf"},
+        {"hysteria2+realm://my%2Ftoken@r.example/my-cabin?auth=u:p&insecure=1&stun=s1.example:3478&stun=192.0.2.1:3478#n",
+            "f8552edfde627ce0c737c6f13fb2291e4849491e780288a7d0056058d27873b1"},
+        {"hysteria2+realm+http://t@r.example/my-cabin?auth=p&sni=s.example&stun=s1.example:3478#n",
+            "afcbdda06db12d523d6620b1ade63f7c231d22fa6ddc290783c459d26a71796a"},
+        {"hy2://p@192.0.2.9?fm=%7B%22udp%22%3A%20%5B%7B%22type%22%3A%20%22realm%22%2C%20%22settings%22%3A%20%7B%22url%22%3A%20%2"
+            + "2realm%2Bhttp%3A//t%40r.example%3A8080/my-cabin%22%2C%20%22stunServers%22%3A%20%5B%22s1.example%3A3478%22%5D%7D%7D%5D%"
+            + "7D&sni=s.example#n",
+            "fbec78dfd33c160d4ecf92509d2ea4806396285d2ba2ec4d79582313cf9b5263"},
         {"hy2://user:pa%20ss@a.example:443,5000-6000/?obfs=salamander&obfs-password=o&insecure=1&sni=s.example&hop-interval=30s&"
             + "upmbps=50&pinSHA256=AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB-AB#n",
             "523c0b3407fbb9c689c6422cb35708c67e2f208284905d1665870f16141bd309"},
+        {"hysteria2://p@a.example?mport=2000-3000&obfs=none#n",
+            "cd213409ab04de7d82692859985ebf14186b29af0b13fd92481c98170b0ce494"},
         {"hysteria2://p@a.example?fm=%7B%22udp%22%3A%20%5B%7B%22type%22%3A%20%22salamander%22%2C%20%22settings%22%3A%20%7B%22pas"
             + "sword%22%3A%20%22o%22%7D%7D%2C%20%7B%22type%22%3A%20%22udphop%22%2C%20%22settings%22%3A%20%7B%22mode%22%3A%20%22interv"
             + "alRemote%22%2C%20%22interval%22%3A%20%7B%22from%22%3A%2010%2C%20%22to%22%3A%2020%7D%2C%20%22remotePorts%22%3A%20%22200"
@@ -245,6 +294,9 @@ public final class OpenNodesTest {
             "2ff5b9cb735085b0641d1ff8142abeb277d8d58a28b97b72e5e7e72e9a046cab"},
         {"tuic://tok@a.example:443#n",
             "53e1f263f5e783e5b92198eb20b64c3ca7fb2aa3e5e94dd6a0735ccbe79c90ff"},
+        {"tuic://b831381d-6324-4d53-ad4f-8cda48b30811:p@a.example:443?udp_over_stream=1&udp_over_stream_version=2&pcs=ababababab"
+            + "ababababababababababababababababababababababababababab&vcn=c.example#n",
+            "2f6b090d49906fa8ad05ddf903d6667d01eed3ddc26f6f7bf54aab01e00ee588"},
         {"wireguard://%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%"
             + "2F%2F%2F%2F%2F%2F%2F8%3D@a.example:51820?publickey=/v7+/v7+/v7+/v7+/v7+/v7+/v7+/v7+/v7+/v7+/v4=&presharedkey=AwMDAwMDA"
             + "wMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM%3D&address=10.0.0.2/32,fd00::2/64&reserved=1,2,3&mtu=1280&keepalive=25&allowedips=0"
@@ -255,6 +307,8 @@ public final class OpenNodesTest {
             "601517fd1d3e03d2d097c8262b35cdfd07155fbca8acd542616d2c3563acf299"},
         {"anytls://p@a.example:8443?sni=s.example&insecure=1#n",
             "4e7843bb6d852aaa8faa0d35fcafe2a097955f3d16677ea0a10f1d0302ac2fb0"},
+        {"anytls://p@a.example:8443?hpkp=abababababababababababababababababababababababababababababababab#n",
+            "71a1148ee88fac1ed54d0775c2857f0a891d440bcb1646aecde23795e5c2e97f"},
     };
 
     private static void desktop() {
@@ -332,6 +386,9 @@ public final class OpenNodesTest {
             + "\"subscription\":\"https://sub.example/x\"}";
         OpenNodes.Import result = OpenNodes.parse(pool);
         expect(result.nodes.size() == 1 && result.skipped == 1 && result.subscription.equals("https://sub.example/x"));
+        // The desktop lists the positions of nodes that it took from public lists. The review warns about them.
+        expect(result.strangers == 0 && OpenNodes.parse(pool.replace("\"nodes\"", "\"public\":[0,2],\"nodes\"")).strangers == 2);
+        refuse("invalid_json", () -> OpenNodes.parse(pool.replace("\"nodes\"", "\"public\":[\"0\"],\"nodes\"")));
         // Node('...').key of proxy_workbench/unblock/model.py for the same options.
         same(result.nodes.get(0).key, "1bfa442d13eaec013c8095447d0c8abc3f86d43fb3df36ebb2f1d860ee137355");
         OpenNodes state = OpenNodes.EMPTY.add(result);

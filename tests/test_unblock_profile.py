@@ -333,6 +333,19 @@ class MihomoTest(unittest.TestCase):
             self.assertEqual(chosen[name], ['udp://9.9.9.9:53', 'system'])
         self.assertFalse([item for item in chosen['nameserver'] if '#' in item])
 
+    def test_a_wireguard_node_asks_dns_through_itself(self):
+        # Through the group it could never pass its first test: the kill switch keeps the group closed until then.
+        own = node('wireguard', 'own', dns=['10.0.0.1'], remote_dns_resolve=True)
+        ignored = node('wireguard', 'ignored', dns=['10.0.0.1'])        # The core does not read this list alone.
+        found = by_name(make([node('wireguard'), own, ignored, node('trojan')],
+                             Options(dns=('https://dns.example/q', 'tls://1.0.0.1'))))
+        for name, expected in (('wireguard', ['tls://1.0.0.1:853']), ('ignored', ['tls://1.0.0.1:853']),
+                               ('own', ['10.0.0.1'])):
+            self.assertEqual((found[name]['remote-dns-resolve'], found[name]['dns']), (True, expected))
+        self.assertNotIn('dns', found['trojan'])
+        named = by_name(make([node('wireguard')], Options(dns=('https://dns.example/q',))))['wireguard']
+        self.assertEqual(named['dns'], list(profile.DEFAULT_DNS))       # A name would need one more resolver.
+
     def test_tun(self):
         self.assertEqual(make([reality()])['tun'], {'enable': False})
         for system, device, mode in (('linux', 'pwbopen0', None), ('windows', 'pwbopen0', 'hijack'),

@@ -364,6 +364,10 @@ func TestCleanNode(t *testing.T) {
 		"text port":   `{"type":"ss","server":"a.example","port":"443"}`,
 		"server":      `{"type":"ss","server":"a.example/x","port":443}`,
 		"no server":   `{"type":"ss","port":443}`,
+		"flood":       `{"type":"wireguard","server":"a.example","port":1,"amnezia-wg-option":{"jc":2000000000}}`,
+		"negative":    `{"type":"wireguard","server":"a.example","port":1,"amnezia-wg-option":{"jc":-1}}`,
+		"wide flood":  `{` + good + `,"xhttp-opts":{"x-padding-bytes":"1-999999999"}}`,
+		"buffer":      `{` + good + `,"xhttp-opts":{"download-settings":{"max-receive-buffer-per-stream":4000000000}}}`,
 		"ssh file":    `{"type":"ssh","server":"a.example","port":22,"private-key":"/data/key"}`,
 		"direct":      `{"type":"direct","server":"a.example","port":22}`,
 		"no type":     `{"server":"a.example","port":22}`,
@@ -912,7 +916,11 @@ func TestSilentNetworkIsRemembered(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	go io.Copy(io.Discard, conn)
+	ended := make(chan struct{})
+	go func() {
+		io.Copy(io.Discard, conn)
+		close(ended)
+	}()
 	conn.Write(clientHello(t, domain, nil))
 	for end := time.Now().Add(4 * time.Second); o.recall("blocked.example") != 2; time.Sleep(2 * time.Millisecond) {
 		if time.Now().After(end) {
@@ -920,7 +928,7 @@ func TestSilentNetworkIsRemembered(t *testing.T) {
 		}
 	}
 	conn.Close() // the app gives up before the reply
-	time.Sleep(50 * time.Millisecond)
+	<-ended
 	before := network.count.Load()
 	if reply, err := fetch(o, network.port(), settings, 10); err != nil || reply != "POST "+domain+" 10" ||
 		network.count.Load() != before+2 || o.recall("blocked.example") != 3 {
@@ -1395,6 +1403,42 @@ func TestSurvey(t *testing.T) {
 	}
 	if rows := survey(context.Background(), time.Second, nil, url, 0, ignore); len(rows) != 0 {
 		t.Fatal("empty list")
+	}
+}
+
+type broken struct{ C.Proxy }
+
+func (broken) URLTest(context.Context, string, utils.IntRanges[uint16]) (uint16, error) {
+	panic("the core")
+}
+
+func TestOneNodeCannotStopTheTest(t *testing.T) {
+	rows := survey(context.Background(), time.Second, map[int]C.Proxy{0: broken{}, 1: &stubborn{}}, func(int) string { return "" }, 0, func([]tested) {})
+	if len(rows) != 2 || rows[0].delay+rows[1].delay != 7 {
+		t.Fatal(rows)
+	}
+}
+
+type ordering struct {
+	C.Proxy
+	calls []string
+}
+
+func (o *ordering) DialContext(_ context.Context, m *C.Metadata) (C.Conn, error) {
+	o.calls = append(o.calls, m.NetWork.String()+" "+m.RemoteAddress())
+	return nil, errors.New("no answer")
+}
+func (o *ordering) URLTest(context.Context, string, utils.IntRanges[uint16]) (uint16, error) {
+	o.calls = append(o.calls, "test")
+	return 7, nil
+}
+
+// The real race needs luck, TestWireGuardServer shows it only sometimes.
+func TestWireGuardIsWokenByTCP(t *testing.T) {
+	node := &ordering{}
+	delay, err := woken{node}.URLTest(context.Background(), "http://a.example/", nil)
+	if err != nil || delay != 7 || !slices.Equal(node.calls, []string{"tcp 1.1.1.1:443", "test"}) {
+		t.Fatal(node.calls, err)
 	}
 }
 

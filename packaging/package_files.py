@@ -14,6 +14,11 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[1]
 #: Imported by name or through a dependency, which PyInstaller does not follow by itself.
 THIRD_PARTY = ('socksio', 'h11', 'keyring', 'tzdata')
+#: Modules that the program reads as text for another Python: on a server, in a container or in
+#: the user's own environment. A frozen program keeps its modules compiled inside the executable,
+#: so these also travel as files.
+SCRIPTS = tuple(f'proxy_workbench/{name}.py' for name in (
+    'change_monitor_snapshot', 'ipv6_prefix_server', 'mcp_browser_use_client'))
 
 
 def files(root=ROOT):
@@ -39,9 +44,14 @@ def modules(root=ROOT):
     return sorted('.'.join(name.parts).removesuffix('.__init__') for name in names)
 
 
+def frozen_files(root=ROOT):
+    """What a frozen program keeps as files beside its compiled modules."""
+    return {**data_files(root), **{name: root / name for name in SCRIPTS}}
+
+
 def frozen_data(root=ROOT):
     """The `datas` of a PyInstaller spec."""
-    return [(str(path), str(PurePosixPath(name).parent)) for name, path in data_files(root).items()]
+    return [(str(path), str(PurePosixPath(name).parent)) for name, path in frozen_files(root).items()]
 
 
 def frozen_imports(root=ROOT):

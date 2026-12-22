@@ -187,6 +187,18 @@ class Collect(Case):
         with self.fails('public_sources_unavailable'):
             self.collect({'aa': OSError('secret'), 'bb': b''}, sources('aa', 'bb'))
 
+    def test_unwanted_servers_take_no_place_in_the_result(self):
+        answers = {'aa': lines('a.example', 'b.example', 'c.example'), 'bb': lines('b.example', 'd.example')}
+        first = self.collect(answers, sources('aa', 'bb'), limit=2)
+        self.assertEqual((sorted(node.server for node in first.nodes), first.removed), (['a.example', 'b.example'], 0))
+        away = frozenset(node.key for node in first.nodes)
+        # Somebody who deletes the dead ones gets others, not a shorter list each time.
+        second = self.collect(answers, sources('aa', 'bb'), limit=2, exclude=away)
+        self.assertEqual((sorted(node.server for node in second.nodes), second.removed), (['c.example', 'd.example'], 2))
+        # Lists that answered are not a failure, even when nothing in them is wanted.
+        rest = self.collect(answers, sources('aa', 'bb'), exclude=away | {node.key for node in second.nodes})
+        self.assertEqual((rest.nodes, rest.removed, rest.complete), ((), 4, True))
+
     def test_a_silent_list_is_dropped_at_the_deadline(self):
         ended = []
 
@@ -696,6 +708,24 @@ class Nodes(Saved):
         again.remove(own.key)
         self.assertEqual((again.save_public([own]), again.save_public(lists, restore=True)), (0, 3))
         self.assertEqual(self.open().removed([*lists, own]), 0)
+
+    def test_emptying_the_public_list_is_not_a_verdict_on_its_servers(self):
+        lists = [make(f'{x}.example', source='public') for x in 'abc']
+        self.store.save_public(lists)
+        # A server that is also the person's own does not belong to the list any more.
+        self.store.add_text('node a.example 443 s')
+        self.store.save_public([make('a.example', uuid='s', source='public'), *lists])
+        whole = [node.key for node in self.store.nodes(source='public')]
+        self.assertEqual(self.store.remove(*whole), 3)
+        self.assertEqual((self.store.unwanted(), self.store.save_public(lists)), (frozenset(), 3))
+        # The button that deletes what did not answer is a verdict, even when nothing answered.
+        for code, back in ((None, 3), ('timeout', 0)):
+            self.now += 1
+            self.store.record([dict(key=node.key, delay=20, code=code if node is lists[0] else 'timeout')
+                               for node in lists])
+            self.store.remove(*[node.key for node in lists])
+            self.assertEqual(self.store.save_public(lists), back)
+        self.assertEqual(self.store.unwanted(), {node.key for node in lists})
 
     def test_the_memory_of_removed_servers_is_bounded_and_survives_damage(self):
         lists = [make(f'{x}.example', source='public') for x in 'abcd']

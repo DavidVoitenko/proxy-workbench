@@ -139,7 +139,7 @@ def frozen_appdir(path, stage, arch, *, gnome=False, publishers=None):
             command.extend(('--hidden-import', module))
     for module in package_files.frozen_imports(payload):
         command.extend(('--hidden-import', module))
-    for name in sorted(source.STATIC):
+    for name in (*sorted(source.STATIC), *package_files.SCRIPTS):
         relative = Path(source.bundle_name(name))
         if relative.parts[0] == 'proxy_workbench':
             command.extend(('--add-data', f'{payload / relative}:{relative.parent}'))

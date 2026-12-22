@@ -485,9 +485,9 @@ class LiveTypes(Loopback, unittest.IsolatedAsyncioTestCase):
             plain, asked[:] = asked[:], []
             await live._find_judges({'HTTP', 'HTTPS'}, None, (), 8, True)
         self.assertEqual([url for url, _ in plain], [url for url in live.DEFAULT_JUDGES if url.startswith('http')])
-        # httpbin.org refuses POST to /get and azenv pages accept both.
-        self.assertEqual(asked, [(url.replace('/get?', '/post?'), 'POST') for url, _ in plain])
-        self.assertIn(('https://httpbin.org/post?show_env', 'POST'), asked)
+        # httpbin.org refuses POST to /get and refuses the GET for this device's address at /post.
+        self.assertEqual(asked, [(url.replace('/get?', '/anything?'), 'POST') for url, _ in plain])
+        self.assertIn(('https://httpbin.org/anything?show_env', 'POST'), asked)
 
     async def test_dnsbl_is_asked_first_and_silence_clears_nothing(self):
         _, url = self.judge()
@@ -693,6 +693,12 @@ class Directories(Loopback, unittest.IsolatedAsyncioTestCase):
         found = await rows(broker, broker.find(['SOCKS4', 'SOCKS5'], data=['8.8.1.1:1080', 'socks5://8.8.1.1:1080']))
         self.assertEqual(sorted(row.uri for row in found), expected)
         self.assertEqual(probe.await_count, 4)
+        # A denylist entry with a protocol also covers an address whose page names none.
+        (self.home / 'denylist.txt').write_text('socks5://8.8.1.1:1080\n')
+        broker = proxybroker.Broker(public=True, judges=['http://j.test/'], workbench_data=self.home,
+                                    providers=[f'http://{self.lists.address}/bare'])
+        row, = await rows(broker, broker.find(['SOCKS4', 'SOCKS5']))
+        self.assertEqual(row.uri, 'socks4://8.8.1.1:1080')
 
     async def test_temporary_disk_failure_is_a_fixed_error(self):
         temporary = self.home / 'temporary'
@@ -737,7 +743,8 @@ class Directories(Loopback, unittest.IsolatedAsyncioTestCase):
         # A report of `grab --public` is easily longer than any saved selection.
         many = '\n'.join(f'192.0.{last // 250}.{last % 250}:80' for last in range(1200))
         self.assertEqual(len(read(many)), 1200)
-        with patch.object(proxybroker_selection, '_LIVE_ROWS', 1199), self.assertRaisesRegex(BrokerError, '^invalid_filter$'):
+        with (patch.object(proxybroker_selection, '_LIVE_ROWS', 1199),
+              self.assertRaisesRegex(BrokerError, '^invalid_filter$')):
             read(many)
         with self.assertRaisesRegex(BrokerError, '^invalid_filter$'):
             proxybroker_selection._addresses(many)

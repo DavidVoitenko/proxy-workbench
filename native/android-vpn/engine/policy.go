@@ -1,0 +1,424 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+package main
+
+import (
+	"context"
+	"encoding/binary"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"math"
+	"net"
+	"net/netip"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/metacubex/mihomo/adapter"
+	"github.com/metacubex/mihomo/adapter/outbound"
+	"github.com/metacubex/mihomo/component/resolver"
+	"github.com/metacubex/mihomo/config"
+	C "github.com/metacubex/mihomo/constant"
+	"github.com/metacubex/mihomo/hub/executor"
+)
+
+// ---- Open mode: a list of the user's nodes, or no server at all ----
+
+const (
+	maxRequest  = 4 << 20
+	maxNodes    = 512
+	parallel    = 16              // simultaneous node tests
+	keep        = 6               // tested nodes left in the automatic group
+	nodeTimeout = 5 * time.Second // one test of one node
+	grace       = 2500 * time.Millisecond
+
+	autoGroup  = "Auto" // the url-test group over the kept nodes
+	openDirect = "Open" // the direct outbound that hides or reroutes the server name
+
+	commonFields    = "type server port udp ip-version tfo mptcp smux"
+	tlsFields       = " tls sni servername alpn skip-cert-verify fingerprint name-cert-verify client-fingerprint reality-opts ech-opts"
+	transportFields = " network ws-opts grpc-opts h2-opts http-opts xhttp-opts"
+)
+
+// Accepted fields of each outbound in Mihomo's own spelling, the same table as
+// proxy_workbench/unblock/model.py. Nothing outside it reaches the core.
+var fields = map[string]string{
+	"vless": commonFields + tlsFields + transportFields + " uuid flow packet-encoding encryption",
+	"vmess": commonFields + tlsFields + transportFields +
+		" uuid alterId cipher packet-encoding mkcp-opts global-padding authenticated-length",
+	"trojan": commonFields + tlsFields + transportFields + " password ss-opts",
+	"ss": commonFields + " cipher password plugin plugin-opts client-fingerprint udp-over-tcp" +
+		" udp-over-tcp-version",
+	"hysteria2": commonFields + " password ports hop-interval up down obfs obfs-password obfs-min-packet-size" +
+		" obfs-max-packet-size realm-opts sni skip-cert-verify fingerprint name-cert-verify alpn ech-opts",
+	"tuic": commonFields + " uuid password token ip heartbeat-interval alpn disable-sni reduce-rtt" +
+		" request-timeout udp-relay-mode congestion-controller max-udp-relay-packet-size fast-open" +
+		" max-open-streams udp-over-stream udp-over-stream-version sni skip-cert-verify fingerprint" +
+		" name-cert-verify ech-opts",
+	"wireguard": commonFields + " ip ipv6 private-key public-key pre-shared-key reserved mtu persistent-keepalive" +
+		" allowed-ips remote-dns-resolve dns amnezia-wg-option",
+	"anytls": commonFields + " password client-fingerprint sni alpn skip-cert-verify fingerprint name-cert-verify ech-opts" +
+		" idle-session-check-interval idle-session-timeout min-idle-session",
+}
+
+var errNode = errors.New("invalid node")
+
+// unreadable finds what the YAML reader of Mihomo refuses. One such character
+// would break the profile of every node.
+func unreadable(r rune) bool {
+	return r < 32 && !strings.ContainsRune("\n\r\t", r) || r > 126 && r < 160 && r != 0x85 ||
+		r == 0xfeff || r == 0xfffe || r == 0xffff
+}
+
+// Numbers that decide how much the core sends or reserves. One hostile entry of a
+// list would otherwise stop the process, and with it every other node.
+var limits = map[string]uint64{"jc": 128, "jmin": 65535, "jmax": 65535, "s1": 65535, "s2": 65535, "s3": 65535, "s4": 65535,
+	"mtu": 65535, "write-buffer": 1 << 28, "read-buffer": 1 << 28, "x-padding-bytes": 99999, "uplink-chunk-size": 1 << 26,
+	"sc-max-each-post-bytes": 1 << 26, "session-length": 999, "max-early-data": 1 << 20, "max-receive-buffer-per-stream": 1 << 26}
+
+func within(key string, value any) bool {
+	limit, known := limits[key]
+	if !known {
+		return true
+	}
+	if number, ok := value.(float64); ok {
+		return number >= 0 && number <= float64(limit)
+	}
+	for _, number := range strings.FieldsFunc(fmt.Sprint(value), func(r rune) bool { return r < '0' || r > '9' }) {
+		if n, err := strconv.ParseUint(number, 10, 64); err != nil || n > limit {
+			return false
+		}
+	}
+	return true
+}
+
+// Bounded JSON data. Mihomo reads a certificate or a key from a path as well,
+// so those names are refused inside every nested block.
+func plain(value any, depth int) (any, error) {
+	if depth > 4 {
+		return nil, errNode
+	}
+	switch v := value.(type) {
+	case nil, bool:
+		return v, nil
+	case float64:
+		if v != math.Trunc(v) || math.Abs(v) > 1<<53 {
+			return nil, errNode
+		}
+		return int64(v), nil
+	case string:
+		if len(v) > 8192 || strings.ContainsFunc(v, unreadable) {
+			return nil, errNode
+		}
+		return v, nil
+	case []any:
+		if len(v) > 64 {
+			return nil, errNode
+		}
+		list := make([]any, len(v))
+		for i, item := range v {
+			var err error
+			if list[i], err = plain(item, depth+1); err != nil {
+				return nil, err
+			}
+		}
+		return list, nil
+	case map[string]any:
+		if len(v) > 64 {
+			return nil, errNode
+		}
+		block := make(map[string]any, len(v))
+		for key, item := range v {
+			if key == "certificate" || key == "private-key" || strings.ContainsFunc(key, unreadable) || !within(key, item) {
+				return nil, errNode
+			}
+			var err error
+			if block[key], err = plain(item, depth+1); err != nil {
+				return nil, err
+			}
+		}
+		return block, nil
+	}
+	return nil, errNode
+}
+
+func clean(raw map[string]any, name string) (map[string]any, error) {
+	kind, _ := raw["type"].(string)
+	allowed, known := fields[kind]
+	if !known {
+		return nil, errNode
+	}
+	// Mihomo leaves UDP off unless asked. Without it calls and games would silently fail.
+	result := map[string]any{"udp": true}
+	for key, value := range raw {
+		if key == "name" || value == nil {
+			continue
+		}
+		if !slices.Contains(strings.Fields(allowed), key) || !within(key, value) {
+			return nil, errNode
+		}
+		checked, err := plain(value, 0)
+		if err != nil {
+			return nil, err
+		}
+		result[key] = checked
+	}
+	server, _ := result["server"].(string)
+	port, _ := result["port"].(int64)
+	if server == "" || len(server) > 253 || strings.ContainsAny(server, " \t\r\n/@") || port < 1 || port > 65535 {
+		return nil, errNode
+	}
+	result["name"] = name
+	return result, nil
+}
+
+type openRequest struct {
+	Nodes        []map[string]any // in the order the phone displays them
+	Pick         int              // the only node to use, -1 chooses the fastest
+	Everything   bool             // false sends only blocked sites through the nodes
+	BlockQUIC    bool
+	Domains      []string // more sites for the nodes
+	Resolvers    []string // DNS of the physical network, asked only when DoH is unreachable
+	CellularOnly bool
+}
+
+// report holds list positions and times. Names and addresses stay in the parent.
+type report struct {
+	Now  int      `json:"now"`  // -1 without a node
+	Rows [][2]int `json:"rows"` // position, milliseconds; 0 did not answer, -1 was refused
+}
+
+func (r report) send(conn io.Writer) error {
+	body, err := json.Marshal(r)
+	if err != nil || len(body) > math.MaxUint16 {
+		return errors.Join(err, errNode)
+	}
+	frame := binary.BigEndian.AppendUint16([]byte{'S'}, uint16(len(body)))
+	_, err = conn.Write(append(frame, body...))
+	return err
+}
+
+// Variables only for the loopback tests.
+var (
+	testURL   = "https://www.gstatic.com/generate_204"
+	secureDNS = []string{"https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query", "https://9.9.9.9/dns-query"}
+	// Rarely blocked, any answer is enough to start without a node.
+	usualURLs = []string{testURL, "https://cp.cloudflare.com/generate_204", "https://www.apple.com/library/test/success.html"}
+	siteURLs  = []string{"https://www.youtube.com/", "https://discord.com/", "https://www.instagram.com/"}
+	// The kernel joins writes that follow each other too closely.
+	segmentTime = 5 * time.Millisecond
+	answerTime  = 4 * time.Second // no reply to the first flight
+)
+
+// Services that states block most often or that refuse whole countries. Other
+// sites are found while browsing, so this list only removes the first delay.
+const listed = `youtube.com youtu.be ytimg.com ggpht.com googlevideo.com youtube-nocookie.com
+youtubei.googleapis.com youtube.googleapis.com instagram.com cdninstagram.com facebook.com facebook.net
+fbcdn.net fb.com messenger.com threads.net threads.com whatsapp.com whatsapp.net x.com twitter.com t.co
+twimg.com discord.com discord.gg discordapp.com discordapp.net discord.media telegram.org telegram.me t.me
+telegra.ph telesco.pe signal.org whispersystems.org viber.com snapchat.com linkedin.com licdn.com
+soundcloud.com sndcdn.com medium.com patreon.com quora.com roblox.com rbxcdn.com bbc.com bbc.co.uk
+bbci.co.uk dw.com svoboda.org rferl.org currenttime.tv voanews.com meduza.io theins.ru novayagazeta.eu
+torproject.org proton.me protonvpn.com openai.com chatgpt.com oaistatic.com oaiusercontent.com sora.com
+anthropic.com claude.ai claude.com gemini.google.com aistudio.google.com notebooklm.google.com spotify.com
+scdn.co notion.so notion.com canva.com grammarly.com`
+
+// https://core.telegram.org/resources/cidr.txt
+const telegram = `91.108.56.0/22 91.108.4.0/22 91.108.8.0/22 91.108.16.0/22 91.108.12.0/22 149.154.160.0/20
+91.105.192.0/23 91.108.20.0/22 185.76.151.0/24 2001:b28:f23d::/48 2001:b28:f23f::/48 2001:67c:4e8::/48
+2001:b28:f23c::/48 2a0a:f280::/32`
+
+const private = `10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 224.0.0.0/4
+255.255.255.255/32 fc00::/7 fe80::/10 ff00::/8`
+
+func (r openRequest) rules() (rules []string) {
+	for _, prefix := range strings.Fields(private) {
+		rules = append(rules, "IP-CIDR,"+prefix+",DIRECT,no-resolve")
+	}
+	// Only a placeholder of an earlier process keeps its address until here.
+	rules = append(rules, "AND,((NETWORK,UDP),(IP-CIDR,"+placeholders.String()+",no-resolve)),REJECT")
+	// A browser that cannot use QUIC repeats the request over TCP, where the
+	// server name can be hidden and a blocked connection can be noticed.
+	if r.BlockQUIC {
+		rules = append(rules, "AND,((NETWORK,UDP),(DST-PORT,443)),REJECT")
+	}
+	if len(r.Nodes) > 0 && r.Everything {
+		// The last line stops UDP that a TCP-only node cannot carry. Mihomo would send it directly.
+		return append(rules, "MATCH,"+autoGroup, "MATCH,REJECT")
+	}
+	if len(r.Nodes) > 0 {
+		for _, domain := range append(strings.Fields(listed), r.Domains...) {
+			rules = append(rules, "DOMAIN-SUFFIX,"+domain+","+autoGroup, "DOMAIN-SUFFIX,"+domain+",REJECT")
+		}
+		for _, prefix := range strings.Fields(telegram) {
+			rules = append(rules, "IP-CIDR,"+prefix+","+autoGroup+",no-resolve", "IP-CIDR,"+prefix+",REJECT,no-resolve")
+		}
+	}
+	return append(rules, "MATCH,"+openDirect)
+}
+
+// Names of the home network. Only its own resolver knows them.
+var homeZones = []string{"+.lan", "+.local", "+.home.arpa"}
+
+func atHome(host string) bool {
+	host = "." + strings.ToLower(strings.TrimSuffix(host, "."))
+	return slices.ContainsFunc(homeZones, func(zone string) bool { return strings.HasSuffix(host, zone[1:]) })
+}
+
+func (r openRequest) local() (servers []string) {
+	for _, text := range r.Resolvers {
+		if ip, err := netip.ParseAddr(text); err == nil && ip.Zone() == "" && !ip.IsUnspecified() && len(servers) < 4 {
+			servers = append(servers, net.JoinHostPort(ip.String(), "53"))
+		}
+	}
+	return
+}
+
+func position(name string) int {
+	number, err := strconv.Atoi(strings.TrimPrefix(name, "n"))
+	if err != nil {
+		return -1
+	}
+	return number
+}
+
+// config builds the whole profile. The nodes are already cleaned and tested.
+func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, error) {
+	if fd != checkOnly && fd < 3 {
+		return nil, errors.New("invalid descriptor")
+	}
+	proxies := []any{map[string]any{"name": openDirect, "type": "direct"}}
+	groups := []any{}
+	names := []string{}
+	through := ""
+	for _, item := range nodes {
+		proxies = append(proxies, item)
+		names = append(names, item["name"].(string))
+	}
+	if len(nodes) > 0 {
+		groups = append(groups, map[string]any{"name": autoGroup, "type": "url-test", "proxies": names, "url": testURL,
+			"interval": 300, "tolerance": 80, "lazy": true, "timeout": int(nodeTimeout / time.Millisecond),
+			"max-failed-times": 2})
+		if r.Everything {
+			through = "#" + autoGroup
+		}
+	}
+	policy := map[string]any{}
+	if local := r.local(); len(local) > 0 {
+		for _, zone := range homeZones {
+			policy[zone] = local
+		}
+	}
+	nameservers := make([]string, len(secureDNS))
+	for i, server := range secureDNS {
+		nameservers[i] = server + through
+	}
+	profile := map[string]any{
+		"mode": "rule", "log-level": "silent", "ipv6": true, "find-process-mode": "off",
+		"profile": map[string]any{"store-selected": false, "store-fake-ip": false},
+		// Names resolve to placeholders, so a domain never leaves the phone in the clear
+		// and a node receives the name instead of an address chosen by the local network.
+		"dns": map[string]any{"enable": true, "ipv6": true, "use-hosts": false, "use-system-hosts": false,
+			"enhanced-mode": "fake-ip", "fake-ip-range": placeholderBlock(time.Now()),
+			"fake-ip-filter": homeZones, "nameserver-policy": policy,
+			"default-nameserver": secureDNS, "nameserver": nameservers,
+			"proxy-server-nameserver": secureDNS, "direct-nameserver": secureDNS},
+		// An app with its own DNS, or one that cached a placeholder before a restart.
+		"sniffer": map[string]any{"enable": true, "parse-pure-ip": true, "override-destination": false,
+			"sniff": map[string]any{"TLS": map[string]any{"ports": []string{"443", "8443"}},
+				"HTTP": map[string]any{"ports": []string{"80", "8080"}}}},
+		"proxies": proxies, "proxy-groups": groups, "rules": r.rules(),
+	}
+	if fd != checkOnly {
+		profile["tun"] = map[string]any{"enable": true, "file-descriptor": fd, "mtu": 1280,
+			"stack": "gvisor", "auto-route": false, "auto-detect-interface": false,
+			"dns-hijack": []string{"any:53"}, "dns-mode": "disabled", "disable-icmp-forwarding": true}
+	}
+	encoded, err := json.Marshal(profile)
+	if err != nil {
+		return nil, err
+	}
+	cfg, err := executor.ParseWithBytes(encoded)
+	if err != nil {
+		return nil, err
+	}
+	direct := &open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: serverless}
+	if group := cfg.Proxies[autoGroup]; group != nil {
+		via := relay{group.Adapter()}
+		cfg.Proxies[autoGroup] = adapter.NewProxy(via)
+		direct.node, direct.steps = via, detect
+	}
+	cfg.Proxies[openDirect] = adapter.NewProxy(direct)
+	return cfg, nil
+}
+
+var placeholders = netip.MustParsePrefix("198.18.0.0/15")
+
+// placeholderBlock gives consecutive processes different addresses. Browsers keep
+// an address for a minute, and after a change of the network the same one would
+// belong to another site. All 32 blocks take 64 seconds to repeat.
+func placeholderBlock(now time.Time) string {
+	number := byte(now.Unix() / 2 % 32)
+	return netip.PrefixFrom(netip.AddrFrom4([4]byte{198, 18 + number/16, number % 16 * 16, 1}), 20).String()
+}
+
+// named restores the site of a connection to a placeholder that this process
+// never issued. Without a name in the first bytes there is no destination.
+func named(m *C.Metadata) (*C.Metadata, error) {
+	if m.Host != "" || !placeholders.Contains(m.DstIP.Unmap()) {
+		return m, nil
+	}
+	if m.SniffHost == "" {
+		return nil, resolver.ErrIPNotFound
+	}
+	fixed := *m
+	fixed.Host, fixed.DstIP = m.SniffHost, netip.Addr{}
+	return &fixed, nil
+}
+
+// relay is the automatic group.
+type relay struct{ C.ProxyAdapter }
+
+func (r relay) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
+	target, err := named(m)
+	if err != nil {
+		return nil, err
+	}
+	return r.ProxyAdapter.DialContext(ctx, target)
+}
+
+func (r relay) current() int {
+	if group, ok := r.ProxyAdapter.(interface{ Now() string }); ok {
+		return position(group.Now())
+	}
+	return -1
+}
+
+func runOpen(conn *net.UnixConn, fd int) {
+	var size [4]byte
+	if _, err := io.ReadFull(conn, size[:]); err != nil || binary.BigEndian.Uint32(size[:]) > maxRequest {
+		return
+	}
+	body := make([]byte, binary.BigEndian.Uint32(size[:]))
+	if _, err := io.ReadFull(conn, body); err != nil {
+		return
+	}
+	var r openRequest
+	if json.Unmarshal(body, &r) != nil || len(r.Nodes) > maxNodes || len(r.Domains) > 256 ||
+		r.Pick >= len(r.Nodes) || !validDomains(r.Domains) {
+		return
+	}
+	conn.SetDeadline(time.Time{})
+	guard(conn, r.CellularOnly || fd == checkOnly)
+	r.serve(conn, fd)
+}
+
+func validDomains(domains []string) bool {
+	return !slices.ContainsFunc(domains, func(name string) bool {
+		return name == "" || len(name) > 253 || strings.Trim(name, "abcdefghijklmnopqrstuvwxyz0123456789-.") != "" ||
+			strings.HasPrefix(name, ".")
+	})
+}

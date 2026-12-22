@@ -178,7 +178,7 @@ class Resolved(Backend):
 
     def commands(self, before, after):
         first = f'rm {self.path}' if after['file'] is None else f'install {self.path}\n{after["file"]}'
-        return first, 'systemctl try-restart systemd-resolved'
+        return first, 'systemctl restart systemd-resolved'
 
     def write(self, before, after):
         with tempfile.TemporaryDirectory(prefix='pwb-dns-') as folder:
@@ -189,8 +189,10 @@ class Resolved(Backend):
                 source.write_text(after['file'], 'utf-8')
                 argv = self._elevated('install', '-D', '-m', '0644', '-o', 'root', '-g', 'root',
                                       str(source), str(self.path))
-            restart = self._elevated('systemctl', 'try-restart', 'systemd-resolved')
-            for step in (argv, restart):
+            # systemd refuses a sixth start within ten seconds and leaves the
+            # computer without DNS, so clear its counter of starts first.
+            steps = [argv, *(self._elevated('systemctl', verb, 'systemd-resolved') for verb in ('reset-failed', 'restart'))]
+            for step in steps:
                 done = self.run(step, timeout=180)
                 if done.code:
                     declined = {126: 'cancelled_by_user', 127: 'admin_required'}
@@ -247,11 +249,11 @@ class NetworkManager(Backend):
         if keys is None:
             if not fields:
                 raise UnblockError('no_network')
-            # An address family that is switched off cannot hold DNS servers.
+            # NetworkManager refuses DNS servers in every other mode, such as 'disabled', 'link-local' and 'shared'.
             for item in {key.partition('/')[0] for key in fields}:
                 for family in ('ipv4', 'ipv6'):
                     method = self._nmcli('-g', family + '.method', 'connection', 'show', 'uuid', item) or ''
-                    if method.strip() in ('disabled', 'ignore'):
+                    if method.strip() not in ('auto', 'dhcp', 'manual'):
                         fields.pop(f'{item}/{family}.dns'), fields.pop(f'{item}/{family}.ignore-auto-dns')
         return fields
 

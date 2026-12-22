@@ -240,10 +240,11 @@ XRAY = [
                                                            'security': 'none', 'xhttpSettings': {'path': '/x', 'extra': None}}}}),
      base('vless', uuid=UUID, network='xhttp', udp=True, tls=True, servername='s.example', client_fingerprint='chrome',
           name_cert_verify='c.example', xhttp_opts={'path': '/x', 'download-settings': {
-              'server': 'd.example', 'port': 80, 'path': '/x', 'host': 'd.example', 'tls': False, 'name-cert-verify': ''}})),
+              'server': 'd.example', 'port': 80, 'path': '/x', 'host': 'd.example', 'tls': False, 'alpn': ['http/1.1'],
+              'name-cert-verify': ''}})),
     (xray('vless', {'address': 'a.example', 'port': 443, 'id': UUID, 'encryption': 'none'}, network='splithttp',
           splithttpSettings={'path': '/x', 'extra': None}),
-     base('vless', uuid=UUID, network='xhttp', udp=True, xhttp_opts={'path': '/x'})),
+     base('vless', uuid=UUID, network='xhttp', udp=True, alpn=['http/1.1'], xhttp_opts={'path': '/x'})),
     (xray('vmess', {'address': 'a.example', 'port': 443, 'id': UUID}, network='mkcp', kcpSettings={
         'mtu': 1350, 'tti': 20, 'uplinkCapacity': 5, 'downlinkCapacity': 20, 'congestion': True, 'readBufferSize': 2,
         'header': {'type': 'srtp'}, 'seed': 's'}),
@@ -415,6 +416,12 @@ class Text(Case):
             result = parse(f'{A}\nvless://x\nvless://x\n{B}')
         self.assertEqual((len(result.nodes), result.skipped), (1, (
             Skip(2, 'invalid_link'), Skip(3, 'invalid_link'), Skip(4, 'too_many_nodes'))))
+
+    def test_every_port_of_a_mieru_link_counts(self):
+        link = 'mierus://u:p@a.example?' + '&'.join('port=1&protocol=TCP' for _ in range(3))
+        with mock.patch.object(formats, 'MAX_ENTRIES', 5):
+            result = parse('\n'.join([link] * 3))
+        self.assertEqual([skip.code for skip in result.skipped], ['duplicate'] * 5 + ['too_many_nodes'])
 
     def test_keys_that_only_the_core_can_check_are_not_taken_from_strangers(self):
         text = json.dumps({'proxies': [

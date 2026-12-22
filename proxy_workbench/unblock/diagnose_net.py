@@ -2,13 +2,14 @@
 
 Every method returns a closed outcome and raises nothing except cancellation, so
 the reasoning can be tested without a network. Connections are always direct:
-environment proxies are ignored. There are no redirects, cookies or saved bodies.
+environment proxies are ignored. A redirect is reported and not followed here, and
+there are no cookies or saved bodies.
 """
 from __future__ import annotations
 
 import asyncio
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 import errno
@@ -25,17 +26,20 @@ import socket
 import ssl
 import struct
 import threading
+from urllib.parse import urlsplit
 
 import httpx
 
 from .. import dns_lab
 from ..http_outcomes import verification_form
-from .model import host as validate_host
+from .model import UnblockError, host as validate_host, port as validate_port
 
 
 #: Public DNS-over-HTTPS services. Both certificates cover the literal address, so
 #: neither service depends on the DNS under test. The name is only the QUIC SNI.
 RESOLVERS = (('1.1.1.1', 'one.one.one.one'), ('8.8.8.8', 'dns.google'))
+#: The same services for a network that has only IPv6.
+RESOLVERS6 = (('2606:4700:4700::1111', 'one.one.one.one'), ('2001:4860:4860::8888', 'dns.google'))
 #: Bytes in both directions that show a connection outlived the 16-20 KiB freeze
 #: (net4people/bbs#490 reports 14 to 34 KiB depending on the operator).
 SAMPLE = 40 * 1024
@@ -95,6 +99,7 @@ class HTTP:
     h3: bool = False
     retry_after: int | None = None
     padded: bool = False            # stopped while small requests were filling the connection
+    target: tuple[str, int] | None = None       # host and port of an absolute redirect, the rest is not kept
 
 
 @dataclass(frozen=True)
@@ -104,6 +109,7 @@ class Visit:
     tcp: str
     tls: str | None = None
     http: HTTP | None = None
+    early: bool = field(default=False, compare=False)   # the TLS alert was the first thing that came back
 
 
 @dataclass(frozen=True)
@@ -305,7 +311,22 @@ def _block_page(location, text):
     return name in _BLOCK_HOSTS or location.startswith(_BLOCK_PATHS) or any(mark in text for mark in _BLOCK_TEXT)
 
 
-def _inspect(status, headers, body, outcome, size, padded):
+def _target(status, location, secure):
+    """Where an absolute redirect leads. Only TLS, or plain HTTP on its own port, can be measured there."""
+    if status not in (301, 302, 303, 307, 308):
+        return None
+    try:
+        parts = urlsplit(location.strip().encode('latin-1').decode())       # Header text is raw bytes here.
+        scheme = parts.scheme.lower() or ('https' if secure else 'http')
+        port = validate_port(parts.port or {'https': 443, 'http': 80}[scheme])
+        if not parts.hostname or (scheme == 'http') != (port == 80):
+            return None
+        return validate_host(parts.hostname).rstrip('.'), port
+    except (KeyError, ValueError, UnblockError):
+        return None
+
+
+def _inspect(status, headers, body, outcome, size, padded, secure):
     media = headers.get('Content-Type', '').split(';')[0].strip().lower()
     text = ''
     if media in ('', 'text/html', 'text/plain', 'application/xhtml+xml'):
@@ -321,8 +342,9 @@ def _inspect(status, headers, body, outcome, size, padded):
     h3 = any(re.match(r'\s*h3(?:-\d+)?\s*=\s*":443"', item)
              and not re.search(r';\s*ma\s*=\s*0(?:\s*;|\s*$)', item)
              for value in headers.get_all('Alt-Svc', []) for item in value.split(','))
-    return HTTP(status, size, outcome, _block_page(headers.get('Location', ''), text), captcha, h3,
-                _retry_after(headers.get('Retry-After', '')), padded)
+    location = headers.get('Location', '')
+    return HTTP(status, size, outcome, _block_page(location, text), captcha, h3,
+                _retry_after(headers.get('Retry-After', '')), padded, _target(status, location, secure))
 
 
 class _Stream:
@@ -536,7 +558,7 @@ async def _fetch(stream, authority, fill):
                     outcome, padded = 'stalled', True
     except _Stop as stop:
         outcome = stop.outcome
-    return _inspect(status, headers, body, outcome, stream.total, padded)
+    return _inspect(status, headers, body, outcome, stream.total, padded, stream.tls is not None)
 
 
 @lru_cache(maxsize=3)
@@ -581,6 +603,15 @@ class Network:
 
     def _context(self, trust):
         return _context(trust)
+
+    def _route(self, ip):
+        return _routed(ip)
+
+    def resolvers(self):
+        """The public encrypted DNS at addresses this computer has a route to."""
+        if self._route(RESOLVERS[0][0]) or not self._route(RESOLVERS6[0][0]):
+            return RESOLVERS
+        return RESOLVERS6
 
     async def system_dns(self, host, *, timeout=5.0) -> DNS:
         """The answer applications get. A stuck resolver never delays program exit."""
@@ -630,7 +661,11 @@ class Network:
             return _tls_outcome(exc, stream.first)
 
     async def doh(self, host, resolver=RESOLVERS[0][0], *, timeout=5.0) -> DNS:
-        """A, then AAAA only when there is no A record, over one verified connection."""
+        """A, then AAAA only when there is no A record, over one verified connection.
+
+        A resolver with an IPv6 address means a network without IPv4, so AAAA is asked first there.
+        """
+        six = ':' in resolver
         outcome, stream = await self._open(resolver, 443, timeout)
         if stream is None:
             return DNS(outcome)
@@ -640,9 +675,10 @@ class Network:
                 return DNS(outcome)
             stream.expect(timeout)
             answer = DNS('invalid')
-            for kind in (1, 28):
+            for kind in (28, 1) if six else (1, 28):
                 query, body = _dns_packet(host, kind), bytearray()
-                head = (f'POST /dns-query HTTP/1.1\r\nHost: {resolver}\r\nAccept: {_MEDIA}\r\n'
+                name = f'[{resolver}]' if six else resolver
+                head = (f'POST /dns-query HTTP/1.1\r\nHost: {name}\r\nAccept: {_MEDIA}\r\n'
                         f'Content-Type: {_MEDIA}\r\nContent-Length: {len(query)}\r\n\r\n')
                 await stream.send(head.encode('ascii') + query)
                 status, headers, _ = await _headers(stream)
@@ -669,7 +705,7 @@ class Network:
         try:
             tls = await self._handshake(stream, name, trust, timeout) if secure else None
             if not fetch or secure and tls != 'ok':
-                return Visit('ok', tls)
+                return Visit('ok', tls, early=tls == 'alert' and stream.first == b'\x15\x03')
             authority = f'[{name}]' if ':' in name else name
             if port != (443 if secure else 80):
                 authority += f':{port}'

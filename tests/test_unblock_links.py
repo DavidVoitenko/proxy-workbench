@@ -22,7 +22,7 @@ import threading
 import time
 import traceback
 import unittest
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 from proxy_workbench.unblock.formats import parse
 from proxy_workbench.unblock.links import make, parse_link, parse_links, to_link
@@ -52,7 +52,7 @@ CDN_DOWN = {'downloadSettings': {
 HOST_KEY = 'ssh-ed25519 ' + base64.b64encode(b'\0\0\0\x0bssh-ed25519\0\0\0 ' + bytes(range(32))).decode()
 #: From the documentation of Mieru: a simple link, its traffic pattern, and a standard link of another client.
 PATTERN = 'CCoQARoECAEQCiIYCAMQASoIMDAwMTAyMDMqCDA0MDUwNjA3'
-MIERUS = (f'mierus://baozi:manlianpenfen@1.2.3.4?handshake-mode=HANDSHAKE_NO_WAIT&mtu=1400&multiplexing=MULTIPLEXING_HIGH'
+MIERUS = ('mierus://baozi:manlianpenfen@1.2.3.4?handshake-mode=HANDSHAKE_NO_WAIT&mtu=1400&multiplexing=MULTIPLEXING_HIGH'
           '&port=6666&port=9998-9999&port=6489&port=4896&profile=default&protocol=TCP&protocol=TCP&protocol=UDP&protocol=UDP'
           f'&traffic-pattern={PATTERN}')
 MIERU = ('mieru://CpsBCgdkZWZhdWx0ElgKBWJhb3ppEg1tYW5saWFucGVuZmVuGkA0MGFiYWM0MGY1OWRhNTVkYWQ2YTk5ODMxYTUxMTY1MjJmYmM4MGUz'
@@ -164,6 +164,14 @@ LINKS = {
                 'server': 'cdn.example', 'port': 443, 'path': '/x', 'host': 'c.example', 'servername': 'c.example',
                 'tls': True, 'client-fingerprint': 'chrome', 'skip-cert-verify': False,
                 'reality-opts': {'public-key': ''}}})),
+    'xhttp without tls': (      # Xray then speaks HTTP/1.1, and the core would start with HTTP/2.
+        f'vless://{UUID}@a.example:80?security=none&type=xhttp&path=/x&host=h.example#n', 'n',
+        expected('vless', 80, network='xhttp', alpn=['http/1.1'], xhttp_opts={'path': '/x', 'host': 'h.example'})),
+    'xhttp over http/3 with a download without tls': (
+        f'vless://{UUID}@a.example:443?security=tls&type=xhttp&alpn=h3&extra=' + quote(json.dumps({'downloadSettings': {
+            'address': 'd.example', 'port': 80, 'security': 'none', 'xhttpSettings': {'path': '/x'}}})) + '#n', 'n',
+        expected('vless', **TLS, network='xhttp', alpn=['h3'], xhttp_opts={'download-settings': {
+            'server': 'd.example', 'port': 80, 'path': '/x', 'host': 'd.example', 'tls': False, 'alpn': ['http/1.1']}})),
     'xhttp with a checked download': (
         f'vless://{UUID}@a.example:443?security=tls&type=xhttp&host=h.example&pcs={PIN}&vcn=c.example&ech=AEX%2BDQ==&extra='
         + quote(json.dumps({'downloadSettings': {
@@ -263,7 +271,7 @@ LINKS = {
         ssr('2001:db8::1', '443', 'origin', 'none', 'http_simple_compatible', 'p', remarks='n'), 'n', expected(
             'ssr', server='2001:db8::1', cipher='none', password='p', obfs='http_simple', protocol='origin')),
     'mieru': (
-        f'mierus://u%40x:p%3Aw@a.example?profile=home&port=20-30&protocol=UDP&multiplexing=MULTIPLEXING_OFF&mtu=1400'
+        'mierus://u%40x:p%3Aw@a.example?profile=home&port=20-30&protocol=UDP&multiplexing=MULTIPLEXING_OFF&mtu=1400'
         f'&handshake-mode=HANDSHAKE_NO_WAIT&traffic-pattern={PATTERN}', 'home',
         expected('mieru', 20, username='u@x', password='p:w', port_range='20-30', transport='UDP',
                  multiplexing='MULTIPLEXING_OFF', handshake_mode='HANDSHAKE_NO_WAIT', traffic_pattern=PATTERN)),
@@ -480,6 +488,17 @@ class Links(unittest.TestCase):
         self.assertIn('serviceName=GunService', to_link(node))
         self.assertIn('serviceName=&', to_link(parse_link(LINKS['grpc without a name'][0])) + '&')
         # Settings that a download takes from the upload side have no place in a link.
+        node = make({'type': 'vmess', 'server': 'a.example', 'port': 443, 'uuid': UUID, 'network': 'mkcp', 'mkcp-opts': {
+            'seed': 's', 'tti': 20, 'uplink-capacity': 50}})     # Speeds are the business of each side.
+        self.assertEqual(parse_link(to_link(node)).options['mkcp-opts'], {'seed': 's'})
+        # A link cannot ask for HTTP/2 without TLS. Servers take both.
+        down = {'server': 'b.example', 'port': 80, 'tls': False, 'path': '/', 'host': 'b.example'}
+        for options in ({}, {'tls': True, 'alpn': ['h2'], 'xhttp-opts': {'download-settings': down}}):
+            node = make({'type': 'vless', 'server': 'a.example', 'port': 443, 'uuid': UUID, 'network': 'xhttp', **options})
+            again = parse_link(to_link(node)).options
+            self.assertEqual(again['xhttp-opts']['download-settings'] if options else again, {
+                **(down if options else node.options), 'alpn': ['http/1.1']})
+            self.assertNotIn('noneSettings', unquote(to_link(node)))
         with self.fails('unsupported_link'):
             to_link(make({'type': 'vless', 'server': 'a.example', 'port': 443, 'uuid': UUID, 'tls': True, 'network': 'xhttp',
                           'xhttp-opts': {'download-settings': {'server': 'b.example'}}}))
@@ -504,6 +523,14 @@ class Links(unittest.TestCase):
             multiplexing='MULTIPLEXING_HIGH') for port, transport in ((6666, 'TCP'), (9999, 'TCP'), (6489, 'UDP'), (4896, 'UDP'))])
         self.assertEqual([len(parse(text).nodes) for text in (MIERUS, MIERU, f'{MIERUS}\n{MIERU}')], [4, 4, 8])
         self.assertEqual(parse_links(A_LINK), [parse_link(A_LINK)])
+        binding = bytes.fromhex('1a0408011002')             # Port 1 over TCP.
+        server = b'\x0a\x071.2.3.4' + binding * 65
+        profile = b'\x0a\x01n\x12\x06\x0a\x01u\x12\x01p\x1a' + bytes([len(server) & 127 | 128, len(server) >> 7]) + server
+        config = b'\x0a' + bytes([len(profile) & 127 | 128, len(profile) >> 7]) + profile
+        for link in ('mieru://' + base64.b64encode(config).decode(),
+                     'mierus://u:p@a.example?' + '&'.join(f'port={port}&protocol=TCP' for port in range(1, 66))):
+            with self.fails('too_many_nodes'):
+                parse_links(link)
 
     def test_a_setting_without_a_link_form_is_an_error(self):
         for options in ({'type': 'http', 'headers': {'X-Token': 'secret'}}, {'type': 'snell', 'psk': 'secret'},
@@ -562,6 +589,15 @@ class Links(unittest.TestCase):
         self.assertEqual(parse_link(base + '?type=tcp&fm=' + cut), parse_link(base + '?type=tcp'))
         self.assertEqual(parse_link(base + f'?security=tls&sni=s.example&vcn=s.example').options['servername'], 's.example')
         self.assertEqual(parse_link(base + f'?security=tls&vcn=other.example&pcs={PIN}').options['fingerprint'], PIN)
+        self.assertNotIn('name-cert-verify', parse_link(base + f'?security=tls&vcn=one.example,two.example&pcs={PIN}').options)
+        for query in ('auth=a%20b&obfs=none', 'auth_str=a%20b&obfs=xplus', 'obfs=plain'):       # Panels write it differently.
+            user = '' if 'auth' in query else 'a%20b@'
+            node = parse_link(f'hysteria://{user}a.example:443?{query}&upmbps=1&downmbps=1')
+            self.assertEqual(node.options, expected('hysteria', auth_str='a b', up='1', down='1'))
+        # The meeting point is not the name of the server.
+        realm = quote('{"udp":[{"type":"realm","settings":{"url":"realm://t@r.example/x","stunServers":["192.0.2.1:3478"]}}]}')
+        node = parse_link(f'hy2://p@s.example?fm={realm}')
+        self.assertEqual((node.server, node.sni), ('r.example', 's.example'))
         self.assertEqual(parse_link(f'VLESS://{UUID}@Пример.рф:443').server, 'xn--e1afmkfd.xn--p1ai')
         self.assertEqual(parse_link(vmess(scy='null', tls=None, net=None)).options['cipher'], 'auto')
         self.assertEqual(parse_link('ss://' + b64('aes-128-gcm:p').rstrip('=') + '@a.example:1/').options['password'], 'p')
@@ -636,7 +672,10 @@ class Live(unittest.TestCase):
         return sock.getsockname()[1]
 
     def wrapping_relay(self, port):
-        """Puts plain connections into TLS, so a client that starts TLS itself gets nothing."""
+        """Puts plain connections into TLS, so a client that starts TLS itself gets nothing.
+
+        Like a CDN, it does not know HTTP/2 without TLS.
+        """
         context = ssl.create_default_context()
         context.check_hostname, context.verify_mode = False, ssl.CERT_NONE
         context.set_alpn_protocols(['http/1.1'])
@@ -657,7 +696,7 @@ class Live(unittest.TestCase):
 
         def copy(source, target):
             try:
-                while data := source.recv(65536):
+                while (data := source.recv(65536)) and not data.startswith(b'PRI * HTTP/2'):
                     target.sendall(data)
             except OSError:
                 pass
@@ -725,6 +764,7 @@ class Live(unittest.TestCase):
             'xhttp and a download without tls': f'vless://{UUID}@{at["xhttp"]}?{tls}&type=xhttp&path=/x&mode=packet-up&extra='
             + quote(json.dumps({'downloadSettings': {'address': '127.0.0.1', 'port': plain, 'security': 'none',
                                                      'xhttpSettings': {'path': '/x'}}})),
+            'xhttp without tls': f'vless://{UUID}@127.0.0.1:{plain}?security=none&type=xhttp&path=/x',
             'trojan': f'trojan://p%40ss@{at["trojan"]}?{tls}',
             'another name': f'trojan://p%40ss@{at["trojan"]}?security=tls&sni=other.example&vcn=s.example',
             'reality': f'vless://{UUID}@{at["reality"]}?security=reality&pbk={reality["PublicKey"]}&sid=0123abcd'

@@ -777,13 +777,14 @@ class LinuxTest(SwitchCase):
         self.assertEqual(path.read_text('utf-8').splitlines()[1:], [
             '[Resolve]', 'DNS=', 'DNS=1.1.1.1#one.one.one.one 2606:4700:4700::1111#one.one.one.one', 'FallbackDNS=',
             'Domains=~.', 'DNSOverTLS=yes'])
-        first, second = system.calls
+        first, *rest = system.calls
         self.assertEqual(first[:9], ['/usr/bin/pkexec', '/usr/bin/install', '-D', '-m', '0644', '-o', 'root', '-g', 'root'])
-        self.assertEqual(second, ['/usr/bin/systemctl', 'try-restart', 'systemd-resolved'])
+        # Without the reset, systemd refuses a sixth start in ten seconds, and the service stays dead.
+        self.assertEqual(rest, [['/usr/bin/systemctl', verb, 'systemd-resolved'] for verb in ('reset-failed', 'restart')])
         self.assertEqual(switch.status()['state'], 'on')
         self.assertEqual(switch.restore(confirmed=True), dict(state='off', restored=['file'], kept=[]))
         self.assertFalse(path.exists())
-        self.assertEqual([call[-1] for call in system.calls[2:]], [str(path), 'systemd-resolved'])
+        self.assertEqual([call[-1] for call in system.calls[3:]], [str(path), 'systemd-resolved', 'systemd-resolved'])
 
     def test_a_local_session_lives_in_run_and_uses_its_own_port(self):
         backend = apply.Resolved(FakeResolved(), local=True, root=self.folder, tool=self.tool)
@@ -824,6 +825,15 @@ class LinuxTest(SwitchCase):
         self.assertEqual((system.data['11-aa']['ipv4.dns'], system.data['11-aa']['connection.dns-over-tls']),
                          ('192.0.2.1,192.0.2.2', '-1'))
         self.assertEqual(system.data['22-bb']['connection.dns-over-tls'], '1')
+
+    def test_dns_is_set_only_where_networkmanager_allows_it(self):
+        for method, allowed in (('auto', True), ('dhcp', True), ('manual', True), ('link-local', False), ('shared', False),
+                                ('ignore', False), ('disabled', False)):
+            system = FakeNM()
+            system.data['11-aa']['ipv6.method'] = method
+            keys = apply.NetworkManager(system, tool=self.tool).read()
+            self.assertEqual([name in keys for name in ('11-aa/ipv6.dns', '11-aa/ipv6.ignore-auto-dns', '11-aa/ipv4.dns')],
+                             [allowed, allowed, True], method)
 
     def test_a_connection_that_came_later_is_reported(self):
         system = FakeNM()

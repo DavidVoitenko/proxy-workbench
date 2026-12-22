@@ -196,6 +196,8 @@ async def _stopped(service):
 def select(service, id):
     if id != 'auto':
         service.find(id)
+        if service.connection.health().get(id, {}).get('code') == 'invalid':
+            raise UnblockError('invalid_node')      # The core refused this key. The earlier choice stays.
     service.connection.select(None if id == 'auto' else id)
 
 
@@ -217,19 +219,19 @@ async def recover(service, job, keep):
     Settings that somebody else has changed stay as they are, and the next start works again.
     If our own address is still in use there, that takes `keep`: the person sees to it.
     """
-    state = await service.give_back(confirmed=True, keep=keep)
-    await service.close_ports()
-    if service.marks.get('system_proxy') and service.connection.unsettled():
-        raise UnblockError('system_proxy_failed')
-    return dict(state=state)
+    try:
+        return dict(state=await service.give_back(confirmed=True, keep=keep))
+    finally:
+        await service.close_ports()
 
 
 # Why a site does not open -----------------------------------------------------
 
-@job('diagnose', host=str)
-async def diagnose(service, job, host):
+@job('diagnose', host=str, country=(str, None))
+async def diagnose(service, job, host, country):
+    """`country` is a two-letter code. Without it only the Russian list of approved sites is tried."""
     from . import diagnose as module
-    report = await module.diagnose(host)
+    report = await module.diagnose(host, country=country)
     service.finding = time.monotonic(), report
     server = service.private.get('server')
     advice = module.advise(report, has_nodes=bool(service.usable(True)), has_own_server=bool(server),
@@ -237,13 +239,15 @@ async def diagnose(service, job, host):
     return dict(report.public(), advice=[item.public() for item in advice])
 
 
-@job('whitelist.check')
-async def whitelist_check(service, job):
+@job('whitelist.check', country=(str, None))
+async def whitelist_check(service, job, country):
     from . import diagnose as module
-    report = await module.whitelist()
+    report = await module.whitelist(country=country)
     if report.active is None:
-        # Nothing answered at all, or too little to say either way. "No list here" would be a guess.
-        raise UnblockError('whitelist_unclear' if report.names or report.addresses else 'offline')
+        # Nothing answered at all, or too little to say either way. "No list here" would be a guess, and so
+        # would "offline" in a country whose approved sites are not known: nobody has asked them.
+        unclear = report.names or report.addresses or not module.approved(country)
+        raise UnblockError('whitelist_unclear' if unclear else 'offline')
     service.finding = time.monotonic(), report
     return report.public()
 
@@ -334,8 +338,18 @@ def _telegram_way(service):
 
     running = service.tools.get('telegram')
     if running is not None:
+        running.bypass = _bypass(service)
         running.proxy.connect = connect         # The routes that failed on the other way are tried again.
     return connect
+
+
+def _telegram_follow(service):
+    """Once a second: the bypass of the connection starts and ends without an action of its own."""
+    running = service.tools.get('telegram')
+    if running is not None and running.bypass != _bypass(service):
+        async def renew():
+            _telegram_way(service)
+        service.loop.run(renew())
 
 
 @action('telegram.start')
@@ -350,8 +364,8 @@ def telegram_start(service):
             upstream = f'socks5://127.0.0.1:{view["port"]}' if view['phase'] == 'connected' else None
             proxy = telegram_ws.TelegramProxy(service.folder, connect=_telegram_way(service), upstream=upstream)
             await proxy.start()
-            running = _tool(lambda: dict(port=proxy.port), proxy.close)
-            running.proxy = proxy
+            running = _tool(lambda: dict(port=proxy.port), proxy.close, refresh=lambda: _telegram_follow(service))
+            running.proxy, running.bypass = proxy, _bypass(service)
             await service.hold('telegram', running)
         return dict(link=running.proxy.link(), socks_link=running.proxy.socks_link(), port=running.proxy.port)
     return service.loop.run(run())
@@ -371,12 +385,11 @@ async def public_collect(service, job, consent, restore):
     """Servers the person removed stay away, and `removed` tells how many. `restore` brings them back."""
     from . import public_nodes
     _agreed(consent)
-    found = await public_nodes.collect(service.fetch(), consent=True)
-    if not found.nodes:
-        raise UnblockError('public_sources_unavailable')
+    away = frozenset() if restore else await blocking(service.store.unwanted)
+    found = await public_nodes.collect(service.fetch(), consent=True, exclude=away)
     # A list that did not answer today must not take away its servers from yesterday.
     saved = await blocking(service.store.save_public, found.nodes, replace=found.complete, restore=restore)
-    removed = await blocking(service.store.removed, found.nodes)
+    removed = found.removed + await blocking(service.store.removed, found.nodes)    # Also during the download.
     service.connection.renew()
     return dict(found.public(), nodes=saved, removed=removed)
 

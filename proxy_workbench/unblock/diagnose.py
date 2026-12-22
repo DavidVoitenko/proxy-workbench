@@ -6,15 +6,17 @@
 
 `diagnose` opens at most MAX_CONNECTIONS sockets and reports nothing anywhere.
 The host is sent to the system resolver, to the two public DoH services and to
-the site itself. A conclusion never says more than the probes in `evidence`:
-one vantage point cannot tell a dead address from a blocked one, for example,
-so such a result has a low or medium confidence.
+the site itself. When an open site sends its visitors to another host, that host
+is judged, because the person ends up there. A conclusion never says more than the
+probes in `evidence`: one vantage point cannot tell a dead address from a blocked
+one, for example, so such a result has a low or medium confidence.
 """
 from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field, replace
 import ipaddress
+import re
 
 from . import model
 from .diagnose_net import ANSWERED, DNS, RESOLVERS, SAMPLE, Network, Visit
@@ -29,8 +31,10 @@ UDP = ('open', 'filtered', 'closed', 'unknown')
 ACTIONS = ('encrypted_dns', 'desync', 'use_node', 'use_tcp_node', 'use_reality', 'cdn_front', 'chain',
            'dns_tunnel', 'turn_relay', 'change_exit_ip', 'wait_retry_after')
 
-#: Services that stay open in Russian "allowed sites only" mode. Pass others elsewhere.
-ALLOWED = ('ya.ru', 'vk.com', 'max.ru')
+#: Services that stay open in the "allowed sites only" mode of a country. Nothing is claimed about such a mode
+#: in a country without a list of its own: silence of the whole internet looks the same as a dead network there.
+ALLOWED_IN = {'RU': ('ya.ru', 'vk.com', 'max.ru')}
+ALLOWED = ALLOWED_IN['RU']
 NEUTRAL = 'example.com'
 #: Independent foreign services, by name and by address. The first one has nothing to
 #: censor: the others are blocked one by one in some countries that have no allowed list.
@@ -99,6 +103,7 @@ class Report:
     addresses: tuple[str, ...] = ()
     via_tunnel: bool = False        # a local VPN answered DNS, so this describes the VPN route
     whitelist: WhitelistReport | None = None
+    redirect: str | None = None     # the site opened and led here, and the rest is about this host
 
     def __post_init__(self):
         if (self.code not in CODES or set(self.also) - set(CODES) or self.confidence not in CONFIDENCE
@@ -116,7 +121,7 @@ class Report:
         return dict(host=self.host, port=self.port, code=self.code, confidence=self.confidence, also=list(self.also),
                     udp=self.udp, retry_after=self.retry_after, addresses=list(self.addresses),
                     via_tunnel=self.via_tunnel, evidence=[item.public() for item in self.evidence],
-                    whitelist=self.whitelist and self.whitelist.public())
+                    whitelist=self.whitelist and self.whitelist.public(), redirect=self.redirect)
 
 
 @dataclass(frozen=True)
@@ -189,6 +194,10 @@ class _Run:
     @property
     def evidence(self):
         return tuple(item for item in self._slots if item is not None)
+
+    def rename(self, prefix):
+        """Set the probes made so far apart from those of the next host."""
+        self._slots = [item and replace(item, probe=prefix + item.probe) for item in self._slots]
 
     def _slot(self):
         self._slots.append(None)
@@ -267,6 +276,16 @@ async def _nothing():
 
 # Allowed-sites mode ---------------------------------------------------------
 
+def approved(country=None):
+    """The approved sites of a country, empty when nobody has described them. An unknown country has the Russian
+    list, because the sites themselves then prove it: they open while everything foreign is silent."""
+    if country is None:
+        return ALLOWED
+    if type(country) is not str or not re.fullmatch('[A-Za-z]{2}', country):
+        raise model.UnblockError('invalid_country')
+    return ALLOWED_IN.get(country.upper(), ())
+
+
 def _entries(values):
     if isinstance(values, (str, bytes)):
         raise model.UnblockError('invalid_list')
@@ -320,9 +339,14 @@ async def _judge(run, allowed, control):
     return WhitelistReport(True, confidence, names, addresses, name_passes, address_passes, blocked)
 
 
-async def whitelist(network=Network(), allowed=ALLOWED, control=CONTROL, *, timeout=5.0) -> WhitelistReport:
-    """Tell whether only allowed sites work here. The first five entries of each list are used."""
-    allowed, control = _entries(allowed), _entries(control)
+async def whitelist(network=Network(), allowed=None, control=CONTROL, *, timeout=5.0, country=None) -> WhitelistReport:
+    """Tell whether only allowed sites work here. The first five entries of each list are used.
+
+    `country` is a two-letter code. Without a list for it the answer is False or None, never True.
+    """
+    allowed, control = approved(country) if allowed is None else _entries(allowed), _entries(control)
+    twins = dict(zip((ip for ip, _ in RESOLVERS), (ip for ip, _ in _resolvers(network))))
+    control = tuple(twins.get(name, name) for name in control)      # A network may have only IPv6.
     run = _Run(network, timeout)
     results = await _together(*(_reach(run, 'allowed', name) for name in allowed),
                               *(_reach(run, 'control', name) for name in control))
@@ -342,11 +366,13 @@ class _Case:
     allowed: tuple
     control: tuple
     trusted: tuple = ()                         # addresses believed to belong to the site
+    known: tuple = ()                           # those of them that an encrypted resolver named
     foreign_roots: bool = False                 # even the DoH service showed an untrusted certificate
-    online: bool = False                        # a DoH service answered over IPv4 with its own certificate
+    online: str | None = None                   # the address of a DoH service that answered with its own certificate
     also: list = field(default_factory=list)
     retry_after: int | None = None
     whitelist: WhitelistReport | None = None
+    page: Visit | None = None                   # the visit that opened the site, at whichever address
 
     @property
     def secure(self):
@@ -358,7 +384,7 @@ class _Case:
     # The site answered -----------------------------------------------------
 
     async def answered(self, ip, visit):
-        http = visit.http
+        http, self.page = visit.http, visit
         if http is None:
             return 'ok', 'low'
         if _frozen(visit):
@@ -398,6 +424,8 @@ class _Case:
             return 'ok', 'medium'               # certificates rarely cover an address, but it answers
         if visit.tls == 'untrusted':
             return await self._foreign_certificate(ip, plain)
+        if visit.tls == 'alert' and visit.early:
+            return await self._refused_name(ip, plain)
         if visit.tls in ('mismatch', 'expired', 'alert'):
             plain = plain or await self.run.visit('site_plain', ip, 80, self.name, secure=False)
             return self._page(plain) or ('unknown', 'low')
@@ -416,6 +444,22 @@ class _Case:
         if visit.tcp == 'skipped':
             return None, visit.tcp
         return visit.tls in ANSWERED if self.secure else bool(visit.http and visit.http.status), visit.tcp
+
+    async def _refused_name(self, ip, plain):
+        """An alert in reply to the first message comes from the server or from a filter that read the name in it."""
+        run = self.run
+        neutral, found = await _together(
+            run.visit('site_neutral_name', ip, self.port, NEUTRAL, fetch=False),
+            run.visit('site_plain', ip, 80, self.name, secure=False) if plain is None else _nothing())
+        page = self._page(plain or found)
+        if neutral.tls in ANSWERED and neutral.tls != 'alert':
+            again = await run.visit('site_repeat', ip, self.port, self.name, fetch=False)
+            if again.tls == 'alert' and again.early:
+                if page:
+                    self.also.append('block_page')
+                # A server that shows a certificate for a foreign name and refuses its own is broken or not itself.
+                return 'sni_blocked', 'high' if page else 'medium' if ip in self.known else 'low'
+        return page or ('unknown', 'low')
 
     async def _name_or_address(self, ip, outcome, plain):
         run, name = self.run, self.name
@@ -484,8 +528,8 @@ class _Case:
             return ('unknown', 'low') if visit.tcp == 'refused' else ('ip_blocked', 'low')
         tried = [item.tcp for item in (visit, second, plain) if item is not None]
         failures = {'timeout', 'reset', 'refused'}
-        if self.online and ':' not in ip:
-            failures.add('unreachable')         # IPv4 works, so a router on the way rejects this address
+        if self.online and (':' in ip) == (':' in self.online):
+            failures.add('unreachable')         # this IP version works, so a router on the way rejects the address
         if not failures & set(tried):
             return 'unknown', 'low'             # no route from this computer, for example an IPv6-only site
         return 'ip_blocked', 'medium' if sum(item in ('timeout', 'reset') for item in tried) >= 2 else 'low'
@@ -511,7 +555,16 @@ class _Case:
         if visit is not None and visit.tcp == 'ok' or any(
                 outcome not in _SILENT for _, _, outcome in (*allowed, *control)):
             return 'unknown', 'low'             # something answered, but the picture is not clear
+        if not self.allowed:                    # the approved sites of this country are not known, so nobody asked them
+            return 'offline', 'low' if dns.addresses else 'medium'
         return 'offline', 'medium' if dns.addresses else 'high'
+
+
+def _bare(ip):
+    """The IPv4 address that NAT64 has put into the end of an IPv6 one (RFC 6052), to compare answers."""
+    address = ipaddress.ip_address(ip)
+    inside = int(address) & 0xffffffff if address.version == 6 else 0
+    return str(ipaddress.IPv4Address(inside)) if inside >> 24 else ip
 
 
 def _dns_sign(system, truth):
@@ -524,7 +577,7 @@ def _dns_sign(system, truth):
         return 'missing'
     if system.outcome != 'ok':
         return 'no_answer'
-    if any(map(_fake, system.addresses)) or set(system.addresses) & set(truth.addresses):
+    if any(map(_fake, system.addresses)) or set(map(_bare, system.addresses)) & set(map(_bare, truth.addresses)):
         return None
     if not any(map(_public, system.addresses)):
         return 'private' if all(map(_public, truth.addresses)) else None
@@ -551,34 +604,84 @@ async def _udp(run, resolver):
     return {'answered': 'filtered', 'silent': 'closed', 'refused': 'closed'}.get(version, 'unknown')
 
 
-async def diagnose(host, *, port=443, network=Network(), timeout=5.0, allowed=ALLOWED, control=CONTROL) -> Report:
+@dataclass(frozen=True)
+class _Known:
+    """What the first host showed about the network. The second one does not measure it again."""
+
+    alive: tuple | None
+    foreign_roots: bool
+    udp: str
+
+
+async def diagnose(host, *, port=443, network=Network(), timeout=5.0, country=None, allowed=None,
+                   control=CONTROL) -> Report:
     """Measure one host. `allowed` and `control` are used only when nothing foreign answers.
 
-    An open site takes about a second. On a network that drops everything the steps
-    wait one after another, up to about eight times `timeout`.
+    An open site takes about a second, or two when it leads to another host. On a network
+    that drops everything the steps wait one after another, up to about eight times
+    `timeout`. `country` is a two-letter code: without a list of approved sites for it
+    `whitelist_only` is never reported.
     """
     name, port = model.host(host).rstrip('.'), model.port(port)
     run = _Run(network, timeout)
-    case = _Case(run, name, port, _entries(allowed), _entries(control))
+    lists = approved(country) if allowed is None else _entries(allowed), _entries(control)
+    first, target, known = await _host(run, name, port, lists)
+    if target is None:
+        return first
+    run.rename('redirect_')
+    second, _, _ = await _host(run, *target, lists, known)
+    code, confidence = second.code, second.confidence
+    if code == 'offline':
+        code, confidence = 'unknown', 'low'     # the first site has just answered
+    elif code == 'ok':
+        confidence = min(first.confidence, confidence, key=CONFIDENCE.index)
+    also = tuple(dict.fromkeys(item for item in (*first.also, *second.also) if item != code))
+    return replace(second, host=name, port=port, code=code, confidence=confidence, also=also,
+                   via_tunnel=first.via_tunnel or second.via_tunnel, redirect=target[0])
+
+
+def _resolvers(network):
+    """The encrypted DNS to ask. A network that is only a script has no routes to choose from."""
+    return network.resolvers() if hasattr(network, 'resolvers') else RESOLVERS
+
+
+def _elsewhere(name, visit, code):
+    """The other host an open site leads to, if it is not one inside the local network."""
+    target = visit.http.target if visit is not None and visit.http is not None and code == 'ok' else None
+    if target is None or target[0] == name or _literal(target[0]) and not _public(target[0]):
+        return None
+    return target
+
+
+async def _host(run, name, port, lists, before=None):
+    """One host: the report, where it leads to, and what is known about the network. `before` marks the second host."""
+    case = _Case(run, name, port, *lists)
     literal = _literal(name) is not None
 
     # 1. DNS. For a literal address DoH only shows whether the internet is there at all.
+    asked = _resolvers(run.network) if before is None else (before.alive,) if before.alive and not literal else ()
     system, *answers = await _together(
         _nothing() if literal else run.system_dns('system_dns', name),
-        *(run.doh(NEUTRAL if literal else name, ip) for ip, _ in RESOLVERS))
-    resolvers = [(ip, answer) for (ip, _), answer in zip(RESOLVERS, answers)]
-    alive = next((item for item, answer in zip(RESOLVERS, answers) if answer.answered), None)
-    case.foreign_roots, case.online = any(answer.outcome == 'untrusted' for answer in answers), alive is not None
-    truth = DNS('ok', (name,)) if literal else _merge(answers)
+        *(run.doh(NEUTRAL if literal else name, ip) for ip, _ in asked))
+    resolvers = [(ip, answer) for (ip, _), answer in zip(asked, answers)]
+    alive = before.alive if before else next((item for item, answer in zip(asked, answers) if answer.answered), None)
+    case.online = alive and alive[0]
+    case.foreign_roots = before.foreign_roots if before else any(answer.outcome == 'untrusted' for answer in answers)
+    truth = DNS('ok', (name,)) if literal else _merge(answers or [DNS('skipped')])
     system = system or truth
     sign = None if literal else _dns_sign(system, truth)
     if sign == 'no_answer':                     # one lost datagram must not look like a block
         system = await run.system_dns('system_dns_repeat', name)
         sign = _dns_sign(system, truth)
     tunnel = any(map(_fake, system.addresses))
-    mine = () if sign == 'private' else system.addresses
-    mine = tuple(sorted(mine, key=lambda ip: (ip not in truth.addresses, ':' in ip)))
-    case.trusted = mine if tunnel or not truth.addresses else tuple(sorted(truth.addresses, key=lambda ip: ':' in ip))
+    mine, case.known = () if sign == 'private' else system.addresses, truth.addresses
+    if before:                                  # a site must not point the probes at the local network
+        mine, case.known = (tuple(ip for ip in found if _public(ip) or _fake(ip)) for found in (mine, case.known))
+    mine = tuple(sorted(mine, key=lambda ip: (ip not in case.known, ':' in ip)))
+    six = case.online is not None and ':' in case.online
+    # Without IPv4 the addresses of the system come first: NAT64 has made them of those that DoH names.
+    case.trusted = mine if tunnel or not case.known or six and sign is None else tuple(
+        sorted(case.known, key=lambda ip: (':' in ip) != six))
 
     # 2. The site at the address applications use and, if they differ, at the address from DoH.
     ip = mine[0] if mine else None
@@ -586,7 +689,8 @@ async def diagnose(host, *, port=443, network=Network(), timeout=5.0, allowed=AL
     first, second, udp = await _together(
         run.visit('site', ip, port, name, secure=case.secure) if ip else _nothing(),
         run.visit('site_real_address', real, port, name, secure=case.secure) if real else _nothing(),
-        _udp(run, alive))
+        _nothing() if before else _udp(run, alive))
+    udp = udp or before.udp
     poisoned = sign is not None and (sign != 'differs' or _progress(second) == 2 > _progress(first))
     if sign == 'differs' and max(_progress(first), _progress(second)) < 2:
         # Different answers are normal for a CDN. A block page at the system answer is not.
@@ -613,8 +717,10 @@ async def diagnose(host, *, port=443, network=Network(), timeout=5.0, allowed=AL
     if code == 'ip_blocked' and truth.outcome != 'ok' or tunnel and code in ('ip_blocked', 'sni_blocked'):
         confidence = 'low'                      # the address may be a substitute, or belongs to the VPN
 
-    # 4. QUIC to the site itself matters only when the site offers it.
-    if port == 443 and second is not None and second.http is not None and second.http.h3 and code != 'throttled':
+    # 4. QUIC to the site itself matters only when the site offers it and is not just a signpost.
+    target = None if before or poisoned else _elsewhere(name, case.page, code)
+    if (port == 443 and second is not None and second.http is not None and second.http.h3 and code != 'throttled'
+            and target is None):
         answer = await run.quic('quic', real, name)
         if answer == 'answered':
             udp = 'open' if udp == 'unknown' else udp
@@ -637,8 +743,9 @@ async def diagnose(host, *, port=443, network=Network(), timeout=5.0, allowed=AL
         else:
             case.also.insert(0, 'dns_poisoned')
     also = tuple(dict.fromkeys(item for item in case.also if item not in (code, 'ok', 'unknown')))
-    return Report(name, port, code, confidence, run.evidence, also, udp, case.retry_after, case.trusted, tunnel,
-                  case.whitelist)
+    report = Report(name, port, code, confidence, run.evidence, also, udp, case.retry_after, case.trusted, tunnel,
+                    case.whitelist)
+    return report, target, _Known(alive, case.foreign_roots, udp)
 
 
 # Advice ---------------------------------------------------------------------

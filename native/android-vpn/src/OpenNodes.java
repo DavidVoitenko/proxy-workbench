@@ -57,7 +57,7 @@ final class OpenNodes {
 
     private static final String COMMON = "type server port udp ip-version tfo mptcp smux";
     private static final String TLS =
-        " tls sni servername alpn skip-cert-verify fingerprint client-fingerprint reality-opts ech-opts";
+        " tls sni servername alpn skip-cert-verify fingerprint name-cert-verify client-fingerprint reality-opts ech-opts";
     private static final String TRANSPORT = " network ws-opts grpc-opts h2-opts http-opts xhttp-opts";
     static final Map<String, Set<String>> FIELDS = new LinkedHashMap<>();
 
@@ -68,18 +68,19 @@ final class OpenNodes {
     static {
         accept("vless", COMMON + TLS + TRANSPORT + " uuid flow packet-encoding encryption");
         accept("vmess", COMMON + TLS + TRANSPORT
-            + " uuid alterId cipher packet-encoding global-padding authenticated-length");
+            + " uuid alterId cipher packet-encoding mkcp-opts global-padding authenticated-length");
         accept("trojan", COMMON + TLS + TRANSPORT + " password ss-opts");
         accept("ss", COMMON + " cipher password plugin plugin-opts client-fingerprint udp-over-tcp"
             + " udp-over-tcp-version");
-        accept("hysteria2", COMMON + " password ports hop-interval up down obfs obfs-password sni skip-cert-verify"
-            + " fingerprint alpn ech-opts");
+        accept("hysteria2", COMMON + " password ports hop-interval up down obfs obfs-password obfs-min-packet-size"
+            + " obfs-max-packet-size realm-opts sni skip-cert-verify fingerprint name-cert-verify alpn ech-opts");
         accept("tuic", COMMON + " uuid password token ip heartbeat-interval alpn disable-sni reduce-rtt"
             + " request-timeout udp-relay-mode congestion-controller max-udp-relay-packet-size fast-open"
-            + " skip-cert-verify max-open-streams sni ech-opts");
+            + " max-open-streams udp-over-stream udp-over-stream-version sni skip-cert-verify fingerprint"
+            + " name-cert-verify ech-opts");
         accept("wireguard", COMMON + " ip ipv6 private-key public-key pre-shared-key reserved mtu persistent-keepalive"
             + " allowed-ips remote-dns-resolve dns amnezia-wg-option");
-        accept("anytls", COMMON + " password client-fingerprint sni alpn skip-cert-verify ech-opts"
+        accept("anytls", COMMON + " password client-fingerprint sni alpn skip-cert-verify fingerprint name-cert-verify ech-opts"
             + " idle-session-check-interval idle-session-timeout min-idle-session");
     }
 
@@ -406,11 +407,13 @@ final class OpenNodes {
         final List<Node> nodes;
         final int skipped;
         final String subscription;
+        final int strangers; // nodes that the desktop marked as public
 
-        private Import(List<Node> nodes, int skipped, String subscription) {
+        private Import(List<Node> nodes, int skipped, String subscription, int strangers) {
             this.nodes = nodes;
             this.skipped = skipped;
             this.subscription = subscription;
+            this.strangers = strangers;
         }
     }
 
@@ -444,7 +447,9 @@ final class OpenNodes {
         require(Long.valueOf(2).equals(document.get(FORMAT)), "unsupported_format");
         require(document.get("nodes") instanceof List, "invalid_json");
         for (String field : document.keySet())
-            require(Arrays.asList(FORMAT, "nodes", "subscription").contains(field), "unsupported_field");
+            require(Arrays.asList(FORMAT, "nodes", "subscription", "public").contains(field), "unsupported_field");
+        Object strangers = document.getOrDefault("public", Collections.emptyList());
+        require(strangers instanceof List && ((List<?>) strangers).stream().allMatch(item -> item instanceof Long), "invalid_json");
         Object address = document.get("subscription");
         require(address == null || address instanceof String && subscription((String) address) != null, "invalid_link");
         List<Node> nodes = new ArrayList<>();
@@ -457,7 +462,8 @@ final class OpenNodes {
                 skipped++;
             }
         }
-        return unique(nodes, skipped, (String) address);
+        Import list = unique(nodes, skipped, (String) address);
+        return new Import(list.nodes, list.skipped, list.subscription, ((List<?>) strangers).size());
     }
 
     private static Import lines(String text) {
@@ -486,7 +492,7 @@ final class OpenNodes {
             result.add(name.equals(node.name) ? node : node.rename(name));
         }
         require(!result.isEmpty(), "nothing_recognized");
-        return new Import(Collections.unmodifiableList(result), skipped, subscription);
+        return new Import(Collections.unmodifiableList(result), skipped, subscription, 0);
     }
 
     // ---- The saved choice ----
@@ -827,19 +833,23 @@ final class OpenLinks {
     private static final Shape ECH = new Shape().of("text", "config query-server-name").of("flag", "enable");
     private static final Shape REUSE = new Shape().of("text", String.join(" ", XMUX.values())).of("number", "h-keep-alive-period");
     private static final Shape DOWNLOAD = new Shape()
-        .of("text", "path host server servername client-fingerprint fingerprint").of("number", "port max-receive-buffer-per-stream")
-        .of("switch", "tls skip-cert-verify").of("texts", "alpn").of("map", "headers")
-        .with("reuse-settings", REUSE).with("ech-opts", ECH).with("reality-opts", new Shape().of("text", "short-id spider-x")
-            .of("flag", "support-x25519mlkem768").of("blank", "public-key"));
+        .of("text", "path host server servername client-fingerprint").of("number", "port max-receive-buffer-per-stream")
+        .of("switch", "tls skip-cert-verify").of("blank", "fingerprint name-cert-verify").of("texts", "alpn").of("map", "headers")
+        .with("reuse-settings", REUSE)
+        .with("ech-opts", new Shape().of("text", "config query-server-name").of("switch", "enable"))
+        .with("reality-opts", new Shape().of("text", "short-id spider-x").of("flag", "support-x25519mlkem768")
+            .of("blank", "public-key"));
     private static final Map<String, Shape> PLUGINS = new HashMap<>();
     static {
         PLUGINS.put("obfs", new Shape().of("text", "mode host"));
-        PLUGINS.put("v2ray-plugin", new Shape().of("text", "mode host path fingerprint").of("switch", "mux").of("map", "headers")
+        PLUGINS.put("v2ray-plugin", new Shape().of("text", "mode host path fingerprint name-cert-verify").of("switch", "mux")
+            .of("map", "headers").with("ech-opts", ECH)
             .of("flag", "tls skip-cert-verify v2ray-http-upgrade v2ray-http-upgrade-fast-open"));
         PLUGINS.put("gost-plugin", PLUGINS.get("v2ray-plugin"));
-        PLUGINS.put("shadow-tls", new Shape().of("text", "host password fingerprint").of("number", "version")
+        PLUGINS.put("shadow-tls", new Shape().of("text", "host password fingerprint name-cert-verify").of("number", "version")
             .of("flag", "skip-cert-verify").of("texts", "alpn"));
-        PLUGINS.put("restls", new Shape().of("text", "host password version-hint restls-script"));
+        PLUGINS.put("restls", new Shape().of("text",
+            "host password version-hint restls-script fingerprint name-cert-verify").of("flag", "skip-cert-verify"));
     }
     private static final Shape AMNEZIA = new Shape()
         .of("text", "h1 h2 h3 h4 i1 i2 i3 i4 i5 j1 j2 j3 header-protection-key content-padding-addition rekey-after-time"
@@ -850,12 +860,13 @@ final class OpenLinks {
         .of("text", "packet-encoding ip-version ports hop-interval up down obfs obfs-password private-key public-key"
             + " pre-shared-key udp-relay-mode congestion-controller")
         .of("number", "heartbeat-interval request-timeout max-udp-relay-packet-size max-open-streams mtu"
-            + " persistent-keepalive idle-session-check-interval idle-session-timeout min-idle-session udp-over-tcp-version")
+            + " persistent-keepalive idle-session-check-interval idle-session-timeout min-idle-session udp-over-tcp-version"
+            + " udp-over-stream-version obfs-min-packet-size obfs-max-packet-size")
         .of("flag", "udp tfo mptcp global-padding authenticated-length udp-over-tcp disable-sni reduce-rtt fast-open"
-            + " remote-dns-resolve").of("texts", "dns allowed-ips").of("raw", "reserved");
+            + " remote-dns-resolve udp-over-stream").of("texts", "dns allowed-ips").of("raw", "reserved");
     private static final Shape OPTIONS = new Shape()
         .of("text", "type server uuid password token cipher flow encryption network servername sni client-fingerprint"
-            + " fingerprint plugin ip ipv6").of("number", "alterId").of("flag", "tls skip-cert-verify").of("texts", "alpn")
+            + " fingerprint name-cert-verify plugin ip ipv6").of("number", "alterId").of("flag", "tls skip-cert-verify").of("texts", "alpn")
         .of("raw", "port plugin-opts").with("reality-opts", REALITY).with("ech-opts", ECH)
         .with("ws-opts", new Shape().of("text", "path early-data-header-name").of("number", "max-early-data")
             .of("flag", "v2ray-http-upgrade v2ray-http-upgrade-fast-open").of("map", "headers"))
@@ -865,6 +876,10 @@ final class OpenLinks {
         .with("xhttp-opts", new Shape().of("text", String.join(" ", XHTTP.values()) + " path host mode")
             .of("number", "max-receive-buffer-per-stream").of("flag", "no-grpc-header x-padding-obfs-mode").of("map", "headers")
             .with("reuse-settings", REUSE).with("download-settings", DOWNLOAD))
+        .with("mkcp-opts", new Shape().of("text", "seed header").of("flag", "congestion")
+            .of("number", "mtu tti uplink-capacity downlink-capacity write-buffer read-buffer"))
+        .with("realm-opts", new Shape().of("text", "server-url token realm-id sni name-cert-verify fingerprint")
+            .of("flag", "enable skip-cert-verify").of("texts", "stun-servers alpn"))
         .with("amnezia-wg-option", AMNEZIA);
     static { OPTIONS.putAll(COPIED); }
 
@@ -880,6 +895,8 @@ final class OpenLinks {
     private static final Map<String, String> CIPHERS = names("chacha20-poly1305:chacha20-ietf-poly1305"
         + " xchacha20-poly1305:xchacha20-ietf-poly1305 aead_aes_128_gcm:aes-128-gcm aead_aes_256_gcm:aes-256-gcm"
         + " aead_chacha20_poly1305:chacha20-ietf-poly1305 plain:none");
+    private static final Map<String, String> KCP = names("mtu:mtu tti:tti uplinkCapacity:uplink-capacity"
+        + " downlinkCapacity:downlink-capacity congestion:congestion seed:seed headerType:header");
     private static final Pattern EARLY = Pattern.compile("(?<=[?&])ed=([0-9]{1,9})(?:&|$)");
 
     /** null for any other word. */
@@ -901,7 +918,7 @@ final class OpenLinks {
         if (kind instanceof Shape) return table(value, (Shape) kind);
         String text = value instanceof String || value instanceof Long ? String.valueOf(value) : null;
         if (kind.equals("raw")) return value;
-        if ((kind.equals("text") || kind.equals("blank")) && text != null) return field.matches("(?:obfs-)?password|token") ? text : text.trim();
+        if ((kind.equals("text") || kind.equals("blank")) && text != null) return field.matches("(?:obfs-)?password|token|seed") ? text : text.trim();
         if (kind.equals("number") && text != null && text.trim().matches("-?[0-9]{1,18}")) return Long.valueOf(text.trim());
         if (kind.equals("flag") || kind.equals("switch")) {
             Object known = value instanceof Boolean ? value : text == null ? null : word(text);
@@ -965,7 +982,7 @@ final class OpenLinks {
             o.putIfAbsent("client-fingerprint", "chrome"); // REALITY needs the hello of a browser.
         }
         String pin = (String) o.get("fingerprint");
-        if (pin != null) {
+        if (pin != null && !pin.isEmpty()) {
             pin = pin.replaceAll("[:\\s-]", "").toLowerCase(Locale.ROOT);
             if (!pin.matches("[0-9a-f]{64}")) throw bad("invalid_pin");
             o.put("fingerprint", pin);
@@ -977,7 +994,8 @@ final class OpenLinks {
             if (browser.equals("none")) o.remove("client-fingerprint");
             else o.put("client-fingerprint", BROWSERS.contains(browser) ? browser : "chrome");
         }
-        if (ech.containsKey("config")) {
+        if (!Boolean.TRUE.equals(ech.get("enable"))) o.remove("ech-opts");
+        else if (ech.containsKey("config")) {
             byte[] list;
             try { list = base64((String) ech.get("config")); }
             catch (IllegalArgumentException broken) { throw bad("invalid_ech"); }
@@ -1005,6 +1023,18 @@ final class OpenLinks {
             case "ss": shadowsocks(o); break;
             case "hysteria2":
                 if ("none".equals(o.get("obfs"))) o.remove("obfs");
+                if (!"gecko".equals(o.get("obfs"))) o.keySet().removeAll(Arrays.asList("obfs-min-packet-size", "obfs-max-packet-size"));
+                Map<String, Object> realm = nested(o, "realm-opts");
+                if (!Boolean.TRUE.equals(realm.get("enable"))) o.remove("realm-opts");
+                else { // The server is found through another one, so no port of its own is known.
+                    o.remove("ports");
+                    if (!realm.containsKey("realm-id") || !String.valueOf(realm.get("server-url"))
+                            .matches("https?://[^\\s/?#@]+(?:/[^\\s?#]*)?")) throw bad("invalid_field");
+                    // The servers of the official client.
+                    realm.putIfAbsent("stun-servers", Arrays.asList("stun.nextcloud.com:3478", "stun.sip.us:3478",
+                        "global.stun.twilio.com:3478"));
+                    tls(realm);
+                }
                 if (!o.containsKey("obfs")) o.remove("obfs-password");
                 else if (!o.containsKey("obfs-password")) throw bad("invalid_credentials");
                 if (o.containsKey("hop-interval"))
@@ -1016,31 +1046,54 @@ final class OpenLinks {
                     o.putIfAbsent("sni", o.get("server"));
                     o.put("server", o.remove("ip"));
                 }
+                if (o.containsKey("udp-over-stream")) o.putIfAbsent("udp-over-stream-version", 1L);
+                else o.remove("udp-over-stream-version");
                 break;
             case "wireguard": tunnel(o); break;
             default:
         }
         if (kind.equals("vless") || kind.equals("vmess") || kind.equals("trojan")) {
-            List<String> known = Arrays.asList((kind.equals("trojan") ? "tcp ws grpc" : kind.equals("vmess") ? "tcp ws grpc http h2"
+            List<String> known = Arrays.asList((kind.equals("trojan") ? "tcp ws grpc" : kind.equals("vmess") ? "tcp ws grpc http h2 mkcp"
                 : "tcp ws grpc http h2 xhttp").split(" "));
             if (!known.contains(net)) throw bad("unsupported_transport");
             if (kind.equals("trojan") && net.equals("tcp")) o.remove("network");
             boolean reality = !empty(nested(o, "reality-opts").get("public-key"));
-            if (net.equals("ws") && reality) throw bad("unsupported_transport"); // The core would open plain TLS to the borrowed site.
+            if ((net.equals("ws") || net.equals("mkcp")) && reality)
+                throw bad("unsupported_transport"); // The core would open plain TLS to the borrowed site.
+            // The core offers this list as it is, and h2 cannot carry a WebSocket.
+            if (net.equals("ws") && kind.equals("trojan")) o.remove("alpn");
+            Map<String, Object> ws = nested(o, "ws-opts"), kcp = nested(o, "mkcp-opts");
+            if (ws.containsKey("max-early-data") || ws.containsKey("v2ray-http-upgrade-fast-open")) ws.putIfAbsent("path", "/");
+            if (kcp.containsKey("header")) {
+                String header = ((String) kcp.get("header")).toLowerCase(Locale.ROOT);
+                if (header.equals("wechat")) header = "wechat-video";
+                if (header.equals("none") || header.equals("noop")) kcp.remove("header");
+                else if (Arrays.asList("srtp", "utp", "wechat-video", "dtls", "wireguard").contains(header)) kcp.put("header", header);
+                else throw bad("unsupported_transport"); // The core would send no header at all.
+                if (kcp.isEmpty()) o.remove("mkcp-opts");
+            }
             Map<String, Object> xhttp = nested(o, "xhttp-opts"), down = nested(xhttp, "download-settings");
             Object mode = xhttp.getOrDefault("mode", "auto");
             if (!Arrays.asList("auto", "packet-up", "stream-up").contains(mode) && !(mode.equals("stream-one") && down.isEmpty()))
                 throw bad("unsupported_transport");
             if (!down.isEmpty()) {
-                boolean blank = reality && nested(down, "reality-opts").equals(map("public-key", ""));
+                // Said to be absent, or the core uses the key, the pin or the name of the other server.
+                Map<String, Object> absent = map("reality-opts", map("public-key", ""), "ech-opts", map("enable", false),
+                    "fingerprint", "", "name-cert-verify", "");
+                absent.entrySet().removeIf(entry -> !entry.getValue().equals(down.get(entry.getKey())));
                 tls(down);
-                if (blank) down.put("reality-opts", map("public-key", "")); // Or the core uses the key of the other server.
+                for (Map.Entry<String, Object> entry : absent.entrySet()) {
+                    Object above = o.get(entry.getKey());
+                    if (above instanceof Map) above = ((Map<?, ?>) above).get(entry.getKey().equals("ech-opts") ? "enable" : "public-key");
+                    if (empty(above)) down.remove(entry.getKey());
+                    else down.put(entry.getKey(), entry.getValue());
+                }
             }
         }
         tls(o);
         if (kind.equals("trojan")) o.remove("tls");
         if ((kind.equals("vless") || kind.equals("vmess")) && !Boolean.TRUE.equals(o.get("tls"))) {
-            for (String field : "alpn skip-cert-verify fingerprint client-fingerprint ech-opts".split(" ")) o.remove(field);
+            for (String field : "alpn skip-cert-verify fingerprint name-cert-verify client-fingerprint ech-opts".split(" ")) o.remove(field);
             if (!net.equals("grpc") && !net.equals("xhttp")) o.remove("servername"); // There it is also the HTTP authority.
         }
     }
@@ -1104,7 +1157,7 @@ final class OpenLinks {
         String kind = (String) raw.get("type");
         raw.values().removeIf(value -> value == null || value.equals("")); // `false` is kept only for UDP
         Object udp = raw.get("udp");
-        for (String field : new String[]{"fingerprint", "reality-opts"}) // Never lose a pin silently.
+        for (String field : new String[]{"fingerprint", "reality-opts", "mkcp-opts"}) // Never lose a setting silently.
             if (raw.containsKey(field) && !OpenNodes.FIELDS.get(kind).contains(field)) throw bad("unsupported_field");
         raw.keySet().retainAll(OpenNodes.FIELDS.get(kind));
         Map<String, Object> o = table(raw, OPTIONS);
@@ -1140,16 +1193,27 @@ final class OpenLinks {
             o.put("client-fingerprint", has(q, "fp") ? q.get("fp") : "0".equals(q.get("utls")) ? null : "chrome");
         o.put("alpn", q.get("alpn"));
         o.put("fingerprint", first(q, "pcs", "pinSHA256", "hpkp"));
-        // Another name in the certificate has no field here. Without it the node would look broken.
-        if (o.get("fingerprint") == null && has(q, "vcn") && !q.get("vcn").equals(first(q, "sni", "peer")))
-            throw bad("unsupported_field");
+        o.put("name-cert-verify", certificateName(q.get("vcn"), first(q, "sni", "peer", "serverName"), o.get("fingerprint")));
         for (String key : new String[]{"allowInsecure", "insecure", "allow_insecure", "skip-cert-verify"})
             if (on(q.get(key))) o.put("skip-cert-verify", true);
-        if (!has(q, "ech")) return;
-        String ech = q.get("ech"); // A base64 list, or `[domain+]dns-server` to look it up.
-        int remote = ech.indexOf("://"), plus = remote < 0 ? -1 : ech.lastIndexOf('+', remote);
-        o.put("ech-opts", remote < 0 ? map("enable", true, "config", ech)
-            : map("enable", true, "query-server-name", plus < 0 ? "" : ech.substring(0, plus)));
+        o.put("ech-opts", ech(q.get("ech")));
+    }
+
+    /** The name to look for in the certificate when it is not the one sent. The core takes one. */
+    private static String certificateName(Object text, Object given, Object pin) {
+        List<Object> all = new ArrayList<>();
+        for (String name : String.valueOf(empty(text) ? "" : text).split(",")) if (!name.trim().isEmpty()) all.add(name.trim());
+        if (all.size() > 1 && empty(pin)) throw bad("unsupported_field");
+        return all.size() == 1 && !all.get(0).equals(given) ? (String) all.get(0) : null;
+    }
+
+    /** A base64 list, or "[domain+]dns-server" to look it up. */
+    private static Map<String, Object> ech(Object value) {
+        if (empty(value)) return null;
+        String text = String.valueOf(value);
+        int remote = text.indexOf("://"), plus = remote < 0 ? -1 : text.lastIndexOf('+', remote);
+        return remote < 0 ? map("enable", true, "config", text)
+            : map("enable", true, "query-server-name", plus < 0 ? "" : text.substring(0, plus));
     }
 
     private static void transport(Map<String, Object> o, Map<String, String> q) {
@@ -1158,6 +1222,7 @@ final class OpenLinks {
         if (net.equals("splithttp")) net = "xhttp";
         if (net.equals("http")) net = "h2";
         if (net.equals("websocket")) net = "ws";
+        if (net.equals("kcp")) net = "mkcp";
         if (net.equals("tcp") && low(q, "headerType").equals("http")) net = "http";
         Map<String, Object> opts = new LinkedHashMap<>();
         switch (net) {
@@ -1203,6 +1268,13 @@ final class OpenLinks {
                     catch (OpenNodes.Failure form) { opts = xhttp(OpenNodes.readObject(q.get("extra").replace('+', ' '))); }
                 }
                 for (String field : new String[]{"path", "host", "mode"}) if (has(q, field)) opts.put(field, q.get(field));
+                Map<String, Object> down = nested(opts, "download-settings");
+                // Not HTTP/3 because the upload side has it.
+                if (!empty(o.get("alpn")) && Boolean.TRUE.equals(down.get("tls"))) down.putIfAbsent("alpn", "h2");
+                break;
+            case "mkcp":
+                if (!o.get("type").equals("vmess")) throw bad("unsupported_transport"); // The core has it for no other protocol.
+                opts = renamed(q, KCP);
                 break;
             default:
         }
@@ -1244,18 +1316,44 @@ final class OpenLinks {
         // The core takes what is absent here from the side of the upload.
         result.put("tls", !mode.equals("none"));
         result.put("reality-opts", map("public-key", ""));
+        result.put("ech-opts", map("enable", false));
+        result.put("fingerprint", "");
+        result.put("name-cert-verify", "");
         if (!mode.equals("none")) {
             result.put("client-fingerprint", "chrome");
             result.put("servername", name);
             result.put("skip-cert-verify", false);
             result.putAll(renamed(tls, names(
-                "serverName:servername fingerprint:client-fingerprint alpn:alpn allowInsecure:skip-cert-verify")));
+                "serverName:servername fingerprint:client-fingerprint alpn:alpn allowInsecure:skip-cert-verify"
+                + " pinnedPeerCertSha256:fingerprint")));
+            String other = certificateName(tls.get("verifyPeerCertByName"), name, result.get("fingerprint"));
+            if (other != null) result.put("name-cert-verify", other);
+            if (!empty(tls.get("echConfigList"))) result.put("ech-opts", ech(tls.get("echConfigList")));
         }
         if (mode.equals("reality")) result.put("reality-opts", map("public-key",
             key(empty(tls.get("publicKey")) ? tls.get("password") : tls.get("publicKey"), "invalid_reality", true),
             "short-id", tls.get("shortId")));
         opts.put("download-settings", result);
         return opts;
+    }
+
+    /** "realm://token@host/name": a server behind NAT, found through a meeting point. */
+    private static void realm(Map<String, Object> o, String link, Object stun) {
+        String scheme = link.substring(0, link.indexOf("://")), rest = link.substring(scheme.length() + 3);
+        int at = rest.lastIndexOf('@'), slash = rest.indexOf('/', at + 1);
+        String address = rest.substring(at + 1, slash < 0 ? rest.length() : slash);
+        boolean open = scheme.endsWith("+http");
+        endpoint(o, address, open ? "80" : "443");
+        o.put("realm-opts", map("enable", true, "server-url", (open ? "http://" : "https://") + address, "token",
+            unquote(rest.substring(0, Math.max(0, at))), "realm-id", slash < 0 ? "" : unquote(rest.substring(slash + 1)),
+            "stun-servers", stun));
+    }
+
+    private static void endpoint(Map<String, Object> o, String text, String usual) {
+        Matcher address = Pattern.compile("(\\[[^\\]]*\\]|[^:\\[\\]]*)(?::(.*))?").matcher(text.trim());
+        if (!address.matches()) throw bad("invalid_server");
+        o.put("server", address.group(1));
+        o.put("port", address.group(2) == null || address.group(2).isEmpty() ? usual : address.group(2));
     }
 
     private static void plugin(Map<String, Object> o, String text) {
@@ -1291,8 +1389,20 @@ final class OpenLinks {
                 Map<?, ?> mask = (Map<?, ?>) item, settings = part(mask, "settings");
                 String kind = String.valueOf(mask.get("type"));
                 if (kind.equals("salamander") && hysteria) {
-                    o.put("obfs", empty(settings.get("packetSize")) ? kind : "gecko");
+                    Object size = renamed(settings, names("packetSize:size")).get("size");
+                    String[] ends = String.valueOf(size == null ? "" : size).split("-", 2);
+                    o.put("obfs", ends[0].isEmpty() ? kind : "gecko");
                     o.put("obfs-password", settings.get("password"));
+                    o.put("obfs-min-packet-size", ends[0]);
+                    o.put("obfs-max-packet-size", ends[ends.length - 1]);
+                } else if (kind.equals("mkcp-legacy") && "mkcp".equals(o.get("network"))) { // Xray names the seed and the header here.
+                    boolean header = !empty(settings.get("header"));
+                    Map<String, Object> kcp = nested(o, "mkcp-opts");
+                    kcp.put(header ? "header" : "seed", settings.get(header ? "header" : "value"));
+                    o.put("mkcp-opts", kcp);
+                } else if (kind.equals("realm") && hysteria && empty(settings.get("tlsConfig"))) {
+                    if (empty(o.get("sni"))) o.put("sni", o.get("server"));
+                    realm(o, String.valueOf(settings.get("url")), settings.get("stunServers"));
                 } else if (kind.equals("udphop") && hysteria && empty(settings.get("remoteIPs"))) {
                     o.putAll(renamed(settings, names("remotePorts:ports interval:hop-interval")));
                 } else if (!kind.equals("fragment") && !kind.equals("noise")) {
@@ -1337,7 +1447,8 @@ final class OpenLinks {
         int mark = link.indexOf("://");
         if (mark <= 0 || link.length() > 65536) throw bad("invalid_link");
         String scheme = link.substring(0, mark).toLowerCase(Locale.ROOT);
-        String kind = scheme.equals("hy2") ? "hysteria2" : scheme.equals("wg") ? "wireguard" : scheme;
+        boolean meeting = scheme.matches("(?:hy2|hysteria2)\\+realm(?:\\+http)?");
+        String kind = scheme.equals("hy2") || meeting ? "hysteria2" : scheme.equals("wg") ? "wireguard" : scheme;
         if (!OpenNodes.FIELDS.containsKey(kind)) throw bad("unsupported_type");
         String body = link.substring(mark + 3), name = "", query = "";
         if (body.indexOf('#') >= 0) {
@@ -1356,6 +1467,13 @@ final class OpenLinks {
             int equal = pair.indexOf('=');
             q.put(unquote(equal < 0 ? pair : pair.substring(0, equal)), equal < 0 ? "" : unquote(pair.substring(equal + 1)));
         }
+        if (meeting) {
+            Map<String, Object> o = map("type", kind, "password", q.remove("auth"));
+            List<Object> stun = new ArrayList<>();
+            for (String pair : query.split("&")) if (pair.startsWith("stun=")) stun.add(unquote(pair.substring(5)));
+            realm(o, scheme + "://" + body, stun);
+            return finish(o, q, name);
+        }
         String user = "";
         int at = body.lastIndexOf('@');
         if (at < 0 && (kind.equals("vless") || kind.equals("vmess") || kind.equals("ss"))) {
@@ -1368,12 +1486,10 @@ final class OpenLinks {
             user = body.substring(0, at);
         }
         if (at < 0 && !kind.equals("hysteria2") && !kind.equals("wireguard")) throw bad("invalid_credentials");
-        Matcher address = Pattern.compile("(\\[[^\\]]*\\]|[^:\\[\\]]*)(?::(.*))?")
-            .matcher(body.substring(at + 1).replaceFirst("/.*$", "").trim());
-        if (!address.matches()) throw bad("invalid_server");
-        String number = address.group(2) != null && !address.group(2).isEmpty() ? address.group(2)
-            : kind.equals("wireguard") ? "51820" : Arrays.asList("hysteria2", "tuic", "anytls").contains(kind) ? "443" : "";
-        Map<String, Object> o = map("type", kind, "server", address.group(1), "port", number);
+        Map<String, Object> o = map("type", kind);
+        endpoint(o, body.substring(at + 1).replaceFirst("/.*$", ""), kind.equals("wireguard") ? "51820"
+            : Arrays.asList("hysteria2", "tuic", "anytls").contains(kind) ? "443" : "");
+        String number = (String) o.get("port");
         if (kind.equals("hysteria2") && !number.matches("[0-9]+")) {
             o.put("ports", number);
             o.put("port", number.split("[,;:-]")[0]);
@@ -1431,6 +1547,7 @@ final class OpenLinks {
         q.put("headerType", q.get("type"));
         q.put("type", q.get("net"));
         q.put("security", q.get("tls"));
+        if ("kcp".equals(q.get("type")) || "mkcp".equals(q.get("type"))) q.putIfAbsent("seed", q.get("path"));
         if ("0".equals(q.get("verify_cert")) || "false".equalsIgnoreCase(q.get("verify_cert"))) q.put("allowInsecure", "1");
         return finish(o, q, !name.isEmpty() ? name : first(q, "ps", "remarks"));
     }

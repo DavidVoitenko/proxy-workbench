@@ -38,6 +38,7 @@ from .. import vpn_core, vpn_distribution
 from ..vpn_exits import VpnError
 from .local_ports import LOOPBACK, Barrier, free_port as _free_port     # noqa: F401  (`Barrier` is used by `runtime`)
 from .model import SECRETS, UnblockError, unique
+from .profile import with_own_dns
 
 
 TEST_URL = 'https://www.gstatic.com/generate_204'
@@ -639,15 +640,18 @@ class Core:
 _REFUSALS = frozenset({'invalid_node', 'invalid_core_config', 'controller_failed', 'controller_unavailable'})
 
 
-def refused(cores, proxies, encode, *, timeout=15.0):
+def refused(cores, proxies, encode, *, timeout=15.0, cancelled=None):
     """Positions of the outbounds that the core does not take even alone.
 
     The core names a bad node only in some errors, otherwise the list is halved until
     the node is alone. Temporary cores do the work, so a running one keeps its configuration.
+    `cancelled` is a function asked before every attempt. True raises 'interrupted'.
     """
     bad, silent, waiting, core = set(), set(), [list(range(len(proxies)))], None
     try:
         while waiting:
+            if cancelled and cancelled():   # Many nodes that kill the core take a minute.
+                raise UnblockError('interrupted')
             part = waiting.pop()
             core = core or Core(cores)
             # The entry of a chain may be in another part. A missing one is not a fault of this node.
@@ -791,7 +795,7 @@ class _Scan:
             'ipv6': True, 'find-process-mode': 'off', 'geo-auto-update': False, 'tun': {'enable': False},
             'profile': {'store-selected': False}, 'dns': self.dns or {'enable': False},
             'authentication': [f'{user}:{password}' for user in users],
-            'proxies': [node.outbound(user) for user, node in zip(users, nodes)],
+            'proxies': [with_own_dns(node.outbound(user)) for user, node in zip(users, nodes)],
             'rules': [*(f'IN-USER,{user},{user}' for user in users), 'MATCH,REJECT'],
         }
         return dict(zip(users, nodes)), vpn_core._encode(config).to_bytes()

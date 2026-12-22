@@ -60,6 +60,10 @@ class Fake(net.Network):
         self.answers = doh if isinstance(doh, dict) else {'1.1.1.1': doh, '8.8.8.8': doh}
         self.opened = Counter()
         self.sent = []
+        self.routes = 4
+
+    def _route(self, ip):
+        return (6 if ':' in ip else 4) == self.routes
 
     def _next(self, table, key, default):
         value = table.get(key, default)
@@ -212,6 +216,27 @@ class Blocks(unittest.TestCase):
         refused = Fake({(A, 443, HOST): Visit('ok', 'alert'), (A, 80, HOST): PLAIN})
         self.assertEqual(verdict(refused.diagnose()), ('unknown', 'low', ()))       # the server itself said no
 
+    def test_an_alert_in_reply_to_the_name(self):
+        refused, wrong = Visit('ok', 'alert', early=True), Visit('ok', 'mismatch')
+        base = {(A, 443, HOST): refused, (A, 443, d.NEUTRAL): wrong, (A, 80, HOST): PLAIN}
+        fake = Fake(base)
+        report = fake.diagnose()
+        self.assertEqual(verdict(report), ('sni_blocked', 'medium', ()))
+        self.assertTrue(report.saw('site_neutral_name', 'mismatch') and report.saw('site_repeat', 'alert'))
+        self.assertEqual(verdict(Fake({**base, (A, 80, HOST): PAGE}).diagnose()), ('sni_blocked', 'high', ('block_page',)))
+        # Nothing confirms that the address belongs to the site, so its server may well not know the name.
+        unsure = Fake({**base, ('140.82.121.3', 443, 'github.com'): Visit('ok', 'ok')}, doh=DNS('timeout'),
+                      names=Isolation.NAMES)
+        self.assertEqual(verdict(unsure.diagnose()), ('sni_blocked', 'low', ()))
+        for change in ({(A, 443, d.NEUTRAL): refused},                      # it refuses every name
+                       {(A, 443, d.NEUTRAL): CUT}, {(A, 443, d.NEUTRAL): DEAD},     # nothing to compare with
+                       {(A, 443, HOST): [refused, OPEN]},                   # one time only
+                       {(A, 443, HOST): Visit('ok', 'alert')}):             # after a ServerHello, so from the server
+            with self.subTest(change):
+                report = Fake({**base, **change}).diagnose()
+                self.assertEqual(verdict(report), ('unknown', 'low', ()))
+        self.assertNotIn('site_neutral_name', {item.probe for item in report.evidence})     # The last one needs no question.
+
     def test_lasting_punishment_of_an_address_is_not_an_address_block(self):
         both = DNS('ok', (A, B))
         fake = Fake({(A, 443, HOST): CUT, (A, 443, d.NEUTRAL): DEAD, (B, 443, d.NEUTRAL): Visit('ok', 'mismatch'),
@@ -340,6 +365,125 @@ class Blocks(unittest.TestCase):
             self.assertEqual((unclear.code, unclear.udp), ('ok', 'unknown'))
 
 
+class Redirects(unittest.TestCase):
+    OTHER = 'www.example.net'
+
+    def fake(self, visits=(), *, port=443, first=A, **options):
+        moved = Visit('ok', 'ok', HTTP(301, 50000, 'sample', h3=True, target=(self.OTHER, port)))
+        options.setdefault('names', {self.OTHER: DNS('ok', (B,))})
+        options.setdefault('doh', DNS('ok', (A, B)))
+        return Fake({(first, 443, HOST): moved, **dict(visits)}, **options)
+
+    def test_the_host_behind_the_redirect_is_judged(self):
+        cut = {(B, 443, self.OTHER): CUT, (B, 443, d.NEUTRAL): Visit('ok', 'mismatch'), (B, 80, self.OTHER): PLAIN}
+        for visits, port, expected in (
+                (cut, 443, ('sni_blocked', 'high', ())), ({}, 443, ('ip_blocked', 'medium', ())),
+                ({(B, 443, self.OTHER): OPEN}, 443, ('ok', 'high', ())),
+                ({(B, 443, self.OTHER): Visit('ok', 'ok', HTTP(403))}, 443, ('site_refused', 'medium', ())),
+                ({(B, 80, self.OTHER): PAGE}, 80, ('block_page', 'high', ()))):
+            with self.subTest(expected):
+                fake = self.fake(visits, port=port)
+                report = fake.diagnose()
+                self.assertEqual(verdict(report), expected)
+                self.assertEqual((report.host, report.port, report.redirect, report.addresses),
+                                 (HOST, 443, self.OTHER, (A, B)))
+                self.assertEqual(report.public()['redirect'], self.OTHER)
+                self.assertTrue(report.saw('redirect_site', 'ok'))
+                self.assertEqual(fake.opened['udp'], 2)         # The network was measured once, for the first host.
+        # The whole answer is only as sure as its weaker half.
+        padded = Visit('ok', 'ok', HTTP(301, 9000, 'stalled', padded=True, target=(self.OTHER, 443)))
+        unsure = self.fake({(A, 443, HOST): padded, (B, 443, self.OTHER): OPEN})
+        self.assertEqual(verdict(unsure.diagnose()), ('ok', 'medium', ()))
+        advice = d.advise(self.fake(cut).diagnose(), has_nodes=True, has_own_server=False, has_domain=False)
+        self.assertEqual(advice[0].action, 'desync')
+
+    def test_a_site_that_opened_only_at_its_second_address_leads_on_too(self):
+        cut = {(B, 443, self.OTHER): CUT, (B, 443, d.NEUTRAL): Visit('ok', 'mismatch'), (B, 80, self.OTHER): PLAIN}
+        report = self.fake(cut, first=B).diagnose()         # The first address is dead, a browser takes the next one.
+        self.assertTrue(report.saw('redirect_site', 'timeout') and report.saw('redirect_site_other_address', 'ok'))
+        self.assertEqual((verdict(report), report.redirect), (('sni_blocked', 'high', ()), self.OTHER))
+
+    def test_a_refusal_of_the_second_name_with_different_answers_fits_the_budget(self):
+        cdn = {(ip, 443, name): visit for ip in (B, STUB)
+               for name, visit in ((self.OTHER, CUT), (d.NEUTRAL, Visit('ok', 'mismatch')))}
+        fake = self.fake(cdn, names={self.OTHER: DNS('ok', (STUB,))}, doh=DNS('ok', (B,)), system=DNS('ok', (B,)), first=B)
+        self.assertEqual(verdict(fake.diagnose()), ('sni_blocked', 'high', ()))
+
+    def test_only_an_open_site_leads_anywhere_and_only_once(self):
+        again = Visit('ok', 'ok', HTTP(302, 900, target=('third.example.org', 443)))
+        fake = self.fake({(B, 443, self.OTHER): again})
+        self.assertEqual((fake.diagnose().redirect, {name for _, _, name in fake.sent}), (self.OTHER, {HOST, self.OTHER}))
+        for target in ((HOST, 443), ('192.168.1.1', 443), ('127.0.0.1', 80), None):
+            same = Fake({(A, 443, HOST): Visit('ok', 'ok', HTTP(301, 900, target=target))})
+            self.assertEqual((verdict(same.diagnose()), same.diagnose().redirect), (('ok', 'high', ()), None))
+        refused = Fake({(A, 443, HOST): Visit('ok', 'ok', HTTP(503, 900, target=(self.OTHER, 443)))})
+        self.assertIsNone(refused.diagnose().redirect)
+        poisoned = self.fake(system=DNS('ok', ('10.10.34.35',)))
+        self.assertEqual((poisoned.diagnose().code, poisoned.diagnose().redirect), ('dns_poisoned', None))
+
+    def test_a_site_cannot_point_the_probes_at_the_local_network(self):
+        for doh in (DNS('ok', ('192.168.1.1',)), DNS('timeout')):
+            fake = self.fake(names={self.OTHER: DNS('ok', ('192.168.1.1', '10.0.0.1'))}, doh=doh)
+            report = fake.diagnose()
+            self.assertEqual({ip for ip, _, name in fake.sent if name == self.OTHER}, set())
+            self.assertEqual((report.code, report.redirect), ('unknown', self.OTHER))
+
+    def test_the_second_host_shows_an_allowed_list(self):
+        # An approved site opens and leads to one that is not approved.
+        home = {**Isolation.HOME, ('5.255.255.242', 443, 'ya.ru'): Visit('ok', 'ok', HTTP(
+            302, 50000, 'sample', target=(self.OTHER, 443)))}
+        fake = Fake(home, doh=DNS('timeout'), names={**Isolation.NAMES, self.OTHER: DNS('ok', (B,))})
+        report = fake.diagnose('ya.ru')
+        self.assertEqual((report.code, report.confidence, report.redirect), ('whitelist_only', 'medium', self.OTHER))
+        silent = Fake({('5.255.255.242', 443, 'ya.ru'): home[('5.255.255.242', 443, 'ya.ru')]}, doh=DNS('timeout'),
+                      names={'ya.ru': Isolation.NAMES['ya.ru'], self.OTHER: DNS('ok', (B,))})
+        self.assertNotEqual(silent.diagnose('ya.ru', allowed=['vk.com']).code, 'offline')      # The first one answered.
+
+
+class OnlyIPv6(unittest.TestCase):
+    SIX, MAPPED = '2606:4700::6810:101', '64:ff9b::6814:101'       # the second one is A behind NAT64
+    DOH = [ip for ip, _ in net.RESOLVERS6]
+
+    def fake(self, visits=(), *, doh, **options):
+        fake = Fake(visits, doh=dict.fromkeys(self.DOH, doh), quic={
+            (self.DOH[0], 'one.one.one.one'): 'silent'}, **options)
+        fake.routes = 6
+        return fake
+
+    def test_dns_and_udp_are_measured(self):
+        fake = self.fake({(self.SIX, 443, HOST): OPEN}, system=DNS('not_found'), doh=DNS('ok', (self.SIX,)))
+        report = fake.diagnose()
+        self.assertEqual((verdict(report), report.udp), (('dns_poisoned', 'high', ('quic_blocked',)), 'filtered'))
+        self.assertEqual({item.target for item in report.evidence if item.probe == 'doh'}, set(self.DOH))
+        rejected = {(self.SIX, port, HOST): Visit('unreachable') for port in (80, 443)}
+        fake = self.fake(rejected, system=DNS('ok', (self.SIX,)), doh=DNS('ok', (self.SIX,)))
+        self.assertEqual(fake.diagnose().code, 'ip_blocked')        # IPv6 works, so this address is rejected on the way
+
+    def test_an_address_made_by_nat64_is_the_same_address(self):
+        fake = self.fake({(self.MAPPED, 443, HOST): CUT, (self.MAPPED, 443, d.NEUTRAL): Visit('ok', 'mismatch')},
+                         system=DNS('ok', (self.MAPPED,)), doh=DNS('ok', (A,)))
+        report = fake.diagnose()
+        self.assertEqual((report.code, report.confidence), ('sni_blocked', 'high'))
+        self.assertEqual({ip for ip, _, _ in fake.sent}, {self.MAPPED})
+        closed = self.fake(system=DNS('ok', (self.MAPPED,)), doh=DNS('ok', (A,)))
+        self.assertEqual((closed.diagnose().code, {ip for ip, _, _ in closed.sent}), ('ip_blocked', {self.MAPPED}))
+        other = self.fake({(self.SIX, 443, HOST): OPEN}, system=DNS('ok', (self.MAPPED,)), doh=DNS('ok', (self.SIX,)))
+        self.assertEqual(other.diagnose().code, 'dns_poisoned')
+
+    def test_the_control_addresses_have_a_route(self):
+        fake = self.fake(Isolation.HOME, doh=DNS('timeout'), names=Isolation.NAMES)
+        report = run(d.whitelist(fake))
+        self.assertEqual((report.active, [ip for ip in report.blocked if ':' in ip]), (True, self.DOH))
+        fake.visits[(self.DOH[1], 443, self.DOH[1])] = Visit('ok', 'ok')
+        self.assertIs(run(d.whitelist(fake)).active, False)
+
+    def test_a_dual_network_keeps_ipv4(self):
+        for routes in ((4, 6), (4,), ()):
+            fake = Fake()
+            fake._route = lambda ip: (6 if ':' in ip else 4) in routes
+            self.assertEqual(fake.resolvers(), net.RESOLVERS)
+
+
 class Isolation(unittest.TestCase):
     NAMES = {'ya.ru': DNS('ok', ('5.255.255.242',)), 'vk.com': DNS('ok', ('87.240.137.164',)),
              'max.ru': DNS('ok', ('155.212.204.5',)), 'github.com': DNS('ok', ('140.82.121.3',)),
@@ -365,6 +509,30 @@ class Isolation(unittest.TestCase):
         self.assertEqual(verdict(report), ('offline', 'medium', ()))
         advice = d.advise(report, has_nodes=True, has_own_server=True, has_domain=True)
         self.assertEqual([item.action for item in advice], ['dns_tunnel'])
+
+    def test_nothing_is_claimed_for_a_country_without_its_own_list(self):
+        visits = {**self.HOME, ('1.1.1.1', 443, 'ya.ru'): Visit('ok', 'mismatch')}
+
+        def fake(more=(), **options):
+            return Fake({**visits, **dict(more)}, doh=DNS('timeout'), names={**self.NAMES, **options})
+
+        for country, code, confidence in (('RU', 'whitelist_only', 'high'), ('ru', 'whitelist_only', 'high'),
+                                          ('IR', 'offline', 'low'), ('kz', 'offline', 'low')):
+            network = fake()
+            report = network.diagnose(country=country)
+            self.assertEqual((report.code, report.confidence), (code, confidence), country)
+            self.assertEqual({'ya.ru', 'vk.com'} <= {name for _, _, name in network.sent}, country in ('RU', 'ru'))
+            self.assertIs(run(d.whitelist(fake(), country=country)).active, True if code == 'whitelist_only' else None)
+        dead = fake(**{name: DNS('not_found') for name in (HOST, d.NEUTRAL, *self.NAMES)})
+        self.assertEqual(verdict(dead.diagnose(country='IR')), ('offline', 'medium', ()))
+        # That there is no such mode can be seen anywhere, and a list may be given.
+        github = {('140.82.121.3', 443, 'github.com'): Visit('ok', 'ok')}
+        self.assertIs(run(d.whitelist(fake(github), country='IR')).active, False)
+        self.assertIs(run(d.whitelist(fake(), ['ya.ru', 'vk.com'], country='IR')).active, True)
+        for bad in ('RUS', 'р', 7, ''):
+            with self.assertRaisesRegex(UnblockError, 'invalid_country'):
+                run(d.diagnose(HOST, network=Fake(), country=bad))
+        self.assertEqual((d.approved('ru'), d.approved('IR')), (d.ALLOWED, ()))
 
     def test_blocked_doh_is_not_an_allowed_list(self):
         github = {('140.82.121.3', 443, 'github.com'): Visit('ok', 'ok')}
@@ -662,6 +830,9 @@ class Local(net.Network):
             return super()._context(trust)
         return _client_context(self.root if trust == 'public' else None)
 
+    def _route(self, ip):
+        return ':' not in ip
+
     async def system_dns(self, host, *, timeout=5.0):
         return DNS('ok', self.names[host]) if host in self.names else DNS('not_found')
 
@@ -683,7 +854,8 @@ class Sockets(unittest.IsolatedAsyncioTestCase):
         cls.folder = tempfile.TemporaryDirectory()
         root = _issue(cls.folder.name, ['root.test'])
         cls.root = root[2]
-        cls.site = _server_context(_issue(cls.folder.name, [HOST, *(ip for ip, _ in net.RESOLVERS)], root[:2])[2])
+        resolvers = [ip for ip, _ in (*net.RESOLVERS, *net.RESOLVERS6)]
+        cls.site = _server_context(_issue(cls.folder.name, [HOST, *resolvers], root[:2])[2])
         cls.expired = _server_context(_issue(cls.folder.name, [HOST], root[:2], days=-1)[2])
         cls.foreign = _server_context(_issue(cls.folder.name, [HOST], _issue(cls.folder.name, ['box.test'])[:2])[2])
 
@@ -852,6 +1024,36 @@ class Sockets(unittest.IsolatedAsyncioTestCase):
                 visit = await self.visit(self.http(response))
                 self.assertEqual((visit.http.block_page, visit.http.captcha), (blocked, captcha))
 
+    async def test_redirect(self):
+        for location, target in (
+                (b'https://www.example.net/a?token=1', ('www.example.net', 443)),
+                (b' HTTPS://WWW.Example.net.:8443/', ('www.example.net', 8443)), (b'//www.example.net', ('www.example.net', 80)),
+                (b'http://www.example.net/x', ('www.example.net', 80)), (b'https://[2606:4700::1]/', ('2606:4700::1', 443)),
+                (b'/login', None), (b'login', None), (b'http://www.example.net:8080/', None), (b'https://a.example:80/', None),
+                (b'tg://resolve', None), (b'https://', None), (b'https://a b/', None), (b'https://a.example:x/', None),
+                (b'https://\xd0\xb0.example/', ('xn--80a.example', 443)), (b'https://\xd0.example/', None)):
+            head = b'HTTP/1.1 302 Found\r\nContent-Length: 0\r\nConnection: close\r\nLocation: '
+            visit = await self.visit(self.http(head + location + b'\r\n\r\n'))
+            self.assertEqual((visit.http.status, visit.http.target), (302, target), location)
+        visit = await self.visit(self.http(b'HTTP/1.1 200 OK\r\nContent-Length: 0\r\nLocation: https://a.example/\r\n\r\n'))
+        self.assertIsNone(visit.http.target)
+
+    async def test_the_second_host_is_reached_through_a_real_answer(self):
+        async def alert(reader, writer):
+            await reader.read(10)
+            writer.write(b'\x15\x03\x03\x00\x02\x02\x70')
+            await writer.drain()
+            await reader.read()
+        moved = self.http(b'HTTP/1.1 301 X\r\nContent-Length: 0\r\nConnection: close\r\n'
+                          b'Location: https://www.example.net/\r\n\r\n')
+        async with self.serve(moved, self.site) as (_, site), self.serve(self.resolver((A,)), self.site) as (_, doh), \
+                self.serve(alert) as (_, other):
+            network = self.local(((A, 443), site), ((B, 443), other), (('1.1.1.1', 443), doh), (('8.8.8.8', 443), doh),
+                                 names={HOST: (A,), 'www.example.net': (B,)})
+            report = await d.diagnose(HOST, network=network, timeout=3)
+        self.assertEqual((report.code, report.redirect), ('unknown', 'www.example.net'), report.evidence)
+        self.assertTrue(report.saw('redirect_site', 'ok') and report.saw('site', 'alert'))
+
     async def test_retry_after(self):
         when = (datetime.now(timezone.utc) + timedelta(seconds=120)).strftime('%a, %d %b %Y %H:%M:%S GMT')
         for value, low, high in ((' 90 ', 90, 90), (when, 110, 120), ('soon', None, None), ('-5', None, None)):
@@ -893,6 +1095,7 @@ class Sockets(unittest.IsolatedAsyncioTestCase):
                                  (alert, 'alert'), (old, 'alert')):
             visit = await self.visit(handler, secure=True, timeout=1 if outcome == 'timeout' else 3)
             self.assertEqual(visit, Visit('ok', outcome), handler.__name__)
+            self.assertIs(visit.early, handler is alert)        # The old server has spoken before it was refused.
         for context, outcome in ((self.foreign, 'untrusted'), (self.expired, 'expired')):
             self.assertEqual(await self.visit(hold, context), Visit('ok', outcome))
         async with self.serve(hold, self.site) as (_, port):
@@ -995,6 +1198,12 @@ class Sockets(unittest.IsolatedAsyncioTestCase):
             network = self.local((('1.1.1.1', 443), port))
             self.assertEqual(await network.doh(HOST, timeout=5), DNS('ok', ('2606:4700::1',)))
             self.assertEqual([query[-3] for _, query in asked], [1, 28])        # both over one connection
+        asked.clear()
+        async with self.serve(self.resolver((A, '2606:4700::1'), asked), self.site) as (_, port):
+            six = net.RESOLVERS6[0][0]
+            network = self.local(((six, 443), port))
+            self.assertEqual(await network.doh(HOST, six, timeout=5), DNS('ok', ('2606:4700::1',)))
+            self.assertIn(b'\r\nHost: [2606:4700:4700::1111]\r\n', asked[0][0])
         async with self.serve(self.resolver((A,)), self.foreign) as (_, port):
             self.assertEqual(await self.local((('1.1.1.1', 443), port)).doh(HOST, timeout=5), DNS('untrusted'))
         async with self.serve(self.http(b'HTTP/1.1 403 No\r\nContent-Length: 0\r\n\r\n'), self.site) as (_, port):

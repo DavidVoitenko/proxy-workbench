@@ -131,9 +131,10 @@ PINHOLE = ('<service><serviceType>urn:schemas-upnp-org:service:WANIPv6FirewallCo
 class Igd:
     """An SSDP responder and the HTTP side of an Internet Gateway Device."""
 
-    def __init__(self, address=PUBLIC, permanent=False, control='/ctl', extra='', body=None, location=None):
+    def __init__(self, address=PUBLIC, permanent=False, control='/ctl', extra='', body=None, location=None,
+                 six=False, lost=0):
         self.address, self.permanent, self.rules, self.actions = address, permanent, {}, []
-        self.holes = {}
+        self.holes, self.lost = {}, lost
         igd = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -148,6 +149,7 @@ class Igd:
                 call = root[0][0]
                 assert call.tag == '{%s}%s' % (service, action)
                 igd.actions.append(action)
+                igd.peer, igd.host = self.client_address[0], self.headers['Host']
                 values = igd.act(action, {item.tag: item.text or '' for item in call})
                 if type(values) is int:
                     return self.reply(500, f'<e><UPnPError><errorCode>{values}</errorCode></UPnPError></e>')
@@ -164,22 +166,28 @@ class Igd:
 
         self.http = http.server.ThreadingHTTPServer((LOCAL, 0), Handler)
         control = control.replace('PORT', str(self.http.server_port))
+        self.servers = [self.http]
+        if six:                             # The same port over IPv6, as on a real router.
+            kind = type('Six', (http.server.ThreadingHTTPServer,), dict(address_family=socket.AF_INET6))
+            self.servers.append(kind(('::1', self.http.server_port), Handler))
         self.udp = socket.socket(type=socket.SOCK_DGRAM)
         self.udp.bind((LOCAL, 0))
         self.ssdp = self.udp.getsockname()
         self.location = location or f'http://{LOCAL}:{self.http.server_port}/desc.xml'
-        self.threads = [threading.Thread(target=self.http.serve_forever, args=(.02,), daemon=True),
-                        threading.Thread(target=self.search, daemon=True)]
+        self.threads = [threading.Thread(target=self.search, daemon=True), *(
+            threading.Thread(target=server.serve_forever, args=(.02,), daemon=True) for server in self.servers)]
         for thread in self.threads:
             thread.start()
 
     def close(self):
-        self.http.shutdown()
+        for server in self.servers:
+            server.shutdown()
         with socket.socket(type=socket.SOCK_DGRAM) as sock:
             sock.sendto(b'', self.ssdp)
         for thread in self.threads:
             thread.join(5)
-        self.http.server_close()
+        for server in self.servers:
+            server.server_close()
         self.udp.close()
 
     def search(self):
@@ -187,6 +195,9 @@ class Igd:
             data, peer = self.udp.recvfrom(2000)
             if not data:
                 return
+            self.lost -= 1
+            if self.lost >= 0:
+                continue
             if data.startswith(b'M-SEARCH * HTTP/1.1\r\n') and b'MAN: "ssdp:discover"\r\n' in data:
                 self.udp.sendto(f'HTTP/1.1 200 OK\r\nLocation: {self.location}\r\n\r\n'.encode(), peer)
 
@@ -276,6 +287,11 @@ class Ports(Case):
                 router = self.start(Router(address=address))
                 error = self.fails('carrier_nat', self.ports(router).open, [('tcp', 8443, 443)])
                 self.assertEqual((error.detail, router.rules), (kind, {}))
+                igd = self.start(Igd(address=address))              # miniupnpd refuses any rule then.
+                error = self.fails('carrier_nat', self.ports(igd=igd).open, [('tcp', 8443, 443)])
+                self.assertEqual((error.detail, 'AddPortMapping' in igd.actions), (kind, False))
+        router = self.start(Router('pmp', refuse=3))                # RFC 6886: no address from the provider.
+        self.assertEqual(self.fails('carrier_nat', self.ports(router).open, [('tcp', 8443, 443)]).detail, 'none')
         igd = self.start(Igd(address='0.0.0.0'))        # DS-Lite: the router itself has no IPv4 address.
         self.assertEqual(self.fails('carrier_nat', self.ports(igd=igd).open, [('tcp', 8443, 443)]).detail, 'none')
 
@@ -292,13 +308,17 @@ class Ports(Case):
         ports = self.ports(igd=igd)
         rule = ports.open([('tcp', 8443, 443)]).mappings[0]
         self.assertEqual((rule.method, rule.lifetime, rule.address), ('upnp', 0, PUBLIC))
-        self.assertGreaterEqual(rule.external_port, 20000)
+        self.assertIn(rule.external_port, portmap._ORDINARY)        # Another port where HTTPS is ordinary.
         self.assertEqual(igd.rules['TCP', str(rule.external_port)], {
             'NewInternalClient': LOCAL, 'NewInternalPort': '8443', 'NewPortMappingDescription': 'Proxy Workbench',
             'NewLeaseDuration': '0'})
         self.assertEqual(ports.renew(), [])             # Our own rule keeps its port.
         self.assertEqual(ports.close(), ())
         self.assertEqual(igd.rules, {('TCP', '443'): foreign})
+
+    def test_a_lost_question_is_repeated(self):
+        igd = self.start(Igd(lost=len(portmap._SEARCH)))
+        self.assertTrue(self.ports(igd=igd).open([('tcp', 8443, 443)]).mappings)
 
     def test_a_router_may_rewrite_the_description(self):
         igd = self.start(Igd())
@@ -317,7 +337,7 @@ class Ports(Case):
                 igd.act = lambda action, values: code if (
                     action == 'AddPortMapping' and int(values['NewExternalPort']) < 1024) else real(action, values)
                 rule = self.ports(igd=igd).open([('tcp', 8443, 443)]).mappings[0]
-                self.assertGreaterEqual(rule.external_port, 20000)
+                self.assertGreaterEqual(rule.external_port, 1024)
                 self.assertEqual(list(igd.rules), [('TCP', str(rule.external_port))])
         igd.act = lambda action, values: 606 if action == 'AddPortMapping' else real(action, values)
         self.fails('router_refused', self.ports(igd=igd).open, [('tcp', 8443, 443)])
@@ -346,6 +366,9 @@ class Ports(Case):
         igd.act = lambda action, values: 718 if action == 'AddPortMapping' and (
             values['NewProtocol'], values['NewExternalPort']) in igd.rules else real(action, values)
         self.assertEqual((ports.renew(), list(igd.rules)), ([], [('TCP', '443')]))
+        igd.address = '100.72.1.2'                      # The provider moved the home behind its own address.
+        (_, new), = ports.renew()
+        self.assertEqual((new.address, new.external_port), ('100.72.1.2', 443))
         permanent = self.start(Igd(permanent=True))
         ports = self.ports(igd=permanent)
         ports.open([('tcp', 8443, 443)])
@@ -365,6 +388,31 @@ class Ports(Case):
         self.assertEqual((ports.renew(), ports.moved()), ([], True))
         router.mode = 'pcp'
         self.assertEqual((ports.renew(), ports.moved()), ([], False))
+
+    @unittest.skipUnless(socket.has_ipv6 and portmap.local_address('::1'), 'no IPv6 loopback')
+    def test_a_pinhole_is_asked_for_from_its_own_ipv6_address(self):
+        igd = self.start(Igd(address='100.72.1.2', extra=PINHOLE, six=True))
+        real = igd.act
+        # miniupnpd 2.3.9 compares the address that asks with the one in the request.
+        igd.act = lambda action, values: 606 if action == 'AddPinhole' and igd.peer != values[
+            'InternalClient'] else real(action, values)
+        sources, real_connection = [], portmap.http.client.HTTPConnection
+
+        def connection(host, *args, **options):
+            if host == '::1':
+                sources.append(options['source_address'])
+            return real_connection(host, *args, **options)
+        with patch.object(portmap, 'ipv6_address', lambda: '::1'), \
+                patch.object(portmap.http.client, 'HTTPConnection', connection):
+            ports = self.ports(igd=igd, gateways={4: LOCAL, 6: '::1'})
+            rule = ports.open([('tcp', 8443, 443)]).mappings[0]
+            self.assertEqual((rule.method, rule.confirmed), ('pinhole', True))
+            self.assertEqual(igd.host, f'[::1]:{igd.http.server_port}')
+            igd.peer = None
+            self.assertEqual((ports.renew(), igd.peer), ([], '::1'))
+            self.assertEqual((ports.close(), igd.holes, igd.peer), ((), {}, '::1'))
+        # Not left to the system: towards a link-local router it would take another address.
+        self.assertEqual(sources, [('::1', 0)] * 3)
 
     def test_a_pinhole_that_the_router_forgot_is_made_again(self):
         igd = self.start(Igd(address='0.0.0.0', extra=PINHOLE))
@@ -447,6 +495,8 @@ class Ports(Case):
         self.assertEqual((ports.close(), router.rules), ((), {}))
         ports.open([('tcp', 8443, 443)])                # And it is usable again.
         self.assertEqual(len(router.rules), 1)
+        router.refuse = 8                               # miniupnpd: the rule to remove is not there any more.
+        self.assertEqual(ports.close(), ())
 
     def test_the_journal_removes_a_rule_after_a_crash(self):
         journal = self.folder() / 'unblock' / 'ports.json'
@@ -536,6 +586,10 @@ class Ports(Case):
             f'{zero} 00 {zero} 00 fe80{"0" * 27}1 00000064 00000001 00000000 00000003 eth0\n'
             f'{zero} 00 {zero} 00 {zero} ffffffff 00000001 00000000 00200200 lo\n')
         self.assertEqual(portmap._linux_gateways(root), {4: '192.168.1.1', 6: 'fe80::1%eth0'})
+        (root / 'ipv6_route').write_text(
+            f'{zero} 00 {zero} 00 26064700{"0" * 23}1 00000064 00000001 00000000 00000003 eth0\n')
+        # Only a link-local address may have a zone: getaddrinfo on Linux refuses any other one.
+        self.assertEqual(portmap._linux_gateways(root)[6], '2606:4700::1')
 
     def test_windows_addresses_that_change_every_day_are_left_out(self):
         def row(address, suffix, state):
@@ -744,7 +798,9 @@ class RelayTests(Case):
         stop.set()
         until(lambda: self.site.ended)
         self.assertLessEqual(received + self.site.bytes, 1_000_000)
-        self.assertGreater(received + self.site.bytes, 500_000)
+        # Not much earlier either: only the block that did not fit is missing.
+        self.assertGreater(self.account.total, 1_000_000 - 65536)
+        self.assertLessEqual(self.account.total, 1_000_000)
         self.assertEqual(self.account.refusal, 'daily_limit')
         self.assertEqual(self.connect()[1][1], 2)
 
@@ -1189,6 +1245,18 @@ class SharingTests(Case):
         self.ports.away = False
         self.sharing.check()
         self.assertEqual((self.sharing.state()['phase'], self.sharing.state()['address']), ('running', '9.9.9.9'))
+
+    def test_a_listener_that_did_not_open_is_not_called_running(self):
+        self.patch(friend, '_PROOF', .2)
+        load = FakeCore.load
+        for kind in (socket.SOCK_STREAM, socket.SOCK_DGRAM):
+            def half(core, payload):                                    # The core only writes this to its log.
+                load(core, payload)
+                for sock in [sock for sock in core.socks if sock.type == kind]:
+                    sock.close()
+            with self.subTest(kind), patch.object(FakeCore, 'load', half):
+                self.fails('listener_unverified', self.start)
+                self.assertEqual((self.ports.log[-1], self.core.live), ('close', False))
 
     def test_the_watch_survives_every_error(self):
         self.sharing._tick = .01

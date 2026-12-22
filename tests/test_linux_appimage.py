@@ -105,6 +105,7 @@ class LinuxAppImageTests(unittest.TestCase):
             packed = {Path(entry.rpartition(':')[0]).relative_to(payload).as_posix() for entry in data}
             files = {path.relative_to(payload).as_posix() for path in (payload / 'proxy_workbench').rglob('*.json')}
             self.assertEqual(files - packed, set())
+            self.assertLessEqual(set(builder.package_files.SCRIPTS), packed)
             # Some modules are only loaded by name, so the freezer has to be told about each one.
             modules = {command[i + 1] for i, flag in enumerate(command) if flag == '--hidden-import'}
             wanted = {'.'.join(path.relative_to(payload).with_suffix('').parts).removesuffix('.__init__')

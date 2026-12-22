@@ -737,6 +737,27 @@ class ProxyTest(unittest.IsolatedAsyncioTestCase):
         await self.exchange(await self.client(proxy), PADDED, b'data')
         self.assertEqual((len(self.exits), self.log[0]), (1, ('direct', 'kws2.web.telegram.org', 443)))
 
+    async def test_an_attempt_on_the_old_way_says_nothing_about_the_new_one(self):
+        # Telegram dials all the time, so some attempts are always in progress when the bypass starts.
+        gate, real = asyncio.Event(), self.open
+
+        async def slow(kind, *address):
+            if kind == 'direct':
+                self.log.append((kind, 'started'))
+                await gate.wait()
+            return await real(kind, *address)
+
+        self.refuse, self.open = {'web'}, slow
+        proxy = await self.proxy()
+        old = await self.client(proxy)
+        await self.until(lambda: ('direct', 'started') in self.log)
+        proxy.connect = through_socks(f'socks5://127.0.0.1:{await self.listen(self.exit)}')
+        gate.set()
+        await self.exchange(old, PADDED, b'data')
+        self.assertEqual((self.exits, proxy.state()['last_route']), ([], 'direct'))
+        await self.exchange(await self.client(proxy), PADDED, b'data')
+        self.assertEqual((self.exits, proxy.state()['last_route']), ([('kws2.web.telegram.org', 443)], 'web'))
+
     async def test_an_upstream_that_is_this_proxy_is_refused(self):
         proxy = await self.proxy()
         for host in ('127.0.0.1', 'localhost', 'LOCALHOST.', '0.0.0.0', '[::ffff:127.0.0.1]'):

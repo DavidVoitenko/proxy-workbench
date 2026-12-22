@@ -126,6 +126,8 @@ class QuickStartFixture(unittest.TestCase):
     def open(self):
         from playwright.sync_api import expect
         self.page.goto(self.base)
+        # An empty workspace first asks what the person came for.
+        self.page.locator('#first-run-scan').click(timeout=15000)
         expect(self.goal).to_be_visible(timeout=15000)
         expect(self.page.locator('#quick-count')).to_have_value('20')
         expect(self.page.locator('#quick-countries')).to_have_value('')
@@ -210,7 +212,7 @@ class QuickStartBrowser(QuickStartFixture):
         # select_option dispatches change directly. Budget two physical clicks
         # for opening the native picker and choosing the preset.
         clicks = self.page.evaluate('window.clicks')
-        self.assertEqual(clicks, ['quick-run', 'quick-copy'])
+        self.assertEqual(clicks, ['first-run-scan', 'quick-run', 'quick-copy'])
         self.assertLessEqual(len(clicks) + 2, 5)
         self.assertFalse((self.home / 'gui-settings.json').exists())
         self.assertEqual(len(self.commands), 1)

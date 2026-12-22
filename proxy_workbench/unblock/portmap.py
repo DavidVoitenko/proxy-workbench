@@ -160,6 +160,10 @@ def _run(args):
         return ''
 
 
+def _zoned(address, zone):
+    return f'{address}%{zone}' if ipaddress.ip_address(address).is_link_local else str(address)
+
+
 def _linux_gateways(root=Path('/proc/net')):
     found = {}
     with suppress(OSError, ValueError, IndexError):
@@ -173,7 +177,7 @@ def _linux_gateways(root=Path('/proc/net')):
         for row in (root / 'ipv6_route').read_text(encoding='ascii').splitlines():
             cells = row.split()
             if cells[1] == '00' and int(cells[8], 16) & 2 and int(cells[4], 16):
-                item = int(cells[5], 16), f'{ipaddress.IPv6Address(bytes.fromhex(cells[4]))}%{cells[9]}'
+                item = int(cells[5], 16), _zoned(ipaddress.IPv6Address(bytes.fromhex(cells[4])), cells[9])
                 found[6] = min(found.get(6, item), item)
     return {family: item[1] for family, item in found.items()}
 
@@ -213,7 +217,7 @@ def _windows_gateways():
             if family and not row.prefix[28] and any(row.gateway[place]):
                 text = str(ipaddress.ip_address(bytes(row.gateway[place])))
                 # The metric of a route leaves out the one of its interface, so ask which one Windows uses.
-                item = (row.index != used[family], row.metric), f'{text}%{row.index}' if family == 6 else text
+                item = (row.index != used[family], row.metric), _zoned(text, row.index) if family == 6 else text
                 found[family] = min(found.get(family, item), item)
     finally:
         release(table)
@@ -431,12 +435,15 @@ def _xml(data):
     return ElementTree.fromstring(data)
 
 
-def _http(method, url, body=None, headers=None, timeout=3.0):
-    parts = urlsplit(url)
-    connection = http.client.HTTPConnection(parts.hostname, parts.port or 80, timeout=timeout)
+def _http(method, url, body=None, headers=None, source=None):
+    parts, headers = urlsplit(url), dict(headers or {})
+    if ':' in parts.hostname:               # The zone of a link-local address is only for this computer.
+        headers['Host'] = f'[{parts.hostname.partition("%")[0]}]:{parts.port or 80}'
+    connection = http.client.HTTPConnection(parts.hostname, parts.port or 80, timeout=3.0,
+                                            source_address=(source, 0) if source else None)
     try:
         path = (parts.path or '/') + ('?' + parts.query if parts.query else '')
-        connection.request(method, path, body, headers or {})
+        connection.request(method, path, body, headers)
         response = connection.getresponse()
         return response.status, response.read(_MAX_XML + 1)
     finally:
@@ -467,13 +474,13 @@ def _services(location, host):
     return result
 
 
-def _soap(url, service, action, **arguments):
+def _soap(url, service, action, source=None, /, **arguments):
     body = ''.join(f'<{key}>{escape(str(value))}</{key}>' for key, value in arguments.items())
     status, data = _http('POST', url, (
         '<?xml version="1.0"?>\r\n<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" '
         's:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body>'
         f'<u:{action} xmlns:u="{service}">{body}</u:{action}></s:Body></s:Envelope>\r\n').encode(), {
-            'Content-Type': 'text/xml; charset="utf-8"', 'SOAPAction': f'"{service}#{action}"'})
+            'Content-Type': 'text/xml; charset="utf-8"', 'SOAPAction': f'"{service}#{action}"'}, source)
     values = {_tag(e): (e.text or '').strip() for e in _xml(data).iter()} if data else {}
     if status != 200:
         code = values.get('errorCode', '')
@@ -544,8 +551,10 @@ class PortMap:
         for method in (self._pcp, self._pmp, self._upnp):
             try:
                 first = method(gateway, local, *wanted[0])
-            except _Refused:
-                refused = UnblockError('router_refused')
+            except _Refused as exc:
+                if method == self._pmp and exc.code == 3:   # The router itself has no usable outside address.
+                    refused = UnblockError('carrier_nat', 'none')
+                refused = refused or UnblockError('router_refused')
                 continue
             except _BROKEN:
                 continue
@@ -637,13 +646,16 @@ class PortMap:
             with suppress(OSError):
                 sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(local))
             sock.bind((local, 0))
-            for target in _SEARCH:
-                sock.sendto((f'M-SEARCH * HTTP/1.1\r\nHOST: {_SSDP[0]}:{_SSDP[1]}\r\nMAN: "ssdp:discover"\r\n'
-                             f'MX: 1\r\nST: {target}\r\n\r\n').encode(), self.ssdp)
-            deadline = time.monotonic() + self.timeout
+            again = time.monotonic()
+            deadline = again + self.timeout
             while (left := deadline - time.monotonic()) > 0 and len(seen) < 16:
                 if self._stopped():
                     raise UnblockError('cancelled')
+                if time.monotonic() >= again and not seen:
+                    again += self.timeout / 3   # Wi-Fi loses multicast packets, so the question is repeated.
+                    for target in _SEARCH:
+                        sock.sendto((f'M-SEARCH * HTTP/1.1\r\nHOST: {_SSDP[0]}:{_SSDP[1]}\r\nMAN: "ssdp:discover"'
+                                     f'\r\nMX: 1\r\nST: {target}\r\n\r\n').encode(), self.ssdp)
                 sock.settimeout(min(left, .1))
                 try:
                     data, (host, _) = sock.recvfrom(4096)
@@ -671,9 +683,12 @@ class PortMap:
             url = services[service]
             try:
                 address = _soap(url, service, 'GetExternalIPAddress').get('NewExternalIPAddress', '')
-                if address_kind(address) == 'none':
+                kind = address_kind(address)
+                if kind == 'none':
                     empty = True            # A disconnected uplink. Another one may work.
                     continue
+                if kind != 'public':        # miniupnpd refuses every rule then, so look before asking.
+                    raise UnblockError('carrier_nat', kind)
                 port, lifetime = self._upnp_add(url, service, local, protocol, internal, external, known)
             except _Refused as exc:
                 refused = exc
@@ -690,7 +705,7 @@ class PortMap:
     def _upnp_add(self, url, service, local, protocol, internal, external, known=None):
         """(port, lifetime) of a new rule. `known` is the rule of ours that is being extended."""
         refused = None
-        for port in (external, *(20000 + secrets.randbelow(40000) for _ in range(5))):
+        for port in (external, *_ORDINARY[:3], *(20000 + secrets.randbelow(40000) for _ in range(3))):
             if self._stopped():
                 raise UnblockError('cancelled')
             owner = self._upnp_owner(url, service, protocol, port, known=known)
@@ -741,10 +756,18 @@ class PortMap:
         url = self._discover(router, address).get(service) if address else None
         if url is None:
             return None
-        rule = _soap(url, service, 'AddPinhole', RemoteHost='', RemotePort=0, InternalClient=local,
-                     InternalPort=internal, Protocol=_NUMBER[protocol], LeaseTime=self.lifetime)
-        return Mapping(protocol, internal, internal, local, 'pinhole', self.lifetime,
-                       handle=dict(url=url, service=service, ident=rule.get('UniqueID', '')))
+        # miniupnpd opens a pinhole only for the address that asks, so ask over IPv6 where possible.
+        parts, refused = urlsplit(url), None
+        for url, source in ((f'http://[{gateway}]:{parts.port or 80}{parts.path}', local), (url, None)):
+            try:
+                rule = _soap(url, service, 'AddPinhole', source, RemoteHost='', RemotePort=0, InternalClient=local,
+                             InternalPort=internal, Protocol=_NUMBER[protocol], LeaseTime=self.lifetime)
+            except (_Refused, *_BROKEN) as exc:
+                refused = exc
+                continue
+            return Mapping(protocol, internal, internal, local, 'pinhole', self.lifetime, handle=dict(
+                gateway=gateway, url=url, source=source, service=service, ident=rule.get('UniqueID', '')))
+        raise refused
 
     # Renewal and removal.
 
@@ -813,18 +836,18 @@ class PortMap:
             return self._pmp(handle['gateway'], handle['local'], *item)
         try:
             if rule.method == 'pinhole':
-                _soap(handle['url'], handle['service'], 'UpdatePinhole', UniqueID=handle['ident'],
-                      NewLeaseTime=self.lifetime)
+                _soap(handle['url'], handle['service'], 'UpdatePinhole', handle['source'],
+                      UniqueID=handle['ident'], NewLeaseTime=self.lifetime)
                 return rule
             address = _soap(handle['url'], handle['service'], 'GetExternalIPAddress').get('NewExternalIPAddress', '')
-            if address_kind(address) == 'none':
-                return None
+            if address_kind(address) != 'public':       # Unknown for now, or a reason to open everything again.
+                return None if address_kind(address) == 'none' else replace(rule, address=address)
             port, lifetime = self._upnp_add(handle['url'], handle['service'], handle['local'], *item, known=rule)
             return replace(rule, external_port=port, address=address, lifetime=lifetime)
         except (_Refused, *_BROKEN):
             # A restarted router has no pinhole any more and often another control address.
             if rule.method == 'pinhole':
-                return self._pinhole(None, rule.address, *item)
+                return self._pinhole(handle['gateway'], rule.address, *item)
             return self._upnp(handle['gateway'], handle['local'], *item, known=rule)
 
     def _remove(self, rule):
@@ -837,7 +860,7 @@ class PortMap:
             if rule.method == 'nat-pmp':
                 return self._pmp(handle['gateway'], handle['local'], *item, 0, lifetime=0) is not None
             if rule.method == 'pinhole':
-                _soap(handle['url'], handle['service'], 'DeletePinhole', UniqueID=handle['ident'])
+                _soap(handle['url'], handle['service'], 'DeletePinhole', handle['source'], UniqueID=handle['ident'])
             elif rule.method == 'upnp':
                 owner = self._upnp_owner(handle['url'], handle['service'], rule.protocol, rule.external_port,
                                          known=True, strict=True)
@@ -846,7 +869,7 @@ class PortMap:
                           NewExternalPort=rule.external_port, NewProtocol=rule.protocol.upper())
             return True
         except _Refused as exc:
-            return exc.code in (704, 714)   # There is no such rule any more.
+            return exc.code in (8, 704, 714)    # There is no such rule any more. 8 is PCP in miniupnpd.
         except (KeyError, TypeError, *_BROKEN):
             return False
 

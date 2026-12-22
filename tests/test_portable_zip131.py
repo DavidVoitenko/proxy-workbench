@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import stat
 import shutil
 import subprocess
@@ -103,7 +104,8 @@ class ZipTests(unittest.TestCase):
         for data, module in portable_verify.ADDED.items():
             with self.subTest(data=data):
                 self.assertIn(data, portable_verify.REQUIRED)
-                self.assertIn(Path(data).name, files[module].decode('utf-8'))
+                # A checksum list is found by its name without the version.
+                self.assertIn(re.split(r'\d', Path(data).name)[0], files[module].decode('utf-8'))
                 older = {name: content for name, content in files.items() if name not in (data, module)}
                 self.assertEqual(inspect(older), len(older))
                 with self.assertRaisesRegex(ValueError, 'missing files'):

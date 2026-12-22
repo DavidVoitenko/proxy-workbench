@@ -459,8 +459,8 @@ class TelegramProxy:
     `folder` keeps the secret and the port. `connect(host, port)` may replace the
     way TCP connections to the web entry are opened and returns an asyncio stream
     pair; the TLS handshake starts after it. `through_socks` makes such a function.
-    `upstream` is a SOCKS5 URL for the last attempt. With a `host` outside loopback
-    only MTProto is served, because SOCKS5 has no secret.
+    `upstream` is a SOCKS5 URL for the last attempt, and never this proxy itself. With
+    a `host` outside loopback only MTProto is served, because SOCKS5 has no secret.
     """
 
     def __init__(self, folder, *, connect=None, upstream=None, host='127.0.0.1', ssl_context=None):
@@ -473,6 +473,7 @@ class TelegramProxy:
         self._context = ssl_context
         self._server, self._tasks, self._changing = None, set(), asyncio.Lock()
         self._down = {}                     # route: (rests until, length of the rest, time of the failure)
+        self._since = {}                    # kind of a route: when its way was set
         self.connect, self.upstream = connect, upstream
         self._count = dict(total=0, failed=0, rejected=0, sent=0, received=0)
         self._routes = dict(web=0, direct=0, upstream=0)
@@ -863,6 +864,8 @@ class TelegramProxy:
     def _failed(self, route, reason, started):
         """Rest a failed route, longer after each failure in a row. `started` is the time of the attempt."""
         self._last_error = reason
+        if started < self._since.get(route.kind, started):
+            return                          # The attempt went the old way.
         _, pause, since = self._down.get(route, (0, 0, 0))
         if pause and since >= started:      # a parallel connection has reported the same failure
             return
@@ -873,6 +876,7 @@ class TelegramProxy:
         self._down[route] = now + pause, pause, now
 
     def _forget(self, kind):
+        self._since[kind] = time.monotonic()
         for route in [route for route in self._down if route.kind == kind]:
             del self._down[route]
 

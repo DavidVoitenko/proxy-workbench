@@ -365,7 +365,7 @@ def verify_bundle(bundle):
         raise BuildError('The offline exit-region reference is missing.')
     if not _bundled_resource(bundle, 'service_sets.json'):
         raise BuildError('data/service_sets.json is not inside the bundle; service presets would be unavailable.')
-    for name in package_files.data_files():
+    for name in package_files.frozen_files():
         if not _bundled_resource(bundle, Path(name).name):
             raise BuildError(f'{name} is not inside the bundle.')
     helper = tray_helper.in_bundle(bundle)

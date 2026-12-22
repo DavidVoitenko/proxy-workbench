@@ -355,13 +355,32 @@ def plan(nodes, options):
     return Plan(tuple(map(Link, names, route, [None, *names])), (names[-1],), _readable(route))
 
 
+def with_own_dns(proxy, dns=DEFAULT_DNS):
+    """Let a WireGuard outbound ask its DNS through its own tunnel.
+
+    It carries addresses only, so it looks up every site itself, the address of the node test
+    included. The core would send those questions through the main group. With the kill switch on,
+    the group refuses everything until this very node has passed the test.
+    """
+    if proxy.get('type') == 'wireguard':
+        proxy.setdefault('udp', True)       # Off by default, and then a plain DNS server in the tunnel is out of reach.
+        if not (proxy.get('remote-dns-resolve') and proxy.get('dns')):
+            proxy.update({'remote-dns-resolve': True, 'dns': list(dns)})
+    return proxy
+
+
+def _numeric(resolvers):
+    """Those that need no other resolver to be found."""
+    return [item.url for item in resolvers if item.literal] or list(DEFAULT_DNS)
+
+
 def _outbounds(route, options):
-    result = []
+    result, own = [], _numeric(map(resolver, options.dns))
     for link in route.links:
         via = link.via
         if via is None and options.fragment and fragmentable(link.node):
             via = DESYNC
-        proxy = link.node.outbound(link.name, via)
+        proxy = with_own_dns(link.node.outbound(link.name, via), own)
         if udp_default(link.node):
             proxy.setdefault('udp', True)
         if link.node.kind == 'trojan' and proxy.get('network') == 'ws':
@@ -485,7 +504,7 @@ def _dns(options):
     chosen = [resolver(value, plain=True) for value in options.direct_dns]
     # A name of a node is asked before the VPN exists. The provider's resolver may lie about it.
     nodes = [item.url for item in chosen or encrypted]
-    literal = [item.url for item in (*chosen, *encrypted) if item.literal] or list(DEFAULT_DNS)
+    literal = _numeric((*chosen, *encrypted))
     # With a TUN the system resolver may lead back into the TUN, so ask for direct names ourselves.
     direct = nodes if chosen or options.tun else ['system']
     dns = {

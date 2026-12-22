@@ -415,8 +415,8 @@ class NativeChecks(unittest.TestCase):
         self.assertEqual(route(3, 'a.b:80'), dict.fromkeys(('HTTP', 'HTTPS'), ('a.b', 80)))
         self.assertEqual((route(1, 'a.b:80'), route(3, None)), ({}, {}))
 
-    def test_windows_check_turns_automatic_detection_off_and_plans_to_put_it_back(self):
-        """Windows enables it by default, and the app would refuse to start a session."""
+    def test_windows_check_runs_with_detection_on_and_puts_every_state_back(self):
+        """Windows enables automatic detection by default, so most sessions start from it."""
         values, connections, calls = {'AutoDetect': (1, 4)}, {'DefaultConnectionSettings': (b'x', 3)}, []
         flags = [9]
 
@@ -442,6 +442,7 @@ class NativeChecks(unittest.TestCase):
             item = target._obj.items[0]
             self.assertEqual((handle, option, size, item.code), (None, 75, target._obj.size, 1))
             flags[0] = item.value.number
+            values['ProxyEnable'] = (item.value.number >> 1 & 1, 4)     # WinINet rewrites its older copy.
             return True
 
         native = SimpleNamespace(get_option=get_option, set_option=set_option, notify=lambda: calls.append('notify'))
@@ -456,20 +457,26 @@ class NativeChecks(unittest.TestCase):
         machine = SimpleNamespace(change=lambda label, do, undo, attempts: calls.append((do, undo)))
         with patch.dict(sys.modules, winreg=registry), \
                 patch('proxy_workbench.system_proxy_windows._Native', return_value=native):
+            original = system.saved()
+            self.assertEqual(original, dict.fromkeys(('ProxyEnable', 'ProxyServer', 'ProxyOverride', 'AutoDetect'),
+                                                     None) | {'detects': True})
             self.assertEqual(system.prepare(machine), dict(connection_found=[9, 1]))
-            self.assertEqual((flags, values['AutoDetect'][0]), ([1], 0))
-            (do, undo), notified = calls
-            self.assertEqual((do, notified), (None, 'notify'))
-            child(*undo[0][undo[0].index('--part') + 1:])
-            self.assertEqual((flags, values), ([9], {'AutoDetect': (1, 4)}))
+            self.assertEqual((calls, flags), ([], [9]), 'detection stays on')
+            seen = []
+            for name, state in (*system.variants(original, 80), ('undo', original)):
+                seen.append((state['detects'], bool(state['ProxyEnable'] and state['ProxyEnable'][0])))
+                command = system.undo(state)[0]
+                child(*command[command.index('--part') + 1:])
+                self.assertEqual(system.saved(), state, name)
+                self.assertEqual(flags[0], 1 | 2 * seen[-1][1] | 8 * seen[-1][0], name)
+            self.assertLessEqual({(True, False), (False, False), (True, True)}, set(seen))
             calls.clear()
-            flags[0] = 1
-            values.clear()
-            system.prepare(machine)
-            self.assertEqual((calls, values), ([], {}))
             connections.clear()
             self.assertEqual(system.prepare(machine), dict(connection_found=[0, None]))
-            self.assertEqual((calls[1], flags, values), ('notify', [1], {}))
+            self.assertEqual((calls[1], flags), ('notify', [9]))
+            undo = calls[0][1][0]
+            child(*undo[undo.index('--part') + 1:])
+            self.assertEqual(flags, [1])
 
     def test_undo_commands_lead_back_to_the_saved_setting(self):
         system = object.__new__(self.mac.MacOS)

@@ -354,6 +354,7 @@ class Report:
 class Collected:
     nodes: tuple
     reports: tuple
+    removed: int = 0            # servers of the lists that were left out by `exclude`
 
     @property
     def complete(self):
@@ -429,9 +430,9 @@ async def _collect_one(fetch, source, allow_plain, silent):
     return [], Report(source.id, 'failed', code, 0, skipped)
 
 
-def _merge(groups, limit):
+def _merge(groups, limit, exclude=frozenset()):
     """Take one node from each list in turn, so a huge list cannot push out the small ones."""
-    result, seen, queues = [], set(), [iter(group) for group in groups]
+    result, seen, queues = [], set(exclude), [iter(group) for group in groups]
     while queues and len(result) < limit:
         for queue in tuple(queues):
             node = next((n for n in queue if n.key not in seen), None)
@@ -446,12 +447,13 @@ def _merge(groups, limit):
 
 
 async def collect(fetch=None, *, consent, sources=None, limit=2000, timeout=COLLECT_TIMEOUT,
-                  allow_plain=False):
+                  allow_plain=False, exclude=frozenset()):
     """Download the chosen lists and return `Collected(nodes, reports)`.
 
     `consent` must be literally True, after `warning()` was shown. A list that fails
     is reported and does not affect the others. Servers reached without encryption
-    are left out unless `allow_plain` is set.
+    are left out unless `allow_plain` is set. Servers whose keys are in `exclude` are only
+    counted: others take their places within `limit`.
     """
     if consent is not True:
         raise UnblockError('public_nodes_need_consent')
@@ -472,7 +474,9 @@ async def collect(fetch=None, *, consent, sources=None, limit=2000, timeout=COLL
         await asyncio.gather(*tasks, return_exceptions=True)
     results = [([], Report(source.id, 'failed', 'source_timeout', 0, {})) if task.cancelled() else task.result()
                for source, task in zip(chosen, tasks)]
-    nodes = await asyncio.to_thread(_merge, [found for found, _ in results], limit)
-    if not nodes:
+    groups = [found for found, _ in results]
+    nodes = await asyncio.to_thread(_merge, groups, limit, exclude)
+    removed = len({node.key for group in groups for node in group} & exclude) if exclude else 0
+    if not nodes and not removed:
         raise UnblockError('public_sources_unavailable')
-    return Collected(nodes, tuple(report for _, report in results))
+    return Collected(nodes, tuple(report for _, report in results), removed)

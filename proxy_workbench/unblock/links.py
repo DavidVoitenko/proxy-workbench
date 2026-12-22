@@ -12,11 +12,11 @@ import re
 from urllib.parse import quote, unquote, urlencode
 
 from .model import FIELDS, Node, UnblockError
-from .options import (BROKEN, EARLY, MIERU, OPTIONS, REALITY_NAMES, XHTTP, XMUX, decode, key32, literal, make, on,
-                      port, wire)
+from .options import BROKEN, EARLY, MIERU, OPTIONS, REALITY_NAMES, XHTTP, XMUX, decode, key32, literal, make, on, wire
 
 
 MAX_LINK = 64 * 1024
+MAX_PORTS = 64                              # Nodes of one Mieru link.
 #: Schemes of one node. `http` and `https` may also be a web page or a subscription.
 SCHEMES = ('vless', 'vmess', 'trojan', 'ss', 'ssr', 'hysteria2', 'hy2', 'hysteria2+realm', 'hy2+realm',
            'hysteria2+realm+http', 'hy2+realm+http', 'hysteria', 'tuic', 'wireguard', 'wg', 'anytls', 'mierus',
@@ -30,6 +30,8 @@ _QUIC = ('hysteria', 'hysteria2', 'tuic')
 _DOWN = {'address': 'server', 'port': 'port'}
 _DOWN_TLS = {'serverName': 'servername', 'fingerprint': 'client-fingerprint', 'alpn': 'alpn',
              'allowInsecure': 'skip-cert-verify', 'pinnedPeerCertSha256': 'fingerprint'}
+#: XHTTP of Xray without TLS. The core would start with HTTP/2 there, and a CDN does not answer that.
+_PLAIN_HTTP = ['http/1.1']
 _KCP = {'mtu': 'mtu', 'tti': 'tti', 'uplinkCapacity': 'uplink-capacity', 'downlinkCapacity': 'downlink-capacity',
         'congestion': 'congestion', 'seed': 'seed', 'headerType': 'header'}
 
@@ -114,7 +116,9 @@ def transport(o, q):
         extra = q.get('extra') or {}
         opts = _xhttp_options(_json(extra) or {} if type(extra) is str else extra)
         opts.update({key: q[key] for key in ('path', 'host', 'mode') if q.get(key)})
-        if o.get('alpn') and opts.get('download-settings', {}).get('tls'):
+        if not o.get('tls'):
+            o['alpn'] = _PLAIN_HTTP
+        elif o.get('alpn') and opts.get('download-settings', {}).get('tls'):
             opts['download-settings'].setdefault('alpn', 'h2')      # Not HTTP/3 because the upload side has it.
     o['network'] = 'ws' if net == 'httpupgrade' else net
     o[o['network'] + '-opts'] = opts
@@ -170,7 +174,9 @@ def _xhttp_options(extra):
               # The core takes what is absent here from the upload side.
               'reality-opts': {'public-key': ''}, 'ech-opts': {'enable': False}, 'fingerprint': '',
               'name-cert-verify': ''}
-    if mode != 'none':
+    if mode == 'none':
+        result['alpn'] = _PLAIN_HTTP
+    else:
         result.update({'client-fingerprint': 'chrome', 'servername': name, 'skip-cert-verify': False,
                        **_renamed(tls, _DOWN_TLS)})
         names = tls.get('verifyPeerCertByName')
@@ -317,6 +323,8 @@ def _mieru_link(body, query, name):
     pairs = _pairs(query)
     ports, protocols = ([value for key, value in pairs if key == wanted] for wanted in ('port', 'protocol'))
     ports = ports or [number]
+    if len(ports) > MAX_PORTS:
+        raise UnblockError('too_many_nodes')
     name = name or dict(pairs).get('profile', '').removeprefix('default')
     return [_finish({'type': 'mieru', 'server': server, 'username': username, 'password': password, 'port-range': port,
                      'transport': protocol}, dict(pairs), name)
@@ -337,6 +345,8 @@ def _mieru_config(raw, name):
             o['traffic-pattern'] = base64.b64encode(profile[7][0]).decode()
         for server in map(wire, profile[3]):
             for binding in map(wire, server[3]):
+                if len(result) == MAX_PORTS:
+                    raise UnblockError('too_many_nodes')
                 port = binding[3][0].decode() if 3 in binding else binding[1][0]
                 result.append(make({**o, 'server': (server.get(2) or server[1])[0].decode(), 'port-range': port,
                                     'transport': {1: 'UDP', 2: 'TCP'}[binding[2][0]]}, name or title))
@@ -386,8 +396,8 @@ def _finish(o, q, name):
     elif kind == 'ss':
         shadowsocks_query(o, q)
     elif kind == 'hysteria':
-        o['auth-str'] = q.get('auth')
-        o['obfs'] = q.get('obfsParam') or (q.get('obfs') if q.get('obfs') != 'xplus' else None)
+        o['auth-str'] = q.get('auth') or q.get('auth_str') or o.get('password')
+        o['obfs'] = q.get('obfsParam') or (q.get('obfs') if q.get('obfs') not in ('xplus', 'none', 'plain') else None)
     if kind in _UTLS or kind in _QUIC or o.get('tls'):
         security(o, q)
     if kind in _XRAY:
@@ -494,7 +504,7 @@ def _xhttp_extra(opts):
             tls.update(publicKey=reality['public-key'], shortId=reality.get('short-id', ''))
         extra['downloadSettings'] = {
             **_renamed(down, {field: key for key, field in _DOWN.items()}), 'network': 'xhttp', 'security': mode,
-            mode + 'Settings': tls, 'xhttpSettings': {
+            **({mode + 'Settings': tls} if mode != 'none' else {}), 'xhttpSettings': {
                 **{key: down[key] for key in ('path', 'host') if key in down}, **_xhttp_extra(
                     {key: value for key, value in down.items() if key != 'download-settings'})}}
     return extra
@@ -624,8 +634,6 @@ def _export_ssr(node, q):
 
 def _export(node):
     o, kind, q = node.options, node.kind, {}
-    if kind == 'snell':                 # Its publisher defines no link.
-        raise UnblockError('unsupported_link')
     if kind == 'vless':
         q['encryption'] = o.get('encryption', 'none')
         if 'flow' in o:
@@ -679,6 +687,12 @@ def _shared(options):
         o['grpc-opts'] = {'grpc-service-name': o['grpc-opts'].get('grpc-service-name')}
     if 'mkcp-opts' in o:
         o['mkcp-opts'] = {key: value for key, value in o['mkcp-opts'].items() if key in ('seed', 'header', 'mtu')}
+    if o.get('network') == 'xhttp':
+        down = o.get('xhttp-opts', {}).get('download-settings', {})
+        if not o.get('tls'):
+            o['alpn'] = _PLAIN_HTTP
+        if down.get('tls') is False:
+            o['xhttp-opts'] = {**o['xhttp-opts'], 'download-settings': {**down, 'alpn': _PLAIN_HTTP}}
     for key in ('ws-opts', 'http-opts'):
         if key in o:
             headers = o[key].get('headers') or {}
@@ -689,8 +703,9 @@ def _shared(options):
 def to_link(node: Node) -> str:
     """The common link of a node. `parse_link` returns an equal node.
 
-    `smux`, gRPC pool sizes, mKCP speeds and a User-Agent header stay on this side. Any other
-    setting without a link form raises `unsupported_link` instead of vanishing.
+    `smux`, gRPC pool sizes, mKCP speeds, a User-Agent header and HTTP/2 without TLS stay on this side. Any other
+    setting without a link form raises `unsupported_link` instead of vanishing, and so does
+    Snell: its publisher defines no link.
     """
     try:
         wanted = make(_shared(node.options), node.name, node.source)

@@ -297,6 +297,8 @@ def child_main(path, action):
     except Exception:
         traceback.print_exc()
         report = dict(ok=False, code='unexpected_error')
+    finally:
+        stop.cancel()  # run_as() also ends a process that hangs later
     Path(request['result']).write_text(json.dumps(report), encoding='utf-8')
     return 0 if report['ok'] else 1
 

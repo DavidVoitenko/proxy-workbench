@@ -3,8 +3,9 @@ name: Native checks
 # The scripts in packaging/native_checks change real system settings: routes, DNS, the
 # system proxy, firewall rules, services and accounts. Each one refuses to start outside a
 # disposable GitHub-hosted machine and restores the settings itself. Mock tests cannot replace
-# them, and a pull request does not wait for them: a run needs 19 more machines, six of them
-# with macOS, and contacts public servers.
+# them, and a pull request does not wait for them: a run needs 23 more machines, six of them
+# with macOS, and contacts public servers. The tests that the ordinary suite skips, because they
+# need root on such a machine or the pinned core, run here too.
 #
 # A red run is a finding about the program or about the system image, never about main as such.
 on:
@@ -38,7 +39,7 @@ jobs:
       max-parallel: 2
       matrix:
         include:
-          - {check: Split tunnel, os: macos-15, script: split_tun.py}
+          - {check: Split tunnel, os: macos-26, script: split_tun.py}
           # The script accepts only the macOS release that the documentation names.
           - {check: Application routes, os: macos-26, script: app_routes.py}
           - {check: Tunnel filter, os: macos-15, script: macos_pf.py}
@@ -47,6 +48,7 @@ jobs:
           - {check: System DNS, os: macos-15, script: system_dns.py, root: true}
           - {check: System DNS, os: ubuntu-24.04, script: system_dns.py, root: true}
           - {check: IPv6 prefix, os: ubuntu-24.04, script: ipv6_prefix_linux.py, root: true, packages: ndppd openssl}
+          - {check: Sharing behind a router, os: ubuntu-24.04, script: friend_router_linux.py, root: true, core: true, packages: miniupnpd-nftables nftables openssl curl}
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -68,9 +70,14 @@ jobs:
           sudo apt-get install --yes --no-install-recommends ${{ matrix.packages }}
 
       # sudo has a PATH of its own, so root gets the absolute path of the same Python.
+      # A core in a folder of another user is refused, so root also downloads it.
+      - name: Download the pinned core for root
+        if: matrix.core
+        run: sudo -E "$(command -v python)" -B -m proxy_workbench.vpn_distribution --data "$RUNNER_TEMP/core" --download
+
       # -E keeps GITHUB_ACTIONS and RUNNER_ENVIRONMENT, which every script requires.
       - name: Run the check and restore the machine
-        run: ${{ matrix.root && 'sudo -E "$(command -v python)"' || 'python' }} -B packaging/native_checks/${{ matrix.script }}
+        run: ${{ matrix.root && 'sudo -E "$(command -v python)"' || 'python' }} -B packaging/native_checks/${{ matrix.script }} ${{ matrix.core && '--core "$RUNNER_TEMP/core"' || '' }}
 
   windows:
     name: ${{ matrix.check }} / ${{ matrix.os }}
@@ -153,6 +160,69 @@ jobs:
       - name: Install, stop, kill and release the service
         run: python -B packaging/native_checks/windows_tunnel.py
 
+  # The documented commands add a service, an account and kernel rules, so these tests accept
+  # only root on a GitHub machine. The relay itself works in a network namespace of its own.
+  linux-relay:
+    name: Whitelist relay / ubuntu-24.04
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install --requirement requirements.txt
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends nftables ufw
+
+      - name: Install, use and remove the relay
+        shell: bash
+        run: |
+          sudo GITHUB_ACTIONS=true PROXY_WORKBENCH_NATIVE_RELAY=1 "$(command -v python)" -B \
+            -m unittest -v tests.test_unblock_whitelist.NativeRelay 2>&1 | tee "$RUNNER_TEMP/relay.log"
+          # Skipped tests end with "OK (skipped=3)" and exit code 0.
+          grep -qx OK "$RUNNER_TEMP/relay.log"
+
+  # The ordinary suite has no core and skips every test that starts one. They stay on loopback.
+  pinned-core:
+    name: Tests with the pinned core / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install pinned dependencies
+        run: python -m pip install --requirement requirements.txt
+
+      - name: Download the core and run the tests that need it
+        shell: bash
+        env:
+          PROXY_WORKBENCH_TEST_CORE_DATA: ${{ runner.temp }}/pinned-core
+          NO_PROXY: 127.0.0.1,localhost
+        run: |
+          python -m proxy_workbench.vpn_distribution --data "$PROXY_WORKBENCH_TEST_CORE_DATA" --download
+          python -m unittest $(grep -l PROXY_WORKBENCH_TEST_CORE_DATA tests/test_*.py)
+
   # The release builds these files only after its tag exists, so rehearse the same command here.
   # The images must stay equal to those of linux-appimage in release.yml.
   release-appimage:
@@ -190,7 +260,7 @@ jobs:
   # GitHub ends a night without free machines quietly as cancelled. One job gives one answer.
   native-ready:
     name: Native checks ready
-    needs: [unix, windows, windows-tunnel, release-appimage]
+    needs: [unix, windows, windows-tunnel, linux-relay, pinned-core, release-appimage]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     permissions: {}
@@ -200,5 +270,5 @@ jobs:
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          echo "unix, windows, windows-tunnel, release-appimage: $RESULTS"
-          test "$RESULTS" = "success success success success"
+          echo "unix, windows, windows-tunnel, linux-relay, pinned-core, release-appimage: $RESULTS"
+          test "$RESULTS" = "success success success success success success"

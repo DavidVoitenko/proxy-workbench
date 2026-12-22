@@ -28,14 +28,17 @@ function setupStartChoice() {
     const title = $('page-' + button.dataset.start)?.querySelector('h1');
     if (title) { title.tabIndex = -1; title.focus({preventScroll: true}); }
   }));
-  // quick-start.js already tells an empty workspace from one with data, and opens its panel
-  // only in an empty one. Asking the server the same questions again would only race with it.
+  // quick-start.js already tells an empty workspace from a used one and opens its panel only
+  // there. Asking the server the same questions again would race with it. Lists are checked
+  // here too: an own list, or a filled one, belongs to somebody who has worked already. The
+  // two empty public lists do not count, the application makes them itself.
   $('quick-start')?.addEventListener('toggle', event => {
     let used = true;
     try { used = localStorage.getItem('proxy-workbench-advanced-v1') || localStorage.getItem('proxy-workbench-start-guide-v1'); } catch {}
     const simple = $('workspace-mode')?.getAttribute('aria-pressed') === 'false';
     // A link to a certain page is an answer in itself, so the question waits for the next start.
-    if (!event.target.open || !simple || used || savedStartTab() || window.location.hash) return;
+    const lists = collectionsState.items.some(item => item.kind !== 'public' || item.members > 0);
+    if (!event.target.open || !simple || used || lists || savedStartTab() || window.location.hash) return;
     question.hidden = false;
     question.querySelector('h1').focus({preventScroll: true});
   }, {once: true});

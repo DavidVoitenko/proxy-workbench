@@ -3,7 +3,7 @@
 Plain DNS leaving the machine is blocked first, and a control lookup must fail.
 Every later answer therefore proves that the system uses the encrypted
 resolver. The check covers the lasting method of the system, a local session
-through the pinned core and the death of the process that owns the session.
+through the pinned core and the death of either process of that session.
 
 A detached process puts the original DNS settings back after a deadline,
 without using any code under test. macOS installs a profile only by hand, so
@@ -171,17 +171,18 @@ def session(apply, choice, data):
     require(seen == [('on', True)], f'local session: {seen}')
 
 
-def crash(choice, data, before):
-    """Kill the owner of a session. Its helper must put the settings back and stop the core."""
+def crash(choice, data, before, victim):
+    """Kill one process of a session. The other one must put the settings back and stop the core."""
     child = subprocess.Popen([sys.executable, __file__, '--session', choice.resolver.id, choice.protocol, str(data)],
                              stdout=subprocess.PIPE, text=True)
     try:
-        require(child.stdout.readline().strip() == 'active', 'crash: the session did not start')
-        require(snapshot() != before and core_running(), 'crash: the session changed nothing')
-        child.send_signal(signal.SIGTERM if WINDOWS else signal.SIGKILL)
-        child.wait(10)
-        until(lambda: snapshot() == before, 'crash: the settings did not come back')
-        until(lambda: not core_running(), 'crash: the core is still running')
+        word, _, helper = child.stdout.readline().strip().partition(' ')
+        require(word == 'active', f'{victim} killed: the session did not start')
+        require(snapshot() != before and core_running(), f'{victim} killed: the session changed nothing')
+        os.kill(child.pid if victim == 'owner' else int(helper), signal.SIGTERM if WINDOWS else signal.SIGKILL)
+        until(lambda: snapshot() == before, f'{victim} killed: the settings did not come back')
+        until(lambda: not core_running(), f'{victim} killed: the core is still running')
+        child.wait(30)
     finally:
         if child.poll() is None:
             child.kill()
@@ -189,9 +190,15 @@ def crash(choice, data, before):
 
 def hold(resolver, protocol, data):
     from proxy_workbench import system_dns as dns, system_dns_apply as apply
-    switch, choice = apply.Switch(), dns.Choice.of(dns.load().resolvers[resolver], protocol)
+    switch, choice, helpers = apply.Switch(), dns.Choice.of(dns.load().resolvers[resolver], protocol), []
+    start = switch._start_guard
+
+    def keep(*args):
+        helpers.append(start(*args))
+        return helpers[-1]
+    switch._start_guard = keep
     switch.run(switch.preview(choice, 'local'), data, threading.Event(), confirmed=True,
-               on_active=lambda: print('active', flush=True))
+               on_active=lambda: print('active', helpers[0]._child.pid, flush=True))
 
 
 def check():
@@ -223,12 +230,14 @@ def check():
                 elif method == 'local':
                     session(apply, doh, folder / 'data')
                     require(snapshot() == before, 'local session: the settings differ')
-                    crash(doh, folder / 'data', before)
+                    for victim in ('owner', 'helper'):
+                        crash(doh, folder / 'data', before, victim)
                 else:
                     choice = picked.best(*backend.protocols)
                     require(choice is not None, f'{method}: no resolver for {backend.protocols}')
-                    lasting(apply, method, choice)
-                    require(snapshot() == before, f'{method}: the settings differ')
+                    for _ in range(3):          # systemd limits how often a service may start in ten seconds.
+                        lasting(apply, method, choice)
+                        require(snapshot() == before, f'{method}: the settings differ')
                 results.append({'method': method, 'kind': backend.kind, 'ok': True})
                 print(json.dumps(results[-1]), flush=True)
             unblock()

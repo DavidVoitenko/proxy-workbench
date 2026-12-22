@@ -598,16 +598,17 @@ class Store:
 
         A subscription takes along the nodes nobody else owns. A single node deleted
         from a subscription does not come back with the next refresh, and a public one
-        does not come back with the next collection.
+        does not come back with the next collection. Emptying the whole public list says
+        nothing about its servers, so the next collection fills it again.
         """
         with self._edit() as state:
             keys, items = self._targets(state, references)
-            before = len(state.nodes)
+            before, emptied = len(state.nodes), _emptied(state, keys)
             for key in keys:
                 for owner in state.nodes.pop(key).owners:
                     if owner in state.subscriptions:
                         state.subscriptions[owner].ignored.append(key)
-                    elif owner == PUBLIC:
+                    elif owner == PUBLIC and not emptied:
                         state.removed.pop(key, None)        # Last in the order again.
                         state.removed[key] = None
             for item in items:
@@ -628,6 +629,11 @@ class Store:
         """How many of these servers the person removed from the public list."""
         with self._mutex:
             return len(self._load().removed.keys() & {node.key for node in nodes})
+
+    def unwanted(self):
+        """Keys of the public servers the person removed, for `public_nodes.collect(exclude=...)`."""
+        with self._mutex:
+            return frozenset(self._load().removed)
 
     def save_public(self, nodes, *, replace=True, restore=False):
         """Replace the public list. Own nodes always fit first. Returns the number saved.
@@ -800,6 +806,14 @@ def _listed(state, owner):
 
 def _owned(state, owner):
     return len(_listed(state, owner))
+
+
+def _emptied(state, keys):
+    """Whether these nodes are the whole public list and not all of them were found dead. Nobody has judged
+    each server then: the person wants no public list now, not other servers in it."""
+    public = {key for key, record in state.nodes.items() if set(record.owners) == {PUBLIC}}
+    return len(public) > 1 and public <= set(keys) and not all(
+        (check := _view(state.nodes[key].checks, None)) and not check['ok'] for key in public)
 
 
 def _interval(value):

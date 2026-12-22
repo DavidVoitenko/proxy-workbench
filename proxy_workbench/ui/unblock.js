@@ -92,7 +92,7 @@
       'unsupported_encryption unsupported_flow unsupported_key_file unsupported_obfs unsupported_pin unsupported_protocol ' +
       'unsupported_security unsupported_tls unsupported_version nothing_supported not_eligible cdn_not_eligible ' +
       'local_key_file local_only key_passphrase_required',
-    tooMany: 'too_many_nodes too_large too_many too_many_subscriptions too_many_domains',
+    tooMany: 'too_many_files too_many_guests too_many_nodes too_large too_many too_many_subscriptions too_many_domains',
     subscription: 'subscription_failed subscription_empty subscription_changed invalid_subscription empty_subscription ' +
       'subscription_inactive fetch_failed source_failed source_timeout source_empty source_invalid',
     insecure: 'https_required insecure_url invalid_url not_encrypted',
@@ -100,41 +100,44 @@
     noneWork: 'no_working_node no_working_nodes all_failed node_unavailable nodes_failed no_node',
     component: 'not_installed core_missing core_not_installed binary_mismatch hash_mismatch download_failed core_failed ' +
       'core_unavailable core_crashed core_start_failed invalid_config invalid_core_config controller_unavailable ' +
-      'controller_failed controller_denied archive_unavailable restart_failed interrupted',
+      'controller_failed controller_denied archive_unavailable restart_failed interrupted core_check_failed core_download_failed ' +
+      'core_mismatch core_timeout archive_mismatch start_failed',
     busy: 'busy already_running already_started already_on job_running in_use',
     expired: 'review_expired review_changed stale_review confirm_expired confirm_required invalid_confirm confirmation_used ' +
-      'confirmation_required preview_required confirm_mismatch review_required stale_preview wizard_changed address_changed',
+      'confirmation_required preview_required confirm_mismatch review_required stale_preview wizard_changed address_changed wrong_step',
     consent: 'public_nodes_need_consent consent_required',
     terms: 'terms_required',
     carrierNat: 'carrier_nat port_map_failed no_public_address no_gateway no_router router_refused no_port_control',
     ssh: 'ssh_failed ssh_unavailable ssh_auth ssh_auth_failed host_key_changed host_key_mismatch invalid_host_key invalid_identity ' +
       'invalid_login private_identity_required openssh_required unsupported_system unsupported_server server_unavailable ' +
-      'server_timeout install_failed',
+      'server_timeout install_failed debian_or_ubuntu_required systemd_required',
     cover: 'no_cover_name no_names invalid_cover cover_failed cover_unsuitable cover_unavailable bad_cover',
     tor: 'tor_missing tor_unavailable tor_not_found tor_failed tor_start_failed tor_start_timeout tor_invalid tor_outdated ' +
-      'tor_changed tor_not_ready tor_not_running tor_control_refused tor_signature_invalid',
+      'tor_already_running tor_running tor_config_rejected tor_changed tor_not_ready tor_not_running tor_control_refused tor_signature_invalid',
     bridges: 'invalid_bridge invalid_bridges unsupported_bridge transport_missing tor_transport_missing no_bridges too_many_bridges',
-    system: 'system_proxy_failed system_proxy_unavailable system_proxy_changed system_proxy_needs_open_port',
+    system: 'system_proxy_failed system_proxy_unavailable system_proxy_changed system_proxy_needs_open_port system_proxy_unsupported ' +
+      'authorization_denied recovery_pending write_failed read_failed switch_failed restore_failed settings_changed pac_in_use',
     port: 'port_busy port_unavailable port_in_use port_conflict listener_failed listener_unverified address_in_use',
     storage: 'storage_failed storage_unavailable store_failed store_locked store_busy file_unwritable wizard_file_damaged ' +
-      'wizard_file_newer identity_unavailable',
+      'wizard_file_newer identity_unavailable ssh_storage telegram_storage_failed private_storage_unavailable unsafe_storage',
     vpnOn: 'vpn_is_on', badAddress: 'address_required public_address_required invalid_price invalid_provider invalid_user',
     exitPlain: 'exit_not_encrypted', sameServer: 'same_server',
     badAnswer: 'invalid_result newer_result unknown_task invalid_task newer_task wrong_answer', taskExpired: 'task_expired',
     notSame: 'fingerprint_mismatch fingerprint_required',
     wrongPassword: 'wrong_password password_required password_error weak_password',
     badFile: 'bundle_damaged bundle_altered file_altered altered file_changed file_unreadable folder_missing keys_damaged invalid_file ' +
-      'invalid_manifest no_chunks chunk_damaged unverified',
+      'invalid_manifest no_chunks chunks_missing chunk_damaged different_series unverified',
     nothingToShare: 'nothing_to_share', bigCodes: 'too_large_for_qr qr_too_long keys_too_large bundle_too_large file_too_large',
     nothingToReport: 'nothing_to_report',
     noResolver: 'no_working_resolver no_answers resolver_failed resolver_no_answer dns_method_unavailable not_applied',
     admin: 'admin_required administrator_required root_required port_requires_admin',
     mirrors: 'mirrors_failed no_mirrors wrong_checksum',
-    offline: 'offline network_unavailable',
+    offline: 'offline network_unavailable no_network',
     badSite: 'invalid_host invalid_domain invalid_target dns dns_not_found',
     disabled: 'disabled forbidden local_policy lan_enabled',
     chain: 'chain_too_short chain_repeats chain_unknown_node chain_unsupported chain_local_not_first chain_needs_udp',
-    timeout: 'timeout connect_timeout deadline warp_unreachable warp_no_endpoint', refused: 'refused unreachable reset',
+    timeout: 'timeout connect_timeout connection_timeout deadline no_answer warp_unreachable warp_no_endpoint',
+    refused: 'refused unreachable reset connect_refused connect_failed connection_refused connection_reset connection_closed connection_failed',
     tls: 'tls tls_failed', auth: 'auth auth_failed',
     lost: 'job_lost job_missing', cancelled: 'cancelled'
   };

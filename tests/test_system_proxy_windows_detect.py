@@ -10,10 +10,12 @@ from unittest.mock import patch
 
 from proxy_workbench import system_proxy as sp, system_proxy_runtime as runtime
 from proxy_workbench import system_proxy_watch as watch, system_proxy_windows as win
+from tests import test_sysrestore199 as native
 from tests.test_system_proxy_windows136 import GATEWAY, PORT, TARGET, SyntheticDLLs, encode
 
 
 BUILDS = ('separate', 'mirror', 'reader')
+WRITES = {'start': 6, 'stop': 4}        # commit, 39, 37, flags, 39, 37 and flags, commit, 39, 37
 MANUAL = ({}, {'ProxyEnable': 0}, {'ProxyEnable': 0, 'ProxyServer': ''},
           {'ProxyEnable': 0, 'ProxyServer': 'old.invalid:80'}, {'ProxyEnable': 1, 'ProxyServer': 'office.invalid:3128'})
 
@@ -58,7 +60,7 @@ class WinINet(SyntheticDLLs):
         if option != 75:
             result = super().set_option(handle, option, data, size)
             if option == 39 and self.build != 'separate' and 'AutoDetect' in self.values:
-                self.auto = 8 * win._decode('AutoDetect', self.values['AutoDetect'])
+                self.auto = self.auto & 4 | 8 * win._decode('AutoDetect', self.values['AutoDetect'])
             self.point()
             return result
         options = data._obj
@@ -76,6 +78,8 @@ class WinINet(SyntheticDLLs):
         self.values['ProxyEnable'] = encode(1 if flags & 2 else 0)
         if options.count == 2:
             self.values['ProxyServer'] = encode(c.wstring_at(options.items[1].value.text))
+        elif 'ProxyServer' in self.values:
+            self.values['ProxyServer'] = encode('older-copy.invalid:1')
         if self.build == 'mirror':
             self.values['AutoDetect'] = encode(1 if on else 0)
         self.point()
@@ -135,6 +139,20 @@ class Detection(unittest.TestCase):
                 self.assertEqual(dll.seen(), before)
                 self.assertFalse(switch.journal.exists())
 
+    def test_an_entry_that_windows_adds_by_itself_does_not_keep_the_session_unfinished(self):
+        dll = WinINet('mirror', None, MANUAL[1])
+        switch, notify = self.use(dll), dll.set_option
+
+        def insist(handle, option, data, size):
+            if option == 39 and 'AutoDetect' not in dll.values:
+                dll.values['AutoDetect'] = encode(dll.auto // 8)
+            return notify(handle, option, data, size)
+
+        dll.set_option = insist
+        self.run_session(switch)
+        self.assertEqual((dll.auto, dll.values['AutoDetect'], dll.values['ProxyEnable']), (8, encode(1), encode(0)))
+        self.assertFalse(switch.journal.exists())
+
     def test_nothing_new_is_called_when_detection_is_off(self):
         dll = WinINet(auto=0, manual=MANUAL[-1])
         self.run_session(self.use(dll))
@@ -177,6 +195,7 @@ class Detection(unittest.TestCase):
                             self.assertTrue(start())
                             died = self.interrupt(dll, switch, step, lambda: switch.recover(confirmed=True))
                         if not died:
+                            self.assertEqual(step, WRITES[phase] + 1)
                             break
                         self.assertTrue(switch.journal.exists())
                         again = sp.Switch(switch.directory, sp.Windows, win.Operations())
@@ -251,6 +270,57 @@ class Detection(unittest.TestCase):
             switch.recover(confirmed=True)
         self.assertEqual(dll.seen(), seen)
         self.assertFalse(dll.events)
+
+    def test_a_program_that_answers_our_notification_is_not_written_over(self):
+        """Turning detection off replaces the whole connection, so the settings are read again right before."""
+        other = dict(ProxyEnable=1, ProxyServer='other.invalid:80')
+        for build in BUILDS:
+            for step in (1, 2, 3):                      # after the commit and after each notification
+                for values, auto in ((other, 0), (other, 8), (dict(AutoConfigURL='http://pac.invalid'), 4)):
+                    with self.subTest(build=build, step=step, values=values, auto=auto):
+                        dll = WinINet(build, None, MANUAL[3])
+                        switch, point = self.use(dll), dll.point
+
+                        def answer():
+                            point()
+                            if dll.step == step:
+                                dll.values.update({name: encode(value) for name, value in values.items()},
+                                                  AutoDetect=encode(auto // 8))
+                                dll.auto = auto
+
+                        dll.point = answer
+                        with self.assertRaises(sp.ProxyError):
+                            self.run_session(switch)
+                        self.assertNotIn('flags', [event[0] for event in dll.events if type(event) is tuple])
+                        self.assertEqual({name: dll.values[name] for name in values},
+                                         {name: encode(value) for name, value in values.items()})
+                        self.assertEqual(dll.auto, auto)
+                        self.assertTrue(switch.journal.exists())
+
+    def test_detection_that_the_owner_turned_on_after_the_proxy_was_back_is_not_turned_off(self):
+        dll = WinINet(manual=MANUAL[3], auto=0)
+        switch = self.use(dll)
+        with switch._guard():
+            switch._save(switch._record(switch.operations.read(), PORT))
+        dll.auto = 8
+        seen = dll.seen()
+        with self.assertRaisesRegex(sp.ProxyError, '^settings_changed$'):
+            switch.recover(confirmed=True)
+        self.assertEqual((dll.seen(), dll.events), (seen, []))
+        self.assertEqual(switch.release().remains, 'none')
+        self.assertEqual((dll.seen(), dll.events), (seen, []))
+
+    def test_a_third_route_that_appears_before_the_last_step_stops_it(self):
+        old, other = native.ORIGINAL[sp.Windows], sp.Windows.target(PORT + 1)
+        with native._native(sp.Windows, TARGET, other) as (operations, api):
+            scope = f'windows:{api.scope}:default-lan'
+            expected = sp.Snapshot(scope, TARGET, False, False, False, False)
+            with self.assertRaisesRegex(sp.ProxyError, '^write_failed$'):
+                operations.compare_exchange(expected, old, pending_port=PORT)
+            self.assertFalse(api.events)
+        # A route that is only in use, not saved, is still ours.
+        with native._native(sp.Windows, other, TARGET) as (operations, api):
+            self.assertEqual(operations.remains(old, PORT), (scope, 'active'))
 
     def test_an_entry_that_contradicts_the_flag_is_not_touched(self):
         dll = WinINet(entry=1, auto=0)

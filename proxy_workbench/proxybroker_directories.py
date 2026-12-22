@@ -74,7 +74,7 @@ class _Judge:
 
     __slots__ = ('url', 'own', 'marks')
 
-    def __init__(self, url, own, marks=Counter()):
+    def __init__(self, url, own, marks=()):
         self.url, self.own, self.marks = url, own, marks
 
 
@@ -247,8 +247,8 @@ async def _mail_host(url, timeout):
 
 async def _find_judges(types, levels, urls, timeout, post=False):
     """Working judges for every requested protocol. Never drop a protocol silently."""
-    # httpbin.org answers POST only on its own page.
-    urls = urls or [url.replace('/get?', '/post?') if post else url for url in DEFAULT_JUDGES]
+    # The page of httpbin.org that takes both the GET for this device's address and the POST checks.
+    urls = urls or [url.replace('/get?', '/anything?') if post else url for url in DEFAULT_JUDGES]
     wanted = {_JUDGE_SCHEMES[name] for name in types}
     found, hosts = await asyncio.gather(
         asyncio.gather(*(_verify_judge(url, 'POST' if post else 'GET', timeout) for url in urls
@@ -372,6 +372,8 @@ class PublicSearch:
                             for position, uri, country in page:
                                 found += 1
                                 yield uri, country
+                            # Rows that a filter drops give running checks no other turn.
+                            await asyncio.sleep(0)
                 finally:
                     conn.close()
         except (OSError, sqlite3.Error):
@@ -388,8 +390,14 @@ class PublicSearch:
                     geoip.CountryDB.load_optional, geoip.default_path(self._data))
             except (OSError, ValueError, EOFError):
                 raise BrokerError('geoip_unavailable') from None
-        # An address without a protocol becomes several entries. Another line may name one of them.
+        # An address without a protocol becomes several entries. Another line may name one
+        # of them, and a denylist can name an endpoint together with its protocol.
         seen = set()
+
+        def wanted(uri):
+            return (uri.partition(':')[0] in schemes and uri not in seen and _selected_uri(uri, self._only)
+                    and not (self._denylist and self._denylist.match(uri)))
+
         if listed is None:
             unnamed = check and any(spec.startswith('text ') for spec in self._urls)
             async with aclosing(self._collected(schemes)) as rows:
@@ -397,16 +405,14 @@ class PublicSearch:
                     # A page that names no protocol lists every address as HTTP. 0.3.2 then tries them all.
                     for item in (self._kinds(uri.partition('://')[2], schemes)
                                  if unnamed and uri.startswith('http://') else (uri,)):
-                        if (item.partition(':')[0] in schemes and item not in seen
-                                and _selected_uri(item, self._only)):
+                        if wanted(item):
                             if unnamed:
                                 seen.add(item)
                             yield item, self._country(uri, country)
             return
         for entry in sorted(listed):
             for uri in (entry,) if '://' in entry else self._kinds(entry, schemes):
-                if (uri.partition(':')[0] in schemes and uri not in seen and _selected_uri(uri, self._only)
-                        and not (self._denylist and self._denylist.match(uri))):
+                if wanted(uri):
                     seen.add(uri)
                     yield uri, self._country(uri, None)
 

@@ -257,9 +257,10 @@ def seconds(value):
 
 
 def literal(text):
-    """True for an IP address."""
+    """True for an IP address, `[ipv6]` included. The core refuses other brackets and names of interfaces."""
+    inner = re.fullmatch(r'\[(.*:.*)\]', text)
     try:
-        return bool(ipaddress.ip_address(text.strip('[]')))
+        return bool(ipaddress.ip_address(inner[1] if inner else text)) and '%' not in text
     except ValueError:
         return False
 
@@ -345,12 +346,14 @@ def _check_transport(o):
         raise UnblockError('unsupported_transport')
     if table and table != 'uuid':           # Only the client needs these two. The core refuses a small choice of names.
         low, _, high = xhttp.get('session-length', '16-32').partition('-')
-        if not table.isascii() or low == '0' or len(table) ** int(high or low) < 1 << 31:
+        if not table.isascii() or not int(low) or len(table) ** int(high or low) < 1 << 31:
             del xhttp['session-table']
     if down:
         # Said to be absent, or the core would use the key, the pin or the name of the other server.
         absent = {key: value for key, value in _ABSENT.items() if down.get(key) == value}
         _check_tls(down, _DOWNLOAD)
+        if down.get('tls') is False:    # The core refuses to inherit REALITY without TLS, and the whole file with it.
+            absent['reality-opts'] = _ABSENT['reality-opts']
         for key, value in absent.items():
             above = o.get(key)
             if above.get(next(iter(value))) if type(above) is dict else above:
@@ -490,9 +493,9 @@ def _check_mieru(o):
             raise UnblockError('invalid_field', key)
     if 'port-range' in o:               # The core takes one range or one port. `Node.outbound` leaves out the port.
         o['port-range'] = _ranges(o['port-range'])
-        low, _, high = o['port-range'].partition('-')
-        if ',' in high:
+        if ',' in o['port-range']:
             raise UnblockError('invalid_port')
+        low, _, high = o['port-range'].partition('-')
         o['port'] = int(low)
         if high in ('', low):
             del o['port-range']
@@ -628,6 +631,8 @@ def _check_wireguard(o):
         if key in o:
             o[key] = key32(o[key], 'invalid_credentials')
     try:
+        if '%' in ''.join((o.get('ip', ''), o.get('ipv6', ''), *o.get('allowed-ips', ()))):
+            raise ValueError            # The name of an interface.
         for key, version in (('ip', 4), ('ipv6', 6)):
             if key in o:
                 local = ipaddress.ip_interface(o[key])
@@ -751,8 +756,9 @@ def make(options, name='', source='personal') -> Node:
         _check_transport(o)
     _check_tls(o, FIELDS[kind], always=kind == 'trojan')
     if kind in ('vless', 'vmess', 'http', 'socks5') and not o.get('tls'):
-        for key in ('alpn', 'skip-cert-verify', 'fingerprint', 'client-fingerprint', 'name-cert-verify', 'ech-opts',
-                    'sni'):
+        if o.get('network') != 'xhttp' or o.get('alpn') != ['http/1.1']:    # XHTTP takes its version from here.
+            o.pop('alpn', None)
+        for key in ('skip-cert-verify', 'fingerprint', 'client-fingerprint', 'name-cert-verify', 'ech-opts', 'sni'):
             o.pop(key, None)
         if o.get('network') not in ('grpc', 'xhttp'):   # There it is also the HTTP authority.
             o.pop('servername', None)

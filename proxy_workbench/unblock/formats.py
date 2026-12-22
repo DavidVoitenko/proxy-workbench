@@ -72,7 +72,9 @@ class _Found:
             return self.skip(line, exc.code)
         except links.BROKEN:
             return self.skip(line, 'invalid_entry')
-        for node in nodes if type(nodes) is list else [nodes] if nodes else ():
+        nodes = nodes if type(nodes) is list else [nodes] if nodes else ()
+        self.entries += len(nodes[1:])
+        for node in nodes:
             if self.source == 'public' and node.kind == 'ssh' and {'private-key', 'host-key'} & node.options.keys():
                 self.skip(line, 'unsupported_key_file')     # Only the core can check a key, and a bad one stops it.
                 continue

@@ -423,7 +423,8 @@ class Session:
             config.update({'allow-lan': False, 'bind-address': LOOPBACK})
         tun = config.get('tun') or {}
         if tun.get('enable'):
-            config['tun'] = dict(tun, **{'route-exclude-address': [*tun.get('route-exclude-address', ()), *ROUTE_PROBES]})
+            outside = [*tun.get('route-exclude-address', ()), *ROUTE_PROBES]
+            config['tun'] = dict(tun, **{'route-exclude-address': outside})
         return _sealed(config)
 
     def _load(self, core, nodes, options, *, port):
@@ -462,7 +463,7 @@ class Session:
             found = [error.detail] if error.detail < len(proxies) else ()
         elif error.code in ('invalid_core_config', 'controller_failed', 'controller_unavailable') and (
                 nodes and not self._stop.is_set()):
-            found = refused(self._cores, proxies, self._builder().encode)
+            found = refused(self._cores, proxies, self._builder().encode, cancelled=self._stop.is_set)
         else:
             return ()
         names = {proxies[index].get('name') for index in found}

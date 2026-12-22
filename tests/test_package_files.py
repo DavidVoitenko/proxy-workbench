@@ -1,7 +1,6 @@
 """One file list for every build: wheels, frozen programs, OpenWrt, portable archives and Docker."""
 from importlib import metadata
-import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import runpy
 import shutil
@@ -11,6 +10,8 @@ import tempfile
 import tomllib
 import unittest
 from unittest.mock import Mock, patch
+
+from proxy_workbench import ipv6_prefix
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -66,6 +67,12 @@ class PackageFiles(unittest.TestCase):
                      'unblock/_aes_ctr'):
             self.assertIn(f'proxy_workbench/{name}.py', listed)
 
+    def test_every_checksum_list_is_packed(self):
+        # handoff.py recognizes the files of a release by any list it finds there.
+        lists = {f'proxy_workbench/demo/{path.name}' for path in (ROOT / 'docs').glob('checksums-v*.txt')}
+        self.assertGreaterEqual(len(lists), 3)
+        self.assertEqual(lists - set(package_files.files()), set())
+
     def test_module_names_can_be_imported(self):
         names = package_files.modules()
         self.assertEqual(len(names), len(set(names)))
@@ -82,16 +89,29 @@ class PackageFiles(unittest.TestCase):
                                      set(analysis['hiddenimports']))
                 packed = packed_by(spec)
                 self.assertEqual(package_files.data_files().items() - packed.items(), set())
+                # Compiled modules have no text to read, and plan() gives this one to the owner's server.
+                with tempfile.TemporaryDirectory() as folder:
+                    source = packed.get('proxy_workbench/ipv6_prefix_server.py', Path(folder))
+                    with patch.object(ipv6_prefix.server, '__file__', str(source.with_suffix('.pyc'))):
+                        self.assertEqual(ipv6_prefix._program(), source.read_text(encoding='utf-8'))
         self.assertIn('pystray._win32', analysis_of('proxy-workbench-windows-gui')['hiddenimports'])
+
+    def test_modules_used_as_text_are_listed(self):
+        found = {name for path in PACKAGE.rglob('*.py')
+                 for name in re.findall(r"with_name\('(\w+\.py)'\)", path.read_text(encoding='utf-8'))}
+        # A frozen program runs these two checks itself or refuses them, and never reads their text.
+        found -= {'device_bundle_linux.py', 'wireguard_port_guard.py'}
+        self.assertEqual({'proxy_workbench/' + name for name in found}, set(package_files.SCRIPTS))
 
     def test_git_does_not_ignore_a_file_of_the_package(self):
         # `data/` in .gitignore means the private workspace of a checkout. Archives are made
         # from commits, so a reference file caught by that rule would silently be left out.
         if not shutil.which('git') or not (ROOT / '.git').exists():
             self.skipTest('requires a Git checkout')
-        found = subprocess.run(['git', 'check-ignore', '--no-index', '--stdin'], cwd=ROOT, text=True,
-                               input='\n'.join(sorted(package_files.files())), capture_output=True, timeout=60)
-        self.assertEqual((found.returncode, found.stdout), (1, ''), found.stderr)
+        names = sorted(path.relative_to(ROOT).as_posix() for path in package_files.files().values())
+        found = subprocess.run(['git', 'check-ignore', '--no-index', '--stdin', '-z'], cwd=ROOT,
+                               input='\0'.join(names).encode('utf-8'), capture_output=True, timeout=60)
+        self.assertEqual((found.returncode, found.stdout), (1, b''), found.stderr)
         private = subprocess.run(['git', 'check-ignore', '--no-index', 'data/proxies.sqlite3'], cwd=ROOT,
                                  capture_output=True, timeout=60)
         self.assertEqual(private.returncode, 0)
@@ -102,7 +122,7 @@ class PackageFiles(unittest.TestCase):
                   if name.endswith('.json')}
         self.assertEqual({name for name in wanted if '!' + name not in rules}, set())
         copied = ' '.join(re.findall(r'^COPY (.*) \S+$', (ROOT / 'Dockerfile').read_text(encoding='utf-8'), re.M)).split()
-        folders = {str(Path(name).parent) for name in wanted}
+        folders = {str(PurePosixPath(name).parent) for name in wanted}
         self.assertEqual({folder for folder in folders if f'{folder}/*.json' not in copied}, set())
         self.assertLessEqual({'proxy_workbench/*.py', 'proxy_workbench/unblock/*.py'}, set(copied))
 
@@ -126,7 +146,8 @@ class BundleIsComplete(unittest.TestCase):
         program.touch()
         (bundle / 'Contents/Info.plist').write_text(
             'CFBundleIdentifier CFBundleShortVersionString CFBundleExecutable', encoding='utf-8')
-        for missing in ('dns-regions.json', 'public_sources.json', 'whitelist_data.json', 'unblock.js'):
+        for missing in ('dns-regions.json', 'public_sources.json', 'whitelist_data.json', 'unblock.js',
+                        'ipv6_prefix_server.py'):
             with patch.object(build_macos, '_bundled_resource', side_effect=lambda _, name: name != missing), \
                     self.assertRaisesRegex(build_macos.BuildError, re.escape(missing)):
                 build_macos.verify_bundle(bundle)

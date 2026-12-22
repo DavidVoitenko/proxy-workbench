@@ -36,12 +36,12 @@ def systems(script):
 class Workflow(unittest.TestCase):
     def test_every_check_runs_on_every_system_it_supports(self):
         expected = {'split_tun': {'macos', 'windows'}, 'app_routes': {'macos', 'windows'},
-                    'system_dns': {'macos', 'windows', 'ubuntu'}, 'ipv6_prefix_linux': {'ubuntu'}}
+                    'system_dns': {'macos', 'windows', 'ubuntu'}}
         scripts = {path.stem for path in FOLDER.glob('*.py')}
         self.assertGreaterEqual(len(scripts), 12)
         for name in scripts:
             with self.subTest(script=name):
-                native = {'macos'} if 'macos' in name else {'windows'}
+                native = {'macos'} if 'macos' in name else {'ubuntu'} if 'linux' in name else {'windows'}
                 self.assertEqual(systems(name + '.py'), expected.get(name, native))
         self.assertEqual({row['script'].removesuffix('.py') for row in ROWS if 'script' in row} | {'windows_tunnel'}, scripts)
 
@@ -60,13 +60,35 @@ class Workflow(unittest.TestCase):
         rows = {(row['script'], row['os'].partition('-')[0]): row for row in ROWS if 'script' in row}
         self.assertEqual(rows['app_routes.py', 'macos']['os'], 'macos-' + app_routes.MACOS_RELEASE)
         self.assertEqual({key for key, row in rows.items() if row.get('root')},
-                         {('system_dns.py', 'macos'), ('system_dns.py', 'ubuntu'), ('ipv6_prefix_linux.py', 'ubuntu')})
+                         {('system_dns.py', 'macos'), ('system_dns.py', 'ubuntu'), ('ipv6_prefix_linux.py', 'ubuntu'),
+                          ('friend_router_linux.py', 'ubuntu')})
+        for (script, _), row in rows.items():  # the core has to belong to the user who runs it
+            wants_core = "'--core'" in (FOLDER / script).read_text(encoding='utf-8')
+            self.assertEqual((row.get('core'), row.get('root')) == ('true', 'true'), wants_core, script)
         self.assertIn('ndppd', rows['ipv6_prefix_linux.py', 'ubuntu']['packages'])
-        for job in ('unix', 'windows', 'windows-tunnel'):  # windows_login.py and windows_ssh.py refuse an older Python
+        for job in ('unix', 'windows', 'windows-tunnel', 'pinned-core'):  # windows_login.py and windows_ssh.py refuse an older Python
             self.assertIn('python-version: "3.13"', JOBS[job])
         # A step that `go test` skipped must not look like a passed one.
         self.assertIn("-match '^--- PASS: TestEngineAcceptsGuard '", JOBS['windows-tunnel'])
         self.assertIn('func TestEngineAcceptsGuard(', (ROOT / 'native/windows-tun/native_windows_test.go').read_text(encoding='utf-8'))
+
+    def test_tests_that_the_ordinary_suite_skips_run_here(self):
+        relay = JOBS['linux-relay']
+        module, _, case = re.search(r'-m unittest -v (\S+)', relay)[1].rpartition('.')
+        source = (ROOT / (module.replace('.', '/') + '.py')).read_text(encoding='utf-8')
+        self.assertIn(f"@unittest.skipUnless(NATIVE, 'changes services: only for a disposable GitHub machine')\nclass {case}(", source)
+        conditions = re.findall(r"environ\.get\('(\w+)'\) == '(\w+)'", source)
+        self.assertEqual(len(conditions), 2)
+        for name, value in conditions:
+            self.assertIn(f' {name}={value} ', relay)
+        self.assertIn('grep -qx OK ', relay)
+        # The modules are searched by the variable that names the folder of the core.
+        core = JOBS['pinned-core']
+        name = re.search(r'grep -l (\w+) tests/test_\*\.py', core)[1]
+        self.assertIn(f'{name}: ${{{{ runner.temp }}}}/', core)
+        self.assertIn(f'vpn_distribution --data "${name}" --download', core)
+        for module in ('friend', 'runtime', 'warp', 'whitelist'):
+            self.assertIn(name, (ROOT / f'tests/test_unblock_{module}.py').read_text(encoding='utf-8'))
 
     def test_the_appimage_rehearsal_equals_the_release(self):
         release = RELEASE.split('\n  linux-appimage:\n', 1)[1].split('\n  linux-desktop:\n', 1)[0]

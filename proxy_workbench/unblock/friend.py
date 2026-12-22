@@ -44,6 +44,7 @@ _BLOCKED_PORTS = frozenset({25})
 _CHUNK = 64 * 1024
 _CONNECT = 5.0                      # The core itself gives up after the same time.
 _IDLE = 900.0
+_PROOF = 8.0                        # For the listeners of the core to open.
 _UDP_IDLE = 120.0
 _MAX_STREAMS = 256                  # Connections of one guest at a time.
 _MAX_FILES = 800                    # Descriptors of all guests: `select` elsewhere needs numbers below 1024.
@@ -632,7 +633,7 @@ class Sharing:
             plan = replace(plan, address='::')  # A DNS name, but the listener must accept IPv6.
         try:
             self._core.load(core_config(plan, list(accounts.values()), self._relay.port, self.internal))
-            deadline = time.monotonic() + 8
+            deadline = time.monotonic() + _PROOF
             while not self._listening():
                 if time.monotonic() >= deadline:
                     raise UnblockError('listener_unverified')

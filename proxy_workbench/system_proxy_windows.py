@@ -234,15 +234,16 @@ class Operations:
             else:
                 pending_peer(_manual(before), _manual(after), Windows.target(pending_port))
             native, detect = _Native(), _DETECT in after
-            called = accepted = False
+            called = False
             if detect:
                 with native.transaction(write=False) as tx:
                     found = self._expected(tx, expected, after, pending_port)
                 if found is None:
                     return False
                 if _DETECT not in found[0].fields:
-                    # Even if WinINet refuses, the proxy still goes back below.
-                    called, accepted = True, native.detect(_manual(found[0].fields), True)
+                    # If WinINet refuses, the proxy still goes back below, and the read-back reports it.
+                    native.detect(_manual(found[0].fields), True)
+                    called = True
             with native.transaction(write=detect or before != after) as tx:
                 if called:
                     # The flag was the first write. From here on False would lose the journal.
@@ -265,9 +266,12 @@ class Operations:
             # journal. A missed notification or an uncertain result must raise.
             native.notify()
             if not detect and _DETECT in current.fields:
+                # This call replaces the whole connection. Another program may have set its own meanwhile.
+                with native.transaction(write=False) as tx:
+                    now, _ = _views(tx)
+                _require(_supported(now) and now.scope == expected.scope and _manual(now.fields) == after)
                 _require(native.detect(after, False))
                 native.notify()
-            _require(accepted or not called)
             if not self._reached(Snapshot(expected.scope, after, False, False, False, False)):
                 raise ProxyError('write_failed')
             return True

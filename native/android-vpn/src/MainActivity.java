@@ -1608,6 +1608,9 @@ final class OpenPanel {
         if (list.skipped > 0) text.append(t("\n\nПропущено неподдерживаемых: ", "\n\nUnsupported entries skipped: ")).append(list.skipped);
         if (unverified > 0) text.append(t("\n\nБез проверки сертификата: ", "\n\nWithout a certificate check: ")).append(unverified)
             .append(t(". Такой узел может подменить посторонний.", ". Someone on the way could impersonate such a node."));
+        if (list.strangers > 0) text.append(t("\n\nИз открытых списков: ", "\n\nFrom public lists: ")).append(list.strangers)
+            .append(t(". Кто держит такой узел, неизвестно. Не вводите через него пароли и данные карт.",
+                ". Nobody knows who runs such a node. Do not enter passwords or card details through it."));
         if (source != null) text.append(t("\n\nПодписка ", "\n\nSubscription ")).append(android.net.Uri.parse(source).getHost())
             .append(t(" заменит узлы прежней подписки. Добавленные вручную останутся.",
                 " replaces the nodes of the previous one. Nodes added by hand stay."));

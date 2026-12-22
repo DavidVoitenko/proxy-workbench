@@ -14,14 +14,15 @@ from pathlib import Path
 import socket
 import subprocess
 import tempfile
+import threading
 import time
 import unittest
 from urllib.parse import quote
 
-from proxy_workbench.unblock import formats, links, options, profile, profile_singbox
+from proxy_workbench.unblock import formats, profile, profile_singbox
 from proxy_workbench.unblock.links import parse_link, to_link
 from proxy_workbench.unblock.model import FIELDS, Node, UnblockError
-from proxy_workbench.unblock.options import make
+from proxy_workbench.unblock.options import BROKEN, make, wire
 
 
 CORE_DATA = os.environ.get('PROXY_WORKBENCH_TEST_CORE_DATA')
@@ -83,6 +84,9 @@ STOPPERS = (
         'mode': 'websocket', 'tls': True, 'ech-opts': {'enable': True, 'config': '!'}}}, 'invalid_ech'),
     ('wireguard', {'private-key': key(1), 'public-key': key(2), 'ip': '10.0.0.2', 'remote-dns-resolve': True,
                    'dns': ['rcode://x']}, 'invalid_field'),
+    *(('wireguard', {'private-key': key(1), 'public-key': key(2), 'ip': '10.0.0.2', 'remote-dns-resolve': True, 'dns': [text]},
+       'invalid_field') for text in ('[1.1.1.1', '[1.1.1.1]', '::1%eth0')),
+    ('wireguard', {'private-key': key(1), 'public-key': key(2), 'ipv6': 'fe80::1%en0'}, 'invalid_address'),
     ('wireguard', {'private-key': key(1), 'public-key': key(2), 'ip': '10.0.0.2', 'amnezia-wg-option': {
         'version': 3, 'header-protection-key': 'a b'}}, 'invalid_credentials'),
     ('ssh', {'username': 'u', 'host-key': ['ssh-ed25519 ' + 'A' * 40]}, 'invalid_field'),
@@ -113,7 +117,7 @@ STOPPERS = (
     ('mieru', {**MIERU, 'multiplexing': 'HIGH'}, 'invalid_field'),
     ('mieru', {**MIERU, 'handshake-mode': 'FAST'}, 'invalid_field'),
     *(('mieru', {**MIERU, 'traffic-pattern': base64.b64encode(bytes.fromhex(text)).decode()}, 'invalid_field') for text in (
-        '1a021065', '22021863', '2204180c200b', '22032a0131', '2a03088002', '32020805', '32021011', '1aff')),
+        '1a021065', '1a0210011a021065', '22021863', '2204180c200b', '22032a0131', '2a03088002', '32020805', '32021011', '1aff')),
 )
 #: Values the core would refuse, and what `make` turns them into.
 REPAIRED = (
@@ -142,6 +146,12 @@ REPAIRED = (
     ('wireguard', {'private-key': key(1), 'public-key': key(2), 'ip': '10.0.0.2', 'allowed-ips': ['10.0.0.9/24', '::0/0'],
                    'dns': ['rcode://x']},
      {'private-key': key(1), 'public-key': key(2), 'ip': '10.0.0.2', 'allowed-ips': ['10.0.0.0/24', '::/0']}),
+    ('vless', {'network': 'xhttp', 'reality-opts': {'public-key': PBK}, 'xhttp-opts': {
+        'download-settings': {'server': 'b.example', 'tls': False}}},
+     {'network': 'xhttp', 'tls': True, 'client-fingerprint': 'chrome', 'reality-opts': {'public-key': PBK}, 'xhttp-opts': {
+         'download-settings': {'server': 'b.example', 'tls': False, 'reality-opts': {'public-key': ''}}}}),
+    ('vless', {'network': 'xhttp', 'xhttp-opts': {'session-table': 'ABCDEFGHIJ', 'session-length': '00-10'}},
+     {'network': 'xhttp', 'xhttp-opts': {'session-length': '00-10'}}),
 )
 
 
@@ -156,6 +166,8 @@ MISREAD = (
     ('hysteria2', {'password': 'p', 'realm-opts': {**REALM, 'server-url': 'r.example'}}, 'invalid_field'),
     ('hysteria2', {'password': 'p', 'realm-opts': {'enable': True, 'server-url': 'https://r.example'}}, 'invalid_field'),
     ('vless', {'tls': True, 'name-cert-verify': 'two names'}, 'invalid_field'),
+    ('wireguard', {'private-key': key(1), 'public-key': key(2), 'ip': '10.0.0.2', 'allowed-ips': ['fe80::%en0/64']},
+     'invalid_address'),
 )
 #: One working node of every kind, with the options that only this kind has.
 KINDS = {
@@ -317,6 +329,11 @@ class Make(unittest.TestCase):
                     self.assertEqual(made[name], value, name)
                 self.assertEqual(self.make(**made), made)
 
+    def test_checks_of_a_certificate_need_one(self):
+        for kind in ('vless', 'vmess', 'http', 'socks5'):
+            made = self.make(kind, tls=False, name_cert_verify='c.example', fingerprint=PIN)
+            self.assertFalse({'name-cert-verify', 'fingerprint'} & made.keys())
+
     def test_defaults_are_said_aloud(self):
         """Another client would have its own."""
         self.assertEqual(self.make('snell', psk='p')['version'], 1)
@@ -337,6 +354,13 @@ class Make(unittest.TestCase):
         self.assertEqual(parse_link(to_link(parse_link(link))), parse_link(link))
         self.assertEqual(self.make('trojan', password='p', alpn='h2')['alpn'], ['h2'])
         self.assertEqual(self.make(network='ws', tls=True, alpn='h2')['alpn'], ['h2'])      # Here the core has its own list.
+
+    def test_xhttp_without_tls_keeps_its_version(self):
+        """The core takes HTTP/1.1 or HTTP/2 from this list. HTTP/3 needs TLS."""
+        self.assertEqual(self.make(network='xhttp', alpn='http/1.1')['alpn'], ['http/1.1'])
+        for alpn in ('h2', 'h3', 'h2,http/1.1'):
+            self.assertNotIn('alpn', self.make(network='xhttp', alpn=alpn))
+        self.assertNotIn('alpn', self.make(network='ws', alpn='http/1.1'))
 
     def test_a_download_does_not_take_the_checks_of_the_upload(self):
         """The core copies whatever is missing, so the pin of one server would refuse the other one."""
@@ -373,10 +397,10 @@ class Make(unittest.TestCase):
             (formats.Skip(None, 'invalid_field'),))
 
     def test_messages_of_mieru(self):
-        self.assertEqual(options.wire(bytes.fromhex('0896011202616208ac02')), {1: [150, 300], 2: [b'ab']})
+        self.assertEqual(wire(bytes.fromhex('0896011202616208ac02')), {1: [150, 300], 2: [b'ab']})
         for broken in ('08', '0896', '1203ab', '0d00000000', '00', '08' + 'ff' * 10 + '01'):
-            with self.subTest(broken), self.assertRaises(options.BROKEN):
-                options.wire(bytes.fromhex(broken))
+            with self.subTest(broken), self.assertRaises(BROKEN):
+                wire(bytes.fromhex(broken))
 
     def test_a_proxy_object_names_the_ports_once(self):
         node = make({'type': 'mieru', 'server': 'a.example', 'port-range': '20-30', **MIERU}, 'n')
@@ -384,8 +408,9 @@ class Make(unittest.TestCase):
         moved = node.replace(server='127.0.0.1', port=5)
         self.assertEqual((moved.outbound()['port'], moved.outbound().get('port-range')), (5, None))
         self.assertEqual(self.make('mieru', **MIERU, port_range='7-7')['port'], 7)
-        with self.assertRaisesRegex(UnblockError, '^invalid_port$'):
-            self.make('mieru', **MIERU, port_range='7-8,10')
+        for several in ('7-8,10', '7,8-10', '8-7'):
+            with self.subTest(several), self.assertRaisesRegex(UnblockError, '^invalid_port$'):
+                self.make('mieru', **MIERU, port_range=several)
 
     def test_numbers_that_would_exhaust_the_core(self):
         awg = {'private_key': key(1), 'public_key': key(2), 'ip': '10.0.0.2'}
@@ -466,14 +491,14 @@ class Live(unittest.TestCase):
         cls.addClassCleanup(folder.cleanup)
         cls.folder = Path(folder.name)
 
-    def command(self, name, **config):
-        path = self.folder / f'{name}.json'
+    def command(self, **config):
+        path = self.folder / f'config{threading.get_ident()}.json'
         path.write_text(json.dumps({'log-level': 'error', 'rules': ['MATCH,DIRECT'], **config}, ensure_ascii=False),
                         encoding='utf-8')
         return [self.core, '-d', str(self.folder), '-f', str(path)]
 
-    def accepts(self, proxies, name='config'):
-        result = subprocess.run([*self.command(name, proxies=proxies), '-t'], capture_output=True, text=True, timeout=20)
+    def accepts(self, proxies):
+        result = subprocess.run([*self.command(proxies=proxies), '-t'], capture_output=True, text=True, timeout=20)
         return result.returncode == 0, result.stdout + result.stderr
 
     def test_the_core_loads_every_kind(self):
@@ -482,7 +507,7 @@ class Live(unittest.TestCase):
         nodes += [make({'server': 'a.example', 'port': 1, 'uuid': UUID, **given, 'type': kind}) for kind, given, _ in REPAIRED]
         with ThreadPoolExecutor(3) as pool:
             for node, (accepted, output) in zip(nodes, pool.map(
-                    lambda item: self.accepts([item[1].outbound('n')], f'one{item[0]}'), enumerate(nodes))):
+                    lambda node: self.accepts([node.outbound('n')]), nodes)):
                 with self.subTest(node.kind):
                     self.assertTrue(accepted, output)
         accepted, output = self.accepts([node.outbound(f'n{number}') for number, node in enumerate(nodes)])
@@ -499,8 +524,7 @@ class Live(unittest.TestCase):
             kind, field = cases[number]
             given = {'server': 'a.example', 'port': 1, 'name': 'n', 'type': kind, **KINDS[kind]}
             given.pop('port-range', None)
-            return not self.accepts([{**given, field: wrong.get(field, {'a': 1} if field not in _TABLES else 'x')}],
-                                    f'field{number}')[0]
+            return not self.accepts([{**given, field: wrong.get(field, {'a': 1} if field not in _TABLES else 'x')}])[0]
         with ThreadPoolExecutor(3) as pool:
             unknown = [case for case, answer in zip(cases, pool.map(refused, range(len(cases)))) if not answer]
         self.assertEqual(unknown, [])
@@ -511,15 +535,16 @@ class Live(unittest.TestCase):
                  ('vless', {'encryption': 'aes'}), ('ss', {'cipher': '2022-blake3-aes-256-gcm', 'password': 'c2hvcnQ='}),
                  ('hysteria2', {'obfs': 'salamander'}), ('wireguard', {'private-key': key(1), 'public-key': key(2)}),
                  ('ssh', {'username': 'u', 'private-key': 'missing-file'}), *(case[:2] for case in STOPPERS),
-                 *(case[:2] for case in REPAIRED[:4]), ('hysteria2', REPAIRED[4][1]), ('snell', REPAIRED[9][1])]
+                 *(case[:2] for case in REPAIRED[:4]), ('hysteria2', REPAIRED[4][1]), ('snell', REPAIRED[9][1]),
+                 ('vless', {**REPAIRED[-2][1], 'tls': True}), REPAIRED[-1][:2]]
         nodes = [{'server': '127.0.0.1', 'port': 1, 'name': 'n', 'type': kind, **({'uuid': UUID} if kind == 'vless' else {}),
                   **options} for kind, options in cases]
-        with ThreadPoolExecutor(4) as pool:
+        with ThreadPoolExecutor(3) as pool:
             for number, (accepted, output) in enumerate(pool.map(lambda node: self.accepts([node]), nodes)):
                 with self.subTest(cases[number]):
                     self.assertFalse(accepted)
                     self.assertIn('level=error', output)
-                    if number < len(cases) - 6:
+                    if number < len(cases) - 8:
                         with self.assertRaises(UnblockError):
                             make(nodes[number])
 
@@ -530,7 +555,7 @@ class Live(unittest.TestCase):
             door = sock.getsockname()[1]
         kind, given, _ = MISREAD[0]
         proxy = {'name': 'n', 'type': kind, 'server': '127.0.0.1', 'port': 9, 'uuid': UUID, 'alterId': 0, 'cipher': 'auto', **given}
-        core = subprocess.Popen(self.command('crash', proxies=[proxy], rules=['MATCH,n'], **{
+        core = subprocess.Popen(self.command(proxies=[proxy], rules=['MATCH,n'], **{
             'mixed-port': door, 'bind-address': '127.0.0.1'}), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.addCleanup(core.wait, 5)
         self.addCleanup(core.kill)

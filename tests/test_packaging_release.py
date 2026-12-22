@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import MappingProxyType
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -161,8 +162,8 @@ class BuildDescriptorTests(unittest.TestCase):
                 self.assertFalse(pascal(script, 'NeedsAddPath', registry)(app.upper().replace('ИМЯ', 'Имя')))
                 pascal(script, 'RemoveFromPath', registry)(app)
                 self.assertEqual(registry, before)
-                pascal(script, 'RemoveFromPath', registry)(app)
-                self.assertEqual(registry, before)
+                # A user who did not select the task gets no write at all, not even of the same text.
+                pascal(script, 'RemoveFromPath', MappingProxyType(registry))(app)
         # Another program can add its own entry after ours, and the case can change.
         registry = {'Path': f'A;{app.lower()};;B;'}
         pascal(script, 'RemoveFromPath', registry)(app)

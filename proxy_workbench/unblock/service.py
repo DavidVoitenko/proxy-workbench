@@ -43,6 +43,8 @@ _MAX_REPLY = 64 * 1024 * 1024
 # Names of the session's events for the interface. None hides a technical one.
 _EVENTS = dict(started=None, online=None, supervisor_error=None, node_found='connected')
 _PHASES = dict(off='stopped', on='connected', restarting='reconnecting', offline='reconnecting')
+# Why our switch cannot return the settings when somebody else has changed them, or another network is in use.
+_FOREIGN = ('settings_changed', 'scope_changed', 'unsupported_settings', 'pac_in_use')
 
 
 class Private:
@@ -293,16 +295,18 @@ class Connection:
             await self._settled()
 
     async def _settled(self, told=False):
-        """Forget the note about the system settings if nothing of ours is left in them, or let the page offer `recover`."""
+        """Forget the note about the system settings, or keep it for `recover` if something of ours is left."""
         from ..system_proxy import ProxyError
         system, marks = self._system, self._service.marks
-        if system is not None and system.status()['state'] == 'recovery':
+        if system is None:
+            return                          # The note, if there is one, belongs to an earlier connection.
+        if system.status()['state'] == 'recovery':
             code = system.status()['code']
             with suppress(ProxyError, OSError):
                 await blocking(system._manager.release, port=marks.get('system_proxy'))
             if system.status()['state'] == 'recovery':
-                if not told and code != 'settings_changed':
-                    self._service.event('system_proxy_failed', reason=code or None)
+                if not told and code and code not in _FOREIGN:
+                    self._service.event('system_proxy_failed', reason=code)
                 return
         marks.set(system_proxy=None)
 
@@ -333,12 +337,12 @@ class Connection:
         if status['state'] in ('active', 'starting', 'stopping') or state['state'] != 'on':
             return
         if status['code'] not in ('', 'gateway_unavailable', 'gateway_changed'):
-            # Somebody else changed the settings. That is a decision, not a failure to repair.
+            # A change by somebody else is a decision, and a failure would only repeat itself.
             self.wants_system, self._refused = False, True
-            self._service.event('system_proxy_changed', reason=status['code'])
+            foreign = status['code'] in _FOREIGN
+            self._service.event('system_proxy_changed' if foreign else 'system_proxy_failed', reason=status['code'])
             async with self._turn:
-                if self._system is not None:        # Otherwise the end of the connection has done it.
-                    await self._settled()
+                await self._settled(told=True)
             return
         async with self._turn:
             if self.session is not None and self.wants_system:
@@ -384,7 +388,9 @@ class Connection:
         settings = self.settings if running else self._service.options()
         current, traffic = row and row['current'], row['traffic'] if row else {}
         system = self._system.status() if self._system is not None else dict(state='off', code='')
-        ours = system['state'] == 'active' or system['state'] == 'recovery' and system['code'] != 'settings_changed'
+        # A failed return leaves the computer on our port. A record without a code is not of this connection.
+        ours = system['state'] == 'active' or (
+            system['state'] == 'recovery' and system['code'] not in ('', *_FOREIGN))
         return dict(
             running=running, phase=phase, code=self.code, reason=self.reason, mode=settings['mode'],
             strategy=settings['strategy'],
@@ -481,8 +487,8 @@ class Service:
         await self.close_ports()
 
     async def close_ports(self):
-        if self.marks.get('sharing'):
-            with suppress(UnblockError):
+        with suppress(UnblockError):
+            if self.marks.get('sharing'):
                 await blocking(self.friend().ports.recover)
                 self.marks.set(sharing=None)
 
@@ -499,8 +505,11 @@ class Service:
             try:
                 done = await blocking(self._give_back, self.marks.get('system_proxy'), confirmed, keep)
             except Exception as exc:
-                code = code_of(exc, 'recover')[0]
-                return None if quiet else self.event('system_proxy_failed', reason=code)
+                if not quiet:
+                    self.event('system_proxy_failed', reason=code_of(exc, 'recover')[0])
+                if confirmed:
+                    raise UnblockError('system_proxy_failed') from None
+                return None
             self.marks.set(system_proxy=None)
             if done:
                 self.event('system_proxy_restored' if done == 'restored' else 'system_proxy_changed')
@@ -511,14 +520,13 @@ class Service:
         from .runtime import SystemProxy
         system = SystemProxy(None, self.manager)
         manager, end = system._manager, time.monotonic() + (0 if confirmed else self.patience)
-        # The recovery process of the switch usually finishes first.
         while (waiting := system.status()['state'] == 'recovery') and time.monotonic() < end:
             time.sleep(.1)
-        if not waiting:
+        if not waiting:                     # The recovery process of the switch usually finishes first.
             return 'restored' if port else None
         with suppress(ProxyError):          # Not every system can look without changing anything.
             if not confirmed and manager.action({'action': 'inspect'}).get('port') not in (None, port):
-                return None                 # The journal belongs to another feature of the application.
+                return None                 # The journal of another feature of the application.
         with suppress(UnblockError):        # A person may have to type a password.
             system.recover(confirmed=True, timeout=120.0 if confirmed else 15.0)
         if (state := system.status())['state'] != 'recovery':

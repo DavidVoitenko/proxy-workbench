@@ -566,6 +566,19 @@ class CheckTests(FakeCase):
         rows = self.check([node('a'), node('b'), node('p', cipher='poison'), node('c')])
         self.assertEqual([row.code for row in rows], [None, None, 'invalid', None])
 
+    def test_a_wireguard_node_looks_up_the_test_address_behind_itself(self):
+        # Its outbound resolves names here. The resolver of the provider may lie, and a good node would look dead.
+        self.health(wg=1, a=1)
+        keys = {name: 'yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=' for name in ('private-key', 'public-key')}
+        wireguard = Node.build(dict(type='wireguard', server='wg.test', port=1, ip='10.0.0.2', **keys), 'wg')
+        seen, load = [], controller.Controller.load
+        with mock.patch.object(controller.Controller, 'load', lambda found, payload, **options: seen.append(
+                json.loads(payload)) or load(found, payload, **options)):
+            self.assertTrue(all(row.ok for row in self.check([wireguard, node('a')])))
+        own, other = seen[0]['proxies']
+        self.assertTrue(own['remote-dns-resolve'] and own['dns'] and own['udp'] and 'dns' not in other)
+        self.assertNotIn('dns', wireguard.options)
+
     def test_stops_after_enough_working_nodes(self):
         self.health(**{f'n{index}': 1 for index in range(30)})
         rows = self.check([node(f'n{index}') for index in range(30)], want=3, batch=10, jobs=1, parallel=1)
@@ -1210,6 +1223,32 @@ class SessionTests(SessionCase):
             worker.join(5)
             self.assertLess(time.monotonic() - started, 5)
             self.assertEqual((caught, session.state()['state']), (['interrupted'], 'off'))
+
+    def test_stop_interrupts_the_search_for_refused_keys(self):
+        load, caught, seen = controller.Controller.load, [], []
+
+        def slow(found, payload, **options):
+            seen.append(payload)
+            time.sleep(.1)                  # One hundred such keys take about twenty seconds.
+            return load(found, payload, **options)
+
+        session = self.session()
+
+        def start():
+            try:
+                session.start([node(f'n{index}', cipher='poison') for index in range(100)], Options())
+            except UnblockError as exc:
+                caught.append(exc.code)
+
+        with mock.patch.object(controller.Controller, 'load', slow):
+            worker = threading.Thread(target=start)
+            worker.start()
+            self.wait(lambda: len(seen) > 3)
+            started = time.monotonic()
+            session.stop()
+            worker.join(5)
+        self.assertLess(time.monotonic() - started, 5)
+        self.assertEqual((caught, session.state()['state']), (['interrupted'], 'off'))
 
     def test_unsafe_options_are_refused_before_a_core_starts(self):
         session = self.session()

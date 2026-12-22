@@ -465,6 +465,10 @@ class Desktop(unittest.TestCase):
         question = self.page.locator('#first-run')
         expect(question.locator('h1')).to_be_focused()
         expect(question.locator('button')).to_have_count(2)
+        # Closed without an answer: the lists the application made itself are not somebody's data.
+        self.page.goto('about:blank')
+        self.page.goto(self.url)
+        expect(question.locator('h1')).to_be_focused()
         expect(self.page.locator('#page-scan')).to_be_hidden()
         self.page.keyboard.press('Tab')
         self.page.keyboard.press('Enter')

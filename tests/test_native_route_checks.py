@@ -545,7 +545,7 @@ class StandardAccount(unittest.TestCase):
         request.write_text(json.dumps(dict(environment={}, sid=self.account.sid, seconds=60, result=str(result))))
         action = Mock(return_value=dict(ok=True, done=1))
         with patch.object(login, 'disposable'), patch.object(ssh_port_windows, '_own_children') as job, \
-                patch.object(ssh_port_windows, '_user') as user:
+                patch.object(login.threading, 'Timer') as limit, patch.object(ssh_port_windows, '_user') as user:
             user.side_effect = 'S-1-5-21-9', VpnError('ordinary_user_required'), self.account.sid
             for report in (dict(ok=False, code='wrong_account'), dict(ok=False, code='ordinary_user_required'),
                            dict(ok=True, done=1)):
@@ -553,6 +553,9 @@ class StandardAccount(unittest.TestCase):
                     self.assertEqual(login.child_main(request, action), int(not report['ok']))
                 self.assertEqual(json.loads(result.read_text()), report)
         self.assertEqual((job.call_count, action.call_count), (3, 1))
+        # A timer left behind would end this test process a minute later, without a word.
+        limit.assert_called_with(60, os._exit, (3,))
+        self.assertEqual((limit.return_value.start.call_count, limit.return_value.cancel.call_count), (3, 3))
 
 
 class LoginItem(unittest.TestCase):
