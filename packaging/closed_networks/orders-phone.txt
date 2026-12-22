@@ -1,0 +1,6 @@
+phone:open:all
+phone:names-and-freeze:all
+phone:names-and-freeze:packed
+phone:names-and-freeze:closed
+phone:names-and-freeze:own
+phone:names-and-freeze:none

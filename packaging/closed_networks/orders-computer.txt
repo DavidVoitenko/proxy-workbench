@@ -1,0 +1,9 @@
+kinds:open:all
+computer:open:all
+kinds:names-and-freeze:all
+computer:names-and-freeze:all
+computer:names-and-freeze:packed
+computer:names-and-freeze:closed
+computer-with-core:names-and-freeze:closed
+computer:names-and-freeze:own
+computer:names-and-freeze:none
