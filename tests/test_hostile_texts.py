@@ -57,13 +57,14 @@ def pasted():
 
 
 def public_lists():
-    from proxy_workbench import collection_inputs, source_adapters, source_literals
+    from proxy_workbench import collection_inputs, source_adapters, source_desk_imports, source_literals
 
     def page(kind):
         return lambda text: source_adapters.parse_page(text.encode(), {'kind': 'line', 'config': {'legacy_kind': kind}})
     yield 'spaces behind an address', collection_inputs.loose_addresses, repeated('1.2.3.4', ' ', 'x')
     yield 'spaces before a note', page('http'), repeated('1.2.3.4:80', ' ', 'x#')
     yield 'open tags', page('text'), repeated('', '<')
+    yield 'digits before a letter', source_desk_imports.parse_document, ('- ' + '1' * 60_000 + 'x\n') * 16
     for name, text in {'open scripts': repeated('', '<script>'), 'broken scripts': repeated('', '<script ', '</script>'),
                        'spaces in a script': repeated('<script>Proxy()', ' ', 'x</script>')}.items():
         yield name, source_literals.decode_html_literals, text
