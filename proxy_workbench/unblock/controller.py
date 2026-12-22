@@ -261,6 +261,15 @@ class Controller:
         return [Connection(row['id'], tuple(row.get('chains') or ())) for row in rows
                 if type(row) is dict and type(row.get('id')) is str and _ID.fullmatch(row['id'])]
 
+    def datagrams(self):
+        """Bytes sent and received by each open flow of datagrams, without the questions for names."""
+        found = {}
+        for row in self._object('/connections').get('connections') or []:
+            told = row.get('metadata') if type(row) is dict else None
+            if type(told) is dict and told.get('network') == 'udp' and str(told.get('destinationPort')) != '53':
+                found[row.get('id')] = row.get('upload') or 0, row.get('download') or 0
+        return found
+
     def close_all(self):
         self._done('DELETE', '/connections')
 

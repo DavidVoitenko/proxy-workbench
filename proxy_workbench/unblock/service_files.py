@@ -18,7 +18,7 @@ import time
 import zipfile
 
 from .model import UnblockError, unique
-from .service_jobs import action, blocking, job
+from .service_jobs import Reported, action, blocking, code_of, job
 from .service_tools import Tool, agreed, local_path, stopper, through
 
 
@@ -605,7 +605,13 @@ async def core_install(service, job, confirm, archive, upload, password):
     if archive is not None and upload is not None:
         raise UnblockError('invalid_request')
     path = service.uploads.path(upload) if upload else local_path(archive) if archive is not None else None
-    version = await blocking(install_core, service, job, path)
+    try:
+        version = await blocking(install_core, service, job, path)
+    except UnblockError as exc:
+        code = code_of(exc, 'core.install')[0]
+        if path is None and 'download' in code and await service.truth.clock():
+            raise Reported(code, 'clock_wrong') from None
+        raise
     if upload:
         service.uploads.drop()
     return dict(version=version)

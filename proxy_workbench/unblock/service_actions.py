@@ -16,7 +16,7 @@ import asyncio
 import re
 import threading
 
-from . import (service_auto, service_countries, service_files, service_network,        # noqa: F401  (they register more)
+from . import (service_auto, service_countries, service_files, service_network, service_truth,    # noqa: F401  (they register more)
                service_programs, service_proxies, service_servers, service_sites)
 from .model import MAX_NAME, UnblockError
 from .service_jobs import action, answer, blocking, job

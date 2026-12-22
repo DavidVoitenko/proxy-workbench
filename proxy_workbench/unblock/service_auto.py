@@ -35,6 +35,7 @@ from .service_countries import clean
 from .service_jobs import Reported, blocking, code_of, job, report
 from .service_steps import BUDGET, Steps, _Limited, _Skip, _surely
 from .service_tools import agreed, given
+from .service_truth import keeps_closed, sealed
 
 
 WAYS = ('own', 'without_server', 'public', 'proxies', 'reserve', 'tor')
@@ -56,6 +57,8 @@ LEARN = (0, 5, 20)
 _NETWORKS = 20
 #: A search ended with one of these because of the network, so another network is worth a new one.
 _NO_WAY = ('nothing_worked', 'entry_needed', 'download_failed', 'download_timeout')
+#: What the person can end himself, and then the search goes on without a press.
+_WAITS = ('sign_in_first', 'clock_wrong')
 
 
 class Address(str):
@@ -111,6 +114,7 @@ class Auto(Steps):
         self._early = asyncio.Event()           # The servers of the first lists are saved, others are on their way.
         self._cause = self._vain = None         # Why nothing opened at all. After a press in vain: where it was.
         self._until = None                      # The end of the half hour in which another network is worth a search.
+        self._stuck = None                      # The network in which a held connection has found no other way.
 
     # What the page shows
 
@@ -131,6 +135,12 @@ class Auto(Steps):
     @property
     def active(self):
         return self.running or self.way is not None
+
+    @property
+    def waits(self):
+        """Whether the port has to stay as it is while its server is silent: the address was hidden, and another way
+        is being looked for. Without a word nothing goes past it. The session asks this from a thread of its own."""
+        return self._hides or self.running and self._hid
 
     @property
     def hoping(self):
@@ -235,6 +245,7 @@ class Auto(Steps):
                 await asyncio.shield(self._installing)
             finally:
                 self._waited += time.monotonic() - begun
+            await self._seal()
 
     def _spawn(self, work):
         """A search or a look of our own, without a job."""
@@ -271,8 +282,10 @@ class Auto(Steps):
             if self._climbing is not None:
                 self._climbing.cancel()
             return
-        if self._service.connection.view()['address_hidden'] and (
+        if self._service.connection.presumed() and (
                 self._settings['hide_address'] or self._service.connection.steady()):
+            if self._settings.get('sealed'):
+                await self._service.connection.seal(self._settings)
             return                              # It hides already, and to need it no more is no reason to end it.
         if self._task is not None:
             self._task.cancel()
@@ -295,6 +308,8 @@ class Auto(Steps):
     async def _search(self, first=None):
         """Climb until there is an answer. Whoever cancels this coroutine ends everything that it has begun."""
         connection = self._service.connection
+        self.running = True
+        await self._seal()
         had = connection.session is not None
         while True:
             self._changed = False
@@ -321,12 +336,13 @@ class Auto(Steps):
             if self._installing is not None and self._installing.done():
                 install, self._installing = self._installing, None
                 if not install.cancelled() and install.exception():
-                    if self._cause != 'sign_in_first':
+                    if self._cause not in _WAITS:
                         raise install.exception()
-                    code, reason, signing = 'nothing_worked', self._cause, True     # The page of the network stopped it.
+                    code, reason, signing = 'nothing_worked', self._cause, True     # The network or the clock stopped it.
             if not climb.cancelled() and not signing:
                 code, reason = code_of(climb.exception(), 'auto') if climb.exception() else climb.result()
-            if code is not None and not had:
+            if code is not None and (not had or connection.holding and not (
+                    self._settings.get('sealed') and keeps_closed(code, reason))):
                 await connection.stop()         # Nothing of a failed attempt stays on.
             if not self._changed or signing:
                 break
@@ -341,7 +357,10 @@ class Auto(Steps):
         if code == 'nothing_worked':
             self._service.sites.reset()         # The rows of a server that died would say that all is well.
         self._service.event(code, reason=reason)
+        if self._hid and not self._settings['kill_switch'] and not connection.captured():
+            self._service.event('address_open')     # The search is over, and nothing keeps the sites closed any more.
         if connection.session is not None:      # An old way is still held. It may come back, or another may appear.
+            self._stuck = self._service.network()
             self._again = time.monotonic() + PAUSE[min(self._failures, len(PAUSE) - 1)]
             self._failures += 1
         else:
@@ -409,6 +428,9 @@ class Auto(Steps):
         failed = {row['code'] for row in self.steps if row['state'] == 'failed'}
         if self.network != 'offline' and self._settings['must_open'] and 'sites_not_open' in failed:
             return 'sites_not_open', None       # Servers answer, and the sites of the person do not open there.
+        if self.network != 'offline' and failed and await self._service.truth.clock():
+            self._cause = 'clock_wrong'
+            return 'nothing_worked', self._cause
         # With a choice of a country the person can also take back that choice.
         return 'nothing_worked', (self._cause or 'offline') if self.network == 'offline' else (
             'no_server_there' if self._settings['country'] else None)
@@ -566,7 +588,7 @@ class Auto(Steps):
         """Nothing has opened. A network that wants a sign-in, or that lets names through and no site, is not dead."""
         from . import diagnose
         portal, names = await asyncio.gather(diagnose.portal(witness), diagnose.names_answer(witness))
-        self._cause = 'sign_in_first' if portal else 'names_only' if names else None
+        self._cause = 'sign_in_first' if portal else 'clock_wrong' if witness.dated else 'names_only' if names else None
         return 'offline'
 
     async def _test(self, only, budget, *, allow_public=False):
@@ -744,6 +766,8 @@ class Auto(Steps):
         if self.running or not self.active and not self._again:
             return
         if self._again:
+            if (place := self._service.network()) and place != self._stuck:
+                self._stuck, self._again = place, min(self._again, now + SETTLED)   # Another network may let us out.
             if now >= self._again:
                 self._again = 0.0
                 self._resume()
@@ -787,6 +811,12 @@ class Auto(Steps):
             self._own = own
             self._spawn(self._prefer_own)
 
+    async def _seal(self):
+        """Close what goes past the connection, if the person has asked for that, before anything is looked for."""
+        if self._settings.get('sealed') and self._service.core()['installed']:
+            sealing = asyncio.ensure_future(self._service.connection.seal(self._settings))
+            await asyncio.shield(sealing)       # Whoever cancels us stops the connection, and that waits for it.
+
     def _expect(self):
         """This press was in vain. `_hope` goes on from here when the network changes, half an hour long in all."""
         if self.code in _NO_WAY:
@@ -797,11 +827,13 @@ class Auto(Steps):
     def _hope(self, now):
         """The last press found no way. Another network, or a sign-in in this one, is worth the same search again."""
         vain, place = self._vain, self._service.network()
+        if self._cause == 'clock_wrong' and not 0 < self._until - time.time() <= HOPE:
+            self._until, vain.ask = time.time() + HOPE, now     # The person has set it.
         if not 0 < self._until - time.time() <= HOPE or self._base is None:
             self._vain = None
         elif not place or place == vain.place:
             vain.new = None
-            if self._cause == 'sign_in_first' and now >= vain.ask and (self._task is None or self._task.done()):
+            if self._cause in _WAITS and now >= vain.ask and (self._task is None or self._task.done()):
                 vain.ask = now + SIGNED_IN
                 self._spawn(self._signed_in)
         elif vain.new is None or vain.new[0] != place:
@@ -818,6 +850,8 @@ class Auto(Steps):
         """The network has stopped to answer with its own page: go on from where the search had to end."""
         from . import diagnose
         network = self._service.sites.direct()
+        if self._cause == 'clock_wrong' and await self._service.truth.clock():
+            return
         if self._vain is None or await diagnose.portal(network) or not await diagnose.names_answer(network):
             return
         if self._vain is not None and not self.running:
@@ -865,6 +899,8 @@ class Auto(Steps):
         The present way carries the traffic until the other one has opened everything, and stays when none does.
         The core cuts what is open at the moment of the change, and for some milliseconds new connections too.
         """
+        if await self._service.truth.talking():
+            return                              # It would cut a call or a game. The next look comes soon.
         for pause in (0, TWICE):
             await asyncio.sleep(pause)
             if await self._look(0) != 'open':
@@ -910,12 +946,17 @@ class Auto(Steps):
 
     async def _prefer_own(self):
         """A key of the person has appeared. It takes over from a stranger's server if it opens everything."""
+        if await self._service.truth.talking():
+            self._own = frozenset()             # Not in the middle of a call or a game. Asked again in a minute.
+            await asyncio.sleep(60)
+            return
         self._single = self.network != 'limited'        # Two servers are a detour where one is enough.
         await self._prefer('own')
 
 
 def _tuned(settings):
     """To hide the address everything has to go through the server, not only the listed sites."""
+    settings = sealed(settings)
     hidden = settings['hide_address'] or bool(settings['country'])      # Another country is another address.
     return {**settings, 'hide_address': hidden, 'mode': 'all' if hidden and settings['mode'] == 'blocked' else settings['mode']}
 

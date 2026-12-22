@@ -88,7 +88,7 @@ class Session:
     local only, because browsers and the system proxy cannot send one. With
     `kill_switch` the port refuses connections while no node works; otherwise
     they fail at the node and a system proxy is handed back to the owner's
-    previous settings.
+    previous settings, unless `waits` says that another way is being looked for.
 
     With `tun` in the options the core takes the traffic of the whole computer.
     It then belongs to an administrator's process, for which the system asks the
@@ -110,6 +110,8 @@ class Session:
         self._declined = threading.Event()  # Another wish of the person has made the open question useless.
         self._events = deque(maxlen=200)
         self._system = None
+        #: Whether the port stays with the system while nothing answers: a search for another server is under way.
+        self.waits = lambda: False
         self._reset()
 
     def _reset(self):
@@ -305,7 +307,13 @@ class Session:
         if self._stop.is_set() or self._state == 'off':
             return False
         # A single quick restart is not a reason to send traffic past the node.
-        return self.kill_switch or self._state == 'on' or self._state == 'restarting' and self._crashes <= 1
+        return (self.kill_switch or self._state == 'on' or self._state == 'restarting' and self._crashes <= 1
+                or bool(self.waits()))
+
+    def datagrams(self):
+        """Bytes of each open flow of datagrams, see `Controller.datagrams`."""
+        core = self._core
+        return core.controller.datagrams() if core is not None else {}
 
     # -- helpers -----------------------------------------------------------
 

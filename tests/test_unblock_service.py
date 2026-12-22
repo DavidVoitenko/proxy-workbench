@@ -30,7 +30,7 @@ import unittest
 from unittest import mock
 
 from proxy_workbench import pace, system_proxy
-from proxy_workbench.unblock import controller, runtime, seed, server, service, service_jobs
+from proxy_workbench.unblock import controller, runtime, seed, server, service, service_auto, service_jobs, service_truth
 from proxy_workbench.unblock.model import UnblockError
 
 
@@ -78,6 +78,7 @@ class Session:
         self.kill_switch, self.on_event, self.port, self._instance = kill_switch, on_event, 41234, 'one'
         self.nodes, self.phase, self.chosen, self.now, self.system, self.log = (), 'off', None, None, None, []
         self._op, self.open_port, self.failure, self.code = threading.RLock(), True, 'timeout', None
+        self.waits = lambda: False
 
     def start(self, nodes, options):
         self.phase, self.nodes, self.options = 'starting', tuple(nodes), options
@@ -138,7 +139,7 @@ class Session:
                     traffic=dict(up_total=3, down_total=4))
 
     def serving(self):
-        return self.phase == 'on' or self.kill_switch and self.phase != 'off'
+        return self.phase == 'on' or (self.kill_switch or self.waits()) and self.phase != 'off'
 
     def credentials(self):
         return None
@@ -161,6 +162,23 @@ class Case(unittest.TestCase):
         self.sessions = []
         self.packed = []                        # The public servers that came inside the package.
         self.enterContext(mock.patch.object(seed, 'nodes', lambda limited=False: list(self.packed)))
+        self.truths = SimpleNamespace(passes=True, clock=False, other_vpn=False, address=None, asked=[])
+
+        async def clock(*args, **options):
+            self.truths.asked.append('clock')
+            return self.truths.clock
+
+        async def address(proxy=None):
+            return self.truths.address
+
+        def datagrams(port, *args, **options):
+            self.truths.asked.append('datagrams')
+            found = self.truths.passes
+            return found(self.sessions[-1].now) if callable(found) else found
+        for name, value in dict(clock_wrong=clock, datagrams=datagrams,
+                                _other_vpn=lambda: self.truths.other_vpn).items():
+            self.enterContext(mock.patch.object(service_truth, name, value))
+        self.enterContext(mock.patch.object(service_auto, 'exit_address', address))
         Session.alive, Session.gate, Session.answer = {'One', 'Two'}, None, 'auth'
         self.service = self.make()
         self.addCleanup(self.service.close)
@@ -176,6 +194,7 @@ class Case(unittest.TestCase):
 
         def session(settings):
             self.sessions.append(Session(settings['kill_switch'], found._session_event))
+            self.sessions[-1].waits = lambda: found.auto.waits
             return self.sessions[-1]
         found.session = session
         return found

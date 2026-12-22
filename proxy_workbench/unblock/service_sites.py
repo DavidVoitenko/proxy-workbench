@@ -108,12 +108,19 @@ class Witness(diagnose_net.Network):
     """The ordinary network, and whether any site has answered in it. For a look that does not end in time."""
 
     def __init__(self):
-        self.answered = False
+        self.answered, self._dates = False, set()
 
     async def visit(self, *args, **options):
         found = await super().visit(*args, **options)
         self.answered = self.answered or found.tls == 'ok'
+        if found.tls == 'expired':
+            self._dates.add(args[2] if len(args) > 2 else args[0])
         return found
+
+    @property
+    def dated(self):
+        """Whether certificates of several sites are good except for their dates: then the clock here is wrong."""
+        return len(self._dates) >= 2 and not self.answered
 
 
 def judge(visit):

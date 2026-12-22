@@ -14,6 +14,7 @@ import time
 
 from .model import Node, UnblockError
 from .service_jobs import Reported, blocking, code_of
+from .service_truth import keeps_closed, sealed
 
 
 # The page connects the whole computer unless the person has chosen otherwise: "connected" with a browser
@@ -48,6 +49,8 @@ def _warp(node):
 
 #: A server that nobody has: the address is reserved for examples. A session with it alone lets nothing through.
 NOBODY = Node.build(dict(type='trojan', server='192.0.2.1', port=443, password='-'), '-')
+#: The same with an answer at once: nothing listens there. A session begins with it before there is any server.
+CLOSED = Node.build(dict(type='trojan', server='127.0.0.1', port=1, password='-'), '-')
 
 
 def broken_promise(settings):
@@ -73,6 +76,7 @@ class Connection:
         self._left_out = frozenset()                # Helpers that cannot be used now, as they were last told.
         self._spare = False                         # None of the person's own nodes answered: strangers help out.
         self._opening = False                       # The first way is open, but not yet the one that was asked for.
+        self.holding = False                        # The session has no server yet and keeps everything closed.
 
     # What a person asked for, checked before anything starts
 
@@ -173,6 +177,7 @@ class Connection:
 
     def start(self, settings, changes=None):
         """Start or replace the settings of a running session. `changes` are the choices to remember."""
+        settings = sealed(settings)
         chosen = self._service.private.get('selected')
         if not (settings['allow_public'] or settings.get('only') or settings.get('without_server')):
             if self.session is not None and self.settings['allow_public'] and not settings['chain']:
@@ -211,7 +216,7 @@ class Connection:
         if (session := self.session) is not None:
             session.decline()               # A window of the system that still waits asks about the old wish.
         self.code = self.reason = None
-        self._refused = self._spare = False
+        self._refused, self._spare = self._refused and self.holding, False
         if self.session is None:
             self.settings = dict(settings)
         self._wanted = dict(settings)
@@ -249,7 +254,7 @@ class Connection:
 
         A connection without a server becomes a normal one with the first new key.
         """
-        if self.session is None or self.stopping:
+        if self.session is None or self.stopping or self.holding:
             return False
         settings = dict(self.settings)
         if settings.get('ladder') and settings.get('without_server'):
@@ -282,6 +287,49 @@ class Connection:
             await self._reload(nodes, self.options(self.settings, port, nodes))
             self.code = self.reason = None
 
+    async def seal(self, settings):
+        """Let nothing past the connection from now on, also while the first server is still being looked for."""
+        async with self._turn:
+            if not self.stopping:
+                await self._seal(settings)
+
+    async def _seal(self, settings):
+        if self.session is None:
+            if not settings['system_proxy']:
+                return                          # Nothing of this computer is led to the port, so nothing closes it.
+            # The whole computer is asked for with a server: a card without one would also close the search.
+            now = {**settings, 'device': False, 'chain': [], 'use_desync': False, 'mode': 'all', 'strategy': 'auto'}
+            self.settings, self._left = now, None
+            await self._open([CLOSED], self.options(now))
+            self.holding, self.wants_system = True, True
+            await self._switch()
+        elif self.holding:
+            return
+        elif self.settings.get('without_server') or self.settings['mode'] == 'blocked' or self._service.auto.hidden(
+                (self.session.state()['current'] or {}).get('id')) is False:
+            # The sites see the address of the person now, and that has just been forbidden.
+            port = await self._bypass(False)
+            now = {**settings, 'device': self.settings['device'], 'chain': [], 'use_desync': False, 'mode': 'all'}
+            self._left, self.settings, self.holding = None, now, True
+            await self._reload([CLOSED], self.options(now, port, [CLOSED]))
+        else:
+            self.settings = {**self.settings, 'kill_switch': True, 'sealed': True}
+            self.session.kill_switch = True
+
+    async def _give_up(self, code, settings):
+        """After a first start in vain: end, or stay closed when the address must not become visible."""
+        if not self.holding or not keeps_closed(code, None):
+            return await self._end()
+        if settings.get('ladder') or code not in ('no_working_node', 'node_unavailable', 'auth', 'offline'):
+            now = {**settings, 'device': self.captured(), 'chain': [], 'use_desync': False, 'mode': 'all', 'strategy': 'auto'}
+            self.settings, self._left = now, None
+            try:
+                await self._reload([CLOSED], self.options(now, None, [CLOSED]))
+            except UnblockError:
+                await self._end()
+        else:
+            self.holding = False                # The session goes on asking the servers of the person.
+
     async def replace(self):
         """Choose the nodes again, because one of them no longer opens what the person needs."""
         self.generation += 1
@@ -312,9 +360,13 @@ class Connection:
                 return
             if self.session is not None and self.session.state()['state'] == 'off':
                 await self._end()               # It has ended by itself, and `tick` has not seen that yet.
-            first, before = self.session is None, self.settings
+            first, before = self.session is None or self.holding, self.settings
             fallback = not first and before.get('without_server') and not settings.get('without_server')
             try:
+                if settings.get('sealed'):
+                    await self._seal(settings)
+                    first, before = self.session is None or self.holding, self.settings
+                    fallback = False
                 port = await self._bypass(settings['use_desync'], settings.get('plain'))
                 nodes, options = await blocking(self.prepare, settings, port)
                 self._left, self.settings, self._why = before, settings, None
@@ -349,7 +401,7 @@ class Connection:
                 if first and sites and settings['chain'] and any((await watch.live(sites, self.session.port)).values()):
                     raise UnblockError('sites_not_open')    # Two servers can only be tried together.
                 await self._pin(settings, first)
-                self._opening = False
+                self._opening = self.holding = False
                 if generation != self.generation:
                     return
                 # A new list of nodes must not ask again what the system or the person has refused.
@@ -359,7 +411,12 @@ class Connection:
                 self.code = self.reason = None
             except Exception as exc:
                 code, reason = code_of(exc, 'start')
-                if first or code in ('no_nodes', 'public_nodes_need_consent', 'node_unavailable'):
+                if first and not settings.get('ladder') and code in ('no_working_node', 'node_unavailable') and (
+                        await self._service.truth.clock()):
+                    reason = 'clock_wrong'
+                if first:
+                    await self._give_up(code, settings)
+                elif code in ('no_nodes', 'public_nodes_need_consent', 'node_unavailable'):
                     await self._end()
                 elif generation == self.generation:
                     self.settings = before          # A failed reload keeps the old ones.
@@ -595,7 +652,7 @@ class Connection:
             return
         if state['state'] == 'off' and not self.starting:
             return await self._ended(state.get('code'))
-        if entries is not self._seen:
+        if entries is not self._seen and not self.holding:
             self._seen = entries
             nodes = self.candidates(self.settings)
             if self.settings.get('without_server'):
@@ -605,6 +662,8 @@ class Connection:
                 return self.renew()
         if state['state'] == 'on':
             self._why = None
+        elif self.holding:
+            pass                                # Nobody is there to ask. The search brings the first server.
         elif (state['state'] == 'no_node' and not self._spare and not self.starting and not self.settings.get('without_server')
               and len(self._order(self.candidates(self.settings), self.settings)) > 1):
             self._spare = True                  # The last own node has died. Strangers help until one is back.
@@ -669,7 +728,8 @@ class Connection:
             if self._service.options()['strategy'] != 'manual':
                 self._service.private.forget('selected')
         self.session = self._helper = self._system = self._pinned = None
-        self._left_out, self._spare, self._opening = frozenset(), False, False
+        self._left_out, self._spare, self._opening, self.holding = frozenset(), False, False, False
+        self._service.truth.partly = False
         if helper is not None:
             await helper[0].close()
         await self._service.connected(None)
@@ -683,6 +743,8 @@ class Connection:
             looking = self._service.auto.running
             phase = 'checking' if looking or self.starting and self._service.sites.busy else (
                 'starting' if self.starting else 'stopped')
+        elif self.holding:
+            phase = 'checking' if self.starting or self._service.auto.running else 'blocked'
         elif row['state'] == 'starting' or self._opening or self.starting and row['state'] in ('no_node', 'offline'):
             phase = 'checking' if row['nodes'] else 'starting'
         else:
@@ -714,7 +776,7 @@ class Connection:
             code=self.code or ('auth' if running and not on and self._why == 'auth' else None),
             reason=self.reason or (self._why or None if running and not on and str(self._why).startswith('proxy_') else None),
             way=way if on else None, sites=sites,
-            address_hidden=self._hidden(settings, way, current, tool) if on else None,
+            address_hidden=self._hidden(settings, way, current) if on else None,
             checks=self._service.sites.rows(), device=on and settings['device'],
             domains=list(settings['domains']), direct_domains=list(settings['direct_domains']),
             current=dict(id=current['id'], name=current['name'], latency_ms=current['delay'], tool=tool,
@@ -726,16 +788,24 @@ class Connection:
             since=int(row['started_at']) if running and row and row['started_at'] else None,
             stopping=self.stopping, selected=self._service.private.get('selected'))
 
-    def _hidden(self, settings, way, current, tool):
+    def _hidden(self, settings, way, current):
         """Whether sites see another address behind this connection: True, False, or None when it is not known."""
         if settings.get('without_server') or settings['mode'] == 'blocked':
             return False                            # All sites, or all that are not listed, are opened directly.
         if way is None or current is None:
             return None
-        if (measured := self._service.auto.hidden(current['id'])) is not None:
-            return measured
-        if tool:
+        return self._service.auto.hidden(current['id'])     # Whatever nobody has measured is not said.
+
+    def presumed(self):
+        """Whether another address may be expected: measured, or by the place of the server. Only for a decision."""
+        view = self.view()
+        if view['phase'] != 'connected':
+            return None
+        if view['address_hidden'] is not None or view['current'] is None:
+            return view['address_hidden']
+        if view['current']['tool']:
             return True
+        current = view['current']
         from . import public_nodes
         with suppress(UnblockError):
             node = self._service.find(current['id'])

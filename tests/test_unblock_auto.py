@@ -14,7 +14,7 @@ from unittest import mock
 
 from proxy_workbench.unblock import (blocked_sites, controller, desync, diagnose, handoff, public_nodes, service,
                                      service_auto, service_files, service_proxies, service_programs,
-                                     service_reserve, service_sites, service_texts, share, whitelist)
+                                     service_reserve, service_sites, service_texts, service_truth, share, whitelist)
 from proxy_workbench.unblock.links import parse_link
 from proxy_workbench.unblock.model import Node, UnblockError
 from proxy_workbench.unblock.service_tools import Tool
@@ -331,6 +331,10 @@ class LadderTests(Case):
 
 
 class AddressTests(Case):
+    def setUp(self):
+        super().setUp()
+        self.exits = {None: '203.0.113.5', 'Public': '203.0.113.9', 'Mine': '203.0.113.8'}
+
     def hidden(self):
         return self.view()['address_hidden']
 
@@ -344,7 +348,8 @@ class AddressTests(Case):
         self.phase('stopped')
         self.assertEqual(self.start(allow_public=True, hide_address=True)['result'], dict(way='public'))
         self.assertEqual(self.steps()['without_server'][0], 'skipped')
-        self.assertEqual((self.hidden(), self.ok('state')['options']['hide_address']), (True, True))
+        until(self.hidden)
+        self.assertTrue(self.ok('state')['options']['hide_address'])
         self.ok('stop')
         self.phase('stopped')
         # Two memories, and who has agreed to servers expects one, however open the network is.
@@ -374,7 +379,8 @@ class AddressTests(Case):
         port = self.view()['port']
         self.ok('save_options', hide_address=True)
         until(lambda: self.view()['way'] == 'public' and not self.ok('state')['auto']['running'])
-        self.assertEqual((self.view()['port'], self.hidden(), len(self.sessions)), (port, True, 1))
+        until(self.hidden)
+        self.assertEqual((self.view()['port'], len(self.sessions)), (port, 1))
         self.asked.clear()
         self.ok('save_options', hide_address=True)
         time.sleep(.2)
@@ -397,7 +403,7 @@ class AddressTests(Case):
     def test_a_present_way_that_hides_is_kept(self):
         self.opens.add('Public')
         self.start(allow_public=True)
-        self.assertTrue(self.hidden())
+        until(self.hidden)
         self.asked.clear()
         self.ok('save_options', hide_address=True)
         time.sleep(.3)
@@ -440,7 +446,7 @@ class AddressTests(Case):
         self.assertIs(self.hidden(), False)
         self.ok('start', mode='all', system_proxy=False)
         until(lambda: self.hidden() is True)
-        self.assertNotIn('address', self.asked, 'an ordinary connection asks nobody')
+        self.assertIn('address', self.asked, 'hidden is said only after a look')
         self.ok('stop')
         self.phase('stopped')
         self.start(hide_address=True)
@@ -454,12 +460,17 @@ class AddressTests(Case):
         self.ok('start', system_proxy=False)
         self.phase('connected')
         self.assertIsNone(self.hidden())
+        self.assertEqual(self.ok('state')['truth']['address'], 'checking')
+        with mock.patch.object(service_truth, 'PATIENCE', 0):
+            self.assertEqual(self.ok('state')['truth']['address'], 'unknown')
+        # What may be expected of a server decides something, but it is never shown.
         for server, known in (('162.159.193.7', None), ('engage.cloudflareclient.com', None), ('198.51.100.9', True)):
             node = Node('Tunnel', parse_link('wireguard://'
                         'YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE%3D@' + server + ':2408?publickey='
                         'YmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmI%3D&address=172.16.0.2/32#Tunnel').options, 'personal')
             with mock.patch.object(self.service, 'find', return_value=node):
-                self.assertIs(self.hidden(), known, server)
+                self.assertIs(self.service.connection.presumed(), known, server)
+                self.assertIsNone(self.hidden())
 
 
 class ExitAddressTests(unittest.TestCase):
