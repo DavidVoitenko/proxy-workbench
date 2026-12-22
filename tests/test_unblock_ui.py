@@ -1720,7 +1720,7 @@ class Desktop(unittest.TestCase):
         expect(button).to_have_text('Connect')
         expect(button).to_have_attribute('title', 'Connect')
         expect(self.page.locator('#ob-headline')).to_have_text('Open blocked sites')
-        self.assertEqual(home.locator('.ob-tiles button:visible b').evaluate_all('rows => rows.map(row => row.textContent)'), ['Country', 'Other devices', 'A site does not open?'])
+        self.assertEqual(home.locator('.ob-tiles button:visible b').evaluate_all('rows => rows.map(row => row.textContent)'), ['Country', 'Phone and other devices', 'A site does not open?'])
         self.assertNotRegex(self.page.locator('#page-unblock').inner_text(), r'(?i)\bkeys?\b')
         button.click()
         expect(sheet).to_contain_text('Passwords and the bank are better without them')
@@ -2353,7 +2353,7 @@ class Desktop(unittest.TestCase):
         self.stub.replies['share.page'] = page
         self.stub.replies['share.wifi'] = dict(ok=False, code='not_running')
         self.home()
-        self.page.get_by_role('button', name='Other devices').click()
+        self.page.get_by_role('button', name='Phone and other devices').click()
         area = self.page.locator('#ob-phone')
         area.get_by_role('button', name='Android').click()
         # One code at a time: two at once would confuse a camera.
@@ -2391,7 +2391,7 @@ class Desktop(unittest.TestCase):
         from playwright.sync_api import expect
         self.stub.state['nodes'] = [node(1, name='Mine', last=passed(20))]
         self.home()
-        self.page.get_by_role('button', name='Other devices').click()
+        self.page.get_by_role('button', name='Phone and other devices').click()
         area = self.page.locator('#ob-phone')
         expect(area.locator('.ob-phone-os-card:visible b')).to_have_text(['Android phone', 'iPhone', 'TV and console', 'Router'])
         area.get_by_role('button', name='TV and console').click()
@@ -2473,7 +2473,7 @@ class Desktop(unittest.TestCase):
         self.stub.replies['share.wifi'] = wifi
         self.stub.replies['share.wifi_stop'] = lambda body: self.stub.state['tools'].pop('wifi') and dict(ok=True)
         self.home()
-        self.page.get_by_role('button', name='Other devices').click()
+        self.page.get_by_role('button', name='Phone and other devices').click()
         area = self.page.locator('#ob-phone')
         area.get_by_role('button', name='iPhone').click()
         area.locator('#ob-ios-wifi').click()
@@ -2505,19 +2505,19 @@ class Desktop(unittest.TestCase):
         from playwright.sync_api import expect
         self.stub.connected()
         self.home()
-        tile = self.page.get_by_role('button', name='Other devices')
-        expect(tile.get_by_text('Phone, TV, console, router')).to_be_visible()
+        tile = self.page.get_by_role('button', name='Phone and other devices')
+        expect(tile.get_by_text('TV, console, router')).to_be_visible()
         expect(tile.get_by_text('A device asks for access')).to_be_hidden()
         self.lend(asking=[dict(address='192.168.1.23', says=None)])
         expect(tile.get_by_text('A device asks for access')).to_be_visible()
-        expect(tile.get_by_text('Phone, TV, console, router')).to_be_hidden()
+        expect(tile.get_by_text('TV, console, router')).to_be_hidden()
         tile.click()
         expect(self.page.locator('#ob-home-asks')).to_contain_text('Is it yours?')
 
     def test_a_router_gets_a_file_and_three_steps(self):
         from playwright.sync_api import expect
         self.home()
-        self.page.get_by_role('button', name='Other devices').click()
+        self.page.get_by_role('button', name='Phone and other devices').click()
         area = self.page.locator('#ob-phone')
         area.get_by_role('button', name='Router').click()
         area.locator('#ob-router-openclash').click()

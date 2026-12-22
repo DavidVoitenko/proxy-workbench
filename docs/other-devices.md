@@ -2,7 +2,7 @@
 
 [Русский](other-devices.ru.md) · [All documentation](README.md)
 
-Open **Internet → Other devices** on the computer and choose what you want to connect.
+Open **Internet → Phone and other devices** on the computer and choose what you want to connect.
 
 | Device | What to do | Does the computer have to stay on? |
 | --- | --- | --- |

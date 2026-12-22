@@ -15,6 +15,7 @@ import time
 
 from . import i18n
 from .desktop_control import _parse_control_address
+from .geo import country
 from .i18n import tr
 from .tray_texts import words
 
@@ -210,10 +211,16 @@ extension NSCondition {
 
 /// The sign of the app in one colour: a power symbol in a ring. The menu bar tints a template
 /// image for its light and dark looks. The lines are those of packaging/icon/workbench-mono.svg,
-/// in units of 24 with y pointing down.
-func signOfTheApp() -> NSImage {
+/// in units of 24 with y pointing down. Connected is a full disc, a lost connection a ring with a gap:
+/// the bar has one colour, so the shape has to say it.
+func signOfTheApp(_ state: String = "") -> NSImage {
     let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { bounds in
-        let ring = NSBezierPath(ovalIn: NSRect(x: 0.8, y: 0.8, width: 22.4, height: 22.4))
+        let ring = NSBezierPath()
+        if state == "lost" {
+            ring.appendArc(withCenter: NSPoint(x: 12, y: 12), radius: 11.2, startAngle: 80, endAngle: 10, clockwise: false)
+        } else {
+            ring.appendOval(in: NSRect(x: 0.8, y: 0.8, width: 22.4, height: 22.4))
+        }
         ring.lineWidth = 1.6
         let power = NSBezierPath()
         power.appendArc(withCenter: NSPoint(x: 12, y: 12.59), radius: 5.3, startAngle: -42.6, endAngle: 222.6,
@@ -227,6 +234,11 @@ func signOfTheApp() -> NSImage {
         scale.concat()
         NSColor.black.setStroke()
         ring.stroke()
+        if state == "on" {
+            NSColor.black.setFill()
+            ring.fill()
+            NSGraphicsContext.current?.compositingOperation = .destinationOut
+        }
         power.stroke()
         return true
     }
@@ -246,6 +258,7 @@ func signOfTheApp() -> NSImage {
     private var pollTimer: Timer?
     private var stop = false
     private var rendered = ""
+    private var drawn = ""
     private var answers = 0
 
     init(channel: Channel, token: String) {
@@ -367,6 +380,12 @@ func signOfTheApp() -> NSImage {
         if let title = body["badge"] as? String {
             statusItem.button?.title = title
         }
+        let state = body["connection"] as? String ?? ""
+        if state != drawn {
+            drawn = state
+            statusItem.button?.image = signOfTheApp(state)
+            statusItem.button?.toolTip = body["tip"] as? String
+        }
         rebuild((body["menu"] as? [NSDictionary]) ?? [])
         answers += 1
         if answers == 2 { reportReady() }
@@ -390,6 +409,7 @@ func signOfTheApp() -> NSImage {
             if let action = item["action"] as? String, let selector = self.selector(for: action) {
                 entry.action = selector
                 entry.target = self
+                entry.representedObject = action
                 if action == "quit" { entry.keyEquivalent = "q" }
             }
             menu.addItem(entry)
@@ -417,8 +437,13 @@ func signOfTheApp() -> NSImage {
         case "system-proxy-stop": return #selector(stopSystemProxy)
         case "autostart": return #selector(toggleAutostart)
         case "quit": return #selector(quit)
-        default: return nil
+        default: return #selector(press(_:))
         }
+    }
+
+    /// Every other entry sends the name that the application gave it.
+    @objc private func press(_ sender: NSMenuItem) {
+        if let action = sender.representedObject as? String { send(action) }
     }
 
     @objc private func activate() { send("activate") }
@@ -746,8 +771,25 @@ def _open_internet(state, say):
     if state['stopping']:
         return [dict(label=say('internetStopping'), enabled=False)]
     now = dict(connected='internetOn', starting='internetStarting', checking='internetSearching').get(state['phase'], 'internetLost')
-    return [dict(label=say(now), enabled=False),
+    label, more = say(now), []
+    if state.get('moving'):
+        label = say('internetMoving')
+    elif state.get('server'):                   # The way without a server has no country.
+        code = state.get('country')
+        place = country(code)
+        name = (place.name_ru if say.language == 'ru' else place.name_en) if place else code
+        label = say('internetOnIn', country=name) if name else say('internetOnUnknown')
+        if state.get('other'):
+            more = [dict(label=say('internetOther'), action='open-internet-other', enabled=True)]
+    return [dict(label=label, enabled=False), *more,
             dict(label=say('internetDisconnect'), action='open-internet-stop', enabled=True)]
+
+
+def connection_state(state):
+    """What the icon shows: `on`, `off`, `lost`, or None when nobody uses the page "Internet"."""
+    if not state or state['phase'] == 'stopped' and not state['ready']:
+        return None
+    return {'connected': 'on', 'reconnecting': 'lost', 'blocked': 'lost'}.get(state['phase'], 'off')
 
 
 def tray_menu(status):

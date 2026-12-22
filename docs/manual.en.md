@@ -46,6 +46,8 @@ If the executable is missing after installation, run `pipx ensurepath`, then ope
 
 **A new computer, or no longer needed?** One sealed file takes your servers, subscriptions and settings along. Another page puts the computer back as it was, with a tick after each checked step. [Move to another computer or remove the app](uninstall.md).
 
+**Close the page after connecting.** If the connection is lost, the computer shows a message and says whether sites can see your address. [Settings of the Internet connection](internet-connection.md). The same page tells how to [let some programs go online without the VPN](internet-connection.md#let-some-programs-go-online-without-the-vpn), [block ads and trackers](internet-connection.md#block-ads-and-trackers) and [leave out some countries](internet-connection.md#leave-out-some-countries).
+
 **Updates install themselves.** The installed app asks GitHub for a new version once a day, downloads and checks it, and installs it when you quit. **Update now** under **How it works → Updates** does it at once, and your connection comes back. On a Mac you drag the new app to **Applications** yourself. With pip or pipx you see the command. [How updates work and how to turn them off](auto-update.md).
 
 <details markdown="1">
@@ -1261,7 +1263,7 @@ For a Linux server that you reach over SSH, see [a server without a screen](linu
 
 ### How do I connect a TV, a console, several iPhones or a router?
 
-Open **Internet → Other devices** and choose the device. A console takes the address and the port from the page, and you let it in with one press. Each iPhone gets a code of its own. For a router the app saves a ready file with your own server. [Step by step, and what does not work](other-devices.md)
+Open **Internet → Phone and other devices** and choose the device. A console takes the address and the port from the page, and you let it in with one press. Each iPhone gets a code of its own. For a router the app saves a ready file with your own server. [Step by step, and what does not work](other-devices.md)
 
 ### How do I suggest a source?
 

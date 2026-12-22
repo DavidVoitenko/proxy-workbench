@@ -14,7 +14,7 @@ const TOOL_TILES = {
   connect: {
     computer: ['play', 'green', '#ob-connect', 'state'],
     phone: ['phone', 'blue', '#ob-phone > summary'],
-    devices: ['wifi', 'violet', '#gateway-lan-toggle', 'gateway'],
+    devices: ['wifi', 'violet', '#ob-phone-os-tv'],
     program: ['box', 'amber', '#ob-routes [name="ob-reach"][value="apps"]'],
     browser: ['compass', 'blue', '[data-gw-tab="browser"]', 'gateway'],
     sites: ['sliders', 'green', '#ob-routes > summary'],

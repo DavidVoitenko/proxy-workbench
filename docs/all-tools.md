@@ -11,7 +11,7 @@ This page shows what the app can do, sorted by what you want. It is there in the
 3. The tile opens the right place, unfolds it and puts the cursor on the right field or button. It starts nothing by itself.
 4. The bar at the top says what to press. **All tools** in that bar leads back. The Back button of the browser does the same; in a panel it closes the panel first.
 
-If something else is needed first, the tile leads there and says so. Other devices at home, for example, need the gateway to be on, and downloading the list needs at least one checked proxy.
+If something else is needed first, the tile leads there and says so. The settings of a browser, for example, need the gateway to be on, and downloading the list needs at least one checked proxy.
 
 Some tools live in the advanced mode. The tile turns it on only for the visit. When you return, the simple view is back.
 
@@ -28,7 +28,7 @@ A tile appears only when the tool exists on your system:
 - Without the desktop app, for example in Docker, there are no tiles about connecting to the internet.
 - **For games** is shown where the whole computer can go through the connection.
 - **Start with the computer** is shown where the app can turn that on.
-- **Check for leaks** is shown where the panel “Speed and cleanliness” exists. For a port of your own there is the [privacy check](connection-review.md).
+- **Speed and cleanliness** measures the connection, asks the blocklists about its address and looks for leaks. It begins only after a press. For a port of your own there is the [privacy check](connection-review.md).
 
 ## For developers
 

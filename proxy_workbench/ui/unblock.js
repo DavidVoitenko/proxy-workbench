@@ -203,7 +203,7 @@
       'address_lost_after_switch old_address_gone address_attached plan_outdated',
     hours: 'both_hours', limits: 'invalid_settings',
     reload: 'session_required', slow: 'core_timeout', noDialog: 'file_dialog_unavailable',
-    lost: 'job_lost job_missing', cancelled: 'cancelled'
+    lost: 'job_lost job_missing', cancelled: 'cancelled', avoided: 'countries_avoided'
   };
   const errorKeys = new Map(Object.entries(groups).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'err.' + key])));
   // These have a better message elsewhere on the page.
@@ -260,7 +260,9 @@
   const areaErrors = {
     dns: (key, code) => ['err.busy', 'err.systemBusy'].includes(key) ? 'err.dnsOn' :
       ['err.system', 'err.pac', undefined].includes(key) || code === 'storage_error' ? 'err.dnsSystem' : '',
-    'entry-help': key => key === 'err.badAnswer' ? 'err.notTask' : ''
+    'entry-help': key => key === 'err.badAnswer' ? 'err.notTask' : '',
+    programs: (key, code) => ({invalid_app: 'programs.wrong', too_many_entries: 'programs.tooMany'}[code] || ''),
+    ads: () => adsAsked ? 'ads.failed' : ''
   };
   function report(area, error) {
     const code = error?.code;
@@ -284,6 +286,7 @@
       'err.noKeys': [['addKey', openAdd], ['free.title', () => openSection('free')]],
       'err.noneWork': [...(view && 'auto' in view ? [[withSize('auto.run'), openAuto]] : []), ['why.title', () => openSection('why')]],
       'err.nothingWorked': [['addKey', openAdd]], 'err.entryNeeded': [['entry.title', () => openSection('entry')]],
+      'err.avoided': [['avoid.change', () => openSection('avoid')]],
       'err.consent': [['pub.title', () => openSection('free', 'public-agree')]]
     }[key] || [];
     notice(area, {key, tone: 'bad', code: [code, error.reason].filter(Boolean).join(' · '), buttons});
@@ -3320,6 +3323,7 @@
     const previous = sheet, switched = inWays !== ways;
     if (previous && previous !== id && previous !== 'connection') el(previous).open = false;
     if (previous === 'phone' && previous !== id) leavePhone();
+    if (previous === 'avoid' && previous !== id) leaveAvoid();
     if (previous === 'handoff' && previous !== id) forgetHandoff();
     inWays = ways;
     sheet = id;
@@ -3350,6 +3354,7 @@
       if (previous && returnTo?.isConnected && returnTo.checkVisibility()) returnTo.focus({preventScroll: true});
       else if (switched || previous) (ways ? el('ways-title') : el('connect')).focus({preventScroll: true});
     }
+    if (id === 'avoid') renderAvoid();
     placeMainMessage();
     if (id === 'why' && !focus) el('host').focus({preventScroll: true});
     syncLens();
@@ -3601,6 +3606,8 @@
 
   /** The network itself is in the way, and what to do about it is known. */
   const networkWants = () => auto().code === 'nothing_worked' && {sign_in_first: 'home.signIn', names_only: 'home.namesOnly'}[session().reason] || '';
+  /** Servers were not even tried, because the person leaves out their countries. */
+  const leftOut = () => auto().code === 'nothing_worked' && session().reason === 'countries_avoided';
 
   function updateHome(phase, title, busy, on, stranger, current, nowText, full) {
     const offline = isOfflineNow() || (!on && auto().code === 'nothing_worked' && session().reason === 'offline');
@@ -3644,6 +3651,7 @@
     else if (on && title === 'connected' && session().mode !== 'except' && !fewProxies() && !session().code) text = '';
     else if (on) text = full;
     else text = label('home.helloHint');
+    if (pictured && leftOut() && !strangersOff()) text = label('home.troubleAvoided');
     write(el('note'), text);
     page.toggleAttribute('data-ob-told', pictured && Boolean(text));
     placeMainMessage();
@@ -3690,6 +3698,9 @@
     el('tile-ai').hidden = !swap;
     el('home-ai').hidden = swap || !sheets.has('ai');
     write(el('country-title'), label(on && current ? 'home.changeCountry' : 'home.country'));
+
+    el('help-avoid').hidden = limitedHere || !leftOut();
+    if (leftOut()) el('help-network').hidden = true;        // The list of the person comes first.
 
     if (connTimer) {
       const since = Number(session().since) || 0;
@@ -3976,6 +3987,7 @@
     if (typeof saved.device === 'boolean') result.device = saved.device;
     if (typeof saved.hide_address === 'boolean') result.hide_address = saved.hide_address;
     if (typeof saved.country === 'string') result.country = saved.country;
+    if (typeof saved.tell_lost === 'boolean') result.tell_lost = saved.tell_lost;
     if (result.chain.length < 2 || result.chain.some(id => !nodes().some(item => item.id === id))) result.chain = [];
     return result;
   }
@@ -4819,6 +4831,7 @@
     }
     el('chain').hidden = nodes().length < 2;
     el('hide-box').hidden = !('hide_address' in saved);
+    el('tell-box').hidden = !('tell_lost' in saved);
     el('reach-device').hidden = !('device' in saved) || view?.capabilities?.device === false;
     el('reach-best').hidden = view?.capabilities?.device !== true;
     // The way without a password is on, and this computer can do more.
@@ -4829,6 +4842,7 @@
     el('direct').value = saved.direct_domains.join('\n');
     el('routes-form').elements['ob-reach'].value = saved.device ? 'device' : saved.system_proxy ? 'system' : 'apps';
     el('kill').checked = saved.kill_switch;
+    el('tell').checked = saved.tell_lost === true;
     el('strangers').checked = saved.allow_public;
     el('hide').checked = saved.hide_address === true;
     el('use-desync').checked = saved.use_desync;
@@ -4857,12 +4871,107 @@
     return work('routes', async () => {
       const reach = el('routes-form').elements['ob-reach'].value;
       await apply({mode: mode(), ...sites, system_proxy: reach !== 'apps', ...('device' in options() && {device: reach === 'device'}), kill_switch: el('kill').checked, allow_public: el('strangers').checked,
-        ...('hide_address' in options() && {hide_address: el('hide').checked}),
+        ...('hide_address' in options() && {hide_address: el('hide').checked}), ...('tell_lost' in options() && {tell_lost: el('tell').checked}),
         use_desync: el('use-desync').checked, strategy: el('strategy').value,
         chain: pair[0] && pair[1] && pair[0] !== pair[1] ? pair : []});
       routesDirty = false;
       notice('routes', {key: 'saved', tone: 'good'});
     });
+  }
+
+  // ---- What does not follow the connection: some programs, and ads ----------------
+
+  const rules = () => view?.saved?.rules;
+  const waits = {system: 'programs.system', hide: 'programs.hide', chain: 'programs.chain', shield: 'programs.shield'};
+  function renderRules() {
+    const now = rules(), listed = list(now?.programs), why = waits[now?.waits];
+    el('programs').hidden = el('ads').hidden = !now;
+    if (!now) return;
+    el('programs-more').hidden = !listed.length || Boolean(why);
+    el('programs-add').hidden = now.waits === 'system';
+    el('programs-wait').hidden = !why || !listed.length && now.waits !== 'system';
+    el('programs-hint').hidden = !el('programs-wait').hidden;     // They do not go directly while the list waits.
+    write(el('programs-wait'), why ? label(why) : '');
+    const busy = loadingAds(), on = working.has('ads') ? adsAsked : busy || view.options?.block_ads === true;
+    for (const item of [el('ads'), el('ads-switch')]) item.setAttribute('aria-checked', String(on));
+    el('ads').setAttribute('aria-busy', String(busy));
+    write(el('ads-hint'), label(busy && on ? 'ads.loading' : 'ads.hint'));
+    const signature = JSON.stringify([lang, listed]), box = el('programs-list');
+    if (box.dataset.signature === signature) return;
+    box.dataset.signature = signature;
+    box.hidden = !listed.length;
+    box.replaceChildren(...listed.map(item => {
+      const row = node('li'), name = node('b', '', item.name), path = node('small', '', item.path);
+      const remove = button('programs.remove', () => savePrograms(listed.filter(other => other !== item)), 'button light compact');
+      name.dir = 'auto';
+      path.dir = 'ltr';
+      remove.setAttribute('aria-label', label('programs.removeOne', {name: quoted(item.name)}));
+      if (!item.found) name.append(badge('warn', label('programs.gone')));
+      row.append(name, remove, path);
+      return row;
+    }));
+  }
+  const savePrograms = rows => work('programs', async () => {
+    await act('save_options', {direct_apps: rows.map(item => item.path)});
+    notice('programs', {key: 'saved', tone: 'good'});
+  });
+  const addProgram = () => work('programs', async () => {
+    const {path} = await task('programs.choose', {program: 'direct'});
+    if (!path) return;
+    await act('save_options', {direct_apps: [...list(rules()?.programs).map(item => item.path), path]});
+    notice('programs', {key: 'saved', tone: 'good'});
+  });
+  let adsAsked = false;
+  // A page that was opened again finds the download of the last one still running.
+  const loadingAds = () => working.has('ads') || jobs().some(job => job.action === 'ads.block' && job.state === 'running');
+  function switchAds() {
+    if (loadingAds()) return;
+    adsAsked = view?.options?.block_ads !== true;
+    return work('ads', () => task('ads.block', {enabled: adsAsked}));
+  }
+
+  // ---- Countries that the automatic choice leaves out ------------------------------
+
+  let avoiding = null;                    // What is marked in the open window. It is saved on the way out.
+  const avoided = () => list(view?.options?.avoid_countries);
+  function renderAvoid() {
+    el('avoid').hidden = el('avoid-open').hidden = !(view?.options && 'avoid_countries' in view.options);
+    el('avoid-count').hidden = !avoided().length;
+    write(el('avoid-count'), String(avoided().length));
+    if (sheet !== 'avoid') return;
+    avoiding ??= new Set(avoided());
+    const typed = el('avoid-find').value.trim().toLocaleLowerCase(lang), box = el('avoid-list');
+    const signature = JSON.stringify([lang, typed, [...avoiding]]);
+    if (box.dataset.signature === signature) return;
+    box.dataset.signature = signature;
+    const codes = [...new Set([...COUNTRIES_LIST.map(item => item.code), ...list(places?.countries).map(item => item.country), ...avoiding])];
+    const rows = codes.map(code => ({code, title: countryName(code)})).filter(item => !typed || item.title.toLocaleLowerCase(lang).includes(typed));
+    // The marked ones of the last time stand on top. A row must not jump away under the finger.
+    rows.sort((a, b) => avoided().includes(b.code) - avoided().includes(a.code) || a.title.localeCompare(b.title, lang));
+    const focused = document.activeElement?.closest('#ob-avoid-list button')?.dataset.code;
+    box.replaceChildren(...rows.map(({code, title}) => {
+      const row = node('button', 'ob-line'), flag = node('span', 'ob-flag'), text = node('span', 'ob-line-text');
+      row.type = 'button';
+      row.dataset.code = code;
+      putFlag(flag, code);
+      text.append(node('b', '', title));
+      row.append(flag, text, ...(avoiding.has(code) ? [node('i', 'ob-check')] : []));
+      row.setAttribute('aria-pressed', String(avoiding.has(code)));
+      row.addEventListener('click', () => {
+        if (!avoiding.delete(code)) avoiding.add(code);
+        renderAvoid();
+      });
+      return row;
+    }));
+    if (focused) [...box.children].find(row => row.dataset.code === focused)?.focus({preventScroll: true});
+    el('avoid-none').hidden = rows.length > 0;
+  }
+  function leaveAvoid() {
+    const now = [...avoiding || []].sort();
+    const same = !avoiding || JSON.stringify(now) === JSON.stringify([...avoided()].sort());
+    avoiding = null;
+    el('avoid-find').value = '';
+    if (!same) work('countries', () => act('save_options', {avoid_countries: now}));
   }
 
   // ---- My keys ----------------------------------------------------------------
@@ -6744,6 +6853,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderHero();
     renderJobs();
     renderRoutes();
+    renderRules();
+    renderAvoid();
     renderKeys();
     renderTools();
     renderPrograms();
@@ -6899,6 +7010,10 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('lost-add', openAdd);
   click('lost-why', () => openSection('why', 'host'));
   submit('routes-form', saveRoutes);
+  click('programs-add', addProgram);
+  click('ads', switchAds);
+  click('avoid-done', () => history.state?.obParent ? history.back() : closePanel());
+  el('avoid-find').addEventListener('input', renderAvoid);
   el('routes-form').addEventListener('input', () => {
     routesDirty = true;
     notice('routes');

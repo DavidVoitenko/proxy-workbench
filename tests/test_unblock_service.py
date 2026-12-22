@@ -9,6 +9,7 @@ from __future__ import annotations
 import ast
 import asyncio
 import base64
+from dataclasses import replace
 import functools
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import importlib
@@ -100,6 +101,11 @@ class Session:
         self.nodes, self.options = tuple(nodes), options
         self.log.append('reload')
         self.settle()
+        return self.state()
+
+    def change(self, **options):
+        self.options = replace(self.options, **options)
+        self.log.append('change')
         return self.state()
 
     def select(self, ident):

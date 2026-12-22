@@ -11,7 +11,7 @@ from tests.web_support import ROOT, folded, node_ok
 SOURCE = (ROOT / 'frontend' / 'app' / 'all-tools.js').read_text(encoding='utf-8')
 STATE = re.compile(r'/api/state(?:/stream)?(?:\?.*)?$')
 # These depend on the system, on the running service or on a panel that is not in every build.
-MAY_BE_MISSING = {'leaks', 'autostart', 'api', 'torrents', 'move', 'undo'}
+MAY_BE_MISSING = {'autostart', 'api', 'torrents', 'move', 'undo'}
 LANDED = """() => {
     const node = document.activeElement, box = node.getBoundingClientRect(), bar = document.getElementById('tool-return');
     const over = document.elementFromPoint(box.left + box.width / 2, Math.min(box.top + Math.min(box.height / 2, 40), innerHeight - 100));
@@ -114,7 +114,7 @@ class Tools(unittest.TestCase):
         self.page.locator('#tool-finder-query').fill('playstation')
         expect(self.page.locator('#tool-finder-results button')).to_have_count(1)
         self.page.locator('#tool-finder-query').press('Enter')
-        expect(self.page.locator('#tool-return')).to_contain_text('Other devices at home')
+        expect(self.page.locator('#tool-return')).to_contain_text('Connect a TV or a console')
 
     def test_everyday_words_find_the_tool(self):
         self.tools()
@@ -177,30 +177,26 @@ class Tools(unittest.TestCase):
         self.page.route(STATE, lambda route: route.fulfill(json=answer) if 'stream' not in route.request.url else route.abort())
         answer['gateway'] = None
         self.tools()
-        self.tile('devices').click()
+        self.tile('browser').click()
         expect(self.page.locator('#shell-gateway-switch-row .pw-switch')).to_be_focused()
         expect(self.page.locator('#tool-return-hint')).to_contain_text('First turn on the gateway')
         answer['gateway'] = dict(address='127.0.0.1:8899', listen_host='127.0.0.1', proxies=1, available=1, active=0, connections=0,
                                  lan=False, binding={}, username=None, password=None)
-        expect(self.page.locator('#gateway-lan-toggle')).to_be_focused()
-        expect(self.page.locator('#tool-return-hint')).to_contain_text('Press')
         # The tab with the browsers is open already.
-        self.page.locator('#tool-return-back').click()
-        self.tile('browser').click()
         expect(self.page.locator('[data-gw-tab=browser]')).to_be_focused()
         expect(self.page.locator('#tool-return-hint')).to_have_text('What to enter in its proxy settings')
 
     def test_a_panel_can_take_a_tile_over(self):
         from playwright.sync_api import expect
         self.tools()
-        self.page.evaluate("""() => { const own = document.createElement('button'); own.id = 'own-leaks'; own.textContent = 'Look'; own.dataset.toolFor = 'leaks';
+        self.page.evaluate("""() => { const own = document.createElement('button'); own.id = 'own-leaks'; own.textContent = 'Look'; own.dataset.toolFor = 'check';
             document.querySelector('#shell-sources').append(own); drawTools(); }""")
-        self.tile('leaks').click()
+        self.tile('check').click()
         expect(self.page.locator('#own-leaks')).to_be_focused()
         # It does not need the gateway either, which the old place asked for first.
         self.page.locator('#tool-return-back').click()
-        self.page.evaluate("document.getElementById('own-leaks').dataset.toolFor = 'devices'")
-        self.tile('devices').click()
+        self.page.evaluate("document.getElementById('own-leaks').dataset.toolFor = 'browser'")
+        self.tile('browser').click()
         expect(self.page.locator('#own-leaks')).to_be_focused()
         expect(self.page.locator('#tool-return-hint')).to_have_text('Press “Look”')
 

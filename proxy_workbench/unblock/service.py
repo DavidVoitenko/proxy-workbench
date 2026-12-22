@@ -27,12 +27,14 @@ from types import SimpleNamespace
 from urllib.parse import urlsplit
 import weakref
 
-from .. import pace
+from .. import i18n, pace
 from .model import UnblockError
 from .portmap import load_private, save_private
 from .service_connection import OPTIONS, Connection, broken_promise
-from .service_jobs import Confirmations, Jobs, Loop, blocking, code_of, failure, report
+from .service_jobs import ACTIONS, Confirmations, Jobs, Loop, blocking, code_of, failure, report
 from .service_many import Many
+from .service_notices import Notices
+from . import service_rules
 
 
 _TOOLS = dict(desync=dict(running=False, port=None, strategy=None), telegram=dict(running=False, port=None),
@@ -134,6 +136,8 @@ class Service:
         self._events, self._store, self._friend, self._bridge = deque(maxlen=100), None, None, None
         self._list, self._core, self._tor, self._network = (None, ()), (None, None), (0.0, False), (float('-inf'), '')
         self._giving = asyncio.Lock()
+        self.notices, self.names, self.exit = Notices(self), service_rules.Names(self.folder), service_rules.Exit()
+        self.language = lambda: i18n.LANG   # The desktop application knows which one the page speaks.
 
     # Life
 
@@ -353,6 +357,7 @@ class Service:
         name = payload.get('action') if type(payload) is dict else None
         try:
             action, fields = actions.read(payload)
+            self.notices.asked(name)
             if not action.local:
                 try:
                     self.open()
@@ -728,6 +733,8 @@ class Service:
                 self._yield()
                 self.sites.tick()
                 self.auto.tick()
+                await self.notices.tick()
+                await service_rules.follow(self)
                 await self.proxies.tick()
                 await self.many.tick()
                 if time.monotonic() >= due:
@@ -737,7 +744,7 @@ class Service:
                 report(exc, 'watch')
             with self._life:
                 if (not self.tools and self.connection.session is None and not self.connection.starting
-                        and not self.auto.active and not self.auto.hoping):
+                        and not self.auto.active and not self.auto.hoping and not self.notices.pending):
                     self._watching = False
                     pace.CURRENT.quiet_here = False
                     return
@@ -774,6 +781,11 @@ class Service:
         if 'country' in changes:
             from .service_countries import clean
             changes = dict(changes, country=clean(changes['country']))
+        if 'direct_apps' in changes:
+            changes = dict(changes, direct_apps=service_rules.clean_programs(changes['direct_apps']))
+        if 'avoid_countries' in changes:
+            changes = dict(changes, avoid_countries=service_rules.clean_countries(changes['avoid_countries']))
+        changes = service_rules.one_wish(self.options(), changes)
         self.connection.options({**self.options(), **changes})      # Refuses what the core would refuse later.
         self.private.set(options={**self.private.get('options', {}), **changes})
 
@@ -865,7 +877,7 @@ class Service:
                     without_server=self.private.get('without_server'),
                     auto=self.auto.view(), reserve=self.reserve.view(), many=self.many.view(),
                     saved=dict(address_link=self.private.get('mobile') is not None, cloud=self.cloud_keys(),
-                               programs=_kept(self.private.get('programs', {}))),
+                               programs=_kept(self.private.get('programs', {})), rules=service_rules.view(self)),
                     # The start does it alone in a few seconds. Until then there is nothing to report or to press.
                     recovery=not self.restoring and bool(self.marks.get('system_proxy')) and self.connection.unsettled(),
                     restoring=self.restoring,
@@ -915,11 +927,12 @@ class Panel:
     """The service of one desktop application, reachable only through its own page."""
 
     def __init__(self, host):
-        self.host, self.closed = host, False
+        self.host, self.closed, self.moving = host, False, False
         data = getattr(host.app, 'data', None)
         self.service = Service(data, control=True) if data is not None else None
         if self.service is not None:
             self.service.application = host.app
+            self.service.language = lambda: getattr(host, 'language', None) or i18n.LANG
         if self.service is not None and self.service.waiting():
             threading.Thread(target=self._recover, name='unblock-recover', daemon=True).start()
 
@@ -932,8 +945,26 @@ class Panel:
         if self.service is None or self.closed:
             return None
         service, view = self.service, self.service.connection.view()
+        server = view['phase'] == 'connected' and view['way'] in ('key', 'public', 'chain')
         return dict(phase=view['phase'], stopping=view['stopping'], failed=view['code'] is not None, ready=bool(
-            service.options()['auto'] or service.usable(True) or service.private.get('without_server')))
+            service.options()['auto'] or service.usable(True) or service.private.get('without_server')),
+            server=server, country=self._seen(view['current']) if server else None, moving=self.moving,
+            other=server and view['way'] != 'chain' and 'countries.other' in ACTIONS and service.connection.steady())
+
+    def _seen(self, current):
+        """The country that a check through this server has seen, or None. What its owner says is no answer."""
+        auto = self.service.auto
+        if current is None:
+            return None
+        return (auto._country if auto._exit[0] == current['id'] else None) or self.service.private.get('seen', {}).get(current['id'])
+
+    def other(self):
+        """Go on through another server. The page does the same with its own button."""
+        self.moving = True
+        try:
+            return self.service.act(dict(action='countries.other'))
+        finally:
+            self.moving = False
 
     def switch(self, on):
         """Connect as the last time, or stop. Returns the reply of the service."""

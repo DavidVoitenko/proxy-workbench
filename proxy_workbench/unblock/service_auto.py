@@ -33,6 +33,7 @@ from .model import UnblockError
 from .service_connection import REACHED, broken_promise
 from .service_countries import clean, of, only as in_country
 from .service_jobs import Reported, blocking, code_of, job, report
+from .service_rules import allowed, avoided, left_out
 from .service_steps import BUDGET, Steps, _Limited, _Skip, _surely
 from .service_tools import agreed, given
 
@@ -399,6 +400,8 @@ class Auto(Steps):
             await blocking(self._tell_country)
             if not climb.cancelled() and not signing:
                 code, reason = code_of(climb.exception(), 'auto') if climb.exception() else climb.result()
+                if code == 'nothing_worked' and reason is None and left_out(self._service, self._consent):
+                    reason = 'countries_avoided'
             if code is not None and not had:
                 await connection.stop()         # Nothing of a failed attempt stays on.
             if not self._changed or signing:
@@ -615,7 +618,8 @@ class Auto(Steps):
 
     def _usable(self, public, **options):
         """The servers of the country that this search looks for, saved or not."""
-        return self._service.usable(public, country=self._settings and self._settings['country'], **options)
+        return allowed(self._service, self._service.usable(
+            public, country=self._settings and self._settings['country'], **options), self._settings)
 
     def _keys(self):
         return list(self._usable(False, only='keys'))
@@ -731,7 +735,9 @@ class Auto(Steps):
         if switched and settings['chain'] and any(
                 (await self._service.sites.live(self._service.sites.ours(settings), connection.session.port)).values()):
             raise UnblockError('sites_not_open')    # Two servers can only be tried together. A start does it itself.
-        if settings['hide_address'] and await self._measure() is False:
+        away = way != 'without_server' and self._service.options()['avoid_countries']
+        hidden = await self._measure() if settings['hide_address'] or away else None
+        if settings['hide_address'] and hidden is False:
             ident = self._exit[0]               # It works, but not for what the person has asked for.
             await (connection.without(ident, before, nodes) if switched else connection.stop())
             raise UnblockError('address_visible', ident)
@@ -781,10 +787,16 @@ class Auto(Steps):
                     await blocking(self._service.private.merge, 'seen', **{ident: self._country})
         return self._exit[1]
 
+    async def place(self, ident):
+        """The country where sites see this server, asked now. None when it is not clear or another one runs."""
+        await self._measure()
+        return self._country if self._exit[0] == ident else None
+
     def _elsewhere(self):
         """Whether the sites see the present server in another country than the chosen one."""
         wanted = self._settings['country']
-        return bool(self._exit[0] is not None and wanted and self._country not in (None, wanted))
+        return self._exit[0] is not None and (bool(wanted) and self._country not in (None, wanted)
+                                              or avoided(self._service, self._exit[0], self._country, self._settings))
 
     def hidden(self, ident):
         """What was measured for this node, or None."""

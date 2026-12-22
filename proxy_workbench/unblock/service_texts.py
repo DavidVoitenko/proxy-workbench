@@ -105,6 +105,8 @@ TEXT = {
                         'A key in the command is visible to other programs. Paste it after the start or pipe it in.'),
     'entry_needed': ('Здесь открываются только разрешённые сайты, и ни один сервер из резерва не прошёл. Нужен вход: unblock relay',
                      'Only approved sites open here, and no server of the reserve got through. An entry is needed: unblock relay'),
+    'countries_avoided': ('Вне стран, которые вы исключили, рабочий сервер не нашёлся. Измените список этих стран.',
+                          'No working server was found outside the countries you chose to avoid. Change that list.'),
     'nothing_worked': ('Ни один способ не сработал.', 'No way worked.'),
     'address_visible': ('сайты видели бы ваш адрес', 'sites would see your address'),
     'already_open': ('сайты открываются и так', 'the sites open as they are'), 'not_needed': ('здесь не нужно', 'not needed here'),

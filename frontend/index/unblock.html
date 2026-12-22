@@ -67,6 +67,7 @@
             <div class="ob-helps" id="ob-helps" hidden>
               <div class="ob-lines" id="ob-help-countries"></div>
               <button type="button" class="ob-glass ob-place" id="ob-help-fastest"><span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.8 22 19 10h-6.6z"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.help.fastest">Take the fastest country</b></span></button>
+              <button type="button" class="ob-glass ob-place" id="ob-help-avoid" data-ob-open="avoid" hidden><span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c3 3 3 16 0 19M12 2.5c-3 3-3 16 0 19"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.avoid.change">Change countries</b></span></button>
               <div class="ob-glass ob-place" id="ob-help-network"><span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5a14 14 0 0 1 19 0M6 13a9 9 0 0 1 12 0m-8.6 3.4a4 4 0 0 1 5.2 0"/><circle cx="12" cy="19.6" r=".7"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.help.network">Switch to another network</b><small data-i18n="workspace.unblock.help.networkHow">Turn on the hotspot of your phone, choose it in the Wi‑Fi list of this computer and try again.</small></span></div>
               <button type="button" class="ob-glass ob-place" id="ob-help-few" data-ob-open="entry"><span class="ob-chip ob-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h9"/><path d="m16 17.4 1.8 1.8 3.4-3.6"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.help.list">Only a few sites open here</b></span></button>
               <button type="button" class="ob-glass ob-place" id="ob-help-own" data-ob-open="more-keys"><span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3.2-3.2a4 4 0 0 0-5.7-5.7L12 6.3M14 10a4 4 0 0 0-5.7 0l-3.2 3.2a4 4 0 0 0 5.7 5.7l1.2-1.2"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.own.link">I have my own proxy</b></span></button>
@@ -179,7 +180,13 @@
               <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="1.5" width="13" height="21" rx="2.5"/><path d="M10 19.2h4"/></svg></span>
               <span data-i18n="workspace.unblock.devices.ways">Connect a phone, a TV, a console or a router</span>
             </button>
+            <button type="button" id="ob-ads" role="switch" aria-checked="false" aria-labelledby="ob-ads-label" aria-describedby="ob-ads-hint" hidden>
+              <span class="ob-chip ob-rose"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.8 5.8 18.2 18.2"/></svg></span>
+              <span class="ob-ads-text"><b id="ob-ads-label" data-i18n="workspace.unblock.ads.title">Block ads and trackers</b><small id="ob-ads-hint" data-i18n="workspace.unblock.ads.hint">Works while you are connected. Ads inside videos may stay.</small></span>
+              <i class="pw-switch" id="ob-ads-switch" aria-hidden="true"><span class="pw-switch-thumb"></span></i>
+            </button>
           </div>
+          <div id="ob-ads-message" role="status"></div>
         </div>
         <div class="ob-ways-group">
           <h3 data-i18n="workspace.unblock.ways.g.help">If sites do not open</h3>
@@ -290,6 +297,18 @@
         <div id="ob-countries-message" role="status"></div>
         <p class="hint" id="ob-country-hint" role="status"></p>
         <div id="ob-country-lists"></div>
+        <button type="button" class="ob-row" id="ob-avoid-open" data-ob-open="avoid" hidden><span data-i18n="workspace.unblock.avoid.title">Don’t connect through…</span><span class="badge subtle" id="ob-avoid-count" hidden></span></button>
+      </details>
+
+      <details class="card ob-group" id="ob-avoid" hidden>
+        <summary><span><b data-i18n="workspace.unblock.avoid.title">Don’t connect through…</b></span></summary>
+        <p class="ob-lead" data-i18n="workspace.unblock.avoid.lead">The automatic choice will skip servers in these countries.</p>
+        <label class="ob-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m15.8 15.8 5 5"/></svg><span class="ob-sr" data-i18n="workspace.unblock.countries.find">Find a country</span><input id="ob-avoid-find" type="search" maxlength="60" spellcheck="false" autocomplete="off" data-i18n-placeholder="workspace.unblock.countries.find" placeholder="Find a country"></label>
+        <div id="ob-avoid-list" class="ob-lines" role="group"></div>
+        <p class="hint" id="ob-avoid-none" hidden data-i18n="workspace.unblock.countries.none">Nothing found by this name.</p>
+        <p class="hint" data-i18n="workspace.unblock.avoid.hint">If the country becomes known only after connecting, the app switches at once.</p>
+        <div class="ob-foot"><button type="button" class="ob-go" id="ob-avoid-done" data-i18n="workspace.unblock.avoid.done">Done</button></div>
+        <div id="ob-avoid-message" role="status"></div>
       </details>
 
       <details class="card ob-group" id="ob-check" hidden>
@@ -621,6 +640,15 @@
               <label for="ob-direct" data-i18n="workspace.unblock.routes.listExcept">Sites to open directly, one per line</label>
               <textarea id="ob-direct" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="example.org"></textarea>
             </div>
+            <fieldset class="ob-choices" id="ob-programs" hidden>
+              <legend data-i18n="workspace.unblock.programs.title">Programs without the VPN</legend>
+              <p class="hint" id="ob-programs-hint" data-i18n="workspace.unblock.programs.hint">They go online directly, and sites see your address.</p>
+              <ul id="ob-programs-list" class="ob-programs" hidden></ul>
+              <p class="hint" id="ob-programs-more" hidden data-i18n="workspace.unblock.programs.more">If a program starts another one, such as a game, add that one too.</p>
+              <p class="ob-programs-wait" id="ob-programs-wait" hidden></p>
+              <div class="ob-actions"><button type="button" class="button light" id="ob-programs-add" data-i18n="workspace.unblock.programs.add">Choose a program</button></div>
+              <div id="ob-programs-message" role="status"></div>
+            </fieldset>
             <fieldset class="ob-choices">
               <legend data-i18n="workspace.unblock.reach.title">Where the connection applies</legend>
               <label><input type="radio" name="ob-reach" value="system" checked><span><b data-i18n="workspace.unblock.reach.system">Browser and most programs</b><small data-i18n="workspace.unblock.reach.systemHint">No password. A few programs do not follow this setting.</small></span></label>
@@ -629,6 +657,7 @@
             </fieldset>
             <div class="ob-choices">
               <label><input type="checkbox" id="ob-kill"><span><b data-i18n="workspace.unblock.routes.kill">Stay offline if the connection drops</b><small data-i18n="workspace.unblock.routes.killHint">So that sites never open without protection by accident.</small></span></label>
+              <label id="ob-tell-box" hidden><input type="checkbox" id="ob-tell"><span><b data-i18n="workspace.unblock.routes.tell">Tell me if the connection is lost</b><small data-i18n="workspace.unblock.routes.tellHint">A message on the screen, also when this page is closed.</small></span></label>
               <label><input type="checkbox" id="ob-strangers"><span><b data-i18n="workspace.unblock.auto.agree">Also use servers and proxies of strangers</b><small data-i18n="workspace.unblock.auto.riskShort">Their owners see which sites you open. Do not enter passwords or open your bank through them.</small></span></label>
               <label id="ob-hide-box" hidden><input type="checkbox" id="ob-hide"><span><b data-i18n="workspace.unblock.auto.hideAlways">Always hide my address</b><small data-i18n="workspace.unblock.auto.hideAlwaysHint">Slower and needs a server: the ways without one are not used.</small></span></label>
             </div>

@@ -22,6 +22,7 @@ from . import (service_auto, service_check, service_countries, service_devices, 
 from .model import MAX_NAME, UnblockError
 from .service_jobs import action, answer, blocking, job
 from .service_connection import KEPT, WITHOUT_SERVER
+from .service_rules import clean_programs
 from .service_tools import Tool, agreed, given, stopper
 
 
@@ -188,7 +189,8 @@ async def test(service, job, ids):
 _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), direct_domains=(list, None),
                  chain=(list, None), system_proxy=(bool, None), kill_switch=(bool, None), allow_public=(bool, None),
                  use_desync=(bool, None), must_open=(list, None), device=(bool, None), auto=(bool, None),
-                 hide_address=(bool, None), country=(str, None))
+                 hide_address=(bool, None), country=(str, None), tell_lost=(bool, None),
+                 direct_apps=(list, None), avoid_countries=(list, None))
 
 
 @action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), answer_ports=(list, None),
@@ -214,6 +216,8 @@ def start(service, remember, without_server, only, answer_ports, listen, **chang
         changes['must_open'] = service.sites.clean(changes['must_open'])
     if 'country' in changes:
         changes['country'] = service_countries.clean(changes['country'])
+    if 'direct_apps' in changes:
+        changes['direct_apps'] = clean_programs(changes['direct_apps'])
     if only not in (None, 'found', 'own'):
         raise UnblockError('invalid_request')
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
@@ -246,6 +250,8 @@ def save_options(service, **changes):
     names = now if auto.hoping else (*KEPT, 'allow_public') if auto.running else KEPT
     if wishes := {name: now[name] for name in names if now[name] != before[name]}:
         service.loop.submit(service.auto.change(**wishes))
+    if now['avoid_countries'] != before['avoid_countries']:
+        service.connection.look_again()         # Away from there, or back when nothing else has worked.
 
 
 @action('ai.services')
