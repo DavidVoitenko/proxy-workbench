@@ -2,35 +2,38 @@
 layout: guide
 lang: fr
 title: "Trouver des proxys gratuits qui fonctionnent"
-description: "Récupérez des proxys gratuits dans des listes publiques et gardez seulement ceux qui ouvrent le site dont vous avez besoin."
+description: "Récupérez des proxys gratuits dans des listes publiques et gardez ceux qui ouvrent le site voulu."
 entrance: proxies
-order: 12
+order: 20
 ---
 
 # Trouver des proxys gratuits qui fonctionnent
 
 [English](find-free-proxies.md)
 
-> **Des sites ordinaires ne s’ouvrent pas ?** Cette page n’est pas pour vous : allez à [Un site ou une messagerie ne s’ouvre pas](site-does-not-open.fr.md). Les proxys gratuits sont lents, cessent vite de fonctionner et appartiennent à des inconnus. Quand vous passez par eux, ne tapez jamais de mot de passe et n’allez jamais sur le site de votre banque.
+Un proxy est l’ordinateur de quelqu’un d’autre qui transmet vos demandes. Le site voit son adresse à la place de la vôtre. Les listes publiques contiennent des milliers de proxys gratuits, mais la plupart ne fonctionnent plus. L’application les teste jusqu’à en trouver assez qui fonctionnent.
 
-Un proxy est un ordinateur qui appartient à quelqu’un d’autre et qui transmet vos demandes. Le site voit alors son adresse au lieu de la vôtre. On s’en sert pour tester un site depuis d’autres pays ou pour récupérer des données publiques. Les listes publiques contiennent des milliers de proxys gratuits, et la plupart ne fonctionnent plus. L’application les teste jusqu’à en trouver assez qui fonctionnent.
+> **Vous voulez seulement ouvrir des sites bloqués ?** [Cliquez plutôt sur un seul bouton](connect.fr.md) : c’est plus simple et plus rapide.
 
-**Le bouton qu’il vous faut : Trouver et vérifier**
+**Le bouton qu’il vous faut : Trouver et vérifier**
 
 ## Que faire
 
-1. Ouvrez Proxy Workbench et choisissez **Recherche** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../download-warnings.md#if-your-system-warns-about-a-download) (en anglais).
-2. Cliquez sur **Démarrage rapide** en haut de la page, si cette partie n’est pas encore ouverte.
-3. Dans **Quel usage du proxy ?**, choisissez votre objectif. Pour votre propre site, choisissez **Mon site web** et tapez son adresse. Ne vérifiez que des sites que vous avez le droit de vérifier.
-4. Cliquez sur **Trouver et vérifier**. La ligne en dessous compte les proxys : **Trouvés 7 / 20**. La recherche dure trois minutes au maximum.
-5. Cliquez sur **Copier**. Les adresses qui fonctionnent sont maintenant dans le presse-papiers, une par ligne.
-6. Collez une adresse dans les réglages de proxy de votre programme. Ou laissez l’application en changer pour vous : [Une seule adresse pour mon programme](one-address.fr.md).
+1. Ouvrez Proxy Workbench et choisissez **Recherche** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download).
+2. En haut de la page, cliquez sur **Démarrage rapide**, si la rubrique n’est pas déjà ouverte.
+3. Dans **De quoi avez-vous besoin ?**, choisissez un objectif. Pour votre propre site, choisissez **Mon site web** et saisissez son adresse. Ne vérifiez que les sites que vous avez le droit de tester.
+4. Cliquez sur **Trouver et vérifier**. Le compteur indique le résultat, par exemple **Trouvés 7 / 20**. La recherche prend jusqu’à trois minutes.
+5. Cliquez sur **Copier**. Les adresses qui fonctionnent sont dans le presse-papiers, une par ligne.
+6. Saisissez une adresse dans les réglages de proxy de votre programme. Vous pouvez aussi laisser l’application passer de l’une à l’autre : [Une seule adresse pour mon programme](one-address.fr.md).
 
-<!-- screenshot: ../assets/screenshots/open/quick-start-found.fr.png | alt: Le démarrage rapide a trouvé des proxys qui fonctionnent et affiche le bouton Copier -->
+![Le démarrage rapide a trouvé des proxys qui fonctionnent](../assets/screenshots/open/quick-start-found.png)
+
+**À savoir.** Les proxys gratuits sont gérés par des inconnus : ne saisissez jamais de mot de passe et n’ouvrez pas le site de votre banque en les utilisant.
 
 ## Si ça n’a pas marché
 
-- **Peu de proxys trouvés, ou aucun.** Videz le champ **Pays**, cochez **Toutes les sources actives** et cliquez de nouveau sur **Trouver et vérifier**.
-- **« Service indisponible ».** Le site lui-même ne répond pas ou vous demande d’attendre. Vérifiez son adresse et réessayez plus tard.
-- **Ils marchaient il y a une heure, et plus maintenant.** C’est normal pour des proxys gratuits. Vérifiez-les de nouveau juste avant de les utiliser.
-- **Vous voulez savoir pourquoi un proxy a échoué.** Ouvrez **Résultats** à gauche et choisissez **Échoué**.
+- **Peu de proxys ont été trouvés, ou aucun.** Videz le champ **Pays**, cochez **Toutes les sources activées** et cliquez de nouveau sur **Trouver et vérifier**.
+- **« Service indisponible. »** Le site ne répond pas ou vous demande d’attendre. Vérifiez son adresse et réessayez plus tard.
+- **Ils fonctionnaient il y a une heure, mais plus maintenant.** C’est normal avec les proxys gratuits. Vérifiez-les juste avant de les utiliser.
+- **Vous voulez savoir pourquoi un proxy a échoué.** Ouvrez **Résultats** à gauche et choisissez **Échoués**.
+- **L’internet à la maison ralentit pendant la recherche.** De nombreuses connexions à la fois peuvent surcharger un petit routeur. L’application ralentit quand le routeur les refuse. Attendez la fin de la recherche.

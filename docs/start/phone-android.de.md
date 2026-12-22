@@ -2,50 +2,50 @@
 layout: guide
 lang: de
 title: "Gesperrte Webseiten auf einem Android-Handy öffnen"
-description: "Installieren Sie eine App und tippen Sie auf einen Knopf. Für den Anfang brauchen Sie keinen Computer, keinen Schlüssel und kein Konto."
+description: "Installieren Sie eine App und drücken Sie eine Taste. Sie brauchen weder Computer noch Konto."
 entrance: open
-order: 5
+order: 2
 ---
 
 # Gesperrte Webseiten auf einem Android-Handy öffnen
 
 [English](phone-android.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Sie brauchen Workbench VPN in einer neueren Version als 3.3.3.** Die Version 3.3.3 funktioniert nur mit Ihrem eigenen Trojan/TLS-Server und hat diesen Knopf nicht. Gibt es in der [Liste der Versionen](https://github.com/DavidVoitenko/proxy-workbench/releases) nichts Neueres, warten Sie auf die nächste.
-<!-- {% endcomment %} -->
+Für das Handy gibt es eine eigene kostenlose App: Workbench VPN. Sie brauchen weder Computer noch Konto. Die App ist für Android 10 oder neuer gedacht.
 
-Für das Handy gibt es eine eigene App, Workbench VPN. Für den Anfang brauchen Sie keinen Computer, keinen Schlüssel und kein Konto. Die App ist für Handys mit Android 10 oder neuer gemacht.
+> **Die App ist neu.** Sie wurde noch auf keinem echten Handy geprüft. Deshalb funktioniert sie möglicherweise nicht auf Ihrem Gerät. Sie können sie jederzeit löschen.
 
-> **Die App ist neu.** Auf echten Handys hat sie noch niemand geprüft. Es kann also sein, dass sie auf Ihrem nicht funktioniert. Sie können sie jederzeit löschen.
-
-**Diesen Knopf brauchen Sie: Einschalten (Turn on)**
+**Die Taste, die Sie brauchen: Verbinden**
 
 ## So geht es
 
-1. Öffnen Sie am Handy die [Download-Seite](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und tippen Sie auf die Android-Datei. Ihr Name endet auf `.apk`. Nehmen Sie die Datei nur von dort, nie aus einem Chat.
+1. Öffnen Sie auf dem Handy die [Downloadseite](https://davidvoitenko.github.io/proxy-workbench/download.html) und tippen Sie auf die Android-Datei. Ihr Name endet auf `.apk`. Laden Sie sie nur dort herunter, niemals aus einem Chat.
 2. Öffnen Sie die heruntergeladene Datei. Android fragt, ob Ihr Browser Apps installieren darf. Erlauben Sie es und tippen Sie auf **Installieren**.
-3. Nehmen Sie diese Erlaubnis wieder zurück: Suchen Sie in den Einstellungen des Handys nach „unbekannte Apps“, wählen Sie Ihren Browser und schalten Sie die Erlaubnis aus. Dann kann Ihnen keine Website auf diesem Weg eine App anbieten.
-4. Öffnen Sie **Workbench VPN**, suchen Sie den Bereich **Offenes Internet** (Open internet) und tippen Sie auf **Einschalten** (Turn on).
-5. Android warnt, dass die App Ihren Datenverkehr überwachen kann. Das schreibt Android bei jedem VPN. Stimmen Sie zu. In der App steht dann **Umgehung ist eingeschaltet · kein Server** (Bypass is on · no server).
-6. Öffnen Sie die Website, die sich vorher nicht öffnen ließ.
+3. Öffnen Sie **Workbench VPN** und tippen Sie auf **Starten**, dann auf **Verbinden**.
+4. Die App fragt nach kostenlosen Servern. Tippen Sie auf **Verstanden, verbinden** oder **Nur ohne fremde Server**.
+5. Android warnt, dass die App Ihren Datenverkehr überwachen kann. Diese Warnung erscheint bei jedem VPN. Stimmen Sie zu.
+6. Sobald **Verbunden** angezeigt wird, öffnen Sie die Webseite, die vorher nicht erreichbar war.
+7. Entziehen Sie die Berechtigung aus Schritt 2 wieder: Suchen Sie in den Einstellungen des Handys nach „Unbekannte Apps“, wählen Sie Ihren Browser aus und schalten Sie die Berechtigung aus.
 
-<!-- screenshot: ../assets/screenshots/open/android-on.png | alt: Workbench VPN meldet auf einem Handy: Umgehung ist eingeschaltet, kein Server -->
+<!-- screenshot: ../assets/screenshots/open/android-on.png | alt: Workbench VPN auf einem Handy: Verbunden, Land und Geschwindigkeit -->
 
-Dieser Weg verbirgt den Namen der Website vor dem Filter. Ihre IP-Adresse, also die Nummer Ihres Anschlusses, bleibt gleich. Für manche Webseiten brauchen Sie deshalb zusätzlich einen Schlüssel.
+**Gut zu wissen.** Kostenlose Server gehören anderen Menschen. Ihre Betreiber können sehen, welche Webseiten Sie öffnen. Für Webseiten und Videos sind sie in Ordnung. Passwörter und Bankgeschäfte sollten Sie darüber nicht aufrufen.
 
-## Schlüssel hinzufügen, wenn sich eine Website immer noch nicht öffnet
+## Was die App noch kann
 
-1. Kopieren Sie [den Schlüssel](i-have-a-key.de.md) auf dem Handy.
-2. Tippen Sie auf **Links oder ein Abo hinzufügen** (Add links or a subscription), dann auf **Aus der Zwischenablage einfügen** (Paste from the clipboard) und **Weiter** (Next). Die App zeigt, was sie gefunden hat. Einen Schlüssel nennt sie „Knoten“ (node).
-3. Tippen Sie auf **Knoten hinzufügen** (Add the nodes) und dann auf **Einschalten** (Turn on). In der App steht dann **Verbunden** (Connected).
+- **Ein anderes Land.** Tippen Sie unten auf **Länder** und wählen Sie eines aus. Anfangs ist **Der schnellste** ausgewählt.
+- **Die Bank vom VPN ausnehmen.** Tippen Sie auf **Mehr** und dann auf **Welche Apps nutzen das VPN**.
+- **Eigener Server oder Proxy.** Tippen Sie auf **Mehr**, dann auf **Eigener Server**. Fügen Sie den Link ein, scannen Sie einen Code oder öffnen Sie eine Datei. [Mehr dazu](i-have-a-key.de.md).
+- **Server vom Computer übernehmen.** Drücken Sie am Computer **Handy verbinden**, wählen Sie **Android** und scannen Sie die beiden Codes nacheinander: Der erste lädt die App, der zweite Ihre Server.
+- **Automatisch einschalten.** Tippen Sie auf **Mehr** und dann auf **Automatisch einschalten**.
+- **Die App an jemanden in Ihrer Nähe weitergeben.** Tippen Sie auf **Mehr** und dann auf **Mit jemandem in der Nähe teilen**. Dafür brauchen Sie kein Internet.
 
-## Wenn es nicht geklappt hat
+## Wenn es nicht funktioniert
 
-- **Das Handy warnt vor der Datei.** „Unbekannter Entwickler“ ist bei einer App üblich, die nicht aus dem Store kommt. Nennt das Handy aber einen Virus oder bezeichnet es die App als schädlich, hören Sie auf und schalten Sie den Schutz nicht aus.
-- **Die Datei lässt sich nicht installieren.** Schauen Sie in den Einstellungen unter **Über das Telefon** nach, ob dort Android 10 oder neuer steht. Die Version passt? Schreiben Sie die Meldung ab und [fragen Sie uns](it-does-not-work.de.md).
-- **Sie möchten sehen, was gesperrt ist.** Schalten Sie die App aus und tippen Sie auf **Umgehung testen** (Test the bypass). Die App probiert YouTube, Discord und Instagram aus.
+- **Das Handy warnt vor der Datei.** „Unbekannter Entwickler“ ist bei Apps außerhalb des App Stores normal. Nennt das Handy einen Virus oder eine schädliche App, brechen Sie ab und schalten Sie den Schutz nicht aus.
+- **Die Datei lässt sich nicht installieren.** Suchen Sie in den Einstellungen unter **Über das Telefon** nach der Android-Version. Sie brauchen Android 10 oder neuer.
+- **„Noch nicht“.** Tippen Sie auf **Erneut versuchen** oder auf **Mit anderem WLAN verbinden**.
+- **Eine Webseite lässt sich nicht öffnen.** Tippen Sie auf **Webseite lässt sich nicht öffnen?** und geben Sie die Adresse ein.
 - **Ein anderes VPN ist eingeschaltet.** Android erlaubt nur eines. Schalten Sie das andere aus.
-- **Eine Bank-App will nicht funktionieren.** Tippen Sie für diese Zeit in Workbench VPN auf **Ausschalten** (Turn off).
-- **Nur Banken und Behörden öffnen sich.** Lesen Sie [Nur wenige erlaubte Webseiten lassen sich öffnen](allowed-sites-only.de.md).
-- **Die App verhält sich seltsam.** [Sagen Sie uns bitte, was passiert ist](it-does-not-work.de.md). Das hilft, den Fehler auch für andere zu beheben.
+- **Nur wenige Webseiten funktionieren, zum Beispiel Banken.** Lesen Sie [Nur erlaubte Webseiten öffnen](allowed-sites-only.md).
+- **Die App verhält sich merkwürdig.** [Berichten Sie uns davon](it-does-not-work.de.md#fragen-sie-andere). So können wir die App auch für andere verbessern.

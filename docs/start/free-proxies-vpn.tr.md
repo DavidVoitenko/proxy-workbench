@@ -1,0 +1,46 @@
+---
+layout: guide
+lang: tr
+title: "Ücretsiz proxy'lerle ücretsiz VPN"
+description: "Uygulama ücretsiz proxy bulur, sitelerinizde denetler ve çalışan bir proxy ile bağlanır."
+entrance: open
+order: 8
+---
+
+# Ücretsiz proxy'lerle ücretsiz VPN
+
+[English](free-proxies-vpn.md)
+
+**Bağlan** düğmesi daha iyi bir yol bulamazsa ücretsiz proxy'leri zaten dener. Bu sayfayı, örneğin tek bir site için özellikle ücretsiz proxy kullanmak istediğinizde açın.
+
+**Size gereken düğme: Bul ve bağlan**
+
+## Ne yapmalısınız
+
+1. Proxy Workbench'i açın ve soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+2. **Tüm yollar ve ayarlar**, ardından **Kendi sunucum olmadan bağlan** seçeneğine basın.
+3. **Uygulamanın bulup denetlediği ücretsiz proxy'ler** bölümünü açın.
+4. İstediğiniz siteyi yazın veya alanı boş bırakın.
+5. **Bul ve bağlan** düğmesine basın. Uygulama herkese açık listeleri okur ve şu sayım görünür: **Hangileri çalışıyor denetleniyor**.
+6. **Bağlandınız** yazısını görünce siteyi açın.
+
+<!-- screenshot: ../assets/screenshots/open/free-proxies.png | alt: Uygulama, denetlenmiş ücretsiz proxy'leri sayıyor -->
+
+## Uygulama neleri denetler
+
+- Belirttiğiniz sitenin proxy üzerinden gerçekten açılıp açılmadığını.
+- Sitenin sertifikasının değiştirilip değiştirilmediğini. Bunu yapan proxy kullanılmaz.
+- Proxy'nin hâlâ çalışıp çalışmadığını. Proxy bozulursa uygulama sıradakine geçer ve az proxy kaldığında size bildirir.
+
+## Proxy sahibinin görebildikleri
+
+Bu proxy'leri yabancılar işletir. Sahibi adresinizi ve hangi siteleri açtığınızı görür. `https://` ile açılan sitede okuduklarınızı ve yazdıklarınızı göremez.
+
+**Şu işler için kullanmayın:** banka, e-posta, iş ve parola gerektiren her şey. Bunlar için [kendi sunucunuzu veya proxy'nizi](i-have-a-key.tr.md) kullanın.
+
+## İşe yaramadıysa
+
+- **Proxy bulunamadı.** Site alanını boş bırakıp düğmeye yeniden basın.
+- **Yavaş.** Ücretsiz proxy'lerde bu olağandır. **Daha fazla ücretsiz proxy bul** düğmesine basın.
+- **Çalışıyordu, sonra durdu.** Ücretsiz proxy'ler aylarca değil, saatlerce çalışır. Yeniden arayın.
+- **Proxy adreslerinin kendisi gerekiyor.** [Çalışan ücretsiz proxy bulun](find-free-proxies.md) sayfasına bakın.

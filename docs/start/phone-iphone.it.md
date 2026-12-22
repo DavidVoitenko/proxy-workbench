@@ -1,53 +1,70 @@
 ---
 layout: guide
 lang: it
-title: "Collegare un iPhone"
-description: "Passa una chiave dal computer all’iPhone inquadrando un codice."
+title: "Connetti un iPhone: tre modi"
+description: "Con il tuo server, con server gratuiti dal computer o senza app usando la stessa rete Wi-Fi."
 entrance: open
-order: 6
+order: 3
 ---
 
-# Collegare un iPhone
+# Connetti un iPhone: tre modi
 
 [English](phone-iphone.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Serve una versione successiva alla 3.3.3.** Il numero è in fondo alla pagina dell’app. Se nell’[elenco delle versioni](https://github.com/DavidVoitenko/proxy-workbench/releases) non c’è niente di più recente, questi pulsanti non sono ancora nell’app.
-<!-- {% endcomment %} -->
+Non abbiamo un’app per iPhone. Il computer prepara tutto e l’iPhone scansiona un codice. Devono essere collegati alla stessa rete Wi-Fi.
 
-**Senza [una chiave](i-have-a-key.it.md) un iPhone non si può collegare.** Proxy Workbench non ha una sua app per iPhone. Il computer mostra un codice e un’app dell’App Store lo legge. Dopo, il telefono funziona senza il computer.
+**Prima, sul computer:** apri Proxy Workbench, scegli **Internet aperto**, premi **Connetti un telefono**, poi **iPhone**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
 
-**Il pulsante che ti serve: Mostra codice QR**
+| | Cosa serve | Funziona fuori casa |
+| --- | --- | --- |
+| [1. Con il mio server](#1-con-il-mio-server) | Un link di un servizio VPN, di un amico o del tuo server | Sì |
+| [2. Senza il mio server](#2-senza-il-mio-server) | Niente | Sì, finché i server nell’elenco restano attivi |
+| [3. Senza app](#3-senza-app-con-questa-rete-wi-fi) | Un computer sempre acceso | No |
 
-## Cosa fare
+## 1. Con il mio server
 
-1. Sull’iPhone installa un’app dell’[elenco qui sotto](#quale-app-installare). Confronta il nome dello sviluppatore: ci sono imitazioni.
-2. Sul computer apri Proxy Workbench. Scegli **Internet aperto**, poi **Il telefono e altre persone** e **Connetti un telefono**.
-3. In **App sul telefono** scegli la stessa app dall’elenco per iPhone. In **Chiave** scegli la tua chiave.
-4. Premi **Mostra codice QR**. Compare un quadrato bianco e nero.
-5. Apri l’app sul telefono, tocca il segno più e scegli di scansionare un codice. Inquadra il quadrato con la fotocamera.
-6. Attiva la connessione in quell’app. L’iPhone chiede se può aggiungere una configurazione VPN. Dai il permesso.
+1. Sul computer [aggiungi il link](i-have-a-key.it.md), poi scegli **Con il mio server**. Vedrai un codice.
+2. Inquadra il codice con la fotocamera dell’iPhone e apri la pagina.
+3. Scrivi il numero mostrato sul computer e tocca **Ricevi**.
+4. Tocca **Installa** e scarica l’app dall’App Store.
+5. Torna alla pagina e tocca **Aggiungi a** accanto al nome dell’app.
+6. Nell’app attiva la connessione. L’iPhone ti chiede di configurare la VPN: tocca **Consenti**.
 7. Apri il sito che prima non si apriva.
 
-<!-- screenshot: ../assets/screenshots/open/phone-qr.it.png | alt: Il computer mostra un codice QR con una chiave per il telefono -->
+<!-- screenshot: ../assets/screenshots/open/phone-qr.png | alt: Il computer mostra un codice per l’iPhone e un numero da inserire -->
 
-## Quale app installare
+Da quel momento il telefono funziona senza il computer. Il codice apre il tuo server, quindi non mostrarlo a sconosciuti.
 
-- **Hiddify Proxy & VPN**, sviluppatore Holistic Resilience. Gratuita, scansiona il codice.
-- **Happ - Proxy Utility**, sviluppatore Flyfrog LLC. Gratuita, scansiona il codice.
-- **Streisand**, sviluppatore ARCADIA ODYSSEY INC. Gratuita, scansiona il codice.
-- **Shadowrocket**, sviluppatore Shadow Launch Technology Limited. $2.99, scansiona il codice. C’è anche nell’App Store russo.
-- **Karing**, sviluppatore Supernova Nebula LLC. Gratuita, la chiave si incolla. C’è anche nell’App Store russo.
+## 2. Senza il mio server
 
-È quello che mostravano l’App Store americano e quello russo il 22 dicembre 2026. Il prezzo è quello americano.
+1. Sul computer scegli **Senza il mio server**.
+2. Premi **Trova server e mostra il codice**. Il computer cerca e controlla server gratuiti.
+3. Sull’iPhone segui i passaggi da 2 a 7 del primo modo.
 
-> Il codice è la tua chiave. Non mostrarlo a estranei e non pubblicarne una foto. Queste app le fanno altre persone e questo progetto non le controlla.
+L’elenco sul telefono si aggiorna da solo mentre il computer è acceso e i due dispositivi sono sulla stessa rete Wi-Fi. Fuori casa resta l’ultimo elenco e i server gratuiti smettono presto di funzionare.
+
+Questi server sono gestiti da sconosciuti, che vedono quali siti apri. Non inserire password e non aprire la banca tramite loro.
+
+## 3. Senza app, con questa rete Wi-Fi
+
+1. Sul computer premi **Connetti** e aspetta di vedere **Connesso**.
+2. Scegli **Senza app, con questa rete Wi-Fi**. Vedrai un codice.
+3. Scansionalo con l’iPhone e tocca **Copia l’indirizzo** nella pagina.
+4. Sull’iPhone apri **Impostazioni → Wi-Fi** e tocca la «i» accanto alla tua rete.
+5. In fondo, apri **Configura proxy**, scegli **Automatico**, incolla l’indirizzo in **URL** e tocca **Salva**.
+6. Torna alla pagina e tocca **Controlla**.
+
+Funziona con Safari e la maggior parte delle app. Chiamate, giochi, posta e alcune app di messaggistica passano fuori dal computer. Telegram ha un pulsante apposito nella stessa pagina. Il codice vale per un solo telefono e scade dopo due ore.
+
+**Quando hai finito,** scegli **Disattivato** nella stessa schermata. Altrimenti, quando il computer è spento, i siti saranno molto lenti o non si apriranno.
 
 ## Se non ha funzionato
 
-- **Non c’è nessun codice.** Per Karing il computer non lo mostra. Mandati la chiave, per esempio via email, e copiala sull’iPhone. In Karing apri le impostazioni, aggiungi una configurazione, incolla la chiave, torna indietro e connettiti.
-- **Non hai un computer.** Copia la chiave sull’iPhone e incollala allo stesso modo in una di queste app.
-- **Nell’App Store questa app non c’è.** Prendine un’altra dall’elenco.
-- **Un’app gratuita chiede subito soldi.** Probabilmente è quella sbagliata. Confronta lo sviluppatore.
-- **«Chiavi non supportate da questa app».** Scegli un’altra app o un’altra chiave.
-- **Il telefono si connette, ma i siti non si aprono.** Prova un’altra chiave. Se si aprono solo banche e servizi pubblici, leggi [Si aprono solo pochi siti consentiti](allowed-sites-only.it.md).
+- **La pagina non si apre sul telefono.** Controlla che sia sulla stessa rete Wi-Fi. Spesso una rete per gli ospiti separa i dispositivi.
+- **Nell’App Store del tuo paese non trovi l’app.** Sul computer premi **Scegli un’altra app**.
+- **L’app chiede subito di pagare.** Confronta il nome dello sviluppatore con quello sulla pagina: esistono app simili. Anche alcune app affidabili sono a pagamento, quindi puoi sceglierne un’altra.
+- **Il telefono è connesso, ma i siti non si aprono.** Mostra di nuovo il codice e trasferisci un elenco aggiornato, oppure prova il terzo modo.
+- **Il tuo server non è compatibile.** Il computer te lo dice e spiega il motivo. Scegli un’altra app o un altro server.
+- **Non hai un computer.** Installa una di queste app e incolla il link del tuo servizio VPN: Happ, Streisand, Karing, Hiddify o Shadowrocket.
+
+Queste app sono create da altre persone e il progetto non può controllarle. Abbiamo provato tutti e tre i modi senza un iPhone vero.

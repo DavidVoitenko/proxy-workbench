@@ -1,51 +1,51 @@
 ---
 layout: guide
 lang: it
-title: "Aprire i siti bloccati su un telefono Android"
-description: "Installa un’app e premi un pulsante. Per cominciare non servono computer, chiavi o account."
+title: "Apri i siti bloccati su un telefono Android"
+description: "Installa un’app e premi un pulsante. Non servono un computer né un account."
 entrance: open
-order: 5
+order: 2
 ---
 
-# Aprire i siti bloccati su un telefono Android
+# Apri i siti bloccati su un telefono Android
 
 [English](phone-android.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Serve Workbench VPN in una versione successiva alla 3.3.3.** La versione 3.3.3 funziona solo con un tuo server Trojan/TLS e non ha questo pulsante. Se nell’[elenco delle versioni](https://github.com/DavidVoitenko/proxy-workbench/releases) non c’è niente di più recente, aspetta la prossima.
-<!-- {% endcomment %} -->
+Sul telefono puoi usare l’app gratuita Workbench VPN. Non servono un computer né un account. È pensata per telefoni con Android 10 o successivo.
 
-Il telefono ha un’app tutta sua, Workbench VPN. Per cominciare non ti servono computer, chiavi o account. È fatta per i telefoni con Android 10 o successivo.
+> **L’app è nuova.** Non è ancora stata provata su un telefono vero e potrebbe non funzionare sul tuo. Puoi eliminarla quando vuoi.
 
-> **L’app è nuova.** Nessuno l’ha ancora provata su telefoni veri, quindi sul tuo potrebbe non funzionare. Puoi eliminarla in qualsiasi momento.
-
-**Il pulsante che ti serve: Attiva (Turn on)**
+**Il pulsante che ti serve: Connetti**
 
 ## Cosa fare
 
-1. Sul telefono apri la [pagina di download](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e tocca il file per Android. Il suo nome finisce con `.apk`. Prendilo solo da lì, mai da una chat.
+1. Sul telefono apri la [pagina di download](https://davidvoitenko.github.io/proxy-workbench/download.html) e tocca il file per Android. Il nome finisce con `.apk`. Scaricalo solo da lì, mai da una chat.
 2. Apri il file scaricato. Android ti chiede se il browser può installare app. Dai il permesso e tocca **Installa**.
-3. Togli di nuovo quel permesso: nelle impostazioni del telefono cerca «app sconosciute», scegli il tuo browser e disattiva il permesso. Così nessun sito potrà proporti un’app in questo modo.
-4. Apri **Workbench VPN**, trova il riquadro **Internet aperto** (Open internet) e tocca **Attiva** (Turn on).
-5. Android avvisa che l’app potrà monitorare il tuo traffico. Lo dice per ogni VPN. Accetta. L’app dice **Aggiramento attivo · senza server** (Bypass is on · no server).
-6. Apri il sito che prima non si apriva.
+3. Apri **Workbench VPN** e tocca **Avvia**, poi **Connetti**.
+4. L’app ti chiede dei server gratuiti. Tocca **Ho capito, connetti** oppure **Solo senza server di altre persone**.
+5. Android avvisa che l’app può controllare il tuo traffico. Lo dice per ogni VPN. Accetta.
+6. Quando vedi **Connesso**, apri il sito che prima non si apriva.
+7. Togli il permesso dato al passaggio 2: nelle impostazioni del telefono cerca «app sconosciute», scegli il browser e disattivalo.
 
-<!-- screenshot: ../assets/screenshots/open/android-on.it.png | alt: Workbench VPN su un telefono dice: Aggiramento attivo, senza server -->
+<!-- screenshot: ../assets/screenshots/open/android-on.png | alt: Workbench VPN sul telefono: Connesso, il paese e la velocità -->
 
-Questo modo nasconde al filtro il nome del sito. Il tuo indirizzo IP, cioè il numero della tua connessione, resta lo stesso. Per questo ad alcuni siti serve anche una chiave.
+**Da sapere.** I server gratuiti appartengono a sconosciuti, che possono vedere quali siti apri. Per navigare e guardare video vanno bene; per password e banca è meglio non usarli.
 
-## Se un sito ancora non si apre, aggiungi una chiave
+## Cos’altro puoi fare con l’app
 
-1. Copia [la chiave](i-have-a-key.it.md) sul telefono.
-2. Tocca **Aggiungi link o un abbonamento** (Add links or a subscription), poi **Incolla dagli appunti** (Paste from the clipboard) e **Avanti** (Next). L’app mostra cosa ha trovato. Qui una chiave si chiama «nodo» (node).
-3. Tocca **Aggiungi i nodi** (Add the nodes), poi **Attiva** (Turn on). L’app dice **Connesso** (Connected).
+- **Scegliere un altro paese.** Tocca **Paesi** in basso e scegli. All’inizio è selezionato **Il più veloce**.
+- **Lasciare fuori la banca.** Tocca **Altro**, poi **Quali app usano la VPN**.
+- **Aggiungere il tuo server o proxy.** Tocca **Altro**, poi **Il mio server** e incolla il link, scansiona un codice o apri un file. [Scopri di più](i-have-a-key.it.md).
+- **Trasferire sul telefono i server del computer.** Sul computer premi **Connetti un telefono**, scegli **Android** e scansiona i due codici, uno dopo l’altro: il primo porta l’app, il secondo i tuoi server.
+- **Connetterti in automatico.** Tocca **Altro**, poi **Attiva automaticamente**.
+- **Passare l’app a qualcuno vicino.** Tocca **Altro**, poi **Condividi con qualcuno vicino**. Non serve internet.
 
 ## Se non ha funzionato
 
-- **Il telefono mostra un avviso sul file.** «Sviluppatore sconosciuto» è normale per un’app che non viene dallo store. Se il telefono fa il nome di un virus o dice che l’app è dannosa, fermati e non disattivare la protezione.
-- **Il file non si installa.** Nelle impostazioni, sotto **Informazioni sul telefono**, controlla che ci sia Android 10 o successivo. La versione va bene? Scrivi il messaggio su un foglio e [chiedi a noi](it-does-not-work.it.md).
-- **Vuoi vedere cosa è bloccato.** Disattiva l’app e tocca **Prova l’aggiramento** (Test the bypass). L’app prova YouTube, Discord e Instagram.
+- **Il telefono mostra un avviso sul file.** «Sviluppatore sconosciuto» è normale per un’app fuori dallo store. Se il telefono segnala un virus o dice che l’app è dannosa, fermati e non disattivare la protezione.
+- **Il file non si installa.** Nelle impostazioni, in **Informazioni sul telefono**, controlla che ci sia Android 10 o successivo.
+- **«Non ancora».** Tocca **Riprova** oppure **Connettiti a un’altra rete Wi-Fi**.
+- **Un sito non si apre.** Tocca **Perché questo sito non si apre?** e scrivi il suo indirizzo.
 - **È attiva un’altra VPN.** Android ne permette una sola. Disattiva l’altra.
-- **L’app della banca non vuole funzionare.** Tocca **Disattiva** (Turn off) mentre la usi.
-- **Si aprono solo banche e servizi pubblici.** Leggi [Si aprono solo pochi siti consentiti](allowed-sites-only.it.md).
-- **Si comporta in modo strano.** Per favore, [raccontaci cosa è successo](it-does-not-work.it.md). Ci aiuta a correggere l’app anche per gli altri.
+- **Si aprono solo pochi siti, per esempio le banche.** Leggi [Si aprono solo i siti consentiti](allowed-sites-only.md).
+- **L’app si comporta in modo strano.** [Segnalacelo](it-does-not-work.it.md#chiedere-aiuto). Così possiamo sistemarla anche per gli altri.

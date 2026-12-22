@@ -2,50 +2,50 @@
 layout: guide
 lang: pl
 title: "Otwórz zablokowane strony na telefonie z Androidem"
-description: "Zainstaluj jedną aplikację i naciśnij jeden przycisk. Na początek nie potrzebujesz komputera, klucza ani konta."
+description: "Zainstaluj jedną aplikację i naciśnij jeden przycisk. Nie potrzebujesz komputera ani konta."
 entrance: open
-order: 5
+order: 2
 ---
 
 # Otwórz zablokowane strony na telefonie z Androidem
 
 [English](phone-android.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Potrzebujesz aplikacji Workbench VPN nowszej niż 3.3.3.** Wersja 3.3.3 działa tylko z Twoim własnym serwerem Trojan/TLS i nie ma takiego przycisku. Jeśli na [liście wydań](https://github.com/DavidVoitenko/proxy-workbench/releases) nie ma nic nowszego, poczekaj na następną wersję.
-<!-- {% endcomment %} -->
+Na telefonie możesz używać darmowej aplikacji Workbench VPN. Nie potrzebujesz komputera ani konta. Aplikacja jest przeznaczona na telefony z Androidem 10 lub nowszym.
 
-Na telefon jest osobna aplikacja, Workbench VPN. Na początek nie potrzebujesz komputera, klucza ani konta. Aplikacja jest przeznaczona dla telefonów z Androidem 10 lub nowszym.
+> **Aplikacja jest nowa.** Nie została jeszcze sprawdzona na prawdziwym telefonie, więc może u Ciebie nie działać. W każdej chwili możesz ją usunąć.
 
-> **Aplikacja jest nowa.** Nikt jeszcze nie sprawdził jej na prawdziwych telefonach, więc na Twoim może nie zadziałać. Możesz ją usunąć w każdej chwili.
-
-**Potrzebny przycisk: Włącz (Turn on)**
+**Potrzebny przycisk: Połącz**
 
 ## Co zrobić
 
-1. Na telefonie otwórz [stronę pobierania](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i dotknij pliku dla Androida. Jego nazwa kończy się na `.apk`. Pobieraj go tylko stamtąd, nigdy z czatu.
-2. Otwórz pobrany plik. Android zapyta, czy przeglądarka może instalować aplikacje. Zezwól na to i dotknij **Zainstaluj**.
-3. Cofnij to zezwolenie: w ustawieniach telefonu wpisz w wyszukiwarkę „nieznanych aplikacji”, wybierz swoją przeglądarkę i wyłącz tę opcję. Wtedy żadna strona nie podsunie Ci w ten sposób aplikacji.
-4. Otwórz **Workbench VPN**, znajdź blok **Otwarty internet (Open internet)** i dotknij **Włącz (Turn on)**.
-5. Android ostrzeże, że aplikacja będzie mogła monitorować Twój ruch w sieci. Tak samo ostrzega przed każdym VPN. Zgódź się. W aplikacji pojawi się napis **Obejście jest włączone · bez serwera (Bypass is on · no server)**.
-6. Otwórz stronę, która wcześniej się nie otwierała.
+1. Otwórz w telefonie [stronę pobierania](https://davidvoitenko.github.io/proxy-workbench/download.html) i naciśnij plik dla Androida. Jego nazwa kończy się na `.apk`. Pobierz go tylko z tej strony, nigdy z czatu.
+2. Otwórz pobrany plik. Android zapyta, czy przeglądarka może instalować aplikacje. Zezwól na to i naciśnij **Zainstaluj**.
+3. Otwórz **Workbench VPN** i naciśnij **Start**, a potem **Połącz**.
+4. Aplikacja zapyta o darmowe serwery. Naciśnij **Rozumiem, połącz** albo **Tylko bez cudzych serwerów**.
+5. Android ostrzeże, że aplikacja może monitorować ruch internetowy. Takie ostrzeżenie pojawia się przy każdym VPN. Zaakceptuj je.
+6. Gdy zobaczysz komunikat **Połączono**, otwórz stronę, która wcześniej się nie otwierała.
+7. Cofnij zgodę z kroku 2: w ustawieniach telefonu wyszukaj „nieznane aplikacje”, wybierz swoją przeglądarkę i wyłącz tę opcję.
 
-<!-- screenshot: ../assets/screenshots/open/android-on.png | alt: Napis w Workbench VPN na telefonie: Obejście jest włączone, bez serwera (Bypass is on, no server) -->
+<!-- screenshot: ../assets/screenshots/open/android-on.png | alt: Workbench VPN na telefonie: komunikat Połączono, kraj i prędkość -->
 
-Ten sposób ukrywa przed filtrem nazwę strony. Twój adres IP, czyli numer Twojego połączenia, pozostaje taki sam. Dlatego do niektórych stron potrzebny jest także klucz.
+**Warto wiedzieć.** Darmowe serwery należą do nieznajomych. Ich właściciel widzi, jakie strony otwierasz. Możesz przeglądać strony i oglądać filmy, ale haseł i banku lepiej przez nie nie używać.
 
-## Dodaj klucz, jeśli jakaś strona nadal się nie otwiera
+## Co jeszcze potrafi aplikacja
 
-1. Skopiuj [klucz](i-have-a-key.pl.md) na telefonie.
-2. Dotknij **Dodaj linki lub subskrypcję (Add links or a subscription)**, potem **Wklej ze schowka (Paste from the clipboard)** i **Dalej (Next)**. Aplikacja pokaże, co znalazła. Klucz nazywa się w niej „węzeł” (node).
-3. Dotknij **Dodaj węzły (Add the nodes)**, a potem **Włącz (Turn on)**. Pojawi się napis **Połączono (Connected)**.
+- **Inny kraj.** Na dole naciśnij **Kraje** i wybierz kraj. Na początku wybrany jest **Najszybszy**.
+- **Nie kieruj banku przez VPN.** Naciśnij **Więcej**, a potem **Które aplikacje używają VPN**.
+- **Własny serwer lub proxy.** Naciśnij **Więcej**, a potem **Mój serwer**. Wklej link, zeskanuj kod albo otwórz plik. [Dowiedz się więcej](i-have-a-key.pl.md).
+- **Serwery z komputera.** Na komputerze naciśnij **Połącz telefon**, wybierz **Android** i zeskanuj kolejno dwa kody. Pierwszy pobierze aplikację, drugi doda Twoje serwery.
+- **Automatyczne włączanie.** Naciśnij **Więcej**, a potem **Włączaj automatycznie**.
+- **Przekaż aplikację komuś w pobliżu.** Naciśnij **Więcej**, a potem **Udostępnij komuś bliskiemu**. Nie potrzeba do tego internetu.
 
 ## Jeśli się nie udało
 
-- **Telefon ostrzega przed plikiem.** „Nieznany deweloper” to zwykły komunikat przy aplikacji spoza sklepu. Jeśli telefon podaje nazwę wirusa albo ostrzega, że aplikacja jest szkodliwa, przerwij i nie wyłączaj ochrony.
-- **Plik się nie instaluje.** W ustawieniach, w sekcji **Informacje o telefonie**, sprawdź, czy telefon ma Androida 10 lub nowszego. Wersja pasuje? Przepisz komunikat i [zapytaj nas](it-does-not-work.pl.md).
-- **Chcesz zobaczyć, co jest zablokowane.** Wyłącz obejście i dotknij **Sprawdź obejście (Test the bypass)**. Aplikacja spróbuje otworzyć YouTube, Discord i Instagram.
-- **Włączony jest inny VPN.** Android pozwala tylko na jeden. Wyłącz tamten.
-- **Aplikacja banku nie chce działać.** Gdy z niej korzystasz, wyłącz obejście: dotknij **Wyłącz (Turn off)**.
-- **Otwierają się tylko strony banków i urzędów.** Przeczytaj [Otwierają się tylko dozwolone strony](allowed-sites-only.pl.md).
-- **Aplikacja zachowuje się dziwnie.** Prosimy, [napisz nam, co się stało](it-does-not-work.pl.md). To pomoże naprawić aplikację dla innych.
+- **Telefon ostrzega przed plikiem.** Określenie „nieznany deweloper” jest typowe dla aplikacji spoza sklepu. Jeśli telefon wykryje wirusa albo nazwie aplikację szkodliwą, przerwij i nie wyłączaj zabezpieczeń.
+- **Nie można zainstalować pliku.** W ustawieniach otwórz **Informacje o telefonie** i sprawdź, czy masz Androida 10 lub nowszego.
+- **„Jeszcze nie”.** Naciśnij **Spróbuj ponownie** albo **Połącz z inną siecią Wi-Fi**.
+- **Jedna strona się nie otwiera.** Naciśnij **Dlaczego ta strona się nie otwiera?** i wpisz jej adres.
+- **Jest włączony inny VPN.** Android pozwala korzystać tylko z jednego VPN naraz. Wyłącz ten drugi.
+- **Działają tylko niektóre strony, na przykład banki.** Przeczytaj [otwierają się tylko dozwolone strony](allowed-sites-only.md).
+- **Aplikacja działa dziwnie.** [Daj nam znać](it-does-not-work.pl.md#zapytaj-innych). Dzięki temu możemy poprawić ją dla wszystkich.

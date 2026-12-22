@@ -2,50 +2,50 @@
 layout: guide
 lang: fr
 title: "Ouvrir les sites bloqués sur un téléphone Android"
-description: "Installez une application et appuyez sur un bouton. Pour commencer, il ne faut ni ordinateur, ni clé, ni compte."
+description: "Installez une application et appuyez sur un bouton. Ni ordinateur ni compte nécessaires."
 entrance: open
-order: 5
+order: 2
 ---
 
 # Ouvrir les sites bloqués sur un téléphone Android
 
 [English](phone-android.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Il vous faut une version de Workbench VPN plus récente que la 3.3.3.** La version 3.3.3 ne fonctionne qu’avec votre propre serveur Trojan/TLS et n’a pas ce bouton. Si la [liste des versions](https://github.com/DavidVoitenko/proxy-workbench/releases) ne propose rien de plus récent, attendez la prochaine.
-<!-- {% endcomment %} -->
+Votre téléphone a sa propre application gratuite : Workbench VPN. Vous n’avez besoin ni d’ordinateur ni de compte. Elle fonctionne sur les téléphones équipés d’Android 10 ou d’une version plus récente.
 
-Le téléphone a sa propre application, Workbench VPN. Pour commencer, il ne vous faut ni ordinateur, ni clé, ni compte. L’application est faite pour les téléphones avec Android 10 ou plus récent.
+> **L’application est récente.** Personne ne l’a encore essayée sur un vrai téléphone : elle risque de ne pas fonctionner sur le vôtre. Vous pouvez la supprimer quand vous voulez.
 
-> **L’application est nouvelle.** Personne ne l’a encore essayée sur de vrais téléphones : il se peut donc qu’elle ne marche pas sur le vôtre. Vous pouvez la supprimer à tout moment.
-
-**Le bouton qu’il vous faut : Activer (Turn on)**
+**Le bouton qu’il vous faut : Se connecter**
 
 ## Que faire
 
-1. Sur le téléphone, ouvrez la [page de téléchargement](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et touchez le fichier pour Android. Son nom se termine par `.apk`. Téléchargez-le uniquement là, jamais depuis une messagerie.
-2. Ouvrez le fichier téléchargé. Android demande si votre navigateur peut installer des applications. Autorisez-le et touchez **Installer**.
-3. Retirez ensuite cette autorisation : dans les paramètres du téléphone, cherchez « applis inconnues », choisissez votre navigateur et désactivez l’option. Ainsi, aucun site ne pourra vous proposer une application de cette façon.
-4. Ouvrez **Workbench VPN**, trouvez le bloc Internet ouvert (**Open internet**) et touchez Activer (**Turn on**).
-5. Android avertit que l’application pourra surveiller votre trafic. Il le dit pour tous les VPN. Acceptez. L’application indique que le contournement est activé, sans serveur (**Bypass is on · no server**).
-6. Ouvrez le site qui ne s’ouvrait pas avant.
+1. Sur votre téléphone, ouvrez la [page de téléchargement](https://davidvoitenko.github.io/proxy-workbench/download.html) et touchez le fichier Android. Son nom se termine par `.apk`. Téléchargez-le uniquement depuis cette page, jamais depuis une messagerie.
+2. Ouvrez le fichier téléchargé. Android vous demande si le navigateur peut installer des applications. Autorisez-le, puis touchez **Installer**.
+3. Ouvrez **Workbench VPN**, touchez **Démarrer**, puis **Se connecter**.
+4. L’application vous demande si elle peut essayer des serveurs gratuits. Touchez **D’accord, se connecter** ou **Se connecter sans mon propre serveur**.
+5. Android vous avertit que l’application peut surveiller votre trafic. C’est le message affiché pour tous les VPN. Acceptez.
+6. Quand le message **Connecté. Vous pouvez ouvrir des sites** apparaît, ouvrez le site qui ne s’ouvrait pas.
+7. Retirez l’autorisation accordée à l’étape 2 : dans les réglages du téléphone, cherchez « applications inconnues », choisissez votre navigateur et désactivez l’autorisation.
 
-<!-- screenshot: ../assets/screenshots/open/android-on.fr.png | alt: Workbench VPN sur un téléphone indique que le contournement est activé, sans serveur -->
+<!-- screenshot: ../assets/screenshots/open/android-on.png | alt: Sur un téléphone, Workbench VPN indique que vous êtes connecté, avec le pays et la vitesse -->
 
-Cette méthode cache le nom du site au filtre. Votre adresse IP, le numéro de votre connexion, reste la même. Pour certains sites, il faut donc aussi une clé.
+**À savoir.** Les serveurs gratuits appartiennent à des inconnus. Leur propriétaire peut voir les sites que vous ouvrez. Vous pouvez y regarder des sites et des vidéos, mais évitez d’y saisir des mots de passe ou d’ouvrir votre banque.
 
-## Ajouter une clé, si un site ne s’ouvre toujours pas
+## Ce que l’application peut aussi faire
 
-1. Copiez [la clé](i-have-a-key.fr.md) sur le téléphone.
-2. Touchez Ajouter des liens ou un abonnement (**Add links or a subscription**), puis Coller depuis le presse-papiers (**Paste from the clipboard**) et Suivant (**Next**). L’application montre ce qu’elle a trouvé. Elle appelle une clé un « nœud » (node).
-3. Touchez Ajouter les nœuds (**Add the nodes**), puis Activer (**Turn on**). L’application indique Connecté (**Connected**).
+- **Choisir un autre pays.** Touchez **Pays** en bas, puis faites votre choix. Au départ, le réglage est **Le plus rapide**.
+- **Laisser la banque en dehors du VPN.** Touchez **Plus**, puis **Quelles applications utilisent le VPN**.
+- **Utiliser votre serveur ou proxy.** Touchez **Plus**, puis **Mon serveur**. Vous pouvez coller le lien, scanner un code ou ouvrir un fichier. [En savoir plus](i-have-a-key.fr.md).
+- **Récupérer les serveurs de votre ordinateur.** Sur l’ordinateur, appuyez sur **Connecter un téléphone**, choisissez **Android**, puis scannez les deux codes l’un après l’autre. Le premier ouvre l’application, le second transfère vos serveurs.
+- **Activer la connexion automatiquement.** Touchez **Plus**, puis **Activer automatiquement**.
+- **Transmettre l’application à un proche.** Touchez **Plus**, puis **Partager avec un proche**. Internet n’est pas nécessaire.
 
 ## Si ça n’a pas marché
 
-- **Le téléphone vous met en garde contre le fichier.** « Développeur inconnu » est un message habituel pour une application qui ne vient pas du magasin d’applications. Si le téléphone nomme un virus ou dit que l’application est dangereuse, arrêtez-vous et ne désactivez pas la protection.
-- **Le fichier ne s’installe pas.** Dans les paramètres, sous **À propos du téléphone**, vérifiez que vous avez Android 10 ou plus récent. La version convient ? Notez le message et [posez-nous la question](it-does-not-work.fr.md).
-- **Vous voulez voir ce qui est bloqué.** Désactivez l’application et touchez Tester le contournement (**Test the bypass**). Elle essaie YouTube, Discord et Instagram.
-- **Un autre VPN est activé.** Android n’en permet qu’un seul. Désactivez l’autre.
-- **L’application d’une banque refuse de fonctionner.** Touchez Désactiver (**Turn off**) le temps de l’utiliser.
-- **Seuls les sites des banques et des services publics s’ouvrent.** Lisez [Seuls quelques sites autorisés s’ouvrent](allowed-sites-only.fr.md).
-- **L’application se comporte bizarrement.** S’il vous plaît, [dites-nous ce qui s’est passé](it-does-not-work.fr.md). Cela aide à corriger l’application pour les autres.
+- **Le téléphone vous avertit au sujet du fichier.** « Développeur inconnu » est un message courant pour une application installée en dehors du magasin. Si le téléphone signale un virus ou dit que l’application est dangereuse, arrêtez-vous et ne désactivez pas la protection.
+- **Le fichier ne s’installe pas.** Dans les réglages, sous **À propos du téléphone**, vérifiez que vous avez Android 10 ou une version plus récente.
+- **« Pas encore ».** Touchez **Réessayer** ou **Se connecter à un autre Wi-Fi**.
+- **Un site ne s’ouvre pas.** Touchez **Un site ne s’ouvre pas ?** et saisissez son adresse.
+- **Un autre VPN est actif.** Android n’en autorise qu’un seul. Désactivez l’autre.
+- **Seuls quelques sites s’ouvrent, comme les banques.** Consultez [Les sites autorisés sont les seuls à s’ouvrir](allowed-sites-only.md).
+- **L’application se comporte bizarrement.** [Dites-nous ce qui se passe](it-does-not-work.fr.md#demander-de-laide). Cela nous aide à améliorer l’application pour tout le monde.

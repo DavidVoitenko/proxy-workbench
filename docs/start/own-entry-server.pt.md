@@ -1,47 +1,43 @@
 ---
 layout: guide
 lang: pt
-title: "Seu próprio servidor de entrada para uma rede com sites permitidos"
-description: "Teste um endereço antes de pagar por mais e depois junte dois servidores em uma só saída."
+title: "Seu servidor de entrada para uma rede com sites permitidos"
+description: "Teste um endereço antes de pagar por mais e depois una dois servidores para criar uma saída."
 entrance: open
-order: 10
+order: 13
 ---
 
-# Seu próprio servidor de entrada para uma rede com sites permitidos
+# Seu servidor de entrada para uma rede com sites permitidos
 
 [English](own-entry-server.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Você precisa de uma versão mais nova que a 3.3.3.** O número fica no fim da página do aplicativo. Se a [lista de versões](https://github.com/DavidVoitenko/proxy-workbench/releases) não tiver nada mais novo, estes botões ainda não existem no aplicativo.
-<!-- {% endcomment %} -->
+Leia primeiro [Só abrem sites permitidos](allowed-sites-only.pt.md). Lá você encontra os custos, quem pode saber que é você e por que ninguém pode garantir que funcione.
 
-Leia primeiro [Só abrem alguns sites permitidos](allowed-sites-only.pt.md): lá você vê quanto isto custa, quem vai saber quem você é e por que ninguém pode garantir o resultado.
+Você precisa de [um servidor seu no exterior](own-server.pt.md) e dinheiro para alugar outro dentro do país, o servidor de entrada. Antes de continuar, o aplicativo verifica se a rede deixa o endereço dele passar.
 
-Você precisa de [uma chave de um servidor no exterior](own-server.pt.md) e de dinheiro para um segundo servidor, dentro do país. Antes de você continuar, o aplicativo verifica se a rede deixa passar o endereço dele.
-
-**O botão que você procura: Verificar deste computador**
+**O botão de que você precisa: Verificar deste computador**
 
 ## O que fazer
 
-Escolha **Internet aberta**, depois **Por que este site não abre?** e **Aqui só abrem alguns sites**. O aplicativo guia você em sete passos.
+Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download). Pressione **Um site não abre?** e depois **Aqui só abrem alguns sites**. O aplicativo orienta você em sete passos.
 
-1. **Verificar a rede.** Desligue qualquer VPN e conecte o computador à [internet compartilhada do seu celular](allowed-sites-only.pt.md#o-que-verificar-primeiro). Clique em **Verificar deste computador**.
-2. **Um servidor no exterior.** Escolha a chave do seu servidor no exterior e clique em **Continuar**.
-3. **Em nome de quem está o servidor.** Leia o aviso. Siga adiante só se você aceitar isso: marque **Entendo que o provedor sabe quem eu sou** e clique em **Continuar**.
-4. **Alugar um servidor dentro do país.** Contrate o mais barato, por hora. O aplicativo mostra uma linha que começa com `ssh-ed25519`: ao fazer o pedido, cole essa linha no campo da chave SSH. Digite o endereço do novo servidor e quanto você pagou. Depois clique em **Continuar**.
-5. **Verificar o endereço dele.** De novo pela internet do celular, clique em **Verificar deste computador**. Esta verificação decide tudo.
+1. **Verifique a rede.** Desligue qualquer VPN e conecte o computador ao [roteador Wi-Fi do celular](allowed-sites-only.pt.md#o-que-fazer). Pressione **Verificar deste computador**.
+2. **Um servidor no exterior.** Escolha o seu servidor no exterior e pressione **Continuar**.
+3. **Em nome de quem está o servidor.** Leia o aviso. Só continue se estiver de acordo: marque **Entendo que o provedor sabe quem eu sou** e pressione **Continuar**.
+4. **Alugue um servidor dentro do país.** Peça o mais barato, por hora. O aplicativo mostra uma linha que começa com `ssh-ed25519`: cole-a no campo de chave SSH do pedido. Digite o endereço do servidor novo e pressione **Continuar**.
+5. **Verifique o endereço.** Conecte o computador de novo ao roteador Wi-Fi do celular e pressione **Verificar deste computador**. Esta verificação é decisiva.
    - **O endereço abre.** Vá para o passo 6.
-   - **Não abre.** Primeiro consiga um novo endereço e só depois apague o servidor antigo. Senão, você pode receber o mesmo de volta. Depois digite o novo endereço e clique em **Usar outro endereço**.
-6. **Configurar o servidor.** Conecte o computador à internet de sempre e clique em **Começar a configurar**. Compare a impressão digital com a que está no site da hospedagem. São iguais? Clique em **São iguais**, leia a lista de mudanças e clique em **Configurar o servidor**.
-7. **Verificar os dois servidores juntos.** Volte para a internet do celular e clique em **Verificar deste computador**. Quando aparecer **Tudo funciona**, clique em **Conectar**.
+   - **Não abre.** Primeiro peça um endereço novo. Exclua o servidor antigo só depois, para não receber o mesmo endereço de novo. Digite o novo endereço e pressione **Usar outro endereço**.
+6. **Configure o servidor.** Conecte o computador à internet de sempre e pressione **Começar a configurar**. Compare a impressão digital com a que aparece no site de hospedagem. São iguais? Pressione **São iguais**, leia a lista de alterações e pressione **Configurar o servidor**.
+7. **Verifique os dois servidores juntos.** Volte para o roteador Wi-Fi do celular e pressione **Verificar deste computador**. Quando aparecer **Tudo funciona**, pressione **Conectar**.
 
-<!-- screenshot: ../assets/screenshots/open/entry-check.pt.png | alt: O aplicativo mostra se a rede deixa passar o endereço do servidor de entrada -->
+<!-- screenshot: ../assets/screenshots/open/entry-check.png | alt: O aplicativo mostra se a rede deixa passar o endereço do servidor de entrada -->
 
-O aplicativo soma o que você pagou, e assim você vê quanto já gastou.
+**É bom saber.** Decida antes quanto está disposto a perder. O aplicativo soma os valores que você pagou para mostrar quanto já gastou.
 
-## Se não deu certo
+## Se não funcionou
 
-- **Três endereços seguidos não passaram.** Escolha **Outro provedor** ou pare aqui. Insistir no mesmo lugar raramente ajuda.
-- **Você não consegue verificar deste computador.** O botão **Pedir a alguém que está lá** cria um link. Essa pessoa abre o link no aplicativo dela e envia a resposta a você.
-- **Funcionava e parou.** Abra a mesma seção e verifique de novo. O aplicativo diz qual dos dois servidores não responde.
-- **Você desistiu.** Apague os dois servidores nos sites de hospedagem, senão você continua pagando.
+- **Três endereços seguidos não passaram.** Pressione **Outro provedor** ou pare por aqui. Tentar mais vezes no mesmo lugar raramente ajuda.
+- **Você não consegue verificar deste computador.** **Pedir a alguém que está lá** cria um link. A pessoa abre o link na cópia dela do aplicativo e manda a resposta.
+- **Funcionou, mas depois parou.** Abra a mesma seção e verifique de novo. O aplicativo mostra qual dos dois servidores não responde.
+- **Você desistiu.** Exclua os dois servidores nos sites de hospedagem para não continuar pagando.

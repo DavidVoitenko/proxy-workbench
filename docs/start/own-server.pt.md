@@ -1,50 +1,47 @@
 ---
 layout: guide
 lang: pt
-title: "Configurar seu próprio servidor"
-description: "Alugue um servidor pequeno no exterior, e o aplicativo faz dele a sua saída particular."
+title: "Configure seu próprio servidor"
+description: "Alugue um servidor pequeno e o aplicativo transforma-o numa VPN só sua."
 entrance: open
-order: 8
+order: 10
 ---
 
-# Configurar seu próprio servidor
+# Configure seu próprio servidor
 
 [English](own-server.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Você precisa de uma versão mais nova que a 3.3.3.** O número fica no fim da página do aplicativo. Se a [lista de versões](https://github.com/DavidVoitenko/proxy-workbench/releases) não tiver nada mais novo, estes botões ainda não existem no aplicativo.
-<!-- {% endcomment %} -->
+Você aluga um servidor pequeno em outro país e o aplicativo configura tudo. Só você usa esse servidor, e a velocidade fica toda para você.
 
-Você aluga um servidor pequeno em outro país, e o aplicativo o configura. Ninguém mais o usa.
+> **Este processo é mais difícil que os outros guias.** Você vai digitar dois comandos e pagar a uma empresa de hospedagem, que aluga servidores. Nunca abriu um terminal? Peça ajuda a alguém que possa sentar ao seu lado.
 
-> **Este é mais difícil que os outros guias.** Você digita dois comandos e paga uma empresa de hospedagem. Nunca abriu um terminal? Peça a alguém que já abriu para sentar ao seu lado.
+**O botão de que você precisa: Configurar o servidor**
 
-**O botão que você procura: Configurar o servidor**
+## Primeiro, alugue o servidor
 
-## O que fazer
+1. Abra o Terminal no Mac ou o PowerShell no Windows. Digite `ssh-keygen -t ed25519` e pressione Enter até o programa parar de perguntar. Isso cria um arquivo que permite acessar o servidor sem senha. Se perguntarem se você quer substituir um arquivo, digite `n`: você já tem um.
+2. Digite `cat ~/.ssh/id_ed25519.pub`. Vai aparecer uma linha que começa com `ssh-ed25519`. Copie-a.
+3. Peça o menor servidor no exterior com **Debian** ou **Ubuntu**. Confira o preço mensal e pague por mês, não por ano. Cole a linha no campo de chave SSH do pedido.
 
-1. Abra o Terminal no Mac ou o PowerShell no Windows. Digite `ssh-keygen -t ed25519` e aperte Enter até ele parar de perguntar. Isso cria um arquivo de chave no lugar de uma senha. Se ele perguntar se deve substituir o arquivo (Overwrite), digite `n`: você já tem um.
-2. Digite `cat ~/.ssh/id_ed25519.pub`. Você vê uma linha que começa com `ssh-ed25519`. Copie essa linha.
-3. Contrate no exterior o menor servidor que houver, com **Debian** ou **Ubuntu**. Antes, veja o preço por mês e descubra se a empresa aceita o seu cartão. Pague por mês, não por ano. Ao fazer o pedido, cole a linha no campo da chave SSH.
-4. No Proxy Workbench, escolha **Internet aberta**, depois **Mais**, no fim da página, e **Seu próprio servidor**.
-5. Cole o endereço do novo servidor em **Endereço do servidor**. Em **Arquivo da chave SSH neste computador**, digite `~/.ssh/id_ed25519`.
-6. Em **Site de disfarce**, digite um site estrangeiro grande que abra onde você está. Pessoas de fora vão ver esse site no lugar do seu servidor.
-7. Clique em **Ver o que vai mudar**. Você vê uma lista de mudanças e a impressão digital do servidor.
-8. Compare a impressão digital com a que está no site da hospedagem. É diferente? Pare aqui.
-9. Clique em **Configurar o servidor** e espere aparecer **Concluído**.
-10. Clique em **Conectar**, no alto.
+## Depois, deixe o aplicativo configurar tudo
 
-<!-- screenshot: ../assets/screenshots/open/own-server-review.pt.png | alt: A lista de mudanças no servidor e a impressão digital dele -->
+1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Pressione **Todas as formas e configurações**, depois **Compartilhar internet ou passar o aplicativo adiante** e **Seu próprio servidor**.
+3. Cole o endereço do servidor novo em **Endereço do servidor**. Em **Arquivo de chave SSH neste computador**, digite `~/.ssh/id_ed25519`.
+4. Em **Site de cobertura**, digite o endereço de um site grande do exterior que abra para você. As outras pessoas vão ver esse site no lugar do seu servidor.
+5. Pressione **Ver o que vai mudar**. Compare a impressão digital com a do site de hospedagem. Se forem diferentes, pare.
+6. Pressione **Configurar o servidor** e espere aparecer **Concluído**.
+7. Pressione **Conectar**.
 
-- O arquivo `id_ed25519` dá acesso ao seu servidor. Nunca o envie a ninguém.
-- A empresa de hospedagem sabe quem paga pelo servidor.
-- Um endereço pode ser bloqueado mais tarde, e ninguém pode prometer o contrário.
+<!-- screenshot: ../assets/screenshots/open/own-server-review.png | alt: Lista de alterações no servidor e a impressão digital -->
 
-## Se não deu certo
+**É bom saber.** A empresa de hospedagem sabe quem paga, e o endereço pode ser bloqueado depois. O arquivo `id_ed25519` dá acesso ao servidor: nunca o envie a ninguém.
 
-- **“Não foi possível trabalhar com o servidor.”** Confira o endereço. Algumas empresas de hospedagem usam outro nome no lugar de `root`, por exemplo `ubuntu`: digite esse nome em **Usuário**.
-- **Você só recebeu uma senha.** Abra o console do servidor no site da hospedagem e faça login. Execute este comando com a sua linha do passo 2 no lugar de `LINE`: `umask 077; mkdir -p ~/.ssh; echo 'LINE' >> ~/.ssh/authorized_keys`
-- **O site da hospedagem não mostra a impressão digital.** No mesmo console, execute `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
-- **“Este site não serve como disfarce.”** Digite outro site grande.
-- **Funcionava e parou.** Clique em **Verificar o servidor**. Se o servidor funciona, o endereço dele pode estar bloqueado: peça outro à empresa de hospedagem.
-- **Você não precisa mais dele.** Clique em **Remover do servidor**. Depois apague o servidor no site da hospedagem, senão você continua pagando.
+## Se não funcionou
+
+- **“Não foi possível acessar o servidor.”** Confira o endereço. Algumas empresas usam outro nome no lugar de `root`, como `ubuntu`: digite-o em **Usuário**.
+- **Você recebeu só uma senha.** Abra o console do servidor no site de hospedagem e entre. Execute este comando, substituindo `LINE` pela sua linha: `umask 077; mkdir -p ~/.ssh; echo 'LINE' >> ~/.ssh/authorized_keys`
+- **O site de hospedagem não mostra uma impressão digital.** No mesmo console, execute `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
+- **“Este site de cobertura não serve.”** Digite o endereço de outro site grande.
+- **Funcionou, mas depois parou.** Pressione **Verificar o servidor**. Se ele estiver funcionando, talvez o endereço tenha sido bloqueado. Peça outro à empresa de hospedagem.
+- **Você não precisa mais dele.** Pressione **Remover do servidor**. Depois, exclua o servidor no site de hospedagem para não continuar pagando.

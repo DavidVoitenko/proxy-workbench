@@ -4,7 +4,7 @@ lang: it
 title: "Collegare uno script, un agente IA o n8n"
 description: "Ottieni un proxy che funziona da un indirizzo locale e scegli il modo giusto per collegare il resto."
 entrance: proxies
-order: 15
+order: 23
 ---
 
 # Collegare uno script, un agente IA o n8n

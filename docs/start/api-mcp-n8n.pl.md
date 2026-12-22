@@ -4,7 +4,7 @@ lang: pl
 title: "Podłącz skrypt, agenta AI lub n8n"
 description: "Pobierz działające proxy z lokalnego adresu i wybierz, jak podłączyć więcej."
 entrance: proxies
-order: 15
+order: 23
 ---
 
 # Podłącz skrypt, agenta AI lub n8n

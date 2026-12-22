@@ -225,7 +225,7 @@ Vous ne savez pas par où commencer ? [Quatre questions vous orientent vers la b
 - **Avec votre propre équipement :** [un lien VPN](docs/start/i-have-a-key.fr.md) · [un proxy](docs/start/own-proxy.fr.md) · [un serveur](docs/start/own-server.fr.md)
 - **Proxys :** [en trouver gratuitement](docs/start/find-free-proxies.fr.md) · [se connecter par leur intermédiaire](docs/start/free-proxies-vpn.fr.md) · [vérifier une liste](docs/start/check-my-list.fr.md) · [une adresse pour un programme](docs/start/one-address.fr.md) · [scripts, agents IA, n8n](docs/start/api-mcp-n8n.fr.md)
 - **Aider quelqu’un :** [partager votre internet](docs/start/help-relatives.fr.md) · [transmettre l’application sans internet](docs/start/without-internet.fr.md)
-- **Problèmes :** [ça ne fonctionne pas](docs/start/it-does-not-work.md) · [un site ne s’ouvre pas](docs/start/site-does-not-open.fr.md) · [seuls quelques sites s’ouvrent](docs/start/allowed-sites-only.fr.md)
+- **Problèmes :** [ça ne fonctionne pas](docs/start/it-does-not-work.fr.md) · [un site ne s’ouvre pas](docs/start/site-does-not-open.fr.md) · [seuls quelques sites s’ouvrent](docs/start/allowed-sites-only.fr.md)
 
 [Guide d’utilisation](docs/manual.en.md) · [Tous les documents](docs/README.md) · [Site web](https://davidvoitenko.github.io/proxy-workbench/)
 

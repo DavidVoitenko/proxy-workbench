@@ -64,9 +64,9 @@ Bilgisayar ve telefon için ücretsiz VPN.
 
 **3.** **Bağlandı** yazısını bekleyin, ardından siteyi açın.
 
-<a href="docs/start/connect.md"><img src="docs/assets/screenshots/open/connected.png" alt="Açık internet sayfasında ülke ve büyük yuvarlak düğmeyle bağlantı durumu"></a>
+<a href="docs/start/connect.tr.md"><img src="docs/assets/screenshots/open/connected.png" alt="Açık internet sayfasında ülke ve büyük yuvarlak düğmeyle bağlantı durumu"></a>
 
-**[Adım adım bağlantı kılavuzu →](docs/start/connect.md)**
+**[Adım adım bağlantı kılavuzu →](docs/start/connect.tr.md)**
 
 </td>
 
@@ -101,28 +101,28 @@ Uygulama her durumda ücretsizdir. Hangi sunucuları kullanacağını siz seçer
 | **Hız** | Her seferinde değişir. Uygulama bulduklarının en hızlısını seçer | Genellikle sabittir; satıcıya göre değişir | Sabit; başkalarıyla paylaşmazsınız |
 | **Açtığınız siteleri kim görür?** | Sunucuyu işleten yabancı kişi | Satıcı | Hosting şirketi adresleri görebilir ve ödemeyi kimin yaptığını bilir |
 | **Uygun olduğu işler** | Siteler, haberler ve videolar. Parola ve banka işlemleri için uygun değil | Günlük kullanım, sabit adres ve seçtiğiniz ülke | Günlük kullanım, e-posta, iş ve ailenizle paylaşım |
-| **Başlangıç** | [Tek düğmeye basın](docs/start/connect.md) | [Bağlantıyı](docs/start/i-have-a-key.tr.md) veya [proxy’yi](docs/start/own-proxy.md) yapıştırın | [Kurulumu uygulamaya yaptırın](docs/start/own-server.tr.md) |
+| **Başlangıç** | [Tek düğmeye basın](docs/start/connect.tr.md) | [Bağlantıyı](docs/start/i-have-a-key.tr.md) veya [proxy’yi](docs/start/own-proxy.tr.md) yapıştırın | [Kurulumu uygulamaya yaptırın](docs/start/own-server.tr.md) |
 
 ## Yapabildikleri
 
 ### Bilgisayarınızda VPN
 
-- **[Tek düğme](docs/start/connect.md).** Uygulama kendi sunucularınızı, sunucusuz yolu, ücretsiz sunucuları, kontrol edilmiş ücretsiz proxy’leri ve Tor’u dener.
-- **[Ülke](docs/start/connect.md).** En hızlı olanı veya listedekilerden istediğiniz.
-- **[Sunucu çalışmazsa](docs/start/connect.md),** uygulama çalışan bir sonrakine geçer.
-- **[Tüm bilgisayar veya yalnızca tarayıcı](docs/start/whole-computer.md).** VPN’i hangi programların kullanacağına siz karar verirsiniz.
-- **[Hangi siteler](docs/start/whole-computer.md).** Tümü, yalnızca listenizdekiler veya listenizdekiler hariç tümü; örneğin bankanız.
-- **[Mutlaka açılması gereken siteler](docs/start/connect.md).** En çok sekiz site yazın. Uygulama, hepsini açan bir sunucu üzerinden bağlanır.
-- **[Adresimi gizle](docs/start/connect.md).** Uygulama, sitelerin kendi adresinizi gördüğü yolları atlar.
-- **[Bağlantı kesilince çevrimdışı kal](docs/start/whole-computer.md).** Siteler VPN’i bekler, VPN’i atlayıp açılmaz. Siz açana kadar kapalıdır.
-- **[Yeniden başlatınca bağlanır](docs/start/connect.md),** eğer öncesinde bağlıysanız.
-- **[Saatin yanındaki menü](docs/start/connect.md).** Durumu gösterir, uygulamayı açmadan bağlantıyı keser.
+- **[Tek düğme](docs/start/connect.tr.md).** Uygulama kendi sunucularınızı, sunucusuz yolu, ücretsiz sunucuları, kontrol edilmiş ücretsiz proxy’leri ve Tor’u dener.
+- **[Ülke](docs/start/connect.tr.md).** En hızlı olanı veya listedekilerden istediğiniz.
+- **[Sunucu çalışmazsa](docs/start/connect.tr.md),** uygulama çalışan bir sonrakine geçer.
+- **[Tüm bilgisayar veya yalnızca tarayıcı](docs/start/whole-computer.tr.md).** VPN’i hangi programların kullanacağına siz karar verirsiniz.
+- **[Hangi siteler](docs/start/whole-computer.tr.md).** Tümü, yalnızca listenizdekiler veya listenizdekiler hariç tümü; örneğin bankanız.
+- **[Mutlaka açılması gereken siteler](docs/start/connect.tr.md).** En çok sekiz site yazın. Uygulama, hepsini açan bir sunucu üzerinden bağlanır.
+- **[Adresimi gizle](docs/start/connect.tr.md).** Uygulama, sitelerin kendi adresinizi gördüğü yolları atlar.
+- **[Bağlantı kesilince çevrimdışı kal](docs/start/whole-computer.tr.md).** Siteler VPN’i bekler, VPN’i atlayıp açılmaz. Siz açana kadar kapalıdır.
+- **[Yeniden başlatınca bağlanır](docs/start/connect.tr.md),** eğer öncesinde bağlıysanız.
+- **[Saatin yanındaki menü](docs/start/connect.tr.md).** Durumu gösterir, uygulamayı açmadan bağlantıyı keser.
 - **[Kendi sunucunuz veya proxy’niz](docs/start/i-have-a-key.tr.md).** Bağlantılar ve abonelikler: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard ve AmneziaWG.
 - **[Yeni sunucuyu baştan kurun](docs/start/own-server.tr.md).** Debian veya Ubuntu yüklü bir sunucu kiralayın. Uygulama yapılacak değişiklikleri gösterir ve kurulumu tamamlar.
 - **[Sunucusuz site açma](docs/start/site-does-not-open.tr.md).** Uygulama site adını parçalara ayırıp yollar; bazı engeller bu adı fark etmez.
 - **[Telegram](docs/start/telegram.tr.md).** Mesajları sunucusuz ve başka yerde hesap açmadan geri getirir.
-- **[Tor](docs/start/connect.md).** Bilgisayarınızda Tor Browser gerekir. Tor’u engelleyen ağlar için köprüleri vardır.
-- **[Cloudflare WARP](docs/start/connect.md).** Cloudflare koşullarını kabul edince uygulama sizin için ücretsiz bir bağlantı alır.
+- **[Tor](docs/start/connect.tr.md).** Bilgisayarınızda Tor Browser gerekir. Tor’u engelleyen ağlar için köprüleri vardır.
+- **[Cloudflare WARP](docs/start/connect.tr.md).** Cloudflare koşullarını kabul edince uygulama sizin için ücretsiz bir bağlantı alır.
 - **[Psiphon](docs/manual.en.md#open).** Zaten kullandığınız Psiphon programını ek bir yol olarak kullanın.
 - **[Şifreli DNS](docs/manual.en.md#open).** Ağ, aradığınız sitelerin adreslerini okuyamaz veya değiştiremez.
 - **[Başka bir adres](docs/manual.en.md#open).** Başka bir sunucu seçin veya modeminiz, mobil proxy'niz ya da bulut sunucunuz için yeni bir adres alın.
@@ -150,8 +150,8 @@ Bu yollar gerçek bir iPhone olmadan denendi.
 
 ### Yapay zekâ hizmetleri
 
-- **[Gerçek bir kontrol](docs/start/ai-services.md).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney ve Mistral: adresinizi ve ülkenizi kabul ediyorlar mı?
-- **[Yol bul ve bağlan](docs/start/ai-services.md).** İhtiyacınız olan hizmetleri işaretleyin; uygulama hepsinin kabul ettiği bir adres arar.
+- **[Gerçek bir kontrol](docs/start/ai-services.tr.md).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney ve Mistral: adresinizi ve ülkenizi kabul ediyorlar mı?
+- **[Yol bul ve bağlan](docs/start/ai-services.tr.md).** İhtiyacınız olan hizmetleri işaretleyin; uygulama hepsinin kabul ettiği bir adres arar.
 
 ### Yalnızca izin verilen sitelerin açıldığı ağlar
 
@@ -173,12 +173,12 @@ Böyle bir ağdan çıkış yolu garanti edilemez. Operatöre ve bölgeye bağl�
 ### Proxy’ler
 
 - **[Ücretsiz listeler](docs/start/find-free-proxies.tr.md).** Başlangıçta 106 herkese açık liste etkin; kendi listenizi de ekleyebilirsiniz.
-- **[Kendi proxy’lerinizi farklı biçimlerde ekleyin](docs/start/own-proxy.md).** Bir satır, tablo, satıcı mesajı veya bağlantı yapıştırın.
-- **[Ücretsiz proxy’ler üzerinden VPN](docs/start/free-proxies-vpn.md).** Uygulama, siteleriniz proxy üzerinden açıldığında bağlanır.
+- **[Kendi proxy’lerinizi farklı biçimlerde ekleyin](docs/start/own-proxy.tr.md).** Bir satır, tablo, satıcı mesajı veya bağlantı yapıştırın.
+- **[Ücretsiz proxy’ler üzerinden VPN](docs/start/free-proxies-vpn.tr.md).** Uygulama, siteleriniz proxy üzerinden açıldığında bağlanır.
 - **[Sitelerinizde kontrol](docs/start/check-my-list.tr.md).** Gerçek istekler, istediğiniz sıklıkta ve beklediğiniz yanıtla.
 - Her proxy’nin **[ülkesi, hızı ve yanıt süresi](docs/speed-test.md).**
 - **[Adres iletimi](docs/manual.en.md#check).** Proxy’nin kendi adresinizi siteye aktarıp aktarmadığını görün.
-- **[Sahte sertifikalar](docs/start/free-proxies-vpn.md).** Sitenin sertifikasını değiştiren proxy devre dışı bırakılır.
+- **[Sahte sertifikalar](docs/start/free-proxies-vpn.tr.md).** Sitenin sertifikasını değiştiren proxy devre dışı bırakılır.
 - **[Nedenler](docs/manual.en.md#check).** Her başarısızlık açıklanır: yanıt yok, parola yanlış, site reddetti ve diğerleri.
 - **[Geçmiş](docs/manual.en.md#check).** Önceki kontroller saklanır; hangi proxy’lerin dayandığını görebilirsiniz.
 - **[Zamanlama](docs/schedule-cli.md).** Uygulama, ev sunucusunda da belirlediğiniz saatlerde yeniden kontrol eder.
@@ -219,11 +219,11 @@ Böyle bir ağdan çıkış yolu garanti edilemez. Operatöre ve bölgeye bağl�
 
 ## İhtiyacınıza göre kılavuzlar
 
-Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya ulaşın](docs/start/choose.md).
+Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya ulaşın](docs/start/choose.tr.md).
 
-- **Siteleri açın:** [bu bilgisayarda](docs/start/connect.md) · [Android’de](docs/start/phone-android.tr.md) · [iPhone’da](docs/start/phone-iphone.tr.md) · [yapay zekâ hizmetleri](docs/start/ai-services.md) · [Telegram](docs/start/telegram.tr.md) · [tüm bilgisayarda](docs/start/whole-computer.md)
-- **Kendinize ait olanla:** [VPN bağlantısı](docs/start/i-have-a-key.tr.md) · [proxy](docs/start/own-proxy.md) · [sunucu](docs/start/own-server.tr.md)
-- **Proxy’ler:** [ücretsiz olanları bulun](docs/start/find-free-proxies.tr.md) · [üzerlerinden bağlanın](docs/start/free-proxies-vpn.md) · [listeyi kontrol edin](docs/start/check-my-list.tr.md) · [program için tek adres](docs/start/one-address.tr.md) · [betikler, yapay zekâ ajanları, n8n](docs/start/api-mcp-n8n.tr.md)
+- **Siteleri açın:** [bu bilgisayarda](docs/start/connect.tr.md) · [Android’de](docs/start/phone-android.tr.md) · [iPhone’da](docs/start/phone-iphone.tr.md) · [yapay zekâ hizmetleri](docs/start/ai-services.tr.md) · [Telegram](docs/start/telegram.tr.md) · [tüm bilgisayarda](docs/start/whole-computer.tr.md)
+- **Kendinize ait olanla:** [VPN bağlantısı](docs/start/i-have-a-key.tr.md) · [proxy](docs/start/own-proxy.tr.md) · [sunucu](docs/start/own-server.tr.md)
+- **Proxy’ler:** [ücretsiz olanları bulun](docs/start/find-free-proxies.tr.md) · [üzerlerinden bağlanın](docs/start/free-proxies-vpn.tr.md) · [listeyi kontrol edin](docs/start/check-my-list.tr.md) · [program için tek adres](docs/start/one-address.tr.md) · [betikler, yapay zekâ ajanları, n8n](docs/start/api-mcp-n8n.tr.md)
 - **Birine yardım edin:** [internetinizi paylaşın](docs/start/help-relatives.tr.md) · [uygulamayı internet olmadan aktarın](docs/start/without-internet.tr.md)
 - **Sorun:** [çalışmıyor](docs/start/it-does-not-work.tr.md) · [bir site açılmıyor](docs/start/site-does-not-open.tr.md) · [yalnızca birkaç site açılıyor](docs/start/allowed-sites-only.tr.md)
 

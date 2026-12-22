@@ -1,0 +1,46 @@
+---
+layout: guide
+lang: pl
+title: "Darmowy VPN przez darmowe proxy"
+description: "Aplikacja znajdzie darmowe proxy, sprawdzi je na wybranych stronach i połączy przez działające."
+entrance: open
+order: 8
+---
+
+# Darmowy VPN przez darmowe proxy
+
+[English](free-proxies-vpn.md)
+
+Przycisk **Połącz** już próbuje darmowych proxy, gdy nie znajdzie nic lepszego. Skorzystaj z tej strony, jeśli chcesz używać właśnie ich, na przykład tylko do jednej strony.
+
+**Potrzebny przycisk: Znajdź i połącz**
+
+## Co zrobić
+
+1. Otwórz Proxy Workbench i po lewej wybierz **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Naciśnij **Wszystkie sposoby i ustawienia**, a potem **Połącz bez własnego serwera**.
+3. Otwórz **Darmowe proxy: znajdź, sprawdź i połącz**.
+4. Wpisz adres potrzebnej strony albo zostaw pole puste.
+5. Naciśnij **Znajdź i połącz**. Aplikacja przeszuka publiczne listy i pokaże licznik: **Sprawdzanie, które działają**.
+6. Gdy zobaczysz komunikat **Połączono**, otwórz stronę.
+
+<!-- screenshot: ../assets/screenshots/open/free-proxies.png | alt: Aplikacja liczy sprawdzone darmowe proxy -->
+
+## Co sprawdza aplikacja
+
+- Czy wskazana przez Ciebie strona naprawdę otwiera się przez proxy.
+- Czy ktoś nie podmienia certyfikatu strony. Takie proxy zostaje odrzucone.
+- Czy proxy nadal działa. Gdy przestanie, aplikacja przejdzie do następnego i poinformuje Cię, jeśli zostanie ich niewiele.
+
+## Co widzi właściciel proxy
+
+Te proxy prowadzą nieznajome osoby. Właściciel widzi Twój adres i strony, które otwierasz. Nie widzi treści, które czytasz i wpisujesz na stronie z adresem `https://`.
+
+**Nie używaj ich** do banku, poczty, pracy ani niczego, co wymaga hasła. W takich sytuacjach skorzystaj z [własnego serwera lub proxy](i-have-a-key.pl.md).
+
+## Jeśli się nie udało
+
+- **Nie znaleziono proxy.** Zostaw pole adresu strony puste i naciśnij przycisk ponownie.
+- **Działa wolno.** To normalne przy darmowych proxy. Naciśnij **Znajdź więcej bezpłatnych proxy**.
+- **Działało, ale przestało.** Darmowe proxy działają przez godziny, nie miesiące. Wyszukaj ponownie.
+- **Potrzebujesz samych adresów.** Zobacz [znajdź działające darmowe proxy](find-free-proxies.md).

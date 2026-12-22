@@ -1,50 +1,53 @@
 ---
 layout: guide
 lang: pt
-title: "Passar o aplicativo e as chaves sem internet"
-description: "Leve o aplicativo e as suas chaves para outro computador em um pendrive."
+title: "Passe o aplicativo adiante sem internet"
+description: "Entregue o aplicativo e seus servidores a alguém próximo: por Wi-Fi, com códigos ou num pendrive."
 entrance: open
-order: 11
+order: 15
 ---
 
-# Passar o aplicativo e as chaves sem internet
+# Passe o aplicativo adiante sem internet
 
 [English](without-internet.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Você precisa de uma versão mais nova que a 3.3.3.** O número fica no fim da página do aplicativo. Se a [lista de versões](https://github.com/DavidVoitenko/proxy-workbench/releases) não tiver nada mais novo, estes botões ainda não existem no aplicativo.
-<!-- {% endcomment %} -->
+A outra pessoa não consegue abrir a página de download. Entregue o aplicativo e os servidores que funcionam diretamente a ela.
 
-A outra pessoa não consegue abrir a página de download nem uma mensagem com a chave. Leve as duas coisas em um pendrive. As chaves vão em um arquivo com senha.
+> **Alguém está dando o aplicativo para você?** Aceite só de alguém que conhece. Um programa de desconhecidos pode fazer qualquer coisa no seu aparelho.
 
-> **Alguém trouxe um pendrive para você?** Aceite só de quem você conhece. Um programa do pendrive de um desconhecido pode fazer qualquer coisa no seu computador. Quem traz o pendrive verifica o aplicativo antes: veja o passo 1.
+**O botão de que você precisa: Passar o aplicativo e as chaves sem internet**
 
-**O botão que você procura: Criar um arquivo**
+## Vocês estão no mesmo lugar: usem o Wi-Fi
 
-## No seu computador
+1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Pressione **Todas as formas e configurações**, depois **Compartilhar internet ou passar o aplicativo adiante** e **Passar o aplicativo e as chaves sem internet**.
+3. Em **Incluir o aplicativo para**, escolha o sistema do outro aparelho.
+4. Pressione **Compartilhar pelo Wi-Fi**. Vai aparecer um código e um número.
+5. A outra pessoa se conecta ao mesmo Wi-Fi, aponta a câmera para o código e digita o número.
+6. Ela baixa o aplicativo nessa página e abre o arquivo.
 
-1. Na [página de download](https://davidvoitenko.github.io/proxy-workbench/download.pt.html), baixe o aplicativo para o outro computador, Windows ou Mac. [Compare a soma de verificação](../download-warnings.md#step-2-compare-the-checksum) (página em inglês) e copie o arquivo para o pendrive.
-2. No Proxy Workbench, escolha **Internet aberta**, depois **O celular e outras pessoas** e **Passar o aplicativo e as chaves sem internet**.
-3. Em **Quais chaves passar**, escolha uma chave ou todas as que funcionam.
-4. Clique em **Criar um arquivo**. O aplicativo mostra onde está o arquivo, com o nome terminado em `.pwopen`, e uma senha.
-5. Copie esse arquivo para o pendrive. Escreva a senha em um papel e guarde-o separado do pendrive.
+<!-- screenshot: ../assets/screenshots/open/handoff-page.png | alt: Código e número para o outro aparelho -->
 
-<!-- screenshot: ../assets/screenshots/open/handoff-saved.pt.png | alt: O arquivo com as chaves foi salvo e o aplicativo mostra a senha dele -->
+Num celular Android é mais simples: toque em **Mais** e depois em **Compartilhar com alguém próximo**. O Wi-Fi não precisa ter internet; o ponto de acesso do celular basta.
 
-## No outro computador
+## Leve num pendrive
 
-1. Copie o aplicativo do pendrive e [abra com segurança](../download-warnings.md#step-3-open-the-file) (página em inglês). Copie também o arquivo `.pwopen`.
-2. Vá ao mesmo lugar no aplicativo e clique em **Recebi um arquivo**.
-3. Clique no campo **O arquivo que você recebeu (.pwopen)** e escolha o arquivo.
-4. Digite a senha. Clique em **Verificar o arquivo** e depois em **Adicionar as chaves e salvar os arquivos**.
-5. Clique em **Conectar**.
+1. Baixe o aplicativo para o outro computador na [página de downloads](https://davidvoitenko.github.io/proxy-workbench/download.html). [Confira a soma de verificação](../download-warnings.md#step-2-compare-the-checksum) e copie o arquivo para o pendrive.
+2. Na mesma seção do aplicativo, escolha os servidores em **Quais chaves passar**.
+3. Pressione **Criar um arquivo**. Vai aparecer um arquivo com nome terminado em `.pwopen` e uma senha.
+4. Copie o arquivo para o pendrive. Anote a senha num papel e guarde-a em outro lugar.
+5. No outro computador, copie os dois arquivos do pendrive e [abra o aplicativo com segurança](../download-warnings.md#step-3-open-the-file).
+6. Na mesma seção do aplicativo, pressione **Recebi um arquivo**, escolha o arquivo e digite a senha.
+7. Pressione **Verificar o arquivo** e depois **Adicionar as chaves e salvar os arquivos**. Por fim, pressione **Conectar**.
 
-A primeira conexão ainda baixa cerca de 20 MB do GitHub, então esse computador precisa, uma vez, de uma rede sem bloqueios.
+<!-- screenshot: ../assets/screenshots/open/handoff-saved.png | alt: Arquivo salvo e senha mostrada pelo aplicativo -->
 
-## Se não deu certo
+**É bom saber.** Quem recebe os seus servidores pode usá-los como você. Passe-os apenas a pessoas de confiança.
 
-- **Você não encontra o arquivo salvo.** A pasta dele pode estar oculta. Clique em **Copiar** ao lado do caminho. No Mac, aperte Cmd+Shift+G no Finder e cole. No Windows, cole na barra de endereço de uma pasta, apague o nome do arquivo no final e aperte Enter.
-- **“O componente de conexão não baixou.”** O GitHub está bloqueado ali. Conecte esse computador a outra rede uma vez, por exemplo na casa de um amigo.
-- **A senha não confere.** Compare com o papel, grupo por grupo. Ela nunca tem as letras I, L, O ou U.
-- **Os dois aparelhos estão no mesmo cômodo.** **Compartilhar por Wi-Fi** faz a mesma coisa sem pendrive.
-- **A outra pessoa tem um celular.** Passe o arquivo de Android para o celular por cabo. Ele [funciona sem chave](phone-android.pt.md). A chave para um iPhone pode ir em [um código na sua tela](phone-iphone.pt.md).
+## Se não funcionou
+
+- **Você não encontra o arquivo salvo.** Pressione **Copiar** ao lado do caminho. No Mac, pressione Cmd+Shift+G no Finder e cole o caminho. No Windows, cole-o na barra de endereço de uma pasta, apague o nome do arquivo no fim e pressione Enter.
+- **O outro computador diz que uma parte do aplicativo não foi baixada.** Ela vem do GitHub e tem cerca de 20 MB. Conecte esse computador a uma rede liberada uma vez ou pressione **Usar um arquivo** e escolha o arquivo `.pwopen`, se você adicionou o aplicativo para esse sistema.
+- **A senha não confere.** Compare com o papel, grupo por grupo. Ela nunca contém as letras I, L, O ou U.
+- **O navegador avisa sobre o certificado da página.** Isso é esperado: a página está no seu computador. Confira o número.
+- **A outra pessoa tem iPhone.** Veja [Conectar um iPhone](phone-iphone.md).

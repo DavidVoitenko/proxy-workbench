@@ -1,47 +1,46 @@
 ---
 layout: guide
 lang: it
-title: "Ho una chiave: come connettersi"
-description: "Incolla la chiave che ti hanno dato, premi un pulsante e apri i siti bloccati."
+title: "Usa il tuo server o proxy"
+description: "Incolla il link del tuo servizio VPN, di un amico o del tuo server e connettiti."
 entrance: open
-order: 2
+order: 6
 ---
 
-# Ho una chiave: come connettersi
+# Usa il tuo server o proxy
 
 [English](i-have-a-key.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Serve una versione successiva alla 3.3.3.** Il numero è in fondo alla pagina dell’app. Se nell’[elenco delle versioni](https://github.com/DavidVoitenko/proxy-workbench/releases) non c’è niente di più recente, questi pulsanti non sono ancora nell’app.
-<!-- {% endcomment %} -->
+Non è obbligatorio: l’app trova anche server gratuiti. Un server tuo è più stabile e sicuro, perché sai chi lo gestisce.
 
-Una chiave è una riga di testo che permette al tuo computer di usare un server in un altro paese. I siti bloccati si aprono passando da quel server. La chiave si riceve da un servizio VPN, da un amico o da [un tuo server](own-server.it.md).
+Ricevi una riga di testo da un servizio VPN, da un amico o dal [tuo server](own-server.md). Comincia con `vless://`, `ss://`, `trojan://` o qualcosa di simile. Alcuni la chiamano chiave. Un link che comincia con `https://` può contenere più server.
 
-**Il pulsante che ti serve: Connetti**
+**Il pulsante che ti serve: Aggiungi e connetti**
 
 ## Cosa fare
 
-1. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. La prima volta premi **Aprire siti bloccati**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download) (in inglese).
-2. Copia tutta la chiave, dalla prima lettera all’ultima. Comincia con `vless://`, `ss://`, `trojan://` o qualcosa di simile.
-3. Incollala nel riquadro grande e premi **Aggiungi una chiave**. Compare un grande pulsante verde. Va bene anche un proxy, così come l’ha scritto il venditore: `indirizzo:porta:login:password`, una tabella o righe come «Login: …».
-4. Premi quel pulsante. C’è scritto **Connetti**. La prima volta c’è scritto **Scarica e connetti**: l’app scarica una sua parte che manca, circa 20 MB. È normale.
-5. Aspetta la scritta **Connesso. Puoi aprire i siti**.
-6. Apri il sito che prima non si apriva.
+1. Copia tutta la riga, dalla prima lettera all’ultima.
+2. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+3. Premi **Il mio server o proxy**. Si apre un campo grande.
+4. Incolla la riga. L’app ti dice che cosa ha riconosciuto.
+5. Premi **Aggiungi e connetti**. La prima volta l’app scarica anche una parte mancante, circa 20 MB.
+6. Quando vedi **Connesso**, apri il sito che prima non si apriva.
 
-<!-- screenshot: ../assets/screenshots/open/key-connected.it.png | alt: L’app dice: Connesso. Puoi aprire i siti -->
+<!-- screenshot: ../assets/screenshots/open/own-server-added.png | alt: Il campo con un link incollato e il pulsante Aggiungi e connetti -->
 
-**Hai finito? Premi sempre Disconnetti.** Mentre la connessione è attiva, l’app cambia le impostazioni di rete del computer. Se internet non funziona più dopo un arresto improvviso o un’interruzione di corrente, avvia l’app: rimette a posto le impostazioni. Se vedi **Ripristina le impostazioni**, premi quel pulsante. Fotografa questo paragrafo: senza internet non puoi aprirlo. Hai chiuso l’app senza disconnetterti? Al prossimo avvio si ricollega da sola.
+**Da sapere.** Il proprietario del server vede quali siti apri: usa solo link di persone e servizi di cui ti fidi. Questo progetto non vende niente. Per darti un link nessuno ha bisogno del codice ricevuto via SMS o della password della banca. Chi te li chiede vuole truffarti.
 
-> Il proprietario del server può vedere quali siti apri. Usa solo chiavi di persone e servizi di cui ti fidi.
->
-> Questo progetto non vende e non distribuisce chiavi. Per darti una chiave, a nessuno serve un codice arrivato via SMS o la password della tua banca. Chi te li chiede è un truffatore.
+## Più server
+
+- Puoi incollarne quanti vuoi. L’app usa il più veloce e passa al successivo se smette di funzionare.
+- I tuoi server vengono sempre prima di quelli gratuiti.
+- Se il venditore lo comunica, per una VPN a pagamento puoi vedere quanto traffico resta e quando scade.
+- Vuoi trasferirli sul telefono? Leggi [Android](phone-android.it.md) e [iPhone](phone-iphone.it.md).
 
 ## Se non ha funzionato
 
-- **Ti hanno dato un link che comincia con `https://`.** Se te l’hanno dato come chiave, è un abbonamento: incollalo allo stesso modo, contiene più chiavi insieme. L’indirizzo di un sito normale qui non va bene.
-- **«Non sembra una chiave».** Manca un pezzo della riga. Copiala di nuovo.
-- **«Nessuna chiave ha risposto».** Il server è spento o bloccato. Chiedi un’altra chiave o [scopri cosa blocca la rete](site-does-not-open.it.md).
-- **«Il componente per la connessione non è stato scaricato».** Arriva da GitHub, che la tua rete potrebbe bloccare. Prova un’altra rete, per esempio la rete mobile del telefono.
-- **Il Mac ti chiede la password.** Alcuni Mac lo fanno prima di cambiare le impostazioni di rete. La finestra è del sistema e l’app non vede la password.
-- **Una banca o un servizio pubblico non si apre.** Premi **Disconnetti** mentre lo usi. Per non doverlo rifare la prossima volta, apri **Chiavi e impostazioni**, poi **Quali siti passano dalla connessione**. Scegli **Tutti tranne**, scrivi il sito e premi **Salva**.
-- **Un programma continua a non aprire niente.** La parola «Connesso» vale per i browser e per la maggior parte dei programmi. Alcuni ignorano le impostazioni del computer e vanno su internet senza passare dalla chiave, come prima. Apri **Dettagli**, copia l’**Indirizzo locale** che trovi lì e scrivilo nelle impostazioni proxy di quel programma.
+- **L’app non riconosce la riga.** Manca una parte. Copiala di nuovo.
+- **È un file o un’immagine con un codice quadrato.** Sul telefono usa il pulsante per scansionarlo. Sul computer chiedi il link in formato testo.
+- **Nessun server ha risposto.** Il server è spento o bloccato sulla tua rete. Chiedi al venditore o al tuo amico un altro link.
+- **Il server non ti lascia entrare.** Il link è scaduto o non è stato pagato. Chiedine uno nuovo.
+- **Hai un proxy con nome utente e password.** Leggi [Il mio proxy](own-proxy.it.md).

@@ -1,49 +1,53 @@
 ---
 layout: guide
 lang: fr
-title: "Seuls quelques sites autorisés s’ouvrent"
-description: "Vérifiez si votre réseau n’ouvre que les sites d’une liste autorisée et voyez ce que vous pouvez faire."
+title: "Seuls les sites autorisés s’ouvrent"
+description: "Vérifiez si votre réseau ne laisse passer que certains sites et découvrez ce que vous pouvez essayer."
 entrance: open
-order: 9
+order: 12
 ---
 
-# Seuls quelques sites autorisés s’ouvrent
+# Seuls les sites autorisés s’ouvrent
 
 [English](allowed-sites-only.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Il vous faut une version plus récente que la 3.3.3.** Le numéro est écrit en bas de la page de l’application. Si la [liste des versions](https://github.com/DavidVoitenko/proxy-workbench/releases) ne propose rien de plus récent, ces boutons n’existent pas encore dans l’application.
-<!-- {% endcomment %} -->
+Certains réseaux n’ouvrent que les sites d’une liste autorisée, par exemple les banques, les services publics et quelques grandes entreprises du pays. Les autres sites ne répondent pas, pas plus que les serveurs ordinaires. Cela arrive surtout sur les réseaux mobiles.
 
-Certains réseaux mobiles n’ouvrent que les sites d’une liste approuvée : services publics, banques, quelques grandes entreprises. Rien d’autre ne répond, pas même les clés ordinaires.
+**Personne ne peut garantir une solution pour sortir d’un tel réseau, pas même cette application.** Cela dépend de l’opérateur et de la région, et la situation peut changer en une journée.
 
-**Personne ne peut garantir un moyen de sortir d’un tel réseau, pas même cette application.** Une seule chose compte : le réseau laisse-t-il passer l’adresse du **serveur d’entrée**, le premier serveur par lequel passe votre connexion ? La réponse dépend de l’opérateur et de la région, et elle peut changer en une journée.
+**Le bouton qu’il vous faut : Vérifier si seuls les sites autorisés s’ouvrent ici**
 
-**Le bouton qu’il vous faut : Vérifier si seuls les sites autorisés s’ouvrent ici**
+## Que faire
 
-## Que vérifier en premier
+1. Sur le téléphone, désactivez le Wi-Fi et tout VPN, puis activez le point d’accès (sur un iPhone, **Partage de connexion**). Connectez l’ordinateur au téléphone : il utilise maintenant l’internet mobile.
+2. Ouvrez Proxy Workbench et choisissez **Internet ouvert** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download).
+3. Cliquez sur **Pourquoi ce site ne s’ouvre-t-il pas ?**
+4. Cliquez sur **Vérifier si seuls les sites autorisés s’ouvrent ici** et lisez le résultat.
+   - **« Ce réseau n’a pas de liste de sites autorisés. »** [Un seul bouton](connect.fr.md) suffit.
+   - **« Seuls les sites d’une liste autorisée s’ouvrent. »** Passez à l’étape 5.
+5. Connectez-vous à un autre réseau, par exemple au Wi-Fi de la maison, puis cliquez sur **Se connecter**. L’internet à la maison n’a souvent pas de liste de ce type.
+6. Vous n’avez pas d’autre réseau ? Cliquez sur **Se connecter** ici. L’application essaie les serveurs qu’elle a enregistrés à l’avance.
 
-1. Sur le téléphone, coupez le Wi-Fi et tout VPN, puis activez le point d’accès Wi-Fi dans les réglages (sur un iPhone, **Partage de connexion**). Sur l’ordinateur, choisissez le téléphone dans la liste des réseaux Wi-Fi. L’ordinateur utilise maintenant l’internet mobile.
-2. Dans Proxy Workbench, choisissez **Internet ouvert** et cliquez sur **Pourquoi ce site ne s’ouvre-t-il pas ?**
-3. Cliquez sur **Vérifier si seuls les sites autorisés s’ouvrent ici** et lisez la réponse.
+<!-- screenshot: ../assets/screenshots/open/allowed-check.png | alt: Le résultat de la vérification de la liste des sites autorisés -->
 
-<!-- screenshot: ../assets/screenshots/open/allowed-check.fr.png | alt: La réponse à la vérification de la liste de sites autorisés -->
+Vous n’avez pas d’ordinateur sous la main ? Si le site de votre banque s’ouvre sur le téléphone, mais pas `wikipedia.org` ni `github.com`, cela ressemble à une liste de ce type.
 
-- **« Ce réseau n’a pas de liste de sites autorisés ».** Une [clé ordinaire](i-have-a-key.fr.md) suffit.
-- **« Sur ce réseau, seuls les sites autorisés s’ouvrent en ce moment ».** Essayez d’abord un autre réseau. L’internet de la maison n’a souvent pas de liste de ce genre. Pas d’autre réseau ? Demandez à la personne qui vous a donné la clé une autre clé, prévue pour les listes de sites autorisés.
+## Préparez-vous tant que l’internet fonctionne
 
-Pas d’ordinateur ? Si le site de votre banque s’ouvre sur le téléphone, mais pas `wikipedia.org` ni `github.com`, cela ressemble à une liste de sites autorisés.
+Sur un tel réseau, il n’est plus possible de télécharger quoi que ce soit. L’application enregistre donc des serveurs à l’avance.
 
-## Avant de payer votre propre serveur d’entrée
+1. Cliquez une fois sur **Se connecter** et autorisez les serveurs gratuits avec **Compris, se connecter**.
+2. Lancez l’application de temps en temps. Elle renouvelle chaque jour sa réserve, jusqu’à 200 serveurs actifs, et la garde sur votre ordinateur.
+3. Donnez aussi cette réserve à un proche : [transmettre l’application sans internet](without-internet.fr.md).
 
-- **Ce que cela coûte.** Vous payez deux serveurs, un à l’étranger et un dans le pays. Chaque adresse qui ne passe pas coûte aussi de l’argent. Louez à l’heure et fixez-vous une limite.
-- **Qui saura qui vous êtes.** L’hébergeur, c’est-à-dire la société qui vous loue le serveur dans le pays, sait qui est son client et peut le dire aux autorités. L’application ne peut pas le cacher. En Russie, les hébergeurs [doivent vérifier l’identité de leurs clients](https://legalacts.ru/doc/postanovlenie-pravitelstva-rf-ot-29112023-n-2011-ob-utverzhdenii/) depuis décembre 2023.
-- **Les chances sont peut-être plus faibles qu’avant.** En janvier 2026, [la presse a rapporté](https://kod.ru/vpn-fail-bely-spisok) que beaucoup de ces serveurs avaient cessé de fonctionner. La raison n’a pas été confirmée officiellement.
+Tant que le réseau fonctionne, personne ne peut savoir lesquels de ces serveurs passeront quand il sera restreint. Certains passeront, parfois aucun.
 
-Vous voulez quand même essayer ? Passez à [Votre propre serveur d’entrée](own-entry-server.fr.md).
+## Dernière solution : votre propre serveur d’entrée
+
+Vous louez deux serveurs : un à l’étranger et un dans le pays. Cela coûte de l’argent, et chaque adresse qui ne passe pas vous coûte aussi. L’hébergeur du pays sait qui loue le serveur et peut être tenu d’en informer les autorités. Les règles changent selon le pays : renseignez-vous d’abord. [Voir comment ça marche](own-entry-server.fr.md)
 
 ## Si ça n’a pas marché
 
-- **La vérification ne donne pas de réponse claire.** Attendez quelques minutes et recommencez. Les restrictions vont et viennent.
-- **Hier, ça marchait.** La liste change. Refaites la vérification et essayez encore une fois l’autre réseau.
+- **La vérification ne donne pas de réponse claire.** Attendez quelques minutes et réessayez. Les restrictions peuvent apparaître et disparaître.
+- **Ça fonctionnait hier.** La liste change. Réessayez une fois depuis l’autre réseau.
 - **Vous voulez seulement appeler ou écrire.** Les appels téléphoniques ordinaires et les SMS n’ont pas besoin d’internet.

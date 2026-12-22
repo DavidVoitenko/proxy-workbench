@@ -64,9 +64,9 @@ Linux · `sha256sum 'FILE'`
 
 **3.** 等到出现 **已连接，可以打开网站了**，然后打开网站。
 
-<a href="docs/start/connect.md"><img src="docs/assets/screenshots/open/connected.png" alt="“开放互联网”页面显示已连接、所在国家和醒目的圆形按钮"></a>
+<a href="docs/start/connect.zh-CN.md"><img src="docs/assets/screenshots/open/connected.png" alt="“开放互联网”页面显示已连接、所在国家和醒目的圆形按钮"></a>
 
-**[连接步骤说明 →](docs/start/connect.md)**
+**[连接步骤说明 →](docs/start/connect.zh-CN.md)**
 
 </td>
 
@@ -101,28 +101,28 @@ Linux · `sha256sum 'FILE'`
 | **速度** | 每次都不同。应用会选择找到的最快服务器 | 通常比较稳定，具体取决于服务商 | 稳定，只有您自己使用 |
 | **谁能看到您打开了哪些网站** | 运营服务器的人 | 服务商 | 主机服务商能看到网站地址，也知道是谁付费 |
 | **适合做什么** | 浏览网站、看新闻和视频。不适合输入密码或使用网银 | 日常使用、固定地址或选择特定国家 | 日常使用、收发邮件和工作，也可以与家人共用 |
-| **如何开始** | [按一下按钮](docs/start/connect.md) | [粘贴链接](docs/start/i-have-a-key.zh-CN.md)或[代理地址](docs/start/own-proxy.md) | [让应用帮您设置](docs/start/own-server.zh-CN.md) |
+| **如何开始** | [按一下按钮](docs/start/connect.zh-CN.md) | [粘贴链接](docs/start/i-have-a-key.zh-CN.md)或[代理地址](docs/start/own-proxy.zh-CN.md) | [让应用帮您设置](docs/start/own-server.zh-CN.md) |
 
 ## 功能一览
 
 ### 电脑上的 VPN
 
-- **[按一下按钮](docs/start/connect.md)。** 应用会自动尝试您自己的服务器、不用服务器的方式、免费服务器、检查过的免费代理和 Tor。
-- **[国家/地区](docs/start/connect.md)。** 选择速度最快的，也可以从列表中挑选。
-- **[服务器失效时](docs/start/connect.md)，**应用会自动切换到下一个可用的服务器。
-- **[整台电脑或仅浏览器](docs/start/whole-computer.md)。** 您可以选择哪些程序使用 VPN。
-- **[哪些网站走 VPN](docs/start/whole-computer.md)。** 可以全部使用、只让列表中的网站使用，也可以让除列表外的网站使用，例如网银。
-- **[必须能打开的网站](docs/start/connect.md)。** 最多填写 8 个网站。应用只会通过能打开全部这些网站的服务器连接。
-- **[隐藏我的地址](docs/start/connect.md)。** 开启后，应用会跳过所有会让网站看到您真实地址的连接方式。
-- **[断线时保持离线](docs/start/whole-computer.md)。** VPN 断开后，网站会等连接恢复，不会绕过 VPN 打开。默认关闭。
-- **[重启后自动连接](docs/start/connect.md)，**如果重启前已连接，应用会再次连接。
-- **[时钟旁的菜单](docs/start/connect.md)。** 在这里查看连接状态或断开连接，不用打开应用。
+- **[按一下按钮](docs/start/connect.zh-CN.md)。** 应用会自动尝试您自己的服务器、不用服务器的方式、免费服务器、检查过的免费代理和 Tor。
+- **[国家/地区](docs/start/connect.zh-CN.md)。** 选择速度最快的，也可以从列表中挑选。
+- **[服务器失效时](docs/start/connect.zh-CN.md)，**应用会自动切换到下一个可用的服务器。
+- **[整台电脑或仅浏览器](docs/start/whole-computer.zh-CN.md)。** 您可以选择哪些程序使用 VPN。
+- **[哪些网站走 VPN](docs/start/whole-computer.zh-CN.md)。** 可以全部使用、只让列表中的网站使用，也可以让除列表外的网站使用，例如网银。
+- **[必须能打开的网站](docs/start/connect.zh-CN.md)。** 最多填写 8 个网站。应用只会通过能打开全部这些网站的服务器连接。
+- **[隐藏我的地址](docs/start/connect.zh-CN.md)。** 开启后，应用会跳过所有会让网站看到您真实地址的连接方式。
+- **[断线时保持离线](docs/start/whole-computer.zh-CN.md)。** VPN 断开后，网站会等连接恢复，不会绕过 VPN 打开。默认关闭。
+- **[重启后自动连接](docs/start/connect.zh-CN.md)，**如果重启前已连接，应用会再次连接。
+- **[时钟旁的菜单](docs/start/connect.zh-CN.md)。** 在这里查看连接状态或断开连接，不用打开应用。
 - **[自己的服务器或代理](docs/start/i-have-a-key.zh-CN.md)。** 支持链接和订阅：VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard 和 AmneziaWG。
 - **[一次设置新服务器](docs/start/own-server.zh-CN.md)。** 租用一台 Debian 或 Ubuntu 服务器。应用会显示每项更改，然后自动完成设置。
 - **[不用服务器打开网站](docs/start/site-does-not-open.zh-CN.md)。** 应用会把网站名称拆成几段发送，有些屏蔽系统就认不出来。
 - **[Telegram](docs/start/telegram.zh-CN.md)。** 不用服务器，也不用注册其他账号，就能恢复消息连接。
-- **[Tor](docs/start/connect.md)。** 电脑上需要安装 Tor Browser。还提供适用于屏蔽 Tor 的网络的网桥。
-- **[Cloudflare WARP](docs/start/connect.md)。** 同意 Cloudflare 的条款后，应用会为您获取免费链接。
+- **[Tor](docs/start/connect.zh-CN.md)。** 电脑上需要安装 Tor Browser。还提供适用于屏蔽 Tor 的网络的网桥。
+- **[Cloudflare WARP](docs/start/connect.zh-CN.md)。** 同意 Cloudflare 的条款后，应用会为您获取免费链接。
 - **[Psiphon](docs/manual.en.md#open)。** 可以把您已安装的 Psiphon 程序作为另一种连接方式。
 - **[加密 DNS](docs/manual.en.md#open)。** 网络无法读取或伪造您查询的网站地址。
 - **[另一个地址](docs/manual.en.md#open)。** 选择另一台服务器，或为自己的调制解调器、移动代理或云服务器获取新地址。
@@ -150,8 +150,8 @@ Linux · `sha256sum 'FILE'`
 
 ### AI 服务
 
-- **[实际检测](docs/start/ai-services.md)。** ChatGPT、Claude、Gemini、Copilot、Grok、Perplexity、DeepSeek、Midjourney 和 Mistral：逐个检查它们是否接受您的地址和所在国家/地区。
-- **[寻找可用方式并连接](docs/start/ai-services.md)。** 勾选您需要的服务，应用会寻找一个它们都接受的地址。
+- **[实际检测](docs/start/ai-services.zh-CN.md)。** ChatGPT、Claude、Gemini、Copilot、Grok、Perplexity、DeepSeek、Midjourney 和 Mistral：逐个检查它们是否接受您的地址和所在国家/地区。
+- **[寻找可用方式并连接](docs/start/ai-services.zh-CN.md)。** 勾选您需要的服务，应用会寻找一个它们都接受的地址。
 
 ### 只能访问获准网站的网络
 
@@ -173,12 +173,12 @@ Linux · `sha256sum 'FILE'`
 ### 代理
 
 - **[免费列表](docs/start/find-free-proxies.zh-CN.md)。** 应用预先启用了 106 个公开列表，您也可以添加自己的列表。
-- **[支持各种格式的自有代理](docs/start/own-proxy.md)。** 可以粘贴一行文字、一张表格、服务商发来的消息或一个链接。
-- **[通过免费代理连接 VPN](docs/start/free-proxies-vpn.md)。** 只有代理能打开您需要的网站时，应用才会连接。
+- **[支持各种格式的自有代理](docs/start/own-proxy.zh-CN.md)。** 可以粘贴一行文字、一张表格、服务商发来的消息或一个链接。
+- **[通过免费代理连接 VPN](docs/start/free-proxies-vpn.zh-CN.md)。** 只有代理能打开您需要的网站时，应用才会连接。
 - **[检查您指定的网站](docs/start/check-my-list.zh-CN.md)。** 应用会实际访问网站，您可以随时重复检查，并设定预期结果。
 - 查看每个代理的**[国家/地区、速度和响应时间](docs/speed-test.md)**。
 - **[地址是否被隐藏](docs/manual.en.md#check)。** 检查代理会不会把您的地址传给网站。
-- **[伪造证书](docs/start/free-proxies-vpn.md)。** 如果代理替换网站证书，应用就会排除它。
+- **[伪造证书](docs/start/free-proxies-vpn.zh-CN.md)。** 如果代理替换网站证书，应用就会排除它。
 - **[失败原因](docs/manual.en.md#check)。** 每次失败都会说明原因：没有响应、密码错误、网站拒绝连接等。
 - **[历史记录](docs/manual.en.md#check)。** 保留之前的检查结果，方便了解哪些代理能用得久。
 - **[定时检查](docs/schedule-cli.md)。** 应用会按您设定的时间重新检查，也可以在家用服务器上运行。
@@ -219,11 +219,11 @@ Linux · `sha256sum 'FILE'`
 
 ## 按需求查看指南
 
-不知道从哪里开始？[回答四个问题，就能找到合适的页面](docs/start/choose.md)。
+不知道从哪里开始？[回答四个问题，就能找到合适的页面](docs/start/choose.zh-CN.md)。
 
-- **打开网站：**[在这台电脑上](docs/start/connect.md) · [在 Android 上](docs/start/phone-android.zh-CN.md) · [在 iPhone 上](docs/start/phone-iphone.zh-CN.md) · [AI 服务](docs/start/ai-services.md) · [Telegram](docs/start/telegram.zh-CN.md) · [整台电脑](docs/start/whole-computer.md)
-- **使用自己的资源：**[VPN 链接](docs/start/i-have-a-key.zh-CN.md) · [代理](docs/start/own-proxy.md) · [服务器](docs/start/own-server.zh-CN.md)
-- **代理：**[查找免费代理](docs/start/find-free-proxies.zh-CN.md) · [通过代理连接](docs/start/free-proxies-vpn.md) · [检查列表](docs/start/check-my-list.zh-CN.md) · [给程序使用的单一地址](docs/start/one-address.zh-CN.md) · [脚本、AI 代理和 n8n](docs/start/api-mcp-n8n.zh-CN.md)
+- **打开网站：**[在这台电脑上](docs/start/connect.zh-CN.md) · [在 Android 上](docs/start/phone-android.zh-CN.md) · [在 iPhone 上](docs/start/phone-iphone.zh-CN.md) · [AI 服务](docs/start/ai-services.zh-CN.md) · [Telegram](docs/start/telegram.zh-CN.md) · [整台电脑](docs/start/whole-computer.zh-CN.md)
+- **使用自己的资源：**[VPN 链接](docs/start/i-have-a-key.zh-CN.md) · [代理](docs/start/own-proxy.zh-CN.md) · [服务器](docs/start/own-server.zh-CN.md)
+- **代理：**[查找免费代理](docs/start/find-free-proxies.zh-CN.md) · [通过代理连接](docs/start/free-proxies-vpn.zh-CN.md) · [检查列表](docs/start/check-my-list.zh-CN.md) · [给程序使用的单一地址](docs/start/one-address.zh-CN.md) · [脚本、AI 代理和 n8n](docs/start/api-mcp-n8n.zh-CN.md)
 - **帮助他人：**[分享您的网络](docs/start/help-relatives.zh-CN.md) · [不用网络也能传送应用](docs/start/without-internet.zh-CN.md)
 - **遇到问题：**[无法使用](docs/start/it-does-not-work.zh-CN.md) · [网站打不开](docs/start/site-does-not-open.zh-CN.md) · [只能打开少数网站](docs/start/allowed-sites-only.zh-CN.md)
 

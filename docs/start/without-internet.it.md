@@ -1,50 +1,53 @@
 ---
 layout: guide
 lang: it
-title: "Passare l’app e le chiavi senza internet"
-description: "Porta l’app e le tue chiavi su un altro computer con una chiavetta USB."
+title: "Passa l’app senza internet"
+description: "Dai l’app e i tuoi server a una persona vicina: via Wi-Fi, con codici o su una chiavetta USB."
 entrance: open
-order: 11
+order: 15
 ---
 
-# Passare l’app e le chiavi senza internet
+# Passa l’app senza internet
 
 [English](without-internet.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Serve una versione successiva alla 3.3.3.** Il numero è in fondo alla pagina dell’app. Se nell’[elenco delle versioni](https://github.com/DavidVoitenko/proxy-workbench/releases) non c’è niente di più recente, questi pulsanti non sono ancora nell’app.
-<!-- {% endcomment %} -->
+L’altra persona non riesce ad aprire la pagina di download. Puoi passarle tu l’app e i server funzionanti.
 
-L’altra persona non riesce ad aprire la pagina di download o un messaggio con una chiave. Portale tutto su una chiavetta USB. Le chiavi viaggiano in un file protetto da una password.
+> **Qualcuno ti passa l’app?** Accettala solo da una persona che conosci. Un programma ricevuto da uno sconosciuto può fare qualsiasi cosa sul tuo dispositivo.
 
-> **Sei tu a ricevere una chiavetta?** Accettala solo da una persona che conosci. Un programma sulla chiavetta di uno sconosciuto può fare qualsiasi cosa sul tuo computer. A controllare prima l’app è chi porta la chiavetta: vedi il passaggio 1.
+**Il pulsante che ti serve: Passa l’app e le chiavi senza internet**
 
-**Il pulsante che ti serve: Crea un file**
+## Siete nella stessa stanza: via Wi-Fi
 
-## Sul tuo computer
+1. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Premi **Tutte le opzioni e impostazioni**, poi **Condividi internet o passa l’app** e **Passa l’app e le chiavi senza internet**.
+3. In **Aggiungi l’app per**, scegli il sistema dell’altro dispositivo.
+4. Premi **Condividi via Wi-Fi**. Vedrai un codice e un numero.
+5. L’altra persona si collega alla stessa rete Wi-Fi, inquadra il codice con la fotocamera e inserisce il numero.
+6. Da quella pagina scarica l’app e la apre.
 
-1. Scarica l’app per l’altro computer, Windows o Mac, dalla [pagina di download](https://davidvoitenko.github.io/proxy-workbench/download.it.html). [Confronta la sua somma di controllo](../download-warnings.md#step-2-compare-the-checksum) (in inglese) e copia il file sulla chiavetta.
-2. In Proxy Workbench scegli **Internet aperto**, poi **Il telefono e altre persone** e **Passa l’app e le chiavi senza internet**.
-3. In **Quali chiavi passare** scegli una chiave, oppure tutte quelle che funzionano.
-4. Premi **Crea un file**. Vedi dove è stato salvato il file (il suo nome finisce con `.pwopen`) e una password.
-5. Copia quel file sulla chiavetta. Scrivi la password su un foglio e tienilo separato dalla chiavetta.
+<!-- screenshot: ../assets/screenshots/open/handoff-page.png | alt: Codice e numero da usare sull’altro dispositivo -->
 
-<!-- screenshot: ../assets/screenshots/open/handoff-saved.it.png | alt: Il file con le chiavi è salvato e l’app mostra la sua password -->
+Con un telefono Android è più semplice: tocca **Altro**, poi **Condividi con una persona vicina**. Il Wi-Fi non deve essere collegato a internet: basta l’hotspot di un telefono.
 
-## Sull’altro computer
+## La porti su una chiavetta USB
 
-1. Copia l’app dalla chiavetta e [aprila in sicurezza](../download-warnings.md#step-3-open-the-file) (in inglese). Copia anche il file `.pwopen`.
-2. Vai nello stesso punto dell’app e premi **Ho ricevuto un file**.
-3. Fai clic sul campo **Il file che hai ricevuto (.pwopen)** e scegli il file.
-4. Scrivi la password. Premi **Verifica il file**, poi **Aggiungi le chiavi e salva i file**.
-5. Premi **Connetti**.
+1. Scarica l’app per l’altro computer dalla [pagina dei download](https://davidvoitenko.github.io/proxy-workbench/download.html). [Confronta il checksum](../download-warnings.md#step-2-compare-the-checksum) e copia il file sulla chiavetta.
+2. Nella stessa sezione dell’app, scegli i server da passare in **Quali chiavi condividere**.
+3. Premi **Crea un file**. Vedrai un file con nome che finisce in `.pwopen` e una password.
+4. Copia il file sulla chiavetta. Scrivi la password su un foglio e conservala separatamente.
+5. Sull’altro computer, copia entrambi i file dalla chiavetta e [apri l’app in sicurezza](../download-warnings.md#step-3-open-the-file).
+6. Nella stessa sezione dell’app, premi **Mi hanno dato un file**, scegli il file e inserisci la password.
+7. Premi **Verifica il file**, poi **Aggiungi le chiavi e salva i file**. Infine premi **Connetti**.
 
-La prima connessione scarica comunque circa 20 MB da GitHub, quindi quel computer ha bisogno, una volta, di una rete aperta.
+<!-- screenshot: ../assets/screenshots/open/handoff-saved.png | alt: File salvato e password mostrata dall’app -->
+
+**Da sapere.** Chi riceve i tuoi server li usa come fai tu. Passali solo a persone fidate.
 
 ## Se non ha funzionato
 
-- **Non trovi il file salvato.** Forse la sua cartella è nascosta. Premi **Copia** accanto al percorso. Su Mac premi Cmd+Maiusc+G nel Finder e incolla. Su Windows incolla nella barra dell’indirizzo di una cartella, cancella il nome del file alla fine e premi Invio.
-- **«Il componente per la connessione non è stato scaricato».** Lì GitHub è bloccato. Collega quel computer una volta a un’altra rete, per esempio a casa di un amico.
-- **La password non va bene.** Confrontala con il foglio, gruppo per gruppo. Non contiene mai le lettere I, L, O o U.
-- **I due dispositivi sono nella stessa stanza.** **Condividi via Wi-Fi** fa la stessa cosa senza chiavetta.
-- **L’altra persona ha un telefono.** Copia sul telefono, con un cavo, il file per Android. [Funziona senza chiave](phone-android.it.md). Per un iPhone la chiave si passa con [un codice sul tuo schermo](phone-iphone.it.md).
+- **Non trovi il file salvato.** Premi **Copia** accanto al percorso. Su Mac, nel Finder premi Cmd+Shift+G e incolla il percorso. Su Windows, incollalo nella barra degli indirizzi di una cartella, cancella il nome del file in fondo e premi Invio.
+- **Sull’altro computer compare un messaggio che dice che manca una parte dell’app.** Si scarica da GitHub e occupa circa 20 MB. Collega quel computer una volta a una rete aperta, oppure premi **Prendilo da un file** e scegli il file `.pwopen`, se avevi aggiunto l’app per quel sistema.
+- **La password non viene accettata.** Confrontala con quella sul foglio, un gruppo alla volta. Non contiene mai le lettere I, L, O o U.
+- **Il browser avvisa che il certificato della pagina non è valido.** È normale: la pagina è sul tuo computer. Controlla il numero.
+- **L’altra persona ha un iPhone.** Vedi [Collegare un iPhone](phone-iphone.md).

@@ -4,7 +4,7 @@ lang: tr
 title: "Bir betiği, yapay zekâ ajanını veya n8n'i bağlayın"
 description: "Yerel bir adresten çalışan bir proxy alın ve daha fazlası için doğru bağlantı yolunu seçin."
 entrance: proxies
-order: 15
+order: 23
 ---
 
 # Bir betiği, yapay zekâ ajanını veya n8n'i bağlayın

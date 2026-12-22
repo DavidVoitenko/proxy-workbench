@@ -4,7 +4,7 @@ lang: de
 title: "Ein Skript, einen KI-Agenten oder n8n anbinden"
 description: "Holen Sie sich über eine lokale Adresse einen funktionierenden Proxy und wählen Sie den passenden Weg für alles Weitere."
 entrance: proxies
-order: 15
+order: 23
 ---
 
 # Ein Skript, einen KI-Agenten oder n8n anbinden

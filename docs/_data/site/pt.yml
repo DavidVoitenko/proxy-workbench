@@ -10,7 +10,7 @@ jobs:
 nav:
   skip: "Ir para o conteúdo"
   main: "Menu principal"
-  features: "All functions"
+  features: "Todas as funções"
   guides: "Guias"
   download: "Baixar"
   language: "Idioma"
@@ -33,12 +33,12 @@ common:
   see: "Você verá"
 
 home:
-  title: "Free VPN and free proxies in one app · Proxy Workbench"
-  description: "Free open-source app for Windows, Mac, Linux and Android. One button opens blocked sites, no account needed. It also finds and checks free proxies."
-  try: "Try the demo"
-  more: "Search all functions"
+  title: "VPN grátis e proxies grátis em um só aplicativo · Proxy Workbench"
+  description: "Aplicativo gratuito e de código aberto para Windows, Mac, Linux e Android. Um botão abre sites bloqueados, sem precisar de conta. Também encontra e verifica proxies grátis."
+  try: "Experimente a demonstração"
+  more: "Buscar todas as funções"
   phones:
-    heading: "On your phone"
+    heading: "No celular"
   shot:
     alt: "A tabela de resultados: cada proxy com o tempo de resposta, a taxa de sucesso e o país"
     caption: "Proxies que passaram em uma verificação. Os dados são de exemplo."
@@ -63,51 +63,51 @@ home:
     more: "Toda a documentação"
 
 open:
-  title: "Free VPN: open blocked websites on a computer and a phone · Proxy Workbench"
-  description: "Press one button and the app looks for a way that works. No account. Also for your own server or proxy, a phone, Telegram, AI services and a relative."
-  heading: "A free VPN with one button"
-  lead: "Press **Connect**, and the app looks for a way that opens your sites. It moves to the next one when this one stops. You need no account and no server of your own."
+  title: "VPN grátis: abra sites bloqueados no computador e no celular · Proxy Workbench"
+  description: "Pressione um botão e o aplicativo procura uma forma que funcione. Sem conta. Também para seu próprio servidor ou proxy, celular, Telegram, IA e alguém próximo."
+  heading: "VPN grátis com um botão"
+  lead: "Pressione **Conectar** e o aplicativo procura uma forma de abrir seus sites. Quando uma para de funcionar, ele tenta a próxima. Você não precisa de conta nem de servidor próprio."
   download: "Baixar o aplicativo"
   steps:
-    heading: "How it goes"
+    heading: "Como funciona"
     notes:
-      - "Free servers belong to strangers, and the owner sees which sites you open. Sites and video are fine. Passwords and the bank are better without them."
+      - "Os servidores grátis pertencem a desconhecidos, e quem os mantém vê quais sites você acessa. Tudo bem para sites e vídeos. Evite senhas e seu banco."
       - "Nada abre depois de uma falha ou de uma queda de energia? Abra o aplicativo de novo e clique em **Restaurar os ajustes**."
     more: "O mesmo, clique por clique, e o que fazer se não der certo"
   ways:
-    heading: "For your case"
+    heading: "Para o seu caso"
     items:
       - id: own
-        title: "You have a VPN or a proxy of your own"
-        text: "Paste the link from your VPN service or a friend, or what the seller of a proxy sent you. The app checks it and connects. Several at once are fine: it takes the fastest."
+        title: "Você tem uma VPN ou um proxy próprio"
+        text: "Cole o link do seu serviço de VPN, de um amigo ou que o vendedor do proxy enviou. O aplicativo verifica e conecta. Pode adicionar vários: ele escolhe o mais rápido."
         path: start/i-have-a-key
       - id: ai
-        title: "An AI service does not let you in"
-        text: "Tick ChatGPT, Claude, Gemini or another one. The app asks each service whether it accepts your address and looks for one that it does."
+        title: "Um serviço de IA não deixa você entrar"
+        text: "Marque ChatGPT, Claude, Gemini ou outro serviço. O aplicativo pergunta a cada um se aceita seu endereço e procura um que aceite."
         path: start/ai-services
       - id: telegram
         title: "Só o Telegram está bloqueado"
-        text: "The app brings Telegram messages back on this computer while it is running, without a server. If your network blocks the Telegram website too, this way may not work: then press **Connect**."
+        text: "Enquanto está aberto, o aplicativo traz de volta as mensagens do Telegram neste computador, sem servidor. Se sua rede também bloquear o site do Telegram, pode não funcionar; nesse caso, pressione **Conectar**."
         path: start/telegram
       - id: whole
-        title: "Every program, not only the browser"
-        text: "One switch, **Entire computer**. You can also choose only some sites, or leave your bank outside."
+        title: "Todos os programas, não só o navegador"
+        text: "Uma opção, **Computador inteiro**. Você também pode escolher só alguns sites ou deixar seu banco de fora."
         path: start/whole-computer
       - id: own-server
         title: "Você pode pagar por um servidor pequeno"
-        text: "Rent one abroad with Debian or Ubuntu. The app shows every change and sets the server up. Strangers do not share it. You need the terminal once."
+        text: "Alugue um servidor com Debian ou Ubuntu. O aplicativo mostra cada mudança e configura tudo. Ele não é compartilhado com desconhecidos. Você só precisa usar o terminal uma vez."
         path: start/own-server
       - id: free-proxies
-        title: "You want free proxies as a VPN"
-        text: "The app finds them, checks that your sites open through them and only then connects."
+        title: "Você quer usar proxies grátis como VPN"
+        text: "O aplicativo encontra proxies, verifica se seus sites abrem por eles e só então conecta."
         path: start/free-proxies-vpn
       - id: allowlist
         title: "Só abrem alguns sites permitidos"
-        text: "First check that this is really so: there is a button for it. Another network often helps. The app also keeps a reserve of servers for such a day, but nobody can promise that they get through."
+        text: "Primeiro, confira se é mesmo esse o caso: há um botão para isso. Outra rede costuma ajudar. O aplicativo também guarda servidores de reserva para esse dia, mas ninguém pode garantir que funcionem."
         path: start/allowed-sites-only
       - id: phone
         title: "Você precisa disso no celular"
-        text: "Android has its own app with the same button. For an iPhone there are three ways: with your own server, without one, and without any app over the same Wi-Fi. Nobody has tried them on real phones yet."
+        text: "O Android tem um aplicativo próprio com o mesmo botão. No iPhone, há três formas: com seu próprio servidor, sem servidor e sem aplicativo, usando o mesmo Wi-Fi. Ainda não foram testadas em celulares de verdade."
         path: start/phone-android
         also: start/phone-iphone
       - id: help
@@ -116,7 +116,7 @@ open:
         path: start/help-relatives
       - id: offline
         title: "A outra pessoa não consegue baixar nada"
-        text: "Give them the app over Wi-Fi without internet, or carry it on a USB stick. Working servers can go along under a password."
+        text: "Passe o aplicativo para a outra pessoa por Wi-Fi, mesmo sem internet, ou leve-o em um pendrive. Também dá para levar servidores funcionando, protegidos por senha."
         path: start/without-internet
   why:
     heading: "Descubra por que um site não abre"
@@ -127,11 +127,11 @@ open:
       - found: "A rede dá um endereço falso para o site"
         helps: "Pedir o endereço por um canal protegido. Basta um botão para ativar."
       - found: "A rede reconhece o site pelo nome e corta a conexão"
-        helps: "Opening it without a server, or any working server"
+        helps: "Abrir sem servidor ou usar qualquer servidor que funcione"
       - found: "A rede bloqueia o endereço do site"
-        helps: "A server in another country"
+        helps: "Um servidor em outro país"
       - found: "Aqui só abrem sites permitidos"
-        helps: "Another network or the saved reserve"
+        helps: "Outra rede ou a reserva salva"
       - found: "A rede está bem, é o site que recusa o seu acesso"
         helps: "Outro endereço IP"
     more: "Como fazer essa verificação"
@@ -144,14 +144,14 @@ open:
     hides: "Os sites veem o seu endereço IP?"
     price: "Preço"
     items:
-      - way: "Free servers and proxies"
+      - way: "Servidores e proxies grátis"
         sees: "Um desconhecido. Não digite senhas nem acesse o seu banco."
         hides: "Não, eles veem o do servidor"
         price: "Grátis"
-      - way: "A VPN or proxy you pay for"
-        sees: "The seller"
+      - way: "VPN ou proxy pago"
+        sees: "O vendedor"
         hides: "Não, eles veem o do servidor"
-        price: "What the seller asks"
+        price: "O preço do vendedor"
       - way: "Seu próprio servidor"
         sees: "Você. A empresa de hospedagem sabe quem aluga o servidor e vê para onde vai o tráfego dele."
         hides: "Não, eles veem o do servidor"
@@ -172,7 +172,7 @@ open:
         sees: "O seu provedor, como antes"
         hides: "Sim"
         price: "Grátis"
-    note: "An IP address is the number of your connection. It shows your provider and roughly your city, not your street or your home."
+    note: "Um endereço IP é o número da sua conexão. Ele mostra seu provedor e, aproximadamente, sua cidade, mas não sua rua nem sua casa."
   stuck:
     heading: "Não funciona?"
     text: "Encontre a mensagem que o aplicativo mostra e veja onde clicar."
@@ -180,9 +180,9 @@ open:
     path: start/it-does-not-work
 
 proxies:
-  title: "Free proxies: find and check HTTP and SOCKS5 · Proxy Workbench"
+  title: "Proxies grátis: encontre e verifique HTTP e SOCKS5 · Proxy Workbench"
   description: "Reúna proxies gratuitos de {sources} listas públicas ou cole os seus. Verifique se funcionam no site de que você precisa, exporte a lista ou use um único endereço local."
-  heading: "Free proxies that work with the site you need"
+  heading: "Proxies grátis que funcionam no site de que você precisa"
   lead: "Reúna proxies gratuitos de {sources} listas públicas ou cole os seus. O aplicativo envia por eles pedidos reais ao seu site e fica com os que trazem a página certa."
   download: "Baixar o aplicativo"
   demo: "Experimentar a demo"
@@ -237,12 +237,12 @@ proxies:
       - "Verifique só sites que são seus ou que você tem permissão para testar."
       - "Um proxy não torna você anônimo."
   guides: "Passo a passo"
-  vpn: "You only want blocked sites to open? Take the free VPN: it is one button."
+  vpn: "Só quer abrir sites bloqueados? Use a VPN grátis: é um botão."
 
 features:
-  title: "All functions: free VPN, free proxies, automation · Proxy Workbench"
-  description: "Everything Proxy Workbench can do, line by line: VPN on a computer and a phone, AI services, free and own proxies, one local address, export, API, MCP, n8n."
-  lead: "Every line is one function and leads to its guide."
+  title: "Todas as funções: VPN grátis, proxies grátis, automação · Proxy Workbench"
+  description: "Tudo o que o Proxy Workbench faz, item por item: VPN no computador e no celular, serviços de IA, proxies grátis e próprios, um endereço local, exportação, API, MCP e n8n."
+  lead: "Cada item descreve uma função e leva ao guia correspondente."
   filter: "Mostrar"
   all: "Tudo"
   search: "Buscar uma função"
@@ -256,7 +256,7 @@ download:
   title: "Baixar o Proxy Workbench para Windows, Mac, Linux e Android"
   description: "Baixe grátis o Proxy Workbench {version}: instalador para Windows, DMG para Mac com Apple Silicon ou Intel, Linux, Android, Docker. Como conferir o arquivo."
   heading: "Baixar o Proxy Workbench {version}"
-  lead: "Free. On Windows and Mac you install one file. The first time you press **Connect**, the app takes one more part of its own from GitHub, about 20 MB."
+  lead: "Grátis. No Windows e no Mac, você instala um arquivo. Na primeira vez que pressionar **Conectar**, o aplicativo baixa do GitHub mais uma parte dele mesmo, com cerca de 20 MB."
   recommended: "Para este aparelho"
   notice: "**As versões {version} para Windows e Mac não têm assinatura do editor**, por isso o seu sistema vai mostrar um aviso. Isso é esperado. Primeiro confira o arquivo, depois abra: esta página ajuda com as duas coisas."
   notice_link: "Conferir o arquivo"
@@ -283,15 +283,15 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "A separate app, Workbench VPN, with the same button. For Android 10 and newer on ARM64, which means most phones. Nobody has tried it on a real phone yet. The file is signed with the key of this project."
+    text: "Um aplicativo separado, Workbench VPN, com o mesmo botão. Para Android 10 ou mais recente com ARM64, que inclui a maioria dos celulares. Ainda não foi testado em um celular de verdade. O arquivo é assinado com a chave deste projeto."
     permission: "O Android pergunta se o navegador pode instalar aplicativos. Permita e, depois, retire essa permissão."
     apk: "APK"
     sum: "SHA-256"
-    setup: "How to install it, step by step"
+    setup: "Como instalar, passo a passo"
     setup_path: start/phone-android
   iphone:
     heading: "iPhone e iPad"
-    text: "There is no app of ours. Your computer prepares everything, and the iPhone scans one code. There are three ways: with your own server, without one, and without any app over the same Wi-Fi."
+    text: "Não temos um aplicativo para isso. Seu computador prepara tudo, e o iPhone lê um código. Há três formas: com seu próprio servidor, sem servidor e sem aplicativo, usando o mesmo Wi-Fi."
     setup: "Como conectar um iPhone"
     setup_path: start/phone-iphone
   docker:
@@ -338,10 +338,10 @@ try:
   description: "Experimente a tela de resultados do Proxy Workbench sem instalar nada. Filtre, ordene e compare verificações de exemplo. A demo não faz nenhum pedido à rede."
 
 guides:
-  title: "Guides: free VPN, phone, own server, free proxies · Proxy Workbench"
-  description: "Short step-by-step guides, one wish per page: open sites with one button, connect a phone, use your own server or proxy, Telegram, AI services, free proxies."
+  title: "Guias: VPN grátis, celular, servidor próprio, proxies grátis · Proxy Workbench"
+  description: "Guias curtos, passo a passo: abrir sites com um botão, conectar um celular, usar seu próprio servidor ou proxy, Telegram, serviços de IA e proxies grátis."
   heading: "Guias"
-  lead: "One wish per page, at most seven steps."
+  lead: "Uma necessidade por página, com no máximo sete etapas."
   both: "Quando algo dá errado"
   reference: "Referência"
   reference_text: "Documentos mais longos para quem já usa o aplicativo."

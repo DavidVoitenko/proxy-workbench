@@ -1,53 +1,70 @@
 ---
 layout: guide
 lang: pl
-title: "Połącz iPhone’a"
-description: "Przenieś klucz z komputera na iPhone’a: wystarczy zeskanować jeden kod."
+title: "Połącz iPhone’a: trzy sposoby"
+description: "Z własnym serwerem, z darmowymi serwerami z komputera albo bez aplikacji przez tę samą sieć Wi-Fi."
 entrance: open
-order: 6
+order: 3
 ---
 
-# Połącz iPhone’a
+# Połącz iPhone’a: trzy sposoby
 
 [English](phone-iphone.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Potrzebujesz wersji nowszej niż 3.3.3.** Numer Twojej wersji widać na dole strony aplikacji. Jeśli na [liście wydań](https://github.com/DavidVoitenko/proxy-workbench/releases) nie ma nic nowszego, tych przycisków nie ma jeszcze w aplikacji.
-<!-- {% endcomment %} -->
+Nie mamy własnej aplikacji na iPhone’a. Wszystko przygotowuje komputer, a iPhone skanuje jeden kod. Komputer i telefon muszą być w tej samej sieci Wi-Fi.
 
-**Bez [klucza](i-have-a-key.pl.md) nie da się połączyć iPhone’a.** Proxy Workbench nie ma własnej aplikacji na iPhone’a. Komputer pokazuje kod, a odczytuje go aplikacja z App Store. Potem telefon działa już bez komputera.
+**Najpierw na komputerze:** otwórz Proxy Workbench, wybierz **Otwarty internet**, naciśnij **Połącz telefon**, a potem **iPhone**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
 
-**Potrzebny przycisk: Pokaż kod QR**
+| | Czego potrzebujesz | Działa poza domem |
+| --- | --- | --- |
+| [1. Z własnym serwerem](#1-z-własnym-serwerem) | Link od usługi VPN, znajomej osoby albo z własnego serwera | Tak |
+| [2. Bez własnego serwera](#2-bez-własnego-serwera) | Niczego | Tak, dopóki serwery z listy działają |
+| [3. Bez aplikacji](#3-bez-aplikacji-przez-tę-sieć-wi-fi) | Włączonego komputera | Nie |
 
-## Co zrobić
+## 1. Z własnym serwerem
 
-1. Na iPhonie zainstaluj jedną z aplikacji z [listy poniżej](#którą-aplikację-zainstalować). Porównaj nazwę dewelopera: zdarzają się aplikacje łudząco podobne.
-2. Na komputerze otwórz Proxy Workbench. Wybierz **Otwarty internet**, potem **Telefon i inne osoby** i **Połącz telefon**.
-3. W polu **Aplikacja na telefonie** wybierz tę samą aplikację z listy dla iPhone’a. W polu **Klucz** wybierz swój klucz.
-4. Kliknij **Pokaż kod QR**. Pojawi się czarno-biały kwadrat.
-5. Na telefonie otwórz tę aplikację, dotknij plusa i wybierz skanowanie kodu. Skieruj aparat na kwadrat.
-6. Włącz połączenie w tej aplikacji. iPhone zapyta, czy może ona dodać konfigurację VPN. Zezwól na to.
+1. Na komputerze [dodaj link](i-have-a-key.pl.md), a potem wybierz **Z własnym serwerem**. Pojawi się kod.
+2. Skieruj aparat iPhone’a na kod i otwórz stronę.
+3. Wpisz liczbę pokazaną na komputerze i naciśnij **Odbierz**.
+4. Naciśnij **Zainstaluj** i pobierz aplikację z App Store.
+5. Wróć na stronę i naciśnij **Dodaj do** obok nazwy aplikacji.
+6. Włącz połączenie w tej aplikacji. iPhone zapyta o konfigurację VPN. Naciśnij **Pozwól**.
 7. Otwórz stronę, która wcześniej się nie otwierała.
 
-<!-- screenshot: ../assets/screenshots/open/phone-qr.png | alt: Komputer pokazuje kod QR z kluczem dla telefonu -->
+<!-- screenshot: ../assets/screenshots/open/phone-qr.png | alt: Komputer pokazuje kod dla iPhone’a i liczbę do wpisania -->
 
-## Którą aplikację zainstalować
+Od tej pory telefon działa bez komputera. Kod umożliwia dostęp do Twojego serwera, więc nie pokazuj go nieznajomym.
 
-- **Hiddify Proxy & VPN**, deweloper Holistic Resilience. Bezpłatna, skanuje kod.
-- **Happ - Proxy Utility**, deweloper Flyfrog LLC. Bezpłatna, skanuje kod.
-- **Streisand**, deweloper ARCADIA ODYSSEY INC. Bezpłatna, skanuje kod.
-- **Shadowrocket**, deweloper Shadow Launch Technology Limited. $2.99, skanuje kod. Jest też w rosyjskim App Store.
-- **Karing**, deweloper Supernova Nebula LLC. Bezpłatna, klucz trzeba wkleić. Jest też w rosyjskim App Store.
+## 2. Bez własnego serwera
 
-Tak było w amerykańskim i rosyjskim App Store 22 grudnia 2026 roku. Cena jest z amerykańskiego.
+1. Na komputerze wybierz **Bez własnego serwera**.
+2. Naciśnij **Znajdź serwery i pokaż kod**. Komputer wyszuka i sprawdzi darmowe serwery.
+3. Na iPhonie wykonaj kroki od 2 do 7 z poprzedniej części.
 
-> Ten kod to Twój klucz. Nie pokazuj go obcym i nigdzie nie publikuj jego zdjęcia. Te aplikacje tworzą inni ludzie i nasz projekt nie ma nad nimi kontroli.
+Lista w telefonie aktualizuje się, gdy komputer jest włączony, a oba urządzenia korzystają z tej samej sieci Wi-Fi. Poza domem telefon zachowuje ostatnią listę, ale darmowe serwery szybko przestają działać.
+
+Serwery prowadzą nieznajome osoby i widzą, jakie strony otwierasz. Nie wpisuj przez nie haseł ani nie otwieraj banku.
+
+## 3. Bez aplikacji, przez tę sieć Wi-Fi
+
+1. Na komputerze naciśnij **Połącz** i poczekaj na komunikat **Połączono**.
+2. Wybierz **Bez aplikacji, przez tę sieć Wi-Fi**. Pojawi się kod.
+3. Zeskanuj go iPhone’em, a na stronie naciśnij **Kopiuj adres**.
+4. Na iPhonie otwórz **Ustawienia → Wi-Fi** i naciśnij ikonę „i” obok swojej sieci.
+5. Na samym dole otwórz **Konfiguruj proxy**, wybierz **Automatycznie**, wklej adres w polu **URL** i naciśnij **Zapisz**.
+6. Wróć na stronę i naciśnij **Sprawdź**.
+
+Ta metoda działa w Safari i większości aplikacji. Połączenia, gry, poczta i niektóre komunikatory łączą się z pominięciem komputera. Telegram ma na tej samej stronie własny przycisk. Kod działa dla jednego telefonu i wygasa po dwóch godzinach.
+
+**Gdy skończysz,** w tym samym miejscu wybierz **Wył.**. W przeciwnym razie, gdy komputer będzie wyłączony, strony będą otwierać się bardzo wolno albo wcale.
 
 ## Jeśli się nie udało
 
-- **Nie ma kodu.** Dla aplikacji Karing komputer go nie pokazuje. Wyślij klucz do siebie, na przykład e-mailem, i skopiuj go na iPhonie. W Karing otwórz ustawienia, dodaj konfigurację, wklej klucz, wróć i połącz się.
-- **Nie masz komputera.** Skopiuj klucz na iPhonie i w ten sam sposób wklej go do jednej z tych aplikacji.
-- **W App Store nie ma tej aplikacji.** Wybierz inną z listy.
-- **Bezpłatna aplikacja od razu chce pieniędzy.** To prawdopodobnie nie ta. Porównaj nazwę dewelopera.
-- **„Klucze, których ta aplikacja nie obsługuje”.** Wybierz inną aplikację lub inny klucz.
-- **Telefon się łączy, ale strony się nie otwierają.** Spróbuj innego klucza. Jeśli otwierają się tylko strony banków i urzędów, przeczytaj [Otwierają się tylko dozwolone strony](allowed-sites-only.pl.md).
+- **Strona nie otwiera się w telefonie.** Sprawdź, czy telefon korzysta z tej samej sieci Wi-Fi. Sieć dla gości często odseparowuje urządzenia.
+- **W App Store w Twoim kraju nie ma aplikacji.** Na komputerze naciśnij **Wybierz inną aplikację**.
+- **Aplikacja od razu prosi o pieniądze.** Sprawdź, czy nazwa dewelopera zgadza się z nazwą na stronie. Istnieją podobne aplikacje, a niektóre uczciwe również są płatne. Możesz wybrać inną.
+- **Telefon jest połączony, ale strony się nie otwierają.** Pokaż kod ponownie i przekaż nową listę albo skorzystaj z trzeciego sposobu.
+- **Twój serwer nie pasuje.** Komputer poda przyczynę. Wybierz inną aplikację albo serwer.
+- **Nie masz komputera.** Zainstaluj jedną z tych aplikacji i wklej link od swojej usługi VPN: Happ, Streisand, Karing, Hiddify albo Shadowrocket.
+
+Te aplikacje tworzą inne osoby i projekt nie ma nad nimi kontroli. Wszystkie trzy sposoby sprawdziliśmy bez prawdziwego iPhone’a.

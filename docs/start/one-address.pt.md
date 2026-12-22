@@ -1,40 +1,48 @@
 ---
 layout: guide
 lang: pt
-title: "Um só endereço para o meu programa"
-description: "Coloque um endereço no seu programa, e o aplicativo troca os proxies por trás dele."
+title: "Um endereço para o meu programa"
+description: "Coloque um endereço no seu programa e deixe o aplicativo trocar os proxies por trás dele."
 entrance: proxies
-order: 14
+order: 22
 ---
 
-# Um só endereço para o meu programa
+# Um endereço para o meu programa
 
 [English](one-address.md)
 
-Você não precisa trocar proxies à mão. Coloque um endereço no seu programa, uma única vez. Cada nova conexão passa pelo próximo proxy que funciona, e o aplicativo pula os que falham.
+Você não precisa trocar proxies à mão. Coloque um endereço no seu programa uma única vez. Cada nova conexão passa pelo próximo proxy que funciona, e o aplicativo pula os que falham.
 
-Primeiro [encontre proxies gratuitos](find-free-proxies.pt.md) ou [verifique a sua própria lista](check-my-list.pt.md): o aplicativo precisa de pelo menos um que funcione.
+Primeiro, [encontre proxies gratuitos](find-free-proxies.pt.md) ou [verifique sua própria lista](check-my-list.pt.md): o aplicativo precisa de pelo menos um proxy que funcione.
 
-> **Não coloque este endereço no navegador que você usa todo dia.** Os proxies gratuitos são mantidos por desconhecidos. Nunca acesse por eles o seu e-mail, o seu banco nem serviços do governo.
-
-**O botão que você procura: Copiar endereço**
+**O botão de que você precisa: Copiar endereço**
 
 ## O que fazer
 
-1. Abra o Proxy Workbench e escolha **Gateway Rotativo** à esquerda. No alto, você vê **Online** e um endereço, normalmente `127.0.0.1:8899`.
-2. Está escrito **Offline**? Clique em **Iniciar o proxy rotativo**.
-3. Clique em **Copiar endereço**.
-4. Abra as configurações de proxy do seu programa. Escolha o tipo **SOCKS5** ou **HTTP**. Coloque `127.0.0.1` como endereço e `8899` como porta, ou o que o aplicativo mostrar.
-5. Nesse programa, abra qualquer página que mostre o seu endereço IP. Não deve ser o seu.
+1. Abra o Proxy Workbench e escolha **Gateway Rotativo** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download). No alto, você vê **Online** e um endereço, geralmente `127.0.0.1:8899`.
+2. Aparece **Offline**? Pressione **Iniciar o proxy rotativo**.
+3. Pressione **Copiar endereço**.
+4. Abra as configurações de proxy do seu programa e escolha o tipo **SOCKS5** ou **HTTP**.
+5. Digite `127.0.0.1` como endereço e `8899` como porta, ou os valores que o aplicativo mostrar. Se o programa pedir usuário e senha, copie-os da mesma página.
+6. Nesse programa, abra uma página que mostre seu endereço IP. Ele não deve ser o seu.
 
-![A página Gateway Rotativo antes do início, com o botão Iniciar o proxy rotativo](../assets/screenshots/gateway-dark.png)
+![A página Gateway Rotativo antes de iniciar, com o botão Iniciar o proxy rotativo](../assets/screenshots/gateway-dark.png)
 
-Deixe o Proxy Workbench aberto enquanto o seu programa trabalha. Você pode fechar a página dele no navegador. O endereço só está disponível para este computador.
+Deixe o Proxy Workbench aberto enquanto usa o programa. Você pode fechar a página dele no navegador. O endereço só fica disponível neste computador.
 
-## Se não deu certo
+**É bom saber.** Os proxies gratuitos são mantidos por desconhecidos. Não configure este endereço no navegador que usa todo dia e nunca acesse seu e-mail ou banco por ele.
 
-- **“Proxies no pool” mostra 0.** Nenhum proxy funciona no momento. Busque ou verifique de novo.
-- **O programa não conecta de jeito nenhum.** Compare o endereço e a porta com os do aplicativo. Tente o outro tipo, HTTP ou SOCKS5.
-- **Alguns sites abrem e outros não.** Um proxy que abre um site pode estar bloqueado em outro. Verifique os proxies com o site de que você precisa.
-- **O seu programa é um script.** Veja exemplos prontos para [várias linguagens](../clients-other-languages.md) (em inglês) ou [conecte-o à API](api-mcp-n8n.pt.md).
-- **Você quer voltar a como era antes.** Desative o proxy nas configurações do seu programa.
+## Quando precisar de mais
+
+- **Outro endereço quando um site recusar ou a cada poucos minutos.** Veja [Trocar a saída automaticamente](../exit-rotation.md).
+- **Manter o mesmo endereço por algum tempo.** Coloque o nome de uma sessão no usuário. Veja [o manual](../manual.en.md#gateway).
+- **Uma porta para cada país ou tarefa.** Veja [Portas de grupo](../group-ports.md).
+- **Usar proxies seus ou pagos também.** Adicione-os em [Meus proxies](../personal.md) e ative-os [nas mesmas configurações](../exit-rotation.md).
+
+## Se não funcionou
+
+- **“Proxies no pool” mostra 0.** Nenhum proxy está funcionando no momento. Pesquise ou verifique de novo.
+- **O programa não consegue se conectar.** Compare o endereço e a porta com os que aparecem no aplicativo. Tente o outro tipo, HTTP ou SOCKS5.
+- **Alguns sites abrem, outros não.** Um proxy que abre um site pode ser bloqueado por outro. Verifique os proxies com o site de que precisa.
+- **Seu programa é um script.** Veja exemplos prontos para [várias linguagens](../clients-other-languages.md) ou [conecte-o à API](api-mcp-n8n.pt.md).
+- **Você quer voltar ao normal.** Desative o proxy nas configurações do programa.

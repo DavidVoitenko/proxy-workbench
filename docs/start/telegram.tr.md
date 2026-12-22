@@ -1,44 +1,41 @@
 ---
 layout: guide
 lang: tr
-title: "Bilgisayarda Telegram'ı yeniden çalıştırın"
-description: "Uygulama açıkken Telegram mesajları anahtarsız ve sunucusuz çalışsın."
+title: "Bilgisayarda Telegram'ı yeniden açın"
+description: "Uygulama çalışırken Telegram mesajlarını sunucu ve hesap olmadan etkinleştirin."
 entrance: open
-order: 4
+order: 5
 ---
 
-# Bilgisayarda Telegram'ı yeniden çalıştırın
+# Bilgisayarda Telegram'ı yeniden açın
 
 [English](telegram.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **3.3.3'ten yeni bir sürüm gerekiyor.** Sürüm numarası, uygulama sayfasının en altında yazar. [Sürümler listesinde](https://github.com/DavidVoitenko/proxy-workbench/releases) daha yenisi yoksa bu düğmeler uygulamaya henüz gelmemiş demektir.
-<!-- {% endcomment %} -->
+Sunucu gerekmez. Uygulama, Telegram'ı kendi sitesinin kullandığı adres üzerinden taşır; araya kimse girmez. Telegram mesajlarınızı her zamanki gibi kendisi şifreler. Bu yöntem mesajlar içindir. Aramalar için [tek düğmeyle bağlanın](connect.md) ve [**Tüm bilgisayar**](whole-computer.md) seçeneğini açın.
 
-Anahtar da sunucu da gerekmez. Uygulama, mesajları Telegram'ın kendi web sitesinin kullandığı adres üzerinden taşır, yani araya yabancı birinin sunucusu girmez. Telegram mesajlarınızı her zamanki gibi kendisi şifreler. Bu yol mesajlar içindir. Aramalar için [anahtar](i-have-a-key.tr.md) gerekir.
-
-**Size gereken düğme: Telegram için aç**
+**İhtiyacınız olan düğme: Telegram için aç**
 
 ## Ne yapmalısınız
 
-1. Proxy Workbench'i açın ve solda **Açık internet** bölümünü seçin. İlk seferinde **Engellenen siteleri açmak** seçeneğine tıklayın. Uygulama sizde henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
-2. **Kendi anahtarınız olmadan**, ardından **Telegram** başlığına tıklayın.
-3. **Telegram için aç** düğmesine tıklayın. Düğmenin yazısı **Telegram’da aç** olur.
-4. **Telegram’da aç** düğmesine tıklayın. Tarayıcı Telegram'ın açılıp açılmayacağını sorarsa kabul edin.
-5. Telegram, adresi `127.0.0.1` olan bir vekil sunucu (proxy) hakkında küçük bir pencere gösterir. Bu sizin kendi bilgisayarınızdır. **Vekil Sunucuya Bağlan** düğmesine tıklayın. Birkaç saniye içinde sohbetleriniz güncellenmeye başlar.
+1. Proxy Workbench'i açıp soldan **Açık internet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+2. **Tüm yollar ve ayarlar** düğmesine, ardından **Kendi sunucum olmadan bağlan** ve **Telegram** seçeneklerine basın.
+3. **Telegram için aç** düğmesine basın. Düğmenin adı **Telegram'da aç** olur.
+4. **Telegram'da aç** düğmesine basın. Tarayıcı Telegram'ı açmak için izin isterse onaylayın.
+5. Telegram, `127.0.0.1` adresli proxy sunucusu hakkında küçük bir pencere gösterir. Bu sizin bilgisayarınızdır. **Proxy'ye bağlan** düğmesine basın.
+6. Birkaç saniye içinde sohbetleriniz güncellenmeye başlar.
 
-<!-- screenshot: ../assets/screenshots/open/telegram-on.png | alt: Telegram açık, Telegram’da aç düğmesi görünüyor -->
+<!-- screenshot: ../assets/screenshots/open/telegram-on.png | alt: Telegram açık ve Telegram'da aç düğmesi görünüyor -->
 
-Proxy Workbench, Telegram hesabınızın kodunu veya parolasını asla istemez.
+**Bilmeniz gereken bir şey var.** Proxy Workbench sizden Telegram hesabınızın kodunu veya parolasını istemez.
 
-Telegram'ı kullandığınız sürece uygulama açık kalsın. Tarayıcıdaki sayfasını kapatabilirsiniz: saatin yanındaki simgesinin menüsünden **Çıkış (Quit)** seçeneğini seçene kadar çalışmaya devam eder. Bu yalnızca bu bilgisayardaki Telegram için geçerlidir. Telefon için [Android](phone-android.tr.md) veya [iPhone](phone-iphone.tr.md) sayfasına bakın.
+Telegram'ı kullanırken uygulamayı çalışır durumda tutun. Tarayıcıdaki sayfasını kapatabilirsiniz; saatin yanındaki menüsünden **Çıkış** seçeneğini seçene kadar çalışır. Bu yalnızca bu bilgisayardaki Telegram içindir. Telefon için [Android](phone-android.md) veya [iPhone](phone-iphone.md) sayfasına bakın.
 
-## Artık gerekmediğinde
+## Artık ihtiyacınız kalmadığında
 
-Telegram'da **Ayarlar → Gelişmiş → Bağlantı türü** bölümünü açın ve **Vekil sunucuyu kapat** seçeneğini seçin. Proxy Workbench'i silip bu adımı unutursanız Telegram onu aramaya devam eder ve bağlanmaz.
+Telegram'da **Ayarlar → Gelişmiş → Bağlantı türü** bölümünü açıp **Proxy'yi devre dışı bırak** seçeneğini seçin. Proxy Workbench'i silip bu adımı unutursanız Telegram o sunucuya bağlanmayı sürdürür ve bağlantı kuramaz.
 
 ## İşe yaramadıysa
 
-- **Telegram sürekli bağlanmaya çalışıyor.** Uygulamada **Kapat** düğmesine, sonra yeniden **Telegram için aç** ve **Telegram’da aç** düğmelerine tıklayın.
-- **Uygulamayı kapattıktan sonra Telegram çalışmaz oldu.** Uygulamayı yeniden başlatın veya proxy'yi yukarıda anlatıldığı gibi kapatın.
-- **Hiçbir şey işe yaramıyor.** Ağınız Telegram'ın web sitesini de engelliyor olabilir. O zaman [anahtar](i-have-a-key.tr.md) veya [anahtarsız başka bir yol](no-key.tr.md) gerekir.
+- **Telegram bağlanıyor yazısında kalıyor.** Uygulamada **Kapat** düğmesine, ardından yeniden **Telegram için aç** ve **Telegram'da aç** düğmelerine basın.
+- **Uygulamayı kapattıktan sonra Telegram durdu.** Uygulamayı yeniden başlatın veya yukarıda anlatıldığı gibi proxy'yi kapatın.
+- **Hiçbiri işe yaramıyor.** Ağınız Telegram'ın sitesini de engelliyor olabilir. Bu durumda [tek düğmeyle bağlanın](connect.md).

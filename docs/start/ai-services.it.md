@@ -1,0 +1,45 @@
+---
+layout: guide
+lang: it
+title: "ChatGPT e gli altri servizi di IA non si aprono"
+description: "Scegli i servizi che ti servono. L’app cerca un indirizzo che li lasci accedere e si connette."
+entrance: open
+order: 4
+---
+
+# ChatGPT e gli altri servizi di IA non si aprono
+
+[English](ai-services.md)
+
+Un servizio di IA può mostrare la sua pagina e poi rifiutare il tuo paese o il tuo indirizzo. L’app controlla ogni servizio secondo le sue regole: se leggi «non disponibile nel tuo paese», il servizio non è accessibile. L’app conosce ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney e Mistral.
+
+**Il pulsante che ti serve: Trova una soluzione e connetti**
+
+## Cosa fare
+
+1. Apri Proxy Workbench e a sinistra scegli **Internet aperto**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Premi **Apri i servizi di IA**.
+3. Seleziona i servizi che ti servono, e solo quelli: più ne scegli, più è difficile trovare un indirizzo che vada bene per tutti.
+4. Premi **Verifica da qui**. Se per tutti compare **Funziona**, il problema non è la rete e non devi fare altro.
+5. Premi **Trova una soluzione e connetti**. L’app prova prima i tuoi server e ti chiede il permesso prima di usare quelli di altre persone.
+6. Aspetta che per ogni servizio scelto compaia **Funziona**, poi aprilo e accedi come al solito.
+
+<!-- screenshot: ../assets/screenshots/open/ai-services.png | alt: Elenco dei servizi di IA con il risultato della verifica -->
+
+## Cosa significano i risultati
+
+- **Funziona.** Il servizio accetta questo indirizzo. L’app non accede al tuo account, quindi non può vedere eventuali limiti.
+- **Non disponibile nel paese di questo indirizzo.** Ti serve un server in un altro paese.
+- **Questo indirizzo non è accettato.** Il paese va bene, ma il servizio ha bloccato proprio questo indirizzo. Un altro potrebbe funzionare.
+- **Il servizio non funziona.** Aspetta e riprova.
+- **Non è chiaro.** Apri il servizio nel browser e controlla.
+
+**Da sapere.** Cambiare paese non modifica le condizioni del servizio, che può comunque limitare il tuo account. OpenAI e Anthropic pubblicano gli elenchi dei paesi supportati: [ChatGPT](https://help.openai.com/en/articles/7947663-chatgpt-supported-countries), [Claude](https://www.anthropic.com/legal/supported-regions).
+
+## Se non ha funzionato
+
+- **«Nessun server ha aperto tutti i siti che ti servono».** Seleziona meno servizi e riprova. Nell’elenco vedi quale ha rifiutato la connessione.
+- **L’app dice «Funziona», ma il browser ti chiede se sei una persona.** Confermalo tu nel browser. L’app non lo fa mai al posto tuo.
+- **Funzionava, poi ha smesso.** Il servizio ha bloccato l’indirizzo. Premi di nuovo **Trova una soluzione e connetti**.
+- **Succede spesso.** Questi servizi bloccano molti indirizzi gratuiti. [Un tuo server o proxy](i-have-a-key.md) è più stabile e mantiene lo stesso indirizzo.
+- **Preferisci il terminale.** `proxy-workbench unblock check` verifica da qui; `proxy-workbench unblock up --auto --for chatgpt` cerca una soluzione. Per tutti i servizi, scrivi `ai`.

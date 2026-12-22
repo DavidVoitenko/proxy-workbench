@@ -1,53 +1,70 @@
 ---
 layout: guide
 lang: tr
-title: "iPhone'u bağlayın"
-description: "Tek bir kodu tarayarak anahtarı bilgisayarınızdan iPhone'a aktarın."
+title: "iPhone'u bağlayın: üç yol"
+description: "Kendi sunucunuzla, bilgisayarınızdan ücretsiz sunucularla veya aynı Wi-Fi'de uygulama olmadan."
 entrance: open
-order: 6
+order: 3
 ---
 
-# iPhone'u bağlayın
+# iPhone'u bağlayın: üç yol
 
 [English](phone-iphone.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **3.3.3'ten yeni bir sürüm gerekiyor.** Sürüm numarası, uygulama sayfasının en altında yazar. [Sürümler listesinde](https://github.com/DavidVoitenko/proxy-workbench/releases) daha yenisi yoksa bu düğmeler uygulamaya henüz gelmemiş demektir.
-<!-- {% endcomment %} -->
+Kendi iPhone uygulamamız yok. Her şeyi bilgisayarınız hazırlar, iPhone da bir kodu tarar. Bilgisayar ve telefon aynı Wi-Fi ağına bağlı olmalı.
 
-**iPhone, [anahtar](i-have-a-key.tr.md) olmadan bağlanamaz.** Proxy Workbench'in kendi iPhone uygulaması yoktur. Bilgisayarınız bir kod gösterir, App Store'dan yüklediğiniz bir uygulama da onu okur. Ondan sonra telefon bilgisayar olmadan çalışır.
+**Önce bilgisayarda:** Proxy Workbench'i açın, **Açık internet** bölümünü seçin, **Telefon bağla**, ardından **iPhone** seçeneğine basın. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
 
-**Size gereken düğme: QR kodunu göster**
+| | Gerekenler | Ev dışındayken çalışır mı? |
+| --- | --- | --- |
+| [1. Kendi sunucumla](#1-kendi-sunucumla) | VPN hizmetinden, arkadaşınızdan veya kendi sunucunuzdan bir bağlantı | Evet |
+| [2. Kendi sunucum olmadan](#2-kendi-sunucum-olmadan) | Hiçbir şey | Sunucular hâlâ çalışıyorsa |
+| [3. Uygulama olmadan, bu Wi-Fi'de](#3-uygulama-olmadan-bu-wi-fide) | Açık kalacak bir bilgisayar | Hayır |
 
-## Ne yapmalısınız
+## 1. Kendi sunucumla
 
-1. iPhone'a [aşağıdaki listeden](#hangi-uygulamayı-yüklemeli) bir uygulama yükleyin. Geliştiricinin adını karşılaştırın: birbirine çok benzeyen uygulamalar var.
-2. Bilgisayarda Proxy Workbench'i açın. **Açık internet** bölümünü, ardından **Telefon ve diğer kişiler** ve **Telefon bağla** başlıklarını seçin.
-3. **Telefondaki uygulama** alanında, iPhone listesinden aynı uygulamayı seçin. **Anahtar** alanında kendi anahtarınızı seçin.
-4. **QR kodunu göster** düğmesine tıklayın. Siyah beyaz bir kare çıkar.
-5. Telefonda uygulamayı açın, artı işaretine dokunun ve kod taramayı seçin. Kamerayı kareye tutun.
-6. O uygulamada bağlantıyı açın. iPhone, VPN konfigürasyonu eklenip eklenmeyeceğini sorar. İzin verin.
+1. Bilgisayarda [bağlantıyı ekleyin](i-have-a-key.tr.md), ardından **Kendi sunucumla** seçeneğine basın. Bir kod görürsünüz.
+2. iPhone kamerasını koda tutup sayfayı açın.
+3. Bilgisayarda görünen numarayı yazıp **Al** düğmesine dokunun.
+4. **Yükle** düğmesine dokunup uygulamayı App Store'dan indirin.
+5. Sayfaya geri dönün ve uygulamanın adının yanındaki **Şuraya ekle** düğmesine dokunun.
+6. Uygulamada bağlantıyı açın. iPhone VPN ayarına izin isteyince **İzin ver** düğmesine dokunun.
 7. Daha önce açılmayan siteyi açın.
 
-<!-- screenshot: ../assets/screenshots/open/phone-qr.png | alt: Bilgisayar, telefon için anahtarı içeren bir QR kodu gösteriyor -->
+<!-- screenshot: ../assets/screenshots/open/phone-qr.png | alt: Bilgisayarda iPhone için bir kod ve yazılacak numara görünüyor -->
 
-## Hangi uygulamayı yüklemeli
+Bundan sonra telefon bilgisayar olmadan çalışır. Kod sunucunuzu açar, bu nedenle kodu yabancılara göstermeyin.
 
-- **Hiddify Proxy & VPN**, geliştirici Holistic Resilience. Ücretsiz, kodu tarar.
-- **Happ - Proxy Utility**, geliştirici Flyfrog LLC. Ücretsiz, kodu tarar.
-- **Streisand**, geliştirici ARCADIA ODYSSEY INC. Ücretsiz, kodu tarar.
-- **Shadowrocket**, geliştirici Shadow Launch Technology Limited. $2.99, kodu tarar. Rusya App Store'unda da var.
-- **Karing**, geliştirici Supernova Nebula LLC. Ücretsiz, anahtarı siz yapıştırırsınız. Rusya App Store'unda da var.
+## 2. Kendi sunucum olmadan
 
-22 Aralık 2026'da ABD ve Rusya App Store'larında durum böyleydi. Fiyat ABD fiyatıdır.
+1. Bilgisayarda **Kendi sunucum olmadan** seçeneğine basın.
+2. **Sunucuları bul ve kodu göster** düğmesine basın. Bilgisayar ücretsiz sunucuları bulup denetler.
+3. iPhone'da yukarıdaki 2–7. adımları uygulayın.
 
-> Bu kod, anahtarınızın kendisidir. Onu yabancılara göstermeyin ve fotoğrafını hiçbir yerde paylaşmayın. Bu uygulamaları başkaları yapıyor, bu proje onları denetlemiyor.
+Bilgisayar açıkken ve ikisi aynı Wi-Fi ağındayken telefondaki liste yenilenir. Ev dışındayken telefon son listeyi kullanır; ücretsiz sunucular çabuk bozulur.
+
+Bu sunucuları yabancılar işletir ve hangi siteleri açtığınızı görebilirler. Bu sunucular üzerinden parola yazmayın veya bankanızı açmayın.
+
+## 3. Uygulama olmadan, bu Wi-Fi'de
+
+1. Bilgisayarda **Bağlan** düğmesine basıp **Bağlandınız** yazısını bekleyin.
+2. **Uygulama olmadan, bu Wi-Fi'de** seçeneğine basın. Bir kod görürsünüz.
+3. iPhone ile kodu tarayın ve sayfadaki **Adresi kopyala** düğmesine dokunun.
+4. iPhone'da **Ayarlar → Wi-Fi** bölümünü açın ve ağınızın yanındaki “i” işaretine dokunun.
+5. En alttaki **Proxy'yi Yapılandır** seçeneğini açın, **Otomatik**'i seçin, adresi **URL** alanına yapıştırıp **Kaydet** düğmesine dokunun.
+6. Sayfaya geri dönüp **Denetle** düğmesine dokunun.
+
+Bu yol Safari'de ve uygulamaların çoğunda çalışır. Aramalar, oyunlar, e-posta ve bazı mesajlaşma uygulamaları bilgisayar üzerinden geçmez. Telegram'ın aynı sayfada kendi düğmesi vardır. Kod tek telefon içindir ve iki saat sonra kapanır.
+
+**İşiniz bitince,** aynı yerde **Kapalı** seçeneğini belirleyin. Yoksa bilgisayar kapandığında siteler çok yavaş açılır veya hiç açılmaz.
 
 ## İşe yaramadıysa
 
-- **Kod yok.** Bilgisayar Karing için kod göstermez. Anahtarı kendinize, örneğin e-postayla gönderin ve iPhone'da kopyalayın. Karing'de ayarları açın, bir konfigürasyon ekleyin, anahtarı yapıştırın, geri dönün ve bağlanın.
-- **Bilgisayarınız yok.** Anahtarı iPhone'da kopyalayın ve aynı şekilde bu uygulamalardan birine yapıştırın.
-- **App Store'da bu uygulama yok.** Listeden başka birini alın.
-- **Ücretsiz uygulama hemen para istiyor.** Büyük olasılıkla yanlış uygulama. Geliştiriciyi karşılaştırın.
-- **“Bu uygulamanın desteklemediği anahtar.”** Başka bir uygulama veya başka bir anahtar seçin.
-- **Telefon bağlanıyor ama siteler açılmıyor.** Başka bir anahtar deneyin. Yalnızca bankalar ve devlet hizmetleri açılıyorsa [Yalnızca izin verilen birkaç site açılıyor](allowed-sites-only.tr.md) sayfasını okuyun.
+- **Sayfa telefonda açılmıyor.** Telefonun aynı Wi-Fi ağında olduğunu denetleyin. Misafir ağı cihazların birbirine bağlanmasını engelleyebilir.
+- **Ülkenizin App Store'unda uygulama yok.** Bilgisayarda **Başka uygulama seç** düğmesine basın.
+- **Uygulama hemen para istiyor.** Geliştiricinin adını sayfadaki adla karşılaştırın; benzer adla sahte uygulamalar olabilir. Güvenilir uygulamaların bazıları da ücretlidir, bu yüzden başka birini seçin.
+- **Telefon bağlı ama siteler açılmıyor.** Kodu yeniden gösterip yeni bir liste aktarın veya üçüncü yolu deneyin.
+- **Kendi sunucunuz uyumlu değil.** Bilgisayar nedenini söyler. Başka bir uygulama veya sunucu seçin.
+- **Bilgisayarınız yok.** Bu uygulamalardan birini yükleyip VPN hizmetinizden gelen bağlantıyı yapıştırın: Happ, Streisand, Karing, Hiddify veya Shadowrocket.
+
+Bu uygulamaları başkaları yapar; bu proje onları denetlemez. Üç yolu da gerçek iPhone olmadan denedik.

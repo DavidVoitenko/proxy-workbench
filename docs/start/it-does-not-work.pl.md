@@ -2,49 +2,57 @@
 layout: guide
 lang: pl
 title: "Nie działa: co teraz"
-description: "Znajdź komunikat, który pokazuje aplikacja, i sprawdź, co kliknąć."
+description: "Znajdź komunikat aplikacji i sprawdź, co nacisnąć."
 entrance: both
-order: 16
+order: 30
 ---
 
 # Nie działa: co teraz
 
 [English](it-does-not-work.md)
 
-Zacznij od dużego napisu u góry sekcji **Otwarty internet**. Mówi, co się dzieje. Po lewej nie ma sekcji **Otwarty internet**? Jest tylko w wersjach nowszych niż 3.3.3. Numer Twojej wersji widać na dole strony aplikacji.
+Spójrz na duży komunikat u góry sekcji **Otwarty internet**. Wyjaśnia, co się dzieje. Nie widzisz po lewej **Otwartego internetu**? Pobierz wersję 4.0.0 lub nowszą ze [strony pobierania](https://davidvoitenko.github.io/proxy-workbench/download.html).
 
-**Potrzebny przycisk: Sprawdź wszystkie**
+**Potrzebny przycisk: Spróbuj ponownie**
 
-## Co mówi ten napis
+## Co mówi komunikat
 
 | Widzisz | Co zrobić |
 | --- | --- |
-| **Brak połączenia** | Kliknij duży zielony przycisk. |
-| **Łączenie…** od kilku minut | Kliknij duży przycisk, żeby przerwać. Potem przejdź do kroków poniżej. |
-| **Połączono. Możesz otwierać strony** | Odśwież stronę, którą chcesz otworzyć. Nadal się nie otwiera? Przejdź do kroku 3. |
-| **Połączenie przerwane. Ponowne łączenie…** | Poczekaj minutę. Aplikacja wybiera inny klucz. |
-| **Internet wstrzymany** | Klucze nie odpowiadają, a pole **Nie wychodź do internetu, gdy połączenie zniknie** jest zaznaczone. Kliknij **Rozłącz**, żeby internet wrócił. Będzie wtedy działać bez klucza: dostawca znowu zobaczy, jakie strony otwierasz. |
-| **Nie udało się sprawdzić stanu** | Uruchom aplikację ponownie: znajdź jej ikonę obok zegara (na Macu u góry ekranu), wybierz **Zakończ (Quit)** i otwórz aplikację jeszcze raz. |
+| **Brak połączenia** | Naciśnij duży okrągły przycisk. |
+| **Szukanie serwera** trwa ponad trzy minuty | Naciśnij przycisk, aby zatrzymać wyszukiwanie, a potem naciśnij go ponownie. |
+| **Połączono**, ale strona nadal się nie otwiera | Odśwież stronę. Nadal się nie otwiera? Naciśnij **Nie otwiera się strona?** i [wpisz jej adres](site-does-not-open.pl.md). |
+| **Słabe połączenie** | Poczekaj minutę. Aplikacja wybiera inny serwer. |
+| **Jeszcze nie** | Naciśnij **Spróbuj ponownie**, a potem połącz się z inną siecią Wi-Fi albo hotspotem telefonu. |
+| **Brak internetu** | Sprawdź Wi-Fi albo kabel. Aplikacja nie pomoże bez dostępu do internetu. |
 
-## Co zrobić
+## Własny serwer nie odpowiada
 
-1. Kliknij **Klucze i ustawienia**, potem **Moje klucze** i **Sprawdź wszystkie**. Przy działającym kluczu pojawi się liczba, na przykład **84 ms**.
-2. Przy wszystkich jest napis **Nie działa**? Poproś o nowy klucz albo wybierz [sposób bez klucza](no-key.pl.md).
-3. Kliknij **Dlaczego ta strona się nie otwiera?**, wpisz adres i kliknij **Sprawdź przyczynę**. Zobaczysz przyczynę i przycisk, który może pomóc.
+1. Naciśnij **Wszystkie sposoby i ustawienia**, a potem **Wybierz lub sprawdź moje klucze**.
+2. Naciśnij **Sprawdź wszystkie**. Przy działającym serwerze pojawi się czas, na przykład **84 ms**.
+3. Przy każdym widzisz **Nie działa**? Poproś o nowy link albo usuń stare i naciśnij **Połącz**. Aplikacja poszuka darmowych serwerów.
 
-<!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Lista kluczy po sprawdzeniu, z czasami odpowiedzi i napisem „Nie działa” -->
+<!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Lista serwerów po sprawdzeniu, z czasami i informacją Nie działa -->
 
 ## Internet całkiem zniknął
 
-Zrób zdjęcie tego fragmentu już teraz: bez internetu go nie otworzysz.
+Zrób teraz zdjęcie tego fragmentu. Bez internetu nie uda Ci się go otworzyć.
 
-1. Uruchom Proxy Workbench. Jeśli zobaczysz **Przywróć ustawienia**, kliknij ten przycisk. Jeśli go nie ma, kliknij **Rozłącz**.
+1. Uruchom Proxy Workbench. Jeśli zobaczysz **Przywróć ustawienia**, naciśnij ten przycisk. Jeśli go nie ma, naciśnij **Rozłącz**.
 2. Aplikacja się nie uruchamia? Wyłącz proxy ręcznie.
-   - **Windows:** otwórz **Ustawienia → Sieć i Internet → Serwer proxy**. W sekcji **Ręczna konfiguracja serwera proxy** wyłącz **Użyj serwera proxy**. W Windows 11 najpierw kliknij przycisk obok tego napisu, a na koniec **Zapisz**.
-   - **Mac:** otwórz **Ustawienia systemowe → Sieć**, wybierz swoje połączenie, a potem **Szczegóły → Proxy**. Wyłącz **Proxy www (HTTP)** i **Bezpieczny proxy www (HTTPS)** i kliknij **OK**.
+   - **Windows:** otwórz **Ustawienia → Sieć i internet → Proxy**. W sekcji **Ręczna konfiguracja serwera proxy** wyłącz **Użyj serwera proxy**. W Windows 11 najpierw naciśnij przycisk obok tej opcji, a na końcu **Zapisz**.
+   - **Mac:** otwórz **Ustawienia systemowe → Sieć**, wybierz swoje połączenie, a potem **Szczegóły → Proxy**. Wyłącz **Proxy WWW (HTTP)** i **Bezpieczne proxy WWW (HTTPS)**, a następnie naciśnij **OK**.
+
+## Zapytaj innych
+
+1. Włącz **Tryb zaawansowany**, otwórz **Jak to działa** i naciśnij **Zgłoś problem**.
+2. Opisz, co zrobiłeś, i naciśnij **Kopiuj raport**.
+3. Opublikuj raport w [dyskusjach projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions). Możesz napisać w dowolnym języku. Potrzebujesz bezpłatnego konta GitHub, a ta strona jest po angielsku.
+
+Każdy może to przeczytać, więc nigdy nie publikuj swoich linków, haseł ani adresów serwerów.
 
 ## Jeśli się nie udało
 
-- **System nie pozwala otworzyć aplikacji.** Zobacz, [jak ją bezpiecznie otworzyć](../download-warnings.md#if-your-system-warns-about-a-download).
-- **Za mało proxy.** Zobacz [Znajdź działające darmowe proxy](find-free-proxies.pl.md).
-- **Chcesz kogoś zapytać.** Włącz **Tryb zaawansowany**, otwórz **Jak to działa** i kliknij **Zgłoś problem**. Opisz po kolei, co robisz, kliknij **Kopiuj zgłoszenie** i wklej je w [dyskusjach projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions). Potrzebujesz bezpłatnego konta w serwisie GitHub, a sam serwis jest po angielsku. Możesz pisać po angielsku lub po rosyjsku. Każdy może to przeczytać, więc nigdy nie publikuj swoich kluczy, haseł ani adresów serwerów.
+- **System nie pozwala otworzyć aplikacji.** Zobacz, [jak bezpiecznie ją otworzyć](../download-warnings.md#if-your-system-warns-about-a-download).
+- **Za mało proxy.** Zobacz [znajdź działające darmowe proxy](find-free-proxies.md).
+- **Aplikacja w telefonie nie działa.** Zobacz instrukcję dla [Androida](phone-android.pl.md#jeśli-się-nie-udało) albo [iPhone’a](phone-iphone.pl.md#jeśli-się-nie-udało).

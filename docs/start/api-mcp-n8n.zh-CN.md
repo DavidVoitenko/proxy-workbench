@@ -4,7 +4,7 @@ lang: zh-CN
 title: "连接脚本、AI 智能体或 n8n"
 description: "从本机地址获取一个能用的代理，再选择合适的方式连接更多功能。"
 entrance: proxies
-order: 15
+order: 23
 ---
 
 # 连接脚本、AI 智能体或 n8n

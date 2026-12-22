@@ -1,47 +1,46 @@
 ---
 layout: guide
 lang: pl
-title: "Mam klucz: jak się połączyć"
-description: "Wklej otrzymany klucz, kliknij jeden przycisk i otwórz zablokowane strony."
+title: "Użyj własnego serwera lub proxy"
+description: "Wklej link od usługi VPN, znajomej osoby albo z własnego serwera i połącz się."
 entrance: open
-order: 2
+order: 6
 ---
 
-# Mam klucz: jak się połączyć
+# Użyj własnego serwera lub proxy
 
 [English](i-have-a-key.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Potrzebujesz wersji nowszej niż 3.3.3.** Numer Twojej wersji widać na dole strony aplikacji. Jeśli na [liście wydań](https://github.com/DavidVoitenko/proxy-workbench/releases) nie ma nic nowszego, tych przycisków nie ma jeszcze w aplikacji.
-<!-- {% endcomment %} -->
+To nie jest konieczne: aplikacja znajdzie darmowe serwery również bez tego. Własny serwer działa pewniej i jest bezpieczniejszy, bo wiesz, kto nim zarządza.
 
-Klucz to linijka tekstu, dzięki której Twój komputer może korzystać z serwera w innym kraju. Zablokowane strony otwierają się wtedy przez ten serwer. Klucz dostaniesz z usługi VPN, od znajomego albo z [własnego serwera](own-server.pl.md).
+Dostaniesz tekstowy link od usługi VPN, znajomej osoby albo z [własnego serwera](own-server.md). Zaczyna się od `vless://`, `ss://`, `trojan://` lub podobnego zapisu. Niektórzy nazywają go kluczem. Link zaczynający się od `https://` może zawierać kilka serwerów.
 
-**Potrzebny przycisk: Połącz**
+**Potrzebny przycisk: Dodaj i połącz**
 
 ## Co zrobić
 
-1. Otwórz Proxy Workbench i wybierz po lewej **Otwarty internet**. Za pierwszym razem kliknij **Otwierać zablokowane strony**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Skopiuj cały klucz, od pierwszej do ostatniej litery. Zaczyna się od `vless://`, `ss://`, `trojan://` lub podobnie.
-3. Wklej go do dużego pola i kliknij **Dodaj klucz**. Pojawi się duży zielony przycisk. Może to być też proxy, zapisane tak, jak podał je sprzedawca: `adres:port:login:hasło`, tabela albo wiersze typu „Login: …”.
-4. Kliknij go. Jest na nim napis **Połącz**. Za pierwszym razem będzie to **Pobierz i połącz**: aplikacja pobiera wtedy swój brakujący składnik, około 20 MB. To normalne.
-5. Poczekaj na napis **Połączono. Możesz otwierać strony**.
-6. Otwórz stronę, która wcześniej się nie otwierała.
+1. Skopiuj cały wiersz, od pierwszego do ostatniego znaku.
+2. Otwórz Proxy Workbench i po lewej wybierz **Otwarty internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
+3. Naciśnij **Mój serwer lub proxy**. Otworzy się duże pole.
+4. Wklej link. Aplikacja pokaże, co rozpoznała.
+5. Naciśnij **Dodaj i połącz**. Za pierwszym razem aplikacja pobierze też brakujący własny składnik, około 20 MB.
+6. Gdy zobaczysz komunikat **Połączono**, otwórz stronę, która wcześniej się nie otwierała.
 
-<!-- screenshot: ../assets/screenshots/open/key-connected.png | alt: Napis w aplikacji: Połączono. Możesz otwierać strony -->
+<!-- screenshot: ../assets/screenshots/open/own-server-added.png | alt: Pole z wklejonym linkiem i przycisk Dodaj i połącz -->
 
-**Gdy skończysz, zawsze kliknij Rozłącz.** Na czas połączenia aplikacja zmienia ustawienia sieci w komputerze. Jeśli po awarii lub przerwie w dostawie prądu nie masz internetu, uruchom aplikację: przywróci ustawienia. Jeśli zobaczysz **Przywróć ustawienia**, kliknij ten przycisk. Zrób zdjęcie tego akapitu: bez internetu go nie otworzysz. Aplikacja została zamknięta bez rozłączenia? Przy następnym uruchomieniu połączy się sama.
+**Warto wiedzieć.** Właściciel serwera widzi, jakie strony otwierasz. Korzystaj więc z linków tylko od zaufanych osób i usług. Ten projekt niczego nie sprzedaje. Do przekazania linku nie potrzeba kodu z SMS-a ani hasła do banku. Kto o nie prosi, próbuje Cię oszukać.
 
-> Właściciel serwera może widzieć, jakie strony otwierasz. Używaj kluczy tylko od osób i usług, którym ufasz.
->
-> Ten projekt nie sprzedaje ani nie rozsyła kluczy. Żeby dać Ci klucz, nikt nie potrzebuje kodu z SMS-a ani hasła do Twojego banku. Kto o nie prosi, ten jest oszustem.
+## Kilka serwerów
+
+- Możesz wkleić dowolną liczbę linków. Aplikacja wybierze najszybszy i przejdzie do następnego, gdy któryś przestanie działać.
+- Własne serwery są zawsze używane przed darmowymi.
+- Przy płatnym VPN aplikacja pokazuje pozostały transfer i datę wygaśnięcia, jeśli sprzedawca je podał.
+- Chcesz przenieść je do telefonu? Zobacz instrukcje dla [Androida](phone-android.pl.md) i [iPhone’a](phone-iphone.pl.md).
 
 ## Jeśli się nie udało
 
-- **Masz link, który zaczyna się od `https://`.** Jeśli ktoś dał Ci go jako klucz, to jest subskrypcja: wklej ją tak samo, zawiera od razu kilka kluczy. Adres zwykłej strony tu nie pasuje.
-- **„To nie wygląda na klucz”.** Brakuje części klucza. Skopiuj go jeszcze raz.
-- **„Żaden klucz nie odpowiedział”.** Serwer jest wyłączony lub zablokowany. Poproś o inny klucz albo [sprawdź, co blokuje sieć](site-does-not-open.pl.md).
-- **„Składnik do połączenia się nie pobrał”.** Pochodzi z serwisu GitHub, a Twoja sieć może go blokować. Spróbuj innej sieci, na przykład internetu komórkowego z telefonu.
-- **Mac prosi o hasło.** Niektóre Maki robią to przed zmianą ustawień sieci. To okno należy do systemu, a aplikacja nie widzi hasła.
-- **Bank lub strona urzędu nie chce się otworzyć.** Gdy korzystasz z takiej strony, wyłącz połączenie: kliknij **Rozłącz**. Żeby następnym razem tego uniknąć, otwórz **Klucze i ustawienia**, a potem **Które strony idą przez połączenie**. Wybierz **Wszystkie oprócz**, wpisz adres tej strony i kliknij **Zapisz**.
-- **Jeden z programów nadal niczego nie otwiera.** Słowo „Połączono” dotyczy przeglądarek i większości programów. Niektóre pomijają ustawienia komputera i łączą się z internetem bez klucza, tak jak wcześniej. Otwórz **Szczegóły** i wpisz podany tam **Adres lokalny** w ustawieniach proxy tego programu.
+- **Aplikacja nie rozpoznaje linku.** Brakuje jego części. Skopiuj go ponownie.
+- **Dostałeś plik albo obraz z kodem QR.** Na telefonie użyj przycisku skanowania. Na komputerze poproś o link w postaci tekstu.
+- **Żaden serwer nie odpowiada.** Serwer jest wyłączony albo zablokowany w Twojej sieci. Poproś sprzedawcę lub znajomą osobę o inny link.
+- **Serwer odrzuca połączenie.** Link wygasł albo nie został opłacony. Poproś o nowy.
+- **Masz proxy z loginem i hasłem.** Zobacz [własne proxy](own-proxy.pl.md).

@@ -1,0 +1,45 @@
+---
+layout: guide
+lang: pt
+title: "ChatGPT e outros serviços de IA não abrem"
+description: "Escolha os serviços de que precisa. O aplicativo encontra um caminho que realmente funciona e conecta você."
+entrance: open
+order: 4
+---
+
+# ChatGPT e outros serviços de IA não abrem
+
+[English](ai-services.md)
+
+Um serviço de IA pode mostrar a página e ainda assim não aceitar o seu país ou endereço. O aplicativo verifica cada serviço conforme as regras dele. Por isso, uma página que diz “indisponível no seu país” não conta como acesso. Ele conhece ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney e Mistral.
+
+**O botão de que você precisa: Encontrar uma forma e conectar**
+
+## O que fazer
+
+1. Abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Pressione **Abrir serviços de IA**.
+3. Marque os serviços de que precisa. Marque só esses: quanto mais serviços escolher, mais difícil será encontrar um endereço que funcione para todos.
+4. Pressione **Verificar daqui**. Se todos aparecerem como **Funciona**, o problema não é a rede e você não precisa fazer mais nada.
+5. Pressione **Encontrar uma forma e conectar**. Primeiro o aplicativo tenta usar os seus servidores e pede autorização antes de usar servidores de outras pessoas.
+6. Espere todos os serviços escolhidos aparecerem como **Funciona**. Depois, abra cada um e entre na sua conta normalmente.
+
+<!-- screenshot: ../assets/screenshots/open/ai-services.png | alt: Lista de serviços de IA com o resultado da verificação -->
+
+## O que os resultados significam
+
+- **Funciona.** O serviço aceita este endereço. O aplicativo não entra na sua conta, então não consegue ver os limites dela.
+- **Indisponível no país deste endereço.** Você precisa de um servidor em outro país.
+- **Este endereço foi recusado.** O país é aceito, mas o serviço bloqueou este endereço específico. Outro pode funcionar.
+- **O próprio serviço está fora do ar.** Espere e tente de novo.
+- **Não foi possível saber.** Abra o serviço no navegador e confira.
+
+**É bom saber.** Usar outro país não muda os termos do serviço, que ainda pode limitar a sua conta. OpenAI e Anthropic publicam listas de países: [ChatGPT](https://help.openai.com/en/articles/7947663-chatgpt-supported-countries), [Claude](https://www.anthropic.com/legal/supported-regions).
+
+## Se não funcionou
+
+- **“Nenhum servidor abriu todos os sites de que você precisa.”** Marque menos serviços e tente de novo. A lista mostra qual deles recusou.
+- **O aplicativo diz “Funciona”, mas o navegador pergunta se você é uma pessoa.** Confirme você mesmo no navegador. O aplicativo não faz isso por você.
+- **Funcionou e parou.** O serviço bloqueou o endereço. Pressione **Encontrar uma forma e conectar** de novo.
+- **Acontece com frequência.** Esses serviços bloqueiam muitos endereços gratuitos. [Seu próprio servidor ou proxy](i-have-a-key.md) costuma ser mais estável e mantém o mesmo endereço.
+- **Você prefere usar o terminal.** `proxy-workbench unblock check` verifica o acesso daqui. `proxy-workbench unblock up --auto --for chatgpt` encontra uma forma de conectar. Para todos os serviços, escreva `ai`.

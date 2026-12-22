@@ -4,7 +4,7 @@ lang: ja
 title: "スクリプト、AI エージェント、n8n を接続する"
 description: "ローカルアドレスから、使えるプロキシを受け取ります。さらに使いたいときは、合った接続方法を選べます。"
 entrance: proxies
-order: 15
+order: 23
 ---
 
 # スクリプト、AI エージェント、n8n を接続する
