@@ -35215,7 +35215,10 @@ const aboutProject = (() => {
   $('gh-lists').onclick = () => open('lists');
   $('gh-works').onclick = () => openSection('unblock', $('ob-report').querySelector('summary'));
   $('gh-handoff').onclick = () => openSection('unblock', $('ob-handoff').querySelector('summary'));
-  $('gh-proxies').onclick = () => openSection('sources', $('source-proposal').querySelector('h3') || $('source-proposal'));
+  $('gh-proxies').onclick = () => {
+    if ($('catalog-add-form').hidden) $('catalog-add-toggle').click();
+    openSection('sources', $('source-proposal').querySelector('h3') || $('source-proposal'));
+  };
   $('gh-copy-link').onclick = () => copyProjectText(GITHUB_PROJECT);
   $('gh-copy-text').onclick = () => copyProjectText($('gh-message').textContent);
   $('gh-problem-open').onclick = () => {
@@ -35284,7 +35287,7 @@ if ($('gh-problem')) {
   const card = $('gh-invite'), line = $('gh-updated');
   if (!card || !line) return;
   const HELPED = 60, SEEN = 4000;       // Seconds that a connection must hold, milliseconds until something counts as seen.
-  let due = '', seenTimer, sent = '', failure = null;
+  let due = '', wish = null, seenTimer, sent = '', failure = null;
 
   const close = what => askProject('close', {what}).catch(() => {});
   function answer() {
@@ -35293,11 +35296,13 @@ if ($('gh-problem')) {
     close('invite');
   }
   function hide() {
+    wish = null;
     clearTimeout(seenTimer);
     card.hidden = true;
   }
   /** The card comes under the state that shows a success and goes with it. */
   function offer(kind, host, calm) {
+    wish = [kind, host, calm];
     if (!card.hidden || due !== kind || !calm || !host || document.hidden || !line.hidden) return;
     host.append(card);
     card.hidden = false;
@@ -35312,6 +35317,7 @@ if ($('gh-problem')) {
     if (sent === kind + mark) return;
     sent = kind + mark;
     try { due = (await askProject('worked', {kind, mark: String(mark)}))?.invite || due; } catch { /* It counts the next time. */ }
+    if (wish) offer(...wish);
   }
 
   $('gh-invite-star').href = GITHUB_PROJECT;
@@ -35328,23 +35334,30 @@ if ($('gh-problem')) {
     if (held) offer('connection', host, calm);
     else hide();
   });
+  // Under the result of a search, in the simple view and in the advanced one.
+  const found = projectNode('div', 'gh-found');
+  function place() {
+    if (document.documentElement.dataset.shellLayout !== 'advanced') $('shell-feedback')?.after(found);
+    else $('phase')?.closest('.card, section')?.after(found);
+    return found;
+  }
   // A search has helped when it is over and its list of working proxies is not empty.
   document.addEventListener('pwb:state', () => {
     const {job, running, progress} = state, list = state.export || {}, over = !running && Boolean(job?.id) && job.action !== 'collect';
     const good = over && job.exit_code === 0 && list.published && !list.stale && list.available > 0 &&
       Boolean(progress?.generation) && progress.generation === list.generation;
     if (good) worked('search', job.id);
-    const host = document.documentElement.dataset.shellLayout === 'advanced' ? $('quick-status')?.parentElement : $('shell-feedback');
     const failed = over && ![0, 130, null, undefined].includes(job.exit_code) ? job.id : null;
     if (failure?.id !== failed) {
       failure?.link.remove();
       failure = failed && {id: failed, link: problemLink('search', 'search_failed', progress?.stop_reason)};
+      if (failure) place().append(failure.link);
     }
-    if (failure && failure.link.parentElement !== host) host?.append(failure.link);
     if (currentTab !== 'scan') return;
-    if (good) offer('search', host, true);
+    if (good) offer('search', place(), true);
     else hide();
   });
+  document.addEventListener('pwb:mode', () => { if (found.childElementCount) setTimeout(place); });
   document.addEventListener('pwb:tab', hide);
   document.addEventListener('pwb:language', () => { if (failure) failure.link.textContent = uiLabel('issue.title'); });
 
@@ -35377,7 +35390,7 @@ if ($('gh-problem')) {
 
   askProject('status').then(reply => {
     if (!reply?.ok) return;
-    if (!due) due = reply.invite;
+    due ||= reply.invite;
     if (reply.updated) tell(Array.isArray(reply.here) ? reply.here : []);
   }).catch(() => {});
 })();

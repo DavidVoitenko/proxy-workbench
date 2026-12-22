@@ -87,7 +87,10 @@
 #ob-hero #gh-invite .gh-quiet { border-color: rgb(180 230 214 / 30%); color: var(--ob-white); }
 #ob-thanks { width: 100%; }
 #ob-thanks:empty { display: none; }
-#shell-feedback #gh-invite { margin: 18px auto 0; }
+.gh-found:empty { display: none; }
+.gh-found > * { margin: 16px auto 0 !important; }
+#shell-scan .gh-found > #gh-invite { max-width: 620px; }
+.gh-found > .gh-problem-link { display: block; text-align: center; }
 
 /* One line after an update */
 #gh-updated { position: relative; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 14px; width: fit-content; max-width: 100%; margin: 0 auto 6px; padding: 2px 4px 2px 18px; border: 1px solid var(--shell-edge); border-radius: 99px; background: color-mix(in srgb, var(--bg-card) 82%, transparent); backdrop-filter: blur(12px); font: 500 14.5px/1.4 var(--font); color: var(--ink-secondary); }
@@ -116,7 +119,8 @@ main:has(> #page-unblock.active) { position: relative; }
   .gh-share { grid-template-columns: minmax(0, 1fr); }
   #gh-qr { margin: 0 auto; }
   .gh-share :is(.gh-main, .gh-quiet), .gh-small .gh-row > *, #gh-handoff { width: 100%; }
-  #gh-invite .gh-row > * { flex: 1 1 130px; padding-inline: 14px; }
+  #gh-invite .gh-row > .gh-main { flex: 2 1 160px; padding-inline: 12px; }
+  #gh-invite .gh-row > .gh-quiet { flex: 1 1 108px; padding-inline: 12px; }
   #gh-updated { flex-wrap: nowrap; }
   #gh-updated .gh-thanks { display: none; }
   main:has(> #page-unblock.active) > #gh-updated { top: 60px; }
