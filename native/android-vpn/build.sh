@@ -9,6 +9,12 @@ case "$#:$*" in
   2:--release\ v*) mode=release; tag=$2 ;;
   *) echo 'Usage: ./build.sh [--test-only | --prepare-release vX.Y.Z | --release vX.Y.Z]' >&2; exit 2 ;;
 esac
+# Only for an emulator without an ARM processor. No build that can be released takes it.
+engine=${PWB_TEST_ENGINE:-}
+case "$engine:$mode" in
+  :*|amd64:test) ;;
+  *) echo 'PWB_TEST_ENGINE=amd64 is only for --test-only' >&2; exit 2 ;;
+esac
 cd "$(dirname "$0")"
 : "${OUT_DIR:?Set OUT_DIR to a private absolute build directory}"
 case "$OUT_DIR" in /*) ;; *) echo 'OUT_DIR must be absolute' >&2; exit 1 ;; esac
@@ -23,9 +29,16 @@ export GOTOOLCHAIN=local CGO_ENABLED=0
   cd engine
   go mod download
   go mod verify
-  go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 180s .
+  [ "$engine" ] || go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 180s .
   GOOS=android GOARCH=arm64 go build -mod=readonly -buildvcs=false -trimpath \
     -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -ldflags '-s -w -buildid=' -o "$out/libowned.so" .
+  if [ "$engine" ]; then
+    # Go links Android for x86_64 only with the C compiler of the NDK. Names are still resolved by Go, as on ARM.
+    CGO_ENABLED=1 CC="${ANDROID_NDK_LATEST_HOME:?}/toolchains/llvm/prebuilt/linux-x86_64/bin/x86_64-linux-android29-clang" \
+      GOOS=android GOARCH=amd64 go build -mod=readonly -buildvcs=false -trimpath \
+      -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier,netgo \
+      -ldflags '-s -w -buildid= -extldflags=-Wl,-z,max-page-size=16384' -o "$out/libowned-amd64.so" .
+  fi
 )
 # Classes without Android run on the JVM. The first import of an Android class takes a file off this list.
 plain=
@@ -129,6 +142,9 @@ with core.open("rb") as f:
             raise SystemExit("ELF segment lacks 16 KiB alignment")
 with zipfile.ZipFile(apk, "a", compression=zipfile.ZIP_DEFLATED) as z:
     z.write(core, "lib/arm64-v8a/libowned.so")
+    emulator = apk.parent / "libowned-amd64.so"
+    if emulator.exists() and apk.name == "test-input.apk":
+        z.write(emulator, "lib/x86_64/libowned.so")
     z.write(apk.parent / "classes.dex", "classes.dex")
     z.write("LICENSE", "assets/LICENSE")
     # The same catalog of open lists and the same approved subnets as on the desktop, one source for both.
