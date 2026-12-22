@@ -44,7 +44,7 @@ import threading
 import time
 
 # Keep the original desktop names available to callers and packaging tools.
-from . import desktop_control, desktop_profile
+from . import desktop_control, desktop_profile, i18n
 from .desktop_control import (
     CONTROL_MAX_LINE as CONTROL_MAX_LINE,
     CONTROL_SOCKET_NAME as CONTROL_SOCKET_NAME,
@@ -164,6 +164,7 @@ from .desktop_commands import (
 )
 from .i18n import tr
 from .paths import PACKAGE
+from .tray_texts import LANGUAGES, words
 
 #: Flags this host consumes; everything else is passed on to the interface.
 HOST_FLAGS = ('--background', '--no-tray')
@@ -393,6 +394,10 @@ class DesktopHost:
                                    network=list(network_fingerprint()), network_changed_at=None,
                                    network_state='')
         self._quitting = False
+        self.quit_reason, self.updater = '', None
+        self._spoken = {}
+        language = read_preferences(layout).get('language')
+        self.language = language if language in LANGUAGES else None
         self._network_reports = 0
         self._wake_lock = threading.Lock()
         self.tray_lock = threading.RLock()
@@ -515,6 +520,13 @@ class DesktopHost:
         self.lock.release()
         journal(self.layout, 'instance.released', pid=os.getpid())
 
+    def keep_updated(self):
+        """The part that keeps this application up to date. It asks nothing before the page is up."""
+        from .self_update import SelfUpdate, connection_port
+        self.updater = SelfUpdate(self.layout.data, self.layout.cache, port=lambda: connection_port(self.app),
+                                  leave=lambda: self.quit(reason='update'))
+        return self.updater
+
     # -- the interface -----------------------------------------------------
 
     @contextlib.contextmanager
@@ -533,6 +545,7 @@ class DesktopHost:
 
         def capture(data, port=0, **options):
             server = original(data, port, **options)
+            server.app._speak = self.speak      # The page names its language with each request.
             self.adopt(server)
             return server
 
@@ -620,6 +633,8 @@ class DesktopHost:
                 # explicit --no-gateway it permits a later manual local start.
                 from . import gateway
                 self.app.gateway_bind = dict(host='127.0.0.1', port=gateway.DEFAULT_PORT)
+        if self.updater is not None and self.app is not None:
+            self.app.version_notice.bind(self.updater)
         url = f'http://127.0.0.1:{server.server_port}/'
         self.url = url
         if self.instance is not None:
@@ -712,12 +727,15 @@ class DesktopHost:
         total = int(export.get('rows_total') or 0)
         gateway = run.get('gateway') or {}
         lan = bool(gateway.get('lan') or getattr(getattr(self.app, 'gateway', None), 'lan', False))
-        headline = _headline(run, available)
+        language = self.language or i18n.LANG
+        say = words(language)
+        headline = _headline(run, available, say)
         autostart = autostart_status(self.layout, platform=self.platform)
         result = dict(
             ok=True,
             badge=('LAN · ' if lan else '') + (str(available) if available else '—'),
             headline=headline,
+            language=language,
             url=self.url,
             pid=os.getpid(),
             started_at=self.started_at,
@@ -747,10 +765,9 @@ class DesktopHost:
             result['indicator'] = ('error' if failed else 'checking' if run['running']
                                    else 'gateway' if gateway else 'idle')
             if run.get('gateway_failed'):
-                result['headline'] = tr('Ошибка шлюза. Откройте интерфейс.',
-                                        'Gateway error. Open the interface.')
+                result['headline'] = say('gatewayError')
             elif gateway and not failed and not run['running']:
-                result['headline'] = tr('Шлюз работает', 'Gateway running') + ' · ' + headline
+                result['headline'] = say('gatewayOn') + ' · ' + headline
             bind = getattr(self.app, 'gateway_bind', None) or {}
             result['gateway']['controllable'] = bool(
                 not self._quitting and not lan and not run.get('error')
@@ -760,15 +777,18 @@ class DesktopHost:
             result['system_proxy'] = proxy
             if proxy['state'] != 'off':
                 suffix = {'active': '', 'starting': '…', 'stopping': '…'}.get(proxy['state'], '!')
-                result['badge'] = tr('Прокси', 'Proxy') + suffix + ' · ' + result['badge']
+                result['badge'] = say('proxy') + suffix + ' · ' + result['badge']
         # Only the version number crosses the helper channel. Notes and
         # download links stay in the local GUI, which owns the check.
         notice = getattr(self.app, 'version_notice', None)
         if notice is not None and self.url:
             with contextlib.suppress(Exception):
                 release = notice.status()
-                local = release.get('catalog') or {}
-                if local.get('available'):
+                local, own = release.get('catalog') or {}, release.get('own')
+                if own:
+                    result['available_version'] = own['version']
+                    result['update_ready'] = own['phase'] == 'ready'
+                elif local.get('available'):
                     result['available_version'] = local['version']
                 elif release.get('available'):
                     result['available_version'] = release['version']
@@ -778,6 +798,21 @@ class DesktopHost:
                 result['open_internet'] = opened.brief()
         result['menu'] = tray_menu(result)
         return result
+
+    def speak(self, tab, language):
+        """The menu follows the language of the page, also after a restart.
+
+        Only a change in one tab counts: two tabs may show two languages, and each asks every few seconds.
+        """
+        if language not in LANGUAGES or self._spoken.get(tab) == language:
+            return
+        if len(self._spoken) >= 64:
+            self._spoken.clear()
+        self._spoken[tab] = language
+        if language != self.language:
+            self.language = language
+            with contextlib.suppress(OSError, DesktopError):
+                update_preferences(self.layout, language=language)
 
     # -- actions the menu bar and a second launch can ask for ---------------
 
@@ -801,6 +836,10 @@ class DesktopHost:
         if action == 'version':
             if self.url and self.app is not None:
                 self.open_interface(self.url + '?notice=version#help')
+            return self.status()
+        if action == 'update':
+            with contextlib.suppress(ValueError):       # The menu was out of date.
+                self.updater.install()
             return self.status()
         if action in ('pause', 'stop'):
             outcome = self.pause_run()
@@ -945,7 +984,9 @@ class DesktopHost:
         """
         if self._quitting:
             return False
-        self._quitting = True
+        self._quitting, self.quit_reason = True, reason
+        if self.updater is not None:
+            self.updater.close()
         clients = self.connected_clients()
         journal(self.layout, 'instance.quit', reason=reason, url=self.url, **clients)
         print(tr(f'Выход. Подключено клиентов: {clients["clients"]}. '

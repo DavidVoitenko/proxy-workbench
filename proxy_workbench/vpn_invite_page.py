@@ -45,6 +45,7 @@ _PAGE = """<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
@@ -908,29 +909,30 @@ _SCRIPT = r"""(() => {
 
 
 _STYLE = """
+:root { color-scheme: dark; background: #080c12 }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
 body {
-  margin: 0; padding: 1rem; color: #0f172a; background: #f8fafc;
+  margin: 0; padding: 1rem; color: #f9fcfb; background: #080c12;
   font: 1rem/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
 }
-main { margin: 3vh auto; max-width: 34rem; background: white; border: 1px solid #e2e8f0;
+main { margin: 3vh auto; max-width: 34rem; background: #0f1622; border: 1px solid #263546;
        border-radius: 16px; padding: clamp(1rem, 4vw, 2rem); overflow-wrap: anywhere }
 header, .choices, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem }
 header { justify-content: space-between }
-header strong { color: #047857 }
+header strong { color: #34d399 }
 h1 { font-size: 1.65rem; line-height: 1.2; margin-bottom: .75rem }
 p { margin: .75rem 0 }
 label { flex: 1 1 12rem; min-width: 0 }
 label span { display: block; font-weight: 600; margin-bottom: .25rem }
-button, select { font: inherit; color: inherit; padding: .65rem .85rem; background: white;
-                 border: 1px solid #94a3b8; border-radius: 8px; min-height: 46px; max-width: 100% }
+button, select { font: inherit; color: inherit; padding: .65rem .85rem; background: #162032;
+                 border: 1px solid #64748b; border-radius: 8px; min-height: 46px; max-width: 100% }
 label select, #claim, .actions button { width: 100% }
 button { cursor: pointer; font-weight: 600 }
 button.primary { color: white; background: #047857; border-color: #047857 }
 button:disabled { opacity: .58; cursor: default }
-:focus-visible { outline: 3px solid #059669; outline-offset: 3px }
-.note { color: #475569; font-size: .94rem }
+:focus-visible { outline: 3px solid #34d399; outline-offset: 3px }
+.note { color: #acbebd; font-size: .94rem }
 #guide { white-space: pre-line }
 #status { font-weight: 600 }
 #status:empty { display: none }
@@ -938,8 +940,9 @@ button:disabled { opacity: .58; cursor: default }
 #pictures img { max-width: 100%; height: auto }
 #transfer { margin-bottom: 1rem }
 #transfer summary, #startup summary { cursor: pointer; font-weight: 600 }
-#code svg { display: block; width: min(100%, 352px); height: auto; margin: auto }
+#code svg { background: white; border-radius: 12px; display: block; width: min(100%, 352px); height: auto; margin: auto }
 @media print {
+  body, main { color: black; background: white }
   #transfer button, #claim, #stopWait, #resumeFile, #actions, #connection, header select { display: none !important }
   #transfer { break-inside: avoid }
 }

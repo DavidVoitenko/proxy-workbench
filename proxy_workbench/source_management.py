@@ -68,7 +68,7 @@ FETCH_STATES = ("not_run", "not_attempted", "http_2xx_nonempty", "empty_body", "
                 "http_429", "http_error", "timeout", "blocked_destination", "redirect_blocked", "canceled")
 CACHE_STATES = ("none", "last_good", "stale_last_good", "not_modified", "cache_evicted", "partial")
 FILTER_STATES = ("selected", "unselected", "disabled", "custom", "not_proxy_source", "provider",
-                 "needs_access", "rights_unresolved", "never_checked", "has_data", "last_good",
+                 "needs_access", "rights_unresolved", "never_checked", "has_data", "last_good", "unreadable",
                  "stale", "failed", "quarantined", "collectable", "retired")
 SORT_KEYS = ("name", "id", "category", "access", "last_attempt", "accepted", "exclusive")
 
@@ -428,6 +428,8 @@ STATE_FILTERS = {
     'failed': lambda row, now: bool(row['runtime'].get('error')),
     'quarantined': lambda row, now: bool(row['runtime'].get('quarantine_until') and row['runtime']['quarantine_until'] > now),
     'collectable': lambda row, now: row['collectable'],
+    # Paid services, sites with an account, closed and dead ones: for experts, and in no total of the simple page.
+    'unreadable': lambda row, now: not row['collectable'],
     'retired': lambda row, now: row['retired'],
 }
 

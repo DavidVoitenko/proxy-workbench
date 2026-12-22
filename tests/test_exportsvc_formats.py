@@ -202,6 +202,7 @@ class FailClosedTests(unittest.TestCase):
         clash = (artifact.directory / 'clash.yaml').read_text(encoding='utf-8')
         singbox = json.loads((artifact.directory / 'singbox.json').read_text(encoding='utf-8'))
         self.assertIn('- MATCH,REJECT', clash)
+        self.assertIn('# Left out: 1. Clash knows HTTP and SOCKS5 proxies only.', clash)
         self.assertEqual([item['type'] for item in singbox['outbounds']], ['block'])
         status = json.loads((artifact.directory / 'status.json').read_text(encoding='utf-8'))
         self.assertTrue(status['compat']['files']['clash.yaml']['fail_closed'])

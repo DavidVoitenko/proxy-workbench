@@ -5,7 +5,7 @@ import tempfile
 import time
 import unittest
 
-from proxy_workbench import db as schema, overlap, proxytool as p
+from proxy_workbench import db as schema, overlap, proxytool as p, source_catalog
 from tests.offline_guard import offline_network
 from tests.workbench_support import add_candidate
 
@@ -17,12 +17,12 @@ class SearchOrderTest(unittest.TestCase):
         self.db = p.open_db(Path(self.enterContext(tempfile.TemporaryDirectory())) / 'proxies.sqlite3')
         self.addCleanup(self.db.close)
 
-    def listed(self, address, lists, age=0):
+    def listed(self, address, lists, age=0, late=0):
         add_candidate(self.db, address, collection_id=schema.PUBLIC_COLLECTION_ID)
         now = time.time() - age
         self.db.executemany('INSERT INTO membership_source VALUES (?,?,?,?,?,?)', [
-            (schema.PUBLIC_COLLECTION_ID, schema.endpoint_id(address), f'list-{n}', 'public', now, now)
-            for n in range(lists)])
+            (schema.PUBLIC_COLLECTION_ID, schema.endpoint_id(address), name, 'public', now, now)
+            for name in (*(f'list-{n}' for n in range(lists)), *source_catalog.DEFAULT_LAST[:late])])
         self.db.commit()
 
     def asked(self, want):
@@ -45,6 +45,25 @@ class SearchOrderTest(unittest.TestCase):
         order = self.asked(want=5)
         self.assertEqual(order[:2], ['http://203.0.113.201:80', 'http://203.0.113.200:80'])
         self.assertEqual((len(order), len(set(order))), (23, 23))
+
+    def test_lists_that_are_read_last_are_no_witnesses_and_their_own_addresses_come_last(self):
+        """They repeat each other: twenty copies of a dead address must not come before a living one."""
+        for n in range(1, 11):
+            self.listed(f'http://192.0.2.{n}:80', 0, late=20)
+        self.listed('http://203.0.113.200:80', 4, late=20)
+        self.listed('http://203.0.113.201:80', 12)
+        self.listed('http://203.0.113.202:80', 1, late=20)
+        for want in (5, 0):                                     # In a full check too: hours for hardly anything.
+            order = self.asked(want)
+            self.assertEqual({*order[:3]}, {f'http://203.0.113.20{n}:80' for n in range(3)}, want)
+            self.assertEqual((len(order), len(set(order))), (13, 13))
+            self.db.execute('DELETE FROM results')
+            self.db.commit()
+
+    def test_a_person_who_reads_only_these_lists_gets_all_of_them(self):
+        for n in range(1, 11):
+            self.listed(f'http://192.0.2.{n}:80', 0, late=1)
+        self.assertEqual(len(self.asked(5)), 10)
 
     def test_a_full_check_keeps_the_order_of_addresses(self):
         for n, lists in enumerate((1, 12, 1, 4)):

@@ -44,6 +44,8 @@ proxy-workbench
 
 If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**Updates install themselves.** The installed app asks GitHub for a new version once a day, downloads and checks it, and installs it when you quit. **Update now** under **How it works → Updates** does it at once, and your connection comes back. On a Mac you drag the new app to **Applications** yourself. With pip or pipx you see the command. [How updates work and how to turn them off](auto-update.md).
+
 <details markdown="1">
 <summary>Updates, backups and recovery</summary>
 
@@ -1308,7 +1310,7 @@ Yes. The [Docker guide](docker.md) covers the source checkout. Set different pri
 
 ### How do I suggest a source?
 
-A new installation reads 80 lists. The **Experimental** set in **Sources** holds 32 more: in a check they had no working proxy that the 80 lack, or they take up to a minute to read. [How the search orders addresses](guide.md#-faq).
+A new installation reads all 112 lists that the app can read. 32 of them had no working proxy of their own in a check, or take up to a minute to read. They are read last and do not delay the first results. [How the search orders addresses](guide.md#-faq).
 
 Use **Sources → Suggest a source** in the source checkout. Check the catalog first. Review the counts and submit only a link you have permission to share. If the source already exists, you can enable it for the next collection. [Source formats and submission](source-proposal.md) · [Issue 6](https://github.com/DavidVoitenko/proxy-workbench/issues/6)
 
@@ -1404,9 +1406,15 @@ Under **Results → Local check failures**, select the latest job and choose [Di
 
 A file was damaged, so the application put it aside and started a new one. Every key that could still be read is back in the list. The old files stay in the data folder: `gui-settings.damaged-…json`, `proxies.damaged-…sqlite3` and `unblock/nodes.damaged-….json`. They can contain keys and passwords, so do not send them to anyone. Delete them when nothing is missing.
 
+### The first download was interrupted
+
+The first connection downloads a missing part of the application, about 20 MB. If you cancel it, lose the internet or close the application, press the button again: the download goes on from the same place. When everything has arrived, the application compares the checksum. If it is wrong, the download begins once more by itself.
+
 ### A proxy I bought does not connect
 
 Paste the lines of the seller as they are, then run `proxy-workbench unblock proxies check`. It asks each proxy itself and names the reason: no answer, a wrong login, your address is not on the seller's list, the term or the traffic is over, or the proxy opens only pages without HTTPS. A failed connection names the same reason. The list shows the country that sites really see and says when the seller promised another one.
+
+Mistyped the login? Paste the corrected line. It takes the place of the one that never worked, with its name and your choice. A proxy that has worked before always stays.
 
 With the automatic choice your own servers and proxies always go first. Servers of strangers help only after you agree to them, and only while none of your own answers. If you choose a stranger's server without that agreement, the application asks. A constant server is measured before the application says “Connected”, and no other server takes its place.
 
@@ -1416,7 +1424,7 @@ Leave the speed URL blank for the first pass. Measure only a small selection aga
 
 ### How do I change the terminal language?
 
-Set `PROXY_WORKBENCH_LANG=en` or `PROXY_WORKBENCH_LANG=ru` before launch. In PowerShell use `$env:PROXY_WORKBENCH_LANG = 'en'`. In a POSIX shell use `export PROXY_WORKBENCH_LANG=en`. The desktop language is selected separately. [Issue 2](https://github.com/DavidVoitenko/proxy-workbench/issues/2)
+Set `PROXY_WORKBENCH_LANG=en` or `PROXY_WORKBENCH_LANG=ru` before launch. In PowerShell use `$env:PROXY_WORKBENCH_LANG = 'en'`. In a POSIX shell use `export PROXY_WORKBENCH_LANG=en`. The desktop language is selected separately, and the menu of the application in the menu bar or the tray follows it. [Issue 2](https://github.com/DavidVoitenko/proxy-workbench/issues/2)
 
 ### No fresh results appear
 

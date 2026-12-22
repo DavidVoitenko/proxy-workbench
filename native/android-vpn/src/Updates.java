@@ -14,15 +14,17 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * A new version of this app, only when the person asks. No request runs in the background.
+ * A new version of this app: which one there is, whether a file is genuine, and what to do next. AutoUpdate does it.
  *
  * A mirror may lie about versions and files. That only wastes a download: an APK counts when Android
- * confirms its signature and the certificate equals the one of the installed app. The checksum of
- * a mirror is not used, because whoever changed the file could change it too.
+ * confirms its signature and the certificate equals the one of the installed app. The list SHA256SUMS of
+ * a release is compared as well. It finds a file that was damaged or changed on its way, and proves nothing about
+ * the publisher, because whoever changes a file at its source can change the list too.
  */
 final class Updates {
     static final String PACKAGE = "org.proxyworkbench.vpn", PROJECT = "https://github.com/DavidVoitenko/proxy-workbench";
     static final long MAX_APK = 200L << 20;
+    static final String SUMS = "SHA256SUMS";
     private static final int MAX_CATALOG = 64 << 10;
     private static final Pattern VERSION = Pattern.compile("([1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,2})\\.(0|[1-9][0-9]{0,2})"),
         TAG = Pattern.compile("/releases/(?:tag/)?v([0-9.]{5,12})/?$");
@@ -38,6 +40,7 @@ final class Updates {
 
         String file(String version) { return folder.replace("{version}", version) + fileName(version); }
         String catalog() { return folder + "updates.json"; }
+        String sums(String version) { return folder.replace("{version}", version) + SUMS; }
     }
 
     static final Mirror GITHUB = new Mirror("github.com", PROJECT + "/releases/latest", PROJECT + "/releases/download/v{version}/");
@@ -166,6 +169,44 @@ final class Updates {
         return file.code > own.code ? Verdict.NEWER : file.code == own.code ? Verdict.SAME : Verdict.OLDER;
     }
 
+    /** The line of sha256sum for one file: 64 digits, a space, a space or a star, and the name. Null without such a line. */
+    static String sum(String list, String file) {
+        for (String line : list.split("\r?\n"))
+            if (line.length() > 66 && line.charAt(64) == ' ' && line.substring(66).equals(file) && line.substring(0, 64).matches("[0-9a-fA-F]{64}"))
+                return line.substring(0, 64).toLowerCase(java.util.Locale.ROOT);
+        return null;
+    }
+
+    /**
+     * Whether a file may come from this mirror, and with which checksum: null without a list. A release of the project always has
+     * one, so without it the release is not complete. Another address may have no list at all.
+     */
+    private static String expected(Mirror mirror, String version, Source source) throws IOException {
+        java.io.ByteArrayOutputStream text = new java.io.ByteArrayOutputStream();
+        String found = null;
+        try {
+            source.download(mirror.sums(version), MAX_CATALOG, text);
+            found = sum(OpenLinks.text(text.toByteArray()), fileName(version));
+        } catch (IOException | OpenNodes.Failure missing) {
+            OpenNodes.Failure.passOn(missing);
+        }
+        if (found == null && mirror == GITHUB) throw new IOException();
+        return found;
+    }
+
+    private static String sha256(File file) throws IOException {
+        try (java.io.FileInputStream input = new java.io.FileInputStream(file)) {
+            java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] block = new byte[64 << 10];
+            for (int n; (n = input.read(block)) > 0; ) digest.update(block, 0, n);
+            StringBuilder text = new StringBuilder();
+            for (byte b : digest.digest()) text.append(String.format(java.util.Locale.ROOT, "%02x", b));
+            return text.toString();
+        } catch (java.security.NoSuchAlgorithmException impossible) {
+            throw new AssertionError(impossible);
+        }
+    }
+
     /**
      * Takes the file from the first mirror that has a genuine one. `target` then holds exactly the
      * judged bytes. Any other file is deleted. Throws Failure: unverified when some mirror gave
@@ -176,10 +217,12 @@ final class Updates {
         for (Mirror mirror : found.mirrors) {
             boolean kept = false;
             try {
+                String sum = expected(mirror, found.version, source);
                 try (FileOutputStream file = new FileOutputStream(target)) {
                     source.download(mirror.file(found.version), MAX_APK, file);
                     file.getFD().sync();
                 }
+                if (sum != null && !sum.equals(sha256(target))) continue;
                 Apk apk = inspector.inspect(target);
                 Verdict verdict = judge(own, apk);
                 if (verdict == Verdict.NEWER && apk.code == code(found.version)) {
@@ -195,4 +238,33 @@ final class Updates {
         }
         throw new OpenNodes.Failure(strange ? "unverified" : "mirrors_failed");
     }
+
+    // ---- Without a question ----
+
+    enum Step {
+        NOTHING,    // now
+        TAKE,       // download it
+        TELL,       // it is there, and only the person can decide about mobile data
+        NIGHT,      // Android may install it without a question, so it waits until nobody uses the phone
+        ASK         // it is ready, and Android wants to hear it from the person
+    }
+
+    static final long PATIENCE_MS = 2 * 24 * 60 * 60_000L;
+
+    /**
+     * What comes next for a newer version. `here`: its checked file is on the phone, since `waits` milliseconds. `free`: a network
+     * without a data limit. `silent`: Android 12 or newer. An installation ends the app and with it the VPN, so nothing
+     * happens while a connection is being made.
+     */
+    static Step next(boolean newer, boolean here, long waits, boolean free, boolean silent, boolean connecting) {
+        if (!newer || connecting) return Step.NOTHING;
+        if (!here) return free ? Step.TAKE : Step.TELL;
+        return silent && waits < PATIENCE_MS ? Step.NIGHT : Step.ASK;
+    }
+
+    /**
+     * Whether the night may do it. A few seconds without the VPN show the address of the phone, and somebody who wants it hidden
+     * always has to agree first. The private pool needs a review for every start and would not come back.
+     */
+    static boolean unseen(boolean silent, boolean session, boolean open, boolean hide) { return silent && (!session || open && !hide); }
 }

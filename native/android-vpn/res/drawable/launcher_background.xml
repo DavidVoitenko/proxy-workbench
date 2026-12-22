@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:type="radial" android:centerX="0.5" android:centerY="0.57"
-        android:gradientRadius="46dp" android:startColor="#07473c" android:endColor="#080c12"/>
+    <gradient android:type="radial" android:centerX="0.5" android:centerY="0.52"
+        android:gradientRadius="52dp" android:startColor="#07261b" android:centerColor="#061513" android:endColor="#05080d"/>
 </shape>

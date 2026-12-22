@@ -59,13 +59,6 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     node.textContent = t(key);
   }
 
-  function ensureBrandMark() {
-    const brandIcon = document.querySelector('.brand-icon');
-    if (!brandIcon || brandIcon.dataset.pwBrand) return;
-    brandIcon.dataset.pwBrand = '1';
-    brandIcon.innerHTML = typeof pwIcon === 'function' ? pwIcon('layers', 26) : brandIcon.innerHTML;
-  }
-
   function ensureFocusRing() {
     if (!focusRing && globalThis.PWKit?.createFocusRing) {
       focusRing = PWKit.createFocusRing(document);
@@ -200,7 +193,6 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const useShell = small || simpleWide;
 
     document.documentElement.dataset.shellLayout = mode;
-    ensureBrandMark();
     ensureFocusRing();
     wireFirstRunTiles();
 
@@ -326,10 +318,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const langName = t('lang.currentName') || lang.toUpperCase();
     const chevron = typeof pwIcon === 'function' ? pwIcon('chevronRight', 16) : '';
     const rows = [
-      { id: 'shell-row-lang', icon: 'globe', label: t('shell.langLabel'), val: langName, run: () => {
-        const langBtn = $('shell-row-lang');
+      { id: 'shell-row-lang', icon: 'globe', label: t('shell.langLabel'), val: langName, run: langBtn => {
         const langMenu = $('lang-menu');
-        if (typeof openLangMenu === 'function' && langBtn && langMenu) {
+        if (typeof openLangMenu === 'function' && langMenu) {
           if (langMenu.classList.contains('hidden')) openLangMenu(langBtn);
           else closeLangMenu();
         } else {
@@ -351,6 +342,10 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         }
       });
     }
+    const updates = globalThis.pwbSelfUpdate?.();
+    if (updates) {
+      rows.push({id: 'shell-row-update', icon: 'refresh', label: updates.label, val: updates.value, run: updates.toggle});
+    }
     const focused = box.contains(document.activeElement) && document.activeElement.id;
     box.replaceChildren(...rows.map(item => {
       const btn = document.createElement('button');
@@ -367,7 +362,10 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         `<span class="shell-setting-label">${esc(item.label)}</span>` +
         `<span class="shell-setting-val">${esc(item.val)}</span>` +
         `<span class="shell-setting-chev">${chevron}</span>`;
-      btn.onclick = item.run;
+      btn.onclick = event => {
+        event.stopPropagation();      // The page closes the list of languages at any click it hears of.
+        item.run(btn);
+      };
       return btn;
     }));
     if (focused) $(focused)?.focus({preventScroll: true});
@@ -380,6 +378,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     dialog.scrollTop = 0;
     if (narrow.matches) document.documentElement.dataset.pwSheetOpen = 'bottom';
   }
+  document.addEventListener('pwb:self-update', () => { if (menu?.open) renderSettingsRows(); });
   $('shell-gear').onclick = () => openSheet(menu);
   $('shell-filter').onclick = () => openSheet(filters);
   for (const dialog of [menu, filters]) {
@@ -492,7 +491,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (!known) return;
     setupGatewaySwitch();
     const online = Boolean(state.gateway?.address);
-    const conns = Number(state?.gateway?.connections || 0);
+    const conns = Number(state.gateway?.active || 0);      // `connections` counts all since the start.
+    const empty = online && Number(state.gateway.available ?? state.gateway.proxies) === 0;
     if (gatewaySwitch) gatewaySwitch.set(online);
     const swBtn = $('shell-gateway-switch-row')?.querySelector('.pw-switch');
     if (swBtn) swBtn.setAttribute('aria-label', t('shell.gatewaySwitch'));
@@ -503,7 +503,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     }
     $('shell-gateway').classList.toggle('on', online);
     const hintEl = $('shell-gateway-hint');
-    if (hintEl) hintEl.textContent = t(online ? 'shell.gatewayOnHint' : 'shell.gatewayOffHint');
+    if (hintEl) hintEl.textContent = t(empty ? 'shell.gatewayEmptyHint' : online ? 'shell.gatewayOnHint' : 'shell.gatewayOffHint');
+    $('shell-gateway').classList.toggle('empty', empty);
+    $('shell-gateway-find').hidden = !empty;
     const usersText = $('shell-gateway-users-text');
     if (usersText) {
       usersText.textContent = conns > 0
@@ -514,6 +516,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (usersBtn) usersBtn.disabled = !online;
   }
 
+  $('shell-gateway-find').onclick = () => showTab('scan');
   if ($('shell-gateway-users-open')) {
     $('shell-gateway-users-open').onclick = () => {
       const more = $('shell-gateway-more');
@@ -548,7 +551,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (activeMode === 'advanced' || !activeMode || currentTab !== 'sources') return;
     const request = ++catalogRequest;
     try {
-      const view = await api('/api/source-catalog?limit=500');
+      const view = await api('/api/source-catalog?limit=500&state=collectable');
       if (request !== catalogRequest) return;
       shellCatalog = Array.isArray(view?.sources) ? view.sources : [];
     } catch {
@@ -599,8 +602,14 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     sourceSwitches = [];
     const defs = [
       { key: 'public', label: t('shell.groupPublic'), desc: publicOn ? t('shell.groupSummary', { on: fmt(activeCatCount), total: fmt(catRows.length || urls.length) }) : t('shell.sourcesPaused'), checked: publicOn, toggle: async next => {
-        const cb = $('use_sources');
-        if (cb) { cb.checked = next; cb.dispatchEvent(new Event('change')); }
+        // Only this field is saved. What else stands unsaved in the form below stays unsaved.
+        try {
+          settings = await api('/api/settings', {...await api('/api/settings'), use_sources: next});
+          $('use_sources').checked = next;
+          updateSourceCount();
+        } catch (error) {
+          toast(error.message, true);
+        }
         sources();
       }},
       { key: 'http', label: t('shell.groupHttp') },
@@ -608,6 +617,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       { key: 'socks4', label: t('shell.groupSocks4') },
       { key: 'other', label: t('shell.groupOther') },
     ];
+    const focused = host.contains(document.activeElement) && document.activeElement.closest('[data-group]')?.dataset.group;
     host.replaceChildren();
     for (const def of defs) {
       let checked = def.checked;
@@ -631,6 +641,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       }
       const row = document.createElement('div');
       row.className = 'shell-group-row';
+      row.dataset.group = def.key;
       const copy = document.createElement('div');
       copy.className = 'shell-group-copy';
       copy.innerHTML = `<strong>${esc(def.label)}</strong><small>${esc(desc)}</small>`;
@@ -650,15 +661,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         checked,
         onChange: async next => {
           if (def.toggle) return def.toggle(next);
-          if (sourceGroupBusy || !catRows.length) {
-            // Without catalog loaded, toggle master public switch cleanly
-            if ($('use_sources') && next) {
-              $('use_sources').checked = true;
-              $('use_sources').dispatchEvent(new Event('change'));
-            }
-            sources();
-            return;
-          }
+          if (sourceGroupBusy) return sources();
           sourceGroupBusy = true;
           try {
             const ids = members.filter(row => isOn(row) !== next).map(row => row.id);
@@ -678,7 +681,10 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         swBtn.setAttribute('aria-label', def.label);
         swBtn.querySelector('.pw-switch-label')?.setAttribute('hidden', '');
       }
+      // Without the public lists a group has nothing to switch.
+      if (swBtn && def.key !== 'public') swBtn.disabled = !publicOn;
       sourceSwitches.push(sw);
+      if (focused === def.key) swBtn?.focus({preventScroll: true});
     }
   }
   $('shell-address').onchange = event => { event.target.title = event.target.value; };
@@ -715,13 +721,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   // The side panel starts with what everybody looks for: the country, the speed, Copy and four
   // plain lines. The measurements stay unchanged below, folded in the simple view.
   const detailFold = $('shell-detail-more');
-  const countryNames = () => typeof Intl.DisplayNames === 'function' && new Intl.DisplayNames(lang, {type: 'region'});
   function countryText(code) {
-    return /^[A-Z]{2}$/.test(code) ? (countryNames() ? countryNames().of(code) : getCountryName(code)) : '';
-  }
-  function flagMarkup(code) {
-    const flag = getCountryFlag(code);
-    return flag === '🌐' ? pwIcon('globe', 18) : flag;
+    return /^[A-Z]{2}$/.test(code) ? getCountryName(code) : '';
   }
 
   function detailLines(row) {
@@ -754,7 +755,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const latency = Number.isFinite(row.latency_ms) ? ms(Math.round(row.latency_ms)) : '';
     head.hidden = false;
     head.innerHTML = '<div class="shell-detail-top">' +
-      `<span class="shell-flag pw-proxy-flag" aria-hidden="true"><i>${flagMarkup(code)}</i></span>` +
+      `${getCountryFlag(code)}` +
       `<span class="shell-detail-copy"><strong>${esc(country)}</strong>` +
       `<small>${esc([speed.word, latency].filter(Boolean).join(' · '))}</small>` +
       (differs ? `<small>${esc(t('shell.exitSees', {country: countryText(exit)}))}</small>` : '') + '</span>' +
@@ -805,8 +806,11 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     $('shell-pages').classList.toggle('single-page', !data || data.total <= resultPageSize);
     $('shell-pages').classList.toggle('is-empty', !data || !data.total);
     const rows = data?.rows || [];
-    // Nothing was found yet, so there is nothing to search or to sort.
-    $('shell-results').classList.toggle('untouched', !rows.length && Boolean(data) && data.counts?.all === 0);
+    // The bar goes away only when nothing was found yet. The counts follow the search and the filters,
+    // so a search without a match looks the same in them.
+    const query = resultQuery();
+    const filtered = Object.keys(resultFilterDefaults).some(key => key !== 'min_success' && (query[key] ?? '') !== resultFilterDefaults[key]);
+    $('shell-results').classList.toggle('untouched', !rows.length && Boolean(data) && data.counts?.all === 0 && !filtered && !state.export?.available);
     $('shell-results-primary').hidden = !rows.length;
     $('shell-copy-bar').hidden = !rows.length || activeMode !== 'narrow';
 
@@ -820,10 +824,15 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         list.replaceChildren(cardHost);
         PWKit.createStateCard(cardHost, {
           kind: retry ? 'error' : 'empty',
-          title: retry ? t('shell.errorTitle') : t('shell.emptyTitle'),
+          title: retry ? t('shell.errorTitle') : t(filtered ? 'shell.noMatchTitle' : 'shell.emptyTitle'),
           description: retry ? (errText || t('error.app')) : (errText || t('shell.emptyDesc')),
-          actionLabel: t(retry ? 'results.retry' : 'shell.title'),
-          onAction: () => retry ? loadResults() : showTab('scan'),
+          actionLabel: t(retry ? 'results.retry' : filtered ? 'shell.resetFilters' : 'shell.title'),
+          onAction: () => {
+            if (retry) return loadResults();
+            if (!filtered) return showTab('scan');
+            changeResultFilter('reset');
+            (narrow.matches ? $('shell-filter') : $('result-search')).focus({preventScroll: true});
+          },
         });
       } else {
         const empty = document.createElement('p');
@@ -860,7 +869,6 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       const speed = speedMeta(row.latency_ms);
       const country = String(row.country || row.exit_country || '').toUpperCase();
       const countryLabel = countryText(country) || t('regions.unlocated');
-      const flagHtml = flagMarkup(country);
 
       const mainBtn = document.createElement('button');
       mainBtn.type = 'button';
@@ -868,7 +876,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       mainBtn.setAttribute('aria-haspopup', 'dialog');
       mainBtn.setAttribute('aria-label', [t('results.details'), displayAddr, speed.word, valid ? latency : '', protocol, countryLabel].filter(Boolean).join(' · '));
       mainBtn.innerHTML =
-        `<span class="shell-flag pw-proxy-flag"><i>${flagHtml}</i></span>` +
+        getCountryFlag(country) +
           `<span class="shell-host pw-proxy-host">${esc(displayAddr)}</span>` +
           `<span class="pw-proxy-metric">` +
             `<span class="pw-proxy-track" aria-hidden="true" ${valid ? '' : 'hidden'}><span class="pw-proxy-bar" data-speed="${speed.band}"></span></span>` +

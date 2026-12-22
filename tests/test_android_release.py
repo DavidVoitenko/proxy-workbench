@@ -51,10 +51,10 @@ def make_aapt(badging, tree, expected_apk=None):
         raise AssertionError(f'Unexpected aapt command: {cmd}')
     return check_output
 #: The illustrations of the phone and their width in pixels.
-ILLUSTRATIONS = {'aurora': 1080, 'night': 1080, 'art_welcome': 960, 'art_heart': 220,
+ILLUSTRATIONS = {'launcher_sphere': 432, 'aurora': 1080, 'night': 1080, 'art_welcome': 960, 'art_heart': 220,
                  **dict.fromkeys(('art_blocked', 'art_empty', 'art_gift', 'art_open', 'art_server', 'art_share', 'art_trouble'), 640)}
-#: By day the main page has the light of all other pages behind it, so this scene has one form.
-DARK_ONLY = {('drawable-nodpi', 'night')}
+#: By day the main page has the light of all other pages behind it, so this scene has one form. The icon has one too.
+ONE_FORM = {('drawable-nodpi', 'night'), ('drawable-night-nodpi', 'launcher_sphere')}
 
 def webp(data):
     """The chunks of a WebP file."""
@@ -157,7 +157,7 @@ class InspectAndSignTests(unittest.TestCase):
     def test_illustrations_are_known_small_and_say_nothing_about_their_making(self):
         # Every illustration has a form for the dark page and one for the light one. Vectors draw everything else.
         found = {(path.parent.name, path.stem): path.read_bytes() for path in SOURCE.rglob('*.webp')}
-        self.assertEqual(set(found), {(folder, name) for folder in ('drawable-nodpi', 'drawable-night-nodpi') for name in ILLUSTRATIONS} - DARK_ONLY)
+        self.assertEqual(set(found), {(folder, name) for folder in ('drawable-nodpi', 'drawable-night-nodpi') for name in ILLUSTRATIONS} - ONE_FORM)
         self.assertLess(sum(map(len, found.values())), 2_500_000)
         for (folder, name), data in found.items():
             with self.subTest(folder=folder, name=name):

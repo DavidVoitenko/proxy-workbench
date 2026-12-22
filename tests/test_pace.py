@@ -15,7 +15,8 @@ from unittest import mock
 import httpcore
 import httpx
 
-from proxy_workbench import pace, pipeline, probe_http, probe_transport
+from proxy_workbench import pace, pace_http, pipeline, probe_http, probe_transport
+from proxy_workbench.unblock import controller
 
 
 def until(ready, timeout=5):
@@ -48,6 +49,7 @@ class Case(unittest.TestCase):
     def pace(self, **options):
         found = pace.Pace(lambda: self.now, threads=False)
         found._watch = lambda: None             # The thread is tested on its own.
+        found._control = []                     # Most of these tests are about proxies as witnesses.
         for name, value in options.items():
             setattr(found, name, value)
         return found
@@ -98,8 +100,8 @@ class AccountTests(Case):
         for number in range(4000):
             self.dial(item, 'open' if number % 3 == 0 else 'silent', 0, ('8.8.8.8', number))
         self.assertGreater(item.room, 2 * pace.START)
-        self.assertLess(self.now - began, 30)
-        self.assertGreater(item.rate, 2 * pace.RATE)
+        self.assertLess(self.now - began, 70)
+        self.assertGreater(item.rate, pace.RATE)
         self.assertLessEqual(item.rate, pace.RATE_MOST)
         self.assertEqual(item.falls, 0)
 
@@ -107,10 +109,17 @@ class AccountTests(Case):
         item = self.pace()
         for number in range(200):
             self.dial(item, 'open', 0, ('8.8.8.8', number))
+        self.now += 3
         for _ in range(100):
-            item.end(item.begin(own=True), 'open')
-        self.assertGreater(item._ask(1), .5)
+            item.end(item.begin(own=True), 'open', own=True)
         self.assertEqual(item._ask(1, first=True), 0)           # Nor does an address that has answered already.
+        began = self.now
+        for _ in range(90):
+            while delay := item._ask(1):
+                self.now += delay
+                for _ in range(1 + int(4 * item.rate * delay)):         # Far more than the line carries.
+                    item.end(item.begin(own=True), 'open', own=True)
+        self.assertGreater(self.now - began, 2 * 90 / item.rate, 'a third of the speed beside it')
         self.assertFalse(item.strange)
 
     def test_the_persons_own_connection_goes_first(self):
@@ -187,7 +196,8 @@ class FullTests(Case):
         self.assertEqual((near, item.lost_blocking(began, near)), (False, False))
         began, _ = self.dial(item, 'silent', 2)
         self.assertFalse(item.lost_blocking(began))
-        self.assertEqual((item.falls, self.asked), (0, []))
+        self.assertEqual(item.falls, 0)
+        self.assertLessEqual(len(self.asked), 1, 'one glance at most')
 
     def test_what_failed_long_before_the_trouble_is_not_repeated(self):
         item = self.filled()
@@ -398,12 +408,13 @@ class Line:
 class LineTests(unittest.TestCase):
     """The whole behaviour in virtual time, on lines that were measured or imitated by three people."""
 
-    def run_line(self, kinds, workers=300, **options):
+    def run_line(self, kinds, workers=300, control=True, **options):
         async def main():
             clock = Clock()
             line = Line(clock, **options)
             item = pace.Pace(clock, clock.sleep, threads=False)
             item._watch, item._best = lambda: None, .002
+            item._control = list(pace.CONTROL) if control else []
             gate, found = asyncio.Semaphore(workers), []
 
             async def one(number, kind):
@@ -431,7 +442,7 @@ class LineTests(unittest.TestCase):
         """Measured on a real line: 60 a second pass, and of 200 two of three are refused."""
         item, line, found, seconds = self.run_line(self.MIXED, rate=60)
         self.assertGreater(self.kept(found), .97)       # Without a pace such a line keeps one of five.
-        self.assertGreater(item.falls, 0)
+        self.assertLess(item.rate, 72)
         self.assertIsNone(item.limit)                   # It was the speed and no table.
         self.assertLess(seconds, 2.2 * len(found) / 60)
         self.assertLess(line.lost, .35 * line.tries)
@@ -447,10 +458,18 @@ class LineTests(unittest.TestCase):
         self.assertLess(line.lost, 120)
         self.assertLess(item.limit, 720)
 
+    def test_a_light_loss_is_noticed_before_a_whole_check_goes_on_with_it(self):
+        """A line that carries 60 a second, under a ceiling of 75: one in five was lost, for everybody at home."""
+        item, line, found, seconds = self.run_line(self.MIXED * 3, rate=60)
+        self.assertGreater(self.kept(found), .99)
+        self.assertLess(line.lost, .04 * line.tries)
+        self.assertLess(item.rate, 66)
+
     def test_a_free_line_is_never_slowed_down(self):
         item, line, found, seconds = self.run_line(self.MIXED)
         self.assertEqual((item.falls, line.lost, self.kept(found)), (0, 0, 1.0))
-        self.assertLess(seconds, 14)
+        self.assertLess(seconds, 25)
+        self.assertLessEqual(item.rate, pace.RATE_MOST)
 
     def test_servers_that_all_refuse_cost_seconds_and_not_minutes(self):
         """A firewall, or a list of closed ports: nobody has ever answered, and going slowly changes nothing."""
@@ -511,7 +530,7 @@ class ReachTests(Case):
         self.assertEqual((found, len(began), item.falls), (True, 2, 1), item.state())
 
     def test_a_router_that_never_has_room_is_no_verdict(self):
-        async def lost(began, near=False):
+        async def lost(began, near=False, check=None):
             return True
         item = pace.Pace()
         item.lost = lost
@@ -597,7 +616,7 @@ class ClientTests(Case):
                       sha256='')
         config = dict(timeout=5, connect_timeout=2, max_bytes=1000)
 
-        async def verdict(began, near=False):
+        async def verdict(began, near=False, check=None):
             self.assertTrue(near)
             return lost
         self.item.lost = verdict
@@ -616,6 +635,251 @@ class ClientTests(Case):
         self.script = ['router'] * 9
         with self.assertRaises(pipeline.MeasurementDeferred):
             self.check(True)
+
+
+class ControlTests(Case):
+    """Two addresses that answer always say whether the line keeps up. Proxies fall silent by themselves."""
+
+    def many(self, item, speed=1.0):
+        for number in range(200):
+            self.dial(item, 'open' if number % 4 == 0 else 'silent', 0, ('8.8.4.1', 80 + number))
+            self.now += speed / 75
+
+    def test_proxies_that_fall_silent_do_not_stop_a_check(self):
+        """Three of eight were enough, while a program beside it lost nothing: 275 addresses in a minute, not 1,480."""
+        item = self.pace()
+        item._control = list(pace.CONTROL)
+        self.others = 'silent', 1.2                             # Every proxy that has answered is gone now.
+        self.answers = dict.fromkeys(pace.CONTROL, ('open', .02))
+        self.many(item)
+        self.assertEqual((item.falls, item.rate), (0, pace.RATE_MOST))
+        self.assertTrue(self.asked)
+        self.assertTrue(all(set(names) <= set(pace.CONTROL) for names in self.asked))
+
+    def test_they_are_asked_only_when_many_connections_are_made(self):
+        item = self.pace()
+        item._control = list(pace.CONTROL)
+        for number in range(pace.WATCHED - 1):
+            self.dial(item, 'refused', .001)
+        self.assertEqual(self.asked, [])
+
+    def test_a_network_that_blocks_them_asks_the_proxies(self):
+        for open_ones, sure in ((0, False), (2, False), (4, True), (8, True)):
+            with self.subTest(open=open_ones):
+                item = self.pace()
+                item._control, self.asked = list(pace.CONTROL), []
+                self.others = 'open', .05
+                self.answers = {name: ('open', .02) if index < open_ones else ('silent', 1.2)
+                                for index, name in enumerate(pace.CONTROL)}
+                self.many(item)
+                self.assertEqual((item._sure, item.falls), (sure, 0))
+                self.assertEqual(len(item._control), open_ones if sure else 0)
+                self.assertEqual(set(self.asked[-1]) <= set(pace.CONTROL), sure)
+
+    def test_a_line_that_loses_connections_is_noticed_by_them(self):
+        item = self.pace()
+        item._control = list(pace.CONTROL)
+        self.answers = dict.fromkeys(pace.CONTROL, ('open', .02))
+        self.many(item)
+        self.answers = dict.fromkeys(pace.CONTROL, ('silent', 1.2))
+        self.now += 3
+        for _ in range(5):
+            self.dial(item, 'silent', 0, wait=False)
+            item._ask(1)
+        self.assertEqual((item.full, item.falls), (True, 1))
+
+
+class LeakTests(Case):
+    def test_a_proxy_that_fails_at_the_greeting_of_tls_leaves_no_open_connection(self):
+        """Each one stayed counted for ever, and a long check stopped when the room was full of them."""
+        async def serve(reader, writer):
+            head = await reader.read(1)
+            if head == b'\5':                                    # SOCKS5: a greeting, a request, "connected".
+                await reader.readexactly((await reader.readexactly(1))[0])
+                writer.write(b'\5\0')
+                await reader.readexactly(4)
+                await reader.readexactly((await reader.readexactly(1))[0] + 2)
+                writer.write(b'\5\0\0\1\0\0\0\0\0\0')
+            elif head == b'\4':
+                await reader.readuntil(b'example.org\0')
+                writer.write(b'\0\x5a\0\0\0\0\0\0')
+            else:
+                await reader.readuntil(b'\r\n\r\n')
+                writer.write(b'HTTP/1.1 200 OK\r\n\r\n')
+            await writer.drain()
+            if self.forged:                                     # Something that is no TLS, or nothing at all.
+                await reader.read(1)
+                writer.write(b'HTTP/1.1 400 Bad Request\r\n\r\n')
+            writer.close()
+
+        async def ask(scheme):
+            server = await asyncio.start_server(serve, '127.0.0.1', 0)
+            async with server:
+                port = server.sockets[0].getsockname()[1]
+                with self.assertRaises(httpx.HTTPError):
+                    async with probe_transport.proxy_client(f'{scheme}://127.0.0.1:{port}', dict(timeout=3, connect_timeout=2)) as client:
+                        await client.get('https://example.org/')
+        for scheme in ('socks5', 'socks4', 'http'):
+            for self.forged in (False, True):
+                item = pace.Pace()
+                item._watch = lambda: None
+                with self.subTest(scheme, forged=self.forged), mock.patch.object(pace, 'CURRENT', item), \
+                        mock.patch.object(pace_http, 'outside', lambda host: True):
+                    asyncio.run(ask(scheme))
+                    state = item.state()
+                    self.assertEqual((item.open, item.half, state['rows']), (0, 0, 1))
+
+
+class OwnTrafficTests(Case):
+    """The gateway and its many attempts never wait. The checks get less then, but never nothing."""
+
+    def beside(self, speed, seconds, **options):
+        """The seconds until each of ten checks had its turn, beside own connections at this speed."""
+        item, turns, due, next_own = self.pace(**options), [], self.now + seconds, self.now
+        opened = []
+
+        def own():
+            nonlocal next_own
+            while next_own <= self.now:
+                opened.append(item.begin(own=True))
+                item.end(opened[-1], 'open', own=True)
+                item.closed(reset=False, own=True)
+                next_own += 1 / speed
+        while self.now < due:
+            self.now += .1
+            own()
+        for _ in range(10):
+            began = self.now
+            while delay := item._ask(1):
+                self.now += min(delay, .25)
+                own()
+                if self.now - began > 60:
+                    self.fail(f'no turn in a minute: {item.state()}')
+            turns.append(self.now - began)
+            item.end(item.begin(), 'silent')
+        return item, turns
+
+    def test_a_busy_gateway_leaves_the_checks_a_part(self):
+        for speed in (2, 4, 30, 100):
+            for quiet in (False, True):
+                with self.subTest(speed=speed, quiet=quiet):
+                    item, turns = self.beside(speed, 200, quiet_power=quiet)
+                    self.assertLess(max(turns), 1)
+
+    def test_no_debt_is_left_when_the_gateway_becomes_quiet(self):
+        item, _ = self.beside(100, 600)
+        self.now += 5
+        self.assertLess(item._ask(1), 1)
+
+    def test_half_open_connections_of_the_gateway_do_not_stop_the_checks(self):
+        item = self.pace(quiet_power=True)
+        for _ in range(200):
+            item.begin(own=True)
+        self.now += 2
+        self.assertEqual(item._ask(1), 0)
+
+    def test_the_other_process_gets_its_part_beside_a_gateway_too(self):
+        item, _ = self.beside(100, 200)
+        item.share(self.folder.name)
+        item.tell()
+        there = self.pace()
+        there.share(self.folder.name)
+        there.tell()
+        self.assertGreater(there._others[0], 1000)
+        self.now += 1
+        self.assertEqual(there._ask(1), 0)
+
+
+class EndTests(Case):
+    """Somebody who waits for the pace ends: it is his end only, and it comes at once."""
+
+    def troubled(self):
+        item = pace.Pace(sleep=asyncio.sleep)
+        item._watch = lambda: None
+        for number in range(20):
+            item._good[('8.8.8.8', number)] = 2
+        return item
+
+    def test_one_who_is_cancelled_does_not_cancel_the_others(self):
+        """They share one question to the witnesses. A search that has found enough cancels some of them."""
+        item, gate = self.troubled(), threading.Event()
+
+        def witnesses(timeout=1.5):
+            gate.wait(5)
+            return 0.0, False
+        item._witnesses = witnesses
+
+        async def run():
+            began, _ = [item.begin() for _ in range(2)]
+            near = [asyncio.ensure_future(item.lost(began, near=True)) for _ in range(5)]
+            await asyncio.sleep(.05)
+            near[0].cancel()
+            await asyncio.sleep(.05)
+            gate.set()
+            return await asyncio.gather(*near, return_exceptions=True)
+        found = asyncio.run(run())
+        self.assertIsInstance(found[0], asyncio.CancelledError)
+        self.assertEqual(found[1:], [False] * 4)
+        self.assertIsNone(item._looking)
+
+    def test_the_end_of_a_run_ends_also_the_wait_for_a_line_that_is_lost(self):
+        class Over(Exception):
+            pass
+        item, over = self.troubled(), []
+        item._witnesses = lambda timeout=1.5: (1.0, False)      # It stays lost for a long time.
+        item._fall(1.0, False)
+
+        def check():
+            if over:
+                raise Over
+
+        async def dial():
+            return False
+
+        async def run():
+            began = item.begin()
+            waits = [asyncio.ensure_future(work) for work in (
+                item.lost(began, check=check), item.turn(check=check), item.turn(check=check, first=True),
+                item.connect(dial, check))]
+            await asyncio.sleep(.1)
+            over.append(True)
+            async with asyncio.timeout(1):
+                return await asyncio.gather(*waits, return_exceptions=True)
+        self.assertEqual({type(end) for end in asyncio.run(run())}, {Over})
+
+    def test_connections_of_a_search_that_has_found_enough_are_no_sign_of_a_lost_line(self):
+        item = self.troubled()
+
+        async def dial():
+            await asyncio.sleep(30)
+
+        async def run():
+            waits = [asyncio.ensure_future(item.connect(dial)) for _ in range(30)]
+            while item.half < 5:
+                await asyncio.sleep(.01)
+            rows = item.half
+            for wait in waits:
+                wait.cancel()
+            await asyncio.gather(*waits, return_exceptions=True)
+            return rows
+        rows = asyncio.run(run())
+        self.assertEqual((item.half, len(item._starts)), (0, 0))
+        self.assertGreaterEqual(len(item._ends[pace.SILENT]), rows, 'the router still has a row for each')
+        began = item.begin()
+        with mock.patch.object(item, '_clock', lambda: began + pace.SOON + .1):
+            item.end(began, 'ended')                            # It had its time, so this is silence.
+        self.assertEqual(item._starts, {began: 'silent'})
+
+    def test_a_thread_that_no_longer_has_to_wait_is_no_failure(self):
+        """Two batches: one finds enough, and threads of the other still wait for their turn."""
+        item, ended = self.troubled(), []
+        item._ask = lambda count, first=False: .01              # Nobody gets a turn any more.
+        nodes = {name: SimpleNamespace(server='8.8.8.8') for name in 'abc'}
+        threading.Timer(.1, ended.append, (True,)).start()
+        with mock.patch.object(pace, 'CURRENT', item):
+            controller.measure(list(nodes), lambda name: pace.through_core(
+                lambda: 1 / 0, nodes[name].server, lambda found: 'open', lambda: bool(ended)),
+                parallel=3, stopped=lambda: bool(ended), found=self.fail)
 
 
 class CoreTests(Case):

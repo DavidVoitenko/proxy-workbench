@@ -175,7 +175,7 @@ class Loopback(unittest.TestCase):
         page.goto(page.url.split('#')[0] + '#gateway')
         page.reload()
         downloads = []
-        page.on('download', downloads.append)
+        page.on('download', lambda item: downloads.append(item))
         area = page.locator('#node-port')
         consent = area.get_by_role('checkbox', name='I manage')
         status = area.get_by_role('status')
