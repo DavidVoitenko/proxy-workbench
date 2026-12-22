@@ -131,6 +131,11 @@ class Auto(Steps):
     def active(self):
         return self.running or self.way is not None
 
+    @property
+    def hoping(self):
+        """Nothing works in this network, and the watch waits for another one."""
+        return self._vain is not None
+
     def _mark(self, way, state, code=None):
         for row in self.steps:
             if row['way'] == way:

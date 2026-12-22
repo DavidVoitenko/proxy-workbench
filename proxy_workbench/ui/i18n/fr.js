@@ -9646,6 +9646,8 @@
     'workspace.unblock.home.moment': "Un instant",
     'workspace.unblock.home.momentHint': "Cela prend en général moins d’une minute. Il n’y a rien à faire.",
     'workspace.unblock.home.troubleWhy': "Internet fonctionne, mais ce réseau bloque tous les serveurs trouvés.",
+    'workspace.unblock.home.signIn': "This network wants a sign-in or a payment first. Open any site in the browser and do that: the search goes on by itself.",
+    'workspace.unblock.home.namesOnly': "The network answers, but lets no site through. Perhaps only approved sites open here. Join another network, and the search starts by itself.",
     'workspace.unblock.home.freeServer': "Serveur gratuit",
     'workspace.unblock.home.fastNow': "Connexion rapide",
     'workspace.unblock.home.normalNow': "Bonne connexion",

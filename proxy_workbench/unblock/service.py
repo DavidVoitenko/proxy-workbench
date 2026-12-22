@@ -712,7 +712,7 @@ class Service:
                 report(exc, 'watch')
             with self._life:
                 if (not self.tools and self.connection.session is None and not self.connection.starting
-                        and not self.auto.active):
+                        and not self.auto.active and not self.auto.hoping):
                     self._watching = False
                     pace.CURRENT.quiet_here = False
                     return

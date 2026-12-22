@@ -192,7 +192,8 @@ class Steps:
         self._prepare(['public'])
         lists, ready = self._ready.get('public'), bool(self._usable(True, only='public'))
         if not ready and lists is not None:
-            ready = not lists.done() if await self._first(lists) else await self._packed()
+            # Under limits the reserve has just tried them.
+            ready = not lists.done() if await self._first(lists) else not self._limits and await self._packed()
         if ready:
             with suppress(UnblockError):
                 return await self._test('public', BUDGET['public'] / 2, allow_public=True)
