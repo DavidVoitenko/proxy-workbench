@@ -204,13 +204,15 @@ def start(service, remember, without_server, only, **changes):
     changes = given(changes)
     if 'must_open' in changes:
         changes['must_open'] = service.sites.clean(changes['must_open'])
+    if 'country' in changes:
+        changes['country'] = service_countries.clean(changes['country'])
     if only not in (None, 'found', 'own'):
         raise UnblockError('invalid_request')
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
     service.loop.run(service.auto.leave())
     asked = {**service.options(), **changes, 'once': not remember}
-    if asked['auto'] and not (without_server or only or asked['chain'] or service.usable(False)):
+    if asked['auto'] and not (without_server or only or asked['chain'] or service.usable(False, country=asked['country'])):
         if remember:
             service.save_options(changes)
         service.jobs.start('auto.start', lambda job: service.auto.work(job, asked), key='auto')

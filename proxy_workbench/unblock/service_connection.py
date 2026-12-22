@@ -95,7 +95,7 @@ class Connection:
 
     def _allowed(self, settings):
         return self._service.usable(settings['allow_public'], ordered=settings['strategy'] == 'fallback',
-                                    only=settings.get('only'))
+                                    only=settings.get('only'), country=settings.get('country', ''))
 
     def candidates(self, settings):
         """Every node that these settings allow, whether it opens the sites or not."""
@@ -126,6 +126,8 @@ class Connection:
         if not nodes and settings.get('only') == 'found':
             raise UnblockError('public_nodes_need_consent' if self.candidates({**settings, 'allow_public': True})
                                else 'no_free_proxies')
+        if not nodes and settings.get('country') and self._service.usable(settings['allow_public'], country=''):
+            raise UnblockError('no_server_there')
         if not nodes and self._service.usable(True):
             raise UnblockError('public_nodes_need_consent')
         if not nodes and not without:
@@ -139,7 +141,7 @@ class Connection:
 
     def _stranger(self, *idents):
         """Whether one of these ids or keys belongs to a server of a stranger."""
-        return any({node.key, node.key[:16]} & {*idents} for node in self._service.usable(True)
+        return any({node.key, node.key[:16]} & {*idents} for node in self._service.usable(True, country='')
                    if node.source != 'personal')
 
     def _order(self, nodes, settings):
@@ -425,14 +427,15 @@ class Connection:
         if row is None and settings['strategy'] == 'manual' and not first:
             return                              # `select` has begun a session for it.
         if row is None:
-            node = next((node for node in self._service.usable(settings['allow_public'])
+            node = next((node for node in self._service.usable(settings['allow_public'], country='')
                          if node.key[:16] == chosen and self._fits(node, settings)), None)
             if node is None:
                 return self._service.private.forget('selected')
             # A long list was shortened to its working nodes, or a stranger was chosen while own nodes work.
             # Continue with those and the chosen one.
             kept = {row['id'] for row in state['nodes'][:_LIVE - 1]}
-            nodes = [node, *(item for item in self._service.usable(settings['allow_public']) if item.key[:16] in kept)]
+            nodes = [node, *(item for item in self._service.usable(settings['allow_public'], country='')
+                              if item.key[:16] in kept)]
             options = self.options(settings, self._helper and self._helper[1], nodes)
             if self._service.sites.wanted(settings):
                 try:

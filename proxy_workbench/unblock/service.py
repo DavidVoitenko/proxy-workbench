@@ -462,15 +462,16 @@ class Service:
         return self.options()['allow_public'] and bool(
             self.private.get('auto_asked') or (self.folder / 'reserve.json').exists())
 
-    def usable(self, public, *, ordered=True, only=None):
+    def usable(self, public, *, ordered=True, only=None, country=None):
         """Enabled nodes for a session. `ordered` keeps the person's order, otherwise the best come first.
 
         `only` is one group: `found`, `own` or `public` of the store, `keys` for everything of the person,
-        `reserve`, or `tor` for the running Tor.
+        `reserve`, or `tor` for the running Tor. `country` is the choice of a search or a connection that is not
+        saved, "" for every country. By default it is the saved one.
         """
         from . import service_countries
         if only == 'reserve':
-            return service_countries.only(self, self.reserve.nodes()) if public else []
+            return service_countries.only(self, self.reserve.nodes(), country) if public else []
         if only == 'tor':
             return [tool.node for name, tool in list(self.tools.items()) if name == 'tor' and tool.node]
         entries = [entry for entry, _ in self.entries() if entry.enabled and (
@@ -487,7 +488,7 @@ class Service:
         if not ordered and (found := self.recent()) is not None:
             from .diagnose import rank_nodes
             nodes = rank_nodes(nodes, found)
-        return service_countries.only(self, nodes)
+        return service_countries.only(self, nodes, country)
 
     def find(self, ident):
         """One node by its public id, whether it is saved or belongs to a running tool."""

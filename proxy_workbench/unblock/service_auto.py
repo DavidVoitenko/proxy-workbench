@@ -32,6 +32,7 @@ from types import SimpleNamespace
 from .blocked_sites import BLOCKED, SITES, domains
 from .model import MAX_NODES, Node, UnblockError
 from .service_connection import WITHOUT_SERVER
+from .service_countries import clean
 from .service_jobs import Reported, blocking, code_of, job, report
 from .service_tools import agreed, given
 
@@ -620,13 +621,17 @@ class Auto:
                     continue
                 if not extra.get('only') or time.monotonic() - begun - self._waited + waited > BUDGET[way]:
                     raise
-                nodes = self._service.usable(True, only=extra['only'])
+                nodes = self._usable(True, only=extra['only'])
                 if exc.code in _ONE:                    # Only this one, the others may be well.
                     nodes = [node for node in nodes if node.key[:16] == exc.detail]
                 self._service.sites.drop(nodes, exc.code if exc.code in _ONE else 'site_unreachable')
 
+    def _usable(self, public, **options):
+        """The servers of the country that this search looks for, saved or not."""
+        return self._service.usable(public, country=self._settings and self._settings['country'], **options)
+
     def _keys(self):
-        return list(self._service.usable(False, only='keys'))
+        return list(self._usable(False, only='keys'))
 
     def _promising(self, nodes):
         """Whether a key of the person has not failed here at its last test."""
@@ -673,10 +678,10 @@ class Auto:
         """The nodes of one group that open every site. Those that worked here before come first."""
         service, generation = self._service, self._generation
         settings = {**self._settings, 'only': only, 'allow_public': allow_public}
-        nodes = service.usable(allow_public, ordered=False, only=only)
+        nodes = self._usable(allow_public, ordered=False, only=only)
         if nodes and self._installing is not None:
             await self._component()
-            nodes = service.usable(allow_public, ordered=False, only=only)      # A minute can have passed.
+            nodes = self._usable(allow_public, ordered=False, only=only)      # A minute can have passed.
         if not nodes:
             raise UnblockError('no_nodes')
         last = self._memory().get('node')
@@ -835,7 +840,7 @@ class Auto:
         """Public servers that are saved already, then those that were downloaded meanwhile."""
         self._agreed()
         self._prepare(['public'])
-        if self._service.usable(True, only='public'):
+        if self._usable(True, only='public'):
             with suppress(UnblockError):
                 return await self._test('public', BUDGET['public'] / 2, allow_public=True)
         await self._wait('public', 20)
@@ -852,7 +857,7 @@ class Auto:
     async def _step_proxies(self):
         self._agreed()
         self._prepare(['proxies'])
-        if self._service.usable(True, only='found'):
+        if self._usable(True, only='found'):
             with suppress(UnblockError):
                 return await self._test('found', BUDGET['proxies'] / 5, allow_public=True)
         await self._wait('proxies', BUDGET['proxies'])
@@ -895,10 +900,12 @@ class Auto:
         if not service.tor_available():
             raise _Skip('tor_missing')
         mine, began, good = 'tor' not in service.tools, None, False
+        if (country := self._settings['country'] or None) and not mine:
+            raise _Skip('other_country')        # It runs already, and its exits are anywhere.
         try:
             if mine:
                 began = asyncio.ensure_future(blocking(
-                    tor_start, service, country=None, path=None, approve=False,
+                    tor_start, service, country=country, path=None, approve=False,
                     bridges='saved' if service.private.get('bridges') else None))
                 await asyncio.shield(began)
             # Without bridges Tor has no chance under limits. With them it needs its time.
@@ -1088,7 +1095,7 @@ class Auto:
             self._exit = current['id'], None
             self._spawn(self._follow)
             return
-        own = frozenset(node.key for node in self._service.usable(False, only='keys'))
+        own = frozenset(node.key for node in self._usable(False, only='keys'))
         if own - self._own and self.way != 'own' and not busy:
             self._own = own
             self._spawn(self._prefer_own)
@@ -1220,6 +1227,8 @@ async def auto_start(service, job, remember, **changes):
         changes['must_open'] = service.sites.clean(changes['must_open'])
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
+    if 'country' in changes:
+        changes['country'] = clean(changes['country'])
     if remember:
         await blocking(service.save_options, {**changes, 'auto': True})
         service.private.set(auto_asked=True)

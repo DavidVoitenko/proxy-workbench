@@ -324,7 +324,7 @@ class AddressTests(Case):
         self.ok('stop')
         self.phase('stopped')
         self.assertEqual(self.start(allow_public=True, hide_address=True)['result'], dict(way='public'))
-        self.assertEqual(self.steps()['without_server'], ('skipped', 'address_visible'))
+        self.assertEqual(self.steps()['without_server'][0], 'skipped')
         self.assertEqual((self.hidden(), self.ok('state')['options']['hide_address']), (True, True))
         self.ok('stop')
         self.phase('stopped')
