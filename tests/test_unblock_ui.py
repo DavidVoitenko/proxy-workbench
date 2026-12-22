@@ -2110,7 +2110,7 @@ class Desktop(unittest.TestCase):
         self.page.locator('#ob-place').click()
         area = self.page.locator('#ob-country-lists')
         expect(area.locator('.ob-line').filter(has_text='Sweden')).to_contain_text('Servers: 1, not checked yet')
-        self.assertEqual(area.locator('h3').all_text_contents(), ['Servers: Netherlands', 'Checked countries', 'More countries'])
+        expect(area.locator('h3')).to_have_text(['Servers: Netherlands', 'Checked countries', 'More countries'])
         self.assertNotIn('Sweden', area.locator('h3', has_text='Checked countries').evaluate('item => item.nextElementSibling.textContent'))
 
     def test_another_server_and_a_star(self):
