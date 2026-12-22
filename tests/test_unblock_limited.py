@@ -175,8 +175,9 @@ class Flapping(Case):
 
         def tried():
             shown.update((row['ok'], row['code']) for row in self.view()['checks'])
-            return self.asked and self.asked[-1] == desync.DEFAULTS[-1].name
+            return ['Mine'] in self.asked and ['Public'] in self.asked
         until(tried)
+        self.assertNotIn(desync.DEFAULTS[0].name, self.asked, 'the way without a server shows who asks')
         time.sleep(.3)
         tried()
         self.assertIn(['Mine'], self.asked)
@@ -297,7 +298,8 @@ class Hiding(Case):
 
     def limited(self, consent=True, **options):
         """Connected through the reserve, or without a consent through a Tor with bridges, in a network with limits."""
-        self.active = True
+        self.active, self.service.finding = True, None
+        self.service.sites.clear()
         self.bypass |= {None, desync.DEFAULTS[0].name}          # The way without a server would work all the time.
         if consent:
             self.reserve('Kept')

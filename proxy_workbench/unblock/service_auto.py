@@ -1153,7 +1153,7 @@ class Auto:
         try:
             # Not the way without a server: the present one hides the address and works.
             for way in ('own', 'public') if self._consent else ('own',):
-                if way != self.way and await self._prefer(way):
+                if await self._prefer(way):
                     self._detour = False
                     return self._service.event('whitelist_off')
         finally:
