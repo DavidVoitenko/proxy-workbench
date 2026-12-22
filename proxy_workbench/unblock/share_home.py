@@ -72,7 +72,18 @@ class _Port:
                 return self
         raise UnblockError('port_unavailable')
 
+    async def _taken(self, port):
+        """Whether another program answers here. The system would let us take the visitors of one on all addresses."""
+        with suppress(OSError, TimeoutError):
+            async with asyncio.timeout(1):
+                _, writer = await asyncio.open_connection(self.host, port)
+            writer.close()
+            return True
+        return False
+
     async def _listen(self, port):
+        if port and await self._taken(port):
+            raise OSError('another program has this port')
         self._server = await asyncio.start_server(self._accept, self.host, port, limit=_HEAD)
         self.port = self._server.sockets[0].getsockname()[1]
 
@@ -293,18 +304,19 @@ class WifiProxy(_Port):
         await super().close()
 
     async def _watch(self):
-        turn, here = 0, None
+        turn, rest, here = 0, 0, None
         while True:
             await asyncio.sleep(1)
             now = self._clock()
             if here is None or turn % 10 == 0:              # asking the system for its addresses is not free
                 here = await asyncio.to_thread(self._here)
-                self._moved = not here
+                self._moved = not here or self._moved and not self.open
             turn += 1
             if here and self._upstream() is not None:
                 self._seen = now
-                if not self.open:
+                if not self.open and turn > rest:
                     await self._again()
+                    rest = turn + 10                        # Only a taken port or a strange network comes here twice.
             if self._deadline is not None and (now >= self._deadline or now - self._seen > GONE):
                 # The phone goes on with its usual internet then, see `pac`.
                 return await self.close('expired' if now >= self._deadline else 'lost')
@@ -313,7 +325,7 @@ class WifiProxy(_Port):
                 await super().close()
 
     async def _again(self):
-        """Open under the old number, which the devices know. While somebody else has it, the next second tries."""
+        """Open under the old number, which the devices know. While somebody else has it, this is tried again."""
         self._moved = True
         if await asyncio.to_thread(self._fits):
             with suppress(OSError):

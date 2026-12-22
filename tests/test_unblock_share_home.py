@@ -171,6 +171,23 @@ class WifiTests(Case):
         self.assertEqual(([], ['PlayStation']), (self.proxy.view()['refused'], [row['says'] for row in self.proxy.view()['devices']]))
         self.assertIn(b' 200 ', (await self.say(port, tunnel, size=39, more=b'x'))[0])
 
+    async def test_a_port_of_another_program_is_left_alone(self):
+        async def answer(reader, writer):
+            writer.write(b'another program')
+            writer.close()
+        # It listens on every address, and the system would let us take over one of them.
+        other = await asyncio.start_server(answer, '0.0.0.0', 0)
+        self.addAsyncCleanup(other.wait_closed)
+        self.addCleanup(other.close)
+        port = other.sockets[0].getsockname()[1]
+        proxy = share_home.WifiProxy(lambda: self.up, minutes=None, ports=(port,), **HERE)
+        await proxy.start()
+        self.addAsyncCleanup(proxy.close)
+        self.assertNotEqual(port, proxy.port)
+        reader, writer = await asyncio.open_connection('127.0.0.1', port)
+        self.assertEqual(b'another program', await reader.read())
+        writer.close()
+
     async def test_the_page_knows_when_a_code_or_the_address_is_over(self):
         self.assertTrue(self.proxy.view()['invited'])
         self.now += share_home.INVITE + 1
