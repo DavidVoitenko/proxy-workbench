@@ -1,0 +1,940 @@
+package org.proxyworkbench.vpn;
+
+import static org.junit.Assert.*;
+import android.app.*;
+import android.content.*;
+import android.net.*;
+import android.os.Looper;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.security.*;
+import java.util.*;
+import java.util.function.BooleanSupplier;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import org.proxyworkbench.vpn.AutoWay.Way;
+import org.robolectric.*;
+import org.robolectric.android.controller.*;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.*;
+import stand.StandRunner;
+
+@RunWith(StandRunner.class)
+@Config(sdk = 35)
+public final class Auto {
+    public static class Store extends KeyStoreSpi {
+        static final Map<String, Key> K = new HashMap<>();
+        public Key engineGetKey(String a, char[] p) { return K.get(a); }
+        public java.security.cert.Certificate[] engineGetCertificateChain(String a) { return null; }
+        public java.security.cert.Certificate engineGetCertificate(String a) { return null; }
+        public Date engineGetCreationDate(String a) { return null; }
+        public void engineSetKeyEntry(String a, Key k, char[] p, java.security.cert.Certificate[] c) { }
+        public void engineSetKeyEntry(String a, byte[] k, java.security.cert.Certificate[] c) { }
+        public void engineSetCertificateEntry(String a, java.security.cert.Certificate c) { }
+        public void engineDeleteEntry(String a) { K.remove(a); }
+        public Enumeration<String> engineAliases() { return Collections.enumeration(K.keySet()); }
+        public boolean engineContainsAlias(String a) { return K.containsKey(a); }
+        public int engineSize() { return K.size(); }
+        public boolean engineIsKeyEntry(String a) { return true; }
+        public boolean engineIsCertificateEntry(String a) { return false; }
+        public String engineGetCertificateAlias(java.security.cert.Certificate c) { return null; }
+        public void engineStore(java.io.OutputStream o, char[] p) { }
+        public void engineLoad(java.io.InputStream i, char[] p) { }
+    }
+    public static class Gen extends javax.crypto.KeyGeneratorSpi {
+        protected void engineInit(SecureRandom r) { }
+        protected void engineInit(java.security.spec.AlgorithmParameterSpec s, SecureRandom r) { }
+        protected void engineInit(int k, SecureRandom r) { }
+        protected javax.crypto.SecretKey engineGenerateKey() {
+            byte[] b = new byte[32];
+            new SecureRandom().nextBytes(b);
+            javax.crypto.SecretKey k = new javax.crypto.spec.SecretKeySpec(b, "AES");
+            Store.K.put("open-nodes-v2", k);
+            return k;
+        }
+    }
+    static class Fake extends Provider {
+        Fake() { super("AndroidKeyStore", "1", "fake"); put("KeyStore.AndroidKeyStore", Store.class.getName()); put("KeyGenerator.AES", Gen.class.getName()); }
+    }
+
+    static final OpenNodes OWN = OpenNodes.EMPTY.add(OpenNodes.parse("trojan://p@a.example:443#Home"));
+    static final OpenNodes.Import STRANGERS = OpenNodes.parse("trojan://p@5.45.196.103:443#S1\ntrojan://p@8.8.4.4:443#S2").ofStrangers();
+
+    static Context app() { return RuntimeEnvironment.getApplication(); }
+    static SharedPreferences prefs() { return app().getSharedPreferences("screen", 0); }
+
+    static void set(Class<?> type, Object owner, String name, Object value) throws Exception {
+        Field f = type.getDeclaredField(name);
+        f.setAccessible(true);
+        f.set(owner, value);
+    }
+    static Object get(Class<?> type, Object owner, String name) throws Exception {
+        Field f = type.getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(owner);
+    }
+
+    static void until(String what, BooleanSupplier done) throws Exception {
+        long end = System.nanoTime() + 20_000_000_000L;
+        while (!done.getAsBoolean()) {
+            if (System.nanoTime() > end) fail("never: " + what + " way " + AutoRun.view().current() + " chosen " + AutoRun.view().chosen() + " " + AutoRun.view().reason());
+            ShadowLooper.idleMainLooper();
+            Thread.sleep(5);
+        }
+        System.out.println("AUTO ok " + what);
+    }
+    /** One task at a time, because the core fails at once here. */
+    static void step(BooleanSupplier done) throws Exception {
+        for (long end = System.nanoTime() + 10_000_000_000L; !done.getAsBoolean() && System.nanoTime() < end; ) {
+            if (Shadows.shadowOf(Looper.getMainLooper()).isIdle()) Thread.sleep(2);
+            else Shadows.shadowOf(Looper.getMainLooper()).runOneTask();
+        }
+        assertTrue(done.getAsBoolean());
+    }
+    static void later(long ms) { ShadowLooper.idleMainLooper(ms, java.util.concurrent.TimeUnit.MILLISECONDS); }
+
+    /** What a killed process leaves behind. */
+    static void killed() throws Exception {
+        for (String name : new String[]{"live", "queued", "changed"}) set(TunnelService.class, null, name, null);
+        for (String name : new String[]{"list", "reserve"}) set(Known.class, null, name, null);
+        TunnelService.exit = null;
+        TunnelService.active = -1;
+        TunnelService.health = Health.OFF;
+        Object fresh;
+        java.lang.reflect.Constructor<?> c = AutoRun.class.getDeclaredConstructor();
+        c.setAccessible(true);
+        fresh = c.newInstance();
+        Object old = get(AutoRun.class, null, "RUN");
+        for (Field f : AutoRun.class.getDeclaredFields()) if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) && !java.lang.reflect.Modifier.isFinal(f.getModifiers())) {
+            f.setAccessible(true);
+            f.set(old, f.get(fresh));
+        }
+        set(AutoRun.class, old, "search", new AutoWay((AutoWay.Phone) old));
+    }
+
+    static OpenStore save(OpenNodes nodes) throws Exception { return OpenStore.save(app(), OpenStore.load(app()), nodes); }
+
+    static Health health(OpenNodes n, String fields) { return Health.of(n, Recovery.Phase.WORKS, new OpenNodes.Report("{\"now\":" + Math.max(0, n.index()) + ",\"rows\":null," + fields + "}"), Health.OFF, 1); }
+    static void hear(Health h) { TunnelService.health = h; AutoRun.changed(); later(0); }
+
+    @Before public void begin() throws Exception {
+        if (Security.getProvider("AndroidKeyStore") == null) Security.addProvider(new Fake());
+        killed();
+        ConnectivityManager networks = app().getSystemService(ConnectivityManager.class);
+        NetworkCapabilities caps = ShadowNetworkCapabilities.newInstance();
+        for (int c : new int[]{NetworkCapabilities.NET_CAPABILITY_INTERNET, NetworkCapabilities.NET_CAPABILITY_NOT_VPN, NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED, NetworkCapabilities.NET_CAPABILITY_VALIDATED})
+            Shadows.shadowOf(caps).addCapability(c);
+        Shadows.shadowOf(caps).addTransportType(NetworkCapabilities.TRANSPORT_WIFI);
+        Shadows.shadowOf(networks).setNetworkCapabilities(networks.getActiveNetwork(), caps);
+    }
+
+    /** The real Connection of the service without a TUN, which Robolectric cannot give. */
+    static TunnelService service() throws Exception {
+        TunnelService s = Robolectric.buildService(TunnelService.class).create().get();
+        Class<?> type = Class.forName("org.proxyworkbench.vpn.TunnelService$Connection");
+        java.lang.reflect.Constructor<?> c = type.getDeclaredConstructor(TunnelService.class, Vault.class, OpenNodes.class, Pool.Selection.class, VpnRequest.class);
+        c.setAccessible(true);
+        OpenStore store = OpenStore.load(app());
+        Object live = c.newInstance(s, null, store.state, new Pool.Selection(0, 1, false), VpnRequest.open(store.identity(), "", "a.b", 1, n -> null, 0));
+        set(TunnelService.class, null, "live", live);
+        set(TunnelService.class, s, "connection", live);
+        TunnelService.active = 0;
+        return s;
+    }
+
+    @Test public void aSearchGoesOnAfterAndroidEndedTheApp() throws Exception {
+        save(OWN.add(STRANGERS).choose(OpenNodes.Mode.ALONE, null)); // the trial of that moment
+        prefs().edit().putString("auto", "search").putBoolean("strangers", false).apply();
+        service();
+        AutoRun.resume(app0(), OpenStore.load(app()));
+        until("the search goes on without a window", () -> AutoRun.view().running() && AutoRun.view().current() == Way.OWN);
+        // own-key probe cannot run here, so the step fails and the next one is saved without any window
+        until("the next way is saved without a window", () -> AutoRun.view().current() == Way.WITHOUT_SERVER);
+        assertEquals(OpenNodes.Mode.ALONE, OpenStore.load(app()).state.mode);
+        hear(health(OpenNodes.EMPTY, "\"why\":\"blocked\""));
+        assertFalse(AutoRun.view().failed());
+        assertEquals(Way.WITHOUT_SERVER, AutoRun.view().chosen());
+        assertTrue("the VPN is not switched off", TunnelService.openSession() && Shadows.shadowOf((Application) app()).getNextStartedService() == null);
+        System.out.println("AUTO ok nothing helps, and the session stays");
+    }
+
+    static void granted(MainActivity window) throws Exception {
+        Method m = MainActivity.class.getDeclaredMethod("onActivityResult", int.class, int.class, Intent.class);
+        m.setAccessible(true);
+        m.invoke(window, 2, Activity.RESULT_OK, null);
+        later(0);
+    }
+
+    static Application app0() { return (Application) app(); }
+
+    @Test public void aChosenWayIsWatchedAfterARestart() throws Exception {
+        OpenNodes state = OWN.add(STRANGERS);
+        state = state.choose(OpenNodes.Mode.PICKED, STRANGERS.nodes.get(0).key);
+        save(state);
+        prefs().edit().putString("auto", "watch").putBoolean("strangers", true).apply();
+        service();
+        AutoRun.resume(app0(), OpenStore.load(app()));
+        assertEquals(Way.PUBLIC, AutoRun.view().chosen());
+        hear(health(state, "\"real\":30"));
+        assertEquals(-1, AutoRun.view().due());
+        assertFalse("no clock while all is well", ((android.os.Handler) get(AutoRun.class, get(AutoRun.class, null, "RUN"), "main")).hasCallbacks((Runnable) get(AutoRun.class, get(AutoRun.class, null, "RUN"), "pulse")));
+        // The person disconnects in the notification.
+        set(TunnelService.class, null, "live", null);
+        TunnelService.active = -1;
+        hear(Health.OFF);
+        assertNull(AutoRun.view().chosen());
+        assertNull("nothing goes on after a disconnect", prefs().getString("auto", null));
+        System.out.println("AUTO ok watched after a restart, forgotten after a disconnect");
+    }
+
+    @Test public void theChoiceOfThePersonComesBackAfterAVainSearch() throws Exception {
+        save(OWN);
+        prefs().edit().putBoolean("strangers", false).putBoolean("permitted", true).apply();
+        MainActivity window = Robolectric.buildActivity(MainActivity.class).setup().get();
+        later(0);
+        AutoRun.start(window, false);
+        until("own keys first", () -> AutoRun.view().current() == Way.OWN);
+        assertEquals("search", prefs().getString("auto", null));
+        assertNotNull("the window of Android is open", get(MainActivity.class, window, "pending"));
+        later(60_000);
+        assertEquals("the search waits for the answer", Way.OWN, AutoRun.view().current());
+        granted(window);
+        set(TunnelService.class, null, "queued", null);
+        service(); // Android starts the always-on VPN at the same moment
+        AutoRun.resume(app0(), OpenStore.load(app()));
+        hear(Health.OFF);
+        assertTrue("the search takes the session over", AutoRun.view().running());
+        hear(health(OWN, "\"why\":\"keys\""));
+        until("then without a server", () -> AutoRun.view().current() == Way.WITHOUT_SERVER);
+        assertEquals(OpenNodes.Mode.ALONE, OpenStore.load(app()).state.mode);
+        AutoRun.cancel(window);
+        assertEquals("an always-on VPN must not start the last attempt", OpenNodes.Mode.AUTO, OpenStore.load(app()).state.mode);
+        assertArrayEquals(OpenStore.load(app()).identity(), window.store.identity());
+        assertNull(prefs().getString("auto", null));
+        System.out.println("AUTO ok the old choice is back");
+    }
+
+    @Test public void allSitesThroughTheKey() throws Exception {
+        for (boolean hide : new boolean[]{true, false}) {
+            killed();
+            save(OWN.hide(hide));
+            MainActivity window = Robolectric.buildActivity(MainActivity.class).setup().get();
+            later(0);
+            AutoRun.start(window, false);
+            until("own key", () -> AutoRun.view().current() == Way.OWN);
+            granted(window);
+            set(TunnelService.class, null, "queued", null);
+            service();
+            hear(health(OWN, "\"why\":\"keys\""));
+            if (hide) {
+                until("no way without a server", () -> AutoRun.view().failed());
+                assertEquals(AutoWay.Mark.SKIPPED, AutoRun.view().mark(Way.WITHOUT_SERVER));
+                assertEquals("no_key", AutoRun.view().reason());
+                assertEquals(Trouble.Reason.SERVERS_SILENT, Model.now(window).reason);
+            } else {
+                until("the way without a server is the fallback", () -> AutoRun.view().current() == Way.WITHOUT_SERVER);
+                assertTrue("the session goes on for it", TunnelService.openSession());
+                hear(health(OpenNodes.EMPTY, "\"real\":15,\"sites\":[[0,15]]"));
+                assertEquals(Moment.State.CONNECTED, Model.now(window).state);
+                assertTrue(Model.now(window).serverless && !Model.now(window).hidden);
+                assertTrue("still saved as the setting", window.state().everything);
+            }
+        }
+    }
+
+    static Object found(MainActivity window, OpenNodes list, int index) throws Exception { // what check() does with a live server
+        Object run = get(AutoRun.class, null, "RUN");
+        Method pin = AutoRun.class.getDeclaredMethod("pinned", OpenNodes.class, int.class), apply = AutoRun.class.getDeclaredMethod("apply", OpenNodes.class);
+        pin.setAccessible(true);
+        apply.setAccessible(true);
+        Object old = get(AutoRun.class, run, "checking");
+        if (old != null) ((CoreSession) old).cancel();
+        apply.invoke(run, pin.invoke(run, list, index));
+        return run;
+    }
+    static void exit(String country, Boolean hidden) { TunnelService.exit = country == null ? null : new Exit(country, "192.0.2.1", hidden); }
+
+    /** Connected through the NL server of a stranger, and the list has one of DE and two of FI. */
+    static final OpenNodes WORLD = OpenNodes.EMPTY.add(OpenNodes.parse("trojan://p@a1.example:443#NL-1\ntrojan://p@a2.example:443#DE-1\ntrojan://p@a3.example:443#FI-1\ntrojan://p@a4.example:443#FI-2").ofStrangers());
+    static MainActivity abroad() throws Exception {
+        prefs().edit().putBoolean("strangers", true).putBoolean("permitted", true).putString("auto_pick", WORLD.nodes.get(0).key.substring(0, 16)).putString("last_way", "PUBLIC").commit();
+        OpenStore.list(app(), WORLD);
+        app().getSharedPreferences("servers", 0).edit().putLong("at", System.currentTimeMillis()).putInt("count", 4).commit();
+        OpenNodes one = OpenNodes.EMPTY.add(OpenNodes.parse(WORLD.export(Collections.singleton(WORLD.nodes.get(0).key))).ofStrangers());
+        save(one.choose(OpenNodes.Mode.PICKED, one.nodes.get(0).key));
+        MainActivity window = Robolectric.buildActivity(MainActivity.class).setup().get();
+        later(0);
+        service();
+        hear(health(OpenStore.load(app()).state, "\"real\":30"));
+        exit("NL", true);
+        assertTrue(Model.now(window).hidden && Model.now(window).country.equals("NL"));
+        return window;
+    }
+
+    @Test public void aSilentCountryLeavesTheConnection() throws Exception {
+        MainActivity window = abroad();
+        String before = OpenStore.load(app()).state.picked;
+        Model.choose(window, "FI");
+        assertEquals("FI", Model.country(window));
+        assertTrue(AutoRun.view().moving());
+        assertEquals(Moment.State.SEARCHING, Model.now(window).state);
+        until("the servers of the country are tested", () -> AutoRun.total() == 2 || !AutoRun.view().running());
+        until("and none of them answers", () -> !AutoRun.view().running()); // the core cannot start here
+        assertTrue("the VPN is still on", TunnelService.openSession() && Shadows.shadowOf(app0()).getNextStartedService() == null);
+        assertEquals(before, OpenStore.load(app()).state.picked);
+        assertArrayEquals(OpenStore.load(app()).identity(), window.store.identity());
+        assertNull("the choice is the previous one", Model.country(window));
+        hear(health(OpenStore.load(app()).state, "\"real\":30"));
+        Moment.Now now = Model.now(window);
+        assertEquals(Moment.State.CONNECTED, now.state);
+        assertEquals(Trouble.Reason.COUNTRY_SILENT, now.reason);
+        assertEquals(Trouble.Help.FASTEST, now.help.get(0));
+        assertEquals("watch", prefs().getString("auto", null));
+        System.out.println("AUTO ok a silent country leaves the connection");
+    }
+
+    @Test public void aServerThatLiesAboutItsCountry() throws Exception {
+        MainActivity window = abroad();
+        Model.choose(window, "FI");
+        step(() -> AutoRun.total() == 2);
+        assertEquals(2, AutoRun.total());
+        found(window, WORLD, 2);
+        assertEquals(WORLD.nodes.get(2).key, OpenStore.load(app()).state.picked);
+        exit(null, null);
+        Health works = health(OpenStore.load(app()).state, "\"real\":30");
+        set(Health.class, works, "since", android.os.SystemClock.elapsedRealtime());
+        hear(works);
+        assertTrue("wait for the proof", AutoRun.view().running());
+        assertEquals(Moment.State.SEARCHING, Model.now(window).state);
+        Known.seen(app(), WORLD.nodes.get(2).key, "US");
+        exit("US", true);
+        AutoRun.changed();
+        step(() -> AutoRun.total() == 1);
+        assertTrue("not this one", AutoRun.view().running());
+        assertEquals("only the other one is left", 1, AutoRun.total());
+        found(window, WORLD, 3);
+        exit("FI", true);
+        hear(health(OpenStore.load(app()).state, "\"real\":40"));
+        assertEquals(Way.PUBLIC, AutoRun.view().chosen());
+        assertEquals("FI", Model.now(window).country);
+        assertEquals("FI", Model.country(window));
+        List<String> rows = new ArrayList<>();
+        Known.load(app());
+        for (Countries.Country row : Model.countries(window)) rows.add(row.code + row.servers + (row.chosen ? "!" : ""));
+        Collections.sort(rows);
+        assertEquals("[DE1, FI1!, NL1, US1]", rows.toString());
+        // "Fastest" gives it up again.
+        Model.choose(window, null);
+        assertNull(Model.country(window));
+        assertTrue(AutoRun.view().running());
+        System.out.println("AUTO ok a server that lies about its country");
+    }
+
+    @Test public void anotherCountryBeforeTheFirstHasAnswered() throws Exception {
+        MainActivity window = abroad();
+        Model.choose(window, "FI");
+        Model.choose(window, "DE");
+        assertEquals("DE", Model.country(window));
+        assertTrue(AutoRun.view().moving());
+        Model.press(window); // the person has thought again
+        assertFalse(AutoRun.view().running());
+        assertNull("back to the first choice", Model.country(window));
+        assertTrue("still connected", TunnelService.openSession());
+        hear(health(OpenStore.load(app()).state, "\"real\":30"));
+        assertNull("nobody complains about a country that was given up", Model.now(window).reason);
+        System.out.println("AUTO ok another country before the first has answered");
+    }
+
+    @Test public void androidStartsAServerOfTheWrongCountry() throws Exception {
+        abroad();
+        killed();
+        prefs().edit().putString("country", "DE").commit(); // chosen while the VPN was off
+        service();
+        AutoRun.resume(app0(), OpenStore.load(app()));
+        assertTrue("it moves", AutoRun.view().moving());
+        System.out.println("AUTO ok an always-on VPN moves to the chosen country");
+    }
+
+    @Test public void anotherTryInVainDoesNotOpenTheTraffic() throws Exception {
+        for (boolean hide : new boolean[]{true, false}) {
+            killed();
+            prefs().edit().putBoolean("strangers", false).commit();
+            save(OWN.hide(hide));
+            MainActivity window = Robolectric.buildActivity(MainActivity.class).setup().get();
+            later(0);
+            service();
+            hear(health(OWN, "\"why\":\"keys\""));
+            while (Shadows.shadowOf(app0()).getNextStartedService() != null) { }
+            assertEquals(Moment.State.FAILED, Model.now(window).state);
+            Model.take(window, Trouble.Help.RETRY);
+            hear(health(OWN, "\"why\":\"keys\""));
+            if (!hide) hear(health(OpenNodes.EMPTY, "\"why\":\"blocked\""));
+            until("the try has ended", () -> !AutoRun.view().running());
+            assertTrue("the VPN stays on, and the traffic stays closed", TunnelService.openSession() && Shadows.shadowOf(app0()).getNextStartedService() == null);
+            assertNotEquals("nothing goes on in the open", OpenNodes.Mode.ALONE, OpenStore.load(app()).state.mode);
+        }
+    }
+
+    static Object call(String name, Class<?> type, Object value) throws Exception {
+        Method m = type == null ? AutoRun.class.getDeclaredMethod(name) : AutoRun.class.getDeclaredMethod(name, type);
+        m.setAccessible(true);
+        Object run = get(AutoRun.class, null, "RUN");
+        return type == null ? m.invoke(run) : m.invoke(run, value);
+    }
+
+    /** Connected through the reserve, as after a search where only approved sites open. */
+    static MainActivity detour(boolean own) throws Exception {
+        MainActivity window = abroad();
+        if (own) {
+            save(OpenStore.load(app()).state.add(OpenNodes.parse("trojan://p@a.example:443#Home")).choose(OpenNodes.Mode.PICKED, WORLD.nodes.get(0).key));
+            window.load();
+            TunnelService.update(window.store.state);
+        }
+        prefs().edit().putString("auto", "watch").putString("last_way", "RESERVE").commit();
+        AutoRun.resume(app0(), OpenStore.load(app()));
+        hear(health(OpenStore.load(app()).state, "\"real\":30"));
+        exit("NL", true);
+        assertEquals(Way.RESERVE, AutoRun.view().chosen());
+        assertTrue(AutoRun.view().detour());
+        return window;
+    }
+
+    @Test public void limitsThatEndAreNoticedAndCostNothing() throws Exception {
+        MainActivity window = detour(true);
+        String before = OpenStore.load(app()).state.picked;
+        call("peeked", Boolean.class, null);
+        call("peeked", Boolean.class, false);
+        assertFalse("one look is not enough", AutoRun.view().running());
+        call("peeked", Boolean.class, true);
+        call("peeked", Boolean.class, false);
+        assertFalse("the two have to agree one after another", AutoRun.view().running());
+        call("peeked", Boolean.class, false);
+        assertTrue(AutoRun.view().quiet() && AutoRun.view().current() == Way.OWN);
+        Moment.Now now = Model.now(window);
+        assertEquals("the page shows the connection that goes on", Moment.State.CONNECTED, now.state);
+        assertTrue(now.hidden && now.country.equals("NL"));
+        until("nothing better works", () -> !AutoRun.view().running()); // the core cannot start here
+        assertEquals(Way.RESERVE, AutoRun.view().chosen());
+        assertTrue("and the next look comes later", AutoRun.view().detour());
+        assertEquals("the detour was never touched", before, OpenStore.load(app()).state.picked);
+        assertNull(Shadows.shadowOf(app0()).getNextStartedService());
+        assertNull(Model.now(window).reason);
+
+        // The own server answers now.
+        call("peeked", Boolean.class, false);
+        call("peeked", Boolean.class, false);
+        OpenNodes own = AutoWay.candidates(OpenStore.load(app()).state, false);
+        step(() -> AutoRun.total() == 1);
+        found(window, own, 0);
+        assertEquals("while the core changes over", Moment.State.CONNECTED, Model.now(window).state);
+        exit(null, null);
+        Health own1 = health(OpenStore.load(app()).state, "\"real\":20");
+        set(Health.class, own1, "since", android.os.SystemClock.elapsedRealtime());
+        hear(own1);
+        assertTrue("the address has to be hidden first", AutoRun.view().quiet());
+        exit("DE", true);
+        hear(own1);
+        assertEquals(Way.OWN, AutoRun.view().chosen());
+        assertFalse(AutoRun.view().detour());
+        assertEquals("Home", Model.now(window).server);
+
+        // And one that answers the test and opens no page gives way to the detour again.
+        killed();
+        window = detour(true);
+        call("peeked", Boolean.class, false);
+        call("peeked", Boolean.class, false);
+        step(() -> AutoRun.total() == 1);
+        found(window, own, 0);
+        hear(health(OpenStore.load(app()).state, "\"why\":\"keys\""));
+        assertEquals(Way.RESERVE, AutoRun.view().chosen());
+        assertEquals(before, OpenStore.load(app()).state.picked);
+
+        // Nor does one through which sites see this phone, such as a server at home.
+        call("peeked", Boolean.class, false);
+        call("peeked", Boolean.class, false);
+        step(() -> AutoRun.total() == 1);
+        found(window, own, 0);
+        exit("DE", false);
+        hear(health(OpenStore.load(app()).state, "\"real\":20"));
+        assertEquals(Way.RESERVE, AutoRun.view().chosen());
+        assertEquals(before, OpenStore.load(app()).state.picked);
+        System.out.println("AUTO ok limits that end");
+    }
+
+    static Notification seen() { return Shadows.shadowOf(app().getSystemService(NotificationManager.class)).getNotification(3); }
+
+    /** No own server and no new list: the detour stays, and the way without a server is not even tested. */
+    @Test public void limitsThatEndShowNobodyTheAddress() throws Exception {
+        MainActivity window = detour(false);
+        app().getSharedPreferences("servers", 0).edit().putLong("at", 1).commit(); // the list is old, and nothing can be downloaded here
+        String before = OpenStore.load(app()).state.save();
+        call("peeked", Boolean.class, false);
+        call("peeked", Boolean.class, false);
+        assertEquals(Way.PUBLIC, AutoRun.view().current());
+        until("no new list", () -> {
+            assertNotEquals(Way.WITHOUT_SERVER, AutoRun.view().current());
+            return !AutoRun.view().running();
+        });
+        assertEquals(Way.RESERVE, AutoRun.view().chosen());
+        assertTrue(AutoRun.view().detour());
+        assertEquals(before, OpenStore.load(app()).state.save());
+        assertTrue(Model.now(window).hidden);
+        assertNull(seen());
+        System.out.println("AUTO ok limits that end show nobody the address");
+    }
+
+    /** Connected through an own server that dies. */
+    static MainActivity lost(OpenNodes nodes) throws Exception {
+        prefs().edit().putBoolean("strangers", false).putBoolean("permitted", true).putString("auto", "watch").putString("last_way", "OWN").commit();
+        save(nodes);
+        MainActivity window = Robolectric.buildActivity(MainActivity.class).setup().get();
+        later(0);
+        service();
+        AutoRun.resume(app0(), OpenStore.load(app()));
+        exit("DE", true);
+        hear(health(nodes, "\"real\":30"));
+        assertEquals(nodes.everything, Model.now(window).hidden);
+        hear(health(nodes, "\"why\":\"keys\""));
+        later(14_900);
+        ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(200)); // the task is due now, and step() runs it alone
+        step(() -> AutoRun.view().current() == Way.WITHOUT_SERVER || !AutoRun.view().running() && !AutoRun.view().recovering());
+        return window;
+    }
+
+    @Test public void theAddressIsShownOnlyWhenNothingHidesItAndNeverSilently() throws Exception {
+        // The test runs beside the closed connection, and nothing is opened when it fails.
+        OpenNodes own = OWN.choose(OpenNodes.Mode.PICKED, OWN.nodes.get(0).key);
+        MainActivity window = lost(own);
+        assertEquals(Way.WITHOUT_SERVER, AutoRun.view().current());
+        assertEquals("the traffic stays closed", OpenNodes.Mode.PICKED, OpenStore.load(app()).state.mode);
+        until("the test has failed", () -> !AutoRun.view().running());
+        assertEquals(OpenNodes.Mode.PICKED, OpenStore.load(app()).state.mode);
+        assertEquals(Way.OWN, AutoRun.view().chosen());
+        assertTrue(TunnelService.openSession());
+        assertNull(seen());
+
+        // It opens a site: the phone goes on without a server, and says so outside of the page.
+        killed();
+        window = lost(own);
+        apply(window.state().choose(OpenNodes.Mode.ALONE, null));
+        assertEquals(OpenNodes.Mode.ALONE, OpenStore.load(app()).state.mode);
+        Notification note = seen();
+        assertEquals("Sites see your address again", note.extras.getString(Notification.EXTRA_TITLE));
+        assertEquals(1, note.actions.length);
+        assertEquals("Disconnect", note.actions[0].title.toString());
+        assertEquals(TunnelService.STOP, Shadows.shadowOf(note.actions[0].actionIntent).getSavedIntent().getAction());
+        hear(health(OpenNodes.EMPTY, "\"real\":15,\"sites\":[[0,15]]"));
+        assertTrue(Model.now(window).serverless && !Model.now(window).hidden);
+        assertNotNull("it stays until it is no longer true", seen());
+        // A server hides the address again.
+        hear(health(OpenNodes.EMPTY, "\"why\":\"blocked\""));
+        later(AutoRun.view().due() - 100);
+        ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(200));
+        step(() -> AutoRun.view().current() == Way.OWN);
+        apply(own);
+        exit("DE", true);
+        hear(health(own, "\"real\":30"));
+        assertEquals(Way.OWN, AutoRun.view().chosen());
+        assertNull(seen());
+
+        // The server comes back during the test.
+        killed();
+        window = lost(own);
+        exit("DE", true);
+        hear(health(own, "\"real\":30"));
+        assertEquals(Way.OWN, AutoRun.view().chosen());
+        assertEquals(OpenNodes.Mode.PICKED, OpenStore.load(app()).state.mode);
+        assertNull(seen());
+
+        // "Always hide my address": not even a test.
+        killed();
+        lost(own.hide(true));
+        assertFalse(AutoRun.view().running());
+        assertEquals(Way.OWN, AutoRun.view().chosen());
+        assertEquals(OpenNodes.Mode.PICKED, OpenStore.load(app()).state.mode);
+        System.out.println("AUTO ok the address is shown only when nothing hides it");
+    }
+
+    @Test public void aProxyShowsItsKind() throws Exception {
+        prefs().edit().putBoolean("strangers", false).putBoolean("permitted", true).putString("last_way", "OWN").commit();
+        OpenNodes both = OpenNodes.EMPTY.add(OpenNodes.parse("1.2.3.4:80:bob:word"));
+        assertEquals(2, both.nodes.size());
+        save(both);
+        MainActivity window = Robolectric.buildActivity(MainActivity.class).setup().get();
+        later(0);
+        AutoRun.start(window, false);
+        granted(window);
+        set(TunnelService.class, null, "queued", null);
+        service();
+        set(TunnelService.class, null, "lastKey", both.nodes.get(1).key);
+        hear(Health.of(both, Recovery.Phase.WORKS, new OpenNodes.Report("{\"now\":1,\"rows\":null,\"real\":30}"), Health.OFF, 1));
+        assertEquals(Way.OWN, AutoRun.view().chosen());
+        assertEquals("only the right reading stays", 1, window.state().nodes.size());
+        assertEquals("http", window.state().nodes.get(0).kind());
+        assertArrayEquals(OpenStore.load(app()).identity(), window.store.identity());
+        hear(Health.of(both, Recovery.Phase.WORKS, new OpenNodes.Report("{\"now\":1,\"rows\":null,\"real\":31}"), Health.OFF, 1));
+        assertEquals("and the watch goes on", Way.OWN, AutoRun.view().chosen());
+        assertTrue(TunnelService.openSession());
+        System.out.println("AUTO ok a proxy shows its kind");
+    }
+
+    @Test public void aCrashIsShownOnce() throws Exception {
+        prefs().edit().putBoolean("welcome", true).commit();
+        set(Crash.class, null, "watched", false);
+        List<String> ended = new ArrayList<>();
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> ended.add(e.getClass().getSimpleName()));
+        MainActivity window = Robolectric.buildActivity(MainActivity.class).setup().get();
+        later(0);
+        assertNull("nothing has happened", window.preview);
+        Thread broken = new Thread(() -> { throw new IllegalStateException("host my.host.example and \"secret\""); }, "public-lists");
+        broken.start();
+        broken.join();
+        assertEquals("Android still ends the app", "[IllegalStateException]", ended.toString());
+        String text = Crash.text(app());
+        assertTrue(text, text.contains("thread public-lists") && text.contains("java.lang.IllegalStateException: host \u2026 and \u2026") && text.contains("Android 15 (35)") && !text.contains("example") && !text.contains("secret"));
+        window = Robolectric.buildActivity(MainActivity.class).setup().get();
+        later(0);
+        assertNotNull("the next start tells it", window.preview);
+        window.preview.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        later(0);
+        CharSequence shown = ((android.widget.TextView) window.preview.findViewById(android.R.id.message)).getText();
+        assertTrue(shown.toString(), shown.toString().endsWith(text));
+        window.preview.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        later(0);
+        assertEquals(text, app().getSystemService(ClipboardManager.class).getPrimaryClip().getItemAt(0).getText().toString());
+        window = Robolectric.buildActivity(MainActivity.class).setup().get();
+        later(0);
+        assertNull("and only once", window.preview);
+        window.open(new SupportScreen());
+        assertFalse(Crash.text(app()).isEmpty());
+        // A frozen main thread, as Android remembers it.
+        Shadows.shadowOf(app().getSystemService(ActivityManager.class)).addApplicationExitInfo(ShadowActivityManager.ApplicationExitInfoBuilder.newBuilder()
+            .setReason(ApplicationExitInfo.REASON_ANR).setTimestamp(System.currentTimeMillis()).setTraceInputStream(new java.io.ByteArrayInputStream(
+                "\"main\" prio=5\n  at org.proxyworkbench.vpn.Ui.guard(Ui.java:5)\n\n".getBytes())).build());
+        window = Robolectric.buildActivity(MainActivity.class).setup().get();
+        later(0);
+        assertNotNull(window.preview);
+        assertTrue(Crash.text(app()), Crash.text(app()).contains("the app did not answer\n  Ui.guard:5"));
+        // The last words of a core.
+        java.io.File words = Crash.words(app());
+        java.nio.file.Files.write(words.toPath(), "panic: boom\n\ngoroutine 1 [running]:\nmain.run(0x1)\n\t/a/main.go:7 +0x1\n".getBytes());
+        Crash.core(app(), 2, words);
+        assertTrue(Crash.text(app()), Crash.text(app()).contains("core, exit 2\npanic: boom\n  main.run\n    main.go:7") && !words.exists());
+        System.out.println("AUTO ok a crash is shown once");
+    }
+
+    static final OpenNodes.Import BOUGHT = OpenNodes.parse("socks5://bob:word@203.0.113.7:8000#Bought");
+    static void add(MainActivity window, OpenNodes.Import list) throws Exception {
+        window.open(new ReviewScreen(list, null));
+        Method m = ReviewScreen.class.getDeclaredMethod("add");
+        m.setAccessible(true);
+        m.invoke(window.top());
+        later(0);
+    }
+    static OpenNodes stored() throws Exception { return OpenStore.load(app()).state; }
+
+    @Test public void anOwnProxyTakesThePlaceOfAFreeServer() throws Exception {
+        // While the free server runs.
+        MainActivity window = abroad();
+        window.refresh();
+        assertEquals(Way.PUBLIC, AutoRun.view().chosen());
+        add(window, BOUGHT);
+        assertEquals(OpenNodes.Mode.AUTO, stored().mode);
+        assertEquals("the session moves to the own one", Way.OWN, AutoRun.view().chosen());
+        assertTrue(stored().strangers.contains(WORLD.nodes.get(0).key) && AutoWay.hasOwn(stored()));
+        // While nothing runs.
+        abroad();
+        killed();
+        window = Robolectric.buildActivity(MainActivity.class).setup().get();
+        later(0);
+        add(window, BOUGHT);
+        assertEquals(OpenNodes.Mode.AUTO, stored().mode);
+        assertNotNull("it connects", get(MainActivity.class, window, "pending"));
+        // The consent is gone, and with it the free server.
+        abroad();
+        killed();
+        prefs().edit().putBoolean("strangers", false).commit();
+        window = Robolectric.buildActivity(MainActivity.class).setup().get();
+        later(0);
+        add(window, BOUGHT);
+        assertTrue(stored().mode == OpenNodes.Mode.AUTO && stored().strangers.isEmpty() && stored().nodes.size() == 1);
+        // A server that the person has chosen by hand stays the only one.
+        killed();
+        prefs().edit().remove("auto_pick").commit();
+        save(OWN.choose(OpenNodes.Mode.PICKED, OWN.nodes.get(0).key));
+        window = Robolectric.buildActivity(MainActivity.class).setup().get();
+        later(0);
+        add(window, BOUGHT);
+        assertEquals(OWN.nodes.get(0).key, stored().picked);
+        assertEquals(OpenNodes.Mode.PICKED, stored().mode);
+        System.out.println("AUTO ok an own proxy takes the place of a free server");
+    }
+
+    @Test public void aConnectionOfAPageIsWatched() throws Exception {
+        prefs().edit().clear().putBoolean("welcome", true).putBoolean("permitted", true).commit();
+        save(OWN);
+        MainActivity window = Robolectric.buildActivity(MainActivity.class).setup().get();
+        later(0);
+        service(); // as after "Check and connect", which asks no search
+        TunnelService.health = health(OWN, "\"why\":\"keys\"");
+        window.refresh();
+        assertNull("nothing works yet", AutoRun.view().chosen());
+        TunnelService.health = health(OWN, "\"real\":30");
+        exit("NL", true);
+        window.refresh();
+        later(0);
+        assertEquals(Way.OWN, AutoRun.view().chosen());
+        assertEquals("watch", prefs().getString("auto", null));
+        assertFalse("and nobody was asked about others", prefs().contains("strangers"));
+        assertTrue(Model.now(window).hidden);
+        hear(health(OWN, "\"why\":\"keys\""));
+        later(16_000);
+        assertTrue("another way is looked for by itself", AutoRun.view().running() || AutoRun.view().recovering() || !AutoRun.view().reason().isEmpty());
+        until("the search in vain ends", () -> !AutoRun.view().running());
+        assertTrue("closed, and still on", TunnelService.openSession() && Shadows.shadowOf(app0()).getNextStartedService() == null);
+        assertNotEquals(OpenNodes.Mode.ALONE, stored().mode);
+        System.out.println("AUTO ok a connection of a page is watched");
+    }
+
+    @Test public void nobodyIsShownSilently() throws Exception {
+        NotificationManager notes = app().getSystemService(NotificationManager.class);
+        for (int turn = 0; turn < 4; turn++) {
+            killed();
+            Shadows.shadowOf(notes).setNotificationsEnabled(turn != 1);
+            if (turn == 2) notes.createNotificationChannel(new NotificationChannel("seen", "x", NotificationManager.IMPORTANCE_NONE));
+            abroad();
+            prefs().edit().putString("auto", "watch").commit();
+            AutoRun.resume(app0(), OpenStore.load(app()));
+            hear(health(stored(), "\"real\":30"));
+            boolean told = turn == 0;
+            if (turn != 3) TunnelService.changed = null; // the phone is in a pocket, and in the last turn it is not
+            if (turn == 3) Shadows.shadowOf(notes).setNotificationsEnabled(false);
+            assertEquals("the way without a server, turn " + turn, !(told || turn == 3), call("hide", null, null));
+            hear(health(stored(), "\"why\":\"keys\""));
+            later(16_000);
+            until("the round has ended " + turn, () -> !AutoRun.view().running());
+            assertEquals("turn " + turn, told || turn == 3 ? AutoWay.Mark.FAILED : AutoWay.Mark.SKIPPED, AutoRun.view().mark(Way.WITHOUT_SERVER));
+            assertTrue(TunnelService.openSession() && stored().mode != OpenNodes.Mode.ALONE);
+            if (turn == 2) notes.deleteNotificationChannel("seen");
+        }
+        System.out.println("AUTO ok nobody is shown silently");
+    }
+
+    @Test public void aMoveToAServerAtHomeIsTold() throws Exception {
+        OpenNodes two = OpenNodes.EMPTY.add(OpenNodes.parse("trojan://p@a.example:443#Abroad\ntrojan://p@b.example:443#Flat"));
+        String abroad = two.nodes.get(0).key, flat = two.nodes.get(1).key;
+        for (boolean moved : new boolean[]{true, false}) {
+            killed();
+            app().getSystemService(NotificationManager.class).cancel(3);
+            save(two);
+            prefs().edit().clear().putString("auto", "watch").putBoolean("strangers", false).commit();
+            service();
+            AutoRun.resume(app0(), OpenStore.load(app()));
+            set(TunnelService.class, null, "lastKey", flat);
+            exit("UA", false); // it begins at home, and nothing was promised
+            hear(health(two, "\"real\":30"));
+            assertNull(seen());
+            set(TunnelService.class, null, "lastKey", moved ? abroad : flat);
+            exit("NL", true);
+            hear(health(two, "\"real\":30"));
+            set(TunnelService.class, null, "lastKey", flat);
+            exit("UA", false);
+            hear(health(two, "\"real\":31"));
+            if (!moved) assertNull("the same server came home with the phone", seen());
+            else assertEquals("The server that works now has the same address as this phone.", seen().extras.getString(Notification.EXTRA_TEXT));
+        }
+        System.out.println("AUTO ok a move to a server at home is told");
+    }
+
+    @Test public void aChangedSettingEndsNoWatch() throws Exception {
+        // Connected through an own server. Every setting of the pages is saved the same way.
+        prefs().edit().putBoolean("strangers", false).putBoolean("permitted", true).putString("auto", "watch").putString("last_way", "OWN").commit();
+        OpenNodes own = OWN.add(OpenNodes.parse("trojan://p@b.example:443#Second")).choose(OpenNodes.Mode.PICKED, OWN.nodes.get(0).key);
+        save(own);
+        MainActivity window = Robolectric.buildActivity(MainActivity.class).setup().get();
+        later(0);
+        service();
+        AutoRun.resume(app0(), OpenStore.load(app()));
+        exit("DE", true);
+        hear(health(own, "\"real\":30"));
+        for (int i = 0; i < 4; i++) {
+            if (i == 0) assertTrue(Model.everything(window, false));
+            else if (i == 1) assertTrue(Model.alwaysHide(window, true));
+            else if (i == 2) assertTrue(window.save(window.state().details("one.example", "org.bank.app")));
+            else assertTrue(window.save(window.state().add(OpenNodes.parse("trojan://p@c.example:443#Third"))));
+            hear(health(window.state(), "\"real\":30"));
+            assertEquals("still watched after change " + i, Way.OWN, AutoRun.view().chosen());
+            assertEquals("watch", prefs().getString("auto", null));
+            assertTrue(TunnelService.openSession());
+        }
+        assertTrue("all of it is there", window.state().hide && window.state().outside.equals("org.bank.app") && window.state().nodes.size() == 3);
+
+        // Another server is a choice of the person, and the one to watch from now on.
+        assertTrue(window.save(window.state().hide(false).choose(OpenNodes.Mode.PICKED, own.nodes.get(1).key)));
+        hear(health(window.state(), "\"real\":30"));
+        assertEquals(Way.OWN, AutoRun.view().chosen());
+        hear(health(window.state(), "\"why\":\"keys\""));
+        later(14_900);
+        ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(200));
+        step(() -> AutoRun.view().running());
+        assertTrue("a server that is lost is replaced", AutoRun.view().recovering());
+
+        // A choice in the middle of that search wins over it.
+        assertTrue(window.save(window.state().choose(OpenNodes.Mode.PICKED, own.nodes.get(0).key)));
+        hear(health(window.state(), "\"real\":30"));
+        assertEquals(Way.OWN, AutoRun.view().chosen());
+        assertEquals(own.nodes.get(0).key, OpenStore.load(app()).state.picked);
+        while (Shadows.shadowOf(app0()).getNextStartedService() != null) fail("the VPN was switched off");
+        System.out.println("AUTO ok a changed setting ends no watch");
+    }
+
+    @Test public void aSettingChangedOnTheWayToAnotherCountryStays() throws Exception {
+        MainActivity window = abroad();
+        String before = window.state().picked;
+        Model.choose(window, "FI");
+        assertTrue(window.save(window.state().details("", "org.bank.app")));
+        until("the country is silent", () -> !AutoRun.view().running());
+        assertEquals(before, window.state().picked);
+        assertEquals("org.bank.app", window.state().outside);
+        assertTrue(TunnelService.openSession());
+        assertNotNull(AutoRun.view().chosen());
+
+        // The same when a server of the country was already in use.
+        hear(health(window.state(), "\"real\":30"));
+        Model.choose(window, "FI");
+        assertTrue(AutoRun.view().moving());
+        step(() -> AutoRun.total() == 2);
+        found(window, WORLD, 2);
+        assertTrue(window.save(window.state().details("", "org.bank.app,org.tax.app")));
+        AutoRun.cancel(window);
+        assertEquals(before, window.state().picked);
+        assertEquals("org.bank.app,org.tax.app", window.state().outside);
+        assertTrue(TunnelService.openSession() && Shadows.shadowOf(app0()).getNextStartedService() == null);
+
+        // And when nothing worked before the search, so that the button ends the VPN.
+        Model.choose(window, "FI");
+        assertFalse(AutoRun.view().moving());
+        step(() -> AutoRun.total() == 2);
+        found(window, WORLD, 2);
+        assertTrue(window.save(window.state().details("", "org.bank.app")));
+        AutoRun.cancel(window);
+        assertEquals(before, OpenStore.load(app()).state.picked);
+        assertEquals("org.bank.app", OpenStore.load(app()).state.outside);
+        System.out.println("AUTO ok a setting changed on the way stays");
+    }
+
+    @Test public void theNotificationAboutTheAddressComesAgainAfterARestart() throws Exception {
+        OpenNodes own = OWN.choose(OpenNodes.Mode.PICKED, OWN.nodes.get(0).key);
+        MainActivity window = lost(own);
+        apply(window.state().choose(OpenNodes.Mode.ALONE, null));
+        hear(health(OpenNodes.EMPTY, "\"real\":15,\"sites\":[[0,15]]"));
+        for (boolean pressed : new boolean[]{false, true}) {
+            app().getSystemService(NotificationManager.class).cancelAll(); // what a restart of the phone does
+            killed();
+            if (pressed) {
+                window = Robolectric.buildActivity(MainActivity.class).setup().get();
+                later(0);
+                AutoRun.start(window, false); // the person looks at the page now
+                AutoRun.cancel(window);
+                killed();
+            }
+            service();
+            AutoRun.resume(app0(), OpenStore.load(app()));
+            assertEquals("pressed: " + pressed, pressed, seen() == null);
+        }
+        // Whoever has chosen to do without a server knows it.
+        prefs().edit().remove("shown").commit();
+        killed();
+        service();
+        AutoRun.resume(app0(), OpenStore.load(app()));
+        assertNull(seen());
+        System.out.println("AUTO ok the notification comes again after a restart");
+    }
+
+    static void apply(OpenNodes choice) throws Exception { // what the test of a site does when one opens
+        Object run = get(AutoRun.class, null, "RUN"), old = get(AutoRun.class, run, "checking");
+        if (old != null) ((CoreSession) old).cancel();
+        Method apply = AutoRun.class.getDeclaredMethod("apply", OpenNodes.class);
+        apply.setAccessible(true);
+        apply.invoke(run, choice);
+    }
+
+    @Test public void nobodyLooksWhileThePhoneSleeps() throws Exception {
+        detour(false);
+        Object run = get(AutoRun.class, null, "RUN");
+        call("peek", null, null);
+        assertNotNull("the screen is on", get(AutoRun.class, run, "looking"));
+        until("the look has ended", () -> { try { return get(AutoRun.class, run, "looking") == null; } catch (Exception e) { throw new AssertionError(e); } });
+        Shadows.shadowOf(app().getSystemService(android.os.PowerManager.class)).turnScreenOn(false);
+        later(9 * 60_000);
+        set(AutoRun.class, run, "looking", null);
+        call("peek", null, null);
+        assertNotNull("it was off for less than ten minutes", get(AutoRun.class, run, "looking"));
+        until("the look has ended", () -> { try { return get(AutoRun.class, run, "looking") == null; } catch (Exception e) { throw new AssertionError(e); } });
+        later(3 * 60_000);
+        set(AutoRun.class, run, "looking", null);
+        call("peek", null, null);
+        assertNull("the phone sleeps", get(AutoRun.class, run, "looking"));
+        Shadows.shadowOf(app().getSystemService(android.os.PowerManager.class)).turnScreenOn(true);
+        call("peek", null, null);
+        assertNotNull("somebody uses it again", get(AutoRun.class, run, "looking"));
+        System.out.println("AUTO ok nobody looks while the phone sleeps");
+    }
+
+    @Test public void theFirstAnswerConnectsAndLaterOnesDoNot() throws Exception {
+        MainActivity window = Robolectric.buildActivity(MainActivity.class).setup().get();
+        later(0);
+        assertFalse(Model.asked(window));
+        Model.press(window);
+        assertFalse("the question comes first", AutoRun.view().running());
+        Model.agree(window, true);
+        assertTrue(Model.asked(window) && Model.others(window) && AutoRun.view().running());
+        assertEquals(Moment.State.SEARCHING, Model.now(window).state);
+        Model.press(window);
+        assertFalse(AutoRun.view().running());
+        Model.agree(window, false);
+        assertFalse(AutoRun.view().running() || Model.others(window));
+        Model.openCountries(window);
+        until("without the consent nothing is downloaded", () -> !Model.loading());
+        assertTrue(Model.countries(window).isEmpty());
+        assertTrue(Model.alwaysHide(window, true) && Model.alwaysHide(window) && Model.everything(window));
+        assertTrue(Model.everything(window, false) && !Model.alwaysHide(window) && !Model.everything(window));
+        System.out.println("AUTO ok the first answer connects");
+    }
+
+    @Test public void theSpeedIsCountedOnlyWhileSomebodyLooks() throws Exception {
+        int[] drawn = {0};
+        Model.watch(app(), () -> drawn[0]++);
+        later(3_000);
+        assertEquals(4, drawn[0]);
+        Model.unwatch();
+        later(5_000);
+        assertEquals(4, drawn[0]);
+        System.out.println("AUTO ok the speed");
+    }
+
+    @Test public void theReserveTakesServersFromACodeAndServesALimitedNetwork() throws Exception {
+        assertTrue(ReserveKeeper.empty(app()));
+        save(OWN.add(STRANGERS));
+        until("the reserve has the servers of the code", () -> app().getSharedPreferences("reserve", 0).getInt("count", 0) == 2);
+        Reserve reserve = ReserveKeeper.load(app());
+        assertEquals("5.45.196.103", reserve.list.nodes.get(0).options.get("server")); // approved
+        assertEquals(1, reserve.approved.size());
+        save(OpenStore.load(app()).state.withoutNodes());
+        prefs().edit().putBoolean("strangers", true).apply();
+        Object run = get(AutoRun.class, null, "RUN");
+        set(AutoRun.class, run, "judged", app().getSystemService(ConnectivityManager.class).getActiveNetwork());
+        set(AutoRun.class, run, "judgedAt", android.os.SystemClock.elapsedRealtime());
+        set(AutoRun.class, run, "closed", true);
+        assertTrue(AutoRun.limited(app()));
+        MainActivity window = Robolectric.buildActivity(MainActivity.class).setup().get();
+        later(0);
+        AutoRun.start(window, true);
+        assertEquals(Way.RESERVE, AutoRun.view().current());
+        assertEquals(AutoWay.Mark.SKIPPED, AutoRun.view().mark(Way.OWN));
+        until("its servers are tested", () -> AutoRun.total() == 2 || AutoRun.view().mark(Way.RESERVE) == AutoWay.Mark.FAILED);
+        OpenStore.clear(app());
+        assertTrue(ReserveKeeper.empty(app()) && ReserveKeeper.load(app()).list.nodes.isEmpty());
+        System.out.println("AUTO ok deleted with the keys");
+    }
+}
